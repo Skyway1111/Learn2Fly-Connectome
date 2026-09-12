@@ -90,8 +90,14 @@ session for both files.
 
 ## Where the next steps attach
 
-- Step 3, GPU batching: a second `run` with the same `Params` and `Spikes` surface over N
-  parameter sets. Delivery becomes one sparse matmul per step over the CSR; integration an
+- Step 3, first fit: a search over a few global `Params` fields, scored by `reflexes.measure`
+  plus held-out predictions, run on the real graph and both `NULLS` under one budget. A ramped
+  loom `Stimulus` so GF sits below its refractory ceiling.
+- Step 4, state carry-over: `run` takes and returns the kernel's per-neuron state (`v`, `g`,
+  `ref`, the delay ring, step count) so a brain-body exchange resumes mid-run. Gate: one
+  1,000 ms run equals ten chained 100 ms runs spike for spike.
+- Step 5, GPU batching: a second `run` with the same `Params`, state and `Spikes` surface over
+  N parameter sets. Delivery becomes one sparse matmul per step over the CSR; integration an
   elementwise op on an N x n block. Parity test against `lif.run` on both refractory rules.
-- Step 8, search space: fields added to `Params`, each a named dimension, no per-neuron arrays
+- Step 10, search space: fields added to `Params`, each a named dimension, no per-neuron arrays
   until a held-out task demands one.

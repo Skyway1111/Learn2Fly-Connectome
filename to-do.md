@@ -12,6 +12,7 @@ when started. Details for each live in `research/`.
    sign mix and breaks who connects to whom. The gate brackets each reflex with the mixed and
    within-type nulls. Findings: `research/shiu-on-malecns.md` "Null".
    Plan: `docs/plans/2026-09-12-rewired-null-fixture.md`
+
 3. **Fast batched simulator.** Move the kernel to GPU (PyGeNN or JAX) and run N brains with
    different parameters in one call. Target: hundreds of candidates per hour on the RTX 5080.
 4. **Sensory encoders.** Retinotopic camera-to-ommatidia mapping, mechanosensors, olfactory

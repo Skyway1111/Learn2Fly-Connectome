@@ -16,5 +16,5 @@ Measured 2026-09-12 with a browser holding one core; the kernel runs on 14 of th
 sugar trial took 0.59-8.1 s per simulated second and the gate 122-206 s.
 
 The kernel is the disposable probe's 2.5 s per simulated second at 8% active, made parallel over
-256 neuron chunks. Per step: integrate 165k neurons in parallel, deliver spikes serially. Step 3
+256 neuron chunks. Per step: integrate 165k neurons in parallel, deliver spikes serially. Step 5
 moves it to the GPU and batches brains.

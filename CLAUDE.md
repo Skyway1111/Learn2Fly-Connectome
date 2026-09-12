@@ -4,7 +4,8 @@ Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
 recordings, iterate. Current state: steps 1 and 2 done. A Shiu LIF on the full traced graph
 passes the reflex gate. The strength-preserving null loses the sugar reflex and keeps a weak
-loom response; the within-type null keeps loom and halves sugar. Next: step 3 GPU batching.
+loom response; the within-type null keeps loom and halves sugar. Next: step 3, fit a small global
+parameter set on CPU and predict held-out conditions against equally fitted nulls.
 
 ## Code
 - `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`), `select(types)`,
@@ -19,7 +20,7 @@ loom response; the within-type null keeps loom and halves sugar. Next: step 3 GP
 - `tests/test_connectome.py`: exact invariants of `rewired` and `subgraph` on a 20,000-neuron subgraph.
 
 ## Read by task
-- **How the modules fit, the kernel's per-step order, where steps 3 and 8 attach:** `architecture.md`
+- **How the modules fit, the kernel's per-step order, where steps 3 to 5 and 10 attach:** `architecture.md`
 - **What hobbyists have built and where they fail:** `research/community-projects.md`
 - **Where every dataset file lives, sizes, licenses, download commands:** `research/data-sources.md`
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`

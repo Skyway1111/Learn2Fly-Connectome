@@ -25,8 +25,8 @@ Shiu's PoissonInput.
 The same checks on the two rewired nulls are in "Null" below.
 
 Known failures, measured not gated: GF fires 81-83 times per 300 ms loom (fly: 1), its refractory
-ceiling; 20 Hz sugar gives 0 Hz MN9 at every gain tried, so there is no dose response. Steps 8
-and 9 own these.
+ceiling; 20 Hz sugar gives 0 Hz MN9 at every gain tried, so there is no dose response. Step 3
+fits both.
 
 ## Gain window
 
@@ -38,7 +38,7 @@ The window is 3% wide, which is the main finding of step 1: with one global gain
 Shiu model on MaleCNS sits between "no feeding reflex" and "bistable brain". The window depends
 on what a refractory neuron does with input: Brian2 drops it (`Params.refractory_input="drop"`,
 the gate's setting), the probe kernel accumulated it and found its window near 0.55. The
-`accumulate` setting exists in `lif.py` for step 8; its window on this kernel is unmeasured.
+`accumulate` setting exists in `lif.py` as a step-3 dimension; its window on this kernel is unmeasured.
 
 Anatomical: input synapses per neuron for cell types present in both datasets, MaleCNS matched to
 FlyWire v783 by `flywireType` against `cell_type` in the Schlegel annotations, FlyWire counts from
@@ -177,7 +177,7 @@ wiring puts 3,092 of MN9's 3,383 excitatory input synapses on one cell, and the 
 spreads them 1,168 to 2,215, so neither cell reaches threshold as often. Whether the taste
 path also depends on which LB3 cells and second-order neurons connect is not separated here.
 
-For step 8: per-type parameters are enough for the loom reflex. For the feeding reflex the
+For step 10: per-type parameters are enough for the loom reflex. For the feeding reflex the
 hemispheric asymmetry of MN9's input is part of the mechanism, so a per-type model must keep
 per-cell wiring, which it does since wiring stays fixed, and a per-type parameterisation
 starts from 2-6 Hz where the fly's wiring gives 5-14 Hz.
