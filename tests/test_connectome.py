@@ -1,0 +1,58 @@
+"""Exact invariants of `rewired` and `subgraph` on a real 20,000-neuron subgraph."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pytest
+
+if TYPE_CHECKING:
+    import connectome
+
+
+@pytest.fixture(scope="module")
+def sub(full: connectome.Connectome) -> connectome.Connectome:
+    return full.subgraph(np.random.default_rng(0).choice(full.n, 20_000, replace=False))
+
+
+def in_degree(c: connectome.Connectome, sign: int) -> np.ndarray:
+    return np.bincount(c.post[np.sign(c.weight) == sign], minlength=c.n)
+
+
+def test_rewired_keeps_ptr_weight_and_signed_in_degree(sub: connectome.Connectome) -> None:
+    null = sub.rewired(0)
+    assert null.ptr is sub.ptr
+    assert null.weight is sub.weight
+    assert null.neurons is sub.neurons
+    for sign in (1, -1):
+        assert (in_degree(null, sign) == in_degree(sub, sign)).all()
+    assert (null.post != sub.post).mean() > 0.9
+
+
+def test_rewired_is_seeded(sub: connectome.Connectome) -> None:
+    assert (sub.rewired(1).post == sub.rewired(1).post).all()
+    assert (sub.rewired(1).post != sub.rewired(2).post).any()
+
+
+def test_rewired_within_keeps_every_label_pair(sub: connectome.Connectome) -> None:
+    label = sub.neurons.type  # has NaN; unlabelled neurons form one stratum
+    null = sub.rewired(0, within=label)
+    code = label.factorize()[0]
+    assert null.ptr is sub.ptr  # so every edge keeps its pre label
+    assert (code[sub.post] == code[null.post]).all()
+    assert (null.post != sub.post).any()
+
+
+def test_subgraph_is_the_induced_edge_set(full: connectome.Connectome) -> None:
+    idx = np.sort(np.random.default_rng(1).choice(full.n, 20_000, replace=False))
+    sub = full.subgraph(idx)
+    assert sub.n == idx.size
+    assert (sub.neurons.bodyId.to_numpy() == full.neurons.bodyId.to_numpy()[idx]).all()
+    keep = np.zeros(full.n, bool)
+    keep[idx] = True
+    pre = full.pre
+    induced = keep[pre] & keep[full.post]  # CSR order, which subgraph preserves
+    assert (idx[sub.pre] == pre[induced]).all()
+    assert (idx[sub.post] == full.post[induced]).all()
+    assert (sub.weight == full.weight[induced]).all()

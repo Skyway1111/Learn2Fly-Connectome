@@ -27,9 +27,18 @@ Index order is the row order of `neurons.parquet`, so `neurons.iloc[i]` is neuro
 (bodyId, type, instance, flywireType, synonyms, consensus_nt). The hot arrays never carry
 strings; `select(types)` turns type names into int32 indices once, outside any loop.
 
-Two derived graphs keep the same shape. `rewired(seed)` permutes `post` and leaves `ptr` and
-`weight` alone, so every neuron keeps its out-degree and weights, and the multiset of in-degrees
-is preserved. `subgraph(idx)` is the induced graph on `idx`, reindexed, for tests.
+Two derived graphs keep the same shape. `rewired(seed, within=None)` is the null every
+behaviour claim runs alongside. It sorts edges by (pre label, post label, sign, weight, random
+key), shuffles `post` within consecutive blocks of `BLOCK` edges that never cross a label pair
+or a sign, and shares `ptr` and `weight`. Out-degree, out-weights, in-degree and each neuron's
+excitatory and inhibitory in-edge counts are exact. In-strength moves by a block's weight
+spread: on the full graph 99% of synapses land on neurons whose excitatory in-strength moved
+under 0.6% and inhibitory under 1.6%. `within` takes one label per neuron and keeps every
+(pre label, post label) synapse count, so `within=neurons.type` asks whether a behaviour lives
+at the cell-type level; a stratum smaller than `BLOCK` is one block, so the strength bound is
+for the mixed null only. `null_report(c, null)` measures what a null changed: edge overlap
+with the real graph, weighted in-strength deviation per sign, duplicate edges, self-loops.
+`subgraph(idx)` is the induced graph on `idx`, reindexed, for tests.
 
 ## Kernel
 
@@ -63,8 +72,11 @@ the check table with its thresholds, the known-failure rows, the provenance tabl
 `gain_fit.py` reuses `measure` and `checks` to find the behavioural window, and computes the
 anatomical estimate from `Connectivity_783.parquet` and the Schlegel annotations.
 
-The rewired null runs inside the gate on the same stimuli, seeds and gain. Its result is printed
-and reported, never enforced, because a passing null is a finding about the wiring, not a bug.
+Two nulls run inside the gate on the same stimuli, seeds and gain, listed in `NULLS`: the mixed
+rewiring and the within-type rewiring. Each gets a provenance line, a direct-synapse and a
+readout in-strength line per reflex in `PATHS`, its check table and one verdict per reflex
+over the readout's whole check list. Null results are printed and reported, never enforced,
+because a passing null is a finding about the wiring, not a bug.
 
 ## Tests
 
@@ -72,11 +84,12 @@ and reported, never enforced, because a passing null is a finding about the wiri
 term, the delay, the refractory length and both `refractory_input` rules without any external
 oracle. The Brian2 run on a 5,000-neuron sugar subgraph fixes the step order and the `drop`
 semantics against Shiu's published model, spike for spike. Brian2 is used nowhere else.
+`tests/test_connectome.py` pins the exact invariants of `rewired` and `subgraph` on a random
+20,000-neuron subgraph of the real graph. `tests/conftest.py` loads the full graph once per
+session for both files.
 
 ## Where the next steps attach
 
-- Step 2, null fixture: a second constructor next to `rewired`, same return type, so every
-  caller that takes a `Connectome` takes the null unchanged.
 - Step 3, GPU batching: a second `run` with the same `Params` and `Spikes` surface over N
   parameter sets. Delivery becomes one sparse matmul per step over the CSR; integration an
   elementwise op on an N x n block. Parity test against `lif.run` on both refractory rules.

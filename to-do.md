@@ -8,8 +8,9 @@ when started. Details for each live in `research/`.
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
    Plan: `docs/plans/2026-09-11-baseline-spiking-brain.md`
 
-2. **Rewired-null control.** Degree-preserving shuffle of the graph as a fixture every later
-   step runs alongside the real wiring. If the null scores the same, the result is not about the fly.
+2. Done - **Rewired-null control.** `rewired(seed, within=None)` keeps degrees, strengths and
+   sign mix and breaks who connects to whom. The gate brackets each reflex with the mixed and
+   within-type nulls. Findings: `research/shiu-on-malecns.md` "Null".
    Plan: `docs/plans/2026-09-12-rewired-null-fixture.md`
 3. **Fast batched simulator.** Move the kernel to GPU (PyGeNN or JAX) and run N brains with
    different parameters in one call. Target: hundreds of candidates per hour on the RTX 5080.

@@ -34,6 +34,23 @@
   lock into a 2.6 Hz network state with MN9 at 20 Hz for the rest of the run. The Minecraft gain
   0.65 and the anatomy-implied 0.553 both sit in this band. Per-seed quiescence after the
   stimulus finds the top of the gain window; one seed is not evidence.
+- **A rewired null with a stable tie-break keeps a neuron's targets.** The CSR is (pre, post)
+  ordered and 59% of edges weigh 1 or 2, so sorting by weight without a random key leaves each
+  neuron's equal-weight edges contiguous and a block permutes them among themselves: 39% of
+  null edges at `BLOCK` 100 are real edges while per-position `post` equality reads 1%. Measure
+  overlap as null (pre, post) pairs in the real edge set, `edge_overlap`, never position-wise.
+- **A null that starves the readout tests nothing.** A global permutation of `post` gave MN9
+  674 of its 3,092 excitatory synapses and Giant Fiber 2,109 of 10,187. The gate prints each
+  readout's excitatory in-synapses real vs null under every null; read it before any verdict.
+- **An unweighted per-neuron percentile of in-strength change is blind to the neurons that
+  matter.** 88% of neurons sit in weight-1 blocks that swap a 1 for a 1 and contribute a zero,
+  so the p99 read 1.3% at `BLOCK` 1,000 while MN9 moved 12% and large inhibitory inputs 19%.
+  `null_report` weights each neuron by its real in-strength; that statistic sets `BLOCK`.
+- **`np.searchsorted` with 25M random queries takes 49 s, with sorted queries 1.6 s.** Sort the
+  queries first. `np.unique` on 25M int64 takes 12 s where `np.sort` plus `np.diff` takes 0.4 s.
+- **The numba integration pass barriers every 0.1 ms step, so 16 threads on 16 cores stall on
+  any other load.** A browser using one core made the kernel 3-8x slower run to run. `lif.py`
+  leaves two cores free: 0.38 s per simulated s against 0.59 with all 16 on the same load.
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state

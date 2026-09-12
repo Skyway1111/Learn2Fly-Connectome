@@ -1,4 +1,4 @@
-"""Step-1 gate: Shiu LIF reflexes on the real wiring and on a degree-preserving rewired null."""
+"""Step-1 gate: Shiu LIF reflexes on the real wiring, bracketed by two strength-preserving nulls."""
 
 # ruff: noqa: T201 - the printed tables are the gate's report
 
@@ -8,6 +8,7 @@ import argparse
 import sys
 import time
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 
@@ -22,6 +23,26 @@ BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]
 LOOM = ["LC4", "LPLC2"]
 MN9 = ["MN9"]
 GF = ["DNp01"]
+
+
+class Path(NamedTuple):
+    """A reflex the nulls are judged on. `checks`: the drive check, then the readout's silence."""
+
+    label: str
+    stimulus: list[str]
+    readout: list[str]
+    checks: list[str]
+
+
+MN9_CHECKS = ["sugar_mn9", "sugar_bitter_ratio", "bitter_mn9", "loom_mn9", "quiet_mn9"]
+PATHS = [
+    Path("sugar -> MN9", SUGAR, MN9, MN9_CHECKS),
+    Path("loom -> GF", LOOM, GF, ["loom_gf", "sugar_gf"]),
+]
+# Name -> neurons column the rewiring stays within. Mixed: the fixture every later step runs,
+# here a negative control. Type: every type-to-type synapse count kept, so a pass says the
+# reflexes live at the cell-type level of description.
+NULLS = {"rewired": None, "rewired within type": "type"}
 LB_TYPES = [
     "LB1a", "LB1b", "LB1c", "LB1d", "LB1e", "LB2a", "LB2b", "LB2c", "LB2d",
     "LB3a", "LB3b", "LB3c", "LB3d", "LB4a", "LB4b",
@@ -151,6 +172,43 @@ def print_sign_provenance(c: connectome.Connectome) -> None:
     )
 
 
+def print_null(
+    name: str, within: str | None, c: connectome.Connectome, gain: float, seeds: int
+) -> None:
+    """Provenance line, direct-path line per reflex, check table, one verdict per reflex."""
+    t0 = time.perf_counter()
+    labels = None if within is None else c.neurons[within]
+    nulls = [c.rewired(seed, within=labels) for seed in range(seeds)]
+    built = (time.perf_counter() - t0) / seeds
+    r = connectome.null_report(c, nulls[0])
+    print(
+        f"\n{name} null, seed 0: {r['overlap']:.2%} of its edges are real edges, in-strength "
+        f"change p99 exc {r['exc_dev_p99']:.1%} inh {r['inh_dev_p99']:.1%}, "
+        f"{r['duplicates']:,} duplicate edges, {r['self_loops']:,} self-loops, "
+        f"built in {built:.1f}s per seed"
+    )
+    exc = [n.in_strength()[0] for n in (c, *nulls)]
+    for path in PATHS:
+        src, dst = c.select(path.stimulus), c.select(path.readout)
+        counts = " / ".join(f"{n.synapses(src, dst):,}" for n in nulls)
+        print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {counts}")
+        drive = " / ".join(", ".join(f"{e[i]:,.0f}" for i in dst) for e in exc)
+        print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}")
+    ms = [measure(n, gain, seed) for seed, n in enumerate(nulls)]
+    rows = [checks(m) for m in ms]
+    print_table(f"{name} null, gain {gain}", rows)
+    keys = [key for key, _, _ in CHECKS]
+    for path in PATHS:
+        at = [keys.index(key) for key in path.checks]
+        drive = sum(row[at[0]].ok for row in rows)
+        specific = sum(all(row[k].ok for k in at) for row in rows)
+        print(
+            f"  {name} null, {path.label}: all {len(at)} {path.readout[0]} checks pass on "
+            f"{specific} of {seeds} seeds, the drive check alone on {drive}"
+        )
+    print_known_failures(ms)
+
+
 def main(gain: float, seeds: int, *, null: bool) -> int:
     """Nonzero when any check fails on the real wiring; the null's result is reported only."""
     t0 = time.perf_counter()
@@ -163,19 +221,8 @@ def main(gain: float, seeds: int, *, null: bool) -> int:
     real = [measure(c, gain, seed) for seed in range(seeds)]
     print_table(f"real wiring, gain {gain}", [checks(m) for m in real])
     print_known_failures(real)
-    if null:
-        shuffled = [measure(c.rewired(seed), gain, seed) for seed in range(seeds)]
-        rows = [checks(m) for m in shuffled]
-        print_table(f"rewired null (post permuted, degrees preserved), gain {gain}", rows)
-        print_known_failures(shuffled)
-        reflex_keys = ("sugar_mn9", "loom_gf")
-        reflexes_pass = [
-            any(s[k].ok for s in rows) for k, (key, _, _) in enumerate(CHECKS) if key in reflex_keys
-        ]
-        if all(reflexes_pass):
-            print("\nnull PASSES sugar-to-MN9 and loom-to-GF: the wiring is not what produces them")
-        else:
-            print("\nnull fails sugar-to-MN9 or loom-to-GF on every seed")
+    for name, within in NULLS.items() if null else ():
+        print_null(name, within, c, gain, seeds)
     ok = all(ch.ok for m in real for ch in checks(m))
     print(f"\nreal wiring: {'all checks pass' if ok else 'FAILED'} on {seeds} seeds "
           f"({time.perf_counter() - t0:.0f}s total)")  # fmt: skip

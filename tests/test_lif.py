@@ -156,9 +156,8 @@ def brian2_steps(
     return np.asarray(mon.i), np.rint(np.asarray(mon.t / b2.ms) / P.dt).astype(int)
 
 
-def test_kernel_matches_brian2_on_sugar_subgraph() -> None:
+def test_kernel_matches_brian2_on_sugar_subgraph(full: connectome.Connectome) -> None:
     duration = 300.0
-    full = connectome.load()
     c = full.subgraph(sugar_neighbourhood(full, 5000))
     assert c.n <= 5000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]
