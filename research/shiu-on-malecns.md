@@ -82,3 +82,25 @@ synapses.
 ## Speed
 
 `benchmarks.md`.
+
+## Null
+
+What the step-1 null (global permutation of `post`) changes, measured 2026-09-12 on the full
+graph, seed 0. It keeps every degree and moves every weight to a random target, so a neuron's
+input strength becomes a random draw at the global mean of 4.85 synapses per edge.
+
+| | real | step-1 null |
+|---|---|---|
+| median relative change in signed in-strength, all neurons | | 139% |
+| median relative change in excitatory in-strength | | 53% |
+| MN9 excitatory input synapses (two cells) | 3,092, 291 | 674, 274 |
+| Giant Fiber excitatory input synapses | 10,187, 13,427 | 2,109, 1,728 |
+| LC4 excitatory input synapses (first two) | 1,844, 1,870 | 1,533, 1,659 |
+| self-loops | 101 | 382 |
+| duplicate (pre, post) pairs | 0 | 87,675 |
+
+The readouts lose 70-80% of their excitatory drive, so this null's reflex failure does not
+separate "the path is gone" from "the readout is starved". Weight tail: 1,358 distinct signed
+values; the 1,190 values with under 1,000 edges hold 78,760 edges and 11.0M of the 124.0M
+synapses. Step 2 (`docs/plans/2026-09-12-rewired-null-fixture.md`) replaces the null with one
+that preserves per-neuron strength and sign.
