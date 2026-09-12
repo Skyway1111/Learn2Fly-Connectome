@@ -29,10 +29,8 @@ class Params:
     refractory: float = 2.2
     delay: float = 1.8
     w_syn: float = 0.275  # mV per synapse, scaled by gain
-    # What a refractory neuron does with synaptic input. "drop": g is frozen and input is lost,
-    # Brian2's `unless refractory` and so Shiu's model. "accumulate": g decays and receives input
-    # while only v is held. A step-8 search dimension; the probe's accumulate-like kernel found
-    # its gain window near 0.55, the drop kernel finds 0.48-0.495 (research/shiu-on-malecns.md).
+    # Refractory neurons: "drop" input with g frozen (Brian2, so Shiu), or "accumulate" it with
+    # g decaying and only v held. Step-8 search dimension; windows in research/shiu-on-malecns.md.
     refractory_input: str = "drop"
 
     def steps(self, ms: float) -> int:
