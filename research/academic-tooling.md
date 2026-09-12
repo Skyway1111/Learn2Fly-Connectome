@@ -9,7 +9,7 @@ population of candidate brains, embody each in a simulated fly, score against be
 - Paper: https://www.nature.com/articles/s41586-024-07763-9 (open text: https://pmc.ncbi.nlm.nih.gov/articles/PMC10187186/)
 - Code: https://github.com/philshiu/Drosophila_brain_model (MIT, Brian2, runs on Windows, Mac, Linux)
 - Data: `Connectivity_783.parquet` + `Completeness_783.csv` (or the v630 files used in the paper): a FlyWire
-  connections table with per-connection synapse count and predicted neurotransmitter, used to sign edges
+  connections table with per-connection synapse count and predicted neurotransmitter, which signs the edges
   (ACh +, GABA/Glu -). Download from FlyWire Codex: https://codex.flywire.ai/
 - Model: LIF, V_rest -52 mV, threshold -45 mV, refractory 2.2 ms, tau_syn 5 ms. One free parameter: per-synapse
   weight 0.275 mV, calibrated so 100 Hz sugar-GRN drive yields plausible MN9 firing. ~127k neurons (v630),
