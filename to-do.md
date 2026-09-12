@@ -1,0 +1,31 @@
+# To do
+
+Goal: a fly brain model whose behaviour comes from the MaleCNS wiring, found by searching over
+dynamics with the wiring fixed, scored in a simulated body. Steps in order. Each gets its own plan
+when started. Details for each live in `research/`.
+
+1. **Baseline spiking brain.** Port the Shiu 2024 LIF onto `graph.parquet` (start from
+   `stonkfly/neural/`). Refit the synaptic gain for MaleCNS contact counts. Reproduce the
+   sugar-to-feeding and looming-to-giant-fiber reflexes.
+2. **Rewired-null control.** Degree-preserving shuffle of the graph as a fixture every later
+   step runs alongside the real wiring. If the null scores the same, the result is not about the fly.
+3. **Fast batched simulator.** Move the kernel to GPU (PyGeNN or JAX) and run N brains with
+   different parameters in one call. Target: hundreds of candidates per hour on the 4070.
+4. **Sensory encoders.** Retinotopic camera-to-ommatidia mapping, mechanosensors, olfactory
+   receptor neurons. Each encoder documented with which neuron types it drives and why.
+5. **Body.** Install FlyGym, confirm it runs on Windows, drive the legs from VNC motor neuron
+   rates instead of hand-picked descending neurons.
+6. **Fly behaviour RL environment.** A scored, seeded task suite in the FlyGym body: looming
+   escape, walking, phototaxis, odour approach, grooming, odour conditioning. One number per
+   task, one summary score per brain.
+7. **Neural benchmark.** Collect recordings aligned to cell types (Currier 2025 visual types,
+   whole-brain imaging) and score simulated activity against them, so a brain has to match how
+   neurons fire as well as what the body does.
+8. **Search space.** Decide which parameters vary per cell type: time constants, gain, transmitter
+   sign confidence, delays, neuromodulator scaling. Wiring stays fixed.
+9. **The loop.** Evolutionary or gradient search over the space, scored by steps 6 and 7, with
+   step 2 as the control. Keep ensembles of winners, not one, to see degeneracy.
+10. **Grow the model class when generalisation fails.** Gap junctions, neuromodulation, dendritic
+    nonlinearity, added one at a time, each justified by a held-out task the smaller class failed.
+11. **Learning.** Put plasticity rules in the search space and score on conditioning tasks. Only
+    after steps 1 to 10 hold, or the search finds weights that memorise instead of a rule that learns.
