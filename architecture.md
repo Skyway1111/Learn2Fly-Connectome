@@ -120,11 +120,11 @@ session for both files.
 
 ## Where the next steps attach
 
-- Step 4, state carry-over: `run` takes and returns the kernel's per-neuron state (`v`, `g`,
+- Step 5, state carry-over: `run` takes and returns the kernel's per-neuron state (`v`, `g`,
   `ref`, the delay ring, step count) so a brain-body exchange resumes mid-run. Gate: one
   1,000 ms run equals ten chained 100 ms runs spike for spike.
-- Step 5, GPU batching: a second `run` with the same `Params`, state and `Spikes` surface over
+- Step 7, GPU batching: a second `run` with the same `Params`, state and `Spikes` surface over
   N parameter sets. Delivery becomes one sparse matmul per step over the CSR; integration an
   elementwise op on an N x n block. Parity test against `lif.run` on both refractory rules.
-- Step 10, search space: fields added to `Params`, each a named dimension, no per-neuron arrays
+- Step 4, structural rules, and step 11, search space: fields added to `Params`, each a named dimension, no per-neuron arrays
   until a held-out task demands one.
