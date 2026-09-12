@@ -10,9 +10,8 @@ import pandas as pd
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/malecns-v1.0/"
 # Shiu convention. Everything else (dopamine, octopamine, serotonin, unclear, missing) is +1.
 SIGN = {"acetylcholine": 1, "gaba": -1, "glutamate": -1, "histamine": -1}
-# rewired() rank-block size: the largest power of ten whose strength-weighted 99th-percentile
-# change in per-neuron excitatory and inhibitory in-strength (`null_report`) is under 5% on the
-# full graph. 100 gives 0.6% and 1.6%, 1,000 gives 3.0% and 10.2%. research/shiu-on-malecns.md
+# rewired() rank-block size: largest power of ten whose weighted p99 in-strength change per sign
+# (`null_report`) is under 5% on the full graph: 100 gives 0.6% and 1.6%, 1,000 gives 3% and 10%.
 BLOCK = 100
 
 
@@ -46,16 +45,9 @@ class Connectome:
         return total
 
     def rewired(self, seed: int, within: np.ndarray | pd.Series | None = None) -> Connectome:
-        """Strength-preserving null: `post` shuffled within rank blocks of BLOCK edges.
-
-        Edges are sorted by (pre label, post label, sign, weight, random key) and `post` is
-        permuted within consecutive blocks that never cross a label pair or a sign. `ptr` and
-        `weight` are shared, so out-degree, out-weights and in-degree are exact and each
-        neuron's excitatory and inhibitory in-strength move by at most a block's weight spread.
-        `within` is one label per neuron; each edge keeps its (pre label, post label) pair. A
-        stratum smaller than BLOCK is one block, so the strength bound holds for the mixed null
-        and a stratified null reports its own deviation through `null_report`.
-        """
+        """Strength-preserving null: `post` shuffled within rank blocks of BLOCK edges."""
+        # Sorted by (pre label, post label, sign, weight, random key); blocks never cross a label
+        # pair or a sign, so degrees and per-sign in-edge counts are exact. architecture.md.
         rng = np.random.default_rng(seed)
         m = self.post.size
         w = self.weight.astype(np.int64)
@@ -124,13 +116,9 @@ def _weighted_p99(dev: np.ndarray, weight: np.ndarray) -> float:
 
 
 def null_report(c: Connectome, null: Connectome) -> dict[str, float]:
-    """What `null` changed: edge overlap with `c`, in-strength change, duplicates, self-loops.
-
-    `exc_dev_p99` and `inh_dev_p99` are per-neuron relative changes in excitatory and
-    inhibitory in-strength, weighted by the neuron's real in-strength of that sign, at the 99th
-    percentile. An unweighted percentile is dominated by the 88% of neurons whose blocks swap a
-    weight-1 edge for another and cannot move.
-    """
+    """What `null` changed: edge overlap with `c`, in-strength change, duplicates, self-loops."""
+    # Deviations weighted by real in-strength: an unweighted percentile is dominated by the 88%
+    # of neurons whose blocks swap a weight-1 edge for another and cannot move.
     devs = {}
     for name, r, n in zip(("exc", "inh"), c.in_strength(), null.in_strength(), strict=True):
         has = r > 0

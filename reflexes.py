@@ -39,9 +39,8 @@ PATHS = [
     Path("sugar -> MN9", SUGAR, MN9, MN9_CHECKS),
     Path("loom -> GF", LOOM, GF, ["loom_gf", "sugar_gf"]),
 ]
-# Name -> neurons column the rewiring stays within. Mixed: the fixture every later step runs,
-# here a negative control. Type: every type-to-type synapse count kept, so a pass says the
-# reflexes live at the cell-type level of description.
+# Name -> neurons column the rewiring stays within. Mixed is the fixture every later step runs;
+# within type keeps every type-to-type synapse count, so a pass puts the reflex at type level.
 NULLS = {"rewired": None, "rewired within type": "type"}
 LB_TYPES = [
     "LB1a", "LB1b", "LB1c", "LB1d", "LB1e", "LB2a", "LB2b", "LB2c", "LB2d",
