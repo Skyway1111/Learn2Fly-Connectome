@@ -67,6 +67,13 @@ class Connectome:
         post[order] = self.post[order[shuffle]]
         return replace(self, post=post)
 
+    def silenced(self, idx: np.ndarray) -> Connectome:
+        """The graph with the out-weights of `idx` zeroed; `ptr` and `post` shared."""
+        weight = self.weight.copy()
+        for i in idx:
+            weight[self.ptr[i] : self.ptr[i + 1]] = 0
+        return replace(self, weight=weight)
+
     def in_strength(self) -> tuple[np.ndarray, np.ndarray]:
         """Excitatory and inhibitory input synapses per neuron (float64 [n] each, absolute)."""
         exc = np.bincount(self.post, np.maximum(self.weight, 0), self.n)

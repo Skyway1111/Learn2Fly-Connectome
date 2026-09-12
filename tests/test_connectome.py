@@ -44,6 +44,17 @@ def test_rewired_within_keeps_every_label_pair(sub: connectome.Connectome) -> No
     assert (null.post != sub.post).any()
 
 
+def test_silenced_zeroes_the_out_weights_of_idx_only(sub: connectome.Connectome) -> None:
+    idx = np.random.default_rng(2).choice(sub.n, 50, replace=False)
+    quiet = sub.silenced(idx)
+    assert quiet.ptr is sub.ptr
+    assert quiet.post is sub.post
+    silenced = np.isin(sub.pre, idx)
+    assert silenced.sum() > 0
+    assert (quiet.weight[silenced] == 0).all()
+    assert (quiet.weight[~silenced] == sub.weight[~silenced]).all()
+
+
 def test_subgraph_is_the_induced_edge_set(full: connectome.Connectome) -> None:
     idx = np.sort(np.random.default_rng(1).choice(full.n, 20_000, replace=False))
     sub = full.subgraph(idx)

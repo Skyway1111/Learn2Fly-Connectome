@@ -1,4 +1,4 @@
-"""Step-1 gate: Shiu LIF reflexes on the real wiring, bracketed by two strength-preserving nulls."""
+"""The reflex gate: Shiu LIF reflexes on the real wiring, bracketed by two rewired nulls."""
 
 # ruff: noqa: T201 - the printed tables are the gate's report
 
@@ -16,17 +16,20 @@ import connectome
 import lif
 from lif import Stimulus
 
-GAIN = 0.49  # the one free number; gain_fit.py shows both estimates that pin it
+# The real wiring's best trial from `python fit.py`, verbatim; fit.py exits nonzero if it drifts.
+PARAMS = lif.Params(gain=0.49)
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]
 LOOM = ["LC4", "LPLC2"]
 MN9 = ["MN9"]
 GF = ["DNp01"]
+LOOM_PEAK_HZ = 150  # LC4 and LPLC2 rate at collision
+LOOM_LV_MS = 40  # disc size over approach speed; sets how sharply the angular size ramps
 
 
 class Path(NamedTuple):
-    """A reflex the nulls are judged on. `checks`: the drive check, then the readout's silence."""
+    """A reflex the nulls are judged on. `checks`: the drive check, then the readout's others."""
 
     label: str
     stimulus: list[str]
@@ -34,10 +37,13 @@ class Path(NamedTuple):
     checks: list[str]
 
 
-MN9_CHECKS = ["sugar_mn9", "sugar_bitter_ratio", "bitter_mn9", "loom_mn9", "quiet_mn9"]
+MN9_CHECKS = [
+    "sugar_mn9", "sugar_bitter_ratio", "bitter_mn9", "weak_mn9", "dose_ratio",
+    "loom_mn9", "quiet_mn9",
+]  # fmt: skip
 PATHS = [
     Path("sugar -> MN9", SUGAR, MN9, MN9_CHECKS),
-    Path("loom -> GF", LOOM, GF, ["loom_gf", "sugar_gf"]),
+    Path("loom -> GF", LOOM, GF, ["loom_gf", "loom_gf_spikes", "sugar_gf"]),
 ]
 # Name -> neurons column the rewiring stays within. Mixed is the fixture every later step runs;
 # within type keeps every type-to-type synapse count, so a pass puts the reflex at type level.
@@ -52,7 +58,8 @@ SECOND_ORDER = {
     "bitter": ["Scapula"],
 }
 
-# key, label, (low, high): a check passes when low < value < high.
+# key, label, (low, high): a check passes when low < value < high. This table is also the
+# fit's objective (`objective`), so nothing is fit that the gate does not print.
 CHECKS = [
     ("rest_net_hz", "no stimulus: network Hz", (-np.inf, 0.5)),
     ("rest_active", "no stimulus: active fraction", (-np.inf, 0.01)),
@@ -61,17 +68,16 @@ CHECKS = [
     ("sugar_gf", "sugar 100 Hz: GF Hz", (-np.inf, 2)),
     ("sugar_bitter_ratio", "sugar + bitter: MN9 / sugar-alone MN9", (-np.inf, 0.5)),
     ("bitter_mn9", "bitter 100 Hz: MN9 Hz", (-np.inf, 2)),
-    ("loom_gf", "loom 150 Hz: GF Hz 220-500", (5, np.inf)),
-    ("loom_active", "loom 150 Hz: active fraction", (-np.inf, 0.10)),
-    ("loom_mn9", "loom 150 Hz: MN9 Hz", (-np.inf, 2)),
+    ("weak_mn9", "sugar 20 Hz: MN9 Hz 250-800", (0.5, np.inf)),
+    ("dose_ratio", "sugar 20 Hz MN9 / sugar 100 Hz MN9", (-np.inf, 0.9)),
+    ("loom_gf", "loom ramp, collision at 500: GF Hz 400-550", (5, np.inf)),
+    ("loom_gf_spikes", "loom ramp: GF spikes per cell 400-550 (fly: 1)", (0.5, 3)),
+    ("loom_active", "loom ramp: active fraction", (-np.inf, 0.10)),
+    ("loom_mn9", "loom ramp: MN9 Hz 400-550", (-np.inf, 2)),
     ("quiet_net_hz", "sugar 200-700 then nothing: network Hz 1700-2000", (-np.inf, 0.5)),
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
 ]
-KNOWN_FAILURES = [
-    ("loom_gf_spikes", "GF spikes per loom (fly: 1)"),
-    ("weak_mn9", "MN9 Hz at 20 Hz sugar (dose response)"),
-    ("sugar_wall_s", "sugar trial wall s per simulated s"),
-]
+MEASURED = [("sugar_wall_s", "sugar trial wall s per simulated s")]
 
 
 @dataclass(frozen=True)
@@ -81,10 +87,15 @@ class Check:
     ok: bool
 
 
-def measure(c: connectome.Connectome, gain: float, seed: int) -> dict[str, float]:
-    """Every number the gate reads, from six reflex trials and the 20 Hz dose trial."""
-    p = lif.Params(gain)
-    sugar, bitter, loom = c.select(SUGAR), c.select(BITTER), c.select(LOOM)
+def loom(neurons: np.ndarray, t0: float, t_c: float) -> Stimulus:
+    """Angular size of a disc approaching with l/v = LOOM_LV_MS, at LOOM_PEAK_HZ on collision."""
+    t = np.arange(t0, t_c)
+    return Stimulus(neurons, LOOM_PEAK_HZ * 2 * np.arctan(LOOM_LV_MS / (t_c - t)) / np.pi, t0, t_c)
+
+
+def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, float]:
+    """Every number the gate reads, from seven reflex trials."""
+    sugar, bitter, looming = c.select(SUGAR), c.select(BITTER), c.select(LOOM)
     mn9, gf, everyone = c.select(MN9), c.select(GF), np.arange(c.n)
 
     def trial(duration: float, *stimuli: Stimulus) -> lif.Spikes:
@@ -96,9 +107,9 @@ def measure(c: connectome.Connectome, gain: float, seed: int) -> dict[str, float
     sugar_wall = time.perf_counter() - t0
     sb = trial(1000, Stimulus(sugar, 100, 200, 800), Stimulus(bitter, 100, 200, 800))
     b = trial(1000, Stimulus(bitter, 100, 200, 800))
-    lo = trial(600, Stimulus(loom, 150, 200, 500))
-    q = trial(2000, Stimulus(sugar, 100, 200, 700))
     weak = trial(1000, Stimulus(sugar, 20, 200, 800))
+    lo = trial(650, loom(looming, 200, 500))
+    q = trial(2000, Stimulus(sugar, 100, 200, 700))
     sugar_mn9 = s.rate(mn9, 250, 800)
     return {
         "rest_net_hz": rest.rate(everyone, 0, 500),
@@ -108,19 +119,32 @@ def measure(c: connectome.Connectome, gain: float, seed: int) -> dict[str, float
         "sugar_gf": s.rate(gf, 250, 800),
         "sugar_bitter_ratio": sb.rate(mn9, 250, 800) / max(sugar_mn9, 1e-9),
         "bitter_mn9": b.rate(mn9, 250, 800),
-        "loom_gf": lo.rate(gf, 220, 500),
-        "loom_active": lo.active_fraction(0, 600),
-        "loom_mn9": lo.rate(mn9, 220, 500),
+        "weak_mn9": weak.rate(mn9, 250, 800),
+        "dose_ratio": weak.rate(mn9, 250, 800) / max(sugar_mn9, 1e-9),
+        "loom_gf": lo.rate(gf, 400, 550),
+        "loom_gf_spikes": lo.count(gf, 400, 550) / len(gf),
+        "loom_active": lo.active_fraction(0, 650),
+        "loom_mn9": lo.rate(mn9, 400, 550),
         "quiet_net_hz": q.rate(everyone, 1700, 2000),
         "quiet_mn9": q.rate(mn9, 1700, 2000),
-        "loom_gf_spikes": lo.count(gf, 200, 600) / len(gf),
-        "weak_mn9": weak.rate(mn9, 250, 800),
         "sugar_wall_s": sugar_wall,
     }
 
 
 def checks(m: dict[str, float]) -> list[Check]:
     return [Check(label, m[key], low < m[key] < high) for key, label, (low, high) in CHECKS]
+
+
+def objective(m: dict[str, float]) -> float:
+    """Sum over CHECKS of the distance outside the interval over the violated bound."""
+    total = 0.0
+    for key, _, (low, high) in CHECKS:
+        v = m[key]
+        if v <= low:
+            total += (low - v) / (abs(low) or 1)
+        elif v >= high:
+            total += (v - high) / (abs(high) or 1)
+    return total
 
 
 def print_table(title: str, rows: list[list[Check]]) -> None:
@@ -133,9 +157,9 @@ def print_table(title: str, rows: list[list[Check]]) -> None:
         print(f"  {label:52s}{values}   {'pass' if all(s[k].ok for s in rows) else 'FAIL'}")
 
 
-def print_known_failures(ms: list[dict[str, float]]) -> None:
+def print_measured(ms: list[dict[str, float]]) -> None:
     print("\nmeasured, not gated")
-    for key, label in KNOWN_FAILURES:
+    for key, label in MEASURED:
         print(f"  {label:52s}" + "".join(f"{m[key]:10.3f}" for m in ms))
 
 
@@ -172,7 +196,7 @@ def print_sign_provenance(c: connectome.Connectome) -> None:
 
 
 def print_null(
-    name: str, within: str | None, c: connectome.Connectome, gain: float, seeds: int
+    name: str, within: str | None, c: connectome.Connectome, p: lif.Params, seeds: int
 ) -> None:
     """Provenance line, direct-path line per reflex, check table, one verdict per reflex."""
     t0 = time.perf_counter()
@@ -193,9 +217,9 @@ def print_null(
         print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {counts}")
         drive = " / ".join(", ".join(f"{e[i]:,.0f}" for i in dst) for e in exc)
         print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}")
-    ms = [measure(n, gain, seed) for seed, n in enumerate(nulls)]
+    ms = [measure(n, p, seed) for seed, n in enumerate(nulls)]
     rows = [checks(m) for m in ms]
-    print_table(f"{name} null, gain {gain}", rows)
+    print_table(f"{name} null at PARAMS", rows)
     keys = [key for key, _, _ in CHECKS]
     for path in PATHS:
         at = [keys.index(key) for key in path.checks]
@@ -205,23 +229,24 @@ def print_null(
             f"  {name} null, {path.label}: all {len(at)} {path.readout[0]} checks pass on "
             f"{specific} of {seeds} seeds, the drive check alone on {drive}"
         )
-    print_known_failures(ms)
+    print_measured(ms)
 
 
-def main(gain: float, seeds: int, *, null: bool) -> int:
+def main(seeds: int, *, null: bool) -> int:
     """Nonzero when any check fails on the real wiring; the null's result is reported only."""
     t0 = time.perf_counter()
     c = connectome.load()
     print(
         f"graph: {c.n:,} neurons, {c.post.size:,} edges, loaded in {time.perf_counter() - t0:.0f}s"
     )
+    print(f"PARAMS: {PARAMS}")
     print_sign_provenance(c)
     print_provenance(c)
-    real = [measure(c, gain, seed) for seed in range(seeds)]
-    print_table(f"real wiring, gain {gain}", [checks(m) for m in real])
-    print_known_failures(real)
+    real = [measure(c, PARAMS, seed) for seed in range(seeds)]
+    print_table("real wiring at PARAMS", [checks(m) for m in real])
+    print_measured(real)
     for name, within in NULLS.items() if null else ():
-        print_null(name, within, c, gain, seeds)
+        print_null(name, within, c, PARAMS, seeds)
     ok = all(ch.ok for m in real for ch in checks(m))
     print(f"\nreal wiring: {'all checks pass' if ok else 'FAILED'} on {seeds} seeds "
           f"({time.perf_counter() - t0:.0f}s total)")  # fmt: skip
@@ -230,8 +255,7 @@ def main(gain: float, seeds: int, *, null: bool) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--gain", type=float, default=GAIN)
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--no-null", action="store_true")
     a = ap.parse_args()
-    sys.exit(main(a.gain, a.seeds, null=not a.no_null))
+    sys.exit(main(a.seeds, null=not a.no_null))

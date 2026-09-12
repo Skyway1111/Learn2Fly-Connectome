@@ -17,12 +17,18 @@ FORCE_EVERY_STEP = 1000 / P.dt  # Hz at which the per-step forcing probability i
 
 def chain(weight: float) -> connectome.Connectome:
     """Two neurons, one edge 0 -> 1 of `weight` synapses."""
+    return fan_in([weight])
+
+
+def fan_in(weights: list[float]) -> connectome.Connectome:
+    """Neurons 0..k-1 with one edge each onto neuron k; a negative weight makes its source GABA."""
+    k = len(weights)
+    nt = ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
     neurons = pd.DataFrame(
-        {"bodyId": [0, 1], "type": ["a", "b"], "consensus_nt": ["acetylcholine"] * 2}
+        {"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "consensus_nt": nt}
     )
-    return connectome.Connectome(
-        np.array([0, 1, 1]), np.array([1], np.int32), np.array([weight], np.float32), neurons
-    )
+    ptr, post, weight = np.arange(k + 2).clip(max=k), np.full(k, k, np.int32), np.array(weights)
+    return connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
 
 
 def steps_of(spikes: lif.Spikes, neuron: int) -> np.ndarray:
@@ -50,6 +56,24 @@ def test_single_impulse_matches_closed_form(weight: int) -> None:
         assert steps_of(s, 1).size == 0
     else:
         assert abs(steps_of(s, 1)[0] - (delivered + int(t_cross / P.dt) + 1)) <= 1
+
+
+@pytest.mark.parametrize("inh_ratio", [0.5, 1.0, 2.0])  # net 500, 400, 200: only 2.0 stays under
+def test_inh_ratio_scales_inhibitory_weights_only(inh_ratio: float) -> None:
+    p = lif.Params(gain=P.gain, inh_ratio=inh_ratio)
+    force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = lif.run(fan_in([600, -200]), p, 100.0, stimuli=[force])
+    t_cross = alpha_crossing_ms((600 - 200 * inh_ratio) * P.gain * P.w_syn)
+    if t_cross is None:
+        assert steps_of(s, 2).size == 0
+    else:
+        assert abs(steps_of(s, 2)[0] - (100 + P.steps(P.delay) + int(t_cross / P.dt) + 1)) <= 1
+
+
+def test_per_ms_rate_array_forces_the_named_milliseconds_only() -> None:
+    rate = np.array([0, FORCE_EVERY_STEP, 0, FORCE_EVERY_STEP])
+    s = lif.run(chain(1), P, 10.0, stimuli=[lif.Stimulus(np.array([0]), rate, 3.0, 7.0)])
+    assert steps_of(s, 0).tolist() == [*range(40, 50), *range(60, 70)]
 
 
 def test_refractory_sets_the_interspike_interval() -> None:

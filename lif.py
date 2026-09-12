@@ -23,6 +23,7 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 @dataclass(frozen=True)
 class Params:
     gain: float
+    inh_ratio: float = 1.0  # inhibitory weights scale by gain * inh_ratio
     dt: float = 0.1  # ms
     v_rest: float = -52.0  # mV
     v_th: float = -45.0
@@ -45,9 +46,16 @@ class Stimulus:
     """Forced Poisson spiking of `neurons` at `rate_hz` during [t0_ms, t1_ms)."""
 
     neurons: np.ndarray
-    rate_hz: float
+    rate_hz: float | np.ndarray  # one rate, or one per ms from t0_ms
     t0_ms: float
     t1_ms: float
+
+    def rate_per_step(self, dt: float) -> np.ndarray:
+        """Rate at each step of [t0_ms, t1_ms), read from the per-ms array by integer ms."""
+        steps = round(self.t1_ms / dt) - round(self.t0_ms / dt)
+        rate = np.atleast_1d(np.asarray(self.rate_hz, float))
+        ms = np.arange(steps) * round(dt * 1000) // 1000
+        return rate[np.minimum(ms, rate.size - 1)]
 
 
 @dataclass(frozen=True)
@@ -83,7 +91,8 @@ def _raster(
         neurons = np.asarray(s.neurons, np.int32)
         stimulated[neurons] = True
         a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
-        hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < s.rate_hz * dt / 1000)
+        prob = s.rate_per_step(dt)[: b - a, None] * (dt / 1000)
+        hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)
         step.append(hit_t + a)
         nrn.append(neurons[hit_k])
     step, nrn = np.concatenate(step), np.concatenate(nrn)
@@ -105,8 +114,9 @@ def run(
     am, ag = np.exp(-p.dt / p.tau_m), np.exp(-p.dt / p.tau_s)
     consts = (p.v_rest, p.v_th, p.v_reset, am, ag, p.tau_s / (p.tau_m - p.tau_s) * (am - ag))
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
+    w = c.weight * (p.gain * p.w_syn) * np.where(c.weight < 0, p.inh_ratio, 1.0)
     nsp = _kernel(
-        c.ptr, c.post, c.weight * (p.gain * p.w_syn), consts, frozen, p.steps(p.delay),
+        c.ptr, c.post, w, consts, frozen, p.steps(p.delay),
         p.refractory_input == "accumulate", force_ptr, force_nrn, steps, out_step, out_nrn,
     )  # fmt: skip
     if nsp > SPIKE_CAP:
@@ -178,6 +188,8 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     qn = np.zeros(ring, np.int32)
     nsp = 0
     for t in range(steps):
+        if nsp > out_step.size:  # over SPIKE_CAP: the caller raises, so stop paying for steps
+            return nsp
         ns = _integrate(v, g, ref, consts, accumulate, scratch, cnt, spk)
         for q in range(force_ptr[t], force_ptr[t + 1]):
             i = force_nrn[q]
