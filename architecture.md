@@ -126,5 +126,7 @@ session for both files.
 - Step 7, GPU batching: a second `run` with the same `Params`, state and `Spikes` surface over
   N parameter sets. Delivery becomes one sparse matmul per step over the CSR; integration an
   elementwise op on an N x n block. Parity test against `lif.run` on both refractory rules.
-- Step 4, structural rules, and step 11, search space: fields added to `Params`, each a named dimension, no per-neuron arrays
-  until a held-out task demands one.
+- Step 4, structural rules, and step 11, search space: fields added to `Params`, each a named
+  dimension. A per-neuron array only as a rule computed from the graph (input-synapse count,
+  presynaptic depression state); a per-type parameter only once a rule has failed a held-out
+  target.
