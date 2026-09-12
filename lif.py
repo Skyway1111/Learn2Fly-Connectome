@@ -152,12 +152,10 @@ def _deliver(ptr, post, w, g, ref, senders):  # noqa: PLR0913 - numba takes flat
 def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     ptr, post, w, consts, frozen, delay, force_ptr, force_nrn, steps, out_step, out_nrn
 ):
-    """Brian2's step order: integrate, threshold, deliver delayed spikes, reset.
-
-    A spike at step k freezes v and g for steps k+1 .. k+R-1 (R = refractory/dt) and a frozen
-    neuron drops incoming increments, as Brian2's `unless refractory` gates the synaptic write.
-    Stimulated neurons have no refractory period, like Shiu's PoissonInput targets.
-    """
+    """Brian2's step order: integrate, threshold, deliver delayed spikes, reset."""
+    # A spike at step k freezes v and g for steps k+1 .. k+R-1 (R = refractory/dt) and a frozen
+    # neuron drops incoming increments, as Brian2's `unless refractory` gates the synaptic write.
+    # Stimulated neurons have frozen[i] == 0, no refractory period, as Shiu's PoissonInput targets.
     v_reset, v_th = consts[2], consts[1]
     n = frozen.size
     v = np.full(n, consts[0])
