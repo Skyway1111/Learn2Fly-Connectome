@@ -131,13 +131,14 @@ session for both files.
 
 ## Where the next steps attach
 
-- Step 5, state carry-over: `run` takes and returns the kernel's per-neuron state (`v`, `g`,
-  `ref`, the delay ring, step count) so a brain-body exchange resumes mid-run. Gate: one
-  1,000 ms run equals ten chained 100 ms runs spike for spike.
-- Step 7, GPU batching: a second `run` with the same `Params`, state and `Spikes` surface over
-  N parameter sets. Delivery becomes one sparse matmul per step over the CSR; integration an
-  elementwise op on an N x n block. Parity test against `lif.run` on both refractory rules.
-- Step 4, structural rules, and step 11, search space: fields added to `Params`, each a named
+- Step 4, GPU batched kernel with state carry-over
+  (`docs/plans/2026-09-12-gpu-batched-kernel.md`): one cooperative CUDA kernel runs N brains
+  with their own `Params`, stimuli and durations over one graph, layout (n, N), integration
+  over a per-run active set, delivery a spike-driven scatter with per-run scales. `run_many`
+  takes and returns a `State` (`v`, `g`, `ref`, ring, active lists, step) so a brain-body
+  exchange resumes mid-run; gate, one 1,000 ms run equals ten chained 100 ms runs spike for
+  spike. `parallel.run_many` dispatches to it; `lif.run` stays the parity oracle.
+- Step 5, structural rules, and step 10, search space: fields added to `Params`, each a named
   dimension. A per-neuron array only as a rule computed from the graph (input-synapse count,
   presynaptic depression state); a per-type parameter only once a rule has failed a held-out
   target.

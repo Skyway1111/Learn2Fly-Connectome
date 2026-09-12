@@ -9,7 +9,7 @@ because those assays are type-level. The fitted optimum is seed-0-specific, so t
 `PARAMS` is red on three checks on seeds 1 and 2 (`research/shiu-on-malecns.md` "Fit"). The
 model class is missing size-scaled synaptic strength and short-term depression
 (`research/missing-mechanisms.md`). Next: refit with a seed-averaged objective and those two
-rules as dimensions (`to-do.md` step 4).
+rules as dimensions (`to-do.md` step 5), on the GPU kernel of step 4.
 
 ## Code
 - `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`), `select(types)`,
@@ -31,7 +31,7 @@ rules as dimensions (`to-do.md` step 4).
   20,000-neuron subgraph.
 
 ## Read by task
-- **How the modules fit, the kernel's per-step order, where steps 4, 5, 7 and 11 attach:** `architecture.md`
+- **How the modules fit, the kernel's per-step order, where steps 4, 5 and 10 attach:** `architecture.md`
 - **What hobbyists have built and where they fail:** `research/community-projects.md`
 - **Where every dataset file lives, sizes, licenses, download commands:** `research/data-sources.md`
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`
@@ -41,6 +41,7 @@ rules as dimensions (`to-do.md` step 4).
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
   Step 2: `docs/plans/2026-09-12-rewired-null-fixture.md`
   Step 3: `docs/plans/2026-09-12-first-fit-heldout.md`
+  Step 4: `docs/plans/2026-09-12-gpu-batched-kernel.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants
