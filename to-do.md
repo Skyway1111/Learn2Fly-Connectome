@@ -11,17 +11,10 @@ when started. Details for each live in `research/`.
    sign mix and breaks who connects to whom. The gate brackets each reflex with the mixed and
    within-type nulls. Findings: `research/shiu-on-malecns.md` "Null".
    Plan: `docs/plans/2026-09-12-rewired-null-fixture.md`
-3. **First fit and held-out prediction, on CPU.** The central experiment, before any more
-   infrastructure. A small global search space (excitatory and inhibitory gain, `tau_s`,
-   `refractory_input`, a few more, no per-type dimensions) fit to the current gate plus the two
-   known failures: GF spikes per loom near 1, MN9 responding to 20 Hz sugar. Loom driven by a
-   ramped LC4/LPLC2 rate, not a constant 150 Hz, so GF sits below its refractory ceiling and the
-   assay can discriminate. Held out: a slice of Shiu's 164 activation-to-behaviour predictions
-   and the sugar-pathway silencing effects, mapped through `flywireType`. The same optimizer with
-   the same budget runs on both step-2 nulls; each null's fitted objective is reported next to
-   its held-out score. Claim: real wiring beats both fitted nulls on held-out, on 2 of 3 seeds.
-   Whatever this needs, in parameters and evaluations, sizes step 5.
-   Plan: `docs/plans/2026-09-12-first-fit-heldout.md`
+3. Done - **First fit and held-out prediction, on CPU.** Six global `Params` fields fitted to
+   the gate's `CHECKS` per wiring under one optuna budget, `fit.py`, scored on four Shiu 2024
+   assays the fit never saw, `heldout.py`, real against both fitted nulls. Findings:
+   `research/shiu-on-malecns.md` "Fit". Plan: `docs/plans/2026-09-12-first-fit-heldout.md`
 4. **Kernel state carry-over.** `lif.run` takes and returns a state (v, g, refractory counters,
    delay ring, step count) instead of allocating fresh. Gate: one 1,000 ms run and ten chained
    100 ms runs are spike-identical. Embodiment (step 7) exchanges with the body every few ms and

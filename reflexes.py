@@ -17,7 +17,10 @@ import lif
 from lif import Stimulus
 
 # The real wiring's best trial from `python fit.py`, verbatim; fit.py exits nonzero if it drifts.
-PARAMS = lif.Params(gain=0.49)
+PARAMS = lif.Params(
+    gain=0.9987371670936213, inh_ratio=3.7666673755092797, tau_m=15.093444397508623,
+    tau_s=7.322902888724987, refractory=4.895750357510632, refractory_input="accumulate",
+)  # fmt: skip
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]

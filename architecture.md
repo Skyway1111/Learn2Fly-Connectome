@@ -1,6 +1,6 @@
 # Architecture
 
-One pipeline, four stages, each a module with one public surface. Data flows down; nothing
+One pipeline, five stages, each a module with one public surface. Data flows down; nothing
 flows back up.
 
 ```
@@ -14,9 +14,12 @@ Connectome(ptr, post, weight, neurons)   hot arrays + one cold table
    | lif.run(c, Params, ms, stimuli, seed)
    v
 Spikes(t_ms, neuron, n)                  the only thing callers read
-   | reflexes.measure / checks           populations, trials, thresholds
+   | reflexes.measure / checks / objective   populations, trials, thresholds
    v
-gate table, exit code                    gain_fit.py pins GAIN from this
+gate table, objective, exit code         fit.py pins PARAMS from the objective
+   | heldout.score(c, PARAMS, seed)      four Shiu 2024 assays the fit never saw
+   v
+balanced accuracy per assay per wiring   the claim, real against the fitted nulls
 ```
 
 ## Connectome
@@ -38,7 +41,8 @@ under 0.6% and inhibitory under 1.6%. `within` takes one label per neuron and ke
 at the cell-type level; a stratum smaller than `BLOCK` is one block, so the strength bound is
 for the mixed null only. `null_report(c, null)` measures what a null changed: edge overlap
 with the real graph, weighted in-strength deviation per sign, duplicate edges, self-loops.
-`subgraph(idx)` is the induced graph on `idx`, reindexed, for tests.
+`subgraph(idx)` is the induced graph on `idx`, reindexed, for tests. `silenced(idx)` zeroes the
+out-weights of `idx` and shares `ptr` and `post`, which is what Shiu's `silence()` does.
 
 ## Kernel
 
@@ -56,9 +60,13 @@ per-step array. Per step, in Brian2's order:
 The ring buffer has `delay/dt + 1` slots of `n` int32 each. Spike output is two preallocated
 int32 arrays of `SPIKE_CAP` entries; `Spikes` is a view of the filled prefix with times in ms.
 
-Constants come in as one tuple. The stimulus is not a Poisson process inside the kernel but a
+Constants come in as one tuple. `Params.inh_ratio` scales inhibitory weights on top of `gain`
+before the kernel sees them. The stimulus is not a Poisson process inside the kernel but a
 raster drawn once by `_raster` with the seed, so the same raster can be handed to Brian2 in the
-test. Stimulated neurons get refractory counter zero, as Shiu's PoissonInput targets.
+test. A `Stimulus` rate is one number or one per ms from `t0_ms`, read by integer ms, which is
+how `reflexes.loom` ramps LC4 and LPLC2. Stimulated neurons get refractory counter zero, as
+Shiu's PoissonInput targets. Once the spike count passes `SPIKE_CAP` the kernel returns, since
+`run` raises anyway; a saturated candidate in the fit costs seconds, not minutes.
 
 Cost per step at 0.2% activity is about 60 us: the integration pass is memory-bound over three
 float64 arrays of 165k, delivery is a few thousand scattered adds. At 5% activity delivery
@@ -67,32 +75,51 @@ dominates and is the first thing the GPU port batches.
 ## Gate
 
 `reflexes.py` owns the experiment: population selectors as type lists, seven trials per seed,
-the check table with its thresholds, the known-failure rows, the provenance tables, and `GAIN`.
-`measure` returns a flat dict of numbers; `checks` turns it into pass/fail against `CHECKS`.
-`gain_fit.py` reuses `measure` and `checks` to find the behavioural window, and computes the
-anatomical estimate from `Connectivity_783.parquet` and the Schlegel annotations.
+the check table with its thresholds, the provenance tables, and `PARAMS`. `measure` returns a
+flat dict of numbers; `checks` turns it into pass/fail against `CHECKS`; `objective` sums, over
+`CHECKS`, the distance outside each interval divided by the violated bound. One table is the
+gate and the fit objective, so nothing is fit that the gate does not print. The loom is an
+angular-size ramp, `loom`, 150 Hz at collision: a constant 150 Hz on 311 cells pins GF to its
+refractory ceiling and cannot discriminate anything.
 
-Two nulls run inside the gate on the same stimuli, seeds and gain, listed in `NULLS`: the mixed
+Two nulls run inside the gate on the same stimuli, seeds and `PARAMS`, listed in `NULLS`: the mixed
 rewiring and the within-type rewiring. Each gets a provenance line, a direct-synapse and a
 readout in-strength line per reflex in `PATHS`, its check table and one verdict per reflex
 over the readout's whole check list. Null results are printed and reported, never enforced,
 because a passing null is a finding about the wiring, not a bug.
 
+## Fit
+
+`fit.py` runs one optuna TPE study per wiring, the real graph and both `NULLS` at rewire seed 0,
+over `SPACE`: six global `Params` fields, nothing per type. A trial is
+`reflexes.objective(reflexes.measure(c, params, FIT_SEED))`, so it is deterministic and the
+budget is a trial count, which a slow ignited candidate cannot shrink. Studies live in
+`data/fit.db` and resume. The real wiring's best trial is `reflexes.PARAMS`, verbatim; `fit.py`
+exits nonzero when they differ. `anatomical_gain`, the input-synapse ratio to FlyWire, is printed
+beside the fitted gain as a prior, not enforced.
+
+## Held-out
+
+`build_heldout.py` reads Shiu's supplementary tables, `sez_neurons.pickle` and the v783
+annotations and writes `data/shiu-2024/heldout.parquet`: one row per condition with the assay,
+the MaleCNS types driven or silenced, the readout types and the experimental truth. Mapping:
+v630 root id, v783 `cell_type`, `flywireType`, MaleCNS `type`; the ten silencing types by
+`synonyms`. `heldout.score(c, p, seed)` runs every condition and returns expected, predicted and
+the value behind the prediction; `summary` gives balanced accuracy per assay and their mean.
+`fit.py` reads none of it during a fit and scores every wiring on it afterwards.
+
 ## Tests
 
 `tests/test_lif.py` has two kinds of pin. Closed forms on a two-neuron chain fix the coupling
-term, the delay, the refractory length and both `refractory_input` rules without any external
-oracle. The Brian2 run on a 5,000-neuron sugar subgraph fixes the step order and the `drop`
+term, the delay, the refractory length, both `refractory_input` rules, `inh_ratio` and the
+per-ms rate array without any external oracle. The Brian2 run on a 5,000-neuron sugar subgraph fixes the step order and the `drop`
 semantics against Shiu's published model, spike for spike. Brian2 is used nowhere else.
-`tests/test_connectome.py` pins the exact invariants of `rewired` and `subgraph` on a random
+`tests/test_connectome.py` pins the exact invariants of `rewired`, `silenced` and `subgraph` on a random
 20,000-neuron subgraph of the real graph. `tests/conftest.py` loads the full graph once per
 session for both files.
 
 ## Where the next steps attach
 
-- Step 3, first fit: a search over a few global `Params` fields, scored by `reflexes.measure`
-  plus held-out predictions, run on the real graph and both `NULLS` under one budget. A ramped
-  loom `Stimulus` so GF sits below its refractory ceiling.
 - Step 4, state carry-over: `run` takes and returns the kernel's per-neuron state (`v`, `g`,
   `ref`, the delay ring, step count) so a brain-body exchange resumes mid-run. Gate: one
   1,000 ms run equals ten chained 100 ms runs spike for spike.

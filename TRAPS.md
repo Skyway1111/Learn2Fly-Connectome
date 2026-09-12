@@ -20,7 +20,7 @@
   Their MaleCNS came from the neuPrint export (176,422 bodies, edges >= 5, per-body NT with 10 of
   77 sugar GRNs glutamatergic). On the traced flat-file graph with `consensus_nt`, all 77 LB3 sugar
   GRNs are cholinergic and the Shiu LIF passes every reflex and returns to rest on 3 seeds for
-  gains 0.48-0.495 only. `reflexes.py` pins 0.49. Numbers in `research/shiu-on-malecns.md`.
+  gains 0.48-0.495 only with Shiu's other constants. Step 3 replaced the one gain with `PARAMS`.
 - **The alpha-synapse coupling term is `g * (a - b) * tau_s / (tau_m - tau_s)`**, with `a` and `b`
   the per-step membrane and synaptic decay factors, so `g * (a - b) / 3` for 20 and 5 ms. A 4x
   error here looks like a plausible but saturated brain (15% active, MN9 at 230 Hz), not like a
@@ -51,6 +51,19 @@
 - **The numba integration pass barriers every 0.1 ms step, so 16 threads on 16 cores stall on
   any other load.** A browser using one core made the kernel 3-8x slower run to run. `lif.py`
   leaves two cores free: 0.38 s per simulated s against 0.59 with all 16 on the same load.
+- **An objective scored at one stimulus seed overfits that seed.** The step-3 real-wiring best
+  trial scores 0 at seed 0 and 2.0 at seeds 1 and 2: MN9 silent at 20 Hz sugar, GF at 4 spikes
+  per loom, the network at 0.8 Hz after sugar ends. The gate at `PARAMS` is red on those three
+  checks on seeds 1 and 2. A fit objective must average the validation seeds; seed 0 alone is a
+  budget shortcut that costs the pinned parameters.
+- **A type-preserving null is not a null for a type-level assay.** The Shiu 2024 held-out assays
+  activate or silence whole cell types and read a type, so `rewired(within=type)` keeps every
+  path they test. It beat the real wiring on held-out mean on 3 of 3 seeds. Read a within-type
+  pass as "the assay lives at the type level", and use the mixed null for the wiring claim.
+- **Shiu's split-GAL4 pickle and Supp Table 3 disagree on case.** The pickle says `Asteroid`,
+  the table `asteroid`. `build_heldout.py` matches lower-cased names.
+- **Python block-buffers stdout when redirected, optuna logs to stderr.** A `fit.py` log shows
+  every trial and none of the report until exit. Run `python -u` when tailing a long run.
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state

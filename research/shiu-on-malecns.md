@@ -1,15 +1,17 @@
 # The Shiu 2024 LIF on the traced MaleCNS graph
 
-Numbers below come from `python reflexes.py` and `python gain_fit.py` (2026-09-11, `lif.py` kernel,
-Brian2-equivalent step and refractory semantics, dt 0.1 ms, all 25.56M edges, 3 seeds). Re-run
-those two commands to regenerate every table. The disposable probe that preceded the kernel used
+Numbers below come from `python reflexes.py` and `python fit.py` (`lif.py` kernel,
+Brian2-equivalent step and refractory semantics, dt 0.1 ms, all 25.56M edges, 3 seeds). Sections
+"Gate", "Gain window" and "Null" are the one-gain model of steps 1 and 2 at gain 0.49 with
+Shiu's other constants and a constant 150 Hz loom, the fixed-parameter ablation. Section "Fit"
+is step 3: the gate at `PARAMS` under the ramped loom, the fitted nulls and the held-out scores. The disposable probe that preceded the kernel used
 looser refractory semantics and found a window near 0.55; those numbers are superseded.
 
 Populations: sugar LB3a-d (77), bitter LB1a-d (38), looming LC4 + LPLC2 (311), MN9 (2), Giant
 Fiber DNp01 (2). Stimuli are forced Poisson spikes, targets without refractory period, as in
 Shiu's PoissonInput.
 
-## Gate at the pinned gain 0.49
+## Gate at gain 0.49, constant loom (steps 1 and 2)
 
 | check | seed 0 | seed 1 | seed 2 |
 |---|---|---|---|
@@ -24,9 +26,9 @@ Shiu's PoissonInput.
 
 The same checks on the two rewired nulls are in "Null" below.
 
-Known failures, measured not gated: GF fires 81-83 times per 300 ms loom (fly: 1), its refractory
-ceiling; 20 Hz sugar gives 0 Hz MN9 at every gain tried, so there is no dose response. Step 3
-fits both.
+Known failures at this gain: GF fires 81-83 times per 300 ms constant loom (fly: 1), its
+refractory ceiling, and 22-24 times under the ramped loom of "Fit"; 20 Hz sugar gives 0 Hz MN9,
+so there is no dose response. Step 3 made both checks and fitted them.
 
 ## Gain window
 
@@ -49,8 +51,9 @@ Shiu's `Connectivity_783.parquet` (edges down to 1 synapse).
 | 7,329 | 1.81 | 1.43-2.42 | 0.553 |
 
 Per type the ratio spans 1.1 (L1) to 3.9 (DNp01), so a single gain is a first-order fix only.
-The two estimates differ by 1.13x, inside the plan's 1.5x agreement bound. The anatomical gain
-0.553 is itself inside the bistable band, so the behavioural centre is what is pinned.
+The anatomical gain 0.553 is inside the bistable band. `fit.py` prints it beside the fitted gain
+as a prior. Shiu's 0.275 mV per synapse was itself chosen so that 100 Hz sugar gives about 80%
+of maximal MN9 (`research/missing-mechanisms.md`), so neither estimate is a measurement.
 
 ## Taste selector provenance
 
@@ -81,6 +84,112 @@ synapses.
 ## Speed
 
 `benchmarks.md`.
+
+## Fit (step 3)
+
+`python fit.py`, 2026-09-12: optuna TPE, sampler seed 0, 300 trials per wiring, each trial
+`reflexes.objective` at stimulus seed 0 over the 15 checks in `CHECKS`, six global dimensions
+(`fit.SPACE`). Three wirings: real, `rewired(0)`, `rewired(0, within=type)`. Validation on
+stimulus seeds 0-2. Held-out: the 114 conditions of `data/shiu-2024/heldout.parquet`, balanced
+accuracy per assay. Plan: `docs/plans/2026-09-12-first-fit-heldout.md`.
+
+### Fitted parameters
+
+| wiring | best objective | trial | gain | inh_ratio | tau_m | tau_s | refractory | refractory_input | objective at seeds 0, 1, 2 |
+|---|---|---|---|---|---|---|---|---|---|
+| real | 0.000 | 12 | 0.999 | 3.77 | 15.1 | 7.3 | 4.90 | accumulate | 0.00, 2.04, 1.98 |
+| mixed null | 2.000 | 0 | 0.484 | 1.82 | 28.1 | 9.1 | 2.69 | drop | 2.00, 2.36, 2.33 |
+| within-type null | 0.333 | 187 | 0.644 | 3.94 | 10.1 | 7.7 | 4.24 | accumulate | 0.33, 1.60, 1.67 |
+
+The real wiring's best trial is `reflexes.PARAMS`, verbatim. Three of its five continuous values
+sit at a bound of `SPACE`: gain at the 1.0 ceiling, which is Shiu's unscaled 0.275 mV per synapse
+on a graph with 1.81x more input synapses per neuron than FlyWire; inhibition at 3.77 of 4;
+refractory at 4.90 of 5 ms. Only 2 of 300 trials reached 0. Two trials overflowed `SPIKE_CAP`
+(gain 0.9-0.97 with inhibition 0.27) and were counted as failed. The mixed null sits on a plateau:
+85 of 300 trials score exactly 2.0, which is "MN9 silent at 100 Hz and at 20 Hz sugar, everything
+else quiet". No setting in the space gives it a sugar reflex.
+
+### Gate at PARAMS, ramped loom
+
+Real wiring. Seeds 0, 1, 2. The objective at seed 0 is 0 and at seeds 1 and 2 about 2: the fit
+overfit its stimulus seed (`TRAPS.md`).
+
+| check | seed 0 | seed 1 | seed 2 | result |
+|---|---|---|---|---|
+| no stimulus: network Hz, active fraction | 0, 0 | 0, 0 | 0, 0 | pass |
+| sugar 100 Hz: MN9 Hz 250-800 | 8.2 | 11.8 | 5.5 | pass |
+| sugar 100 Hz: active fraction, GF Hz | 1.7%, 0 | 3.4%, 0 | 3.9%, 0 | pass |
+| sugar + bitter: MN9 / sugar-alone MN9 | 0 | 0 | 0 | pass |
+| bitter 100 Hz: MN9 Hz | 0 | 0 | 0 | pass |
+| sugar 20 Hz: MN9 Hz 250-800 (> 0.5) | 2.7 | 0 | 0 | FAIL |
+| sugar 20 Hz MN9 / 100 Hz MN9 (< 0.9) | 0.33 | 0 | 0 | pass |
+| loom ramp: GF Hz 400-550 | 20 | 26.7 | 26.7 | pass |
+| loom ramp: GF spikes per cell 400-550 (0.5-3, fly 1) | 3.0 | 4.0 | 4.0 | FAIL |
+| loom ramp: active fraction, MN9 Hz | 1.6%, 0 | 1.8%, 0 | 1.9%, 0 | pass |
+| sugar 200-700 then nothing: network Hz, MN9 Hz at 1700-2000 | 0.20, 1.7 | 0.85, 0 | 0.82, 0 | FAIL |
+
+Unmet on seeds 1 and 2: `weak_mn9`, `loom_gf_spikes` and the step-1 check `quiet_net_hz`. The
+gate is red at `PARAMS`. Against gain 0.49 under the same ramped loom, which passes the twelve
+step-1 checks on 3 seeds and fails only the two new ones (MN9 0 Hz at 20 Hz sugar, GF 22-24
+spikes), the fit traded a step-1 check for a partial dose response. GF went from 22-24 spikes to
+3-4, still above the fly's one.
+
+Nulls at `PARAMS`, one null instance per seed as in step 2. Mixed null: MN9 0 Hz under sugar on
+seeds 0 and 2; seed 1 ignites (MN9 12.7 Hz under sugar, 18.2 under bitter, 15 Hz after sugar
+ends); GF 0 Hz under loom on every seed; the network stays at 0.6-1.0 Hz after sugar ends. All 7
+MN9 checks pass on 0 of 3 seeds, all 3 GF checks on 0 of 3. Within-type null: MN9 3.6-6.4 Hz under
+sugar, GF 50-63 Hz with 7.5-9.5 spikes per loom, network 0.05-0.9 Hz after sugar. All MN9 checks
+on 0 of 3, all GF checks on 0 of 3, the GF drive check alone on 3 of 3. Direct-path and
+in-strength lines are unchanged from "Null".
+
+### Held-out, each wiring at its own fit
+
+Balanced accuracy per assay; seeds 0, 1, 2. Chance is 0.5. The screen is 99 types with 13
+positive, required 10 with 7, grooming 3 outcomes with 2 positive, Ir94e 2 with 1.
+
+| assay | real | mixed null | within-type null |
+|---|---|---|---|
+| screen | 0.78, 0.76, 0.78 | 0.50, 0.50, 0.50 | 0.82, 0.78, 0.79 |
+| required | 0.55, 0.55, 0.64 | 0.50, 0.50, 0.50 | 0.79, 0.76, 0.83 |
+| grooming | 1.00, 1.00, 1.00 | 0.50, 0.50, 0.50 | 1.00, 1.00, 1.00 |
+| Ir94e | 0.50, 0.00, 0.00 | 0.50, 0.50, 0.50 | 0.50, 0.00, 0.00 |
+| mean | 0.71, 0.58, 0.61 | 0.50, 0.50, 0.50 | 0.78, 0.64, 0.66 |
+
+Verdicts. Real beats the fitted mixed null on held-out mean on 3 of 3 seeds: the claim holds
+against the strength-preserving null. The fitted within-type null beats the real wiring on 3 of
+3 seeds: the claim fails against it. The mixed null scores 0.5 everywhere because it never fires
+MN9, aBN1 or aDN1, so every prediction is negative.
+
+Where the real wiring misses. Screen: marge, phantom, tentacular and usnea, true positives,
+never fire MN9 on any seed, so 9 of 13 positives do; tentacular, phantom and usnea are the
+three Shiu 2024 blames on its own zero basal rate. Kitty, fudog, gnome and sullivan fire MN9 on every
+seed and should not, and 9-12 of the 86 negatives fire per seed. Required: silencing a required
+type leaves MN9 at or above control (ratio 0.92-1.67) for Fdg, Rattle, Usnea and Zorro on seed
+0, Clavicle, Fdg, Rattle and Usnea on seed 1, Clavicle, FMIn, G2N-1, Usnea and Zorro on seed 2,
+so only 2-3 of the 7 required types are found. Silencing Phantom, not required, lowers MN9 to
+0.08-0.33 on seeds 0 and 1. Ir94e: at 20 Hz sugar MN9 is silent on seeds 1 and 2, so the halving
+is undefined and scored as wrong; at 100 Hz sugar LB1e drives MN9 to 0, a halving the fly does
+not show.
+
+### What this says
+
+- The Shiu 2024 held-out assays are type-level by construction: activate a type, silence a
+  type, read a type. `rewired(within=type)` keeps every type-to-type synapse count, so it keeps
+  every path those assays test, and its extra freedom (3,092 and 291 MN9 input synapses become
+  1,168 and 2,215) gave it a more even MN9 drive that scores better on the screen and on
+  silencing. A within-type win is "the assays live at the type level", not "wiring does not
+  matter". The wiring claim is carried by the mixed null, which fails every assay.
+- One global LIF cannot meet the gate on three seeds: the seed-0 optimum is a corner of the
+  space and does not transfer. `research/missing-mechanisms.md` ranks what the class lacks; the
+  top two, per-synapse strength that scales with cell size and short-term depression, are
+  per-neuron rules readable from the graph, not per-type parameters.
+- Specificity is the weak side, not sensitivity: 9-12 of 86 negative screen types drive MN9,
+  and silencing 4-5 of the 7 required types leaves MN9 at or above control. A brain at 2x
+  anatomical gain finds too many paths to MN9, and the silencing assay reads that as
+  redundancy.
+
+Next fit, same protocol: objective averaged over seeds 0-2, `SPACE` plus a size-scaling exponent
+and a depression pair, nulls refit under the same budget, the same `heldout.parquet`.
 
 ## Null
 

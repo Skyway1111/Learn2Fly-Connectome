@@ -2,22 +2,31 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 and 2 done. A Shiu LIF on the full traced graph
-passes the reflex gate. The strength-preserving null loses the sugar reflex and keeps a weak
-loom response; the within-type null keeps loom and halves sugar. Next: step 3, fit a small global
-parameter set on CPU and predict held-out conditions against equally fitted nulls.
+recordings, iterate. Current state: steps 1 to 3 done. Six global LIF parameters fitted to the
+gate per wiring under one budget. The real wiring beats the fitted mixed null on the Shiu 2024
+held-out assays on 3 of 3 seeds; the fitted within-type null beats the real wiring on 3 of 3,
+because those assays are type-level. The fitted optimum is seed-0-specific, so the gate at
+`PARAMS` is red on three checks on seeds 1 and 2 (`research/shiu-on-malecns.md` "Fit"). The
+model class is missing size-scaled synaptic strength and short-term depression
+(`research/missing-mechanisms.md`). Next: refit with a seed-averaged objective and those two
+rules as dimensions, then step 4.
 
 ## Code
 - `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`), `select(types)`,
-  `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `in_strength()`,
-  `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
-- `lif.py`: `Params(gain)`, `Stimulus`, `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel
-  with Brian2's step order and refractory semantics, parallel over neuron chunks.
-- `reflexes.py`: the step-1 gate. Owns the populations, the check thresholds, `GAIN`, the two
-  nulls (`NULLS`) and the reflex paths they are judged on (`PATHS`).
-- `gain_fit.py`: the two gain estimates, anatomy vs FlyWire and the behavioural window, that pin `GAIN`.
+  `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
+  `in_strength()`, `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
+- `lif.py`: `Params(gain, inh_ratio, ...)`, `Stimulus` (rate as one number or one per ms),
+  `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel with Brian2's step order and refractory
+  semantics, parallel over neuron chunks.
+- `reflexes.py`: the gate. Owns the populations, `CHECKS` (also the fit objective, `objective`),
+  `PARAMS`, the ramped `loom`, the two nulls (`NULLS`) and the reflex paths (`PATHS`).
+- `fit.py`: `SPACE`, `fit(c, name, trials)` (one optuna study per wiring in `data/fit.db`),
+  `anatomical_gain`. Pins `PARAMS`.
+- `heldout.py`: `score(c, p, seed)`, `summary(df)` over `data/shiu-2024/heldout.parquet`, which
+  `build_heldout.py` writes from Shiu's tables.
 - `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, plus closed forms.
-- `tests/test_connectome.py`: exact invariants of `rewired` and `subgraph` on a 20,000-neuron subgraph.
+- `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
+  20,000-neuron subgraph.
 
 ## Read by task
 - **How the modules fit, the kernel's per-step order, where steps 3 to 5 and 10 attach:** `architecture.md`
@@ -26,6 +35,7 @@ parameter set on CPU and predict held-out conditions against equally fitted null
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`
 - **How the Shiu LIF behaves on this graph, gain window, anatomy-implied gain:** `research/shiu-on-malecns.md`
 - **Shiu 2024 assays usable as held-out, and what maps into MaleCNS:** `research/shiu-2024-predictions.md`
+- **What the LIF class is missing, ranked, with the cheapest model change for each:** `research/missing-mechanisms.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
   Step 2: `docs/plans/2026-09-12-rewired-null-fixture.md`
   Step 3: `docs/plans/2026-09-12-first-fit-heldout.md`
@@ -45,9 +55,10 @@ parameter set on CPU and predict held-out conditions against equally fitted null
 ```bash
 ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading; printed counts must match Invariants
+python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
 python -m pytest tests  # gates any change to lif.py or connectome.py; Brian2 equivalence, ~20 s
-python reflexes.py      # gates any change to the model, GAIN or the null; real wiring must pass, ~75 s
-python gain_fit.py      # gates any change to GAIN; both estimates printed, ~4 min
+python reflexes.py      # gates any change to the model, PARAMS or the null; real wiring must pass, ~2 min
+python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; hours, resumes
 ```
 
 ## Traps
