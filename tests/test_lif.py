@@ -63,6 +63,30 @@ def test_refractory_sets_the_interspike_interval() -> None:
     assert (isi == P.steps(P.refractory) + 2).all()
 
 
+@pytest.mark.parametrize("refractory_input", ["drop", "accumulate"])
+def test_input_during_refractory_follows_the_rule(refractory_input: str) -> None:
+    """A second impulse lands mid-refractory: lost under drop, decayed-then-integrated otherwise."""
+    p = lif.Params(gain=P.gain, refractory_input=refractory_input)
+    first, second = 100, 150  # forced steps of neuron 0; the second lands during 1's refractory
+    force = [
+        lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, first * p.dt, (first + 1) * p.dt),
+        lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, second * p.dt, (second + 1) * p.dt),
+    ]
+    s = lif.run(chain(400), p, 100.0, stimuli=force)
+    spikes = steps_of(s, 1)
+    delivered = second + p.steps(p.delay)
+    last_frozen = spikes[0] + p.steps(p.refractory) - 1
+    assert spikes[0] < delivered <= last_frozen
+    if refractory_input == "drop":
+        assert spikes.size == 1
+    else:
+        # g decays once per frozen step after delivery, then v starts from reset with that g.
+        g0 = 400 * p.gain * p.w_syn * np.exp(-p.dt / p.tau_s) ** (last_frozen - delivered)
+        expected = last_frozen + int(alpha_crossing_ms(g0) / p.dt) + 1
+        assert spikes.size == 2
+        assert abs(spikes[1] - expected) <= 1
+
+
 def sugar_neighbourhood(c: connectome.Connectome, size: int) -> np.ndarray:
     """Sugar GRNs plus the neurons they and their strongest targets synapse onto most."""
 

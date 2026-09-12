@@ -36,7 +36,10 @@ falls under 5 Hz (0.475 gives 4-5 Hz). From 0.50 up, at least one seed ignites a
 state after sugar ends: network at 2.6 Hz, 4.7% of neurons active, MN9 at 20 Hz for the rest
 of the run. By 0.55 two of three seeds ignite, and the probe found every seed ignited by 0.70.
 The window is 3% wide, which is the main finding of step 1: with one global gain, the faithful
-Shiu model on MaleCNS sits between "no feeding reflex" and "bistable brain".
+Shiu model on MaleCNS sits between "no feeding reflex" and "bistable brain". The window depends
+on what a refractory neuron does with input: Brian2 drops it (`Params.refractory_input="drop"`,
+the gate's setting), the probe kernel accumulated it and found its window near 0.55. The
+`accumulate` setting exists in `lif.py` for step 8; its window on this kernel is unmeasured.
 
 Anatomical: input synapses per neuron for cell types present in both datasets, MaleCNS matched to
 FlyWire v783 by `flywireType` against `cell_type` in the Schlegel annotations, FlyWire counts from

@@ -29,6 +29,11 @@ class Params:
     refractory: float = 2.2
     delay: float = 1.8
     w_syn: float = 0.275  # mV per synapse, scaled by gain
+    # What a refractory neuron does with synaptic input. "drop": g is frozen and input is lost,
+    # Brian2's `unless refractory` and so Shiu's model. "accumulate": g decays and receives input
+    # while only v is held. A step-8 search dimension; the probe's accumulate-like kernel found
+    # its gain window near 0.55, the drop kernel finds 0.48-0.495 (research/shiu-on-malecns.md).
+    refractory_input: str = "drop"
 
     def steps(self, ms: float) -> int:
         return round(ms / self.dt)
@@ -89,6 +94,9 @@ def _raster(
 def run(
     c: Connectome, p: Params, duration_ms: float, *, stimuli: Sequence[Stimulus] = (), seed: int = 0
 ) -> Spikes:
+    if p.refractory_input not in ("drop", "accumulate"):
+        msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
+        raise ValueError(msg)
     steps = p.steps(duration_ms)
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     frozen = np.full(c.n, p.steps(p.refractory), np.int32)
@@ -98,7 +106,7 @@ def run(
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
     nsp = _kernel(
         c.ptr, c.post, c.weight * (p.gain * p.w_syn), consts, frozen, p.steps(p.delay),
-        force_ptr, force_nrn, steps, out_step, out_nrn,
+        p.refractory_input == "accumulate", force_ptr, force_nrn, steps, out_step, out_nrn,
     )  # fmt: skip
     if nsp > SPIKE_CAP:
         msg = f"{nsp:,} spikes exceed SPIKE_CAP {SPIKE_CAP:,}"
@@ -110,7 +118,7 @@ def run(
 
 
 @njit(parallel=True, cache=True)
-def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913 - numba takes flat arrays
+def _integrate(v, g, ref, consts, accumulate, scratch, cnt, spk):  # noqa: PLR0913 - numba takes flat arrays
     """Advance every unfrozen neuron one exact step; return the count of threshold crossings."""
     v_rest, v_th, _, am, ag, coupling = consts
     n = v.size
@@ -122,6 +130,8 @@ def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913 - numba t
             if ref[i] > 0:  # ref counts steps until integration resumes; frozen while > 0 after
                 ref[i] -= 1
                 if ref[i] > 0:
+                    if accumulate:
+                        g[i] *= ag
                     continue
             vi = v_rest + (v[i] - v_rest) * am + g[i] * coupling
             g[i] *= ag
@@ -139,22 +149,22 @@ def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913 - numba t
 
 
 @njit(cache=True)
-def _deliver(ptr, post, w, g, ref, senders):  # noqa: PLR0913 - numba takes flat arrays
-    """Add each sender's outgoing weights to g; a frozen target drops the input."""
+def _deliver(ptr, post, w, g, ref, accumulate, senders):  # noqa: PLR0913 - numba takes flat arrays
+    """Add each sender's outgoing weights to g; without accumulate a frozen target drops it."""
     for i in senders:
         for e in range(ptr[i], ptr[i + 1]):
             j = post[e]
-            if ref[j] == 0:
+            if accumulate or ref[j] == 0:
                 g[j] += w[e]
 
 
 @njit(cache=True)
 def _kernel(  # noqa: PLR0913 - numba takes flat arrays
-    ptr, post, w, consts, frozen, delay, force_ptr, force_nrn, steps, out_step, out_nrn
+    ptr, post, w, consts, frozen, delay, accumulate, force_ptr, force_nrn, steps, out_step, out_nrn
 ):
     """Brian2's step order: integrate, threshold, deliver delayed spikes, reset."""
-    # A spike at step k freezes v and g for steps k+1 .. k+R-1 (R = refractory/dt) and a frozen
-    # neuron drops incoming increments, as Brian2's `unless refractory` gates the synaptic write.
+    # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt). Without accumulate g
+    # is held too and input is dropped, as Brian2's `unless refractory` gates the synaptic write.
     v_reset, v_th = consts[2], consts[1]
     n = frozen.size
     v = np.full(n, consts[0])
@@ -167,14 +177,14 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     qn = np.zeros(ring, np.int32)
     nsp = 0
     for t in range(steps):
-        ns = _integrate(v, g, ref, consts, scratch, cnt, spk)
+        ns = _integrate(v, g, ref, consts, accumulate, scratch, cnt, spk)
         for q in range(force_ptr[t], force_ptr[t + 1]):
             i = force_nrn[q]
             if not v[i] > v_th:  # a forced neuron that also crossed threshold spikes once
                 spk[ns] = i
                 ns += 1
         slot = t % ring
-        _deliver(ptr, post, w, g, ref, queue[slot, : qn[slot]])
+        _deliver(ptr, post, w, g, ref, accumulate, queue[slot, : qn[slot]])
         qn[slot] = 0
         fut = (t + delay) % ring
         for q in range(ns):
