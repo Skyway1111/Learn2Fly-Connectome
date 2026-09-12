@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
-from numba import njit, prange
+from numba import config, njit, prange, set_num_threads
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -15,6 +15,9 @@ if TYPE_CHECKING:
 
 SPIKE_CAP = 20_000_000
 CHUNKS = 256  # parallel integration writes spikers into disjoint per-chunk scratch ranges
+# The integration pass barriers every 0.1 ms step, so a thread sharing a core with anything
+# else stalls all of them. Two cores free: 0.38 s per simulated s against 0.59 with all 16.
+set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 
 
 @dataclass(frozen=True)
