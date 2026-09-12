@@ -1,11 +1,4 @@
-"""Shiu 2024 LIF on a Connectome: numba kernel, exact integration, ring-buffer delay.
-
-Step order matches Brian2 (integrate, threshold, deliver delayed spikes, reset), so
-tests/test_lif.py can hold the kernel to Brian2 spike for spike. Brian2 semantics reproduced:
-a spike at step k freezes v and g for steps k+1 .. k+R-1 where R = refractory/dt, and synaptic
-increments arriving at a frozen neuron are dropped (Brian2's `unless refractory` also gates the
-synaptic write). Stimulated neurons have no refractory period, as Shiu's PoissonInput targets.
-"""
+"""Shiu 2024 LIF on a Connectome: numba kernel with Brian2's step order and refractory rules."""
 
 from __future__ import annotations
 
@@ -117,7 +110,7 @@ def run(
 
 
 @njit(parallel=True, cache=True)
-def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913
+def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913 - numba takes flat arrays
     """Advance every unfrozen neuron one exact step; return the count of threshold crossings."""
     v_rest, v_th, _, am, ag, coupling = consts
     n = v.size
@@ -146,7 +139,7 @@ def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913
 
 
 @njit(cache=True)
-def _deliver(ptr, post, w, g, ref, senders):  # noqa: PLR0913
+def _deliver(ptr, post, w, g, ref, senders):  # noqa: PLR0913 - numba takes flat arrays
     """Add each sender's outgoing weights to g; a frozen target drops the input."""
     for i in senders:
         for e in range(ptr[i], ptr[i + 1]):
@@ -156,9 +149,15 @@ def _deliver(ptr, post, w, g, ref, senders):  # noqa: PLR0913
 
 
 @njit(cache=True)
-def _kernel(  # noqa: PLR0913
+def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     ptr, post, w, consts, frozen, delay, force_ptr, force_nrn, steps, out_step, out_nrn
 ):
+    """Brian2's step order: integrate, threshold, deliver delayed spikes, reset.
+
+    A spike at step k freezes v and g for steps k+1 .. k+R-1 (R = refractory/dt) and a frozen
+    neuron drops incoming increments, as Brian2's `unless refractory` gates the synaptic write.
+    Stimulated neurons have no refractory period, like Shiu's PoissonInput targets.
+    """
     v_reset, v_th = consts[2], consts[1]
     n = frozen.size
     v = np.full(n, consts[0])

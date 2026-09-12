@@ -1,8 +1,4 @@
-"""Step-1 gate: Shiu LIF reflexes on the real wiring and on a degree-preserving rewired null.
-
-Exit code is nonzero when any check fails on the real wiring. The null's table is printed
-alongside; whether it passes is reported, never enforced (plan: docs/plans/2026-09-11-*.md).
-"""
+"""Step-1 gate: Shiu LIF reflexes on the real wiring and on a degree-preserving rewired null."""
 
 # ruff: noqa: T201 - the printed tables are the gate's report
 
@@ -156,6 +152,7 @@ def print_sign_provenance(c: connectome.Connectome) -> None:
 
 
 def main(gain: float, seeds: int, *, null: bool) -> int:
+    """Nonzero when any check fails on the real wiring; the null's result is reported only."""
     t0 = time.perf_counter()
     c = connectome.load()
     print(

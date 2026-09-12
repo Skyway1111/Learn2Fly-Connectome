@@ -1,10 +1,4 @@
-"""Two independent estimates of the one free number, gain, that must agree within 1.5x.
-
-Anatomical: FlyWire-matched cell types receive more input synapses in MaleCNS; the inverse of
-the median ratio is the gain that keeps per-neuron drive at Shiu's calibration. Behavioural:
-the interval of gains where reflexes.py passes on every seed. Exit code is nonzero when the
-pinned reflexes.GAIN is outside the window or off the anatomical estimate by more than 1.5x.
-"""
+"""Two independent estimates of the one free number, gain: anatomy and the behavioural window."""
 
 # ruff: noqa: T201 - the printed estimates are the report
 
@@ -72,6 +66,7 @@ def behavioural_window(
 
 
 def main(seeds: int) -> int:
+    """Nonzero when reflexes.GAIN is outside the window or beyond AGREEMENT of the anatomy."""
     c = connectome.load()
     anatomy = anatomical_gain(c)
     lo, hi = behavioural_window(c, GAINS, seeds)
