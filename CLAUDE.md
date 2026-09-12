@@ -25,8 +25,10 @@ parameter set on CPU and predict held-out conditions against equally fitted null
 - **Where every dataset file lives, sizes, licenses, download commands:** `research/data-sources.md`
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`
 - **How the Shiu LIF behaves on this graph, gain window, anatomy-implied gain:** `research/shiu-on-malecns.md`
+- **Shiu 2024 assays usable as held-out, and what maps into MaleCNS:** `research/shiu-2024-predictions.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
   Step 2: `docs/plans/2026-09-12-rewired-null-fixture.md`
+  Step 3: `docs/plans/2026-09-12-first-fit-heldout.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants

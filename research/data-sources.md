@@ -109,6 +109,23 @@ edges = e.groupby(["pre_root_id", "post_root_id"], as_index=False).syn_count.sum
 nodes = pd.read_csv("neurons.csv.gz").merge(pd.read_csv("classification.csv.gz"), on="root_id", how="left")
 ```
 
+## 2b. Shiu 2024 supplementary tables and split-GAL4 screen
+
+Held-out ground truth for step 3, inventory in `research/shiu-2024-predictions.md`. Lives in
+`data/shiu-2024/`.
+
+| File | URL | Bytes | Contents |
+|---|---|---|---|
+| supp_tables.xlsx | https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-024-07763-9/MediaObjects/41586_2024_7763_MOESM2_ESM.xlsx | 2,539,037 | Supplementary Tables 1-12, one sheet each. 1B sugar MN9 activation, 1C sugar silencing, 2 sugar-circuit predictions, 3 split-GAL4 screen with PER fraction, 7-8 grooming, 9A aversion PER counts, 10 the 164-prediction tally |
+| sez_neurons.pickle | https://github.com/philshiu/Drosophila_brain_model (git clone) | 5,114 | dict of 106 split-GAL4 type names to FlyWire v630 root ID lists |
+
+```sh
+mkdir -p data/shiu-2024 && cd data/shiu-2024
+curl -L -A "Mozilla/5.0" -o supp_tables.xlsx "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-024-07763-9/MediaObjects/41586_2024_7763_MOESM2_ESM.xlsx"
+git clone --depth 1 https://github.com/philshiu/Drosophila_brain_model && cp Drosophila_brain_model/sez_neurons.pickle . && rm -rf Drosophila_brain_model
+```
+Reading the xlsx needs `openpyxl` (installed).
+
 ## 3. Hemibrain v1.2.1 (Janelia FlyEM, female central brain hemisphere)
 
 | Field | Value |
