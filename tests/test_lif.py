@@ -9,6 +9,7 @@ import pytest
 
 import connectome
 import lif
+import parallel
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 P = lif.Params(gain=0.55)
@@ -197,3 +198,22 @@ def test_kernel_matches_brian2_on_sugar_subgraph(full: connectome.Connectome) ->
     ours_sorted = our_step[np.lexsort((our_step, ours.neuron))]
     ref_sorted = ref_step[np.lexsort((ref_step, ref_i))]
     assert np.abs(ours_sorted - ref_sorted).max() <= 1
+
+
+def test_pool_matches_sequential_runs_spike_for_spike(full: connectome.Connectome) -> None:
+    c = full.subgraph(sugar_neighbourhood(full, 5000))
+    sugar = c.select(SUGAR)
+    quiet = c.silenced(sugar[:10])  # shares ptr and post with c, so two graphs share two blocks
+    jobs = [
+        parallel.Job(c, P, 200.0, [lif.Stimulus(sugar, 100.0, 20.0, 200.0)], 1),
+        parallel.Job(quiet, P, 200.0, [lif.Stimulus(sugar, 100.0, 20.0, 200.0)], 1),
+        parallel.Job(c, P, 100.0, [], 0),
+    ]
+    pooled = parallel.run_many(jobs)
+    for job, got in zip(jobs, pooled, strict=True):
+        want = lif.run(job.c, job.p, job.duration_ms, stimuli=job.stimuli, seed=job.seed)
+        assert got.n == want.n
+        assert (got.t_ms == want.t_ms).all()
+        assert (got.neuron == want.neuron).all()
+    assert pooled[0].neuron.size > 2000
+    assert pooled[0].neuron.size != pooled[1].neuron.size

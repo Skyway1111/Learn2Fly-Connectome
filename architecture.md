@@ -72,6 +72,17 @@ Cost per step at 0.2% activity is about 60 us: the integration pass is memory-bo
 float64 arrays of 165k, delivery is a few thousand scattered adds. At 5% activity delivery
 dominates and is the first thing the GPU port batches.
 
+## Pool
+
+`parallel.run_many(jobs)` runs independent `lif.run` calls on a `ProcessPoolExecutor` of
+`WORKERS` processes at `THREADS` numba threads each. Each graph array is copied to shared memory
+once, keyed by identity and unlinked when the array dies, so a `silenced` graph shares `ptr`
+and `post` with its source and a `rewired` one `ptr` and `weight`; a worker maps the blocks by
+name and keeps the last `MAPPED` graphs mapped. Results come back in job order, spike for spike
+what the sequential call gives (`tests/test_lif.py`). `reflexes.measure` sends its seven trials
+and `heldout.score` its 117 runs through it. The gain is 1.3-1.6x, bounded by memory bandwidth
+on the delivery pass (`benchmarks.md`), which is why the GPU port stays on the to-do.
+
 ## Gate
 
 `reflexes.py` owns the experiment: population selectors as type lists, seven trials per seed,

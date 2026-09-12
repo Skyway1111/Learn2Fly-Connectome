@@ -14,6 +14,7 @@ import numpy as np
 
 import connectome
 import lif
+import parallel
 from lif import Stimulus
 
 # The real wiring's best trial from `python fit.py`, verbatim; fit.py exits nonzero if it drifts.
@@ -80,7 +81,8 @@ CHECKS = [
     ("quiet_net_hz", "sugar 200-700 then nothing: network Hz 1700-2000", (-np.inf, 0.5)),
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
 ]
-MEASURED = [("sugar_wall_s", "sugar trial wall s per simulated s")]
+SIMULATED_S = 7.15  # simulated seconds per `measure`
+MEASURED = [("wall_s", "measure wall s per simulated s, pooled")]
 
 
 @dataclass(frozen=True)
@@ -97,22 +99,24 @@ def loom(neurons: np.ndarray, t0: float, t_c: float) -> Stimulus:
 
 
 def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, float]:
-    """Every number the gate reads, from seven reflex trials."""
+    """Every number the gate reads, from seven reflex trials run on the worker pool."""
     sugar, bitter, looming = c.select(SUGAR), c.select(BITTER), c.select(LOOM)
     mn9, gf, everyone = c.select(MN9), c.select(GF), np.arange(c.n)
 
-    def trial(duration: float, *stimuli: Stimulus) -> lif.Spikes:
-        return lif.run(c, p, duration, stimuli=stimuli, seed=seed)
+    def job(duration: float, *stimuli: Stimulus) -> parallel.Job:
+        return parallel.Job(c, p, duration, stimuli, seed)
 
-    rest = trial(500)
     t0 = time.perf_counter()
-    s = trial(1000, Stimulus(sugar, 100, 200, 800))
-    sugar_wall = time.perf_counter() - t0
-    sb = trial(1000, Stimulus(sugar, 100, 200, 800), Stimulus(bitter, 100, 200, 800))
-    b = trial(1000, Stimulus(bitter, 100, 200, 800))
-    weak = trial(1000, Stimulus(sugar, 20, 200, 800))
-    lo = trial(650, loom(looming, 200, 500))
-    q = trial(2000, Stimulus(sugar, 100, 200, 700))
+    rest, s, sb, b, weak, lo, q = parallel.run_many([
+        job(500),
+        job(1000, Stimulus(sugar, 100, 200, 800)),
+        job(1000, Stimulus(sugar, 100, 200, 800), Stimulus(bitter, 100, 200, 800)),
+        job(1000, Stimulus(bitter, 100, 200, 800)),
+        job(1000, Stimulus(sugar, 20, 200, 800)),
+        job(650, loom(looming, 200, 500)),
+        job(2000, Stimulus(sugar, 100, 200, 700)),
+    ])  # fmt: skip
+    wall = (time.perf_counter() - t0) / SIMULATED_S
     sugar_mn9 = s.rate(mn9, 250, 800)
     return {
         "rest_net_hz": rest.rate(everyone, 0, 500),
@@ -130,7 +134,7 @@ def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, flo
         "loom_mn9": lo.rate(mn9, 400, 550),
         "quiet_net_hz": q.rate(everyone, 1700, 2000),
         "quiet_mn9": q.rate(mn9, 1700, 2000),
-        "sugar_wall_s": sugar_wall,
+        "wall_s": wall,
     }
 
 

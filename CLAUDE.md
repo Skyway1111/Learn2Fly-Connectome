@@ -18,6 +18,8 @@ rules as dimensions (`to-do.md` step 4).
 - `lif.py`: `Params(gain, inh_ratio, ...)`, `Stimulus` (rate as one number or one per ms),
   `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel with Brian2's step order and refractory
   semantics, parallel over neuron chunks.
+- `parallel.py`: `Job`, `run_many(jobs) -> list[Spikes]`; worker processes over shared-memory
+  graph arrays, results spike-identical to `lif.run`.
 - `reflexes.py`: the gate. Owns the populations, `CHECKS` (also the fit objective, `objective`),
   `PARAMS`, the ramped `loom`, the two nulls (`NULLS`) and the reflex paths (`PATHS`).
 - `fit.py`: `SPACE`, `fit(c, name, trials)` (one optuna study per wiring in `data/fit.db`),
@@ -57,7 +59,7 @@ ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading; printed counts must match Invariants
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
 python -m pytest tests  # gates any change to lif.py or connectome.py; Brian2 equivalence, ~20 s
-python reflexes.py      # gates any change to the model, PARAMS or the null; real wiring must pass, ~2 min
+python reflexes.py      # gates any change to the model, PARAMS or the null; real wiring must pass, ~70 s
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; hours, resumes
 ```
 

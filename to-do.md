@@ -47,8 +47,9 @@ them; the wiring claim needs cell-level targets, which means recordings.
    what separate the real wiring from a type-preserving null.
 7. **Fast batched simulator.** Move the kernel to GPU (PyGeNN or JAX) and run N brains with
    different parameters in one call. Step 3 sized it: 300 trials of 7 simulated seconds per
-   wiring took 25-35 min on CPU, 0.5-0.8 s wall per simulated second at 2-4% activity, delivery
-   serial. Target: a 300-trial fit per wiring in minutes. Parity test against `lif.run` on both
+   wiring took 25-35 min on CPU, and the CPU is memory-bandwidth bound at about 0.4 s wall per
+   simulated second aggregate, so no process pool goes further (`benchmarks.md`). Target: a
+   300-trial fit per wiring in minutes. Parity test against `lif.run` on both
    refractory rules and on the step-4 rules.
 8. **Sensory encoders.** Loom per von Reyn 2017: LC4 from angular velocity, LPLC2 from angular
    size, both ending before collision, so the GF drive is a pulse and the single spike is a

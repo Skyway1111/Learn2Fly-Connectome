@@ -12,6 +12,7 @@ import pandas as pd
 
 import connectome
 import lif
+import parallel
 import reflexes
 from lif import Stimulus
 
@@ -28,34 +29,37 @@ def load() -> pd.DataFrame:
 def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
     """One row per condition: assay, condition, expected, predicted, value (Hz or a ratio)."""
     sugar = c.select(reflexes.SUGAR)
-    sugar_alone: dict[int, float] = {}
+    jobs: list[parallel.Job] = []
 
-    def run(graph: connectome.Connectome, duration: float, *stimuli: Stimulus) -> lif.Spikes:
-        return lif.run(graph, p, duration, stimuli=stimuli, seed=seed)
+    def job(graph: connectome.Connectome, duration: float, *stimuli: Stimulus) -> int:
+        jobs.append(parallel.Job(graph, p, duration, stimuli, seed))
+        return len(jobs) - 1
 
-    def mn9_under_sugar(hz: int, readout: np.ndarray) -> float:
-        if hz not in sugar_alone:
-            sugar_alone[hz] = run(c, 1000, Stimulus(sugar, hz, 200, 800)).rate(readout, 250, 800)
-        return sugar_alone[hz]
-
-    rows = []
+    control = {hz: job(c, 1000, Stimulus(sugar, hz, 200, 800)) for hz in (20, 100)}
+    plan = []  # (row, readout, run, control run or None, threshold on the ratio)
     for row in load().itertuples():
         types, readout = c.select(list(row.types)), c.select(list(row.readout))
         if row.assay in ("screen", "grooming"):
-            s = run(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600))
-            value = s.rate(readout, 100, 600)
-            predicted = value > 0
+            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600))
+            plan.append((row, readout, k, None, None))
         elif row.assay == "required":
-            s = run(c.silenced(types), 1000, Stimulus(sugar, 100, 200, 800))
-            value = s.rate(readout, 250, 800) / (mn9_under_sugar(100, readout) or np.nan)
-            predicted = value <= REQUIRED_BELOW
+            k = job(c.silenced(types), 1000, Stimulus(sugar, 100, 200, 800))
+            plan.append((row, readout, k, control[100], REQUIRED_BELOW))
         else:  # ir94e: the types fire on top of sugar at the condition's rate
             hz = 20 if "20 Hz" in row.condition else 100
-            both = Stimulus(sugar, hz, 200, 800), Stimulus(types, DRIVE_HZ["ir94e"], 200, 800)
-            value = run(c, 1000, *both).rate(readout, 250, 800) / (
-                mn9_under_sugar(hz, readout) or np.nan
-            )
-            predicted = value <= HALVED_BELOW
+            drive = Stimulus(types, DRIVE_HZ["ir94e"], 200, 800)
+            k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
+            plan.append((row, readout, k, control[hz], HALVED_BELOW))
+    spikes = parallel.run_many(jobs)
+    rows = []
+    for row, readout, k, ref, below in plan:
+        if ref is None:
+            value = spikes[k].rate(readout, 100, 600)
+            predicted = value > 0
+        else:
+            base = spikes[ref].rate(readout, 250, 800) or np.nan
+            value = spikes[k].rate(readout, 250, 800) / base
+            predicted = value <= below
         rows.append((row.assay, row.condition, row.expected, bool(predicted), float(value)))
     return pd.DataFrame(rows, columns=["assay", "condition", "expected", "predicted", "value"])
 

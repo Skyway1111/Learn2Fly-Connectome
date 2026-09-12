@@ -64,6 +64,10 @@
   the table `asteroid`. `build_heldout.py` matches lower-cased names.
 - **Python block-buffers stdout when redirected, optuna logs to stderr.** A `fit.py` log shows
   every trial and none of the report until exit. Run `python -u` when tailing a long run.
+- **The CPU kernel is memory-bandwidth bound, not core bound.** One run on 2 threads takes
+  1.05 s per simulated second alone and 2.97 s with six others beside it. Seven 2-thread workers
+  give 1.3-1.6x over one 14-thread run, not the 3.3x a thread scan predicts. `benchmarks.md`.
+  More CPU processes will not make a fit fast; the GPU port will.
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state
