@@ -1,0 +1,195 @@
+"""Shiu 2024 LIF on a Connectome: numba kernel, exact integration, ring-buffer delay.
+
+Step order matches Brian2 (integrate, threshold, deliver delayed spikes, reset), so
+tests/test_lif.py can hold the kernel to Brian2 spike for spike. Brian2 semantics reproduced:
+a spike at step k freezes v and g for steps k+1 .. k+R-1 where R = refractory/dt, and synaptic
+increments arriving at a frozen neuron are dropped (Brian2's `unless refractory` also gates the
+synaptic write). Stimulated neurons have no refractory period, as Shiu's PoissonInput targets.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+import numpy as np
+from numba import njit, prange
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from connectome import Connectome
+
+SPIKE_CAP = 20_000_000
+CHUNKS = 256  # parallel integration writes spikers into disjoint per-chunk scratch ranges
+
+
+@dataclass(frozen=True)
+class Params:
+    gain: float
+    dt: float = 0.1  # ms
+    v_rest: float = -52.0  # mV
+    v_th: float = -45.0
+    v_reset: float = -52.0
+    tau_m: float = 20.0  # ms
+    tau_s: float = 5.0
+    refractory: float = 2.2
+    delay: float = 1.8
+    w_syn: float = 0.275  # mV per synapse, scaled by gain
+
+    def steps(self, ms: float) -> int:
+        return round(ms / self.dt)
+
+
+@dataclass(frozen=True)
+class Stimulus:
+    """Forced Poisson spiking of `neurons` at `rate_hz` during [t0_ms, t1_ms)."""
+
+    neurons: np.ndarray
+    rate_hz: float
+    t0_ms: float
+    t1_ms: float
+
+
+@dataclass(frozen=True)
+class Spikes:
+    t_ms: np.ndarray
+    neuron: np.ndarray
+    n: int
+
+    def _window(self, t0: float, t1: float) -> np.ndarray:
+        return (self.t_ms >= t0) & (self.t_ms < t1)
+
+    def count(self, sel: np.ndarray, t0: float, t1: float) -> int:
+        member = np.zeros(self.n, bool)
+        member[sel] = True
+        return int((self._window(t0, t1) & member[self.neuron]).sum())
+
+    def rate(self, sel: np.ndarray, t0: float, t1: float) -> float:
+        """Mean firing rate in Hz per neuron of `sel` over [t0, t1) ms."""
+        return self.count(sel, t0, t1) / max(len(sel), 1) / ((t1 - t0) / 1000)
+
+    def active_fraction(self, t0: float, t1: float) -> float:
+        return np.unique(self.neuron[self._window(t0, t1)]).size / self.n
+
+
+def _raster(
+    n: int, stimuli: Sequence[Stimulus], steps: int, dt: float, seed: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Forced spikes as a CSR over steps, plus the mask of stimulated neurons."""
+    rng = np.random.default_rng(seed)
+    stimulated = np.zeros(n, bool)
+    step, nrn = [np.empty(0, np.int64)], [np.empty(0, np.int32)]
+    for s in stimuli:
+        neurons = np.asarray(s.neurons, np.int32)
+        stimulated[neurons] = True
+        a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
+        hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < s.rate_hz * dt / 1000)
+        step.append(hit_t + a)
+        nrn.append(neurons[hit_k])
+    step, nrn = np.concatenate(step), np.concatenate(nrn)
+    order = np.lexsort((nrn, step))
+    ptr = np.concatenate(([0], np.cumsum(np.bincount(step, minlength=steps))))
+    return ptr.astype(np.int64), nrn[order], stimulated
+
+
+def run(
+    c: Connectome, p: Params, duration_ms: float, *, stimuli: Sequence[Stimulus] = (), seed: int = 0
+) -> Spikes:
+    steps = p.steps(duration_ms)
+    force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
+    frozen = np.full(c.n, p.steps(p.refractory), np.int32)
+    frozen[stimulated] = 0
+    am, ag = np.exp(-p.dt / p.tau_m), np.exp(-p.dt / p.tau_s)
+    consts = (p.v_rest, p.v_th, p.v_reset, am, ag, p.tau_s / (p.tau_m - p.tau_s) * (am - ag))
+    out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
+    nsp = _kernel(
+        c.ptr, c.post, c.weight * (p.gain * p.w_syn), consts, frozen, p.steps(p.delay),
+        force_ptr, force_nrn, steps, out_step, out_nrn,
+    )  # fmt: skip
+    if nsp > SPIKE_CAP:
+        msg = f"{nsp:,} spikes exceed SPIKE_CAP {SPIKE_CAP:,}"
+        raise OverflowError(msg)
+    return Spikes(out_step[:nsp] * p.dt, out_nrn[:nsp].copy(), c.n)
+
+
+# The kernels take flat arrays and a constants tuple, which is what numba compiles well.
+
+
+@njit(parallel=True, cache=True)
+def _integrate(v, g, ref, consts, scratch, cnt, spk):  # noqa: PLR0913
+    """Advance every unfrozen neuron one exact step; return the count of threshold crossings."""
+    v_rest, v_th, _, am, ag, coupling = consts
+    n = v.size
+    chunk = (n + CHUNKS - 1) // CHUNKS
+    for ci in prange(CHUNKS):
+        lo = ci * chunk
+        k = 0
+        for i in range(lo, min(lo + chunk, n)):
+            if ref[i] > 0:  # ref counts steps until integration resumes; frozen while > 0 after
+                ref[i] -= 1
+                if ref[i] > 0:
+                    continue
+            vi = v_rest + (v[i] - v_rest) * am + g[i] * coupling
+            g[i] *= ag
+            v[i] = vi
+            if vi > v_th:
+                scratch[lo + k] = i
+                k += 1
+        cnt[ci] = k
+    ns = 0
+    for ci in range(CHUNKS):
+        for q in range(cnt[ci]):
+            spk[ns] = scratch[ci * chunk + q]
+            ns += 1
+    return ns
+
+
+@njit(cache=True)
+def _deliver(ptr, post, w, g, ref, senders):  # noqa: PLR0913
+    """Add each sender's outgoing weights to g; a frozen target drops the input."""
+    for i in senders:
+        for e in range(ptr[i], ptr[i + 1]):
+            j = post[e]
+            if ref[j] == 0:
+                g[j] += w[e]
+
+
+@njit(cache=True)
+def _kernel(  # noqa: PLR0913
+    ptr, post, w, consts, frozen, delay, force_ptr, force_nrn, steps, out_step, out_nrn
+):
+    v_reset, v_th = consts[2], consts[1]
+    n = frozen.size
+    v = np.full(n, consts[0])
+    g = np.zeros(n)
+    ref = np.zeros(n, np.int32)
+    scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
+    cnt = np.zeros(CHUNKS, np.int32)
+    ring = delay + 1
+    queue = np.empty((ring, n), np.int32)
+    qn = np.zeros(ring, np.int32)
+    nsp = 0
+    for t in range(steps):
+        ns = _integrate(v, g, ref, consts, scratch, cnt, spk)
+        for q in range(force_ptr[t], force_ptr[t + 1]):
+            i = force_nrn[q]
+            if not v[i] > v_th:  # a forced neuron that also crossed threshold spikes once
+                spk[ns] = i
+                ns += 1
+        slot = t % ring
+        _deliver(ptr, post, w, g, ref, queue[slot, : qn[slot]])
+        qn[slot] = 0
+        fut = (t + delay) % ring
+        for q in range(ns):
+            i = spk[q]
+            v[i] = v_reset
+            g[i] = 0.0
+            ref[i] = frozen[i]
+            queue[fut, qn[fut]] = i
+            qn[fut] += 1
+            if nsp < out_step.size:
+                out_step[nsp] = t
+                out_nrn[nsp] = i
+            nsp += 1
+    return nsp

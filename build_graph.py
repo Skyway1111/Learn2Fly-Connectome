@@ -18,6 +18,7 @@ neurons = ann[ann.status == "Traced"][
         "somaSide",
         "flywireType",
         "rootSide",
+        "synonyms",
     ]
 ].reset_index(drop=True)
 nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[

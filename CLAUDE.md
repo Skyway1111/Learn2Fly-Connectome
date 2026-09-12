@@ -2,7 +2,17 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: data downloaded, graph built, landscape surveyed. No model yet.
+recordings, iterate. Current state: step 1 done. A Shiu LIF on the full traced graph passes the
+reflex gate and the rewired null fails it. Next: step 2 null fixture, step 3 GPU batching.
+
+## Code
+- `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`), `select(types)`,
+  `rewired(seed)` (degree-preserving null), `subgraph(idx)`.
+- `lif.py`: `Params(gain)`, `Stimulus`, `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel
+  with Brian2's step order and refractory semantics, parallel over neuron chunks.
+- `reflexes.py`: the step-1 gate. Owns the populations, the check thresholds and `GAIN`.
+- `gain_fit.py`: the two gain estimates, anatomy vs FlyWire and the behavioural window, that pin `GAIN`.
+- `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, plus closed forms.
 
 ## Read by task
 - **What hobbyists have built and where they fail:** `research/community-projects.md`
@@ -25,6 +35,9 @@ recordings, iterate. Current state: data downloaded, graph built, landscape surv
 ```bash
 ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading; printed counts must match Invariants
+python -m pytest tests  # gates any change to lif.py or connectome.py; Brian2 equivalence, ~20 s
+python reflexes.py      # gates any change to the model or GAIN; real wiring must pass, ~1 min
+python gain_fit.py      # gates any change to GAIN; both estimates printed, ~4 min
 ```
 
 ## Traps
@@ -32,7 +45,7 @@ python build_graph.py   # gates any change to data loading; printed counts must 
 
 ## Environment
 - Python 3.14 at `C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python`, torch 2.11 cu128,
-  numba 0.64, Brian2 2.10.1 has a cp314 wheel. RTX 5080 16 GB, 16 cores, 32 GB RAM. g++ 15
-  (WinLibs) builds ctypes DLLs. No CUDA toolkit, no PyGeNN wheel for 3.14.
-- Data in `data/` (gitignored, 1.6 GB). Rebuild with the commands in `research/data-sources.md`.
+  numba 0.64, Brian2 2.10.1 (numpy codegen; the tests set it). RTX 5080 16 GB, 16 cores, 32 GB
+  RAM. g++ 15 (WinLibs) builds ctypes DLLs. No CUDA toolkit, no PyGeNN wheel for 3.14.
+- Data in `data/` (gitignored, 1.7 GB). Rebuild with the commands in `research/data-sources.md`.
 - Derived: `data/malecns-v1.0/graph.parquet` (pre, post, weight) and `neurons.parquet`.

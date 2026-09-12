@@ -4,9 +4,9 @@ Goal: a fly brain model whose behaviour comes from the MaleCNS wiring, found by 
 dynamics with the wiring fixed, scored in a simulated body. Steps in order. Each gets its own plan
 when started. Details for each live in `research/`.
 
-1. **Baseline spiking brain.** Port the Shiu 2024 LIF onto `graph.parquet`. Refit the synaptic
-   gain for MaleCNS contact counts. Reproduce the sugar-to-feeding and looming-to-giant-fiber
-   reflexes. Plan: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
+1. **Baseline spiking brain. Done.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
+   pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
+   Plan: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
 2. **Rewired-null control.** Degree-preserving shuffle of the graph as a fixture every later
    step runs alongside the real wiring. If the null scores the same, the result is not about the fly.
 3. **Fast batched simulator.** Move the kernel to GPU (PyGeNN or JAX) and run N brains with

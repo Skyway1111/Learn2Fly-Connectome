@@ -92,13 +92,15 @@ neuron_df, conn_df = fetch_adjacencies(NC(status="Traced"), NC(status="Traced"),
 | flywire_synapses_783.feather | https://zenodo.org/api/records/10676866/files/flywire_synapses_783.feather/content | 9,492,998,242 | all synapses |
 | proofread_root_ids_783.npy | https://zenodo.org/api/records/10676866/files/proofread_root_ids_783.npy/content | 1,114,168 | proofread root IDs |
 | Supplemental_file1_neuron_annotations.tsv | https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv | 31,718,505 | root_id, flow, super_class, cell_class, cell_type, hemibrain_type, hemilineage, top_nt, side, nerve, more |
+| Connectivity_783.parquet | https://github.com/philshiu/Drosophila_brain_model (git clone, 100,804,642 bytes, commit 91bdd1e) | 100,804,642 | Presynaptic_ID, Postsynaptic_ID, Presynaptic_Index, Postsynaptic_Index, Connectivity, Excitatory, Excitatory x Connectivity. Shiu 2024 v783 edge list, 15,091,983 edges down to 1 synapse, 54.5M synapses. `gain_fit.py` reads it from data/flywire-v783/ for the anatomical gain |
 
 Minimal download, about 55 MB. Add connections_no_threshold.csv.gz (212 MB) for the unthresholded list.
 ```sh
 B=https://storage.googleapis.com/flywire-data/codex/data/fafb/783
-mkdir -p data/flywire_783 && cd data/flywire_783
+mkdir -p data/flywire-v783 && cd data/flywire-v783
 curl -LO $B/neurons.csv.gz -LO $B/classification.csv.gz -LO $B/connections.csv.gz
 curl -LO https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv
+git clone --depth 1 https://github.com/philshiu/Drosophila_brain_model && cp Drosophila_brain_model/Connectivity_783.parquet . && rm -rf Drosophila_brain_model
 ```
 ```python
 import pandas as pd
