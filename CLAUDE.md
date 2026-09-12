@@ -8,6 +8,8 @@ recordings, iterate. Current state: data downloaded, graph built, landscape surv
 - **What hobbyists have built and where they fail:** `research/community-projects.md`
 - **Where every dataset file lives, sizes, licenses, download commands:** `research/data-sources.md`
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`
+- **How the Shiu LIF behaves on this graph, gain window, anatomy-implied gain:** `research/shiu-on-malecns.md`
+- **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants
@@ -29,6 +31,8 @@ python build_graph.py   # gates any change to data loading; printed counts must 
 `TRAPS.md`.
 
 ## Environment
-- Python 3.14 at `C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python`, torch 2.11 cu128.
+- Python 3.14 at `C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python`, torch 2.11 cu128,
+  numba 0.64, Brian2 2.10.1 has a cp314 wheel. RTX 5080 16 GB, 16 cores, 32 GB RAM. g++ 15
+  (WinLibs) builds ctypes DLLs. No CUDA toolkit, no PyGeNN wheel for 3.14.
 - Data in `data/` (gitignored, 1.6 GB). Rebuild with the commands in `research/data-sources.md`.
 - Derived: `data/malecns-v1.0/graph.parquet` (pre, post, weight) and `neurons.parquet`.

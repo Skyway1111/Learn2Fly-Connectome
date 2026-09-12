@@ -16,3 +16,20 @@
   Refit gain before trusting any MaleCNS spiking result.
 - **The repo lint hook blocks `print` and backslash paths.** Throwaway probes put
   `# ruff: noqa: T201` at file top. All paths use forward slashes.
+- **flybench's "no gain window on MaleCNS" does not hold on our graph.** Their MaleCNS came from the
+  neuPrint export (176,422 bodies, edges >= 5, per-body NT with 10 of 77 sugar GRNs glutamatergic).
+  On the traced flat-file graph with `consensus_nt`, all 77 LB3 sugar GRNs are cholinergic and the
+  Shiu LIF passes sugar, bitter suppression, looming, and return-to-rest at gain 0.55 on 3 seeds.
+  Numbers in `research/shiu-on-malecns.md`. The `reflexes.py` gate pins it once step 1 lands.
+- **The alpha-synapse coupling term is `g * (a - b) * tau_s / (tau_m - tau_s)`**, with `a` and `b`
+  the per-step membrane and synaptic decay factors, so `g * (a - b) / 3` for 20 and 5 ms. A 4x
+  error here looks like a plausible but saturated brain (15% active, MN9 at 230 Hz), not like a
+  bug. The Brian2 equivalence test in `tests/test_lif.py` pins it.
+- **Giant Fiber is type `DNp01` in the flat annotations**, instance `DNp01(GF)_L/R`. The type name
+  `GF` used by flybench and the Minecraft demo exists only in the neuPrint export.
+- **LB1e is not a bitter GRN.** flybench's LB1 = bitter rule was written for LB1a-d. On our graph
+  LB1e sends 143 synapses to the Shiu 2022 sugar second-order neurons and 23 to Scapula. Bitter
+  set is LB1a-d (38 cells), sugar set is LB3a-d (77).
+- **Above gain 0.6 the LIF brain is bistable.** Some seeds fall silent after sugar ends, others
+  lock into a 7 Hz network state with MN9 at 20 Hz for the rest of the run. The Minecraft gain
+  0.65 sits in this band. Per-seed quiescence after the stimulus finds the top of the gain window.
