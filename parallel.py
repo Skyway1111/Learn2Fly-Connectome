@@ -47,9 +47,8 @@ class Graph(NamedTuple):
     blocks: tuple[shared_memory.SharedMemory, ...] = ()
 
 
-# Parent: array identity -> its block. A `silenced` graph shares ptr and post with its source,
-# a `rewired` one ptr and weight, so each array is copied to shared memory once and unlinked
-# when the array dies.
+# Parent: array identity -> its block, copied once and unlinked when the array dies, so the
+# graphs `silenced` and `rewired` derive share the arrays they keep. architecture.md "Pool".
 _blocks: dict[int, Block] = {}
 _pool: ProcessPoolExecutor | None = None
 _mapped: dict[tuple[Block, ...], Graph] = {}  # worker side
