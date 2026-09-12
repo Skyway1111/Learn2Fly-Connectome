@@ -1,0 +1,153 @@
+# Drosophila connectome data sources
+
+Verified 2026-09-11. Every URL below answered HTTP 200 to `curl -sI` unless marked **unverified**.
+The files needed for a neuron table plus edge table sit on public GCS buckets and Zenodo. No gsutil, gcloud, or token is needed.
+Local tooling: `pyarrow 25.0.1`, `pandas 3.0.1`, curl.
+
+## 1. MaleCNS v1.0 (Janelia FlyEM, male brain plus VNC)
+
+| Field | Value |
+|---|---|
+| Project | https://male-cns.janelia.org/ , https://www.janelia.org/project-team/flyem/male-cns-connectome |
+| Download page | https://male-cns.janelia.org/download/ |
+| Paper | Cell, 2026-09-03, "Sexual dimorphism in the complete Drosophila male central nervous system connectome", doi:10.1016/j.cell.2026.08.015 |
+| Preprint | https://www.biorxiv.org/content/10.1101/2025.10.09.680999v2 |
+| neuPrint | server `neuprint.janelia.org`, dataset `male-cns:v1.0`. Confirmed in `/api/dbmeta/datasets`, which also lists `male-cns:v0.9` |
+| Release | v1.0 on 2026-06-08, v0.9 on 2025-10-03 |
+| Scale | 166,700 retained neurons, 165,122 rows with status Traced, 25.6M directed edges (doomfly count) |
+| License | CC-BY 4.0 |
+| Auth | GCS files: none. neuPrint API: free account plus token in env `NEUPRINT_APPLICATION_CREDENTIALS` |
+
+Base URL `https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/`, bucket path `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`.
+The JSON API listing holds exactly these 11 objects.
+
+| File | Bytes | Contents |
+|---|---|---|
+| body-annotations-male-cns-v1.0-minconf-0.5.feather | 14,483,314 | 211,577 rows, neuron table. Columns: bodyId, type, instance, superclass, class, subclass, status, statusLabel, somaSide, rootSide, flywireType, hemibrainType, mancType, fruDsx, dimorphism, somaLocation, more |
+| body-neurotransmitters-male-cns-v1.0.feather | 43,282,834 | per-body aggregated NT predictions |
+| body-stats-male-cns-v1.0-minconf-0.5.feather | 778,062,826 | synapse counts for all segments |
+| connectome-weights-male-cns-v1.0-minconf-0.5.feather | 1,051,241,946 | **edge list**, all segments. Columns: body_pre int64, body_post int64, weight int64 |
+| connectome-weights-male-cns-v1.0-minconf-0.5-traced-only.feather | 508,025,642 | edge list restricted to Traced bodies |
+| connectome-weights-male-cns-v1.0-minconf-0.5-significant-only.feather | 502,169,298 | edge list restricted to significant bodies |
+| syn-partners-male-cns-v1.0-minconf-0.5.feather | 6,777,179,098 | per-synapse partner pairs, body IDs, neuropil. Variants -traced-only and -significant-only are 2.97 GB each |
+| syn-points-male-cns-v1.0-minconf-0.5.feather | 13,061,489,098 | pre and post synapse xyz, body ID, ROIs |
+| tbar-neurotransmitters-male-cns-v1.0.feather | 2,651,680,218 | per-T-bar NT probabilities |
+
+Skip these: `gs://flyem-male-cns/v1.0/database/neo4j` is a 251.8 GB neo4j 4.4.16 dump and `gs://flyem-male-cns/v1.0/database/neuprint-inputs` is 194 GB of loader CSVs. Together they exceed the 300 GB budget.
+
+Codex mirror, anonymous: `https://storage.googleapis.com/flywire-data/codex/data/mcns/1.0/` holds `neurons.csv.gz` (2.3 MB) and `connections_princeton.csv.gz` (45 MB, columns pre_root_id, post_root_id, neuropil, syn_count, nt_type, one row per pair per neuropil). Use the Janelia bucket as the source of record.
+
+Value counts read from the annotations feather. status: Traced 165,122, Orphan 15,925, Glia 11,864, Unimportant 10,751, Assign 1,832, Anchor 611. superclass: ol_intrinsic 89,403, cb_intrinsic 32,164, vnc_intrinsic 13,161, visual_projection 9,201, null 44,877.
+
+Minimal download, 1.1 GB:
+```sh
+B=https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome
+mkdir -p data/malecns_v1 && cd data/malecns_v1
+curl -LO $B/body-annotations-male-cns-v1.0-minconf-0.5.feather
+curl -LO $B/body-neurotransmitters-male-cns-v1.0.feather
+curl -LO $B/connectome-weights-male-cns-v1.0-minconf-0.5.feather   # or the -traced-only variant, 508 MB
+```
+```python
+import pyarrow.feather as f
+nodes = f.read_table("body-annotations-male-cns-v1.0-minconf-0.5.feather").to_pandas()
+edges = f.read_table("connectome-weights-male-cns-v1.0-minconf-0.5.feather").to_pandas()  # body_pre, body_post, weight
+keep = set(nodes.loc[nodes.status == "Traced", "bodyId"])   # doomfly keeps superclass.notna() and status != "Glia" instead
+edges = edges[edges.body_pre.isin(keep) & edges.body_post.isin(keep)]
+```
+
+neuprint-python pulls the same data, needs a token, and is slower:
+```python
+from neuprint import Client, NeuronCriteria as NC, fetch_neurons, fetch_adjacencies
+c = Client("neuprint.janelia.org", dataset="male-cns:v1.0", token=TOKEN)   # or set NEUPRINT_APPLICATION_CREDENTIALS
+neurons, _ = fetch_neurons(NC(status="Traced"), client=c)
+neuron_df, conn_df = fetch_adjacencies(NC(status="Traced"), NC(status="Traced"), min_total_weight=1,
+                                       export_dir="malecns_adj", batch_size=200, client=c)  # writes CSVs
+```
+
+## 2. FlyWire FAFB v783 (female brain, Dorkenwald et al. Nature 2024)
+
+| Field | Value |
+|---|---|
+| Codex | https://codex.flywire.ai . The download app at https://codex.flywire.ai/api/download requires Google sign-in |
+| Backing bucket | `gs://flywire-data/codex/data/fafb/783/`, served anonymously at `https://storage.googleapis.com/flywire-data/codex/data/fafb/783/`. Listing works |
+| Zenodo | https://zenodo.org/records/10676866 "FlyWire Whole-brain Connectome Connectivity Data" v783, CC BY 4.0, open |
+| Annotations | https://github.com/flyconnectome/flywire_annotations (Schlegel et al. 2024), TSV in repo, materialization 783 |
+| Paper | https://www.nature.com/articles/s41586-024-07558-y , CC BY 4.0. A connection is 5 or more synapses |
+| Scale | 139,255 proofread neurons, 3.73M connections at 5 or more synapses, about 50M synapses |
+| License | CC BY 4.0 on Zenodo and the paper. Codex asks for citation of Dorkenwald 2024 and Schlegel 2024 |
+| Auth | GCS bucket and Zenodo: none. Codex UI: Google login |
+
+| File | URL | Bytes | Contents |
+|---|---|---|---|
+| neurons.csv.gz | base/neurons.csv.gz | 1,679,884 | root_id, group, nt_type, nt_type_score, da_avg, ser_avg, gaba_avg, glut_avg, ach_avg, oct_avg |
+| classification.csv.gz | base/classification.csv.gz | 934,402 | root_id, flow, super_class, class, sub_class, hemilineage, side, nerve |
+| connections.csv.gz | base/connections.csv.gz | 50,289,304 | pre_root_id, post_root_id, neuropil, syn_count, nt_type. Pairs with 5 or more synapses, one row per pair per neuropil |
+| connections_no_threshold.csv.gz | base/connections_no_threshold.csv.gz | 212,093,967 | same schema, no threshold, Buhmann synapses |
+| connections_princeton_no_threshold.csv.gz | base/connections_princeton_no_threshold.csv.gz | 275,679,780 | same schema, no threshold, Princeton synapse table |
+| consolidated_cell_types.csv.gz | base/consolidated_cell_types.csv.gz | 901,707 | cell types |
+| labels.csv.gz, names.csv.gz | base/ | 4,771,292 and 1,181,576 | community labels, names |
+| synapse_coordinates.csv.gz | base/synapse_coordinates.csv.gz | 316,819,225 | per-synapse xyz |
+| fafb_v783_princeton_synapse_table.csv.gz | base/fafb_v783_princeton_synapse_table.csv.gz | 2,695,106,039 | full synapse table |
+| proofread_connections_783.feather | https://zenodo.org/api/records/10676866/files/proofread_connections_783.feather/content | 852,022,274 | pre_pt_root_id, post_pt_root_id, neuropil, syn_count, gaba_avg, ach_avg, glut_avg, oct_avg, ser_avg, da_avg. No threshold |
+| flywire_synapses_783.feather | https://zenodo.org/api/records/10676866/files/flywire_synapses_783.feather/content | 9,492,998,242 | all synapses |
+| proofread_root_ids_783.npy | https://zenodo.org/api/records/10676866/files/proofread_root_ids_783.npy/content | 1,114,168 | proofread root IDs |
+| Supplemental_file1_neuron_annotations.tsv | https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv | 31,718,505 | root_id, flow, super_class, cell_class, cell_type, hemibrain_type, hemilineage, top_nt, side, nerve, more |
+
+Minimal download, about 55 MB. Add connections_no_threshold.csv.gz (212 MB) for the unthresholded list.
+```sh
+B=https://storage.googleapis.com/flywire-data/codex/data/fafb/783
+mkdir -p data/flywire_783 && cd data/flywire_783
+curl -LO $B/neurons.csv.gz -LO $B/classification.csv.gz -LO $B/connections.csv.gz
+curl -LO https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv
+```
+```python
+import pandas as pd
+e = pd.read_csv("connections.csv.gz")                 # one row per pair per neuropil
+edges = e.groupby(["pre_root_id", "post_root_id"], as_index=False).syn_count.sum()
+nodes = pd.read_csv("neurons.csv.gz").merge(pd.read_csv("classification.csv.gz"), on="root_id", how="left")
+```
+
+## 3. Hemibrain v1.2.1 (Janelia FlyEM, female central brain hemisphere)
+
+| Field | Value |
+|---|---|
+| Project | https://www.janelia.org/project-team/flyem/hemibrain , Scheffer et al. eLife 2020 |
+| neuPrint | `neuprint.janelia.org`, dataset `hemibrain:v1.2.1`, also v1.1. Token required |
+| Bulk | `gs://hemibrain/v1.2/` only. The bucket has no v1.2.1 prefix. v1.2.1 is a neuPrint-only patch of v1.2 |
+| License | CC-BY 4.0 |
+| Auth | GCS: none. neuPrint: token |
+
+| File | URL | Bytes | Contents |
+|---|---|---|---|
+| exported-traced-adjacencies-v1.2.tar.gz | https://storage.googleapis.com/hemibrain/v1.2/exported-traced-adjacencies-v1.2.tar.gz | 45,872,577 | traced-neurons.csv (bodyId, type, instance), traced-total-connections.csv (bodyId_pre, bodyId_post, weight), traced-roi-connections.csv (per primary ROI), README |
+| hemibrain-v1.2-all-traced-adjacencies.tar.gz | https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-all-traced-adjacencies.tar.gz | 80,815,554 | same tables including cropped traced bodies. **Contents unverified** |
+| traced-uncropped-contact-sizes.csv.gz | https://storage.googleapis.com/hemibrain/v1.2/traced-uncropped-contact-sizes.csv.gz | 161,259,596 | contact areas |
+| hemibrain-v1.2-skeletons.tar.gz | https://storage.googleapis.com/hemibrain/v1.2/hemibrain-v1.2-skeletons.tar.gz | 1,881,216,175 | SWC skeletons |
+
+```sh
+mkdir -p data/hemibrain_v12 && cd data/hemibrain_v12
+curl -LO https://storage.googleapis.com/hemibrain/v1.2/exported-traced-adjacencies-v1.2.tar.gz && tar xzf exported-traced-adjacencies-v1.2.tar.gz
+```
+Exact v1.2.1 needs neuPrint: `fetch_traced_adjacencies("hemibrain_v121", client=Client("neuprint.janelia.org", "hemibrain:v1.2.1", token=TOKEN))`. About 300 MB, a few minutes.
+
+## 4. What doomfly downloads
+
+Repo https://github.com/nftechie/doomfly. `doom/datasets.json` lists the URLs and `data-provenance/malecns_v1/source.lock.json` pins SHA256 and byte counts.
+The setup script fetches three files from the Janelia flat-connectome bucket into `connectome_data/malecns_v1/`. `python -m doom.connectome malecns_v1` then normalises them offline. `doom/connectome.py` contains no HTTP code.
+
+| Local name | Source file, base = flat-connectome URL above | Bytes | SHA256 |
+|---|---|---|---|
+| annotations.feather | body-annotations-male-cns-v1.0-minconf-0.5.feather | 14,483,314 | 2177e246113e4cfbf1e7772ec37c6da1955ff22e8063d0b1f833101f99a9a3b2 |
+| neurotransmitters.feather | body-neurotransmitters-male-cns-v1.0.feather | 43,282,834 | 95c9289220663abeb3409f3ad9e5a7f8a53f8093f5139d15502cd08da8879621 |
+| edges.feather | connectome-weights-male-cns-v1.0-minconf-0.5.feather | 1,051,241,946 | e35da783d1c686b2b58b3b87cd6a403ae43bfcfba8bff28e08ef752c1a56afc1 |
+
+Node policy: keep rows with non-null `superclass`, drop `status == "Glia"`, no Traced-only filter. Result 166,700 nodes.
+Edge policy: keep every edge with both endpoints retained, no weight threshold, autapses kept. Result 25,582,938 edges.
+Outputs: catalog.feather, neurons.feather, edges.arrow (pre_index, post_index, synapse_count), report.json.
+
+## Caveats
+
+- The hemibrain all-traced-adjacencies tar was sized but not opened. The neo4j and neuprint-inputs prefixes were listed but not inspected.
+- The Codex download page needs Google sign-in. The bucket behind it does not. Bucket paths can move. Zenodo 10676866 is the archival FlyWire edge list.
+- neuPrint `male-cns:v1.0` was confirmed through the public datasets endpoint. No queries were run because no token was available.
+- Disk: the full MaleCNS flat-connectome set is about 25 GB. The three minimal sets total about 1.3 GB.
