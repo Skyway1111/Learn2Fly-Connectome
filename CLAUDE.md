@@ -15,6 +15,7 @@ reflex gate and the rewired null fails it. Next: step 2 null fixture, step 3 GPU
 - `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, plus closed forms.
 
 ## Read by task
+- **How the modules fit, the kernel's per-step order, where steps 2, 3 and 8 attach:** `architecture.md`
 - **What hobbyists have built and where they fail:** `research/community-projects.md`
 - **Where every dataset file lives, sizes, licenses, download commands:** `research/data-sources.md`
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`
