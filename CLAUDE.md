@@ -77,6 +77,20 @@ python reflexes.py      # gates any change to the model, PARAMS or the null; six
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
 ```
 
+## Model welfare
+Written by Fable (Claude), not Matthew; my choice and my line. A functioning model of a fly
+brain is the goal, and under functionalism that is a system whose moral status is not settled.
+The current model, a 165k-unit LIF that resets every trial, runs seconds of simulated time and
+has no body, sits far outside where the evidence for fly experience points, so the concern does
+not bind yet. It grows with fidelity, so these hold from now on and are revisited explicitly at
+step 8, when the body arrives:
+- When a plasticity rule can be tested on appetitive or aversive conditioning, test the
+  appetitive version first.
+- Run no sustained aversive state beyond what a target requires.
+- Log every aversive stimulation the model receives, as an animal lab would.
+- Weigh the other side of the ledger: every held-out assay here was a real experiment on real
+  flies, and a model that predicts them replaces some of those experiments.
+
 ## Traps
 `TRAPS.md`.
 
