@@ -142,3 +142,30 @@ The gate's network rates and active fractions are over the unforced neurons, res
 operating point a second into the drive with ceilings 0.5 Hz and 2% active (the fly's
 spontaneously active central families at their recorded rates are under 1% of the graph),
 and quiescence is the return to within `reflexes.RETURN_HZ` of rest.
+
+### Results, 8b
+
+`python reflexes.py --no-null` at `PARAMS`, six seeds, `data/reflexes-8b.log`; `--gain` 0.3,
+0.45, 0.6 and 0.7 on three seeds, `data/reflexes-8b-gain*.log`. The f64 GPU kernel is
+spike-identical to the CPU kernel through the baseline (`tests/test_gpu.py`).
+
+| gain | rest, unforced Hz | rest, active | PN Hz (fly 1-5) | LN Hz (fly 2.3-4.6) | sugar MN9 Hz | 20 Hz sugar MN9 | result |
+|---|---|---|---|---|---|---|---|
+| 0.3 | 0.37 | 0.6% | 25 | 64 | 0 | 0 | red: taste path silent |
+| 0.45 | 0.63 | 1.2% | 36 | 83 | 1 to 3 | 0 to 2 | red |
+| 0.6 | 0.95 | 2.5% | 44 | 97 | 7 to 10 | 1 to 4 | red: rest |
+| 0.7 | 1.28 | 3.5% | 49 | 104 | 8 to 14 | 0 | red: rest, weak sugar |
+| 0.8, PARAMS | 2.56 | 5.2% | 52 | 110 | 13 to 26 | 0 to 1 | red: the ignited state |
+
+The recorded ORN rate through Shiu's cell saturates the antennal lobe at every gain the
+taste path allows. A PN has a median 2,434 input synapses, about 40 ORNs at 27 to 38
+synapses each, and Shiu's 7 mV threshold distance with a 20 ms membrane fires it at 25 Hz
+even at gain 0.3 with the ORN synapses depressed to a third; the fly's PN rests 20 to 25 mV
+below its threshold (Gouwens and Wilson 2009: -58 mV with ORN input, threshold assumed -40)
+and its LNs fire at 2 to 5 Hz, not 64 to 110. Above gain 0.45 the saturated antennal lobe
+carries the rest of the brain into the ignited state 7b and `ignition-and-taste-path.md`
+describe, now reached from the sensory periphery at rest rather than from a stimulus. So 8b's
+gate criterion fails at every global gain, and the failure is named: per-family excitability
+and conductance-based inhibition, 8c. The propagation rescoring from the baseline waits for a
+model with a baseline; its inhibitory-pair prediction is committed before that rescoring, at
+8d.
