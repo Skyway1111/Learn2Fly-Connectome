@@ -359,3 +359,28 @@ The readout, the censoring and the drugs changed; the model and the stimulation 
 
 The dose ratios at 5 and 10 of 20 pulses are the same spike counts as before, near linear;
 the readout's saturation enters only through the absolute integNorm.
+
+## After 8d
+
+`python -u propagation.py` at the step-8 `PARAMS`, six seeds, `data/propagation-8d.log`, the
+conductance class from its baseline. The inhibitory-pair prediction and the score are in one
+run, so this is a score, not a committed prediction.
+
+- **Withheld pairs:** balanced accuracy 0.656 and Spearman 0.450 against the mixed null's
+  0.500 and 0.004, the within-type null's 0.656 and 0.492, the synapse count's 0.589 and
+  0.496. The LIF is above both references by a wider margin than at 7b, because the mixed
+  null lost its responses at this gain while the real wiring kept E-PG to Delta7 (19.8
+  spikes per cell at 20 pulses), E-PG to ER6 (29.5) and P-EG to ER6.
+- **The nine recorded inhibitory pairs, and GL-N1 to L-Ei, read 0:** at gain 0.049 the post
+  types are silent at baseline, so a suppression has nothing to take away. Suppressibility
+  needs a baseline that fires the central-complex types, which this gain does not.
+- **Nothing is censored intact or under a drug.** Picrotoxin at the GABA-B share no longer
+  explodes the brain: E-PG to Delta7 reads 33.7 against 27.1 intact, ratio 1.24, and E-PG to
+  ER6 1.18, where the fly reads 0.02 and 0.40, so the sign of the picrotoxin effect is still
+  wrong, an increase where the fly shrinks. Mecamylamine removes every propagated response, as
+  before.
+- **The deletion censors one seed in six for every pre type, inhibitory ones included:** that
+  seed's baseline ignites on its own (the gate's rest check, 0.52 Hz on seed 2), so the
+  stress test reads the baseline's instability, not the train's.
+- IS-P onto the PB columnar types is 0 to 0.02 spikes per cell, the same miss as 7b at a
+  different gain; the E-PG train ignites 10% of runs, P-EN2 7%.
