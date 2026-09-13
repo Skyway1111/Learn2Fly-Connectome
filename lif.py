@@ -274,12 +274,29 @@ def forced(
     return background + shifted, total
 
 
+SPARSE = 0.05  # a per-step probability under this draws counts then positions, else every step
+
+
+def _sparse(rng: np.random.Generator, prob: np.ndarray, steps: int) -> tuple[np.ndarray, np.ndarray]:
+    """Each neuron's spike count, binomial over `steps` at its probability, at distinct steps:
+    collisions are redrawn, so the process is the dense draw's."""
+    counts = rng.binomial(steps, prob)
+    keys = np.empty(0, np.int64)
+    while (short := counts - np.bincount(keys // steps, minlength=prob.size)).sum() > 0:
+        k = np.repeat(np.arange(prob.size, dtype=np.int64), short)
+        keys = np.unique(np.concatenate((keys, k * steps + rng.integers(0, steps, short.sum()))))
+    return keys % steps, keys // steps
+
+
 def _raster(
     n: int, stimuli: Sequence[Stimulus], steps: int, dt: float, seed: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Forced spikes as a CSR over steps, plus the mask of stimulated neurons."""
-    # Two stimuli on one neuron (its spontaneous rate under a forced train) may draw the same
-    # step; a neuron spikes once per step, so the duplicates go.
+    # A stimulus at one rate draws each neuron's spike count, binomial over its steps, then
+    # the steps themselves: the spontaneous drive is 4,000 cells over a whole run, and a draw
+    # per cell and step is 600M numbers. A per-ms rate array takes the dense draw. Two stimuli
+    # on one neuron (its spontaneous rate under a forced train) may draw the same step, as may
+    # two of one neuron's draws; a neuron spikes once per step, so the duplicates go.
     rng = np.random.default_rng(seed)
     stimulated = np.zeros(n, bool)
     step, nrn = [np.empty(0, np.int64)], [np.empty(0, np.int32)]
@@ -287,10 +304,13 @@ def _raster(
         neurons = np.asarray(s.neurons, np.int32)
         stimulated[neurons] = True
         a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
-        prob = s.rate_per_step(dt)[: b - a, None] * (dt / 1000)
-        if s.scale is not None:
-            prob = prob * np.asarray(s.scale, float)[None, :]
-        hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)
+        rate = s.rate_per_step(dt)[: b - a]
+        scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
+        prob = rate[:, None] * (dt / 1000) * scale[None, :]
+        if np.ptp(rate) == 0 and prob.max() < SPARSE:
+            hit_t, hit_k = _sparse(rng, prob[0], b - a)
+        else:
+            hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)
         step.append(hit_t + a)
         nrn.append(neurons[hit_k])
     key = np.unique(np.concatenate(step) * n + np.concatenate(nrn))
