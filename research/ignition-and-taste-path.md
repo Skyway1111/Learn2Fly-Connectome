@@ -139,6 +139,14 @@ Unclear silenced, Shiu constants gain 0.8, seeds 0-2:
 The wiring carries the reflex at every gain in the window; the type-level null keeps the
 100 Hz response and loses the dose response on two seeds, the pattern of steps 2 and 3.
 
+## What followed
+
+Step 6 (`docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`) put the FlyWire sign
+into `build_graph.py` as `neurons.nt`, so `connectome.load()` now signs the 833 as inhibitory,
+and refit under the corrected gate. Every table above was measured on the graph before that
+change; "unclear signed by FlyWire" is the graph the repo loads now. Results in
+`research/shiu-on-malecns.md` "Third fit".
+
 ## What this says
 
 - One structural error, Shiu's "unknown transmitter is excitatory" applied to 3,602 MaleCNS

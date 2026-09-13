@@ -23,8 +23,8 @@ FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
 # Params field -> (low, high, log) or the choices. v_th, v_rest, v_reset, w_syn, delay and dt
 # stay at Shiu's values: threshold distance is degenerate with gain, delay is measured biology.
 SPACE = {
-    # 0.2-1.0 through step 5; 2.0 since the sign fix, when gain 1.0 no longer overflows and the
-    # size rule renormalises gain at a median cell (TRAPS.md).
+    # The ceiling is 2.0 because the size rule renormalises gain at a median cell and the taste
+    # path needs about 2.0 there (TRAPS.md); the signed graph does not overflow at 1.0.
     "gain": (0.2, 2.0, True),
     "inh_ratio": (0.25, 4.0, True),
     "tau_m": (10.0, 40.0, False),

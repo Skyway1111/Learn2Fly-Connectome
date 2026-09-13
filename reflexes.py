@@ -65,10 +65,8 @@ SECOND_ORDER = {
     "bitter": ["Scapula"],
 }
 
-# key, label, (low, high): a check passes when low <= value <= high, so a value on a bound
-# passes and costs the objective nothing. This table is also the fit's objective
-# (`objective`), so nothing is fit that the gate does not print. The two margins are rate
-# differences in Hz, never ratios: a ratio over a silent denominator scored 1e9 (TRAPS.md).
+# key, label, (low, high): a check passes when low <= value <= high, and the table is also the
+# fit's objective (`objective`). Margins are Hz differences, never ratios (TRAPS.md).
 CHECKS = [
     ("rest_net_hz", "no stimulus: network Hz", (-np.inf, 0.5)),
     ("rest_active", "no stimulus: active fraction", (-np.inf, 0.01)),

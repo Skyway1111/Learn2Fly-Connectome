@@ -79,8 +79,7 @@ def test_modulatory_marks_the_three_modulator_transmitters(sub: connectome.Conne
 def test_sign_follows_nt_with_flywire_filling_the_missing_calls(
     full: connectome.Connectome,
 ) -> None:
-    """Weights are signed by `nt`; every neuron without a MaleCNS call but with a FlyWire GABA or
-    glutamate call is inhibitory, and the rest of the no-call set stays excitatory."""
+    """No-call neurons with a FlyWire GABA or glutamate call are inhibitory, the rest excitatory."""
     n = full.neurons
     no_call = n.consensus_nt.isna() | (n.consensus_nt == "unclear")
     assert no_call.sum() == 3602

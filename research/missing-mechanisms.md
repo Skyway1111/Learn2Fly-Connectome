@@ -30,9 +30,10 @@ stops the self-sustaining state at every gain to 0.8, silencing 12% of excitator
 random does not, and the 67 unclear antennal-lobe local neurons alone carry most of it. With
 them silenced the step-1 model meets every non-GF gate check across gain 0.7-1.0 on three
 seeds, so the 3% window, the bistability, the fitted 3.8x inhibition and the silent taste
-relays at the step-3 optimum all trace to this sign. Cheapest change: sign them from FlyWire
-v783's `top_nt` through `flywireType` (1,381 of 3,602 today), a data step in `connectome.load`.
-Rows 2 and 5 are re-measured after it. `research/ignition-and-taste-path.md`.
+relays at the step-3 optimum all trace to this sign. Done in step 6: `build_graph.py` writes
+`neurons.nt`, FlyWire v783's `top_nt` through `flywireType` for 1,381 of the 3,602, and the
+graph is signed by it. The 2,221 without any call, mostly VNC, stay excitatory. Rows 2 and 5
+are re-measured after it. `research/ignition-and-taste-path.md`.
 
 ## What Shiu's own robustness table says
 

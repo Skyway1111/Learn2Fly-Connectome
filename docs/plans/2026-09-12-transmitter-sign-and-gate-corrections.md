@@ -30,8 +30,8 @@ red checks are the loom drive alone.
   divided by a 1e-9 guard and scored 1e9 on an inverted dose response.
 - **The relays are provenance.** `MEASURED` prints the sugar-trial rates of Clavicle, G2N-1 and
   Zorro and of Usnea and Phantom beside MN9, so a side route is visible.
-- **`gain` spans 0.2-2.0.** With the sign fixed gain 1.0 no longer overflows, and the size rule
-  renormalises gain at a median cell. Studies are `"<wiring> step6"`. Each new study starts
+- **`gain` spans 0.2-2.0.** The signed graph stays under every cap at gain 1.0, and the size
+  rule renormalises gain at a median cell, where the taste path needs about 2.0. Studies are `"<wiring> step6"`. Each new study starts
   from two enqueued trials, Shiu's constants at gain 0.8 and the step-3 model, so the search
   cannot miss the two points the gate has been read at.
 - **The verdict reports unseen seeds separately.** `WINS_NEEDED` stays 4 of 6.

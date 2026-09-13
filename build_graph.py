@@ -18,6 +18,8 @@ def flywire_nt(flywire_type: pd.Series) -> pd.Series:
     ).dropna()  # fmt: skip
     majority = ann.groupby("cell_type").top_nt.agg(lambda s: s.value_counts().index[0])
     return flywire_type.map(majority)
+
+
 t0 = time.time()
 ann = f.read_feather(D + "body-annotations-male-cns-v1.0-minconf-0.5.feather")
 neurons = ann[ann.status == "Traced"][
@@ -39,9 +41,8 @@ nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[
 neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(
     columns="body"
 )
-# `nt` is the transmitter the model signs by: consensus_nt where MaleCNS has a call, else
-# FlyWire's per-type majority through flywireType. Unclear and missing calls are excitatory in
-# Shiu's convention, and 67 antennal-lobe local neurons among them ignite the mushroom body.
+# `nt`, the transmitter the model signs by: consensus_nt where MaleCNS has a call, else FlyWire's
+# per-type majority through flywireType. Why: research/ignition-and-taste-path.md.
 no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
 neurons["nt"] = neurons.consensus_nt.where(~no_call, flywire_nt(neurons.flywireType))
 keep = set(neurons.bodyId)
