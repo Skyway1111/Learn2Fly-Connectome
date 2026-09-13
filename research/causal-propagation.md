@@ -322,3 +322,40 @@ an assumption the self pairs cannot separate from the calcium scale; the calcium
 linear where the fly saturates by 20 pulses; and the drug ratios were predicted at 20 pulses
 against runs at 30. The IS-P misses are misses of the predicted observable until those are
 resolved.
+
+## After 8a
+
+The readout, the censoring and the drugs changed; the model and the stimulation did not.
+`python propagation.py --fit` and `python propagation.py` at `PARAMS`, six seeds,
+`data/propagation-fit-8a.log` and `data/propagation-8a.log`.
+
+- **The readout saturates.** Predicted integNorm is `A s / (s + s_half)` over `s` spikes per
+  cell, fit on the five self pairs at all five pulse counts, 25 points: A 2.86, s_half 21.9
+  spikes per cell, R2 0.56. The self curves saturate at different heights (E-PG 32 spikes at
+  30 pulses reads 1.4 integNorm, P-EN1 36 spikes 2.3), and one amplitude for every indicator
+  expression is what the 0.56 says. `THRESHOLD` refit on the training pairs: 0.456.
+  `SPIKES_PER_PULSE` stays 1: at 0.5, 1, 2 and 4 the training balanced accuracy is 0.667 and
+  the Spearman 0.307 every time, R2 0.59, 0.56, 0.51, 0.53, so the self curves cannot separate
+  the spikes a pulse forces from the half point, as the plan said.
+- **The withheld score is unchanged**, balanced accuracy 0.658 and Spearman 0.582, the mixed
+  null 0.636 and 0.166, the within-type null 0.658 and 0.607, the synapse count 0.589 and
+  0.496: a monotone readout with a refit cut moves no rank and no call. IS-P onto the PB
+  columnar types is still 5 to 100 times too small in the readout's units (IS-P to P-F3N2d
+  0.024 against 2.57).
+- **Nothing is infinite.** A run past a cap keeps its records and prints as `> x`. The E-PG
+  train ignites the brain on 1 of 30 intact runs as before, now as a censored count on that
+  seed rather than an infinity over the pair.
+- **Picrotoxin at the GABA-B share still explodes the brain.** Keeping 0.43 of every GABA
+  weight and none of glutamate, at the recorded 30 pulses, every cholinergic and the EL train
+  is censored: E-PG, P-EG, P-EN1, P-EN2, IS-P, the three PFN types and AMPG-E, 100% of runs,
+  so every picrotoxin ratio on a responding pair is a bound above 2 to 9,000 where the fly's
+  ratios are 0.03 to 0.90. The inhibitory pre types are unchanged at 0. The full deletion,
+  its own row, censors the same nine pre types and none of the inhibitory ones. So the
+  explosion is not the GABA-B share; the model's stability rests on the fast inhibition in a
+  way the fly's does not, as 7b concluded, and 8b's baseline and 8c's conductances are the
+  mechanisms this table waits on.
+- **Mecamylamine is unchanged**: 0 on every propagated pair, self pairs at 0.86 to 1.00;
+  recorded 0.02 to 0.43 on ten pairs and above 1 on three.
+
+The dose ratios at 5 and 10 of 20 pulses are the same spike counts as before, near linear;
+the readout's saturation enters only through the absolute integNorm.
