@@ -55,6 +55,18 @@ def test_silenced_zeroes_the_out_weights_of_idx_only(sub: connectome.Connectome)
     assert (quiet.weight[~silenced] == sub.weight[~silenced]).all()
 
 
+def test_blocked_silences_exactly_the_transmitter_set(sub: connectome.Connectome) -> None:
+    quiet = sub.blocked({"gaba", "glutamate"})
+    assert quiet.ptr is sub.ptr
+    assert quiet.post is sub.post
+    assert quiet.in_synapses is sub.in_synapses
+    blocked = sub.neurons.nt.isin(["gaba", "glutamate"]).to_numpy()[sub.pre]
+    assert 0 < blocked.sum() < blocked.size
+    assert (quiet.weight[blocked] == 0).all()
+    assert (quiet.weight[~blocked] == sub.weight[~blocked]).all()
+    assert quiet.weight.dtype == sub.weight.dtype
+
+
 def test_in_synapses_is_anatomy_shared_by_silenced_and_recomputed_by_rewired(
     sub: connectome.Connectome,
 ) -> None:

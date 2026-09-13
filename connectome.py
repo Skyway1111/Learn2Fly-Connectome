@@ -84,10 +84,13 @@ class Connectome:
 
     def silenced(self, idx: np.ndarray) -> Connectome:
         """The graph with the out-weights of `idx` zeroed; `ptr` and `post` shared."""
-        weight = self.weight.copy()
-        for i in idx:
-            weight[self.ptr[i] : self.ptr[i + 1]] = 0
-        return replace(self, weight=weight)
+        quiet = np.zeros(self.n, bool)
+        quiet[idx] = True
+        return replace(self, weight=self.weight * ~quiet[self.pre])
+
+    def blocked(self, nts: set[str]) -> Connectome:
+        """A receptor blocker as edges removed: `silenced` over the neurons with `nt` in `nts`."""
+        return self.silenced(np.flatnonzero(self.neurons.nt.isin(list(nts))))
 
     def in_strength(self) -> tuple[np.ndarray, np.ndarray]:
         """Excitatory and inhibitory input synapses per neuron (float64 [n] each, absolute)."""

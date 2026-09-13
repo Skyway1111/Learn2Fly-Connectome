@@ -27,7 +27,8 @@ step 7b, causal propagation (`to-do.md` "Next").
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
   (`SIGN`), plus the derived per-neuron `in_synapses` and `modulatory` (`MODULATORY`), `select(types)`,
   `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
-  `in_strength()`, `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
+  `blocked(nts)` (a receptor blocker: `silenced` over a transmitter set), `in_strength()`,
+  `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
 - `lif.py`: `Params(gain, inh_ratio, ..., size_power, release, tau_rec, modulatory)`,
   `SIZE_REF`, `scale(c, p)` (the size rule), `Stimulus` (rate as one number or one per ms),
   `run(c, p, ms, stimuli, seed) -> Spikes`, `membrane(c, p, spikes, i, steps)`, one neuron's
