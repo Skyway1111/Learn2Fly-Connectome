@@ -202,12 +202,17 @@ family's median input synapses in MaleCNS (`lif.R_IN`, 13 families, `lif.resista
 | DNp03 | 281 (Croke 2026, n 3) | 9,383 | 123 |
 | LN | 2,000 (Wilson and Laurent 2005, 1 to 4 GOhm, n 7) | 1,050 | 946 |
 
-The fit reads exponent 0.975 with R2 0.83 (0.87 without the GF, 0.96 without HS, 1.02 without
-the PN): T4 sits 3x below the line, E-PG 2.4x above, HS and GF at 17,000 to 18,000 synapses
-differ 2.7x. Under 0.9 the rule is reported as failed, the exponent stays at 7c's 0.93 and
-`R_REF` at the GF, so the rule under-reads every small cell by 4 to 10x. The 13 recordings
-span 150 MOhm to 11.5 GOhm; input count alone does not order them. Excitatory conductance
-saturation is in the model now (the driving force shrinks as v rises), as Astra asked.
+The free fit reads exponent 0.975 with R2 0.83 (0.87 without the GF, 0.96 without HS, 1.02
+without the PN) and an intercept 3.55 times the GF's 75 MOhm: T4 sits 3x below the line,
+E-PG 2.4x above, HS and GF at 17,000 to 18,000 synapses differ 2.7x. The rule as simulated,
+exponent 0.93 anchored at the GF, has R2 0.06 on the same 13 numbers in log space (Astra's
+correction, `docs/handoffs/2026-09-13-step8-read-astra.md`): the 0.83 says input count carries
+information across families, and the rule's failure is mostly its anchor, the GF being the
+least-supported entry and the lowest, with family residuals of 2 to 3x on top. The exponent
+stays at 7c's 0.93 and `R_REF` at the GF, so the rule under-reads every small cell by 4 to
+10x. The 13 recordings span 150 MOhm to 11.5 GOhm and are not 13 independent replications;
+the KC and central-complex entries share preparations. Excitatory conductance saturation is
+in the model now (the driving force shrinks as v rises), as Astra asked.
 
 Modulatory spikes (dopamine, octopamine, serotonin senders, `connectome.MODULATORY`) land in a
 per-neuron state `m` with `TAU_MOD` 1,000 ms, collected once per delay block, and nothing reads
@@ -294,3 +299,40 @@ KC at half the recorded synaptic gain and an APL a hundredth of its recorded eff
 The waveform benchmark has no score because at least one of its 24 runs per trace ran past
 a cap: the baseline that ignites on one gate seed in six ignites under the loom too, and a
 censored trace is not scored. The Kenyon and graded benchmarks report in their own notes.
+
+## Corrections after Astra's read
+
+`docs/handoffs/2026-09-13-step8-read-astra.md`, 2026-09-13. Three factual corrections are
+recorded in place above and in the propagation and polarity notes: the picrotoxin "0.02"
+was mecamylamine's, the graded model adds one error not three, and the resistance rule's own
+R2 is 0.06 where 0.83 was the free fit's. Findings of Astra's that change the next step:
+
+- The fit did not show the feasible set is empty: over-cap trials were told to optuna as
+  FAIL, which TPE ignores, so 93 of 200 evaluations carried no information about the unstable
+  region. The supported claim is "this search found no acceptable model and a severe
+  stability-responsiveness trade-off." A penalty value in place of FAIL is the fix.
+- The Kenyon benchmark does not isolate APL's strength: the model KC starts at -52 mV where
+  Inada held near -60; E_I at -60 cannot hyperpolarise a cell at -52 by the recorded 10 mV
+  whatever APL's gain; the "single KC" offset forced 20 KCs per class together; forcing APL's
+  spikes bypasses its graded transfer function and resets it; the offset is read 500 ms
+  after the step with 5 ms synapses and a 20 ms APL membrane, so a short-lived inhibition
+  and a weak one read the same. `rate_held` uses the LIF's asymptotic voltage where Fig 2B
+  plots the recorded mean potential during the step, so the factor-of-two calibration
+  agreement validates less than it appears to.
+- The deconvolved encoder recomputes rates per candidate, so it partly compensates the cell
+  under test; clipping the exact inverse at zero is not the non-negative least-squares
+  solution, and "what no non-negative rate makes" overstates the residual.
+- Amin 2020: APL's inhibition is spatially restricted and self-inhibition through local
+  synapse placement is stronger than inhibition of another KC; one voltage over 117,013
+  inputs erases that. Lin 2014: APL disruption impairs discrimination of similar odours and
+  spares dissimilar ones, so representation overlap, not an active fraction, is the learning
+  target. Handler 2019 and Aso and Rubin 2016 set the learning benchmark's shape:
+  order-dependent, receptor-specific, compartment-specific plasticity; one `m` per neuron
+  cannot carry compartment-specific modulation.
+- Astra's order for the next change: a coherent membrane operating point per family (rest,
+  holding, reset, threshold and reversals together, junction potential per study), the
+  KC-to-APL experiment repaired (graded APL drive, early and late inhibition apart, local
+  recruitment) and its inhibitory time course calibrated and frozen before a new
+  prediction, recorded input resistance as a constraint with preparation attached, then
+  adaptation and homeostatic normalisation only once a matched perturbation identifies
+  them, and the surface-area rule as a later prior against morphology, not voxel counts.

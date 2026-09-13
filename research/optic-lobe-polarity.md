@@ -181,9 +181,13 @@ correlation 0.188, the best of 64 points and low everywhere (0.10 to 0.19). Pred
 |---|---|---|
 | balanced agreement with the recorded last lobe | 0.782 | 0.717 |
 
-The model fixes three of the wiring's misses (Y13, Tm5b, Mi15, all recorded ON), keeps six
-(TmY9a, Mi14, TmY5a, TmY14, T3, T2a, all ON for a recorded OFF, the weak-influence group of
-the 7c note) and adds three (TmY16, Dm13, Mi4, the last the wiring's one strong miss too).
+The model fixes three of the wiring's misses (Y13, Tm5b, Mi15, all recorded ON), keeps
+eight (TmY9a, Mi14, TmY5a, TmY14, T3, T2a, all ON for a recorded OFF, the weak-influence group
+of the 7c note, and Dm13 and Mi4, OFF for a recorded ON) and adds one, TmY16. The gain is
+four changed calls of 39; an exact paired McNemar test on them gives p 0.63 (Astra's
+correction, `docs/handoffs/2026-09-13-step8-read-astra.md`), so the polarity number is not
+evidence of a better model, and the finding is the mechanism: tonic output lets an
+inhibitory chain pass modulation.
 Phase per type is the right sign at every frequency, medians 0 to 4 degrees for ON and 170 to
 180 for OFF, but the modulation depths are 0.01 mV, a hundredth of a millivolt, at a gain
 the lamina fit chose: the sign propagates through the graded wiring and the amplitude does

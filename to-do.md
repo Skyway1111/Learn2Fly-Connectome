@@ -48,11 +48,18 @@ Kenyon cells and a gain the Kenyon cells tolerate leaves the taste path silent
 (`research/physiology-by-family.md` "Search space"). Two facts point the same way: the
 recorded ORN rate through Shiu's cell saturates the antennal lobe at every gain ("Baseline"),
 and the Kenyon benchmark's summation holds while everything through APL is a hundredth of
-its recorded size. The next model change is a per-family input resistance read from the 13
-recordings where they exist, with the rule for the rest, and an APL scale read from Inada
-Fig 5D, each a pinned read; then the fit reruns. The graded optic lobe's operating point and
-the 8a findings on the encoder (an LPLC2 latency under 19 ms, Ache's velocity term
-saturating) are the other open items.
+its recorded size. Astra's read (`docs/handoffs/2026-09-13-step8-read-astra.md`, corrections
+in `research/physiology-by-family.md` "Corrections after Astra's read") reorders the next
+change: first a coherent membrane operating point per family, rest, holding, reset,
+threshold and reversals read together with each study's junction potential, and the
+Kenyon-APL experiment repaired (the KC held at -60 as Inada did, graded APL drive rather
+than forced spikes, early and late inhibition read apart, single-cell feedback) and its
+inhibitory time course calibrated and frozen before a new prediction; recorded input
+resistance as a constraint with its preparation attached; the fit again with over-cap
+trials scored as a penalty rather than dropped. Adaptation, homeostatic normalisation and a
+morphology-based resistance rule wait for a matched perturbation that identifies each. The
+graded optic lobe's dynamics and the 8a encoder findings (an LPLC2 latency under 19 ms,
+Ache's velocity term saturating) are the other open items.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
