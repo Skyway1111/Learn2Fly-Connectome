@@ -1,10 +1,54 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pandas as pd
 import pytest
 
 import connectome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 
 
 @pytest.fixture(scope="session")
 def full() -> connectome.Connectome:
     return connectome.load()
+
+
+@pytest.fixture(scope="session")
+def sub5k(full: connectome.Connectome) -> connectome.Connectome:
+    """Sugar GRNs plus the 5,000 neurons they and their strongest targets synapse onto most."""
+
+    def received(src: np.ndarray) -> np.ndarray:
+        total = np.zeros(full.n)
+        for i in src:
+            e = slice(full.ptr[i], full.ptr[i + 1])
+            np.add.at(total, full.post[e], np.abs(full.weight[e]))
+        return total
+
+    sugar = full.select(SUGAR)
+    first = received(sugar)
+    second = received(np.argsort(-first)[:1500])
+    score = first + second / second.max()
+    score[sugar] = np.inf
+    return full.subgraph(np.argsort(-score)[:5000])
+
+
+def _fan_in(weights: list[float]) -> connectome.Connectome:
+    """Neurons 0..k-1 with one edge each onto neuron k; a negative weight makes its source GABA."""
+    k = len(weights)
+    nt = ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
+    neurons = pd.DataFrame(
+        {"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "consensus_nt": nt}
+    )
+    ptr, post, weight = np.arange(k + 2).clip(max=k), np.full(k, k, np.int32), np.array(weights)
+    return connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
+
+
+@pytest.fixture
+def fan_in() -> Callable[[list[float]], connectome.Connectome]:
+    return _fan_in

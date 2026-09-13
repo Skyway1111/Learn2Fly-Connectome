@@ -10,25 +10,21 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
+import gpu
 import lif
+from lif import Job
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from connectome import Connectome
 
 # Delivery is serial and the integration pass barriers every step, so one run saturates at 6x
 # on 14 threads while seven 2-thread runs give 3.3x the throughput. benchmarks.md.
 WORKERS, THREADS = 7, 2
+# GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
+# spike-identical to lif.run and what the parity tests set. benchmarks.md.
+PRECISION = "f32"
 MAPPED = 16  # graphs a worker keeps mapped; a mapping holds the parent's block open
-
-
-class Job(NamedTuple):
-    c: Connectome
-    p: lif.Params
-    duration_ms: float
-    stimuli: Sequence[lif.Stimulus]
-    seed: int
 
 
 class Block(NamedTuple):
@@ -85,8 +81,10 @@ def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Sp
     return lif.run(_map(blocks, n), p, duration, stimuli=stimuli, seed=seed)
 
 
-def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
-    """`lif.run` for every job, in job order, on the worker pool."""
+def run_many(jobs: Sequence[Job]) -> list[lif.Spikes | OverflowError]:
+    """`lif.run` for every job, in job order; a run past a cap is the OverflowError it raised."""
+    if gpu.available():
+        return _run_gpu(jobs)
     global _pool  # noqa: PLW0603 - one pool per process, built on first use
     if _pool is None:
         _pool = ProcessPoolExecutor(WORKERS, initializer=lif.set_num_threads, initargs=(THREADS,))
@@ -96,4 +94,26 @@ def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
         blocks = tuple(map(_block, (j.c.ptr, j.c.post, j.c.weight)))
         run = (j.duration_ms, tuple(j.stimuli), j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
-    return [f.result() for f in futures]
+    out: list[lif.Spikes | OverflowError] = []
+    for f in futures:
+        try:
+            out.append(f.result())
+        except OverflowError as e:
+            out.append(e)
+    return out
+
+
+def _run_gpu(jobs: Sequence[Job]) -> list[lif.Spikes | OverflowError]:
+    """One batch per graph, at most `gpu.MAX_RUNS` jobs each, results back in job order."""
+    out: list[lif.Spikes | OverflowError] = [None] * len(jobs)  # type: ignore[list-item]
+    by_graph: dict[int, list[int]] = {}
+    for k, j in enumerate(jobs):
+        by_graph.setdefault(id(j.c), []).append(k)
+    for group in by_graph.values():
+        for start in range(0, len(group), gpu.MAX_RUNS):
+            chunk = group[start : start + gpu.MAX_RUNS]
+            batch = [jobs[k] for k in chunk]
+            got, _ = gpu.run_many(batch[0].c, batch, precision=PRECISION)
+            for k, g in zip(chunk, got, strict=True):
+                out[k] = g
+    return out

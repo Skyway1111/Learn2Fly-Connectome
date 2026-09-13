@@ -68,6 +68,38 @@
   1.05 s per simulated second alone and 2.97 s with six others beside it. Seven 2-thread workers
   give 1.3-1.6x over one 14-thread run, not the 3.3x a thread scan predicts. `benchmarks.md`.
   More CPU processes will not make a fit fast; the GPU port will.
+- **nvcc cannot compile `torch/extension.h` under MSVC 14.44.** `compiled_autograd.h` fails with
+  "'std': ambiguous symbol", and `ATen/cuda/CUDAContext.h` pulls in `cusparse.h`, which the
+  compiler-only toolkit install lacks. The kernel `.cu` sees no torch header at all
+  (`gpu/batch.h` is raw pointers); `gpu/binding.cpp` does the tensor plumbing and takes the
+  stream from `c10/cuda/CUDAStream.h`.
+- **The CUDA installer's package names are not the documentation's.** `cccl_12.8` does not
+  exist (it is `thrust_12.8`); one unknown name aborts the whole silent install with exit
+  0xE0E00019 and no message. The winget wrapper fails the same way. Run the downloaded
+  installer elevated with `-s nvcc_12.8 cudart_12.8 nvrtc_12.8 nvrtc_dev_12.8 thrust_12.8
+  visual_studio_integration_12.8 -n`; the log under `%TEMP%/NvidiaLogging` lists every valid name.
+- **An active set does not pay on this graph.** 94% of neurons receive an input within one
+  second of the gate's stimuli at `PARAMS`, and the union over a batch is larger, so skipping
+  quiet neurons cut nothing. The win is temporal: `delay` steps per block with one pass over
+  the state, since every input inside the block is already in the ring.
+- **A generation tag needs more than 8 bits.** The event-list head packed the block number in
+  the top byte of an int32; at block 127 the sign bit flipped and every list read as stale, so
+  all inputs vanished after 229 ms and the sugar trial gave 411 spikes instead of 23,345. The
+  head is 64 bits now, generation in the high word.
+- **Float64 on a consumer GPU is compute-bound, not bandwidth-bound.** The RTX 5080 runs fp64
+  at 1/64 rate; the f64 kernel is 2.9x slower than f32 on the same batch. f64 is the parity
+  mode, f32 production; float32 spike trains diverge chaotically after a few hundred ms (a
+  2 s near-bistable trial gave 66k against 52k spikes) while the gate's check outcomes hold.
+- **A full-mask `__ballot_sync` after a divergent read hangs the GPU.** The event build read
+  each run's overflow flag per thread; when another block flipped it mid-item, half a warp
+  skipped the run and the other half waited in the ballot forever, at 100% GPU with no output.
+  Any flag another block can write is read once per block into shared memory behind a
+  `__syncthreads`, and every kernel run in this repo goes through a foreground command with a
+  timeout or a `faulthandler.dump_traceback_later`, never an open-ended background wait.
+- **A shared event pool lets one saturated run poison a batch.** With one pool, a random start
+  candidate that ignites fills it in the first block and every run in the batch is flagged. The
+  pool is sliced per run (`EV_CAP / B`), so an overflow is that run's alone; `fit.WIDTH` is 32
+  so a slice holds about 100 spikers per step, above a 2.6 Hz ignited network.
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state

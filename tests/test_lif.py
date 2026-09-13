@@ -2,34 +2,23 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import brian2 as b2
 import numpy as np
-import pandas as pd
 import pytest
 
-import connectome
 import lif
 import parallel
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import connectome
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 P = lif.Params(gain=0.55)
 FORCE_EVERY_STEP = 1000 / P.dt  # Hz at which the per-step forcing probability is exactly 1
-
-
-def chain(weight: float) -> connectome.Connectome:
-    """Two neurons, one edge 0 -> 1 of `weight` synapses."""
-    return fan_in([weight])
-
-
-def fan_in(weights: list[float]) -> connectome.Connectome:
-    """Neurons 0..k-1 with one edge each onto neuron k; a negative weight makes its source GABA."""
-    k = len(weights)
-    nt = ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
-    neurons = pd.DataFrame(
-        {"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "consensus_nt": nt}
-    )
-    ptr, post, weight = np.arange(k + 2).clip(max=k), np.full(k, k, np.int32), np.array(weights)
-    return connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
 
 
 def steps_of(spikes: lif.Spikes, neuron: int) -> np.ndarray:
@@ -47,9 +36,9 @@ def alpha_crossing_ms(g0: float) -> float | None:
 
 
 @pytest.mark.parametrize("weight", [200, 400])  # 200 peaks below threshold, 400 crosses it
-def test_single_impulse_matches_closed_form(weight: int) -> None:
+def test_single_impulse_matches_closed_form(weight: int, fan_in: Callable) -> None:
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)  # step 100 only
-    s = lif.run(chain(weight), P, 100.0, stimuli=[force])
+    s = lif.run(fan_in([weight]), P, 100.0, stimuli=[force])
     assert steps_of(s, 0).tolist() == [100]
     delivered = 100 + P.steps(P.delay)  # increment lands at this step, integrates from the next
     t_cross = alpha_crossing_ms(weight * P.gain * P.w_syn)
@@ -60,7 +49,7 @@ def test_single_impulse_matches_closed_form(weight: int) -> None:
 
 
 @pytest.mark.parametrize("inh_ratio", [0.5, 1.0, 2.0])  # net 500, 400, 200: only 2.0 stays under
-def test_inh_ratio_scales_inhibitory_weights_only(inh_ratio: float) -> None:
+def test_inh_ratio_scales_inhibitory_weights_only(inh_ratio: float, fan_in: Callable) -> None:
     p = lif.Params(gain=P.gain, inh_ratio=inh_ratio)
     force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     s = lif.run(fan_in([600, -200]), p, 100.0, stimuli=[force])
@@ -71,15 +60,15 @@ def test_inh_ratio_scales_inhibitory_weights_only(inh_ratio: float) -> None:
         assert abs(steps_of(s, 2)[0] - (100 + P.steps(P.delay) + int(t_cross / P.dt) + 1)) <= 1
 
 
-def test_per_ms_rate_array_forces_the_named_milliseconds_only() -> None:
+def test_per_ms_rate_array_forces_the_named_milliseconds_only(fan_in: Callable) -> None:
     rate = np.array([0, FORCE_EVERY_STEP, 0, FORCE_EVERY_STEP])
-    s = lif.run(chain(1), P, 10.0, stimuli=[lif.Stimulus(np.array([0]), rate, 3.0, 7.0)])
+    s = lif.run(fan_in([1]), P, 10.0, stimuli=[lif.Stimulus(np.array([0]), rate, 3.0, 7.0)])
     assert steps_of(s, 0).tolist() == [*range(40, 50), *range(60, 70)]
 
 
-def test_refractory_sets_the_interspike_interval() -> None:
+def test_refractory_sets_the_interspike_interval(fan_in: Callable) -> None:
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 10.0)
-    s = lif.run(chain(5000), P, 50.0, stimuli=[force])
+    s = lif.run(fan_in([5000]), P, 50.0, stimuli=[force])
     assert steps_of(s, 0).tolist() == list(range(100))  # stimulated: no refractory period
     isi = np.diff(steps_of(s, 1))
     assert isi.size > 3
@@ -89,7 +78,7 @@ def test_refractory_sets_the_interspike_interval() -> None:
 
 
 @pytest.mark.parametrize("refractory_input", ["drop", "accumulate"])
-def test_input_during_refractory_follows_the_rule(refractory_input: str) -> None:
+def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in: Callable) -> None:
     """A second impulse lands mid-refractory: lost under drop, decayed-then-integrated otherwise."""
     p = lif.Params(gain=P.gain, refractory_input=refractory_input)
     first, second = 100, 150  # forced steps of neuron 0; the second lands during 1's refractory
@@ -97,7 +86,7 @@ def test_input_during_refractory_follows_the_rule(refractory_input: str) -> None
         lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, first * p.dt, (first + 1) * p.dt),
         lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, second * p.dt, (second + 1) * p.dt),
     ]
-    s = lif.run(chain(400), p, 100.0, stimuli=force)
+    s = lif.run(fan_in([400]), p, 100.0, stimuli=force)
     spikes = steps_of(s, 1)
     delivered = second + p.steps(p.delay)
     last_frozen = spikes[0] + p.steps(p.refractory) - 1
@@ -110,24 +99,6 @@ def test_input_during_refractory_follows_the_rule(refractory_input: str) -> None
         expected = last_frozen + int(alpha_crossing_ms(g0) / p.dt) + 1
         assert spikes.size == 2
         assert abs(spikes[1] - expected) <= 1
-
-
-def sugar_neighbourhood(c: connectome.Connectome, size: int) -> np.ndarray:
-    """Sugar GRNs plus the neurons they and their strongest targets synapse onto most."""
-
-    def received(src: np.ndarray) -> np.ndarray:
-        total = np.zeros(c.n)
-        for i in src:
-            e = slice(c.ptr[i], c.ptr[i + 1])
-            np.add.at(total, c.post[e], np.abs(c.weight[e]))
-        return total
-
-    sugar = c.select(SUGAR)
-    first = received(sugar)
-    second = received(np.argsort(-first)[:1500])
-    score = first + second / second.max()
-    score[sugar] = np.inf
-    return np.argsort(-score)[:size]
 
 
 def brian2_steps(
@@ -181,9 +152,9 @@ def brian2_steps(
     return np.asarray(mon.i), np.rint(np.asarray(mon.t / b2.ms) / P.dt).astype(int)
 
 
-def test_kernel_matches_brian2_on_sugar_subgraph(full: connectome.Connectome) -> None:
+def test_kernel_matches_brian2_on_sugar_subgraph(sub5k: connectome.Connectome) -> None:
     duration = 300.0
-    c = full.subgraph(sugar_neighbourhood(full, 5000))
+    c = sub5k
     assert c.n <= 5000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]
     ours = lif.run(c, P, duration, stimuli=stimuli, seed=1)
@@ -200,20 +171,31 @@ def test_kernel_matches_brian2_on_sugar_subgraph(full: connectome.Connectome) ->
     assert np.abs(ours_sorted - ref_sorted).max() <= 1
 
 
-def test_pool_matches_sequential_runs_spike_for_spike(full: connectome.Connectome) -> None:
-    c = full.subgraph(sugar_neighbourhood(full, 5000))
+def test_run_many_matches_sequential_runs_spike_for_spike(
+    sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The dispatcher, either backend, in f64 on the GPU: order, per-graph grouping, chunking."""
+    monkeypatch.setattr(parallel, "PRECISION", "f64")
+    monkeypatch.setattr(parallel.gpu, "MAX_RUNS", 4)  # more jobs than a batch, to force chunking
+    c = sub5k
     sugar = c.select(SUGAR)
     quiet = c.silenced(sugar[:10])  # shares ptr and post with c, so two graphs share two blocks
+    sweet = lif.Stimulus(sugar, 100.0, 20.0, 200.0)
     jobs = [
-        parallel.Job(c, P, 200.0, [lif.Stimulus(sugar, 100.0, 20.0, 200.0)], 1),
-        parallel.Job(quiet, P, 200.0, [lif.Stimulus(sugar, 100.0, 20.0, 200.0)], 1),
-        parallel.Job(c, P, 100.0, [], 0),
+        lif.Job(c, P, 200.0, [sweet], 1),
+        lif.Job(quiet, P, 200.0, [sweet], 1),
+        lif.Job(c, P, 100.0, [], 0),
+        lif.Job(c, lif.Params(gain=P.gain, refractory_input="accumulate"), 200.0, [sweet], 2),
+        lif.Job(quiet, P, 150.0, [sweet], 3),
+        lif.Job(c, P, 200.0, [sweet], 4),
     ]
     pooled = parallel.run_many(jobs)
     for job, got in zip(jobs, pooled, strict=True):
         want = lif.run(job.c, job.p, job.duration_ms, stimuli=job.stimuli, seed=job.seed)
+        assert isinstance(got, lif.Spikes)
         assert got.n == want.n
-        assert (got.t_ms == want.t_ms).all()
-        assert (got.neuron == want.neuron).all()
+        order, want_order = np.lexsort((got.neuron, got.t_ms)), np.lexsort((want.neuron, want.t_ms))
+        assert (got.t_ms[order] == want.t_ms[want_order]).all()
+        assert (got.neuron[order] == want.neuron[want_order]).all()
     assert pooled[0].neuron.size > 2000
     assert pooled[0].neuron.size != pooled[1].neuron.size

@@ -28,27 +28,27 @@ body exchange of step 8 can step the brain a few ms at a time.
 - **The graph is uploaded once per array identity and shared across runs; weights are never
   copied per run.** Delivery multiplies by a per-run excitatory or inhibitory scale, so `gain`,
   `inh_ratio` and `w_syn` cost nothing. A `silenced` or `rewired` graph shares the arrays it kept.
-- **Integration over an active set, with a dense pass as the reference.** A neuron enters a
-  run's active list when delivery first touches it and leaves when `|v - v_rest|` and `g` are
-  both under `eps`; the list is compacted every 100 steps. Untouched neurons never cost a byte.
-  Parity mode runs `eps = 0`, so skipping is exact; production `eps` is 1e-6 mV, five orders
-  under the 7 mV threshold margin. The dense pass ships first, is kept as a run option, and is
-  the oracle for the active pass.
+- **Temporal blocking, `delay` steps per block, in place of the active set the plan first
+  named.** Measured: 94% of neurons receive an input within a second of the gate's stimuli, so
+  an active set bought nothing. Every input inside a block of `delay` steps comes from a spike
+  already in the ring, so each neuron loads once, runs the block in registers in the CPU
+  kernel's exact order, and stores once. Bit-exact with `lif.run` in float64.
 - **Per-run forced-spike raster as a CSR over steps, uploaded with the batch.** Same raster
   `_raster` draws for the CPU kernel, so the two kernels see identical stimuli.
 - **Per-run outputs: (step, neuron) int32 records into a fixed region, a delay ring of spiker
   lists, and an overflow flag.** A run past its spike cap or ring cap raises `OverflowError` for
   that run alone; the batch completes. Matches `lif.run` and lets `fit.py` catch it.
 - **State carry-over is the kernel's signature, not a later addition.** `run_many` takes and
-  returns a `State` (`v`, `g`, `ref`, ring, active lists, step) per batch; a chained call
+  returns a `State` (`v`, `g`, `ref`, ring, step) per batch; a chained call
   continues the step count and the ring. The step-5 chaining gate lives in this plan.
 - **`parallel.run_many` is the one entry point and picks the backend: GPU when available,
   else the process pool.** `lif.run` stays the CPU oracle; nothing else calls a backend directly.
 - **`fit.py` asks optuna for `WIDTH` candidates at a time and tells them together, TPE with
   `constant_liar`.** The objective for a batch of candidates is one `measure_many` call, 7 runs
   per candidate in one launch. Budget stays a trial count, `WIDTH` a divisor of it.
-- **Batches are padded to the longest run.** A run that ends keeps its state and skips work; a
-  2 s quiet trial beside 1 s trials wastes nothing under the active set.
+- **Batches are padded to the longest run.** Runs are sorted by length at state creation,
+  so a step touches only the runs still live and a 2 s quiet trial beside 1 s trials wastes
+  only idle lanes.
 - **Room for step 5 without a rewrite:** delivery reads a per-neuron postsynaptic scale array
   (size scaling) and a per-run presynaptic release state updated lazily at spike time
   (depression). Both are declared in the layout now and set to identity.
@@ -56,27 +56,28 @@ body exchange of step 8 can step the brain a few ms at a time.
 ## Shape
 
 ```
-gpu.py           run_many(c, jobs, state=None, *, precision="f32", dense=False)
-                   -> tuple[list[Spikes], State]        # builds the batch, launches, unpacks
-                 State(v, g, ref, ring, ring_n, active, active_n, step)   # device tensors
-                 _graph(c) -> device ptr/post/weight, cached by array identity, LRU
-                 _batch(jobs) -> per-run constants, rasters, scales, caps
-gpu/kernel.cu    template<typename T> __global__ void step_loop(...)   # cooperative launch
-                   per step: integrate (active or dense) -> forced spikes -> deliver from the
-                   ring slot -> reset, refractory, ring push, record
-gpu/binding.cpp  torch extension: launch_cooperative(...), device checks, arch sm_120
-parallel.py      run_many(jobs) -> list[Spikes]        # dispatch: gpu when available, else pool
-reflexes.py      measure_many(c, params, seed) -> list[dict]; measure = measure_many([p])[0]
-fit.py           WIDTH; objective over a batch via study.ask() x WIDTH, study.tell() each
-tests/test_gpu.py  parity, chaining, overflow, per-run params, active vs dense, on both rules
-benchmarks.md    step and batch costs, fit per wiring, held-out per seed
+gpu.py           run_many(c, jobs, state=None, *, precision="f32")
+                   -> tuple[list[Spikes | OverflowError], State]   # builds the batch, launches
+                 State(v, g, ref, ring, ring_n, step, order)        # device tensors, sorted rows
+                 _upload(array) -> device copy, cached by array identity until the array dies
+                 _consts(jobs), _rasters(jobs): per-run constants and forced-spike CSRs
+gpu/batch.h      Consts<T>, Batch<T>: the raw device pointers the kernel reads, no torch
+gpu/kernel.cu    step_loop<T>: cooperative launch; per block of delay steps, build the event
+                   lists from the ring and the raster, sync, integrate K steps in registers, sync
+gpu/binding.cpp  torch extension: tensors -> Batch, launch on torch's stream, consts_bytes
+parallel.py      run_many(jobs) -> list[Spikes | OverflowError]   # gpu at PRECISION, else pool
+reflexes.py      trials(c, p, seed), numbers(c, spikes), measure_many(c, params, seed), measure
+fit.py           WIDTH; ask WIDTH trials, measure_many, tell each
+tests/test_gpu.py  parity f64 (subgraph, full graph), per-run params, chaining, overflow, f32
+                   gate outcomes
+benchmarks.md    batch costs per candidate, fit per wiring, held-out per seed
 ```
 
 ## Success criteria
 
 - `python -m pytest tests` builds the extension on first import (nvcc 12.8, MSVC 14.44, sm_120)
   and passes. CLAUDE.md "Environment" names the toolkit path and the build command.
-- Parity, float64 mode, `eps` 0, dense and active: spike-identical to `lif.run` on the 5,000
+- Parity, float64 mode: spike-identical to `lif.run` on the 5,000
   neuron sugar subgraph for both refractory rules and the per-ms rate stimulus, and on the full
   graph for the seven gate trials at `PARAMS`, stimulus seed 0, as arrays of steps and neurons.
 - Parity, float32 mode: the gate's check outcomes at `PARAMS` are identical to the CPU kernel on
@@ -88,13 +89,12 @@ benchmarks.md    step and batch costs, fit per wiring, held-out per seed
 - Overflow: a batch holding one saturated run (gain 0.97, `inh_ratio` 0.27) raises
   `OverflowError` for that run and returns the others intact.
 - Speed, measured at `PARAMS` on the full graph and pinned in `benchmarks.md` with the command:
-  dense pass at most 0.3 ms per step for 64 runs; active pass at least 5x the dense pass on the
-  seven gate trials; `measure_many` for 64 candidates at least 20x faster per candidate than the
+  `measure_many` for 64 candidates at least 20x faster per candidate than the
   CPU pool's 3.4 s; a 300-trial `fit.py` per wiring under 5 min end to end; `heldout.score` per
   seed under 10 s. Exact numbers are pinned after measurement, with margin.
 - `python reflexes.py` and `python fit.py` run through `parallel.run_many` unchanged in their
   printed tables, on the GPU when present. `python fit.py` exits 0 at the pinned `PARAMS`.
-- `architecture.md` describes the kernel's device loop, the active set and the dispatch;
+- `architecture.md` describes the kernel's device loop, the blocking and the dispatch;
   `TRAPS.md` gains the toolchain findings.
 
 ## Banned shortcuts

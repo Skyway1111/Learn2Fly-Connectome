@@ -1,0 +1,230 @@
+// N brains, one graph, one cooperative launch: lif.py's step order on the GPU, K steps at a time.
+// Layout: state index = neuron * B + run; a warp owns one neuron and its lanes stride the runs.
+// Runs are sorted by duration, so at step t only the first live[t] runs are touched.
+// A block of K = delay steps: every input that lands inside it comes from a spike at least
+// delay steps old, so it already sits in the ring. Per block: E build the block's inputs as
+// per-neuron event lists from the ring and the forced raster -> sync -> I load each neuron
+// once, run K steps in registers (integrate, inputs, threshold, reset, ring push, record),
+// store once -> sync. Bit-exact with the CPU kernel's per-step arithmetic.
+#include <cooperative_groups.h>
+#include <cuda_runtime.h>
+
+#include "batch.h"
+
+namespace cg = cooperative_groups;
+
+constexpr int BLOCK = 256;
+
+// Per-run constants as struct-of-arrays in shared memory: lanes of a warp read different runs,
+// and a shared gather over consecutive words is conflict-free where a global one is 32 sectors.
+template <typename T>
+struct Shared {
+    T v_rest[MAX_B], v_th[MAX_B], v_reset[MAX_B], am[MAX_B], ag[MAX_B], coupling[MAX_B], inh[MAX_B];
+    float exc[MAX_B];
+    int accumulate[MAX_B], step0[MAX_B], steps[MAX_B];
+};
+
+template <typename T>
+__device__ void load_shared(const Batch<T>& p, Shared<T>& s) {
+    for (int b = threadIdx.x; b < p.B; b += blockDim.x) {
+        const Consts<T>& c = p.consts[b];
+        s.v_rest[b] = c.v_rest;
+        s.v_th[b] = c.v_th;
+        s.v_reset[b] = c.v_reset;
+        s.am[b] = c.am;
+        s.ag[b] = c.ag;
+        s.coupling[b] = c.coupling;
+        s.inh[b] = c.inh;
+        s.exc[b] = c.exc;
+        s.accumulate[b] = c.accumulate;
+        s.step0[b] = c.step0;
+        s.steps[b] = c.steps;
+    }
+    __syncthreads();
+}
+
+// One slot of the run's slice per active lane with a single atomic per warp; every lane must
+// call this. A full slice stops counting, so the counter never wraps and event() sees e >= cap.
+__device__ inline int reserve(int* ev_n, int cap, bool active) {
+    const unsigned mask = __ballot_sync(0xffffffffu, active);
+    const int lane = threadIdx.x & 31, leader = __ffs(mask) - 1;
+    int base = cap;
+    if (mask) {
+        if (lane == leader && *ev_n < cap) base = atomicAdd(ev_n, __popc(mask));
+        base = __shfl_sync(0xffffffffu, base, leader);
+    }
+    return active ? base + __popc(mask & ((1u << lane) - 1u)) : -1;
+}
+
+// Push one event onto idx's list for this block; gen tags heads so stale ones read as empty.
+// ev_k holds the step within the block for an input, and -(k + 1) for a forced spike.
+template <typename T>
+__device__ inline void event(const Batch<T>& p, int gen, int b, int e, int idx, int k, float w) {
+    if (e >= p.ev_slice) {
+        atomicOr(p.overflow + b, 4);
+        return;
+    }
+    e += b * p.ev_slice;
+    p.ev_k[e] = k;
+    p.ev_w[e] = w;
+    const unsigned long long old =
+        atomicExch(&p.head[idx], ((unsigned long long)gen << 32) | (unsigned)e);
+    p.ev_next[e] = (old >> 32) == (unsigned long long)gen ? (int)(old & 0xFFFFFFFFu) : -1;
+}
+
+// E: one block per (run, step) pair; warps over that ring slot's spikers, lanes over edges.
+template <typename T>
+__device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int live, int gen, int* ev_n) {
+    const int warp = threadIdx.x >> 5, nwarps = blockDim.x >> 5, lane = threadIdx.x & 31;
+    __shared__ int dead;  // read once per block: lanes that disagreed would deadlock the ballot
+    for (int item = blockIdx.x; item < live * K; item += gridDim.x) {
+        const int b = item / K, k = item % K;
+        int* fill = ev_n + b;
+        __syncthreads();  // the previous item's readers are done with `dead`
+        if (threadIdx.x == 0) dead = p.overflow[b];
+        __syncthreads();
+        {
+            const int t = t0 + k;
+            if (t >= s.steps[b] || dead) continue;  // an overflowed run is dead
+            const int slot = (s.step0[b] + t) % p.R;
+            const int count = min(p.ring_n[b * p.R + slot], p.cap_ring);
+            const int* ring = p.ring + (b * p.R + slot) * p.cap_ring;
+            for (int q = warp; q < count; q += nwarps) {
+                const int i = ring[q];
+                const int64_t e0 = p.ptr[i], e1 = p.ptr[i + 1];
+                for (int64_t e = e0; e < e1; e += 32) {  // warp-convergent, so reserve() may ballot
+                    const bool active = e + lane < e1;
+                    const int slot_e = reserve(fill, p.ev_slice, active);
+                    if (active) event(p, gen, b, slot_e, p.post[e + lane] * p.B + b, k, p.weight[e + lane]);
+                }
+            }
+            const int lo = p.force_ptr[b * (p.T_max + 1) + t], hi = p.force_ptr[b * (p.T_max + 1) + t + 1];
+            for (int q = lo; q < hi; q += blockDim.x) {
+                const bool active = q + (int)threadIdx.x < hi;
+                const int slot_e = reserve(fill, p.ev_slice, active);
+                if (active) event(p, gen, b, slot_e, p.force_nrn[q + threadIdx.x] * p.B + b, -(k + 1), 0.f);
+            }
+        }
+    }
+}
+
+// I: a warp per neuron, lanes over runs; K steps in registers with the block's events applied.
+template <typename T>
+__device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, int live, int gen) {
+    const int warp = (blockIdx.x * blockDim.x + threadIdx.x) >> 5;
+    const int nwarps = (gridDim.x * blockDim.x) >> 5, lane = threadIdx.x & 31;
+    for (int j = warp; j < p.n; j += nwarps) {
+        const int base = j * p.B;
+        for (int b = lane; b < live; b += 32) {
+            if (t0 >= s.steps[b] || p.overflow[b]) continue;  // an overflowed run is dead
+            const int idx = base + b;
+            const unsigned long long h = p.head[idx];
+            const int first = (h >> 32) == (unsigned long long)gen ? (int)(h & 0xFFFFFFFFu) : -1;
+            T v = p.v[idx], g = p.g[idx];
+            short r = p.ref[idx];
+            const T v_rest = s.v_rest[b], v_th = s.v_th[b], am = s.am[b], ag = s.ag[b], cp = s.coupling[b];
+            const bool accumulate = s.accumulate[b];
+            const float exc = s.exc[b];
+            const T inh = s.inh[b];
+            const int end = min(K, s.steps[b] - t0);
+            // The block's inputs per step, summed in the list's order, plus the forced steps.
+            T acc[KMAX];
+            unsigned forced_at = 0;
+            for (int k = 0; k < KMAX; k++) acc[k] = 0;
+            for (int e = first, hops = 0; e >= 0 && hops < p.ev_slice; e = p.ev_next[e], hops++) {
+                const int ek = p.ev_k[e];
+                if (ek < 0) {
+                    forced_at |= 1u << (-ek - 1);
+                } else {
+                    const float w32 = p.ev_w[e];
+                    T w = (T)(w32 * exc);
+                    if (w32 < 0) w *= inh;
+                    acc[ek] += w;
+                }
+            }
+            for (int k = 0; k < end; k++) {
+                bool crossed = false;
+                if (r > 0) --r;
+                if (r > 0) {  // frozen: v held, g held under drop, decays under accumulate
+                    if (accumulate) g *= ag;
+                } else {
+                    const T vi = v_rest + (v - v_rest) * am + g * cp;
+                    g *= ag;
+                    v = vi;
+                    crossed = vi > v_th;
+                }
+                if (accumulate || r == 0) g += acc[k];
+                if (crossed || (forced_at >> k) & 1u) {
+                    const int t = t0 + k;
+                    v = s.v_reset[b];
+                    g = 0;
+                    r = p.frozen[idx];
+                    const int fut = (s.step0[b] + t + p.delay) % p.R;
+                    const int q = atomicAdd(&p.ring_n[b * p.R + fut], 1);
+                    if (q < p.cap_ring) p.ring[(b * p.R + fut) * p.cap_ring + q] = j;
+                    else atomicOr(&p.overflow[b], 2);
+                    const int o = atomicAdd(&p.out_n[b], 1);
+                    if (o < p.cap_out) {
+                        p.out_step[b * p.cap_out + o] = t;
+                        p.out_nrn[b * p.cap_out + o] = j;
+                    } else {
+                        atomicOr(&p.overflow[b], 1);
+                    }
+                }
+            }
+            p.v[idx] = v;
+            p.g[idx] = g;
+            p.ref[idx] = r;
+        }
+    }
+}
+
+template <typename T>
+__global__ void step_loop(Batch<T> p) {
+    __shared__ Shared<T> s;
+    load_shared(p, s);
+    cg::grid_group grid = cg::this_grid();
+    const int tid = blockIdx.x * blockDim.x + threadIdx.x;
+    int blk = 0;
+    for (int t0 = 0; t0 < p.T_max; t0 += p.K, blk++) {
+        const int K = min(p.K, p.T_max - t0);
+        const int live = p.live[t0];
+        const int gen = blk + 1;
+        build(p, s, t0, K, live, gen, p.ev_n + (blk & 1) * p.B);
+        grid.sync();
+        if (tid < p.B) p.ev_n[((blk + 1) & 1) * p.B + tid] = 0;  // the next block's fills, idle now
+        integrate(p, s, t0, K, live, gen);
+        // The K consumed ring slots are next written at step t0 + R, two blocks away.
+        for (int b = blockIdx.x; b < live; b += gridDim.x)
+            for (int k = threadIdx.x; k < K; k += blockDim.x)
+                p.ring_n[b * p.R + (s.step0[b] + t0 + k) % p.R] = 0;
+        grid.sync();
+    }
+}
+
+template <typename T>
+static int launch(const Batch<T>& p, cudaStream_t stream, const char** what) {
+    int device = 0, sms = 0, per_sm = 0;
+    cudaGetDevice(&device);
+    cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device);
+    cudaOccupancyMaxActiveBlocksPerMultiprocessor(&per_sm, step_loop<T>, BLOCK, 0);
+    if (per_sm <= 0) {
+        *what = "step_loop does not fit on this device";
+        return 1;
+    }
+    const dim3 grid(sms * per_sm), block(BLOCK);
+    Batch<T> arg = p;
+    void* args[] = {&arg};
+    const cudaError_t err =
+        cudaLaunchCooperativeKernel((void*)step_loop<T>, grid, block, args, 0, stream);
+    *what = cudaGetErrorString(err);
+    return (int)err;
+}
+
+int launch_f32(const Batch<float>& p, cudaStream_t stream, const char** what) {
+    return launch<float>(p, stream, what);
+}
+
+int launch_f64(const Batch<double>& p, cudaStream_t stream, const char** what) {
+    return launch<double>(p, stream, what);
+}

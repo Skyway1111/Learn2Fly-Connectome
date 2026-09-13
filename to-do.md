@@ -24,14 +24,12 @@ them; the wiring claim needs cell-level targets, which means recordings.
    the fitted within-type null beats real on 3 of 3; the seed-0 optimum leaves the gate red on
    seeds 1 and 2. Findings: `research/shiu-on-malecns.md` "Fit".
    Plan: `docs/plans/2026-09-12-first-fit-heldout.md`
-4. **GPU batched kernel with state carry-over.** One CUDA kernel runs N brains with their own
-   `Params`, stimuli and durations over one graph in one launch, spike-identical to `lif.run`
-   in a float64 parity mode, and takes and returns a `State` so a later call resumes. Absorbs
-   the state carry-over step: gate, one 1,000 ms run equals ten chained 100 ms runs. Reason:
-   the CPU is memory-bandwidth bound at about 0.4 s wall per simulated second aggregate, so a
-   300-trial fit is 15-20 min per wiring and no process pool goes further (`benchmarks.md`);
-   the GPU has 12x the bandwidth and batching amortises every launch. `fit.py` moves to batched
-   ask-and-tell. Plan: `docs/plans/2026-09-12-gpu-batched-kernel.md`
+4. Done - **GPU batched kernel with state carry-over.** `gpu/kernel.cu` runs N brains with
+   their own `Params`, stimuli and durations over one graph in one cooperative launch, `delay`
+   steps per block in registers, spike-identical to `lif.run` in float64 and float32 in
+   production; `State` chains runs; `parallel.run_many` dispatches to it. A candidate's seven
+   gate trials cost 0.16 s at batch width 32 against 3.4 s on the CPU pool, a 300-trial fit
+   68 s per wiring against 28 min, held-out 4 s per seed against 38. Numbers: `benchmarks.md`. Plan: `docs/plans/2026-09-12-gpu-batched-kernel.md`
 5. **Second fit: structural rules, not more dials.** Same protocol as step 3 with three changes.
    Objective averaged over stimulus seeds 0-2. Two per-neuron rules as dimensions, each one
    float per neuron in the kernel: synaptic weight scaled by total input synapses to a fitted

@@ -32,7 +32,7 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
     jobs: list[parallel.Job] = []
 
     def job(graph: connectome.Connectome, duration: float, *stimuli: Stimulus) -> int:
-        jobs.append(parallel.Job(graph, p, duration, stimuli, seed))
+        jobs.append(lif.Job(graph, p, duration, stimuli, seed))
         return len(jobs) - 1
 
     control = {hz: job(c, 1000, Stimulus(sugar, hz, 200, 800)) for hz in (20, 100)}
@@ -51,6 +51,9 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
             k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
             plan.append((row, readout, k, control[hz], HALVED_BELOW))
     spikes = parallel.run_many(jobs)
+    bad = [s for s in spikes if isinstance(s, OverflowError)]
+    if bad:
+        raise bad[0]
     rows = []
     for row, readout, k, ref, below in plan:
         if ref is None:

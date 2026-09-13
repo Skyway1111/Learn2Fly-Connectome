@@ -17,6 +17,7 @@ Spikes(t_ms, neuron, n)                  the only thing callers read
    | reflexes.measure / checks / objective   populations, trials, thresholds
    v
 gate table, objective, exit code         fit.py pins PARAMS from the objective
+   (every lif.run above goes through parallel.run_many: gpu/kernel.cu when a GPU is present)
    | heldout.score(c, PARAMS, seed)      four Shiu 2024 assays the fit never saw
    v
 balanced accuracy per assay per wiring   the claim, real against the fitted nulls
@@ -69,25 +70,54 @@ Shiu's PoissonInput targets. Once the spike count passes `SPIKE_CAP` the kernel 
 `run` raises anyway; a saturated candidate in the fit costs seconds, not minutes.
 
 Cost per step at 0.2% activity is about 60 us: the integration pass is memory-bound over three
-float64 arrays of 165k, delivery is a few thousand scattered adds. At 5% activity delivery
-dominates and is the first thing the GPU port batches.
+float64 arrays of 165k, delivery is a few thousand scattered adds. This kernel is the parity
+oracle; the GPU kernel below is what the gate, the fit and the held-out scorer run on.
 
-## Pool
+## GPU kernel
 
-`parallel.run_many(jobs)` runs independent `lif.run` calls on a `ProcessPoolExecutor` of
-`WORKERS` processes at `THREADS` numba threads each. Each graph array is copied to shared memory
-once, keyed by identity and unlinked when the array dies, so a `silenced` graph shares `ptr`
-and `post` with its source and a `rewired` one `ptr` and `weight`; a worker maps the blocks by
-name and keeps the last `MAPPED` graphs mapped. Results come back in job order, spike for spike
-what the sequential call gives (`tests/test_lif.py`). `reflexes.measure` sends its seven trials
-and `heldout.score` its 117 runs through it. The gain is 1.3-1.6x, bounded by memory bandwidth
-on the delivery pass (`benchmarks.md`), which is why the GPU port stays on the to-do.
+`gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.run_many(c, jobs,
+state)`. Every run has its own `Params`, stimuli and duration; the state is laid out (neuron,
+run) with runs contiguous, so a warp owns one neuron and its lanes stride the runs, and runs
+are sorted by length so a step touches only the runs still live. Per-run constants sit in
+shared memory as struct-of-arrays; weights are multiplied by a per-run scale at delivery, so
+`gain`, `inh_ratio` and `w_syn` never copy the graph.
+
+The loop advances `K = delay` steps per block. Every input that lands inside a block comes from
+a spike at least `delay` steps old, so it already sits in the ring when the block starts.
+Phase E builds the block's inputs as per-neuron linked lists from the K ring slots and the
+forced raster, one block per (run, step) pair, one pool atomic per warp. Phase I loads each
+neuron's `v`, `g` and `ref` once, runs the K steps in registers in the CPU kernel's exact
+order (integrate, apply the step's inputs under the refractory rule, threshold or forced spike,
+reset, ring push, record), and stores once. Two grid syncs per block instead of three per step,
+and one pass over the state per 18 steps instead of 18. A float64 instantiation is
+spike-identical to `lif.run` on the full graph (`tests/test_gpu.py`); float32 is production and
+keeps the gate's check outcomes while individual spike trains diverge, as chaos requires.
+
+An active-set pass was tried and dropped: 94% of neurons receive some input within a second of
+the gate's stimuli, so skipping quiet neurons bought nothing on this graph. `benchmarks.md` has
+the phase timings that led to the blocked design.
+
+`State` carries `v`, `g`, `ref`, the ring and each run's step count, so a later call resumes
+where the runs stopped; ten chained 100 ms runs equal one 1,000 ms run spike for spike. A run
+past its spike cap, ring cap or event pool comes back as an `OverflowError` in its slot and the
+rest of the batch completes.
+
+## Backends
+
+`parallel.run_many(jobs)` is the one entry point: the GPU when `gpu.available()`, batched per
+graph in chunks of `gpu.MAX_RUNS` at `parallel.PRECISION`, else a `ProcessPoolExecutor` of
+`WORKERS` processes at `THREADS` numba threads over shared-memory copies of the graph arrays.
+Either way the results come back in job order with an overflowed run as its error.
+`reflexes.measure_many` sends seven trials per candidate and `heldout.score` its 117 runs
+through it; nothing else calls a backend.
 
 ## Gate
 
-`reflexes.py` owns the experiment: population selectors as type lists, seven trials per seed,
-the check table with its thresholds, the provenance tables, and `PARAMS`. `measure` returns a
-flat dict of numbers; `checks` turns it into pass/fail against `CHECKS`; `objective` sums, over
+`reflexes.py` owns the experiment: population selectors as type lists, the seven trials per
+seed (`trials`), the check table with its thresholds, the provenance tables, and `PARAMS`.
+`numbers` turns the seven spike trains into a flat dict; `measure_many` runs a batch of
+candidates through `parallel.run_many` and `measure` is the one-candidate case; `checks` turns
+the dict into pass/fail against `CHECKS`; `objective` sums, over
 `CHECKS`, the distance outside each interval divided by the violated bound. One table is the
 gate and the fit objective, so nothing is fit that the gate does not print. The loom is an
 angular-size ramp, `loom`, 150 Hz at collision: a constant 150 Hz on 311 cells pins GF to its
@@ -102,9 +132,10 @@ because a passing null is a finding about the wiring, not a bug.
 ## Fit
 
 `fit.py` runs one optuna TPE study per wiring, the real graph and both `NULLS` at rewire seed 0,
-over `SPACE`: six global `Params` fields, nothing per type. A trial is
-`reflexes.objective(reflexes.measure(c, params, FIT_SEED))`, so it is deterministic and the
-budget is a trial count, which a slow ignited candidate cannot shrink. Studies live in
+over `SPACE`: six global `Params` fields, nothing per type. The study is asked `WIDTH`
+candidates at a time, TPE with a constant liar, and they are measured in one `measure_many`
+call and told together. A trial is `reflexes.objective` at `FIT_SEED`, so it is deterministic
+and the budget is a trial count, which a slow ignited candidate cannot shrink. Studies live in
 `data/fit.db` and resume. The real wiring's best trial is `reflexes.PARAMS`, verbatim; `fit.py`
 exits nonzero when they differ. `anatomical_gain`, the input-synapse ratio to FlyWire, is printed
 beside the fitted gain as a prior, not enforced.
@@ -131,14 +162,8 @@ session for both files.
 
 ## Where the next steps attach
 
-- Step 4, GPU batched kernel with state carry-over
-  (`docs/plans/2026-09-12-gpu-batched-kernel.md`): one cooperative CUDA kernel runs N brains
-  with their own `Params`, stimuli and durations over one graph, layout (n, N), integration
-  over a per-run active set, delivery a spike-driven scatter with per-run scales. `run_many`
-  takes and returns a `State` (`v`, `g`, `ref`, ring, active lists, step) so a brain-body
-  exchange resumes mid-run; gate, one 1,000 ms run equals ten chained 100 ms runs spike for
-  spike. `parallel.run_many` dispatches to it; `lif.run` stays the parity oracle.
 - Step 5, structural rules, and step 10, search space: fields added to `Params`, each a named
   dimension. A per-neuron array only as a rule computed from the graph (input-synapse count,
   presynaptic depression state); a per-type parameter only once a rule has failed a held-out
-  target.
+  target. In the GPU kernel a postsynaptic scale is one more per-neuron read in phase I, and
+  presynaptic depression is a per-run state updated at spike time in the same register loop.

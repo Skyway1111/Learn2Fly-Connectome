@@ -8,8 +8,9 @@ held-out assays on 3 of 3 seeds; the fitted within-type null beats the real wiri
 because those assays are type-level. The fitted optimum is seed-0-specific, so the gate at
 `PARAMS` is red on three checks on seeds 1 and 2 (`research/shiu-on-malecns.md` "Fit"). The
 model class is missing size-scaled synaptic strength and short-term depression
-(`research/missing-mechanisms.md`). Next: refit with a seed-averaged objective and those two
-rules as dimensions (`to-do.md` step 5), on the GPU kernel of step 4.
+(`research/missing-mechanisms.md`). Step 4 moved every run onto a batched CUDA kernel,
+spike-identical to the CPU kernel in float64 (`benchmarks.md`). Next: step 5, refit with a
+seed-averaged objective and those two rules as dimensions.
 
 ## Code
 - `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`), `select(types)`,
@@ -18,17 +19,23 @@ rules as dimensions (`to-do.md` step 5), on the GPU kernel of step 4.
 - `lif.py`: `Params(gain, inh_ratio, ...)`, `Stimulus` (rate as one number or one per ms),
   `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel with Brian2's step order and refractory
   semantics, parallel over neuron chunks.
-- `parallel.py`: `Job`, `run_many(jobs) -> list[Spikes]`; worker processes over shared-memory
-  graph arrays, results spike-identical to `lif.run`.
-- `reflexes.py`: the gate. Owns the populations, `CHECKS` (also the fit objective, `objective`),
-  `PARAMS`, the ramped `loom`, the two nulls (`NULLS`) and the reflex paths (`PATHS`).
-- `fit.py`: `SPACE`, `fit(c, name, trials)` (one optuna study per wiring in `data/fit.db`),
-  `anatomical_gain`. Pins `PARAMS`.
+- `parallel.py`: `run_many(jobs) -> list[Spikes | OverflowError]`, the one entry point: the GPU
+  kernel at `PRECISION` when present, else worker processes over shared-memory graph arrays.
+- `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs, state) -> (spikes,
+  State)`, N brains in one cooperative CUDA launch, `delay` steps per block in registers;
+  `precision="f64"` is spike-identical to `lif.run`, f32 is production. Built by nvcc on first use.
+- `reflexes.py`: the gate. Owns the populations, `trials`, `numbers`, `measure_many`, `CHECKS`
+  (also the fit objective, `objective`), `PARAMS`, the ramped `loom`, the nulls (`NULLS`) and
+  the reflex paths (`PATHS`).
+- `fit.py`: `SPACE`, `WIDTH`, `fit(c, name, trials)` (one optuna study per wiring in
+  `data/fit.db`, asked `WIDTH` candidates at a time), `anatomical_gain`. Pins `PARAMS`.
 - `heldout.py`: `score(c, p, seed)`, `summary(df)` over `data/shiu-2024/heldout.parquet`, which
   `build_heldout.py` writes from Shiu's tables.
 - `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, plus closed forms.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
   20,000-neuron subgraph.
+- `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
+  the full-graph gate trials, per-run params, chaining, overflow, f32 gate outcomes.
 
 ## Read by task
 - **How the modules fit, the kernel's per-step order, where steps 4, 5 and 10 attach:** `architecture.md`
@@ -59,9 +66,9 @@ rules as dimensions (`to-do.md` step 5), on the GPU kernel of step 4.
 ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading; printed counts must match Invariants
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
-python -m pytest tests  # gates any change to lif.py or connectome.py; Brian2 equivalence, ~20 s
-python reflexes.py      # gates any change to the model, PARAMS or the null; real wiring must pass, ~70 s
-python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; hours, resumes
+python -m pytest tests  # gates any change to lif.py, connectome.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1 min
+python reflexes.py      # gates any change to the model, PARAMS or the null; real wiring must pass, ~1 min on the GPU
+python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~1 min, a fresh 300-trial fit ~70 s per wiring, resumes
 ```
 
 ## Traps
@@ -69,7 +76,12 @@ python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.p
 
 ## Environment
 - Python 3.14 at `C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python`, torch 2.11 cu128,
-  numba 0.64, Brian2 2.10.1 (numpy codegen; the tests set it). RTX 5080 16 GB, 16 cores, 32 GB
-  RAM. g++ 15 (WinLibs) builds ctypes DLLs. No CUDA toolkit, no PyGeNN wheel for 3.14.
+  numba 0.64, Brian2 2.10.1 (numpy codegen; the tests set it), optuna 4.8, ninja. RTX 5080
+  16 GB (sm_120, driver 610.88), 16 cores, 32 GB RAM.
+- CUDA Toolkit 12.8 compiler components at `C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8`
+  (nvcc, cudart, nvrtc, thrust; no display driver) and MSVC 14.44 Build Tools at
+  `C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools`. `gpu.ext()` imports the
+  vcvars64 environment and builds `gpu/kernel.cu` + `gpu/binding.cpp` with
+  `torch.utils.cpp_extension.load` on first use, about 15 s, cached under torch's extensions dir.
 - Data in `data/` (gitignored, 1.7 GB). Rebuild with the commands in `research/data-sources.md`.
 - Derived: `data/malecns-v1.0/graph.parquet` (pre, post, weight) and `neurons.parquet`.

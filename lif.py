@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 from numba import config, njit, prange, set_num_threads
@@ -56,6 +56,16 @@ class Stimulus:
         rate = np.atleast_1d(np.asarray(self.rate_hz, float))
         ms = np.arange(steps) * round(dt * 1000) // 1000
         return rate[np.minimum(ms, rate.size - 1)]
+
+
+class Job(NamedTuple):
+    """One `run` call as data: the graph, its Params, duration, stimuli and seed."""
+
+    c: Connectome
+    p: Params
+    duration_ms: float
+    stimuli: Sequence[Stimulus]
+    seed: int
 
 
 @dataclass(frozen=True)

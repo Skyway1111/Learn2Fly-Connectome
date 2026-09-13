@@ -82,7 +82,7 @@ CHECKS = [
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
 ]
 SIMULATED_S = 7.15  # simulated seconds per `measure`
-MEASURED = [("wall_s", "measure wall s per simulated s, pooled")]
+MEASURED = [("wall_s", "measure wall s per simulated s per candidate")]
 
 
 @dataclass(frozen=True)
@@ -98,25 +98,29 @@ def loom(neurons: np.ndarray, t0: float, t_c: float) -> Stimulus:
     return Stimulus(neurons, LOOM_PEAK_HZ * 2 * np.arctan(LOOM_LV_MS / (t_c - t)) / np.pi, t0, t_c)
 
 
-def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, float]:
-    """Every number the gate reads, from seven reflex trials run on the worker pool."""
+def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
+    """The seven reflex trials `numbers` reads, as jobs for either backend."""
     sugar, bitter, looming = c.select(SUGAR), c.select(BITTER), c.select(LOOM)
-    mn9, gf, everyone = c.select(MN9), c.select(GF), np.arange(c.n)
+    sweet = Stimulus(sugar, 100, 200, 800)
 
-    def job(duration: float, *stimuli: Stimulus) -> parallel.Job:
-        return parallel.Job(c, p, duration, stimuli, seed)
+    def job(duration: float, *stimuli: Stimulus) -> lif.Job:
+        return lif.Job(c, p, duration, stimuli, seed)
 
-    t0 = time.perf_counter()
-    rest, s, sb, b, weak, lo, q = parallel.run_many([
+    return [
         job(500),
-        job(1000, Stimulus(sugar, 100, 200, 800)),
-        job(1000, Stimulus(sugar, 100, 200, 800), Stimulus(bitter, 100, 200, 800)),
+        job(1000, sweet),
+        job(1000, sweet, Stimulus(bitter, 100, 200, 800)),
         job(1000, Stimulus(bitter, 100, 200, 800)),
         job(1000, Stimulus(sugar, 20, 200, 800)),
         job(650, loom(looming, 200, 500)),
         job(2000, Stimulus(sugar, 100, 200, 700)),
-    ])  # fmt: skip
-    wall = (time.perf_counter() - t0) / SIMULATED_S
+    ]
+
+
+def numbers(c: connectome.Connectome, spikes: list[lif.Spikes]) -> dict[str, float]:
+    """Every number the gate reads, from the seven trials' spikes in `trials` order."""
+    mn9, gf, everyone = c.select(MN9), c.select(GF), np.arange(c.n)
+    rest, s, sb, b, weak, lo, q = spikes
     sugar_mn9 = s.rate(mn9, 250, 800)
     return {
         "rest_net_hz": rest.rate(everyone, 0, 500),
@@ -134,8 +138,30 @@ def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, flo
         "loom_mn9": lo.rate(mn9, 400, 550),
         "quiet_net_hz": q.rate(everyone, 1700, 2000),
         "quiet_mn9": q.rate(mn9, 1700, 2000),
-        "wall_s": wall,
     }
+
+
+def measure_many(
+    c: connectome.Connectome, params: list[lif.Params], seed: int
+) -> list[dict[str, float] | OverflowError]:
+    """The gate's numbers for every candidate in one batch; a saturated one is its error."""
+    jobs = [job for p in params for job in trials(c, p, seed)]
+    t0 = time.perf_counter()
+    out = parallel.run_many(jobs)
+    wall = (time.perf_counter() - t0) / len(params) / SIMULATED_S
+    result: list[dict[str, float] | OverflowError] = []
+    for k in range(len(params)):
+        spikes = out[7 * k : 7 * k + 7]
+        bad = [s for s in spikes if isinstance(s, OverflowError)]
+        result.append(bad[0] if bad else numbers(c, spikes) | {"wall_s": wall})
+    return result
+
+
+def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, float]:
+    m = measure_many(c, [p], seed)[0]
+    if isinstance(m, OverflowError):
+        raise m
+    return m
 
 
 def checks(m: dict[str, float]) -> list[Check]:

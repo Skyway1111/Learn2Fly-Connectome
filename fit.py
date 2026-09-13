@@ -30,6 +30,8 @@ SPACE = {
     "refractory_input": ["drop", "accumulate"],
 }
 FIT_SEED = 0  # stimulus seed every trial is scored at, so a trial is deterministic
+WIDTH = 32  # candidates per batch, 224 runs in one launch; each run's event slice then holds
+# 300k inputs per 1.8 ms block, about 100 spikers per step, above a 2.6 Hz ignited network
 WINS_NEEDED = 2  # of 3 validation seeds: the real wiring must beat each fitted null on this many
 
 
@@ -45,17 +47,23 @@ def fit(c: connectome.Connectome, name: str, trials: int) -> lif.Params:
     """The best of `trials` TPE trials on `c`, resumed from DB when the study exists."""
     study = optuna.create_study(
         study_name=name, storage=DB, load_if_exists=True,
-        sampler=optuna.samplers.TPESampler(seed=0),
+        sampler=optuna.samplers.TPESampler(seed=0, constant_liar=True),
     )  # fmt: skip
     t0 = time.perf_counter()
-    todo = trials - len(study.trials)
-    study.optimize(
-        lambda trial: reflexes.objective(reflexes.measure(c, suggest(trial), FIT_SEED)),
-        n_trials=max(todo, 0), catch=(OverflowError,),
-    )  # fmt: skip
+    todo = max(trials - len(study.trials), 0)
+    while len(study.trials) < trials:
+        asked = [study.ask() for _ in range(min(WIDTH, trials - len(study.trials)))]
+        measured = reflexes.measure_many(c, [suggest(t) for t in asked], FIT_SEED)
+        for t, m in zip(asked, measured, strict=True):
+            if isinstance(m, OverflowError):
+                study.tell(t, state=optuna.trial.TrialState.FAIL)
+            else:
+                study.tell(t, reflexes.objective(m))
+        best = study.best_value if any(t.value is not None for t in study.trials) else float("nan")
+        print(f"{name}: {len(study.trials)} trials, best {best:.4f}", flush=True)
     print(
         f"\n{name}: best objective {study.best_value:.4f} at trial {study.best_trial.number} "
-        f"of {len(study.trials)}; {max(todo, 0)} trials ran in {time.perf_counter() - t0:.0f}s"
+        f"of {len(study.trials)}; {todo} trials ran in {time.perf_counter() - t0:.0f}s"
     )
     return lif.Params(**study.best_params)
 

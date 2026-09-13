@@ -10,6 +10,29 @@ Machine: 16 cores, 32 GB RAM, Python 3.14, numba 0.64. Full traced MaleCNS graph
 | `parallel.run_many`, 7 identical sugar trials at `PARAMS`, 7 workers x 2 threads / 4 x 3 / 2 x 7 / 1 x 14 | 0.42 / 0.51 / 0.50 / 0.55 aggregate | 1.7% | pool scan, 2026-09-12; seven concurrent 2-thread runs each take 2.8x longer than one alone: memory bandwidth on the delivery pass is the CPU ceiling |
 | `reflexes.measure`, 7 trials, 7.15 s simulated, pooled | 0.48 (3.4 s) against 0.58 (4.1 s) sequential | 1.7-4% | `python reflexes.py`, row "measure wall s per simulated s, pooled" |
 | `heldout.score`, 117 runs, 73 s simulated, pooled | 37-38 s against 55-61 s sequential | | `python heldout.py --seeds 2` |
+
+GPU, `gpu/kernel.cu` on the RTX 5080, 2026-09-12, the seven gate trials at `PARAMS`, 7.15 s
+simulated per candidate. Command: `python -m pytest tests/test_gpu.py` for parity, the probe in
+`tests/test_gpu.py`'s trials via `gpu.run_many` for the times.
+
+| what | wall | against | notes |
+|---|---|---|---|
+| one candidate, 7 trials, f32 | 0.79 s | 3.4 s CPU pool, 5.0 s sequential | fixed per-block costs dominate at width 7 |
+| one candidate, f64 (parity mode) | 3.5 s | | fp64 is 1/64 rate on a consumer GPU |
+| 32 or 64 candidates, f32 | 0.16 s per candidate | 3.4 s CPU pool: 22x | 448 runs in one launch, 10 s |
+| 32 or 64 candidates, f64 | 0.45 s per candidate | | 2.9x f32 |
+| `heldout.score`, 117 runs, one seed | 4 s | 38 s pool | `python fit.py`, "held-out wall" |
+| `python reflexes.py`, real + 2 nulls, 3 seeds | 56 s | 70 s pool, 95 s before it | load 16 s and null builds 7 s are most of it |
+| `python fit.py`, validation only, 3 wirings | 60 s | 5 min pool, 8 min before it | |
+| `fit.fit`, 300 TPE trials on the real wiring, 32 candidates per batch | 68 s | 1,685 s CPU pool | reached objective 0 at trial 275; `python -c "import fit; ..."` on a scratch `fit.DB` |
+
+A full `python fit.py` from empty studies is three such fits plus validation, about 5 min.
+
+Per-step design before blocking, at 63 runs: integration 0.28 ms per step at about 740 GB/s,
+bandwidth-bound; the reset and forced loops 0.27 ms because every thread looped over every
+run; three grid syncs 0.016 ms. Blocking `delay` steps per pass and one block per (run, step)
+pair for the event build is what moved a candidate from 0.43 s to 0.16 s.
+
 | `connectome.load()` | 16 s once | | `python reflexes.py`, first line |
 | `connectome.rewired(seed)`, full graph | 3.2 s per seed, 3.9 s with `within=type` | | `python reflexes.py`, null provenance lines |
 | Whole gate, 3 seeds, real + 2 nulls, 21 s simulated per wiring | 74 s at gain 0.49 | | `python reflexes.py`, last line |
@@ -20,10 +43,8 @@ Measured 2026-09-12 with a browser holding one core; the kernel runs on 14 of th
 (`lif.py`), which is what makes it robust to that. With all 16 threads on the same load the
 sugar trial took 0.59-8.1 s per simulated second and the gate 122-206 s.
 
-The kernel is the disposable probe's 2.5 s per simulated second at 8% active, made parallel over
-256 neuron chunks. Per step: integrate 165k neurons in parallel, deliver spikes serially. The
-CPU ceiling is about 0.4 s wall per simulated second aggregate at 2-4% activity, however the
-cores are split: the delivery pass streams 8 bytes per edge of every spiker and seven
-concurrent runs saturate memory bandwidth. A 300-trial fit is 2,150 simulated seconds per
-wiring, so 15-20 min per wiring on CPU with the pool. `to-do.md` step 7 moves the kernel to the
-GPU, 12x the bandwidth, and batches brains.
+The CPU kernel is the disposable probe's 2.5 s per simulated second at 8% active, made
+parallel over 256 neuron chunks. Its ceiling is about 0.4 s wall per simulated second aggregate
+at 2-4% activity, however the cores are split: the delivery pass streams 8 bytes per edge of
+every spiker and seven concurrent runs saturate memory bandwidth. It stays as the parity oracle;
+`parallel.run_many` sends every run to the GPU when one is present.
