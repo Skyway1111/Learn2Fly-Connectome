@@ -238,6 +238,7 @@ half, the body and everything after wait on a brain that holds still.
    - Passing 9: the regulated real wiring rests at the recorded rates, feeds and escapes at
      a gain near Tobin's 0.1 nS per contact, predicts the withheld physiology within its
      experimental spread, and beats the regulated null on held-out and propagation.
+     Plan: `docs/plans/2026-09-13-self-regulation.md`.
 10. **Local conditioning, in parallel from now, on the mushroom-body subgraph.** The
     gamma-4 circuit, appetitive first (`CLAUDE.md` "Model welfare"), with 9a's KC-to-KC
     edges zeroed, the subgraph keeping its anatomical input counts and its boundary inputs
