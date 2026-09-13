@@ -38,10 +38,10 @@ def sub5k(full: connectome.Connectome) -> connectome.Connectome:
     return full.subgraph(np.argsort(-score)[:5000])
 
 
-def _fan_in(weights: list[float]) -> connectome.Connectome:
+def _fan_in(weights: list[float], nt: list[str] | None = None) -> connectome.Connectome:
     """Neurons 0..k-1 with one edge each onto neuron k; a negative weight makes its source GABA."""
     k = len(weights)
-    nt = ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
+    nt = nt or ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
     neurons = pd.DataFrame(
         {"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "consensus_nt": nt}
     )

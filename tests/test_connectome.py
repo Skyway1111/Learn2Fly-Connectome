@@ -55,6 +55,27 @@ def test_silenced_zeroes_the_out_weights_of_idx_only(sub: connectome.Connectome)
     assert (quiet.weight[~silenced] == sub.weight[~silenced]).all()
 
 
+def test_in_synapses_is_anatomy_shared_by_silenced_and_recomputed_by_rewired(
+    sub: connectome.Connectome,
+) -> None:
+    exc, inh = sub.in_strength()
+    assert (sub.in_synapses == exc + inh).all()
+    assert sub.in_synapses.dtype == np.float64
+    quiet = sub.silenced(np.random.default_rng(2).choice(sub.n, 50, replace=False))
+    assert quiet.in_synapses is sub.in_synapses
+    null = sub.rewired(0)
+    assert null.in_synapses is not sub.in_synapses
+    assert (null.in_synapses == sum(null.in_strength())).all()
+    assert (null.in_synapses != sub.in_synapses).any()
+
+
+def test_modulatory_marks_the_three_modulator_transmitters(sub: connectome.Connectome) -> None:
+    nt = sub.neurons.consensus_nt
+    assert (sub.modulatory == nt.isin(["dopamine", "octopamine", "serotonin"]).to_numpy()).all()
+    assert 0 < sub.modulatory.sum() < sub.n
+    assert sub.rewired(0).modulatory is sub.modulatory
+
+
 def test_subgraph_is_the_induced_edge_set(full: connectome.Connectome) -> None:
     idx = np.sort(np.random.default_rng(1).choice(full.n, 20_000, replace=False))
     sub = full.subgraph(idx)

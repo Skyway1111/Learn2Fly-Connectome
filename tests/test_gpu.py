@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
+import torch
 
 import gpu
 import lif
@@ -20,6 +22,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or toolkit")
 P = lif.Params(gain=0.55)
 FORCE_EVERY_STEP = 1000 / P.dt
+# Every step-5 rule off identity, the values the plan names for parity.
+RULES = {"size_power": 0.5, "release": 0.5, "tau_rec": 500.0, "modulatory": 0.3}
 
 
 def pairs(s: lif.Spikes) -> list[tuple[int, int]]:
@@ -42,20 +46,39 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
         lif.Job(c, P, 300.0, [sweet], 1),
         lif.Job(c, lif.Params(gain=P.gain, refractory_input="accumulate"), 300.0, [sweet], 1),
         lif.Job(c, fitted, 300.0, [ramp], 2),
+        lif.Job(c, lif.Params(gain=P.gain, **RULES), 300.0, [sweet], 1),
+        lif.Job(c, lif.Params(gain=P.gain, size_power=0.2, release=0.8), 300.0, [ramp], 2),
+        lif.Job(c, lif.Params(gain=P.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1),
     ]
     out, _ = gpu.run_many(c, jobs, precision="f64")
+    # 100 Hz sugar with release 0.5 and tau_rec 500 depletes the GRN synapses to about 4%, so
+    # the RULES jobs barely propagate; the release 0.1, tau_rec 100 job and the first three do.
+    assert out[0].neuron.size > 1000
+    assert out[5].neuron.size > out[0].count(sugar, 0, 300) + 500
     for job, got in zip(jobs, out, strict=True):
         assert isinstance(got, lif.Spikes)
-        assert got.neuron.size > 1000
         assert pairs(got) == pairs(cpu(job))
 
 
-def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(full: connectome.Connectome) -> None:
-    jobs = reflexes.trials(full, reflexes.PARAMS, 0)
+@pytest.mark.parametrize("rules", [{}, RULES])
+def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
+    full: connectome.Connectome, rules: dict
+) -> None:
+    jobs = reflexes.trials(full, replace(reflexes.PARAMS, **rules), 0)
     out, _ = gpu.run_many(full, jobs, precision="f64")
     for job, got in zip(jobs, out, strict=True):
         assert isinstance(got, lif.Spikes)
         assert pairs(got) == pairs(cpu(job))
+
+
+def test_scale_table_has_one_column_per_distinct_size_power(sub5k: connectome.Connectome) -> None:
+    params = [lif.Params(gain=P.gain, size_power=s) for s in (0.0, 0.5, 0.5, 1.0)]
+    jobs = [job for p in params for job in reflexes.trials(sub5k, p, 0)]
+    table, col = gpu._scales(sub5k, jobs, torch.float64)
+    assert table.shape == (sub5k.n, 3)
+    assert col == [0] * 7 + [1] * 14 + [2] * 7
+    assert table[:, 0].eq(1).all()
+    assert (table[:, 1].cpu().numpy() == lif.scale(sub5k, params[1])).all()
 
 
 def test_each_run_gets_its_own_params(full: connectome.Connectome) -> None:
@@ -74,12 +97,14 @@ def test_each_run_gets_its_own_params(full: connectome.Connectome) -> None:
 
 def test_chaining_carries_the_state_spike_for_spike(full: connectome.Connectome) -> None:
     """Sugar in the first call only, so the second call's raster is empty and the state is all."""
+    # x and the ring's factors must carry over too; a mild release keeps the tail active.
+    p = replace(reflexes.PARAMS, **{**RULES, "release": 0.1, "tau_rec": 100.0})
     sweet = Stimulus(full.select(reflexes.SUGAR), 100, 200, 400)
-    whole = lif.Job(full, reflexes.PARAMS, 700, [sweet], 0)
+    whole = lif.Job(full, p, 700, [sweet], 0)
     one = gpu.run_many(full, [whole], precision="f64")
-    first = lif.Job(full, reflexes.PARAMS, 400, [sweet], 0)
+    first = lif.Job(full, p, 400, [sweet], 0)
     head, state = gpu.run_many(full, [first], precision="f64")
-    rest = lif.Job(full, reflexes.PARAMS, 300, [], 0)
+    rest = lif.Job(full, p, 300, [], 0)
     tail, _ = gpu.run_many(full, [rest], state, precision="f64")
     chained = pairs(head[0]) + [(t + 4000, n) for t, n in pairs(tail[0])]
     assert chained == pairs(one[0][0])

@@ -39,6 +39,8 @@ class Graph(NamedTuple):
     ptr: np.ndarray
     post: np.ndarray
     weight: np.ndarray
+    in_synapses: np.ndarray
+    modulatory: np.ndarray
     n: int
     blocks: tuple[shared_memory.SharedMemory, ...] = ()
 
@@ -91,7 +93,8 @@ def run_many(jobs: Sequence[Job]) -> list[lif.Spikes | OverflowError]:
         atexit.register(_pool.shutdown)
     futures = []
     for j in jobs:
-        blocks = tuple(map(_block, (j.c.ptr, j.c.post, j.c.weight)))
+        g = j.c
+        blocks = tuple(map(_block, (g.ptr, g.post, g.weight, g.in_synapses, g.modulatory)))
         run = (j.duration_ms, tuple(j.stimuli), j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
     out: list[lif.Spikes | OverflowError] = []

@@ -101,6 +101,65 @@ def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in:
         assert abs(spikes[1] - expected) <= 1
 
 
+def crossing_step(force_step: int, g0: float) -> int | None:
+    """Step at which one impulse of g0 forced at `force_step` fires the target, or None."""
+    t_cross = alpha_crossing_ms(g0)
+    return None if t_cross is None else force_step + P.steps(P.delay) + int(t_cross / P.dt) + 1
+
+
+@pytest.mark.parametrize("size_power", [0.0, 0.5, 1.0])
+def test_size_power_scales_weights_by_the_targets_input_synapses(
+    size_power: float, fan_in: Callable
+) -> None:
+    """Neuron 2 has 800 input synapses; 600 - 200 net is scaled by (350 / 800) ** size_power."""
+    c = fan_in([600, -200])
+    p = lif.Params(gain=P.gain, size_power=size_power)
+    assert lif.scale(c, p).tolist() == [1.0, 1.0, (lif.SIZE_REF / 800) ** size_power]
+    force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = lif.run(c, p, 100.0, stimuli=[force])
+    want = crossing_step(100, 400 * (lif.SIZE_REF / 800) ** size_power * P.gain * P.w_syn)
+    got = steps_of(s, 2)
+    assert (got.size == 0) if want is None else abs(got[0] - want) <= 1
+
+
+@pytest.mark.parametrize("release", [0.1, 0.5])  # a second impulse at 0.9x crosses, at 0.6x not
+def test_release_depletes_the_spike_and_tau_rec_recovers_it(
+    release: float, fan_in: Callable
+) -> None:
+    p = lif.Params(gain=P.gain, release=release, tau_rec=500.0)
+    first, gap = 100, 1000
+    force = [
+        lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, k * p.dt, (k + 1) * p.dt)
+        for k in (first, first + gap)
+    ]
+    s = lif.run(fan_in([400]), p, 250.0, stimuli=force)
+    spikes = steps_of(s, 1).tolist()
+    # The first spike carries x = 1; after it x = 1 - release, recovering `gap` steps.
+    recovered = 1 - release * np.exp(-p.dt / p.tau_rec) ** gap
+    want = [crossing_step(first, 400 * P.gain * P.w_syn)]
+    second = crossing_step(first + gap, 400 * recovered * P.gain * P.w_syn)
+    if second is not None:
+        want.append(second)
+    assert len(spikes) == len(want)
+    assert all(abs(a - b) <= 1 for a, b in zip(spikes, want, strict=True))
+
+
+@pytest.mark.parametrize(
+    ("nt", "modulatory"), [("dopamine", 0.5), ("dopamine", 0.8), ("acetylcholine", 0.5)]
+)
+def test_modulatory_scales_spikes_from_modulator_neurons_only(
+    nt: str, modulatory: float, fan_in: Callable
+) -> None:
+    c = fan_in([400], nt=[nt, "acetylcholine"])
+    p = lif.Params(gain=P.gain, modulatory=modulatory)
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = lif.run(c, p, 100.0, stimuli=[force])
+    factor = modulatory if nt == "dopamine" else 1.0
+    want = crossing_step(100, 400 * factor * P.gain * P.w_syn)
+    got = steps_of(s, 1)
+    assert (got.size == 0) if want is None else abs(got[0] - want) <= 1
+
+
 def brian2_steps(
     c: connectome.Connectome,
     duration_ms: float,

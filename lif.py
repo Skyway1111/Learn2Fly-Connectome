@@ -14,6 +14,9 @@ if TYPE_CHECKING:
     from connectome import Connectome
 
 SPIKE_CAP = 20_000_000
+# Input synapses of the median neuron with input on the full graph, so `gain` stays mV per
+# synapse at a median cell on every graph. Measured, not tuned.
+SIZE_REF = 350.0
 CHUNKS = 256  # parallel integration writes spikers into disjoint per-chunk scratch ranges
 # The integration pass barriers every 0.1 ms step, so a thread sharing a core with anything
 # else stalls all of them. Two cores free: 0.38 s per simulated s against 0.59 with all 16.
@@ -36,6 +39,14 @@ class Params:
     # Refractory neurons: "drop" input with g frozen (Brian2, so Shiu), or "accumulate" it with
     # g decaying and only v held. Step-8 search dimension; windows in research/shiu-on-malecns.md.
     refractory_input: str = "drop"
+    # Step-5 rules, each off at its default. Postsynaptic: weights onto j scale by
+    # (SIZE_REF / in_synapses_j) ** size_power. Presynaptic: a spike carries x_i * mod_i, where x
+    # recovers to 1 with tau_rec and drops by `release` of itself per spike, and mod_i is
+    # `modulatory` for a neuron in connectome.MODULATORY, else 1.
+    size_power: float = 0.0
+    release: float = 0.0
+    tau_rec: float = 1000.0  # ms
+    modulatory: float = 1.0
 
     def steps(self, ms: float) -> int:
         return round(ms / self.dt)
@@ -89,6 +100,11 @@ class Spikes:
     def active_fraction(self, t0: float, t1: float) -> float:
         return np.unique(self.neuron[self._window(t0, t1)]).size / self.n
 
+    def first(self, i: int) -> float:
+        """Time in ms of neuron i's first spike, inf if it never fires."""
+        t = self.t_ms[self.neuron == i]
+        return float(t.min()) if t.size else np.inf
+
 
 def _raster(
     n: int, stimuli: Sequence[Stimulus], steps: int, dt: float, seed: int
@@ -111,6 +127,14 @@ def _raster(
     return ptr.astype(np.int64), nrn[order], stimulated
 
 
+def scale(c: Connectome, p: Params) -> np.ndarray:
+    """Postsynaptic factor per neuron, (SIZE_REF / in_synapses) ** size_power; 1 without input."""
+    out = np.ones(c.n)
+    has = c.in_synapses > 0
+    out[has] = (SIZE_REF / c.in_synapses[has]) ** p.size_power
+    return out
+
+
 def run(
     c: Connectome, p: Params, duration_ms: float, *, stimuli: Sequence[Stimulus] = (), seed: int = 0
 ) -> Spikes:
@@ -122,11 +146,18 @@ def run(
     frozen = np.full(c.n, p.steps(p.refractory), np.int32)
     frozen[stimulated] = 0
     am, ag = np.exp(-p.dt / p.tau_m), np.exp(-p.dt / p.tau_s)
-    consts = (p.v_rest, p.v_th, p.v_reset, am, ag, p.tau_s / (p.tau_m - p.tau_s) * (am - ag))
+    consts = (
+        p.v_rest, p.v_th, p.v_reset, am, ag, p.tau_s / (p.tau_m - p.tau_s) * (am - ag),
+        np.exp(-p.dt / p.tau_rec), p.release,
+    )  # fmt: skip
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
+    # Per delivered synapse, on both kernels in this float order: float32(weight * gain * w_syn)
+    # times inh_ratio if inhibitory, times scale[post], times the spike's x_i * mod_i.
     w = c.weight * (p.gain * p.w_syn) * np.where(c.weight < 0, p.inh_ratio, 1.0)
+    w *= scale(c, p)[c.post]
+    mod = np.where(c.modulatory, p.modulatory, 1.0)
     nsp = _kernel(
-        c.ptr, c.post, w, consts, frozen, p.steps(p.delay),
+        c.ptr, c.post, w, consts, frozen, mod, p.steps(p.delay),
         p.refractory_input == "accumulate", force_ptr, force_nrn, steps, out_step, out_nrn,
     )  # fmt: skip
     if nsp > SPIKE_CAP:
@@ -139,15 +170,16 @@ def run(
 
 
 @njit(parallel=True, cache=True)
-def _integrate(v, g, ref, consts, accumulate, scratch, cnt, spk):  # noqa: PLR0913 - numba takes flat arrays
+def _integrate(v, g, x, ref, consts, accumulate, scratch, cnt, spk):  # noqa: PLR0913 - numba takes flat arrays
     """Advance every unfrozen neuron one exact step; return the count of threshold crossings."""
-    v_rest, v_th, _, am, ag, coupling = consts
+    v_rest, v_th, _, am, ag, coupling, ad, _ = consts
     n = v.size
     chunk = (n + CHUNKS - 1) // CHUNKS
     for ci in prange(CHUNKS):
         lo = ci * chunk
         k = 0
         for i in range(lo, min(lo + chunk, n)):
+            x[i] = 1.0 - (1.0 - x[i]) * ad  # release resource recovers every step, frozen or not
             if ref[i] > 0:  # ref counts steps until integration resumes; frozen while > 0 after
                 ref[i] -= 1
                 if ref[i] > 0:
@@ -170,44 +202,50 @@ def _integrate(v, g, ref, consts, accumulate, scratch, cnt, spk):  # noqa: PLR09
 
 
 @njit(cache=True)
-def _deliver(ptr, post, w, g, ref, accumulate, senders):  # noqa: PLR0913 - numba takes flat arrays
-    """Add each sender's outgoing weights to g; without accumulate a frozen target drops it."""
-    for i in senders:
+def _deliver(ptr, post, w, g, ref, accumulate, senders, factors):  # noqa: PLR0913 - numba takes flat arrays
+    """Add each sender's weights times its spike's factor to g; a frozen target may drop it."""
+    for q in range(senders.size):
+        i, f = senders[q], factors[q]
         for e in range(ptr[i], ptr[i + 1]):
             j = post[e]
             if accumulate or ref[j] == 0:
-                g[j] += w[e]
+                g[j] += w[e] * f
 
 
 @njit(cache=True)
 def _kernel(  # noqa: PLR0913 - numba takes flat arrays
-    ptr, post, w, consts, frozen, delay, accumulate, force_ptr, force_nrn, steps, out_step, out_nrn
-):
+    ptr, post, w, consts, frozen, mod, delay, accumulate, force_ptr, force_nrn, steps,
+    out_step, out_nrn,
+):  # fmt: skip
     """Brian2's step order: integrate, threshold, deliver delayed spikes, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt). Without accumulate g
     # is held too and input is dropped, as Brian2's `unless refractory` gates the synaptic write.
-    v_reset, v_th = consts[2], consts[1]
+    v_reset, v_th, release = consts[2], consts[1], consts[7]
     n = frozen.size
     v = np.full(n, consts[0])
     g = np.zeros(n)
+    x = np.ones(n)
     ref = np.zeros(n, np.int32)
     scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
     cnt = np.zeros(CHUNKS, np.int32)
     ring = delay + 1
-    queue = np.empty((ring, n), np.int32)
+    queue = np.empty((ring, n), np.int32)  # spikers per slot, with the factor each spike carries
+    queue_x = np.empty((ring, n))
     qn = np.zeros(ring, np.int32)
     nsp = 0
     for t in range(steps):
         if nsp > out_step.size:  # over SPIKE_CAP: the caller raises, so stop paying for steps
             return nsp
-        ns = _integrate(v, g, ref, consts, accumulate, scratch, cnt, spk)
+        ns = _integrate(v, g, x, ref, consts, accumulate, scratch, cnt, spk)
         for q in range(force_ptr[t], force_ptr[t + 1]):
             i = force_nrn[q]
             if not v[i] > v_th:  # a forced neuron that also crossed threshold spikes once
                 spk[ns] = i
                 ns += 1
         slot = t % ring
-        _deliver(ptr, post, w, g, ref, accumulate, queue[slot, : qn[slot]])
+        _deliver(
+            ptr, post, w, g, ref, accumulate, queue[slot, : qn[slot]], queue_x[slot, : qn[slot]]
+        )
         qn[slot] = 0
         fut = (t + delay) % ring
         for q in range(ns):
@@ -216,6 +254,8 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
             g[i] = 0.0
             ref[i] = frozen[i]
             queue[fut, qn[fut]] = i
+            queue_x[fut, qn[fut]] = x[i] * mod[i]
+            x[i] *= 1.0 - release
             qn[fut] += 1
             if nsp < out_step.size:
                 out_step[nsp] = t

@@ -15,13 +15,15 @@ namespace cg = cooperative_groups;
 
 constexpr int BLOCK = 256;
 
-// Per-run constants as struct-of-arrays in shared memory: lanes of a warp read different runs,
-// and a shared gather over consecutive words is conflict-free where a global one is 32 sectors.
+// The per-run constants every step reads, as struct-of-arrays in shared memory: lanes of a warp
+// read different runs, and a shared gather over consecutive words is conflict-free where a
+// global one is 32 sectors. The constants a spike reads (v_reset, release, modulatory) stay in
+// p.consts: spikes are rare, and 512 runs of them would push the f64 struct past 48 KB.
 template <typename T>
 struct Shared {
-    T v_rest[MAX_B], v_th[MAX_B], v_reset[MAX_B], am[MAX_B], ag[MAX_B], coupling[MAX_B], inh[MAX_B];
+    T v_rest[MAX_B], v_th[MAX_B], am[MAX_B], ag[MAX_B], coupling[MAX_B], inh[MAX_B], ad[MAX_B];
     float exc[MAX_B];
-    int accumulate[MAX_B], step0[MAX_B], steps[MAX_B];
+    int accumulate[MAX_B], step0[MAX_B], steps[MAX_B], scale_col[MAX_B];
 };
 
 template <typename T>
@@ -30,15 +32,16 @@ __device__ void load_shared(const Batch<T>& p, Shared<T>& s) {
         const Consts<T>& c = p.consts[b];
         s.v_rest[b] = c.v_rest;
         s.v_th[b] = c.v_th;
-        s.v_reset[b] = c.v_reset;
         s.am[b] = c.am;
         s.ag[b] = c.ag;
         s.coupling[b] = c.coupling;
         s.inh[b] = c.inh;
+        s.ad[b] = c.ad;
         s.exc[b] = c.exc;
         s.accumulate[b] = c.accumulate;
         s.step0[b] = c.step0;
         s.steps[b] = c.steps;
+        s.scale_col[b] = c.scale_col;
     }
     __syncthreads();
 }
@@ -59,7 +62,7 @@ __device__ inline int reserve(int* ev_n, int cap, bool active) {
 // Push one event onto idx's list for this block; gen tags heads so stale ones read as empty.
 // ev_k holds the step within the block for an input, and -(k + 1) for a forced spike.
 template <typename T>
-__device__ inline void event(const Batch<T>& p, int gen, int b, int e, int idx, int k, float w) {
+__device__ inline void event(const Batch<T>& p, int gen, int b, int e, int idx, int k, float w, T x) {
     if (e >= p.ev_slice) {
         atomicOr(p.overflow + b, 4);
         return;
@@ -67,6 +70,7 @@ __device__ inline void event(const Batch<T>& p, int gen, int b, int e, int idx, 
     e += b * p.ev_slice;
     p.ev_k[e] = k;
     p.ev_w[e] = w;
+    p.ev_x[e] = x;
     const unsigned long long old =
         atomicExch(&p.head[idx], ((unsigned long long)gen << 32) | (unsigned)e);
     p.ev_next[e] = (old >> 32) == (unsigned long long)gen ? (int)(old & 0xFFFFFFFFu) : -1;
@@ -89,20 +93,22 @@ __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int 
             const int slot = (s.step0[b] + t) % p.R;
             const int count = min(p.ring_n[b * p.R + slot], p.cap_ring);
             const int* ring = p.ring + (b * p.R + slot) * p.cap_ring;
+            const T* ring_x = p.ring_x + (b * p.R + slot) * p.cap_ring;
             for (int q = warp; q < count; q += nwarps) {
                 const int i = ring[q];
+                const T x = ring_x[q];
                 const int64_t e0 = p.ptr[i], e1 = p.ptr[i + 1];
                 for (int64_t e = e0; e < e1; e += 32) {  // warp-convergent, so reserve() may ballot
                     const bool active = e + lane < e1;
                     const int slot_e = reserve(fill, p.ev_slice, active);
-                    if (active) event(p, gen, b, slot_e, p.post[e + lane] * p.B + b, k, p.weight[e + lane]);
+                    if (active) event(p, gen, b, slot_e, p.post[e + lane] * p.B + b, k, p.weight[e + lane], x);
                 }
             }
             const int lo = p.force_ptr[b * (p.T_max + 1) + t], hi = p.force_ptr[b * (p.T_max + 1) + t + 1];
             for (int q = lo; q < hi; q += blockDim.x) {
                 const bool active = q + (int)threadIdx.x < hi;
                 const int slot_e = reserve(fill, p.ev_slice, active);
-                if (active) event(p, gen, b, slot_e, p.force_nrn[q + threadIdx.x] * p.B + b, -(k + 1), 0.f);
+                if (active) event(p, gen, b, slot_e, p.force_nrn[q + threadIdx.x] * p.B + b, -(k + 1), 0.f, (T)0);
             }
         }
     }
@@ -115,19 +121,22 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
     const int nwarps = (gridDim.x * blockDim.x) >> 5, lane = threadIdx.x & 31;
     for (int j = warp; j < p.n; j += nwarps) {
         const int base = j * p.B;
+        const bool modulated = p.mod_mask[j];
         for (int b = lane; b < live; b += 32) {
             if (t0 >= s.steps[b] || p.overflow[b]) continue;  // an overflowed run is dead
             const int idx = base + b;
             const unsigned long long h = p.head[idx];
             const int first = (h >> 32) == (unsigned long long)gen ? (int)(h & 0xFFFFFFFFu) : -1;
-            T v = p.v[idx], g = p.g[idx];
+            T v = p.v[idx], g = p.g[idx], x = p.x[idx];
             short r = p.ref[idx];
             const T v_rest = s.v_rest[b], v_th = s.v_th[b], am = s.am[b], ag = s.ag[b], cp = s.coupling[b];
+            const T ad = s.ad[b], sc = p.scale[j * p.C + s.scale_col[b]];
             const bool accumulate = s.accumulate[b];
             const float exc = s.exc[b];
             const T inh = s.inh[b];
             const int end = min(K, s.steps[b] - t0);
             // The block's inputs per step, summed in the list's order, plus the forced steps.
+            // Per synapse, lif.run's float order: float32 weight * exc, * inh, * scale_j, * x_i.
             T acc[KMAX];
             unsigned forced_at = 0;
             for (int k = 0; k < KMAX; k++) acc[k] = 0;
@@ -139,11 +148,14 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     const float w32 = p.ev_w[e];
                     T w = (T)(w32 * exc);
                     if (w32 < 0) w *= inh;
+                    w *= sc;
+                    w *= p.ev_x[e];
                     acc[ek] += w;
                 }
             }
             for (int k = 0; k < end; k++) {
                 bool crossed = false;
+                x = (T)1 - ((T)1 - x) * ad;  // the release resource recovers every step, frozen or not
                 if (r > 0) --r;
                 if (r > 0) {  // frozen: v held, g held under drop, decays under accumulate
                     if (accumulate) g *= ag;
@@ -156,13 +168,19 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 if (accumulate || r == 0) g += acc[k];
                 if (crossed || (forced_at >> k) & 1u) {
                     const int t = t0 + k;
-                    v = s.v_reset[b];
+                    const Consts<T>& c = p.consts[b];
+                    v = c.v_reset;
                     g = 0;
                     r = p.frozen[idx];
                     const int fut = (s.step0[b] + t + p.delay) % p.R;
                     const int q = atomicAdd(&p.ring_n[b * p.R + fut], 1);
-                    if (q < p.cap_ring) p.ring[(b * p.R + fut) * p.cap_ring + q] = j;
-                    else atomicOr(&p.overflow[b], 2);
+                    if (q < p.cap_ring) {
+                        p.ring[(b * p.R + fut) * p.cap_ring + q] = j;
+                        p.ring_x[(b * p.R + fut) * p.cap_ring + q] = x * (modulated ? c.modulatory : (T)1);
+                    } else {
+                        atomicOr(&p.overflow[b], 2);
+                    }
+                    x *= (T)1 - c.release;
                     const int o = atomicAdd(&p.out_n[b], 1);
                     if (o < p.cap_out) {
                         p.out_step[b * p.cap_out + o] = t;
@@ -174,6 +192,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             }
             p.v[idx] = v;
             p.g[idx] = g;
+            p.x[idx] = x;
             p.ref[idx] = r;
         }
     }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -10,6 +10,8 @@ import pandas as pd
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/malecns-v1.0/"
 # Shiu convention. Everything else (dopamine, octopamine, serotonin, unclear, missing) is +1.
 SIGN = {"acetylcholine": 1, "gaba": -1, "glutamate": -1, "histamine": -1}
+# Spikes from these neurons are scaled by `lif.Params.modulatory`; the rest are synapses.
+MODULATORY = {"dopamine", "octopamine", "serotonin"}
 # rewired() rank-block size: largest power of ten whose weighted p99 in-strength change per sign
 # (`null_report`) is under 5% on the full graph: 100 gives 0.6% and 1.6%, 1,000 gives 3% and 10%.
 BLOCK = 100
@@ -21,6 +23,18 @@ class Connectome:
     post: np.ndarray  # int32 [m], postsynaptic index per edge
     weight: np.ndarray  # float32 [m], synapse count signed by the presynaptic transmitter
     neurons: pd.DataFrame  # one row per index: bodyId, type, instance, ..., consensus_nt
+    # Derived once per graph, read by both kernels. `in_synapses` is anatomy: `silenced` keeps
+    # its parent's, `rewired` and `subgraph` compute their own.
+    in_synapses: np.ndarray = field(default=None, repr=False)  # float64 [n], sum |weight| onto j
+    modulatory: np.ndarray = field(default=None, repr=False)  # bool [n], consensus_nt in MODULATORY
+
+    def __post_init__(self) -> None:
+        if self.in_synapses is None:
+            syn = np.bincount(self.post, np.abs(self.weight), self.n)
+            object.__setattr__(self, "in_synapses", syn)
+        if self.modulatory is None:
+            mask = self.neurons.consensus_nt.isin(MODULATORY).to_numpy(copy=True)
+            object.__setattr__(self, "modulatory", mask)
 
     @property
     def n(self) -> int:
@@ -65,7 +79,7 @@ class Connectome:
         shuffle = _argsort_random_ties(np.cumsum(boundary), rng)
         post = self.post.copy()
         post[order] = self.post[order[shuffle]]
-        return replace(self, post=post)
+        return replace(self, post=post, in_synapses=None)
 
     def silenced(self, idx: np.ndarray) -> Connectome:
         """The graph with the out-weights of `idx` zeroed; `ptr` and `post` shared."""

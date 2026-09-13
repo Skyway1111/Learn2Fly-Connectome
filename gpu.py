@@ -71,8 +71,10 @@ class State:
 
     v: torch.Tensor  # (n, B) T
     g: torch.Tensor  # (n, B) T
+    x: torch.Tensor  # (n, B) T, the release resource
     ref: torch.Tensor  # (n, B) int16
     ring: torch.Tensor  # (B, R, CAP_RING) int32
+    ring_x: torch.Tensor  # (B, R, CAP_RING) T, the factor each ring spike carries
     ring_n: torch.Tensor  # (B, R) int32
     step: np.ndarray  # (B,) steps each run has taken
     order: np.ndarray  # (B,) caller's job index per state row; rows are sorted by first length
@@ -88,10 +90,12 @@ def _upload(a: np.ndarray) -> torch.Tensor:
     return _device[id(a)]
 
 
-def _consts(jobs: Sequence[Job], step: np.ndarray, *, f64: bool) -> torch.Tensor:
+def _consts(
+    jobs: Sequence[Job], step: np.ndarray, scale_col: Sequence[int], *, f64: bool
+) -> torch.Tensor:
     """The per-run Consts struct, packed exactly as the kernel lays it out."""
     size = ext().consts_bytes(f64)
-    fmt = "<7dfiiii" if f64 else "<7ffiiii"
+    fmt = "<10dfiiiii" if f64 else "<10ffiiiii"
     rows = []
     for k, j in enumerate(jobs):
         p = j.p
@@ -99,12 +103,23 @@ def _consts(jobs: Sequence[Job], step: np.ndarray, *, f64: bool) -> torch.Tensor
         coupling = p.tau_s / (p.tau_m - p.tau_s) * (am - ag)
         exc = float(np.float32(p.gain * p.w_syn))  # lif.run multiplies float32 weights by this
         row = struct.pack(
-            fmt, p.v_rest, p.v_th, p.v_reset, am, ag, coupling, p.inh_ratio, exc,
+            fmt, p.v_rest, p.v_th, p.v_reset, am, ag, coupling, p.inh_ratio,
+            np.exp(-p.dt / p.tau_rec), p.release, p.modulatory, exc,
             p.steps(p.refractory), p.refractory_input == "accumulate", p.steps(j.duration_ms),
-            int(step[k]),
+            int(step[k]), int(scale_col[k]),
         )  # fmt: skip
         rows.append(row.ljust(size, b"\0"))
     return torch.frombuffer(bytearray(b"".join(rows)), dtype=torch.uint8).cuda()
+
+
+def _scales(
+    c: Connectome, jobs: Sequence[Job], dtype: torch.dtype
+) -> tuple[torch.Tensor, list[int]]:
+    """The postsynaptic scale table, one column per distinct size_power, and each run's column."""
+    by_power = {j.p.size_power: j.p for j in jobs}
+    powers = sorted(by_power)
+    table = np.stack([lif.scale(c, by_power[s]) for s in powers], 1)
+    return torch.from_numpy(table).to(dtype).cuda(), [powers.index(j.p.size_power) for j in jobs]
 
 
 def _rasters(
@@ -136,9 +151,10 @@ def new_state(n: int, jobs: Sequence[Job], precision: str) -> State:
     ring = 2 * jobs[0].p.steps(jobs[0].p.delay) + 1  # a block's reads and its pushes
     zeros = lambda *shape, dt=torch.int32: torch.zeros(shape, dtype=dt, device="cuda")  # noqa: E731 - a local alias
     return State(
-        v=rest.expand(n, b).contiguous(), g=zeros(n, b, dt=dtype), ref=zeros(n, b, dt=torch.int16),
-        ring=zeros(b, ring, CAP_RING), ring_n=zeros(b, ring), step=np.zeros(b, np.int64),
-        order=order,
+        v=rest.expand(n, b).contiguous(), g=zeros(n, b, dt=dtype),
+        x=torch.ones((n, b), dtype=dtype, device="cuda"), ref=zeros(n, b, dt=torch.int16),
+        ring=zeros(b, ring, CAP_RING), ring_x=zeros(b, ring, CAP_RING, dt=dtype),
+        ring_n=zeros(b, ring), step=np.zeros(b, np.int64), order=order,
     )  # fmt: skip
 
 
@@ -167,7 +183,8 @@ def run_many(
     lengths = np.array([j.p.steps(j.duration_ms) for j in jobs])
     t_max = int(lengths.max())
     live = np.array([np.flatnonzero(lengths > t).max() + 1 for t in range(t_max)], np.int32)
-    consts = _consts(jobs, state.step, f64=precision == "f64")
+    scale, scale_col = _scales(c, jobs, state.v.dtype)
+    consts = _consts(jobs, state.step, scale_col, f64=precision == "f64")
     force_ptr, force_nrn, stim = _rasters(jobs, n, t_max)
     ref_steps = np.array([j.p.steps(j.p.refractory) for j in jobs], np.int16)
     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
@@ -179,12 +196,13 @@ def run_many(
     head = torch.zeros(n * b, dtype=torch.int64, device="cuda")
     ev_next, ev_k = i32(EV_CAP), i32(EV_CAP)
     ev_w = torch.empty(EV_CAP, dtype=torch.float32, device="cuda")
+    ev_x = torch.empty(EV_CAP, dtype=state.v.dtype, device="cuda")
     ev_n = torch.zeros((2, b), dtype=torch.int32, device="cuda")
     ext().run(
         _upload(c.ptr), _upload(c.post), _upload(c.weight), consts, torch.from_numpy(live).cuda(),
-        p0.steps(p0.delay), t_max, state.v, state.g, state.ref, frozen, force_ptr, force_nrn,
-        state.ring, state.ring_n, head, ev_next, ev_k, ev_w, ev_n, out_step, out_nrn, out_n,
-        overflow,
+        p0.steps(p0.delay), t_max, scale, _upload(c.modulatory), state.v, state.g, state.x,
+        state.ref, frozen, force_ptr, force_nrn, state.ring, state.ring_x, state.ring_n, head,
+        ev_next, ev_k, ev_w, ev_x, ev_n, out_step, out_nrn, out_n, overflow,
     )  # fmt: skip
     torch.cuda.synchronize()
     counts, flags = out_n.cpu().numpy(), overflow.cpu().numpy()
