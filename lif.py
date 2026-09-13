@@ -171,9 +171,8 @@ def membrane(  # noqa: PLR0913 - the record, the neuron and the duration
     c: Connectome, p: Params, spikes: Spikes, i: int, steps: int, *, stimulated: bool = False
 ) -> np.ndarray:
     """Neuron i's voltage per step, replayed from `spikes` in the kernel's step order."""
-    # Recorded spikes onto i are delivered `delay` later with the factor they carried and i's
-    # own apply reset and refractory, so the replay is exact for `run`; a spike step reads the
-    # crossing, before reset. A `stimulated` neuron never freezes.
+    # Recorded spikes onto i land `delay` later with their factor and i's own reset and freeze
+    # it, so the replay is exact for `run`; a spike step reads the crossing, before reset.
     edges = np.flatnonzero(c.post == i)
     onto = np.zeros(c.n)
     w = c.weight[edges] * (p.gain * p.w_syn) * np.where(c.weight[edges] < 0, p.inh_ratio, 1.0)
