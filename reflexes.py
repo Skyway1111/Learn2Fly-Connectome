@@ -30,7 +30,7 @@ LOOM = encoders.Loom()  # r/v 40 ms, 5 to 90 degrees from 200 ms; the disc then 
 LOOM_MS = LOOM.t_end + 200  # 1,276 ms
 # The GF spike window, 986 to 1,125 ms: the disc at 30 degrees to 30 ms after expansion ends,
 # both GF's 19 ms latency in.
-GF_WINDOW = (  # sightline-ok: 26
+GF_WINDOW = (  # sightline-ok: 26 - the values are in the comment above
     LOOM.t_at(30) + encoders.DELAY_MS, LOOM.t_end + encoders.DELAY_MS + 30,
 )  # fmt: skip
 

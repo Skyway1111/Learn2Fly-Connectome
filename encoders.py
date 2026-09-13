@@ -50,7 +50,9 @@ class Loom:
 
     def size_deg(self, t_ms: float | np.ndarray) -> np.ndarray:
         tau = np.maximum(self.contact - np.asarray(t_ms, float), 1e-9)
-        return np.degrees(2 * np.arctan(self.r_v_ms / tau)).clip(self.start_deg, self.end_deg)
+        return np.degrees(2 * np.arctan(self.r_v_ms / tau)).clip(
+            self.start_deg, self.end_deg
+        )
 
     def velocity_deg_s(self, t_ms: float | np.ndarray) -> np.ndarray:
         """Angular velocity in deg/s, zero before t0_ms and from t_end on."""
@@ -66,7 +68,8 @@ def rates(loom: Loom) -> dict[str, np.ndarray]:
     size = loom.size_deg(t)
     return {
         "LC4": K["LC4"] * loom.velocity_deg_s(t),
-        "LPLC2": K["LPLC2"] * np.exp(-np.log(size / LPLC2_DEG) ** 2 / (2 * LPLC2_WIDTH**2)),
+        "LPLC2": K["LPLC2"]
+        * np.exp(-(np.log(size / LPLC2_DEG) ** 2) / (2 * LPLC2_WIDTH**2)),
     }
 
 
@@ -76,12 +79,15 @@ def recruitment(c: connectome.Connectome) -> dict[str, tuple[np.ndarray, np.ndar
     # build_graph.py reads from each cell's hex-assigned inputs; a cell without one weighs 0.
     n = c.neurons
     cells = {
-        t: np.flatnonzero((n.type == t) & (n.somaSide == SIDE)).astype(np.int32) for t in LOOM_TYPES
+        t: np.flatnonzero((n.type == t) & (n.somaSide == SIDE)).astype(np.int32)
+        for t in LOOM_TYPES
     }
     rf = n[["rf_x", "rf_y", "rf_sd"]].to_numpy(float)
     known = rf[np.concatenate(list(cells.values())), :2]
     known = known[~np.isnan(known[:, 0])]
-    centre = known.mean(0) if known.size else np.full(2, np.nan)  # a subgraph may hold none
+    centre = (
+        known.mean(0) if known.size else np.full(2, np.nan)
+    )  # a subgraph may hold none
     out = {}
     for t, idx in cells.items():
         d2 = ((rf[idx, :2] - centre) ** 2).sum(1)
@@ -93,7 +99,9 @@ def stimuli(c: connectome.Connectome, loom: Loom) -> list[Stimulus]:
     """One Stimulus per loom type: the recruited SIDE cells at the type's rate, DELAY_MS later."""
     rate = rates(loom)
     return [
-        Stimulus(idx[w > 0], rate[t], loom.t0_ms + DELAY_MS, loom.t_end + DELAY_MS, w[w > 0])
+        Stimulus(
+            idx[w > 0], rate[t], loom.t0_ms + DELAY_MS, loom.t_end + DELAY_MS, w[w > 0]
+        )
         for t, (idx, w) in recruitment(c).items()
     ]
 
@@ -107,15 +115,18 @@ def gf(c: connectome.Connectome) -> int:
 def direct_drive_mv(
     c: connectome.Connectome, p: lif.Params, stimuli: list[Stimulus], target: int
 ) -> np.ndarray:
-    """Expected depolarisation of `target` per ms from `stimuli` alone: the rate through each
-    cell's synapses onto it, depressed in the mean, convolved with the EPSP; no threshold."""
+    """Expected depolarisation of `target` per ms from `stimuli` alone, no threshold, no network."""
+    # Each cell's rate through its synapses onto the target, depressed in the mean under
+    # release and tau_rec, convolved with the EPSP at p.
     onto = np.zeros(c.n)
     for i in np.concatenate([s.neurons for s in stimuli]):
         e = slice(c.ptr[i], c.ptr[i + 1])
         onto[i] = c.weight[e][c.post[e] == target].sum()
     w = onto * (p.gain * p.w_syn) * np.where(onto < 0, p.inh_ratio, 1.0)
     w *= lif.scale(c, p)[target] * np.where(c.modulatory, p.modulatory, 1.0)
-    inc = np.zeros(int(np.ceil(max(s.t1_ms for s in stimuli))))  # expected g increment per ms
+    inc = np.zeros(
+        int(np.ceil(max(s.t1_ms for s in stimuli)))
+    )  # expected g increment per ms
     recover = 1 - np.exp(-1 / p.tau_rec)
     for s in stimuli:
         f = s.rate_per_step(1.0)[:, None] / 1000 * (1.0 if s.scale is None else s.scale)
@@ -149,7 +160,9 @@ def main() -> int:
     print(f"loom r/v {loom.r_v_ms:.0f} ms from {loom.t0_ms:.0f} ms, {loom.start_deg:.0f} to "
           f"{loom.end_deg:.0f} degrees over {loom.t_end - loom.t0_ms:.0f} ms, delayed "
           f"{DELAY_MS} ms into {c.neurons.instance[target]}")  # fmt: skip
-    for t, s, (idx, w) in zip(LOOM_TYPES, stimuli(c, loom), recruitment(c).values(), strict=True):
+    for t, s, (idx, w) in zip(
+        LOOM_TYPES, stimuli(c, loom), recruitment(c).values(), strict=True
+    ):
         peak = direct_drive_mv(c, p, [s], target).max()
         print(f"\n{t} {SIDE}: {idx.size} cells, {(w >= RECRUITED).sum()} recruited above "
               f"{RECRUITED:.0%}, effective count {w.sum():.2f}, {(w == 0).sum()} without hex "
@@ -161,7 +174,11 @@ def main() -> int:
                   f"{c.synapses(idx[k : k + 1], np.array([target]))}")  # fmt: skip
     print(f"\nK: {fresh}")
     ok = all(np.isclose(fresh[t], K[t], rtol=1e-6) for t in LOOM_TYPES)
-    print("pinned K match" if ok else "PINNED K DRIFT: paste the line above into encoders.K")
+    print(
+        "pinned K match"
+        if ok
+        else "PINNED K DRIFT: paste the line above into encoders.K"
+    )
     return 0 if ok else 1
 
 

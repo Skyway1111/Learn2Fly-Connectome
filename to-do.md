@@ -17,7 +17,7 @@ bistable band, and 67 antennal-lobe local neurons among them carried most of it.
 them from FlyWire. A fourth, from the loom encoder (step 8, first half, done before step 7):
 with LC4 and LPLC2 driven as the recordings say, the step-1 model at gain 0.8 passes the whole
 gate on six seeds, the refit finds nothing better, 131 candidates tie at 0, and the real wiring
-beats both fitted nulls on held-out. The gate no longer ranks what it accepts.
+beats both fitted nulls on held-out. The gate cannot rank the candidates it accepts.
 
 **Next: step 7, the neural benchmark.** Recordings are the discriminator the gate has stopped
 being: the GF whole-cell traces (Ache 2019, the encoder's own calibration source, so the
