@@ -75,11 +75,11 @@ real wiring and not on the mixed null. So the sign fix of step 10 moves to now, 
 10. **Search space.** What varies and at what level, in this order of preference: a per-neuron
     rule readable from the graph, a global constant, and only after a rule has failed a held-out
     target, a per-type parameter. Candidates from the research: conductance-based inhibition with
-    reversal potentials (the fitted 3.8x inhibitory ratio was a brake on the ignition that the
-    transmitter sign carried; measure what is left of it after the sign fix), a background
-    Poisson input for the 2 Hz rest. The uncertain-transmitter sign is no longer a fit
-    dimension: FlyWire signs 1,381 of the 3,602 from data, and the 2,221 VNC and untyped rest
-    are the open question. Wiring stays fixed.
+    reversal potentials (the step-3 3.8x inhibitory ratio is a brake on the ignition that the
+    transmitter sign carries; measure what is left of it after the sign fix), a background
+    Poisson input for the 2 Hz rest. The uncertain-transmitter sign is a data step, not a fit
+    dimension: FlyWire signs 1,381 of the 3,602, and the 2,221 VNC and untyped rest are the
+    open question. Wiring stays fixed.
 11. **The loop.** Evolutionary or gradient search over the space, scored by steps 6 and 9, with
     step 2 as the control, fitted under equal budget as in step 3. Keep ensembles of winners,
     not one, to see degeneracy.
