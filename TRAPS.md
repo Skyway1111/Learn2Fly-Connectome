@@ -217,3 +217,27 @@
   cells at 1 to 16 Hz and each LC4 cell has 21 to 86 synapses on the GF, so one input spike is
   1 to 2 mV and a trial's peak has SD 0.8 to 1.5 mV. Observables of one trial mean nothing;
   `waveform.py` averages 24 seeds, the recordings' trial count, before reading any.
+- **`gpu.RECORD_BUDGET` splits evenly over a launch, so a launch of 512 gives each run 250k
+  records.** A central-complex train that ignites the brain makes 520k spikes in one run and
+  the whole launch reports it as overflow. `propagation.py` sends `BATCH` 64 jobs per
+  `parallel.run_many` call, which gives each run the 2M `CAP_OUT`. Size the launch by the
+  worst run, not the mean.
+- **A blocked graph with the GABA and glutamate edges removed saturates under any cholinergic
+  train.** Every run passes the spike cap or the event slice. That is the model's picrotoxin
+  prediction, not a bug: `predict` reports a run past a cap as infinity instead of raising.
+- **A cut fitted between f32 GPU spike counts drifts in the fourth decimal run to run.**
+  `propagation.THRESHOLD` is a midpoint between two pairs' predicted responses; a pin check
+  at `rtol` 1e-6 fails on the rerun. The check uses 1e-2.
+- **Hulse 2021 has no Wolff-to-hemibrain crosswalk table.** Its only supplementary file is the
+  reporting form. The crosswalk is Wolff 2025 (eLife 104764) Supplementary file 2, every
+  hemibrain type with its Wolff long name and the split-GAL4 lines built on the old GMR
+  enhancers; on it PF-LCre (`PBG1-7.s-FBl2.s-LAL.b-cre.b`, 7 per side) is PFL1, not PFL3, and
+  18A05, 75H04, 32A11 and 17H12 resolve to ER6, ER3p, ER1 and EL. Copies under
+  `data/franconville-2018/wolff-2025-*.xlsx`.
+- **Franconville's `signif1` is not a threshold on `integNorm`.** Significant pairs go down to
+  0.027 and non-significant ones up to 0.21 at 20 pulses, since the call is a Mahalanobis
+  distance that also weighs the between-fly correlation. A one-number threshold on a
+  predicted response caps balanced accuracy below 1 before any model error.
+- **Supplementary file 1 has 76 pairs, `stats_per_pair.csv` 70.** Six design pairs, one to
+  two flies each, have no result row. `propagation.design()` is the prediction set;
+  scoring joins on the parquet and drops the six.

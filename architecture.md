@@ -237,6 +237,34 @@ a colour mask per panel, time self-calibrated from the theta panel's 10-degree s
 90-degree plateau with the scale bar and the pop-on latency as checks. Nothing here feeds a
 calibration; `encoders.K` is pinned by `python encoders.py` from the component equations.
 
+## Causal propagation benchmark
+
+`propagation.py` is the second recording benchmark, step 7b, beside `waveform.py`. `TYPES`
+maps each Franconville 2018 driver population to its MaleCNS types with a confidence;
+`design()` reads the tested pairs from Supplementary file 1 and splits them: self pairs, the
+training pairs (pre type Delta7 or P-EN1) and the withheld rest. `predict(c, p, pres, pulses,
+seeds)` runs one full-brain job per pre type, pulse count and seed: `train` forces every cell
+of the pre type with `PULSES` 2 ms Poisson bursts at 30 Hz from `T0_MS`, `SPIKES_PER_PULSE`
+spikes per cell each, and `respond` reads every mapped post type's spikes per cell from onset
+to `READ_MS` after the train, so one run serves every pair with that pre type. A run past a
+GPU cap comes back as infinity, a brain that never stops, and each run's network rate over
+its last 500 ms is kept so `ignited` can say how often a pre type lights the whole brain.
+Jobs go to `parallel.run_many` in launches of `BATCH`, since the record budget is split per
+launch. The drugs are `connectome.blocked` graphs, mecamylamine the cholinergic out-edges
+and picrotoxin the GABA and glutamate ones, run at `SCORED` pulses; a drug pair's prediction
+is the blocked over the intact response.
+
+Scoring joins the seed-mean matrix to `build_propagation.py`'s parquet: predicted `integNorm`
+is `CALCIUM` times spikes per cell, a pair responds above `THRESHOLD`, and both numbers plus
+`SPIKES_PER_PULSE` are pinned by `--fit` on the training pairs alone, the self pairs giving
+`CALCIUM`. `print_score` reports the withheld pairs, excitatory or none, under the LIF, the
+synapse-count model (`synapse_model`, its cut fit on the same training pairs) and both
+`reflexes.NULLS`, as balanced accuracy and Spearman, then the recorded-inhibitory pairs with
+their predicted sign, the dose ratios and the drug ratios. `build_propagation.py` downloads
+the OSF and GitHub tables and writes one row per pair, pulse count and condition; a drug
+row's `ratio` is the per-fly median response 6 to 11 minutes into the drug over the 4
+minutes before, median over flies.
+
 ## Tests
 
 `tests/test_lif.py` has two kinds of pin. Closed forms on a two-neuron chain fix the coupling

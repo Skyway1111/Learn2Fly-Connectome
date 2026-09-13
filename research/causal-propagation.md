@@ -205,3 +205,83 @@ What the matrix says, read before the results:
   changes nothing under the inhibitory pre types. So the model predicts every mecamylamine
   ratio well below 1 and every picrotoxin ratio far above 1, including the E-PG-presynaptic
   pairs, where "unmasking" is predicted as saturation.
+
+## Results
+
+`python build_propagation.py` (70 pairs in `stats_per_pair.csv`, 57 map: 39 overlapping, 13
+non-overlapping, 5 self; 6 of the 76 design pairs have no result), then `python propagation.py
+--fit` and `python propagation.py`, `data/propagation-fit.log` and `data/propagation.log`.
+
+The fit is flat. On the 10 excitatory-or-none training pairs every `SPIKES_PER_PULSE` in the
+grid gives balanced accuracy 0.667 and Spearman 0.307, since the responses scale with the
+stimulation and the ranks do not move, so the tie keeps the committed 1. `CALCIUM` is 0.0715
+integNorm per spike per cell, the self pairs' median 1.43 over 20 spikes, and `THRESHOLD`
+0.312. The threshold cannot reproduce `signif1`: significant pairs run from integNorm 0.027
+to 6.9 and non-significant ones up to 0.21, because the paper's call also weighs the
+between-fly correlation.
+
+Withheld, 40 pairs with a recording, 32 excitatory or none:
+
+| model | balanced accuracy | Spearman |
+|---|---|---|
+| LIF at PARAMS | 0.658 | 0.582 |
+| mixed null | 0.636 | 0.166 |
+| within-type null | 0.658 | 0.607 |
+| synapse count per post cell | 0.589 | 0.496 |
+
+The LIF is above the synapse-count model and the mixed null on balanced accuracy, by one
+pair over the null, and ties the within-type null, which also matches its Spearman: the assay
+is type-level, as the Shiu held-out assays were. The mixed null keeps the E-PG to ER6, E-PG
+to GLNO and P-EG to ER6 responses at full size, since those post types are small and the
+block shuffle leaves their in-strength, and loses E-PG to Delta7 and every IS-P response,
+which is where its Spearman goes.
+
+What holds: E-PG to Delta7, ER6 and GLNO, P-EG to ER6, the sparse PB under E-PG (IS-P, P-EN1,
+the three PFN types and PFL1 all under threshold, recorded not significant, so the
+E-PG-presynaptic claim is 6 of 7 with the 7th an inhibitory pair), and 17 of the 18 recorded
+non-responses.
+
+What fails, in order of size:
+
+- IS-P onto the PB columnar types: five recorded responses, P-F3N2d the largest in the
+  withheld set at 2.57, E-PG 0.58, P-EN1 0.97, P-F1N3 0.49, P-F3N2v 0.055, predicted at
+  0.0004 to 0.13, 5 to 200 times too small. IS-P has 48 to 55 synapses per PFN cell and 51
+  per P-EN1 cell, so 31 cells firing together put about 5.7 mV of peak drive on a cell with
+  a 7 mV threshold; the model sits just under. These cells have 1,100 to 2,300 input
+  synapses against the GF's 16,000 the per-synapse strength is anchored to, so the size
+  rule at identity is the first suspect. IS-P to E-PG has one synapse per E-PG cell and
+  still responds in the fly.
+- The recorded inhibition, eight withheld pairs, all predicted 0, the pre-registered miss.
+  GL-N1 to L-Ei is recorded as excitation from a GABAergic type and is also 0.
+- AMPG-E to E-PG: recorded 0.027 and significant, predicted 0.032, the same size, below the
+  threshold. E-PG to AMPG-E: predicted 0.51, recorded 0.027 and not significant. EL is
+  octopaminergic here.
+- Dose: the model is near linear in pulse count, 0.27 at 5 of 20 and 0.5 to 0.67 at 10 of
+  20 (E-PG to GLNO 0.99, one ignited run), where E-PG to Delta7 and P-EG to ER6 saturate by
+  10 pulses in the fly (0.97, 1.56) and E-PG to ER6 does not (0.45).
+
+Drugs, 20-pulse prediction against runs mostly at 30 pulses:
+
+- Mecamylamine, 13 mapped pairs: predicted 0 on every pair with an intact response. Recorded
+  0.02 to 0.43 on ten pairs (E-PG to Delta7 0.02, GLNO 0.19, ER6 0.40; P-EN1 to E-PG 0.23; IS-P
+  to P-EN1 0.43), and above 1 on three: IS-P to P-F1N3 1.04, P-EG to ER6 1.22, P-EN1 to GLNO
+  1.95, from 3 to 4 flies each. Right side of 1 on 10 of 13.
+- Picrotoxin, 13 mapped pairs: the model saturates under every cholinergic pre type and EL,
+  predicted infinite on 7 pairs, and changes nothing under the inhibitory pre types, 0 over
+  0 on 6. Recorded 0.03 to 0.90 on all 13, negative on two: the fly's responses shrink or
+  hold under picrotoxin, the inhibitory dips halve (GL-N1 to P-EN1 0.57, P-EN2 0.56), and
+  nothing unmasks under E-PG (IS-P 0.12, P-EN1 -0.26, P-F1N3 0.44). Right side of 1 on 0 of 13.
+
+Verdict: 7b does not pass. The first criterion holds, the LIF above both references on
+balanced accuracy, narrowly; the second fails on every picrotoxin pair and three
+mecamylamine pairs. The two findings that outrank the pair-level misses are the drug ones.
+Removing the fast inhibitory edges makes this brain explode under any cholinergic train,
+where the ex vivo fly holds its responses at 10 uM picrotoxin, so the model's stability
+rests on GABA and glutamate synapses in a way the fly's does not; the fly has
+picrotoxin-insensitive inhibition (GABA-B), adaptation and depression, and this model runs
+its depression rule at identity. Even intact, the E-PG train ignites the whole brain on 1 of
+30 runs and the P-EN2 train on 7 of 30, the bistable state of
+`research/ignition-and-taste-path.md`, now reached from the central complex. Diagnosis
+order from the plan: sign is not the fault here (every miss has the right sign or is the
+pre-registered inhibition), baseline activity is the inhibition miss, and the picrotoxin
+explosion is a stability mechanism before any wireless layer.

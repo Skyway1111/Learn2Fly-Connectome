@@ -56,6 +56,13 @@ step 7b, causal propagation (`to-do.md` "Next").
   `predict(c, p, seeds)` (the drive and the simulated GF per seed), `observe`, `score`,
   `ensemble` (the accepted candidates' spread, `fit.accepted`) over `data/ache-2019/waveform.parquet`,
   which `build_waveform.py` digitizes from the Ache 2019 figure JPGs under `data/papers/`.
+- `propagation.py`: the causal propagation benchmark. `TYPES` (Franconville 2018 to MaleCNS),
+  `design()` (the tested pairs and the training/withheld split), `PULSES`, `train`, `respond`,
+  `predict(c, p, pres, pulses, seeds)` (one run per pre type, pulse count and seed; a run
+  past a cap is infinity), `matrix`, `ignited`, `synapse_model`, `fit` (pins
+  `SPIKES_PER_PULSE`, `CALCIUM`, `THRESHOLD` on the training pairs), `print_score` over
+  `data/franconville-2018/propagation.parquet`, which `build_propagation.py` writes from the
+  OSF tables. `DRUGS` are `connectome.blocked` sets.
 - `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, closed
   forms, and `membrane` spike for spike against the record.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
@@ -118,6 +125,8 @@ python reflexes.py      # gates any change to the model, PARAMS or the null; six
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
 python build_waveform.py # gates any change to the digitizing; nonzero unless every trace calibrates against its bar and its pop-on, ~10 s
 python waveform.py      # the GF waveform benchmark at PARAMS, 24 seeds, ~2 min; --ensemble ranks the accepted candidates' spread; reports, never gates
+python build_propagation.py # gates any change to the Franconville mapping or the drug windows; downloads on first run, prints the pair counts, ~5 s
+python propagation.py   # the causal propagation benchmark at PARAMS, six seeds, ~25 min with the nulls and drugs; --fit refits the three pinned numbers on the training pairs, nonzero on drift, ~1 min
 ```
 
 ## Model welfare

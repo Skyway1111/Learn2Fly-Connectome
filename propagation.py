@@ -56,9 +56,9 @@ SEEDS = 6
 # recorded integNorm per spike per cell from the self pairs at 20 pulses, and the predicted
 # integNorm above which a pair responds. Before the fit: 1, and the two unset.
 SPIKES_PER_PULSE = 1.0
-CALCIUM = float("nan")
-THRESHOLD = float("nan")
-GRID = (0.5, 1.0, 2.0, 3.0, 5.0)  # SPIKES_PER_PULSE candidates
+CALCIUM = 0.07152
+THRESHOLD = 0.3118
+GRID = (1.0, 0.5, 2.0, 3.0, 5.0)  # SPIKES_PER_PULSE candidates; a tie keeps the committed 1
 SCORED = 20  # the pulse count the calls, the ranks and the drugs are read at
 DOSE = (5, 10)  # pulse counts read against SCORED for the dose response
 # Runs per launch: an E-PG train ignites the network on some seeds, 500k spikes in a run, and
@@ -338,11 +338,21 @@ def main(seeds: int, *, refit: bool) -> int:
           f"{SPIKES_PER_PULSE} spikes per pulse per cell from {T0_MS:.0f} ms, read to "
           f"{READ_MS:.0f} ms after the train, {seeds} seeds")  # fmt: skip
     print_design(d)
+    rec = targets()
+    if refit:
+        if rec is None:
+            print(f"\nno targets at {TARGETS}: nothing to fit")
+            return 1
+        spp, calcium, cut = fit(c, p, d, rec, seeds)
+        # 1%: the cut is a midpoint between f32 GPU spike counts, which jitter run to run
+        ok = np.allclose((spp, calcium, cut), (SPIKES_PER_PULSE, CALCIUM, THRESHOLD), rtol=1e-2)
+        print(f"\nSPIKES_PER_PULSE, CALCIUM, THRESHOLD = {spp}, {calcium}, {cut}: "
+              + ("pinned" if ok else "DRIFT: paste into propagation.py"))  # fmt: skip
+        return 0 if ok else 1
     pres = sorted(set(d.pre[d.mapped]))
     pred = predict(c, p, pres, PULSES, list(range(seeds)))
     print_matrix(pred, d)
     real = matrix(pred)
-    rec = targets()
     drugs = {
         drug: matrix(predict(c.blocked(nts), p, pres, (SCORED,), list(range(seeds))))
         for drug, nts in DRUGS.items()
@@ -351,12 +361,6 @@ def main(seeds: int, *, refit: bool) -> int:
     if rec is None:
         print(f"\nno targets at {TARGETS}: predictions only")
         return 1
-    if refit:
-        spp, calcium, cut = fit(c, p, d, rec, seeds)
-        ok = np.allclose((spp, calcium, cut), (SPIKES_PER_PULSE, CALCIUM, THRESHOLD), rtol=1e-6)
-        print(f"\nSPIKES_PER_PULSE, CALCIUM, THRESHOLD = {spp}, {calcium}, {cut}: "
-              + ("pinned" if ok else "DRIFT: paste into propagation.py"))  # fmt: skip
-        return 0 if ok else 1
     nulls = {}
     for name, within in reflexes.NULLS.items():
         labels = None if within is None else c.neurons[within]
@@ -364,7 +368,7 @@ def main(seeds: int, *, refit: bool) -> int:
             predict(c.rewired(seed, within=labels), p, pres, (SCORED,), [seed])
             for seed in range(seeds)
         ]))  # fmt: skip
-    ba = print_score(d, real, nulls, synapse_model(c, d), rec)
+    ba = print_score(d, real, nulls, synapse_model(c, d[d.mapped]), rec)
     beats = all(ba["LIF"] > ba[name] for name in ("synapses", "rewired"))
     print(f"\nLIF {'above' if beats else 'NOT above'} the synapse-count model and the mixed null "
           f"on the withheld pairs")  # fmt: skip

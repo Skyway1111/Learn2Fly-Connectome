@@ -40,13 +40,16 @@ judged against experimental reproducibility, not against a shuffled model. Nulls
 anatomical question each; "a randomised brain must never learn" is not a criterion. The six
 seeds are stimulus replicates, not animals.
 
-**Next: step 7b, causal propagation.** Franconville 2018's 70 central-complex pairs, public on
-OSF. Map the driver populations into MaleCNS, fit stimulation and observation parameters on
-designated pairs, predict the withheld pairs and the drug conditions. Step 7a's misses set two
-questions it runs beside: the GF's membrane is faster than Shiu's 20 ms, and one gain cannot
-serve the taste path and the GF at once (`research/gf-waveform.md`). Plan:
-`docs/plans/2026-09-13-causal-propagation.md`. Dataset and mapping:
-`research/causal-propagation.md`.
+**Next: step 7c, physiology by cell family, with 7b's named failures as its targets.** 7b
+scored the frozen model on Franconville 2018: above the synapse-count model and the mixed
+null on the withheld pairs by one pair, tied with the within-type null, mecamylamine right
+on 10 of 13 pairs, picrotoxin wrong on all 13 because the brain without its fast inhibitory
+edges explodes under any cholinergic train. The targets 7c inherits, in order: the picrotoxin
+explosion (stability without fast inhibition; the depression rule at identity is the first
+candidate and needs no refit), IS-P onto the PB columnar types 5 to 200 times too weak on
+cells with a tenth of the GF's input synapses (the size rule at identity), and inhibition
+invisible at silent rest. Findings: `research/causal-propagation.md` "Results". Plan for 7b:
+`docs/plans/2026-09-13-causal-propagation.md`.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -97,15 +100,18 @@ serve the taste path and the GF at once (`research/gf-waveform.md`). Plan:
      seeds finds 0.78 to 0.84 green with a one-spike hole at 0.80, and the 131 accepted
      candidates spread most on the observable the recording already rejects, the LC4 decay.
      Findings: `research/gf-waveform.md`. Plan: `docs/plans/2026-09-13-gf-waveform.md`.
-   - 7b. **Causal propagation** (Franconville, Beron and Jayaraman 2018, eLife 37017): 70
-     central-complex cell-type pairs, optogenetic stimulation with calcium imaging and
-     pharmacology, public on OSF. Map the driver populations into MaleCNS, fit stimulation and
-     observation parameters on designated pairs, predict the withheld pairs and the drug
-     conditions. This is the fly's Randi experiment. If the wiring predicts propagation as
-     badly as in the worm, we learn it here, and the diagnosis runs sign, baseline activity,
-     electrical coupling, then the wireless layer, in that order. The Shiu required-silencing
-     failures, Clavicle, Fdg, Rattle, Usnea and Zorro dispensable in every wiring, become an
-     explicit target here rather than a term in an average.
+   - 7b. Done - **Causal propagation** (Franconville, Beron and Jayaraman 2018, eLife 37017).
+     `propagation.py` stimulates `PARAMS`, frozen, as the paper stimulated 19 mapped
+     central-complex types and scores the 40 withheld pairs, the dose curves and both drugs
+     against the OSF tables, the matrix committed before the results were opened. Holds:
+     E-PG to Delta7, ER6 and GLNO, P-EG to ER6, the sparse PB under E-PG, 17 of 18 recorded
+     non-responses; balanced accuracy 0.658 against 0.636 for the mixed null and 0.589 for
+     the synapse-count model, tied with the within-type null. Misses: IS-P onto the PB
+     columnar types 5 to 200 times too weak, the eight inhibitory pairs at 0 (pre-registered),
+     dose near linear where the fly saturates, and picrotoxin: the model saturates under
+     every cholinergic train where the fly's responses shrink, so the second passing
+     criterion fails. The mecamylamine ratio is on the right side of 1 on 10 of 13 pairs.
+     Findings: `research/causal-propagation.md`. Plan: `docs/plans/2026-09-13-causal-propagation.md`.
    - 7c. **Physiology by cell family** (Currier and Clandinin 2025, Dryad, with Gouwens and
      Wilson 2009 PN current injection and Nagel, Hong and Wilson 2015 ORN-to-PN transmission
      as the input-output benchmarks that isolate the cell from the encoder). The hypothesis
