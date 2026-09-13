@@ -265,6 +265,30 @@ the OSF and GitHub tables and writes one row per pair, pulse count and condition
 row's `ratio` is the per-fly median response 6 to 11 minutes into the drug over the 4
 minutes before, median over flies.
 
+## Physiology by cell family
+
+Step 7c asks whether a measured difference between cell families predicts what identical
+parameters cannot. `physiology.py` builds four `Params` from `reflexes.PARAMS` with nothing
+fit: `depression` sets `release` and `tau_rec` from Nagel 2015's ORN to PN fit; `size` sets
+`size_power` so the model's unitary ORN to PN EPSP, the median synapses one ORN puts on one
+DM6 or VM2 PN times the per-synapse peak at `PARAMS`, reaches the recorded 7 mV while the
+GF's strength stays at its `SIZE_REF` anchor; `both` sets all three. `evaluate` runs each
+through the gate, `heldout.score`, `waveform.score` and `propagation.evaluate` on the real
+wiring, a run past a cap counting as failed or nan, and `main` prints one row per variant.
+
+`polarity.py` is the optic-lobe benchmark against Currier 2025 and needs no kernel.
+`signed_matrix` reduces the graph to types: each type's share of another type's input
+synapses, signed by the source's transmitter. `polarity` starts light at the photoreceptor
+types with polarity +1 and follows it over `HOPS` synapses, each hop scaled by its input
+fraction, and reads the sign of the sum, so a histaminergic photoreceptor makes L1 OFF and
+Mi1 two hops on ON. `flicker` forces every photoreceptor at `PEAK_HZ` times Currier's
+full-field sinusoid and reads each recorded type's rate per bin; at silent rest nothing past
+the photoreceptors fires, the class prediction. `build_polarity.py` reads `ALL_RESPONSES.npy`,
+571 ROIs over 91 types, and writes per type the signed peak of the last lobe of the
+ROI-mean centre filter, blue and UV, and the four flicker traces. `print_score` compares the
+wiring's sign with the blue last lobe over the types sampled `MIN_CELLS` or more times,
+balanced over ON and OFF, against a label-permutation null.
+
 ## Tests
 
 `tests/test_lif.py` has two kinds of pin. Closed forms on a two-neuron chain fix the coupling

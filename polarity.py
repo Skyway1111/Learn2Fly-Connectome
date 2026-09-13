@@ -76,7 +76,10 @@ def polarity(m: sparse.csr_matrix, types: pd.Index) -> pd.DataFrame:
         total += v
         first[np.isnan(first) & (v != 0)] = hop
     total[np.isin(types, PHOTORECEPTORS)] = 1.0
-    return pd.DataFrame({"influence": total, "hops": first}, index=types)
+    out = pd.DataFrame({"influence": total, "hops": first}, index=types)
+    for name, group in FAMILIES.items():  # a recorded family reads as the mean of its members
+        out.loc[name] = out.loc[group].mean()
+    return out
 
 
 def luminance(freq: float, dt_ms: float = 1.0) -> np.ndarray:
@@ -152,7 +155,7 @@ def print_flicker(fl: pd.DataFrame) -> None:
 
 def print_score(table: pd.DataFrame, rec: pd.DataFrame) -> None:
     """Agreement of the wiring's polarity with the recorded centre filter's last lobe."""
-    r = rec.set_index("type").join(table, how="inner")
+    r = rec.set_index("type").join(table.drop(columns="cells"), how="inner")
     r = r[(r.cells >= MIN_CELLS) & (r.influence != 0)]
     pred, got = r.influence.to_numpy(), r.blue_last_lobe.to_numpy()
     obs = agreement(pred, got)

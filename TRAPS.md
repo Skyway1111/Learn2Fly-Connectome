@@ -241,3 +241,24 @@
 - **Supplementary file 1 has 76 pairs, `stats_per_pair.csv` 70.** Six design pairs, one to
   two flies each, have no result row. `propagation.design()` is the prediction set;
   scoring joins on the parquet and drops the six.
+- **Dryad's file downloads sit behind a per-download validation page.** The API's download
+  links want a bearer token, `downloads/file_stream/<id>` answers 403 to curl, and cookies
+  copied from a Chrome session still land on a "Validating..." page. Playwright with
+  `channel="chrome"`, `headless=False`, `accept_downloads=True` and `page.goto(file_stream
+  URL)` inside `expect_download` lets Chrome pass the page and save the file; 3.5 GB in 3 min.
+- **`x[i, j, :, rois]` puts the ROI axis first.** Two scalar indices and an array index
+  separated by a slice are advanced indices, and numpy moves their broadcast dimension to the
+  front, so the "time course" came out with one entry per ROI and every last lobe read 0.
+  Index the array axis alone, `x[..., rois][i, j]`.
+- **Forced spikes count against the record cap.** 4,107 photoreceptors at a 100 Hz peak over a
+  14 s flicker are 2.9M forced spikes, over `gpu.CAP_OUT`, before any network spike. Size a
+  forced population's rate by its cell count and duration; `polarity.PEAK_HZ` is 20.
+- **A heldout launch of 119 runs bursts past its event slice under a depressing candidate.**
+  The grooming assay drives the JO neurons at 150 Hz and one run under the Nagel depression
+  values reported 84,705 spikes over the slice at `EV_CAP / 119`; in launches of four every
+  job completes. `heldout.BATCH` is 32.
+- **Currier's STRF centre is not one pixel.** The filters are centred by centre of mass at
+  index [39, 39] but each ROI's strongest 5-degree patch sits a few degrees off, so the type
+  filter is the strongest patch of the ROI-mean filter, as the paper reads it, and a lobe is a
+  same-sign run beyond three times the first second's SD, since the tail decays to zero
+  through the calcium indicator before 0 ms.

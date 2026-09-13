@@ -28,8 +28,16 @@ frozen model is above the synapse-count model and the mixed null on the withheld
 Delta7, ER6 and GLNO and the sparse PB hold, IS-P onto the PB columnar types is 5 to 200
 times too weak, inhibition is invisible at silent rest, and under picrotoxin the model
 saturates where the fly's responses shrink, so the drug criterion fails
-(`research/causal-propagation.md` "Results"). Next: step 7c with those failures as its
-targets (`to-do.md` "Next").
+(`research/causal-propagation.md` "Results"). Step 7c is done: `physiology.py` ran the two
+per-neuron rules at recorded values, never fit, through every benchmark. Nagel 2015's
+depression removes the picrotoxin explosion and the central-complex ignition without a refit
+and starves the forced 100 Hz sensory inputs (18 gate checks); the size exponent the PN
+unitary EPSP measures, 0.93, saturates every benchmark (`research/physiology-by-family.md`).
+`polarity.py` predicts each recorded optic-lobe type's ON or OFF polarity from the signed
+type-level wiring alone, committed before Currier 2025's responses were opened: 32 of 43
+types, balanced agreement 0.741 against a permutation null at 0.499, while the LIF at silent
+rest fires nothing past the photoreceptors (`research/optic-lobe-polarity.md`). Next: step
+9 with depression and measured sensory rates, then the graded optic lobe (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -71,6 +79,18 @@ targets (`to-do.md` "Next").
   `SPIKES_PER_PULSE`, `CALCIUM`, `THRESHOLD` on the training pairs), `print_score` over
   `data/franconville-2018/propagation.parquet`, which `build_propagation.py` writes from the
   OSF tables. `DRUGS` are `connectome.blocked` sets.
+- `physiology.py`: step 7c part one. `variants(c)`: `identical` (PARAMS), `depression`
+  (Nagel 2015's ORN to PN fit, `RETAINED`, `TAU_REC_MS`), `size` (`size_power(c, p)`, the
+  exponent that lifts the ORN to PN unitary EPSP to Nagel's 7 mV, `UNITARY_PN_MV`,
+  `GLOMERULI`) and `both`, none fit; `evaluate(c, p, seeds)` runs the gate, held-out, the
+  waveform and `propagation.evaluate` and `main` prints one row per variant.
+- `polarity.py`: step 7c part two. `signed_matrix(c)` (type-level input fractions signed by
+  the source), `polarity(m, types)` (light from `PHOTORECEPTORS` over `HOPS` synapses, the
+  sign of the sum, `FAMILIES` for a recorded family name), `recorded_types()` from the ROI
+  log, `flicker(c, p, names, seeds)` (the LIF under Currier's full-field sinusoid at
+  `FREQS_HZ`, photoreceptors forced at `PEAK_HZ` times luminance), `print_score` against
+  `data/currier-2025/polarity.parquet`, which `build_polarity.py` writes from
+  `ALL_RESPONSES.npy`: per type the centre filter's last lobe (`last_lobe`) and the flicker traces.
 - `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, closed
   forms, and `membrane` spike for spike against the record.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
@@ -135,6 +155,9 @@ python build_waveform.py # gates any change to the digitizing; nonzero unless ev
 python waveform.py      # the GF waveform benchmark at PARAMS, 24 seeds, ~2 min; --ensemble ranks the accepted candidates' spread; reports, never gates
 python build_propagation.py # gates any change to the Franconville mapping or the drug windows; downloads on first run, prints the pair counts, ~5 s
 python propagation.py   # the causal propagation benchmark at PARAMS, six seeds, ~25 min with the nulls and drugs; --fit refits the three pinned numbers on the training pairs, nonzero on drift, ~1 min
+python physiology.py    # the four measured variants through every benchmark, ~1 h; --only picks variants; reports, never gates
+python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min
+python polarity.py      # the optic-lobe polarity benchmark: the wiring's polarity per recorded type, the LIF flicker, the score with its permutation null, ~3 min
 ```
 
 ## Model welfare

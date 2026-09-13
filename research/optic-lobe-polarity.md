@@ -123,3 +123,34 @@ themselves, at the forced rate with modulation 1.0 at 0.1 Hz falling to 0.76 at 
 other type fires a spike at any frequency. That is the pre-registered class result: every
 photoreceptor inhibits a lamina that rests silent, so a silent-rest spiking model transmits
 nothing into the optic lobe. The polarity model is the wiring's answer; the LIF has none.
+
+## Results
+
+`python build_polarity.py`, then `python polarity.py`, `data/polarity.log`. The npy holds
+571 ROIs from 510 cells over 91 types, filters of 80 by 80 degrees by 60 samples at 20 Hz
+over the 3 s before a frame, z-scored and centred. The type filter is the strongest patch of
+the ROI-mean filter, and its last lobe is the same-sign run beyond three SD of the first
+second, ending where the tail decays before 0 ms. Every one of the 43 types sampled three or
+more times has a lobe: 18 ON, 25 OFF in blue, and UV agrees on 40 of them.
+
+The wiring's polarity agrees on 32 of 43, balanced agreement 0.741 against a permutation
+null at 0.499, p 0.0024. Right: the lamina (L1, L2, L4 OFF, L5 ON), the ON pathway (Mi1,
+Tm3, C2, C3, T4), the OFF pathway (Tm1, Tm2, Tm4, Tm9, Mi9), and Dm2, Dm3a to c, Dm15,
+Dm16, Pm1, Pm3, Pm5, Tm12, Tm20, Tm29, TmY3, TmY10, TmY16, TmY18, Mi2, T2.
+
+Wrong, eleven: predicted ON but recorded OFF, TmY9a, Mi14, TmY5a, TmY14, T3 and T2a, all
+with influence under 0.011, the smallest in the table; predicted OFF but recorded ON, Mi4,
+Mi15, Y13, Dm13 and Tm5b. Mi4 is the one strong miss: its top inputs are L5 (ON, +0.13),
+TmY16 (-0.08), Dm4 (-0.07), Mi9 (OFF, -0.07, an inversion that reads ON) and Mi1 (ON), and
+the four-hop sum lands at -0.009. The signed-fraction sum treats every input as linear and
+tonic; Mi4's ON response in the fly rides on Mi9's OFF-to-ON inversion and on L5, which is
+what the sum's disinhibition terms carry at hop two, and the inhibitory Dm and TmY inputs
+outweigh them here. Five of the six ON-for-OFF misses have influence below 0.006, where the
+sum is a few weak paths of either sign.
+
+The LIF under the flicker: 3 of 91 types spike, the photoreceptors, forced. Nothing else,
+at any frequency, on any seed. So on this dataset the wiring alone gets the sign of 32
+types and the neuron model gets none, and the difference is the class: a spiking cell at
+rest cannot pass an inhibitory synapse, and the optic lobe is a chain of them from the first
+synapse on. Step 8's second half, a graded optic lobe, is the mechanism this benchmark
+targets; the signed-fraction sum is the floor it must beat, 0.741.

@@ -40,16 +40,16 @@ judged against experimental reproducibility, not against a shuffled model. Nulls
 anatomical question each; "a randomised brain must never learn" is not a criterion. The six
 seeds are stimulus replicates, not animals.
 
-**Next: step 7c, physiology by cell family, with 7b's named failures as its targets.** 7b
-scored the frozen model on Franconville 2018: above the synapse-count model and the mixed
-null on the withheld pairs by one pair, tied with the within-type null, mecamylamine right
-on 10 of 13 pairs, picrotoxin wrong on all 13 because the brain without its fast inhibitory
-edges explodes under any cholinergic train. The targets 7c inherits, in order: the picrotoxin
-explosion (stability without fast inhibition; the depression rule at identity is the first
-candidate and needs no refit), IS-P onto the PB columnar types 5 to 200 times too weak on
-cells with a tenth of the GF's input synapses (the size rule at identity), and inhibition
-invisible at silent rest. Findings: `research/causal-propagation.md` "Results". Plan for 7b:
-`docs/plans/2026-09-13-causal-propagation.md`.
+**Next: step 8's second half or step 9, in that order of what 7c settled.** 7c ran the two
+per-neuron rules at recorded values through every benchmark and the wiring's polarity against
+Currier 2025. Nagel's depression removes the picrotoxin explosion and the central-complex
+ignition without a refit and starves the forced sensory inputs, so it enters step 9 with the
+sensory rates set from recordings. The size rule at the measured exponent saturates the brain
+at this gain, so strength scaling waits for inhibition that scales with it. The signed wiring
+alone predicts the recorded ON or OFF polarity of the optic-lobe types, and the LIF at silent
+rest predicts nothing there, so the graded optic lobe is a model-class change, step 8. Findings:
+`research/physiology-by-family.md`, `research/optic-lobe-polarity.md`. Plan:
+`docs/plans/2026-09-13-physiology-by-family.md`.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -112,12 +112,18 @@ invisible at silent rest. Findings: `research/causal-propagation.md` "Results". 
      every cholinergic train where the fly's responses shrink, so the second passing
      criterion fails. The mecamylamine ratio is on the right side of 1 on 10 of 13 pairs.
      Findings: `research/causal-propagation.md`. Plan: `docs/plans/2026-09-13-causal-propagation.md`.
-   - 7c. **Physiology by cell family** (Currier and Clandinin 2025, Dryad, with Gouwens and
-     Wilson 2009 PN current injection and Nagel, Hong and Wilson 2015 ORN-to-PN transmission
-     as the input-output benchmarks that isolate the cell from the encoder). The hypothesis
-     under test: shared equations with measured differences between cell families predict
-     what identical parameters cannot, as Lappalainen 2024 found. This decides what step 11
-     searches over.
+   - 7c. Done - **Physiology by cell family.** `physiology.py` runs `PARAMS` and three
+     variants with nothing fit, Nagel 2015's depression, the size exponent that lifts the ORN
+     to PN unitary EPSP to the recorded 7 mV, and both, through the gate, held-out, the GF
+     waveform and propagation. Depression fixes 7b's two stability failures, picrotoxin
+     saturation 7 of 7 to 0 and P-EN2 ignition 33% to 0, at 18 failed gate checks, all the
+     forced 100 Hz sensory drive depleting to 5%. The measured size exponent, 0.93, saturates
+     every benchmark. `polarity.py` predicts each recorded optic-lobe type's ON or OFF
+     polarity from the signed type-level wiring alone, committed before the responses were
+     opened: balanced agreement 0.741 on the 43 types sampled three or more times against a
+     permutation null at 0.499, p 0.002; the LIF under the same flicker fires nothing past
+     the photoreceptors. Findings: `research/physiology-by-family.md`,
+     `research/optic-lobe-polarity.md`. Plan: `docs/plans/2026-09-13-physiology-by-family.md`.
    - Passing 7: one frozen model predicts two independently constrained circuits including a
      withheld perturbation, with errors within experimental reproducibility.
 8. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
@@ -132,12 +138,16 @@ invisible at silent rest. Findings: `research/causal-propagation.md` "Results". 
    `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 7: retinotopic
    camera-to-ommatidia mapping onto the `hex1`, `hex2` columns with the optic lobe as graded
    units, mechanosensors, olfactory receptor neurons, each documented with the types it drives.
-9. **Search space, decided by 7c.** In order of preference: a per-neuron rule readable from
-   the graph, a global constant, a per-cell-family parameter read from a recording, and only
-   then a fitted per-type parameter. Candidates: intrinsic excitability and baseline activity
-   by family, conductance-based inhibition with reversal potentials, synaptic kinetics by
-   receptor, a background rate for the 2 Hz rest entering through threshold. Modulation as
-   state, not as a scalar on three transmitters' spikes. Wiring stays fixed.
+9. **Search space, from 7c.** In order: the depression rule on at Nagel's values with every
+   forced sensory population's rate taken from a recording of it, since the rule keeps the
+   brain stable and starves a 100 Hz stand-in; a background rate per family for the 2 Hz
+   rest, the mechanism the eight recorded inhibitory pairs and the silent optic lobe need;
+   conductance-based inhibition with reversal potentials, so that a strength that scales
+   inverse to input count, the measured PN fact, has an inhibition that scales with it; then
+   the size rule again. Still in order of preference: a per-neuron rule readable from the
+   graph, a global constant, a per-cell-family parameter read from a recording, and only then
+   a fitted per-type parameter. Modulation as state, not as a scalar on three transmitters'
+   spikes. Wiring stays fixed.
 10. **Local conditioning, before the body.** The gamma-4 mushroom-body circuit, appetitive
     first (`CLAUDE.md` "Model welfare"). Establish baseline KC recruitment, sparsity and
     KC-to-MBON transmission; fit a local dopamine-gated rule on a designated subset of Handler
