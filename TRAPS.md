@@ -111,9 +111,9 @@
   where it made 3,400 without depression. A parity test that pins its activity floor at the
   undepressed count fails for physics, not for a kernel bug; `tests/test_gpu.py` uses `release`
   0.1 with `tau_rec` 100 ms for the propagating case.
-- **A size rule renormalises `gain`, so the step-3 gain range no longer contains the feeding
+- **A size rule renormalises `gain`, so a gain range of 0.2-1.0 leaves out the feeding
   reflex.** With `size_power` 0.4, MN9's 3,092-synapse cell gets 0.42x the per-synapse
-  strength of a 350-synapse median cell, and the taste path, which fed at gain 1.0 with no
+  strength of a 350-synapse median cell, and the taste path, which feeds at gain 1.0 with no
   margin, needs gain 2.0. The step-5 fit could not reach it and pinned a GF-only brain. Any
   rule that rescales weights per neuron has to come with a `gain` range chosen for the cells
   that carry the checks, not the median cell.
