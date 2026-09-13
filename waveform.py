@@ -21,9 +21,7 @@ import reflexes
 
 TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/ache-2019/waveform.parquet"
 SPEEDS = (10, 20, 40, 80)  # r/v in ms; the encoder was pinned at 40
-START_DEG = (
-    10.0  # the electrophysiology disc, 10 to 90 degrees (Ache 2019 STAR Methods)
-)
+START_DEG = 10.0  # the electrophysiology disc, 10 to 90 degrees (Ache 2019 STAR Methods)
 T0_MS = 200.0
 # Condition -> the loom types driven. Recorded as LPLC2 x Kir, LC4 x Kir and LC11 x Kir.
 CONDITIONS = {"lc4": ["LC4"], "lplc2": ["LPLC2"], "intact": encoders.LOOM_TYPES}
@@ -31,9 +29,7 @@ CONDITIONS = {"lc4": ["LC4"], "lplc2": ["LPLC2"], "intact": encoders.LOOM_TYPES}
 # after expansion ends, the decay.
 WINDOW = (60.0, 150.0)
 SMOOTH_MS = 10  # Ache's window on the recordings, applied to the simulated traces, which stand in
-SEEDS = (
-    24  # simulated trials per trace: the recordings' 5 to 7 flies at 3 to 4 looms each
-)
+SEEDS = 24  # simulated trials per trace: the recordings' 5 to 7 flies at 3 to 4 looms each
 BOOT = 200  # resamples over seeds behind each simulated observable's error bar
 
 
@@ -63,17 +59,12 @@ def predict(
     plan, jobs = [], []
     for r_v in SPEEDS:
         lo = loom(r_v)
-        stimuli = dict(
-            zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo, p), strict=True)
-        )
+        stimuli = dict(zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo, p), strict=True))
         duration = float(np.ceil(lo.t_end + WINDOW[1] + 50))
         for name, types in CONDITIONS.items():
             chosen = [stimuli[t] for t in types]
             plan.append((name, r_v, lo, chosen, duration, len(jobs)))
-            jobs += [
-                lif.Job(c, p, duration, chosen, seed, probe=[gf])
-                for seed in range(seeds)
-            ]
+            jobs += [lif.Job(c, p, duration, chosen, seed, probe=[gf]) for seed in range(seeds)]
     spikes = parallel.run_many(jobs)
     out = {}
     for name, r_v, lo, chosen, duration, k in plan:
@@ -85,9 +76,7 @@ def predict(
                 msg = f"{name} r/v {r_v} seed {s}: a run past a cap"
                 raise OverflowError(msg)
             v = spikes[k + s].v[0] - p.v_rest
-            sim[s] = np.convolve(v, np.ones(SMOOTH_MS * 10) / (SMOOTH_MS * 10), "same")[
-                ::10
-            ]
+            sim[s] = np.convolve(v, np.ones(SMOOTH_MS * 10) / (SMOOTH_MS * 10), "same")[::10]
         out[name, r_v] = Trace(ms - lo.contact, drive, sim)
     return out
 
@@ -108,9 +97,7 @@ def observe(t: np.ndarray, mv: np.ndarray, r_v: float) -> dict[str, float]:
     }
 
 
-def r2(
-    t: np.ndarray, mv: np.ndarray, target: pd.DataFrame, r_v: float
-) -> tuple[float, float]:
+def r2(t: np.ndarray, mv: np.ndarray, target: pd.DataFrame, r_v: float) -> tuple[float, float]:
     """Ache's coefficient of determination and the RMS error, model read at the recorded times."""
     lo, hi = window(r_v)
     rec = target[(target.t_ms >= lo) & (target.t_ms <= hi)]
@@ -149,9 +136,7 @@ def print_predictions(traces: dict[tuple[str, int], Trace]) -> None:
         cells = "".join(f"{d[k]:9.1f} |{s[k]:7.1f} +-{sd[k]:6.1f}" for k in OBS)
         trial = np.std([observe(tr.t, row, r_v)["peak_mv"] for row in tr.sim])
         print(f"  {name:10s}{r_v:5d}{cells}{trial:22.2f}")
-    peak = {
-        key: observe(tr.t, tr.drive, key[1])["peak_mv"] for key, tr in traces.items()
-    }
+    peak = {key: observe(tr.t, tr.drive, key[1])["peak_mv"] for key, tr in traces.items()}
     print("\n  drive peak mV relative to r/v 40: " + "; ".join(
         f"{name} " + ", ".join(f"{peak[name, r_v] / peak[name, 40]:.2f}" for r_v in SPEEDS)
         for name in CONDITIONS
@@ -165,9 +150,7 @@ def print_residuals(p: lif.Params) -> None:
     print(f"  {'component':10s}" + "".join(f"{f'r/v {r_v}':>9s}" for r_v in SPEEDS))
     residual = {r_v: encoders.residual(loom(r_v), p) for r_v in SPEEDS}
     for name in encoders.LOOM_TYPES:
-        print(
-            f"  {name:10s}" + "".join(f"{residual[r_v][name]:9.3f}" for r_v in SPEEDS)
-        )
+        print(f"  {name:10s}" + "".join(f"{residual[r_v][name]:9.3f}" for r_v in SPEEDS))
 
 
 SCORE = ["condition", "r_v", "observable", "drive", "sim", "sim_sd", "recorded", "sem"]
@@ -182,14 +165,8 @@ def score(traces: dict[tuple[str, int], Trace], rec: pd.DataFrame) -> pd.DataFra
         d, (s, sd) = observe(tr.t, tr.drive, r_v), simulated(tr, r_v)
         sel = rec[(rec.condition == name) & (rec.r_v == r_v)]
         line = sel[sel.kind == "trace"]
-        got = (
-            observe(line.t_ms.to_numpy(), line.value.to_numpy(), r_v)
-            if len(line)
-            else {}
-        )
-        rows += [
-            (name, r_v, k, d[k], s[k], sd[k], got.get(k, np.nan), np.nan) for k in OBS
-        ]
+        got = observe(line.t_ms.to_numpy(), line.value.to_numpy(), r_v) if len(line) else {}
+        rows += [(name, r_v, k, d[k], s[k], sd[k], got.get(k, np.nan), np.nan) for k in OBS]
         for kind, label in (("peak_ms", "fig4b_ms"), ("peak_mv", "fig2e_mv")):
             point = sel[sel.kind == kind]
             if len(point):
@@ -224,13 +201,9 @@ def ensemble(c: connectome.Connectome, scored: pd.DataFrame) -> pd.DataFrame:
             for k in OBS:
                 at = scored[(scored.condition == name) & (scored.r_v == r_v)
                             & (scored.observable == k)].iloc[0]  # fmt: skip
-                noise = np.sqrt(
-                    np.nan_to_num(at["sem"]) ** 2 + np.nan_to_num(at.sim_sd) ** 2
-                )
+                noise = np.sqrt(np.nan_to_num(at["sem"]) ** 2 + np.nan_to_num(at.sim_sd) ** 2)
                 rows.append((name, r_v, k, obs[k].std(), noise, obs[k].std() / noise))
-    out = pd.DataFrame(
-        rows, columns=["condition", "r_v", "observable", "spread", "noise", "ratio"]
-    )
+    out = pd.DataFrame(rows, columns=["condition", "r_v", "observable", "spread", "noise", "ratio"])
     return out.sort_values("ratio", ascending=False, ignore_index=True)
 
 
@@ -240,21 +213,9 @@ def print_score(df: pd.DataFrame) -> None:
           f"{'recorded +- SEM':>18s}{'z':>7s}")  # fmt: skip
     for r in df.itertuples():
         spread = np.sqrt(np.nan_to_num(r.sem) ** 2 + np.nan_to_num(r.sim_sd) ** 2)
-        z = (
-            (r.drive - r.recorded) / spread
-            if spread and not np.isnan(r.recorded)
-            else np.nan
-        )
-        sd = (
-            f"{r.sim:8.2f} +- {r.sim_sd:5.2f}"
-            if not np.isnan(r.sim_sd)
-            else f"{r.sim:16.2f}"
-        )
-        rec = (
-            f"{r.recorded:9.2f} +- {r.sem:5.2f}"
-            if not np.isnan(r.sem)
-            else f"{r.recorded:17.2f}"
-        )
+        z = (r.drive - r.recorded) / spread if spread and not np.isnan(r.recorded) else np.nan
+        sd = f"{r.sim:8.2f} +- {r.sim_sd:5.2f}" if not np.isnan(r.sim_sd) else f"{r.sim:16.2f}"
+        rec = f"{r.recorded:9.2f} +- {r.sem:5.2f}" if not np.isnan(r.sem) else f"{r.recorded:17.2f}"
         print(f"  {r.condition:10s}{r.r_v:4d}{r.observable:>12s}{r.drive:9.2f}{sd:>16s}"
               f"{rec:>18s}{z:7.1f}")  # fmt: skip
 
@@ -288,8 +249,6 @@ def main(seeds: int, *, spread: bool) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
-    ap.add_argument(
-        "--ensemble", action="store_true", help="rank the accepted candidates' spread"
-    )
+    ap.add_argument("--ensemble", action="store_true", help="rank the accepted candidates' spread")
     a = ap.parse_args()
     sys.exit(main(a.seeds, spread=a.ensemble))

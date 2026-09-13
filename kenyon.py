@@ -51,9 +51,7 @@ APL_HZ = (
 )  # Fig 5D, APL driven at rising intensities for STEP_MS
 PROBES = 20  # KCs per class probed per condition
 T0 = 200.0
-PTX = {
-    "gaba": propagation.GABA_B_SHARE
-}  # Fig 5C's picrotoxin; plus CGP is every GABA weight
+PTX = {"gaba": propagation.GABA_B_SHARE}  # Fig 5C's picrotoxin; plus CGP is every GABA weight
 
 
 def kcs(c: connectome.Connectome) -> dict[str, np.ndarray]:
@@ -71,9 +69,7 @@ def inputs_from(c: connectome.Connectome, src: np.ndarray) -> np.ndarray:
 
 def sample(idx: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
     rng = np.random.default_rng(seed)
-    return (
-        np.sort(rng.choice(idx, min(k, idx.size), replace=False)) if idx.size else idx
-    )
+    return np.sort(rng.choice(idx, min(k, idx.size), replace=False)) if idx.size else idx
 
 
 def side(c: connectome.Connectome, types: list[str]) -> np.ndarray:
@@ -85,9 +81,7 @@ def rate_held(p: lif.Params, v_held: float, v_th: float, tau_m: float) -> float:
     """A LIF's rate in Hz held at `v_held` by current: the time from reset to threshold."""
     if v_held <= v_th:
         return 0.0
-    return 1000.0 / (
-        p.refractory + tau_m * np.log((v_held - p.v_reset) / (v_held - v_th))
-    )
+    return 1000.0 / (p.refractory + tau_m * np.log((v_held - p.v_reset) / (v_held - v_th)))
 
 
 def calibration_table(c: connectome.Connectome, p: lif.Params) -> pd.DataFrame:
@@ -102,9 +96,7 @@ def calibration_table(c: connectome.Connectome, p: lif.Params) -> pd.DataFrame:
         rows.append((name, "r_in_gohm", float(np.median(rules["r"][idx]))))
         rows.append((name, "v_th_mv", v_th))
         for held in HELD:
-            rows.append(
-                (name, f"rate_hz_at_{held:.0f}", rate_held(p, held, v_th, tau_m))
-            )
+            rows.append((name, f"rate_hz_at_{held:.0f}", rate_held(p, held, v_th, tau_m)))
     return pd.DataFrame(rows, columns=["kc_class", "observable", "predicted"])
 
 
@@ -114,17 +106,13 @@ def depolarisation(s: lif.Spikes, t0: float, t1: float, rest: float) -> np.ndarr
     return s.v[:, a:b].mean(1) - rest
 
 
-def responses(
-    c: connectome.Connectome, p: lif.Params, seed: int
-) -> dict[str, pd.DataFrame]:
+def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, pd.DataFrame]:
     """Every run the benchmark reads, in one batch; the tables per observable."""
     classes = kcs(c)
     duration = T0 + STEP_MS + OFFSET_MS + 200
     jobs, plan = [], []
 
-    def job(
-        graph: connectome.Connectome, stimuli: list, probe: np.ndarray, key: tuple
-    ) -> None:
+    def job(graph: connectome.Connectome, stimuli: list, probe: np.ndarray, key: tuple) -> None:
         jobs.append(lif.Job(graph, p, duration, stimuli, seed, probe))
         plan.append(key)
 
@@ -202,14 +190,11 @@ def tables(  # noqa: C901 - one block per figure
         for hz in PN_HZ:
             s = got["single", g, hz]
             probe = probe if probe is not None else s
-            peak = (
-                s.v[:, round(T0 / 0.1) : round((T0 + LIGHT_MS) / 0.1)].max(1) - p.v_rest
-            )
+            peak = s.v[:, round(T0 / 0.1) : round((T0 + LIGHT_MS) / 0.1)].max(1) - p.v_rest
             rows += [(g, hz, float(v)) for v in peak]
     out["single"] = pd.DataFrame(rows, columns=["glomerulus", "pn_hz", "peak_mv"])
     a, b, ab = (
-        depolarisation(got["sum", k], T0, T0 + LIGHT_MS, p.v_rest)
-        for k in ("A", "B", "AB")
+        depolarisation(got["sum", k], T0, T0 + LIGHT_MS, p.v_rest) for k in ("A", "B", "AB")
     )
     cls = label[np.concatenate([
         sample(idx[(inputs_from(c, side(c, [GLOMERULI[0]]))[idx] > 0)
@@ -243,20 +228,13 @@ def tables(  # noqa: C901 - one block per figure
             (label[i], k, s.count(np.array([i]), T0, T0 + STEP_MS), float(v))
             for i, v in zip(forced, after, strict=True)
         ]
-    out["offset"] = pd.DataFrame(
-        rows, columns=["kc_class", "asked", "spikes", "offset_mv"]
-    )
+    out["offset"] = pd.DataFrame(rows, columns=["kc_class", "asked", "spikes", "offset_mv"])
     rows = []
     for key, s in got.items():
         if key[0] == "apl":
             dip = depolarisation(s, T0 + STEP_MS - 100, T0 + STEP_MS, p.v_rest)
-            rows += [
-                (key[1], key[2], label[i], float(v))
-                for i, v in zip(forced, dip, strict=True)
-            ]
-    out["apl"] = pd.DataFrame(
-        rows, columns=["condition", "apl_hz", "kc_class", "dip_mv"]
-    )
+            rows += [(key[1], key[2], label[i], float(v)) for i, v in zip(forced, dip, strict=True)]
+    out["apl"] = pd.DataFrame(rows, columns=["condition", "apl_hz", "kc_class", "dip_mv"])
     return out
 
 
@@ -289,9 +267,7 @@ def predictions(t: dict[str, pd.DataFrame]) -> pd.DataFrame:
     mz = t["mz19"]
     un = mz[~mz.connected]
     if len(un):
-        rows.append(
-            ("unconnected_inhibited_fraction", "all", float((un.after_mv < -1).mean()))
-        )
+        rows.append(("unconnected_inhibited_fraction", "all", float((un.after_mv < -1).mean())))
     apl = t["apl"]
     intact = apl[apl.condition == "intact"]
     top = intact[intact.apl_hz == APL_HZ[-1]]
@@ -304,9 +280,7 @@ def predictions(t: dict[str, pd.DataFrame]) -> pd.DataFrame:
             (
                 key,
                 "all",
-                float(apl[apl.condition == drug].dip_mv.mean() / base)
-                if base
-                else np.nan,
+                float(apl[apl.condition == drug].dip_mv.mean() / base) if base else np.nan,
             )
         )
     return pd.DataFrame(rows, columns=["observable", "kc_class", "predicted"])
@@ -345,24 +319,13 @@ def main(seed: int) -> int:
         print(f"\n  censored runs: {[k for k, v in censored.items() if v]}")
     pred = predictions(t)
     single = t["single"].groupby(["glomerulus", "pn_hz"]).peak_mv.agg(["mean", "max"])
-    print(
-        "\n  calibration, Fig 1D and S1G: one glomerulus's PNs, peak KC depolarisation in mV"
-    )
+    print("\n  calibration, Fig 1D and S1G: one glomerulus's PNs, peak KC depolarisation in mV")
     print(single.round(2).to_string())
     print_table("withheld figures", pred, rec)
-    mz = (
-        t["mz19"]
-        .groupby(["kc_class", "connected"])[["during_mv", "after_mv", "spikes"]]
-        .mean()
-    )
+    mz = t["mz19"].groupby(["kc_class", "connected"])[["during_mv", "after_mv", "spikes"]].mean()
     print("\n  Fig 3: the Mz19 PNs at 200 Hz, mean over probed KCs")
     print(mz.round(2).to_string())
-    apl = (
-        t["apl"]
-        .groupby(["condition", "apl_hz", "kc_class"])
-        .dip_mv.mean()
-        .unstack("kc_class")
-    )
+    apl = t["apl"].groupby(["condition", "apl_hz", "kc_class"]).dip_mv.mean().unstack("kc_class")
     print("\n  Fig 5: KC voltage in the last 100 ms of APL drive, mV from rest")
     print(apl.round(2).to_string())
     if rec is None:

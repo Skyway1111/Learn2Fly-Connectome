@@ -135,29 +135,16 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
     idx = cells(c)
     plan = [(pre, n, seed) for pre in pres for n in pulses for seed in seeds]
     jobs = [
-        lif.Job(
-            c, p, train_end(n) + AFTER_MS, train(idx[pre], n, spikes_per_pulse), seed
-        )
+        lif.Job(c, p, train_end(n) + AFTER_MS, train(idx[pre], n, spikes_per_pulse), seed)
         for pre, n, seed in plan
     ]
-    spikes = [
-        s
-        for k in range(0, len(jobs), BATCH)
-        for s in parallel.run_many(jobs[k : k + BATCH])
-    ]
+    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
     everyone = np.arange(c.n)
     rows = []
     for (pre, n, seed), s in zip(plan, spikes, strict=True):
-        end = (
-            float(s.t_ms.max())
-            if s.censored and s.t_ms.size
-            else train_end(n) + AFTER_MS
-        )
+        end = float(s.t_ms.max()) if s.censored and s.t_ms.size else train_end(n) + AFTER_MS
         net = s.rate(everyone, end - 500, end)
-        rows += [
-            (pre, post, n, seed, respond(s, idx[post], n), net, s.censored)
-            for post in TYPES
-        ]
+        rows += [(pre, post, n, seed, respond(s, idx[post], n), net, s.censored) for post in TYPES]
     return pd.DataFrame(
         rows, columns=["pre", "post", "pulses", "seed", "spikes", "net_hz", "censored"]
     )
@@ -200,10 +187,7 @@ def synapse_model(c: connectome.Connectome, pairs: pd.DataFrame) -> pd.Series:
     """The pre type's synapses per post cell for every pair: the anatomical reference model."""
     idx = cells(c)
     return pd.Series(
-        [
-            c.synapses(idx[r.pre], idx[r.post]) / idx[r.post].size
-            for r in pairs.itertuples()
-        ],
+        [c.synapses(idx[r.pre], idx[r.post]) / idx[r.post].size for r in pairs.itertuples()],
         index=pairs.index,
     )
 
@@ -265,11 +249,7 @@ def saturation_fit(
         p0=(y.max(), np.median(s)),
         bounds=(0, np.inf),
     )
-    r2 = (
-        1
-        - ((y - readout(s, saturation=(a, half))) ** 2).sum()
-        / ((y - y.mean()) ** 2).sum()
-    )
+    r2 = 1 - ((y - readout(s, saturation=(a, half))) ** 2).sum() / ((y - y.mean()) ** 2).sum()
     return (float(a), float(half)), float(r2), s.size
 
 
@@ -340,9 +320,7 @@ def print_drugs(
     """Per pair and drug at DRUG_PULSES: blocked over intact, the recording; the deletion row."""
     got = None
     if rec is not None:
-        got = (
-            rec[rec.condition.isin(DRUGS)].set_index(["condition", "pre", "post"]).ratio
-        )
+        got = rec[rec.condition.isin(DRUGS)].set_index(["condition", "pre", "post"]).ratio
     print(f"\n  at {DRUG_PULSES} pulses, kept: "
           + "; ".join(f"{drug} {fr}" for drug, fr in DRUGS.items()))  # fmt: skip
     print(f"  {'pre':8s}{'post':8s}{'intact':>9s}"
@@ -360,9 +338,7 @@ def print_drugs(
                 m.loc[key, ("censored", DRUG_PULSES)],
             )
             ratio = blocked / intact if intact and not icen else np.nan
-            line += cell(blocked, bcen, 8) + cell(
-                ratio, bcen and not np.isnan(ratio), 8
-            )
+            line += cell(blocked, bcen, 8) + cell(ratio, bcen and not np.isnan(ratio), 8)
             known = got is not None and (drug, *key) in got.index
             line += f"{got[(drug, *key)]:10.2f}" if known else " " * 10
         print(line)
@@ -450,9 +426,7 @@ def print_score(
     print(f"\n  {'model':22s}{'balanced accuracy':>19s}{'spearman':>10s}")
     ba = {}
     for name, value in models.items():
-        ba[name] = balanced_accuracy(
-            value[keep] > cuts[name], truth.signif1.to_numpy()[keep]
-        )
+        ba[name] = balanced_accuracy(value[keep] > cuts[name], truth.signif1.to_numpy()[keep])
         rho = spearman(value[keep], truth.integNorm.to_numpy()[keep])
         print(f"  {name:22s}{ba[name]:19.3f}{rho:10.3f}")
     print("\n  inhibitory as recorded, and GL-N1 to L-Ei: suppression from the baseline reads "
@@ -460,14 +434,8 @@ def print_score(
     for k, r in enumerate(w.itertuples()):
         if not keep[k] or (r.pre, r.post) == ("GL-N1", "L-Ei"):
             got, want = models["LIF"][k], truth.iloc[k].integNorm
-            ok = (
-                "ok"
-                if np.sign(got) == np.sign(want) and abs(got) > THRESHOLD
-                else "MISS"
-            )
-            print(
-                f"  {r.pre:8s}{r.post:8s} recorded {want:8.4f}, predicted {got:8.4f}   {ok}"
-            )
+            ok = "ok" if np.sign(got) == np.sign(want) and abs(got) > THRESHOLD else "MISS"
+            print(f"  {r.pre:8s}{r.post:8s} recorded {want:8.4f}, predicted {got:8.4f}   {ok}")
     print_dose(w, mat, rec)
     return ba
 
@@ -476,13 +444,8 @@ def print_dose(w: pd.DataFrame, mat: pd.DataFrame, rec: pd.DataFrame) -> None:
     """Pairs both call responding: the DOSE pulse counts' responses over SCORED's."""
     at = {n: recorded(rec, n).integNorm for n in (*DOSE, SCORED)}
     sig = recorded(rec).signif1
-    print(
-        f"\n  dose, pairs both call responding: response at {DOSE} pulses over {SCORED}"
-    )
-    print(
-        f"  {'pre':8s}{'post':8s}"
-        + "".join(f"{f'LIF {n}/20':>11s}{'rec':>7s}" for n in DOSE)
-    )
+    print(f"\n  dose, pairs both call responding: response at {DOSE} pulses over {SCORED}")
+    print(f"  {'pre':8s}{'post':8s}" + "".join(f"{f'LIF {n}/20':>11s}{'rec':>7s}" for n in DOSE))
     for r in w.itertuples():
         key = (r.pre, r.post)
         m, cen = mat.loc[key, "mean"], mat.loc[key, "censored"]
@@ -520,9 +483,7 @@ def main(seeds: int, *, refit: bool) -> int:
     print_matrix(pred, d)
     real = matrix(pred)
     drugs = {
-        drug: matrix(
-            predict(c.blocked(fr), p, pres, (DRUG_PULSES,), list(range(seeds)))
-        )
+        drug: matrix(predict(c.blocked(fr), p, pres, (DRUG_PULSES,), list(range(seeds))))
         for drug, fr in DRUGS.items()
     }
     deletion = predict(c.blocked(DELETION), p, pres, (DRUG_PULSES,), list(range(seeds)))
@@ -547,8 +508,6 @@ def main(seeds: int, *, refit: bool) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
-    ap.add_argument(
-        "--fit", action="store_true", help="refit the pinned numbers on training"
-    )
+    ap.add_argument("--fit", action="store_true", help="refit the pinned numbers on training")
     a = ap.parse_args()
     sys.exit(main(a.seeds, refit=a.fit))

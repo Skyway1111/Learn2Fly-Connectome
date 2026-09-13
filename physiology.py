@@ -37,9 +37,7 @@ def evaluate(c: connectome.Connectome, p: lif.Params, seeds: int) -> dict[str, f
     failed = 0
     for seed in range(seeds):
         try:
-            failed += sum(
-                not ch.ok for ch in reflexes.checks(reflexes.measure(c, p, seed))
-            )
+            failed += sum(not ch.ok for ch in reflexes.checks(reflexes.measure(c, p, seed)))
         except OverflowError:
             failed += len(reflexes.CHECKS)
     out["gate_failed"] = failed

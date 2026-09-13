@@ -23,7 +23,9 @@ if TYPE_CHECKING:
     from lif import Job
 
 CUDA = "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8"
-VCVARS = "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
+VCVARS = (
+    "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
+)
 SRC = Path(__file__).with_name("gpu")
 MAX_RUNS = 512  # one batch; the state is one object, so a bigger job list is the caller's to chunk
 FIELDS = (
@@ -57,9 +59,7 @@ def ext() -> types.ModuleType:
     """The compiled kernel, built once by nvcc 12.8 and MSVC under torch's extension cache."""
     global _ext  # noqa: PLW0603 - one build per process
     if _ext is None:
-        if (
-            "VCToolsInstallDir" not in os.environ
-        ):  # import the MSVC environment vcvars64 sets
+        if "VCToolsInstallDir" not in os.environ:  # import the MSVC environment vcvars64 sets
             out = subprocess.run(  # noqa: S603 - our own vcvars path, no user input
                 f'cmd /c "call "{VCVARS}" >nul && set"',
                 capture_output=True,
@@ -94,14 +94,10 @@ class State:
     ring: torch.Tensor  # (B, R, CAP_RING) int32
     ring_x: torch.Tensor  # (B, R, CAP_RING) T, the factor each ring event carries
     ring_n: torch.Tensor  # (B, R) int32
-    order: (
-        np.ndarray
-    )  # (B,) caller's job index per state row; rows are sorted by length
+    order: np.ndarray  # (B,) caller's job index per state row; rows are sorted by length
 
 
-_device: dict[
-    int, torch.Tensor
-] = {}  # array identity -> its device copy, dropped when it dies
+_device: dict[int, torch.Tensor] = {}  # array identity -> its device copy, dropped when it dies
 
 
 def _upload(a: np.ndarray) -> torch.Tensor:
@@ -111,18 +107,14 @@ def _upload(a: np.ndarray) -> torch.Tensor:
     return _device[id(a)]
 
 
-def _consts(
-    jobs: Sequence[Job], table_col: Sequence[int], *, f64: bool
-) -> torch.Tensor:
+def _consts(jobs: Sequence[Job], table_col: Sequence[int], *, f64: bool) -> torch.Tensor:
     """The per-run Consts struct, packed exactly as the kernel lays it out."""
     size = ext().consts_bytes(f64)
     fmt = "<7dfiiiii" if f64 else "<7ffiiiii"
     rows = []
     for k, j in enumerate(jobs):
         p = j.p
-        exc = float(
-            np.float32(p.gain * lif.G_SYN)
-        )  # lif.simulate's float32 weight factor
+        exc = float(np.float32(p.gain * lif.G_SYN))  # lif.simulate's float32 weight factor
         row = struct.pack(
             fmt, p.v_rest, p.v_reset, np.exp(-p.dt / p.tau_s), lif.E_E, lif.E_I,
             np.exp(-p.dt / lif.TAU_MOD), p.inh_ratio, exc,
@@ -203,9 +195,7 @@ def _check(c: Connectome, jobs: Sequence[Job]) -> None:
             raise ValueError(msg)
 
 
-def run_many(
-    c: Connectome, jobs: Sequence[Job], *, precision: str = "f32"
-) -> list[lif.Spikes]:
+def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> list[lif.Spikes]:
     """Every job in one launch; a run past its spike, ring or event cap comes back censored."""
     _check(c, jobs)
     p0 = jobs[0].p
@@ -215,9 +205,7 @@ def run_many(
     lengths = np.array([_steps(j) for j in jobs])
     t_max = int(lengths.max())
     trial0 = p0.steps(lif.BASELINE_MS)
-    live = np.array(
-        [np.flatnonzero(lengths > t).max() + 1 for t in range(t_max)], np.int32
-    )
+    live = np.array([np.flatnonzero(lengths > t).max() + 1 for t in range(t_max)], np.int32)
     table, table_col = _tables(c, jobs, state.v.dtype)
     consts = _consts(jobs, table_col, f64=precision == "f64")
     force_ptr, force_nrn, stim = _rasters(jobs, n, t_max)
@@ -226,9 +214,7 @@ def run_many(
     probes = sorted({int(i) for j in jobs for i in j.probe})
     probe_col = np.full(n, -1, np.int32)
     probe_col[probes] = np.arange(len(probes))
-    v_out = torch.empty(
-        (len(probes), b, t_max - trial0), dtype=state.v.dtype, device="cuda"
-    )
+    v_out = torch.empty((len(probes), b, t_max - trial0), dtype=state.v.dtype, device="cuda")
     cap_out = min(CAP_OUT, RECORD_BUDGET // b)
     i32 = lambda *shape: torch.empty(shape, dtype=torch.int32, device="cuda")  # noqa: E731 - a local alias
     out_step, out_nrn, ev_next, ev_k = (
@@ -254,9 +240,7 @@ def run_many(
     v_all = v_out.cpu().numpy().astype(np.float64) if probes else None
     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
     for k, j in enumerate(jobs):
-        m = min(
-            int(counts[k]), cap_out
-        )  # a censored run stopped at its cap; the rest is ours
+        m = min(int(counts[k]), cap_out)  # a censored run stopped at its cap; the rest is ours
         steps = out_step[k, :m].cpu().numpy()
         nrn = out_nrn[k, :m].cpu().numpy()
         order = np.lexsort((nrn, steps))  # the kernel records in scatter order

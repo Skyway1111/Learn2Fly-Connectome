@@ -56,9 +56,7 @@ class Loom:
 
     def size_deg(self, t_ms: float | np.ndarray) -> np.ndarray:
         tau = np.maximum(self.contact - np.asarray(t_ms, float), 1e-9)
-        return np.degrees(2 * np.arctan(self.r_v_ms / tau)).clip(
-            self.start_deg, self.end_deg
-        )
+        return np.degrees(2 * np.arctan(self.r_v_ms / tau)).clip(self.start_deg, self.end_deg)
 
     def velocity_deg_s(self, t_ms: float | np.ndarray) -> np.ndarray:
         """Angular velocity in deg/s, zero before t0_ms and from t_end on."""
@@ -98,9 +96,7 @@ def deconvolve(v: np.ndarray, p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndar
     am, ag = np.exp(-1 / tau_m), np.exp(-1 / p.tau_s)
     k = p.tau_s / (tau_m - p.tau_s)
     padded = np.concatenate(([0.0, 0.0], v, [0.0]))
-    return (padded[2:] - (am + ag) * padded[1:-1] + am * ag * padded[:-2]) / (
-        k * (am - ag)
-    )
+    return (padded[2:] - (am + ag) * padded[1:-1] + am * ag * padded[:-2]) / (k * (am - ag))
 
 
 def per_synapse_mv(p: lif.Params) -> float:
@@ -114,8 +110,7 @@ def rates(loom: Loom, p: lif.Params) -> dict[str, np.ndarray]:
     # population's increment per spike; a negative increment is no rate, clipped at zero.
     t = np.arange(loom.t0_ms, loom.t_end)
     return {
-        name: np.maximum(deconvolve(v, p), 0.0)
-        / (per_synapse_mv(p) * ONTO_GF[name] / 1000)
+        name: np.maximum(deconvolve(v, p), 0.0) / (per_synapse_mv(p) * ONTO_GF[name] / 1000)
         for name, v in components(loom, t).items()
     }
 
@@ -131,15 +126,12 @@ def recruitment(c: connectome.Connectome) -> dict[str, tuple[np.ndarray, np.ndar
     # build_graph.py reads from each cell's hex-assigned inputs; a cell without one weighs 0.
     n = c.neurons
     cells = {
-        t: np.flatnonzero((n.type == t) & (n.somaSide == SIDE)).astype(np.int32)
-        for t in LOOM_TYPES
+        t: np.flatnonzero((n.type == t) & (n.somaSide == SIDE)).astype(np.int32) for t in LOOM_TYPES
     }
     rf = n[["rf_x", "rf_y", "rf_sd"]].to_numpy(float)
     known = rf[np.concatenate(list(cells.values())), :2]
     known = known[~np.isnan(known[:, 0])]
-    centre = (
-        known.mean(0) if known.size else np.full(2, np.nan)
-    )  # a subgraph may hold none
+    centre = known.mean(0) if known.size else np.full(2, np.nan)  # a subgraph may hold none
     out = {}
     for t, idx in cells.items():
         d2 = ((rf[idx, :2] - centre) ** 2).sum(1)
@@ -182,9 +174,7 @@ def direct_drive_mv(
     w = np.abs(onto) * (p.gain * lif.G_SYN) * lif.resistance(c, p)[target] * force
     w[c.modulatory] = 0.0
     tau_m = lif.by_family(c, lif.TAU_M, p.tau_m)[target]
-    inc = np.zeros(
-        int(np.ceil(max(s.t1_ms for s in stimuli)))
-    )  # expected g increment per ms
+    inc = np.zeros(int(np.ceil(max(s.t1_ms for s in stimuli))))  # expected g increment per ms
     release, tau_rec = lif.depression(c, p)
     for s in stimuli:
         f = s.rate_per_step(1.0)[:, None] / 1000 * (1.0 if s.scale is None else s.scale)
@@ -197,15 +187,10 @@ def direct_drive_mv(
     return np.concatenate((np.zeros(round(p.delay)), np.convolve(inc, epsp(p, tau_m))))
 
 
-def drive(
-    loom: Loom, p: lif.Params
-) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+def drive(loom: Loom, p: lif.Params) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """Per type on GF time: ms, the delayed component, and the clipped rate's drive at `p`."""
     t = np.arange(loom.t0_ms, loom.t_end)
-    inc = {
-        name: r / 1000 * per_synapse_mv(p) * ONTO_GF[name]
-        for name, r in rates(loom, p).items()
-    }
+    inc = {name: r / 1000 * per_synapse_mv(p) * ONTO_GF[name] for name, r in rates(loom, p).items()}
     out = {}
     for name, v in components(loom, t).items():
         start = round(start_ms(loom, name, p)) + round(p.delay)
@@ -264,11 +249,7 @@ def main() -> int:
     ok = all(np.isclose(fresh[t], ONTO_GF[t], rtol=1e-6) for t in LOOM_TYPES) and all(
         np.isclose(fresh_res[t], RESIDUAL[t], rtol=1e-6) for t in LOOM_TYPES
     )
-    print(
-        "pinned ONTO_GF and RESIDUAL match"
-        if ok
-        else "PINNED DRIFT: paste the two lines"
-    )
+    print("pinned ONTO_GF and RESIDUAL match" if ok else "PINNED DRIFT: paste the two lines")
     return 0 if ok else 1
 
 

@@ -132,9 +132,7 @@ class Stimulus:
     rate_hz: float | np.ndarray  # one rate, or one per ms from t0_ms
     t0_ms: float
     t1_ms: float
-    scale: np.ndarray | None = (
-        None  # factor on the rate per neuron of `neurons`; 1 when None
-    )
+    scale: np.ndarray | None = None  # factor on the rate per neuron of `neurons`; 1 when None
 
     def rate_per_step(self, dt: float) -> np.ndarray:
         """Rate at each step of [t0_ms, t1_ms), read from the per-ms array by integer ms."""
@@ -163,9 +161,7 @@ class Spikes:
     # A run past a cap keeps the records to that time and is censored: its counts are lower
     # bounds, never infinite. Callers read the flag; a censored gate trial fails the candidate.
     censored: bool = False
-    v: np.ndarray | None = (
-        None  # (probes, trial steps) mV, the probed neurons from 0 ms
-    )
+    v: np.ndarray | None = None  # (probes, trial steps) mV, the probed neurons from 0 ms
 
     def _window(self, t0: float, t1: float) -> np.ndarray:
         return (self.t_ms >= t0) & (self.t_ms < t1)
@@ -179,9 +175,7 @@ class Spikes:
         """Mean firing rate in Hz per neuron of `sel` over [t0, t1) ms."""
         return self.count(sel, t0, t1) / max(len(sel), 1) / ((t1 - t0) / 1000)
 
-    def active_fraction(
-        self, t0: float, t1: float, sel: np.ndarray | None = None
-    ) -> float:
+    def active_fraction(self, t0: float, t1: float, sel: np.ndarray | None = None) -> float:
         """Fraction of `sel` (everyone when None) with a spike in [t0, t1)."""
         nrn = self.neuron[self._window(t0, t1)]
         if sel is None:
@@ -196,9 +190,7 @@ class Spikes:
         return float(t.min()) if t.size else np.inf
 
 
-def by_family(
-    c: Connectome, table: dict[tuple[str, str], float], default: float
-) -> np.ndarray:
+def by_family(c: Connectome, table: dict[tuple[str, str], float], default: float) -> np.ndarray:
     """Per neuron, the table's value for its (column, value) family, `default` elsewhere."""
     out = np.full(c.n, float(default))
     for (column, value), number in table.items():
@@ -272,8 +264,7 @@ def forced(
     idx = np.flatnonzero(hz).astype(np.int32)
     background = [Stimulus(idx, 1.0, 0.0, total, hz[idx])] if idx.size else []
     shifted = [
-        replace(s, t0_ms=s.t0_ms + BASELINE_MS, t1_ms=s.t1_ms + BASELINE_MS)
-        for s in stimuli
+        replace(s, t0_ms=s.t0_ms + BASELINE_MS, t1_ms=s.t1_ms + BASELINE_MS) for s in stimuli
     ]
     return background + shifted, total
 
@@ -289,9 +280,7 @@ def _sparse(
     keys = np.empty(0, np.int64)
     while (short := counts - np.bincount(keys // steps, minlength=prob.size)).sum() > 0:
         k = np.repeat(np.arange(prob.size, dtype=np.int64), short)
-        keys = np.unique(
-            np.concatenate((keys, k * steps + rng.integers(0, steps, short.sum())))
-        )
+        keys = np.unique(np.concatenate((keys, k * steps + rng.integers(0, steps, short.sum()))))
     return keys % steps, keys // steps
 
 
@@ -393,13 +382,9 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
         lo = ci * chunk
         k = 0
         for i in range(lo, min(lo + chunk, n)):
-            x[i] = (
-                1.0 - (1.0 - x[i]) * table[i, 5]
-            )  # the release resource recovers every step
+            x[i] = 1.0 - (1.0 - x[i]) * table[i, 5]  # the release resource recovers every step
             m[i] *= amod
-            if (
-                ref[i] > 0
-            ):  # ref counts steps until integration resumes; frozen while > 0 after
+            if ref[i] > 0:  # ref counts steps until integration resumes; frozen while > 0 after
                 ref[i] -= 1
                 if ref[i] > 0:
                     if accumulate:
@@ -463,25 +448,17 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     cnt = np.zeros(CHUNKS, np.int32)
     graded = np.flatnonzero(table[:, 6])
     ring = delay + 1
-    queue = np.empty(
-        (ring, n), np.int32
-    )  # senders per slot, with the factor each event carries
+    queue = np.empty((ring, n), np.int32)  # senders per slot, with the factor each event carries
     queue_x = np.empty((ring, n))
     qn = np.zeros(ring, np.int32)
     nsp = 0
     for t in range(steps):
-        if (
-            nsp > out_step.size
-        ):  # over SPIKE_CAP: the run is censored here, so stop paying
+        if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
-        ns = _integrate(
-            v, ge, gi, m, x, ref, consts, table, accumulate, scratch, cnt, spk
-        )
+        ns = _integrate(v, ge, gi, m, x, ref, consts, table, accumulate, scratch, cnt, spk)
         for q in range(force_ptr[t], force_ptr[t + 1]):
             i = force_nrn[q]
-            if (
-                not v[i] > table[i, 1]
-            ):  # a forced neuron that also crossed threshold spikes once
+            if not v[i] > table[i, 1]:  # a forced neuron that also crossed threshold spikes once
                 spk[ns] = i
                 ns += 1
         if t >= trial0:

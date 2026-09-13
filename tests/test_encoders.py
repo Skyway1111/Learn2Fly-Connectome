@@ -41,17 +41,13 @@ def test_loom_stimuli_end_with_expansion_plus_the_delay(
         assert s.scale.min() > 0
 
 
-def test_deconvolution_inverts_the_epsp_and_the_clipped_drive_bounds_the_component() -> (
-    None
-):
+def test_deconvolution_inverts_the_epsp_and_the_clipped_drive_bounds_the_component() -> None:
     """Unclipped, the increment reproduces the component exactly; clipped, from above."""
     loom = encoders.Loom(r_v_ms=20.0, start_deg=10.0)
     t = np.arange(loom.t0_ms, loom.t_end)
     for p in (lif.Params(gain=1.0), lif.Params(gain=0.5, tau_m=12.0, tau_s=8.0)):
         for name, v in encoders.components(loom, t).items():
-            back = np.convolve(encoders.deconvolve(v, p), encoders.epsp(p))[
-                1 : v.size + 1
-            ]
+            back = np.convolve(encoders.deconvolve(v, p), encoders.epsp(p))[1 : v.size + 1]
             assert np.allclose(back, v, atol=1e-4)  # the EPSP is cut at ten tau_m
         for name, (ms, want, got) in encoders.drive(loom, p).items():
             expanding = ms < loom.t_end + encoders.DELAY_MS[name]
@@ -71,13 +67,9 @@ def test_direct_drive_is_the_epsp_train_of_the_expected_spikes(
     stimulus = lif.Stimulus(np.array([0]), 100.0, 10.0, 60.0)
     drive = encoders.direct_drive_mv(c, p, [stimulus], target=1)
     k = p.tau_s / (p.tau_m - p.tau_s)
-    unit = (
-        lif.G_SYN * lif.resistance(c, p)[1] * (lif.E_E - p.v_rest)
-    )  # mV per spike, linear
+    unit = lif.G_SYN * lif.resistance(c, p)[1] * (lif.E_E - p.v_rest)  # mV per spike, linear
     want = np.zeros(200)
-    for t_spike in range(
-        10, 60
-    ):  # 0.1 expected spikes per ms, each one `unit` of drive
+    for t_spike in range(10, 60):  # 0.1 expected spikes per ms, each one `unit` of drive
         at = t_spike + round(p.delay)  # delivered 2 ms later
         t = np.arange(200 - at)
         want[at:] += 0.1 * unit * k * (np.exp(-t / p.tau_m) - np.exp(-t / p.tau_s))
