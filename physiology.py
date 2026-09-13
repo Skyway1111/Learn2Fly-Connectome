@@ -100,7 +100,7 @@ COLUMNS = [
     ("ba", "propagation BA", "{:.3f}"),
     ("rho", "Spearman", "{:.3f}"),
     ("is_p_misses", "IS-P misses", "{:.0f}"),
-    ("picrotoxin_saturated", "picrotoxin saturated", "{:.0f}"),
+    ("picrotoxin_censored", "picrotoxin censored", "{:.0f}"),
     ("ignite_epg", "E-PG ignites", "{:.0%}"),
     ("ignite_pen2", "P-EN2 ignites", "{:.0%}"),
 ]

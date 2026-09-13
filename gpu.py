@@ -34,7 +34,6 @@ CAP_RING = 4096  # spikers per step per run; more is a saturated brain, flagged 
 EV_CAP = 1 << 28
 RECORD_BUDGET = 128_000_000  # (step, neuron) records per batch, split evenly over its runs
 CAP_OUT = 2_000_000  # records per run at most, 10x a loom trial; lif.SPIKE_CAP is the CPU's
-OVERFLOW = {1: "spike cap", 2: "ring cap", 4: "event slice"}
 
 
 def available() -> bool:
@@ -162,8 +161,8 @@ def new_state(n: int, jobs: Sequence[Job], precision: str) -> State:
 
 def run_many(
     c: Connectome, jobs: Sequence[Job], state: State | None = None, *, precision: str = "f32"
-) -> tuple[list[lif.Spikes | OverflowError], State]:
-    """Every job in one launch; an overflowed run's entry is the OverflowError it would raise."""
+) -> tuple[list[lif.Spikes], State]:
+    """Every job in one launch; a run past its spike, ring or event cap comes back censored."""
     if not 0 < len(jobs) <= MAX_RUNS:
         msg = f"{len(jobs)} jobs; a batch holds 1-{MAX_RUNS}"
         raise ValueError(msg)
@@ -208,16 +207,12 @@ def run_many(
     )  # fmt: skip
     torch.cuda.synchronize()
     counts, flags = out_n.cpu().numpy(), overflow.cpu().numpy()
-    out: list[lif.Spikes | OverflowError] = [None] * b  # type: ignore[list-item]
+    out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
     for k, j in enumerate(jobs):
-        if flags[k]:
-            what = ", ".join(name for bit, name in OVERFLOW.items() if flags[k] & bit)
-            out[state.order[k]] = OverflowError(f"run {k}: {counts[k]:,} spikes, over the {what}")
-            continue
-        m = int(counts[k])
+        m = min(int(counts[k]), cap_out)  # a censored run stopped at its cap; the rest is ours
         steps = out_step[k, :m].cpu().numpy()
         nrn = out_nrn[k, :m].cpu().numpy()
         order = np.lexsort((nrn, steps))  # the kernel records in scatter order
-        out[state.order[k]] = lif.Spikes(steps[order] * p0.dt, nrn[order], n)
+        out[state.order[k]] = lif.Spikes(steps[order] * p0.dt, nrn[order], n, bool(flags[k]))
         state.step[k] += j.p.steps(j.duration_ms)
     return out, state

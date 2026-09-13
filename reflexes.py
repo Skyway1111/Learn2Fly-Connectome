@@ -180,8 +180,10 @@ def measure_many(
     result: list[dict[str, float] | OverflowError] = []
     for k, p in enumerate(params):
         spikes = out[7 * k : 7 * k + 7]
-        bad = [s for s in spikes if isinstance(s, OverflowError)]
-        result.append(bad[0] if bad else numbers(c, p, spikes) | {"wall_s": wall})
+        if any(s.censored for s in spikes):  # a brain past a cap: the candidate fails whole
+            result.append(OverflowError(f"candidate {k} at seed {seed}: a trial past a cap"))
+        else:
+            result.append(numbers(c, p, spikes) | {"wall_s": wall})
     return result
 
 

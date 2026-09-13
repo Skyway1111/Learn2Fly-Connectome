@@ -118,13 +118,17 @@ def test_chaining_carries_the_state_spike_for_spike(full: connectome.Connectome)
     assert any(t >= 4000 for t, _ in chained)
 
 
-def test_an_overflowed_run_is_flagged_alone(full: connectome.Connectome) -> None:
+def test_a_run_past_a_cap_is_censored_alone_with_its_records_kept(
+    full: connectome.Connectome,
+) -> None:
     sweet = Stimulus(full.select(reflexes.SUGAR), 100, 200, 800)
     hot = lif.Params(gain=0.97, inh_ratio=0.27, tau_m=14.5, tau_s=12.0, refractory=1.0)
     jobs = [lif.Job(full, reflexes.PARAMS, 1000, [sweet], 0), lif.Job(full, hot, 1000, [sweet], 0)]
     out, _ = gpu.run_many(full, jobs)
-    assert isinstance(out[0], lif.Spikes)
-    assert isinstance(out[1], OverflowError)
+    assert not out[0].censored
+    assert out[1].censored
+    assert out[1].t_ms.size > 100_000  # the records to the cap, a lower bound on the count
+    assert out[1].t_ms.max() < 1000
 
 
 def test_f32_keeps_the_gate_outcomes(full: connectome.Connectome) -> None:

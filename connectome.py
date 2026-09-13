@@ -88,9 +88,12 @@ class Connectome:
         quiet[idx] = True
         return replace(self, weight=self.weight * ~quiet[self.pre])
 
-    def blocked(self, nts: set[str]) -> Connectome:
-        """A receptor blocker as edges removed: `silenced` over the neurons with `nt` in `nts`."""
-        return self.silenced(np.flatnonzero(self.neurons.nt.isin(list(nts))))
+    def blocked(self, fractions: dict[str, float]) -> Connectome:
+        """A receptor blocker: each transmitter's out-weights scaled to its fraction kept."""
+        factor = np.ones(self.n, np.float32)
+        for nt, kept in fractions.items():
+            factor[(self.neurons.nt == nt).to_numpy()] = kept
+        return replace(self, weight=self.weight * factor[self.pre])
 
     def in_strength(self) -> tuple[np.ndarray, np.ndarray]:
         """Excitatory and inhibitory input synapses per neuron (float64 [n] each, absolute)."""

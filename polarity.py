@@ -103,8 +103,9 @@ def flicker(c: connectome.Connectome, p: lif.Params, names: list[str], seeds: in
     centres = (edges[:-1] + BIN_MS / 2) / 1000
     rows = []
     for (f, s), sp in zip([(f, s) for f in FREQS_HZ for s in range(seeds)], spikes, strict=True):
-        if isinstance(sp, OverflowError):
-            raise sp
+        if sp.censored:
+            msg = f"{f} Hz seed {s}: a run past a cap"
+            raise OverflowError(msg)
         during = (centres >= GREY_MS / 1000) & (centres < (GREY_MS + STIM_MS) / 1000)
         phase = 2 * np.pi * f * (centres[during] - GREY_MS / 1000)
         for name in names:

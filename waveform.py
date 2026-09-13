@@ -72,8 +72,9 @@ def predict(
         drive = encoders.direct_drive_mv(c, p, chosen, gf)[: ms.size]
         sim = np.empty((seeds, ms.size))
         for s in range(seeds):
-            if isinstance(spikes[k + s], OverflowError):
-                raise spikes[k + s]
+            if spikes[k + s].censored:
+                msg = f"{name} r/v {r_v} seed {s}: a run past a cap"
+                raise OverflowError(msg)
             v = lif.membrane(c, p, spikes[k + s], gf, p.steps(duration)) - p.v_rest
             sim[s] = np.convolve(v, np.ones(SMOOTH_MS * 10) / (SMOOTH_MS * 10), "same")[::10]
         out[name, r_v] = Trace(ms - lo.contact, drive, sim)
@@ -140,6 +141,16 @@ def print_predictions(traces: dict[tuple[str, int], Trace]) -> None:
         f"{name} " + ", ".join(f"{peak[name, r_v] / peak[name, 40]:.2f}" for r_v in SPEEDS)
         for name in CONDITIONS
     ))  # fmt: skip
+
+
+def print_residuals(p: lif.Params) -> None:
+    """Per component and speed, the RMS mV the clipped rate's drive misses the component by."""
+    print(f"\n  residual mV RMS, what no non-negative rate makes through the membrane at tau_m "
+          f"{p.tau_m:.0f}, tau_s {p.tau_s:.0f}:")  # fmt: skip
+    print(f"  {'component':10s}" + "".join(f"{f'r/v {r_v}':>9s}" for r_v in SPEEDS))
+    residual = {r_v: encoders.residual(loom(r_v), p) for r_v in SPEEDS}
+    for name in encoders.LOOM_TYPES:
+        print(f"  {name:10s}" + "".join(f"{residual[r_v][name]:9.3f}" for r_v in SPEEDS))
 
 
 SCORE = ["condition", "r_v", "observable", "drive", "sim", "sim_sd", "recorded", "sem"]
@@ -215,6 +226,7 @@ def main(seeds: int, *, spread: bool) -> int:
     print(f"PARAMS: {p}\ndisc {START_DEG:.0f} to 90 degrees at r/v {SPEEDS} ms, {seeds} seeds, "
           f"scored {WINDOW[0]:.0f} ms after the disc to {WINDOW[1]:.0f} ms after expansion "
           f"ends")  # fmt: skip
+    print_residuals(p)
     traces = predict(c, p, seeds)
     print_predictions(traces)
     rec = targets()

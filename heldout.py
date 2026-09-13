@@ -54,9 +54,9 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
             k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
             plan.append((row, readout, k, control[hz], HALVED_BELOW))
     spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
-    bad = [s for s in spikes if isinstance(s, OverflowError)]
-    if bad:
-        raise bad[0]
+    if any(s.censored for s in spikes):
+        msg = f"seed {seed}: a held-out run past a cap"
+        raise OverflowError(msg)
     rows = []
     for row, readout, k, ref, below in plan:
         if ref is None:

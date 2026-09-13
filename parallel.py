@@ -83,8 +83,8 @@ def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Sp
     return lif.run(_map(blocks, n), p, duration, stimuli=stimuli, seed=seed)
 
 
-def run_many(jobs: Sequence[Job]) -> list[lif.Spikes | OverflowError]:
-    """`lif.run` for every job, in job order; a run past a cap is the OverflowError it raised."""
+def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
+    """`lif.run` for every job, in job order; a run past a cap comes back censored."""
     if gpu.available():
         return _run_gpu(jobs)
     global _pool  # noqa: PLW0603 - one pool per process, built on first use
@@ -97,18 +97,12 @@ def run_many(jobs: Sequence[Job]) -> list[lif.Spikes | OverflowError]:
         blocks = tuple(map(_block, (g.ptr, g.post, g.weight, g.in_synapses, g.modulatory)))
         run = (j.duration_ms, tuple(j.stimuli), j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
-    out: list[lif.Spikes | OverflowError] = []
-    for f in futures:
-        try:
-            out.append(f.result())
-        except OverflowError as e:
-            out.append(e)
-    return out
+    return [f.result() for f in futures]
 
 
-def _run_gpu(jobs: Sequence[Job]) -> list[lif.Spikes | OverflowError]:
+def _run_gpu(jobs: Sequence[Job]) -> list[lif.Spikes]:
     """One batch per graph, at most `gpu.MAX_RUNS` jobs each, results back in job order."""
-    out: list[lif.Spikes | OverflowError] = [None] * len(jobs)  # type: ignore[list-item]
+    out: list[lif.Spikes] = [None] * len(jobs)  # type: ignore[list-item]
     by_graph: dict[int, list[int]] = {}
     for k, j in enumerate(jobs):
         by_graph.setdefault(id(j.c), []).append(k)
