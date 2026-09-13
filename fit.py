@@ -157,11 +157,11 @@ def print_ablation(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
         print(f"  {field} -> {identity[field]}: turns red [{worse}]; turns green [{better}]")
 
 
-def main(trials: int, seeds: int) -> int:
+def main(trials: int, seeds: int, *, real_only: bool = False) -> int:
     """Nonzero when the real wiring's best trial is not reflexes.PARAMS."""
     c = connectome.load()
     wirings = {"real": c}
-    for name, within in reflexes.NULLS.items():
+    for name, within in () if real_only else reflexes.NULLS.items():
         wirings[name] = c.rewired(0, within=None if within is None else c.neurons[within])
     fitted = {name: fit(graph, name, trials) for name, graph in wirings.items()}
     print()
@@ -177,7 +177,12 @@ def main(trials: int, seeds: int) -> int:
         reflexes.print_table(f"{name} wiring at its own fit", [reflexes.checks(m) for m in ms])
         print("  objective per seed: " + ", ".join(f"{reflexes.objective(m):.3f}" for m in ms))
         t0 = time.perf_counter()
-        dfs = [heldout.score(graph, p, seed) for seed in range(seeds)]
+        try:
+            dfs = [heldout.score(graph, p, seed) for seed in range(seeds)]
+        except OverflowError as e:  # a held-out run past a cap: no score for this wiring
+            print(f"  held-out: {e}")
+            means[name] = [np.nan] * seeds
+            continue
         scores = [heldout.summary(df) for df in dfs]
         heldout.print_scores(f"{name} wiring at its own fit", scores)
         for seed, df in enumerate(dfs):
@@ -186,7 +191,9 @@ def main(trials: int, seeds: int) -> int:
         means[name] = [s["mean"] for s in scores]
     print()
     fitted_seeds = len(FIT_SEEDS)
-    for name in reflexes.NULLS:
+    for name in wirings:
+        if name == "real":
+            continue
         won = [r > n for r, n in zip(means["real"], means[name], strict=True)]
         wins, unseen = sum(won), sum(won[fitted_seeds:])
         print(
@@ -204,5 +211,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--trials", type=int, default=600)
     ap.add_argument("--seeds", type=int, default=6)  # FIT_SEEDS first, then the unseen ones
+    ap.add_argument("--real-only", action="store_true", help="skip the nulls' fits and verdicts")
     a = ap.parse_args()
-    sys.exit(main(a.trials, a.seeds))
+    sys.exit(main(a.trials, a.seeds, real_only=a.real_only))

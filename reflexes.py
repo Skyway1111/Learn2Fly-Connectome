@@ -18,9 +18,12 @@ import lif
 import parallel
 from lif import Stimulus
 
-# Shiu's constants at the gain the encoder read is green at on six seeds
-# (research/shiu-on-malecns.md "Encoder"); `python fit.py` replaces it with the real wiring's best.
-PARAMS = lif.Params(gain=0.8)
+# The step-8 fit's best trial on the real wiring, red on seven checks: no point of `fit.SPACE`
+# under the pinned reads passes (research/physiology-by-family.md "Search space").
+PARAMS = lif.Params(
+    gain=0.04928396313782084, inh_ratio=0.5770428666780509, tau_s=5.116911085859117,
+    refractory=1.5625438174469124, release=0.031105052490318058, tau_rec=944.2837354859385,
+)  # fmt: skip
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]
