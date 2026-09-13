@@ -100,6 +100,31 @@
   candidate that ignites fills it in the first block and every run in the batch is flagged. The
   pool is sliced per run (`EV_CAP / B`), so an overflow is that run's alone; `fit.WIDTH` is 32
   so a slice holds about 100 spikers per step, above a 2.6 Hz ignited network.
+- **Static `__shared__` stops at 48 KB, and 512 runs of per-run doubles fill it fast.** The
+  kernel's `Shared<double>` held 7 doubles, a float and 3 ints per run, 37 KB; three more
+  doubles would have made 51 KB and a compile error. Only constants every step reads live
+  there; `v_reset`, `release` and `modulatory` are read from global `p.consts[b]` at spike
+  time, which is rare.
+- **Forced 100 Hz drive depletes a depressing sensory synapse to a few percent.** With
+  `release` 0.5 and `tau_rec` 500 ms the sugar GRNs settle near `1 / (1 + release * f *
+  tau_rec)` of their strength, about 4%, and the sugar subgraph makes 15 downstream spikes
+  where it made 3,400 without depression. A parity test that pins its activity floor at the
+  undepressed count fails for physics, not for a kernel bug; `tests/test_gpu.py` uses `release`
+  0.1 with `tau_rec` 100 ms for the propagating case.
+- **A size rule renormalises `gain`, so the step-3 gain range no longer contains the feeding
+  reflex.** With `size_power` 0.4, MN9's 3,092-synapse cell gets 0.42x the per-synapse
+  strength of a 350-synapse median cell, and the taste path, which fed at gain 1.0 with no
+  margin, needs gain 2.0. The step-5 fit could not reach it and pinned a GF-only brain. Any
+  rule that rescales weights per neuron has to come with a `gain` range chosen for the cells
+  that carry the checks, not the median cell.
+- **`dose_ratio` and `sugar_bitter_ratio` divide by `max(rate, 1e-9)`.** A candidate whose
+  20 Hz trial fires MN9 while its 100 Hz trial does not scores 1e9 on the objective.
+  Depression makes that inverted dose response reachable, so a mean over seeds that includes
+  such a trial is meaningless. TPE ranks, so the fit is unaffected. Fix the guard before the
+  next fit, on a study with a new name.
+- **A check passes strictly inside its interval, the objective is zero at the bound.** GF at
+  exactly 3.0 spikes per loom costs 0 and fails `loom_gf_spikes`, so a trial at objective 0 can
+  leave the gate red. Read the gate table, not the objective, for green.
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state

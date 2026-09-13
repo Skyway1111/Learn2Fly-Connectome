@@ -123,17 +123,22 @@ def near_bounds(p: lif.Params) -> list[str]:
 
 
 def print_ablation(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
-    """What each rule buys: the checks that go red on any seed when it alone is set to identity."""
+    """What each rule buys: the checks that change colour when it alone is set to identity."""
     identity = {"size_power": 0.0, "modulatory": 1.0, "release": 0.0}
-    variants = [replace(p, **{k: v}) for k, v in identity.items()]
+    variants = [p, *(replace(p, **{k: v}) for k, v in identity.items())]
     ms = [reflexes.measure_many(c, variants, seed) for seed in range(seeds)]
-    print("\nreal wiring, one rule at identity, checks red on any seed:")
-    for k, field in enumerate(identity):
-        red = sorted({
+
+    def red(k: int) -> set[str]:  # checks red on any seed, an overflow counted as one
+        return {
             ch.label for seed in ms if not isinstance(seed[k], OverflowError)
             for ch in reflexes.checks(seed[k]) if not ch.ok
-        } | {"overflow" for seed in ms if isinstance(seed[k], OverflowError)})  # fmt: skip
-        print(f"  {field} -> {identity[field]}: {', '.join(red) or 'none'}")
+        } | {"overflow" for seed in ms if isinstance(seed[k], OverflowError)}  # fmt: skip
+
+    base = red(0)
+    print(f"\nreal wiring at PARAMS, red on any of {seeds} seeds: [{'; '.join(sorted(base))}]")
+    for k, field in enumerate(identity, 1):
+        worse, better = "; ".join(sorted(red(k) - base)), "; ".join(sorted(base - red(k)))
+        print(f"  {field} -> {identity[field]}: turns red [{worse}]; turns green [{better}]")
 
 
 def main(trials: int, seeds: int) -> int:

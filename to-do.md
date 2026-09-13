@@ -30,17 +30,18 @@ them; the wiring claim needs cell-level targets, which means recordings.
    production; `State` chains runs; `parallel.run_many` dispatches to it. A candidate's seven
    gate trials cost 0.16 s at batch width 32 against 3.4 s on the CPU pool, a 300-trial fit
    68 s per wiring against 28 min, held-out 4 s per seed against 38. Numbers: `benchmarks.md`. Plan: `docs/plans/2026-09-12-gpu-batched-kernel.md`
-5. **Second fit: structural rules, not more dials.** Same protocol as step 3 with three changes.
-   Objective averaged over stimulus seeds 0-2. Two per-neuron rules as dimensions, each one
-   float per neuron in the kernel: synaptic weight scaled by total input synapses to a fitted
-   power (Tobin 2017, Moreno-Sanchez 2024: unitary EPSP tracks input resistance, GF gets 0.05 mV
-   per synapse against Shiu's 0.275), and presynaptic short-term depression with a release
-   fraction and recovery tau (Nagel 2015: 0.78, 0.9 s; Shih and Lo 2019: stabilises the real
-   graph and not a randomised one). A third cheap dimension scales edges from neuromodulatory
-   neurons 0-1. GF scored on threshold-crossing time as well as spike count. Success: gate green
-   on 3 seeds at `PARAMS`, no fitted value at a bound, GF at 0.5-3 spikes per loom, real beats
-   the mixed null on held-out. If the within-type null still wins, that is expected and step 6
-   supplies the cell-level targets. Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`
+5. Done - **Second fit: structural rules, not more dials.** Step-3 protocol with the objective
+   averaged over stimulus seeds 0-2 and four `Params` dimensions added: `size_power` (weights
+   onto a cell scale by its input count to a power), `release` and `tau_rec` (presynaptic
+   depression carried with the spike) and `modulatory` (dopamine, octopamine and serotonin
+   spikes scaled 0-1), on both kernels with f64 parity. GF gained a threshold-crossing check.
+   Findings: GF now fires at 47-58 degrees with 2.5-3.5 spikes on six seeds, the fly's
+   behaviour, and no dial is at a bound. The taste path is silent: every rule removes drive
+   from a path that had no margin at gain 1.0, and the size rule renormalises gain at a median
+   cell so the 1.0 ceiling binds; gain 2.0 restores feeding but GF over-fires again, a 12.5x
+   separation the rule cannot give two cells 5.9x apart in input count. Held-out is chance for
+   every wiring. Findings: `research/shiu-on-malecns.md` "Second fit".
+   Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`
 6. **Neural benchmark, pulled forward.** Recordings aligned to cell types and, where possible,
    to cells: Currier 2025 visual types, whole-brain imaging, the GF whole-cell traces (Mu 2014,
    Ache 2019), PN and KC rates (Turner 2008, Wilson and Laurent 2005 for the 2 Hz rest). One

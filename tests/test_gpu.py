@@ -24,6 +24,12 @@ P = lif.Params(gain=0.55)
 FORCE_EVERY_STEP = 1000 / P.dt
 # Every step-5 rule off identity, the values the plan names for parity.
 RULES = {"size_power": 0.5, "release": 0.5, "tau_rec": 500.0, "modulatory": 0.3}
+# The step-3 within-type fit: a brain with a taste path and activity after the stimulus ends,
+# where PARAMS since step 5 is a quiet brain whose sugar trials make no downstream spike.
+ACTIVE = lif.Params(
+    gain=0.644, inh_ratio=3.94, tau_m=10.1, tau_s=7.7, refractory=4.24,
+    refractory_input="accumulate",
+)  # fmt: skip
 
 
 def pairs(s: lif.Spikes) -> list[tuple[int, int]]:
@@ -60,11 +66,11 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
         assert pairs(got) == pairs(cpu(job))
 
 
-@pytest.mark.parametrize("rules", [{}, RULES])
+@pytest.mark.parametrize("p", [reflexes.PARAMS, replace(ACTIVE, **RULES)])
 def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
-    full: connectome.Connectome, rules: dict
+    full: connectome.Connectome, p: lif.Params
 ) -> None:
-    jobs = reflexes.trials(full, replace(reflexes.PARAMS, **rules), 0)
+    jobs = reflexes.trials(full, p, 0)
     out, _ = gpu.run_many(full, jobs, precision="f64")
     for job, got in zip(jobs, out, strict=True):
         assert isinstance(got, lif.Spikes)
@@ -98,7 +104,7 @@ def test_each_run_gets_its_own_params(full: connectome.Connectome) -> None:
 def test_chaining_carries_the_state_spike_for_spike(full: connectome.Connectome) -> None:
     """Sugar in the first call only, so the second call's raster is empty and the state is all."""
     # x and the ring's factors must carry over too; a mild release keeps the tail active.
-    p = replace(reflexes.PARAMS, **{**RULES, "release": 0.1, "tau_rec": 100.0})
+    p = replace(ACTIVE, **{**RULES, "release": 0.1, "tau_rec": 100.0})
     sweet = Stimulus(full.select(reflexes.SUGAR), 100, 200, 400)
     whole = lif.Job(full, p, 700, [sweet], 0)
     one = gpu.run_many(full, [whole], precision="f64")

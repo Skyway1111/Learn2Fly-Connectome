@@ -45,6 +45,11 @@ with the real graph, weighted in-strength deviation per sign, duplicate edges, s
 `subgraph(idx)` is the induced graph on `idx`, reindexed, for tests. `silenced(idx)` zeroes the
 out-weights of `idx` and shares `ptr` and `post`, which is what Shiu's `silence()` does.
 
+Two per-neuron arrays are derived once per graph and read by both kernels. `in_synapses` is
+the sum of |weight| onto each neuron. `modulatory` marks the neurons whose `consensus_nt` is in
+`MODULATORY`, the transmitter set beside `SIGN`. `in_synapses` is anatomy, so `silenced` keeps
+its parent's while `rewired` and `subgraph` compute their own.
+
 ## Kernel
 
 `lif.run` builds the forced-spike raster in numpy, then calls one numba kernel that owns every
@@ -62,7 +67,15 @@ The ring buffer has `delay/dt + 1` slots of `n` int32 each. Spike output is two 
 int32 arrays of `SPIKE_CAP` entries; `Spikes` is a view of the filled prefix with times in ms.
 
 Constants come in as one tuple. `Params.inh_ratio` scales inhibitory weights on top of `gain`
-before the kernel sees them. The stimulus is not a Poisson process inside the kernel but a
+before the kernel sees them, and so does the size rule: `lif.scale(c, p)` is
+`(SIZE_REF / in_synapses_j) ** size_power` per target neuron, 1 for a neuron without input, and
+`run` multiplies each edge's weight by its target's factor. `SIZE_REF` is 350, the median input
+count on the full graph, so `gain` stays mV per synapse at a median cell. The depression rule is
+per-neuron state: `x` starts at 1, every step `x = 1 - (1 - x) * exp(-dt / tau_rec)`, and a
+spike carries `x_i * mod_i` down the delay queue beside the neuron index, then `x_i *= 1 -
+release`. `mod_i` is `Params.modulatory` where `c.modulatory` is set, else 1. Every delivered
+synapse is `weight * factor`, in the same float order on both kernels. Forced spikes deplete
+too. The stimulus is not a Poisson process inside the kernel but a
 raster drawn once by `_raster` with the seed, so the same raster can be handed to Brian2 in the
 test. A `Stimulus` rate is one number or one per ms from `t0_ms`, read by integer ms, which is
 how `reflexes.loom` ramps LC4 and LPLC2. Stimulated neurons get refractory counter zero, as
@@ -78,9 +91,13 @@ oracle; the GPU kernel below is what the gate, the fit and the held-out scorer r
 `gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.run_many(c, jobs,
 state)`. Every run has its own `Params`, stimuli and duration; the state is laid out (neuron,
 run) with runs contiguous, so a warp owns one neuron and its lanes stride the runs, and runs
-are sorted by length so a step touches only the runs still live. Per-run constants sit in
-shared memory as struct-of-arrays; weights are multiplied by a per-run scale at delivery, so
-`gain`, `inh_ratio` and `w_syn` never copy the graph.
+are sorted by length so a step touches only the runs still live. The per-run constants every
+step reads sit in shared memory as struct-of-arrays, and the ones a spike reads (`v_reset`,
+`release`, `modulatory`) stay in global memory, since 512 runs of them would push the f64 struct
+past the 48 KB static limit. Weights are multiplied by per-run and per-neuron factors at
+delivery, so `gain`, `inh_ratio`, `w_syn` and the size rule never copy the graph: the size
+rule is a `(n, C)` table with one column per distinct `size_power` in the batch and a column
+index per run, so a fit batch uploads 32 columns and the held-out scorer one.
 
 The loop advances `K = delay` steps per block. Every input that lands inside a block comes from
 a spike at least `delay` steps old, so it already sits in the ring when the block starts.
@@ -97,8 +114,14 @@ An active-set pass was tried and dropped: 94% of neurons receive some input with
 the gate's stimuli, so skipping quiet neurons bought nothing on this graph. `benchmarks.md` has
 the phase timings that led to the blocked design.
 
-`State` carries `v`, `g`, `ref`, the ring and each run's step count, so a later call resumes
-where the runs stopped; ten chained 100 ms runs equal one 1,000 ms run spike for spike. A run
+The depression resource `x` is one more register per neuron in phase I, recovered every step
+and released at spike time. The ring holds the factor `x_i * mod_i` beside each spiker, phase E
+copies it onto every event that spike makes, and phase I multiplies it in last, after the
+target's scale, in `lif.run`'s float order.
+
+`State` carries `v`, `g`, `x`, `ref`, the ring with its factors and each run's step count, so a
+later call resumes where the runs stopped; ten chained 100 ms runs equal one 1,000 ms run spike
+for spike. A run
 past its spike cap, ring cap or event pool comes back as an `OverflowError` in its slot and the
 rest of the batch completes.
 
@@ -132,13 +155,17 @@ because a passing null is a finding about the wiring, not a bug.
 ## Fit
 
 `fit.py` runs one optuna TPE study per wiring, the real graph and both `NULLS` at rewire seed 0,
-over `SPACE`: six global `Params` fields, nothing per type. The study is asked `WIDTH`
-candidates at a time, TPE with a constant liar, and they are measured in one `measure_many`
-call and told together. A trial is `reflexes.objective` at `FIT_SEED`, so it is deterministic
-and the budget is a trial count, which a slow ignited candidate cannot shrink. Studies live in
-`data/fit.db` and resume. The real wiring's best trial is `reflexes.PARAMS`, verbatim; `fit.py`
-exits nonzero when they differ. `anatomical_gain`, the input-synapse ratio to FlyWire, is printed
-beside the fitted gain as a prior, not enforced.
+over `SPACE`: ten global `Params` fields, six LIF constants and the four rule dials, nothing
+per type. The study is asked `WIDTH` candidates at a time, TPE with a constant liar, and they
+are measured in one `measure_many` call per stimulus seed in `FIT_SEEDS` and told together. A
+trial is the mean of `reflexes.objective` over those seeds, so it is deterministic and the
+budget is a trial count, which a slow ignited candidate cannot shrink; a candidate that
+overflows on any seed is a failed trial. Studies live in `data/fit.db` under `"<wiring>
+step5"` and resume. The real wiring's best trial is `reflexes.PARAMS`, verbatim; `fit.py` exits
+nonzero when they differ. After the fit it validates every wiring on six seeds, the three fitted
+and three unseen, flags any dial within `NEAR_BOUND` of a bound, and measures what each rule
+buys by setting it alone back to identity. `anatomical_gain`, the input-synapse ratio to
+FlyWire, is printed beside the fitted gain as a prior, not enforced.
 
 ## Held-out
 
@@ -162,8 +189,7 @@ session for both files.
 
 ## Where the next steps attach
 
-- Step 5, structural rules, and step 10, search space: fields added to `Params`, each a named
-  dimension. A per-neuron array only as a rule computed from the graph (input-synapse count,
-  presynaptic depression state); a per-type parameter only once a rule has failed a held-out
-  target. In the GPU kernel a postsynaptic scale is one more per-neuron read in phase I, and
-  presynaptic depression is a per-run state updated at spike time in the same register loop.
+- Step 10, search space: fields added to `Params`, each a named dimension. A per-neuron array
+  only as a rule computed from the graph, as `in_synapses` and `modulatory` are; a per-type
+  parameter only once a rule has failed a held-out target. A new per-neuron read attaches in
+  phase I beside `scale`, a new per-run state beside `x`.

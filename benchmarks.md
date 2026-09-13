@@ -26,7 +26,19 @@ simulated per candidate. Command: `python -m pytest tests/test_gpu.py` for parit
 | `python fit.py`, validation only, 3 wirings | 60 s | 5 min pool, 8 min before it | |
 | `fit.fit`, 300 TPE trials on the real wiring, 32 candidates per batch | 68 s | 1,685 s CPU pool | reached objective 0 at trial 275; `python -c "import fit; ..."` on a scratch `fit.DB` |
 
-A full `python fit.py` from empty studies is three such fits plus validation, about 5 min.
+A full step-3 `python fit.py` from empty studies was three such fits plus validation, about 5 min.
+
+Step 5, 2026-09-12, the same kernel with the depression resource `x` and the ring factor in the
+state and one scale column per candidate. Command: `python -u fit.py > data/fit-step5.log`,
+"trials ran in" lines; `python reflexes.py`, last line and the "measure wall" rows.
+
+| what | wall | notes |
+|---|---|---|
+| `measure_many`, 32 candidates x 3 seeds, f32 | 0.15 s per candidate per seed | 600 trials x 3 seeds in 269 s; the state grew by one (n, B) array and the ring by one factor per slot, within noise of step 4's 0.16 s |
+| `fit.fit`, 600 trials, seed-averaged over 3 seeds | 269 s real, 302 s mixed null, 298 s within-type null | the null walls include two probes run beside them |
+| `python reflexes.py`, real + 2 nulls, 6 seeds | 76 s | load 12 s, 12 null builds 41 s, 18 `measure` calls 0.07 s per simulated s each |
+| `heldout.score`, 117 runs, one seed | 4 s | unchanged |
+| `python fit.py`, validation only, 3 wirings x 6 seeds plus the ablation | 109 s | 60 s at step 3 for 3 seeds; a fresh 600-trial fit adds about 5 min per wiring |
 
 Per-step design before blocking, at 63 runs: integration 0.28 ms per step at about 740 GB/s,
 bandwidth-bound; the reset and forced loops 0.27 ms because every thread looped over every

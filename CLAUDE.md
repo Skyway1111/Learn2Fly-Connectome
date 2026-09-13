@@ -2,33 +2,38 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 3 done. Six global LIF parameters fitted to the
-gate per wiring under one budget. The real wiring beats the fitted mixed null on the Shiu 2024
-held-out assays on 3 of 3 seeds; the fitted within-type null beats the real wiring on 3 of 3,
-because those assays are type-level. The fitted optimum is seed-0-specific, so the gate at
-`PARAMS` is red on three checks on seeds 1 and 2 (`research/shiu-on-malecns.md` "Fit"). The
-model class is missing size-scaled synaptic strength and short-term depression
-(`research/missing-mechanisms.md`). Step 4 moved every run onto a batched CUDA kernel,
-spike-identical to the CPU kernel in float64 (`benchmarks.md`). Next: step 5, refit with a
-seed-averaged objective and those two rules as dimensions.
+recordings, iterate. Current state: steps 1 to 5 done. Every run goes through a batched CUDA
+kernel, spike-identical to the CPU kernel in float64 (`benchmarks.md`). The LIF has two
+per-neuron rules the graph supplies, size-scaled synaptic strength and presynaptic depression,
+plus a modulatory scale, fitted with the six LIF constants to the gate per wiring under one
+budget with the objective averaged over three stimulus seeds. At `PARAMS` GF fires at the fly's
+angular threshold on six seeds and MN9 never fires: the size rule renormalises gain at a
+median cell and the gain ceiling of 1.0 binds for the taste path, while raising gain brings
+back GF's over-firing. Held-out is chance for every wiring; the step-3 verdict, real over the
+mixed null on 3 of 3, is the standing wiring claim (`research/shiu-on-malecns.md` "Second
+fit"). Next: step 6, recordings as targets, and the loom encoder of step 7 or a wider gain
+range before the next fit.
 
 ## Code
-- `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`), `select(types)`,
+- `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`) plus the derived
+  per-neuron `in_synapses` and `modulatory` (`MODULATORY`), `select(types)`,
   `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
   `in_strength()`, `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
-- `lif.py`: `Params(gain, inh_ratio, ...)`, `Stimulus` (rate as one number or one per ms),
+- `lif.py`: `Params(gain, inh_ratio, ..., size_power, release, tau_rec, modulatory)`,
+  `SIZE_REF`, `scale(c, p)` (the size rule), `Stimulus` (rate as one number or one per ms),
   `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel with Brian2's step order and refractory
-  semantics, parallel over neuron chunks.
+  semantics, parallel over neuron chunks; the depression resource rides the delay queue.
 - `parallel.py`: `run_many(jobs) -> list[Spikes | OverflowError]`, the one entry point: the GPU
   kernel at `PRECISION` when present, else worker processes over shared-memory graph arrays.
 - `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs, state) -> (spikes,
   State)`, N brains in one cooperative CUDA launch, `delay` steps per block in registers;
   `precision="f64"` is spike-identical to `lif.run`, f32 is production. Built by nvcc on first use.
 - `reflexes.py`: the gate. Owns the populations, `trials`, `numbers`, `measure_many`, `CHECKS`
-  (also the fit objective, `objective`), `PARAMS`, the ramped `loom`, the nulls (`NULLS`) and
-  the reflex paths (`PATHS`).
-- `fit.py`: `SPACE`, `WIDTH`, `fit(c, name, trials)` (one optuna study per wiring in
-  `data/fit.db`, asked `WIDTH` candidates at a time), `anatomical_gain`. Pins `PARAMS`.
+  (also the fit objective, `objective`), `PARAMS`, the ramped `loom` and `loom_size_deg`, the
+  nulls (`NULLS`) and the reflex paths (`PATHS`). Six seeds by default.
+- `fit.py`: `SPACE`, `FIT_SEEDS`, `WIDTH`, `fit(c, name, trials)` (one optuna study per wiring
+  in `data/fit.db`, asked `WIDTH` candidates at a time, a trial the mean objective over
+  `FIT_SEEDS`), `near_bounds`, `print_ablation`, `anatomical_gain`. Pins `PARAMS`.
 - `heldout.py`: `score(c, p, seed)`, `summary(df)` over `data/shiu-2024/heldout.parquet`, which
   `build_heldout.py` writes from Shiu's tables.
 - `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, plus closed forms.
@@ -68,8 +73,8 @@ ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading; printed counts must match Invariants
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
 python -m pytest tests  # gates any change to lif.py, connectome.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1 min
-python reflexes.py      # gates any change to the model, PARAMS or the null; real wiring must pass, ~1 min on the GPU
-python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~1 min, a fresh 300-trial fit ~70 s per wiring, resumes
+python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; red on the two MN9 sugar checks at the step-5 PARAMS (research/shiu-on-malecns.md "Second fit")
+python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
 ```
 
 ## Traps

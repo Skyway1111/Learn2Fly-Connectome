@@ -39,10 +39,8 @@ class Params:
     # Refractory neurons: "drop" input with g frozen (Brian2, so Shiu), or "accumulate" it with
     # g decaying and only v held. Step-8 search dimension; windows in research/shiu-on-malecns.md.
     refractory_input: str = "drop"
-    # Step-5 rules, each off at its default. Postsynaptic: weights onto j scale by
-    # (SIZE_REF / in_synapses_j) ** size_power. Presynaptic: a spike carries x_i * mod_i, where x
-    # recovers to 1 with tau_rec and drops by `release` of itself per spike, and mod_i is
-    # `modulatory` for a neuron in connectome.MODULATORY, else 1.
+    # Step-5 per-neuron rules, each off at its default: the size rule (`scale`) and the release
+    # resource a spike carries, x_i * mod_i. architecture.md "Kernel".
     size_power: float = 0.0
     release: float = 0.0
     tau_rec: float = 1000.0  # ms

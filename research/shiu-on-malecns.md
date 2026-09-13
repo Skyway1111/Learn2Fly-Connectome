@@ -4,8 +4,11 @@ Numbers below come from `python reflexes.py` and `python fit.py` (`lif.py` kerne
 Brian2-equivalent step and refractory semantics, dt 0.1 ms, all 25.56M edges, 3 seeds). Sections
 "Gate", "Gain window" and "Null" are the one-gain model of steps 1 and 2 at gain 0.49 with
 Shiu's other constants and a constant 150 Hz loom, the fixed-parameter ablation. Section "Fit"
-is step 3: the gate at `PARAMS` under the ramped loom, the fitted nulls and the held-out scores. The disposable probe that preceded the kernel used
-looser refractory semantics and found a window near 0.55; those numbers are superseded.
+is step 3: the gate at the step-3 `PARAMS` under the ramped loom, the fitted nulls and the
+held-out scores. Section "Second fit" is step 5: the seed-averaged fit with the size and
+depression rules, the current `PARAMS`, and why its taste path is silent. The disposable probe
+that preceded the kernel used looser refractory semantics and found a window near 0.55; those
+numbers are superseded.
 
 Populations: sugar LB3a-d (77), bitter LB1a-d (38), looming LC4 + LPLC2 (311), MN9 (2), Giant
 Fiber DNp01 (2). Stimuli are forced Poisson spikes, targets without refractory period, as in
@@ -188,8 +191,126 @@ not show.
   anatomical gain finds too many paths to MN9, and the silencing assay reads that as
   redundancy.
 
-Next fit, same protocol: objective averaged over seeds 0-2, `SPACE` plus a size-scaling exponent
-and a depression pair, nulls refit under the same budget, the same `heldout.parquet`.
+The next fit, "Second fit" below, averaged the objective over seeds 0-2 and added the size and
+depression rules as dimensions.
+
+## Second fit (step 5)
+
+`python fit.py`, 2026-09-12: TPE, sampler seed 0, 600 trials per wiring, a trial the mean of
+`reflexes.objective` over stimulus seeds 0-2, ten dimensions (`fit.SPACE`: the six step-3
+dials plus `size_power`, `release`, `tau_rec`, `modulatory`), the same three wirings.
+`CHECKS` gained `loom_gf_size_deg`, the disc's angular size at GF's first spike, 25-60 degrees,
+and `loom_gf_spikes` counts over the whole trial. Validation on seeds 0-5, 3-5 unseen by the
+fit. Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`. Log: `data/fit-step5.log`.
+
+### Fitted parameters
+
+| wiring | best | trial | gain | inh_ratio | tau_m | tau_s | refractory | input | size_power | release | tau_rec | modulatory | objective at seeds 0-5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| real | 2.000 | 170 | 0.247 | 1.12 | 39.2 | 2.9 | 3.91 | drop | 0.33 | 0.13 | 156 | 0.88 | 2.00, 2.00, 2.00, 2.00, 2.17, 2.00 |
+| mixed null | 2.788 | 533 | 0.679 | 1.59 | 15.1 | 11.4 | 3.39 | drop | 0.09 | 0.24 | 182 | 0.45 | 2.20, 2.68, 3.49, 3.16, 2.67, 4.05 |
+| within-type null | 2.000 | 72 | 0.358 | 0.35 | 39.8 | 9.8 | 3.53 | drop | 0.56 | 0.50 | 108 | 0.07 | 2.00 on all six |
+
+No dial of the real wiring's best trial is within 2% of a bound; the within-type null has
+`tau_m` at its ceiling. The real wiring's best trial is `reflexes.PARAMS`, verbatim. 62 of its
+600 trials scored 6.0, a brain that never fires GF or MN9, and one overflowed.
+
+### Gate at PARAMS, six seeds
+
+Real wiring. The objective is 2.0 on every fit seed and on two of the three unseen ones: the
+two MN9 checks under sugar, each at its full penalty of 1. GF is right. It fires first at
+47-58 degrees of disc size against the fly's 40, at 2.5-3.5 spikes per loom against the fly's
+one, with the network silent everywhere else.
+
+| check | seeds 0-5 | result |
+|---|---|---|
+| no stimulus: network Hz, active fraction | 0, 0 | pass |
+| sugar 100 Hz: MN9 Hz 250-800 | 0 on every seed | FAIL |
+| sugar 100 Hz: active fraction, GF Hz | 0.000, 0 | pass |
+| sugar + bitter ratio, bitter MN9 | 0, 0 | pass |
+| sugar 20 Hz: MN9 Hz (> 0.5) | 0 on every seed | FAIL |
+| loom ramp: GF Hz 400-550 | 16.7-20 | pass |
+| loom ramp: GF spikes per cell 200-650 (0.5-3) | 2.5, 3.0, 2.5, 2.5, 3.5, 3.0 | FAIL |
+| loom ramp: disc deg at GF's first spike (25-60) | 53.6, 52.9, 58.0, 52.6, 47.4, 52.5 | pass |
+| loom ramp: active fraction, MN9 Hz | 0.2%, 0 | pass |
+| sugar then nothing: network Hz, MN9 Hz | 0, 0 | pass |
+
+The sugar trial's active fraction is 0.000: no neuron beyond the 77 forced GRNs spikes. The
+taste path is dead, not weak. `loom_gf_spikes` at exactly 3.0 costs the objective nothing and
+still fails, because a check passes strictly inside its interval.
+
+The fitted nulls at their own fits are the same kind of brain. The mixed null fires GF late
+(72-101 degrees) and weakly under sugar (1.8-3.6 Hz); the within-type null fires GF at 31-39
+degrees with 2.5-3 spikes, MN9 silent. Every wiring's held-out score is 0.5 on every assay
+and seed (the mixed null 0.562 on seed 5), since MN9, aBN1 and aDN1 never fire. Real beats each
+null on 0 of 6 seeds; both claims fail by tie.
+
+The nulls at `PARAMS` (`python reflexes.py`, six seeds, one null instance per seed) give the
+loom reflex its first wiring-specific verdict. The mixed null never fires GF on any seed: 180
+degrees, 0 spikes, the drive check on 0 of 6, where at step 1 its 42-177 residual direct
+synapses under the constant 150 Hz loom cleared the floor at 34-64 Hz. The within-type null
+fires GF at 52-56 degrees with 2.5-3 spikes, all four GF checks on 2 of 6 seeds, the drive on
+6 of 6: type level, as the 11,224 direct synapses it keeps predict. MN9 is silent under every
+wiring, so the taste path has no verdict at this `PARAMS`.
+
+### Why the taste path died
+
+Probes on seeds 0-2, one `measure_many` launch per seed, at the step-3 `PARAMS` (gain 0.999,
+inhibition 3.77, accumulate) with one rule turned on:
+
+| variant | mean objective | MN9 under 100 Hz sugar |
+|---|---|---|
+| step-3 PARAMS, rules off | 2.65 (1.55, 3.33, 3.06) | fires on every seed |
+| size_power 0.25 / 0.5 / 0.75 / 1.0 | 5.87 / 9.64 / 6.87 / 2.89 | silent |
+| release 0.1, tau_rec 100 | 3.90 | silent |
+| release 0.2, tau_rec 500 | 10.2 | silent |
+| modulatory 0 / 0.5 | 3.22 / 3.27 | silent |
+
+Every rule can only remove drive from the taste path, and at gain 1.0 that path had no margin
+(MN9 at 5-12 Hz). The size rule renormalises `gain` to a median cell of 350 input synapses;
+MN9's strong cell has 3,092 and gets 0.42x at power 0.4, so the gain ceiling of 1.0, kept from
+step 3, binds. Gain above the ceiling restores feeding:
+
+| gain, size_power 0.4, other dials step-3 | MN9 100 Hz / 20 Hz sugar, seed 0 | GF spikes, first-spike deg | net Hz after sugar | mean objective |
+|---|---|---|---|---|
+| 1.0 | 0 / 0 | 24.5, 15.8 | 0 | 9.09 |
+| 2.0 | 10.9 / 0.9 | 6.5, 15.6 | 0.002 | 3.02 |
+| 2.5 | 5.5 / 4.5 | 7.5, 15.5 | 0.62 | 3.06 |
+| 3.0 | 5.5 / 39 | 6.0, 15.5 | 1.96 | 7.00 |
+
+At gain 2.0 the dose response and the quiet return hold on seed 0 and GF fires 6.5 times from
+16 degrees, as at step 3. The fitted real wiring tames GF by giving it 0.067 of Shiu's per-
+synapse strength, 15x less than step 3, while MN9 needs about 0.84 of it: a 12.5x separation
+between two cells whose input counts differ 5.9x (18,368 against 3,092), which needs
+`size_power` 1.4. A power law on input count with `size_power` in 0-1 and `gain` in 0.2-1.0
+cannot hold both reflexes under this loom drive. What separates them in the fly is the drive,
+not the cell: LC4 and LPLC2 encode velocity and size and stop before collision
+(`research/missing-mechanisms.md` row 4, step 7), where our ramp climbs monotonically to 150 Hz
+on 311 cells.
+
+Two more facts from the probes. Depression at the sensory synapse is severe under forced
+100 Hz drive: `release` 0.5 with `tau_rec` 500 leaves the GRN synapses near 4% (`TRAPS.md`), so
+the fit keeps `tau_rec` at 100-250 ms and `release` near 0.13, the fast, shallow corner. And
+`dose_ratio` divides by `max(sugar_mn9, 1e-9)`, so a candidate whose 20 Hz trial fires MN9
+while its 100 Hz trial does not scores 1e9; depression makes that inverted dose response
+reachable. TPE only ranks trials, so the plateau is not caused by it, but any reported mean over
+seeds that includes such a candidate is meaningless. The guard is a step-10 fix.
+
+### What this says
+
+- The rules do what the literature says they do: with them, GF fires two to three times at
+  the fly's angular threshold on six seeds, which no step-3 candidate achieved. The size rule
+  alone accounts for that. Ablation at `PARAMS` on six seeds (`fit.print_ablation`):
+  `size_power` back to 0 turns `loom_gf_size_deg` red, `release` back to 0 and `modulatory`
+  back to 1 change no check. At this `PARAMS` depression and the modulatory scale are "not
+  needed"; the fit left them at 0.13 with a 156 ms recovery and 0.88 because nothing in the
+  gate moved with them.
+- The taste path needs per-synapse strength above Shiu's at the cells that carry it, and
+  the fit space cannot give it once `gain` is normalised at a median cell. The next fit
+  raises `gain`'s ceiling with the size rule on, or moves to the loom encoder of step 7 so
+  GF's over-drive is fixed at the input and `gain` can stay where the taste path fires.
+- Held-out at 0.5 for every wiring carries no verdict. The step-3 result, real over the
+  mixed null on 3 of 3, stands as the wiring claim for now.
 
 ## Null
 

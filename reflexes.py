@@ -19,8 +19,10 @@ from lif import Stimulus
 
 # The real wiring's best trial from `python fit.py`, verbatim; fit.py exits nonzero if it drifts.
 PARAMS = lif.Params(
-    gain=0.9987371670936213, inh_ratio=3.7666673755092797, tau_m=15.093444397508623,
-    tau_s=7.322902888724987, refractory=4.895750357510632, refractory_input="accumulate",
+    gain=0.24694773724044392, inh_ratio=1.1159944234626868, tau_m=39.212343700044904,
+    tau_s=2.9465069710080405, refractory=3.9132099220826855, refractory_input="drop",
+    size_power=0.3315623428930724, release=0.1340318158753151, tau_rec=156.44298590680035,
+    modulatory=0.8829142070571349,
 )  # fmt: skip
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
