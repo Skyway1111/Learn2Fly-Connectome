@@ -9,8 +9,8 @@ final model". `research/causal-propagation.md` "Observation model". `research/gf
 ## Goal
 
 The model class step 13 searches over, where each mechanism fixes a named step-7 failure and
-is scored on a recording it never saw: the encoder and the propagation readout no longer
-carry filtering or readout errors that pass as mechanism; every trial starts from a measured
+is scored on a recording it never saw: the encoder and the propagation readout carry no
+filtering or readout error that passes as mechanism; every trial starts from a measured
 baseline state; synapses are conductances, strength follows input resistance, excitability
 is read per family and tested on Inada 2017's withheld figures; a graded optic lobe is
 scored against Currier 2025 beside it; `fit.SPACE` and `PARAMS` are rewritten from the
@@ -75,7 +75,7 @@ result. Four parts in order, 8a to 8d. Each closes with its research note and a 
   2015's 0.28 nS), `inh_ratio` the inhibitory conductance's ratio. The cell's input
   resistance sets the voltage: `R_i = R_REF * (SIZE_REF / in_synapses_i) ** size_power`,
   with `size_power` a log-log fit to the recorded input resistances of at least four
-  families (GF, PN, KC, T4), pinned with its R2, no longer a dial. `w_syn` goes.
+  families (GF, PN, KC, T4), pinned with its R2, not a dial. `w_syn` goes.
 - **Modulation as state.** Spikes from `MODULATORY` neurons land in a slow per-neuron state
   `m` with `TAU_MOD` instead of `g`. Nothing reads `m` in this step; step 10 does.
   `Params.modulatory` goes.
