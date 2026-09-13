@@ -20,6 +20,9 @@ TRUTH = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/shiu-2024/heldout.par
 DRIVE_HZ = {"screen": 50, "grooming": 150, "ir94e": 100}  # rate of the condition's `types`
 REQUIRED_BELOW = 0.8  # Shiu's rule: silencing leaves MN9 at or under 80% of control
 HALVED_BELOW = 0.5
+# Runs per launch: gpu.EV_CAP splits per launch, and a 150 Hz grooming drive under a depressing
+# candidate burst past the slice at 119 runs; 32 gives each run four times the events.
+BATCH = 32
 
 
 def load() -> pd.DataFrame:
@@ -50,7 +53,7 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
             drive = Stimulus(types, DRIVE_HZ["ir94e"], 200, 800)
             k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
             plan.append((row, readout, k, control[hz], HALVED_BELOW))
-    spikes = parallel.run_many(jobs)
+    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
     bad = [s for s in spikes if isinstance(s, OverflowError)]
     if bad:
         raise bad[0]

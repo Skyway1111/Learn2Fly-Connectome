@@ -1,0 +1,125 @@
+# Optic-lobe response polarity: Currier and Clandinin 2025
+
+Step 7c, part two. Plan: `docs/plans/2026-09-13-physiology-by-family.md`. The dataset facts
+are in the plan's research; the files are under `data/currier-2025/` (Dryad
+doi:10.5061/dryad.pg4f4qs1j, fetched through local Chrome since the file stream sits behind a
+per-download validation page, `TRAPS.md`).
+
+## The experiment
+
+Two-photon calcium imaging of single optic-lobe neurons, GCaMP8m in sparse SPARC labelling,
+54 flies, 571 ROIs from 510 cells, 91 types by the Nern 2025 names, 43 of them sampled three
+or more times. Stimuli: 2D ternary noise in blue and UV for spatiotemporal receptive fields,
+and full-field sinusoidal flicker at 0.1, 0.5, 1 and 2 Hz, 2 s grey, 10 s stimulus, 2 s grey.
+`ALL_RESPONSES.npy` holds per ROI the centred blue and UV filters and the four flicker traces.
+
+## Committed prediction
+
+Written before `ALL_RESPONSES.npy` was opened; the ROI log gave the type names and cell
+counts, the design. `python polarity.py`, `data/polarity-predict.log`.
+
+The wiring's polarity per type: the type-level input-fraction matrix of the traced graph
+signed by the source's transmitter, light entering at the ten photoreceptor types with
+polarity +1, followed over four synapses with each hop weighted by its input fraction, the
+sign of the sum. A photoreceptor is histaminergic, so L1, L2 and L3 read OFF and Mi1 two hops
+on reads ON, as the fly does. 41 ON, 49 OFF of 90 named types.
+
+| type | cells | influence | polarity | hops |
+|---|---|---|---|---|
+| T2 | 4 | 0.0026 | ON | 1 |
+| L2 | 6 | -0.1421 | OFF | 1 |
+| L1 | 21 | -0.2678 | OFF | 1 |
+| Lawf2 | 1 | -0.0057 | OFF | 1 |
+| L3 | 1 | -0.1146 | OFF | 1 |
+| Tm2 | 4 | -0.0389 | OFF | 1 |
+| Y3 | 1 | 0.0014 | ON | 2 |
+| Tm16 | 1 | 0.0037 | ON | 1 |
+| L4 | 8 | -0.0609 | OFF | 1 |
+| Dm11 | 1 | -0.1788 | OFF | 1 |
+| Dm13 | 3 | -0.0037 | OFF | 1 |
+| Mi9 | 16 | -0.0316 | OFF | 1 |
+| TmY19a | 1 | 0.0020 | ON | 1 |
+| Pm7 | 1 | 0.0144 | ON | 2 |
+| Tm5Y | 1 | -0.0049 | OFF | 1 |
+| TmY14 | 7 | 0.0027 | ON | 1 |
+| T2a | 14 | 0.0032 | ON | 1 |
+| TmY15 | 2 | 0.0083 | ON | 1 |
+| MeTu1 | 1 | -0.0038 | OFF | 1 |
+| C3 | 10 | 0.0790 | ON | 1 |
+| Mi1 | 13 | 0.0336 | ON | 1 |
+| TmY5a | 5 | 0.0049 | ON | 1 |
+| TmY10 | 3 | -0.0048 | OFF | 1 |
+| Mi2 | 14 | -0.0078 | OFF | 1 |
+| T1 | 2 | -0.0765 | OFF | 1 |
+| Cm12 | 1 | -0.0076 | OFF | 1 |
+| Pm2a | 2 | 0.0008 | ON | 2 |
+| Cm8 | 1 | 0.0072 | ON | 1 |
+| Pm10 | 2 | 0.0059 | ON | 2 |
+| Tm3 | 61 | 0.0711 | ON | 1 |
+| Tm29 | 4 | 0.0080 | ON | 1 |
+| TmY16 | 4 | -0.0011 | OFF | 2 |
+| Mi4 | 12 | -0.0086 | OFF | 1 |
+| Pm8 | 1 | -0.0064 | OFF | 2 |
+| T3 | 3 | 0.0057 | ON | 2 |
+| Tm1 | 9 | -0.0346 | OFF | 1 |
+| Dm12 | 1 | -0.0531 | OFF | 1 |
+| TmY19b | 1 | 0.0034 | ON | 2 |
+| Dm15 | 5 | -0.0896 | OFF | 1 |
+| Tm12 | 5 | 0.0010 | ON | 1 |
+| Tm6 | 1 | 0.0018 | ON | 1 |
+| Pm4 | 1 | 0.0092 | ON | 2 |
+| Pm9 | 2 | 0.0094 | ON | 2 |
+| L5 | 4 | 0.0366 | ON | 1 |
+| Cm10 | 1 | -0.0422 | OFF | 2 |
+| Dm3a | 4 | -0.0182 | OFF | 1 |
+| Y14 | 1 | 0.0029 | ON | 1 |
+| Pm3 | 3 | -0.0057 | OFF | 1 |
+| R8p | 2 | 1.0000 | ON | 1 |
+| Tm4 | 5 | -0.0370 | OFF | 1 |
+| C2 | 5 | 0.0824 | ON | 1 |
+| TmY3 | 7 | 0.0028 | ON | 1 |
+| TmY9a | 4 | 0.0007 | ON | 1 |
+| MeTu4d | 1 | -0.0042 | OFF | 2 |
+| TmY13 | 1 | 0.0126 | ON | 1 |
+| Tm38 | 1 | 0.0096 | ON | 1 |
+| Pm5 | 3 | -0.0233 | OFF | 2 |
+| Tm9 | 17 | -0.0345 | OFF | 1 |
+| Tm5a | 1 | -0.0292 | OFF | 1 |
+| Y13 | 4 | -0.0009 | OFF | 2 |
+| Tm5b | 3 | -0.0214 | OFF | 1 |
+| Tm37 | 2 | 0.0275 | ON | 1 |
+| Pm1 | 4 | 0.0336 | ON | 2 |
+| Mi15 | 4 | -0.1091 | OFF | 1 |
+| TmY9b | 1 | -0.0034 | OFF | 1 |
+| Tm40 | 2 | 0.0248 | ON | 1 |
+| Mi14 | 3 | 0.0104 | ON | 1 |
+| Dm3b | 3 | -0.0194 | OFF | 1 |
+| TmY18 | 3 | 0.0094 | ON | 1 |
+| R7y | 1 | 1.0000 | ON | 1 |
+| Tm20 | 4 | -0.0661 | OFF | 1 |
+| Cm6 | 1 | -0.0102 | OFF | 1 |
+| Mi13 | 1 | -0.0084 | OFF | 1 |
+| Tm5c | 2 | -0.0775 | OFF | 1 |
+| Dm8a | 1 | -0.1301 | OFF | 1 |
+| MeLo13 | 1 | -0.0006 | OFF | 2 |
+| Dm10 | 2 | 0.0219 | ON | 1 |
+| Tm36 | 1 | 0.0136 | ON | 1 |
+| R7p | 2 | 1.0000 | ON | 1 |
+| Cm7 | 1 | -0.0042 | OFF | 1 |
+| Cm3 | 1 | -0.0106 | OFF | 1 |
+| Dm9 | 2 | -0.4818 | OFF | 1 |
+| Tm34 | 2 | -0.0057 | OFF | 2 |
+| Dm3c | 3 | -0.0095 | OFF | 1 |
+| Cm27 | 1 | -0.0259 | OFF | 1 |
+| Dm16 | 3 | -0.0291 | OFF | 1 |
+| Dm2 | 4 | 0.0002 | ON | 1 |
+| Cm5 | 1 | -0.0036 | OFF | 1 |
+| Cm1 | 1 | 0.0491 | ON | 1 |
+| Cm4 | 1 | -0.0032 | OFF | 1 |
+
+The LIF at `PARAMS` under the same flicker, every photoreceptor forced at 20 Hz times the
+luminance, six seeds: 3 of 90 types spike in any run, the three photoreceptor types
+themselves, at the forced rate with modulation 1.0 at 0.1 Hz falling to 0.76 at 2 Hz. No
+other type fires a spike at any frequency. That is the pre-registered class result: every
+photoreceptor inhibits a lamina that rests silent, so a silent-rest spiking model transmits
+nothing into the optic lobe. The polarity model is the wiring's answer; the LIF has none.

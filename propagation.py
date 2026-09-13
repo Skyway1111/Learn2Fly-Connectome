@@ -259,6 +259,34 @@ def print_drugs(mat: pd.DataFrame, drugs: dict[str, pd.DataFrame], d: pd.DataFra
         print(line)
 
 
+def evaluate(
+    c: connectome.Connectome, p: lif.Params, rec: pd.DataFrame, seeds: int
+) -> dict[str, float]:
+    """The real-wiring numbers a variant is judged on: the withheld calls, the drugs, ignition."""
+    d = design()
+    pres = sorted(set(d.pre[d.mapped]))
+    pred = predict(c, p, pres, (SCORED,), list(range(seeds)))
+    mat, lit = matrix(pred), ignited(pred)
+    at = recorded(rec)
+    w = d[d.mapped & (d.split == "withheld") & keyed(d).isin(at.index)]
+    truth = at.loc[keyed(w)]
+    keep = excitatory_or_none(truth)
+    value = CALCIUM * mat.loc[keyed(w), ("mean", SCORED)].to_numpy()
+    call, sig = value[keep] > THRESHOLD, truth.signif1.to_numpy()[keep]
+    is_p = (w.pre == "IS-P").to_numpy()[keep]
+    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, pres, (SCORED,), list(range(seeds))))
+    drug_pairs = rec[rec.condition == "picrotoxin"]
+    saturated = np.isinf(picro.loc[keyed(drug_pairs), ("mean", SCORED)].to_numpy())
+    return {
+        "ba": balanced_accuracy(call, sig),
+        "rho": spearman(value[keep], truth.integNorm.to_numpy()[keep]),
+        "is_p_misses": int((call != sig)[is_p].sum()),
+        "picrotoxin_saturated": int(saturated.sum()),
+        "ignite_epg": float(lit["E-PG"]),
+        "ignite_pen2": float(lit["P-EN2"]),
+    }
+
+
 def print_score(
     d: pd.DataFrame, mat: pd.DataFrame, nulls: dict[str, pd.DataFrame], syn: pd.Series,
     rec: pd.DataFrame,
