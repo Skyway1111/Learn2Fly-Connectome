@@ -285,3 +285,40 @@ its depression rule at identity. Even intact, the E-PG train ignites the whole b
 order from the plan: sign is not the fault here (every miss has the right sign or is the
 pre-registered inhibition), baseline activity is the inhibition miss, and the picrotoxin
 explosion is a stability mechanism before any wireless layer.
+
+## Observation model
+
+Read from the eLife text, figure legends and reviews on 2026-09-13 for step 8a, after
+Astra's items 4 and 5 (`docs/handoffs/2026-09-13-step7-read-astra.md`). Items from the
+Methods came through a summariser, three passes agreeing, and are marked [M].
+
+- **Stimulation.** CsChrimson, 590 nm LED through the objective, 2 ms pulses at 30 Hz, about
+  50 uW/mm2 out of the objective [M], trains of 1 to 30 pulses, four repeats per run, runs 2
+  minutes apart. Nothing in the paper counts spikes per pulse or the fraction of cells
+  recruited; the only efficacy check is that self-stimulation pairs always respond. The
+  reviewers raised recruitment only as whole-population activation being unnatural.
+- **Readout.** GCaMP6m at 920 nm. dF/F0 = (F - F0) / (F0 - B), B the dimmest 10% of pixels
+  of the average image, F0 the median of the ROI in the dimmest 3% of frames of the whole
+  experiment [M], so F0 is global and a run's baseline sits above it. Per run: peak, time to
+  peak, integral from onset to peak, half-decay, baseline; `integNorm` is the integral over
+  the baseline fluorescence, `integNormScaled` that over the largest measured. Per pair the
+  median over runs. A pair is significant by the Mahalanobis distance of (scaled integral,
+  between-fly correlation) from the non-overlapping pairs under a robust covariance, bootstrap
+  99% [M]; the sign is the integral's.
+- **Dose.** Both excitatory and inhibitory responses tend to saturate at 20 pulses (Fig 4
+  supp 4). No numbers in the text; the curves are in `stats_per_pair.csv` per pulse count.
+- **Drugs.** Mecamylamine 50 uM, picrotoxin 10 uM, perfused 3 minutes then washed, 30-pulse
+  runs every 2 minutes from 4 minutes before the drug; before, during (6 to 11 minutes) and
+  after are compared graphically, no test [M]. Picrotoxin usually raises the baseline, which
+  raises the inhibitory driving force and partly balances the block (Fig 4 supp 3), and
+  picrotoxin-insensitive inhibition is left open. Drugs were applied only where large
+  responses had been seen.
+- **Baseline.** The fluorescence baseline fluctuates spontaneously in most types, which is
+  what makes inhibition visible as a dip; P-EG and PF-LCre fluctuate least. Integral and
+  baseline correlate mildly even on excitatory pairs (Fig 3 supp 3).
+
+So three things in the 7b table are readout, not synaptic strength: one spike per pulse is
+an assumption the self pairs cannot separate from the calcium scale; the calcium scale is
+linear where the fly saturates by 20 pulses; and the drug ratios were predicted at 20 pulses
+against runs at 30. The IS-P misses are misses of the predicted observable until those are
+resolved.

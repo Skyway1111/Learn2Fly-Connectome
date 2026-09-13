@@ -262,3 +262,8 @@
   filter is the strongest patch of the ROI-mean filter, as the paper reads it, and a lobe is a
   same-sign run beyond three times the first second's SD, since the tail decays to zero
   through the calcium indicator before 0 ms.
+- **WebFetch's PDF-to-text returns raw streams on the Kazama lab's PDFs.** The files download
+  fine (HTTP 200, 3.6 and 5 MB); the converter fails, not the server. Save the bytes and run
+  `fitz` locally: both Inada 2017 PDFs extract cleanly. The cell.com and ScienceDirect
+  copies 403 as usual, and the article's PII is S0896-6273(17)30563-9, not the one Google
+  Scholar shows.

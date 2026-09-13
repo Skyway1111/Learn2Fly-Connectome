@@ -80,3 +80,28 @@ PN EPSP and small cells that do not then fire to everything, for which the bet i
 excitability matched to synaptic strength (Inada 2017: similar KC input resistance across
 classes, different thresholds; Groschner 2018: Shal/Kv4 in KC dendrites). Step 8's order is
 in `to-do.md`.
+
+## Nagel 2015's final model
+
+Read from the PMC full text on 2026-09-13 (PMC4289142) for step 8b. The Results were read
+verbatim; the Methods equations came through a summariser and are checked against the PDF
+before any number is pinned. The single-resource fit above, f 0.78 and tau 893 ms, is the
+paper's Figure 1c and reproduces the 10 Hz electrical train; the paper rejects it because
+with recorded ORN rates as input it predicts a transient where PNs respond to a 2 s odour
+pulse with sustained depolarization, and attenuation within a few hundred ms of a dense
+random train. The pharmacology splits the EPSC into a fast, IMI-resistant component (f 0.77,
+tau 1006 ms at 10 Hz) and a slow, curare-resistant one (f 0.91, tau 629 ms), 0.22 and 0.06 nS
+of a 0.28 nS unitary conductance, unitary EPSC 13.5 pA and EPSP 7 mV in a model PN with
+E_leak -70 mV, E_syn -10 mV, R_m 800 MOhm and tau_m 5 ms, 40 ORNs per PN.
+
+The final model drives each component by ORN rate s(t): dA/dt = -r s A + (1 - A) / tau_A,
+dg/dt = k s A - g / tau_g. Fast: r 0.23 per spike, tau_A 1006 ms, k 20 nS per spike, tau_g
+9.3 ms. Slow, refit to PN odour responses under picrotoxin plus CGP54626 because curare
+leaves some fast component: r 0.0073, tau_A 33,247 ms, k 1.8, tau_g 80 ms. Presynaptic
+inhibition divides the ORN rate by the LN population rate filtered by a 25 ms alpha function,
+the time constant of the PN EPSC suppression after optogenetic LN activation, and it needs
+both picrotoxin and CGP54626 to remove, so it is GABA-A and GABA-B together, not GABA-B
+alone. No postsynaptic inhibition in the main model. What it reproduces: 20 ms and 2 s
+pulses, sparse and dense random trains, and a flatter response across sine-squared
+frequencies; the impulse response half-width falls from 145 to 90 ms with inhibition.
+LN spontaneous rate 4.6 +- 2.8 Hz (n 45); 50 Hz is within the odour-evoked ORN range.

@@ -148,7 +148,7 @@ step 8. Findings: `research/physiology-by-family.md`, `research/optic-lobe-polar
    preference: a per-neuron rule readable from the graph, a global constant, a
    per-cell-family parameter read from a recording, and only then a fitted per-type
    parameter. Modulation as state, not as a scalar on three transmitters'
-   spikes. Wiring stays fixed.
+   spikes. Wiring stays fixed. Plan: `docs/plans/2026-09-13-search-space.md`.
 9. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
    LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
    static, on the right-eye cells a receptive field read from their hex-column inputs

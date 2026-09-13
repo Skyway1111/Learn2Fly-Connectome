@@ -123,8 +123,11 @@ retinotopic input is step 9, after it.
   Step 6: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
   Loom encoder, step 9 first half: `docs/plans/2026-09-13-loom-encoder.md`
   GF waveform, step 7a: `docs/plans/2026-09-13-gf-waveform.md`
+  Search space, step 8: `docs/plans/2026-09-13-search-space.md`
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
   ensemble ranking:** `research/gf-waveform.md`
+- **Inada 2017: the KC recordings figure by figure, the MaleCNS mapping, calibration against
+  withheld:** `research/kenyon-cell-benchmark.md`
 - **Franconville 2018: the experiment, its files on OSF, the type mapping into MaleCNS:**
   `research/causal-propagation.md`. Step 7b plan: `docs/plans/2026-09-13-causal-propagation.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
