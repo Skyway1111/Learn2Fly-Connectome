@@ -62,3 +62,15 @@ parallel over 256 neuron chunks. Its ceiling is about 0.4 s wall per simulated s
 at 2-4% activity, however the cores are split: the delivery pass streams 8 bytes per edge of
 every spiker and seven concurrent runs saturate memory bandwidth. It stays as the parity oracle;
 `parallel.run_many` sends every run to the GPU when one is present.
+
+Step 8, 2026-09-13, the conductance kernel with the baseline: every run carries 1,000 ms of
+spontaneous drive before its trial, so the gate's seven trials are 14.15 s simulated per
+candidate. Command: the timing probe in the session log (`gpu.run_many` on
+`reflexes.trials` at gain 0.02), `python reflexes.py --no-null`.
+
+| what | wall | notes |
+|---|---|---|
+| one candidate, 7 trials with the baseline, f32 | 4.8 s | 0.34 s per simulated s against 0.11 for the current-based kernel at step 5: an exp per neuron per step and two conductance accumulators |
+| the same before the sparse raster | 54 s | `_raster` drew a uniform per cell per step, 577M for the spontaneous drive; a constant-rate stimulus now draws counts then distinct steps |
+| `fit.fit`, 32 candidates x 3 seeds | about 5 min | 3 launches of 224 runs, 3,136 simulated s each; 600 trials would be 2 h per wiring, so step 8's fit runs 200 |
+| `python reflexes.py --no-null`, 6 seeds | 54 s before the sparse raster | load 16 s |

@@ -48,21 +48,29 @@ retinotopic input is step 9, after it.
   `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
   `blocked(nts)` (a receptor blocker: `silenced` over a transmitter set), `in_strength()`,
   `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
-- `lif.py`: `Params(gain, inh_ratio, ..., size_power, release, tau_rec, modulatory)`,
-  `SIZE_REF`, `scale(c, p)` (the size rule), `Stimulus` (rate as one number or one per ms),
-  `run(c, p, ms, stimuli, seed) -> Spikes`, `membrane(c, p, spikes, i, steps)`, one neuron's
-  voltage replayed from a record. Numba kernel with Brian2's step order and refractory
-  semantics, parallel over neuron chunks; the depression resource rides the delay queue.
-- `parallel.py`: `run_many(jobs) -> list[Spikes | OverflowError]`, the one entry point: the GPU
-  kernel at `PRECISION` when present, else worker processes over shared-memory graph arrays.
-- `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs, state) -> (spikes,
-  State)`, N brains in one cooperative CUDA launch, `delay` steps per block in registers;
-  `precision="f64"` is spike-identical to `lif.run`, f32 is production. Built by nvcc on first use.
+- `lif.py`: the conductance LIF. Constants with sources: `E_E`, `E_I`, `G_SYN`, `R_REF`,
+  `TAU_MOD`, `V_GRADED`, `BASELINE_MS`, `SPONTANEOUS`, `DEPRESSION`, `V_TH`, `TAU_M`, `GRADED`,
+  `R_IN` (the input-resistance read behind `SIZE_POWER`, `resistance_fit`). `Params(gain,
+  inh_ratio, ..., size_power, release, tau_rec)`; `by_family(c, table, default)`; `rules(c,
+  p)`, every per-neuron array the kernels read; `resistance`, `depression`, `spontaneous`;
+  `forced(c, stimuli, ms)`, the run's stimulus list with the baseline prepended; `Stimulus`;
+  `Job(c, p, ms, stimuli, seed, probe)`; `run(c, p, ms, stimuli, seed, probe) -> Spikes`
+  (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the kernel call. Numba
+  kernel with Brian2's step order, exponential Euler, graded events per delay block, the
+  modulatory state `m`.
+- `parallel.py`: `run_many(jobs) -> list[Spikes]`, the one entry point: the GPU kernel at
+  `PRECISION` when present, else worker processes over shared-memory graph arrays.
+- `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs) -> list[Spikes]`,
+  N brains in one cooperative CUDA launch, `delay` steps per block in registers, the rule
+  table `(n, C, FIELDS)`; `precision="f64"` is spike-identical to `lif.run`, f32 is
+  production. Built by nvcc on first use.
 - `encoders.py`: the loom. `Loom(r_v_ms, start_deg, end_deg, t0_ms)` with `size_deg`,
-  `velocity_deg_s`, `t_at`, `t_end`; `rates(loom)` per type, the Ache 2019 components at the
-  pinned amplitudes `K`; `recruitment(c)` from `neurons.rf_*`; `stimuli(c, loom)`; `gf(c)`,
-  the ipsilateral GF; `direct_drive_mv(c, p, stimuli, target)`, the drive check. `python
-  encoders.py` re-pins `K`.
+  `velocity_deg_s`, `t_at`, `t_end`; `components(loom, t)`, Ache 2019's GF components in mV at
+  `K`; `rates(loom, p)`, each component deconvolved through the GF's EPSP (`deconvolve`,
+  `epsp`, `GF_TAU_M`) over the pinned `ONTO_GF`; `DELAY_MS` per type; `recruitment(c)` from
+  `neurons.rf_*`; `stimuli(c, loom, p)`; `gf(c)`, the ipsilateral GF; `direct_drive_mv(c, p,
+  stimuli, target)`, the linear drive; `residual(loom, p)`, the pinned `RESIDUAL`. `python
+  encoders.py` re-pins `ONTO_GF` and `RESIDUAL`.
 - `reflexes.py`: the gate. Owns the populations, `trials`, `numbers`, `measure_many`, `CHECKS`
   (also the fit objective, `objective`), `PARAMS`, `LOOM` and `GF_WINDOW`, the nulls (`NULLS`)
   and the reflex paths (`PATHS`). Six seeds by default; `--gain` reads Shiu's constants.
@@ -76,17 +84,24 @@ retinotopic input is step 9, after it.
   `ensemble` (the accepted candidates' spread, `fit.accepted`) over `data/ache-2019/waveform.parquet`,
   which `build_waveform.py` digitizes from the Ache 2019 figure JPGs under `data/papers/`.
 - `propagation.py`: the causal propagation benchmark. `TYPES` (Franconville 2018 to MaleCNS),
-  `design()` (the tested pairs and the training/withheld split), `PULSES`, `train`, `respond`,
-  `predict(c, p, pres, pulses, seeds)` (one run per pre type, pulse count and seed; a run
-  past a cap is infinity), `matrix`, `ignited`, `synapse_model`, `fit` (pins
-  `SPIKES_PER_PULSE`, `CALCIUM`, `THRESHOLD` on the training pairs), `print_score` over
+  `design()` (the tested pairs and the training/withheld split), `PULSES`, `train`, `respond`
+  (spikes per cell above the cell's baseline), `predict(c, p, pres, pulses, seeds)` (one run
+  per pre type, pulse count and seed, censored runs flagged), `matrix`, `ignited`, `readout`
+  (the saturating `SATURATION`), `synapse_model`, `fit` (pins `SATURATION` on the self pairs
+  and `THRESHOLD` on the training pairs, reports `SWEEP`), `print_score` over
   `data/franconville-2018/propagation.parquet`, which `build_propagation.py` writes from the
-  OSF tables. `DRUGS` are `connectome.blocked` sets.
-- `physiology.py`: step 7c part one. `variants(c)`: `identical` (PARAMS), `depression`
-  (Nagel 2015's ORN to PN fit, `RETAINED`, `TAU_REC_MS`), `size` (`size_power(c, p)`, the
-  exponent that lifts the ORN to PN unitary EPSP to Nagel's 7 mV, `UNITARY_PN_MV`,
-  `GLOMERULI`) and `both`, none fit; `evaluate(c, p, seeds)` runs the gate, held-out, the
-  waveform and `propagation.evaluate` and `main` prints one row per variant.
+  OSF tables. `DRUGS` are `connectome.blocked` fractions at `DRUG_PULSES`, `GABA_B_SHARE` from
+  Inada 2017 Fig 5C; `DELETION` is the stress test.
+- `physiology.py`: `print_resistance` (the `R_IN` read) and `evaluate(c, p, seeds)`, the
+  gate, held-out, the waveform and `propagation.evaluate` on `PARAMS` in one row.
+- `kenyon.py`: the Kenyon-cell benchmark on Inada 2017. `CLASSES`, `MZ19`, `GLOMERULI`,
+  `calibration_table` (Fig 2A to 2C from the rules, `rate_held`), `responses(c, p, seed)`
+  (one probed batch: Fig 1, 3, 4C, 5C and 5D), `predictions`, `print_table` over
+  `data/inada-2017/kenyon.parquet`, which `build_kenyon.py` writes from the paper's numbers
+  and panel reads with their n and role.
+- `graded.py`: the optic-lobe rate model in torch. `optic_lobe(c)`, `Model(c, p).run(luminance,
+  tau, v0, gain)`, `fit` on `LAMINA` at `FIT_FREQS` over `TAU_MS`, `V0_MV`, `GAIN`, `predict`
+  per type and frequency, `print_score` against `polarity.TARGETS` beside the wiring floor.
 - `polarity.py`: step 7c part two. `signed_matrix(c)` (type-level input fractions signed by
   the source), `polarity(m, types)` (light from `PHOTORECEPTORS` over `HOPS` synapses, the
   sign of the sum, `FAMILIES` for a recorded family name), `recorded_types()` from the ROI
@@ -94,12 +109,15 @@ retinotopic input is step 9, after it.
   `FREQS_HZ`, photoreceptors forced at `PEAK_HZ` times luminance), `print_score` against
   `data/currier-2025/polarity.parquet`, which `build_polarity.py` writes from
   `ALL_RESPONSES.npy`: per type the centre filter's last lobe (`last_lobe`) and the flicker traces.
-- `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, closed
-  forms, and `membrane` spike for spike against the record.
+- `tests/test_lif.py`: kernel vs Brian2 (exponential Euler, per-neuron constants) spike for
+  spike on a 5,000-neuron subgraph through the baseline; the step's recurrence on small
+  chains through probes: impulse, inhibition, refractory rules, resistance, depression, the
+  modulatory state, a graded cell.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
   20,000-neuron subgraph.
 - `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
-  the full-graph gate trials, per-run params, chaining, overflow, f32 gate outcomes.
+  the full-graph gate trials, probes included, per-run params, the baseline, censoring, f32
+  gate outcomes.
 - `tests/test_encoders.py`: the loom stimuli end with expansion plus the delay on the recruited
   `SIDE` cells; `direct_drive_mv` is the closed-form EPSP train.
 
@@ -153,15 +171,18 @@ retinotopic input is step 9, after it.
 ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading or the sign; printed counts must match Invariants, ~10 s
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
-python encoders.py      # gates any change to the encoder, the receptive fields or SIZE_REF; nonzero unless the pinned K match, ~20 s
-python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1.5 min
-python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; --gain reads Shiu's constants instead of PARAMS
-python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
+python encoders.py      # gates any change to the encoder, the receptive fields, the GF's constants or SIZE_REF; nonzero unless the pinned ONTO_GF and RESIDUAL match, ~20 s
+python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~5 min
+python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~2 min on the GPU; --gain reads Shiu's constants instead of PARAMS
+python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~3 min, a fresh 600-trial fit ~10 min per wiring, resumes
 python build_waveform.py # gates any change to the digitizing; nonzero unless every trace calibrates against its bar and its pop-on, ~10 s
 python waveform.py      # the GF waveform benchmark at PARAMS, 24 seeds, ~2 min; --ensemble ranks the accepted candidates' spread; reports, never gates
 python build_propagation.py # gates any change to the Franconville mapping or the drug windows; downloads on first run, prints the pair counts, ~5 s
-python propagation.py   # the causal propagation benchmark at PARAMS, six seeds, ~25 min with the nulls and drugs; --fit refits the three pinned numbers on the training pairs, nonzero on drift, ~1 min
-python physiology.py    # the four measured variants through every benchmark, ~1 h; --only picks variants; reports, never gates
+python propagation.py   # the causal propagation benchmark at PARAMS, six seeds, ~20 min with the nulls, drugs and the deletion; --fit refits SATURATION and THRESHOLD, nonzero on drift, ~5 min
+python physiology.py    # the resistance read and every benchmark on PARAMS in one table, ~1 h; reports, never gates
+python build_kenyon.py  # gates any change to the Inada targets; prints the row counts by role, ~1 s
+python kenyon.py        # the Kenyon-cell benchmark at PARAMS: calibration figures, then the withheld ones, ~5 min; reports, never gates
+python graded.py        # the graded optic lobe: the lamina fit over the grid, the medulla-on polarity beside the wiring floor, the flicker phase, ~20 min; reports, never gates
 python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min
 python polarity.py      # the optic-lobe polarity benchmark: the wiring's polarity per recorded type, the LIF flicker, the score with its permutation null, ~3 min
 ```
