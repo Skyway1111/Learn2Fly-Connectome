@@ -267,3 +267,54 @@
   `fitz` locally: both Inada 2017 PDFs extract cleanly. The cell.com and ScienceDirect
   copies 403 as usual, and the article's PII is S0896-6273(17)30563-9, not the one Google
   Scholar shows.
+- **`git stash push <file>` before `git add -A` drops that file's change from the commit.** The
+  8a commit went out with `lif.py` at its pre-censoring state because the 8b work on the same
+  file was stashed first, and HEAD could not import. Commit, then stash; or stash everything
+  and commit from the clean tree.
+- **`torch.utils.cpp_extension.load` reads the kernel sources at first use, not at import.**
+  A background `propagation.py` that imported the committed `gpu.py` compiled the working
+  tree's `kernel.cu` fifteen seconds later, after the stash pop, and failed on the consts
+  layout. A long run on a different kernel state goes in its own `git worktree` with its own
+  `TORCH_EXTENSIONS_DIR`; the working tree is not frozen by a running process.
+- **A quoted heredoc still trips the shell hook on a backslash anywhere in its body.** Python
+  edit scripts with `"\n"` in a replacement string are refused; the Write tool for the script
+  and the Edit tool for the file are the paths that work.
+- **Under the recorded ORN spontaneous rate, Shiu's cell saturates the antennal lobe at every
+  gain.** 10.7 Hz on 2,639 ORNs through a 7 mV threshold distance and a 20 ms membrane puts
+  the PNs at 25 to 52 Hz and the LNs at 64 to 110 (fly 1 to 5 and 2 to 5) from gain 0.3 up,
+  with the ORN synapses depressed to a third; above gain 0.45 the antennal lobe ignites the
+  brain from rest. A baseline is not a check to add to an existing model; it is a
+  constraint the cell has to be built for (`research/physiology-by-family.md` "Baseline").
+- **The exact inverse of the alpha EPSP has a one-sample lag.** `epsp[0]` is 0, so the
+  increment that reproduces `V[t]` sits at `t - 1`; a deconvolution aligned to `V` drops the
+  first sample and misses the onset by the component's first value. `encoders.deconvolve`
+  returns one sample before `V` starts and the stimulus starts one ms earlier.
+- **A conductance synapse at Shiu's rest makes inhibition six times weaker against
+  excitation than the current-based 0.275 mV.** E_I at -60 leaves 8 mV of driving force at
+  -52 against excitation's 52, so the same synapse count inhibits a sixth as much; `inh_ratio`
+  ranges to 16 for it and a sugar subgraph at the old parity gain of 0.55 runs past a cap.
+  `tests/test_gpu.py` parity points are gain 0.2 on the subgraph at `size_power` 0.
+- **`connectome.subgraph` recomputes `in_synapses` from the induced edges, so the resistance
+  rule on a subgraph gives tiny cells tens of gigaohms.** A 5,000-cell subgraph's cells have
+  a few induced inputs each; at exponent 0.93 one synapse clamps them to E_E. Parity tests on
+  a subgraph run at `size_power` 0.
+- **7c's "measured" size exponent and the input-resistance rule agree by accident.** The
+  log-log fit of 13 recorded input resistances against input synapses reads 0.975, R2 0.83,
+  with T4 3x under the line and E-PG 2.4x over; the rule is reported failed and the exponent
+  stays at 0.93 anchored at the GF, which under-reads every small cell 4 to 10x.
+- **A pandas `DataFrame.get` reads a column or None; `"class" in df` reads columns too.** A
+  test graph without a `class` column must not crash `by_family` or the gate's family rates.
+- **A per-presynaptic depression resource cannot carry two measured synapses of one cell.**
+  Nagel and Wilson 2016's ORN to LN fit (0.25, 1,566 ms) and Nagel 2015's ORN to PN (0.22,
+  893) are the same ORN onto two targets; only one can be pinned per cell. The LN row is
+  recorded, not pinned.
+- **Three different quantities near 0.75 in the antennal-lobe literature.** Nagel's retained
+  fraction f 0.78 (release 0.22), Nagel and Wilson's LN retained fraction 0.75, and Kazama and
+  Wilson 2008's vesicular release probability 0.79 per site. `release = 1 - f`.
+- **The iScience 2026 descending-neuron parameter table cites SciPy and Matplotlib for its
+  biophysics.** Its R_m 300 MOhm, V_th -40 mV and C_m 72 pF have no experimental provenance;
+  never import them.
+- **The hook's ruff is stricter than the project's.** The Write and Edit hooks run extra rules
+  (E501 at 100, PLR2004, PD010, FBT001, PERF401) the repo config does not; `ruff check .`
+  passing is the gate, the hook's list is advice, and an edit it "blocks" has already
+  landed.
