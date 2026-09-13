@@ -108,8 +108,8 @@ What each row says.
   Laurent's LNs rest near -55, and the model rests everything at -52. That is Astra's
   coherent operating point, and it is a per-family read for 13 families of 8,000.
 - **Activity-dependent negative feedback is the only change that fires MN9 under the cap.**
-  Depression on every synapse at Nagel-like values, the mechanism the step-8 fit used to hold
-  its class under the cap and that 7c found removes both stability failures, gives the
+  Depression on every synapse at Nagel-like values, the mechanism that holds the step-8 fit's
+  class under its cap and that 7c found removes both stability failures, gives the
   median-anchored brain at gain 0.1 an MN9 at 7.3 Hz under sugar, with the antennal lobe at
   5x the fly's rest rate and a network that does not quite return. It is a crude stand-in on
   the presynaptic side only, and it starves the forced 100 Hz drive (7c). The fly's feedback
