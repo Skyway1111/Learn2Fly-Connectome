@@ -33,9 +33,10 @@ Six findings, in the order they arrived.
   wiring predicted it weakly. Discussion and Astra's read:
   `docs/handoffs/2026-09-13-fly-or-fly-like.md` and `-astra.md`.
 - Step 8's wall is not the input-resistance rule. The class has no feedback on a cell's own
-  activity, so the network is a branching process with one loop gain, dead below it and past
-  its cap above it, and normalising every cell by its input count gives every cell the same
-  loop gain. Under the recorded spontaneous ORN rate the antennal lobe ignites within 50 ms
+  activity beyond its refractory period and the driving force's saturation, both
+  instantaneous, so the network is a branching process with one loop gain, dead below it
+  and past its cap above it, and normalising every cell by its input count gives every cell
+  the same loop gain. Under the recorded spontaneous ORN rate the antennal lobe ignites within 50 ms
   at any gain from 0.05, because Shiu's 7 mV to threshold makes a PN an integrator of its 40
   ORNs where the fly's PN sits 20 mV below threshold. Widening the distance moves the wall
   threefold and opens no window; activity-dependent feedback is the only change that fires
@@ -44,7 +45,10 @@ Six findings, in the order they arrived.
   excitatory input, are muscarinic and net inhibitory in the fly (Manoim 2022). In the fly
   the parameters this search cannot find are outputs of each cell's own regulation (Baines
   2001; Kazama and Wilson 2008; Abdelrahman and Lin 2021), not inputs.
-  `research/gain-wall.md`.
+  `research/gain-wall.md`. The review of that reading and of this plan, which keeps
+  receptor-specific meaning, labels calibration apart from withheld, tests one controller
+  at a time and makes sequential learning step 10's first test:
+  `research/2026-09-13-project-review.md`.
 
 Standing rules from here. A step earns its place by a prediction committed before its
 evaluation data is opened, with an error bar narrow enough to be wrong. An added mechanism
@@ -55,19 +59,21 @@ seeds are stimulus replicates, not animals. A per-neuron value is derived by a r
 constants, never fit per neuron, and the rule earns its place by predicting recorded
 physiology it was not given. A null runs under the same rule as the real wiring.
 
-**Next: self-regulation, step 9, with the recorded physiology withheld.** Two data fixes
-first, each gated and each a prediction the Kenyon benchmark rescores: the resistance rule
-re-anchored at its free intercept and the KC classes at one input resistance, and the
-KC-to-KC synapses signed from Manoim 2022. Then GABA-B as a slow inhibitory conductance at
-E_K, the mechanism behind the picrotoxin explosion, Inada's 10 mV hyperpolarisation and the
-offset that lasts seconds. Then the rule: per neuron, a threshold distance and an inhibitory
-gain relaxed to a family target rate under the baseline and natural appetitive stimuli, a
-handful of rule constants, every per-neuron value derived, run to its fixed point and frozen.
-The 13 recorded input resistances and thresholds, the rest rates the rule was not given, the
-Kenyon figures, held-out and propagation are the withheld predictions, committed before the
-run, and the regulated rewired wiring is the null. A fit, over the rule's constants only,
-comes after and only for a named failure. Step 10 starts now in parallel on the mushroom-body
-subgraph, since the learning question does not need the taste path. The encoders' second
+**Next: step 9, the operating point as an output, with the physiology it is not given
+withheld.** Two data fixes first, each gated and each a prediction the Kenyon benchmark
+rescores: the resistance rule re-anchored at its free intercept with the KC classes at one
+input resistance, and the KC-to-KC synapses' fast excitation removed. Then inhibition by
+receptor, tested on the antennal lobe alone since it ignites first: presynaptic GABA-B on
+ORN release, a slow postsynaptic GABA-B at E_K and the fast conductance, one at a time
+against the recorded PN and LN rates. Then the operating point, static first with the 13
+families read in one reference frame, and, if the wall remains, one controller at a time,
+the per-neuron threshold distance relaxed to a family target rate under the baseline and
+natural appetitive stimuli, every per-neuron value derived, run to its fixed point and
+frozen, with the recorded thresholds, the unused rest rates, Chen 2026's current steps,
+held-out and propagation as the predictions and the regulated rewired wiring as the null. A
+fit, over the rule's constants only, comes after and only for a named failure. Step 10
+starts now in parallel on the mushroom-body subgraph with persistent learning state, and
+its first acceptance test is sequential: learn A then B and keep A. The encoders' second
 half, the body and everything after wait on a brain that holds still.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
@@ -170,36 +176,62 @@ half, the body and everything after wait on a brain that holds still.
 9. **Self-regulation: the operating point as an output.** Four parts in order, each with its
    own committed prediction; the falsification is stated before the rule is built.
    - 9a. **Two data fixes.** The resistance rule anchored at its free intercept (the 8c
-     log-log fit's 266 MOhm at 16,000 synapses, exponent 1) and the three KC entries of
-     `R_IN` as one 10 GOhm cell (Inada 2017 Fig 2A, p 0.30; Turner 2008), APL at Chen 2026's
-     120 MOhm. The KC-to-KC synapses signed from Manoim 2022: no nicotinic receptors on KC
-     axons, net inhibition through mAChR-B, so those edges are inhibitory and slow once 9b
-     exists and zero until then. Gates: `python encoders.py` re-pins, `python -m pytest
-     tests`, the Kenyon calibration table. Prediction: what the Kenyon benchmark's APL rows
-     and the ignition trace change by, written before the rerun.
-   - 9b. **GABA-B.** A second inhibitory conductance per neuron, slow, at E_K (-97 mV,
-     Gouwens and Wilson 2009's calculation; no fly measurement exists), fed by every GABA
-     synapse at Wilson and Laurent 2005's share, 0.54 of the hyperpolarisation in PNs,
-     acting over 1.5 to 2.5 s; time constants from their IPSP time course, read from the
-     figure, never fit. Both kernels, Brian2 parity, one state beside `gi`. Predictions:
-     the propagation picrotoxin ratios and the deletion row, Inada Fig 5C, 5D and the 2 to
-     3 s offset after a KC's spikes, the LN and PN rest rates under the baseline.
-   - 9c. **The rule.** Per neuron, a threshold distance `d_i` and an inhibitory gain `s_i`,
-     each moved toward a family target rate by a multiplicative update with one time
-     constant, bounded, under a mixture of the baseline and natural appetitive stimuli
-     (rest, sugar at 100 and 20 Hz, an odour at recorded ORN rates; no loom, no bitter, per
-     `CLAUDE.md` "Model welfare"). Rule constants: the targets per family where recorded
-     (PN 4.6, LN 2.3 to 4.6, KC 0.1, ring neurons 5, DNs 0 Hz) and one default, the two
-     update constants, the bounds. Run offline to its fixed point, frozen, pinned as the
-     class's candidate. Withheld and committed before the run: the 13 families' recorded
-     input resistances and threshold distances against the rule's `d_i` and effective
-     excitability, the rest rates not used as targets (MBON-a3 12 Hz, WL-L 31 Hz), the
-     Kenyon figures, the gate, held-out, the GF waveform, propagation. The null is the
+     log-log fit's 266 MOhm at 16,000 synapses, exponent 1), the three KC entries of `R_IN`
+     as one 10 GOhm cell (Inada 2017 Fig 2A, p 0.30; Turner 2008) and APL at Chen 2026's
+     120 MOhm, all calibration, since the 13 families set the intercept, and labelled so.
+     The KC-to-KC synapses' fast excitation removed: KC axons carry no nicotinic receptors
+     (Manoim 2022), so those edges are zero, and the muscarinic effect Manoim measured on
+     calcium and cAMP is not a conductance and waits for step 15. Li 2020 puts 12% of a
+     KC's calyx input on KC-to-KC synapses, where nicotinic receptors do exist; a split by
+     neuropil needs the synapse-point file and is done if the calyx figures move the wrong
+     way. Gates: `python encoders.py` re-pins, `python -m pytest tests`, the Kenyon
+     calibration table. Prediction: what the Kenyon benchmark's APL rows and the ignition
+     trace change by, written before the rerun.
+   - 9b. **Inhibition by receptor, tested on the antennal lobe first.** The antennal lobe
+     ignites first, so it is the local experiment: the ORNs at their recorded rate into the
+     antennal-lobe subgraph with its anatomical input counts kept and its other inputs
+     supplied as boundary drive, PNs and LNs at one coherent operating point (Gouwens and
+     Wilson 2009's rest and threshold, Nagel 2015's membrane), and three mechanisms compared
+     one at a time against the recorded PN and LN rest rates, the unitary ORN to PN EPSP and
+     its depression under trains: presynaptic GABA-B inhibition of ORN release by LN
+     activity (Root 2008, Olsen and Wilson 2008, Nagel 2015's final model), a slow
+     postsynaptic GABA-B conductance at E_K (-97 mV, Gouwens and Wilson's calculation; no
+     fly measurement exists), and the fast conductance alone. Shares and time courses per
+     target family from recorded traces, never from an analysis window: Wilson and Laurent
+     2005's PN traces (picrotoxin leaves 54% of the hyperpolarisation in PNs and 2% in
+     LNs), Inada 2017 Fig 5C for KCs. What passes locally goes into both kernels with
+     Brian2 parity, one state beside `gi` per receptor route. Predictions: the propagation
+     picrotoxin ratios and the deletion row, Inada Fig 5D and the 2 to 3 s offset after a
+     KC's spikes.
+   - 9c. **The operating point, static first, then one controller at a time.** First the
+     static case: the 13 families' rest, threshold and reset read together in one reference
+     frame per study, the default threshold distance at the recorded 20 mV, 9a and 9b in
+     place, and the gate's rest and sugar trials at gains up to the physiological one
+     (unitary ORN to PN EPSP near Kazama and Wilson's 6 mV). If a window with MN9 in it
+     opens, no controller is needed for stability and the step ends at 9d. If the wall
+     remains, one controller at a time, never two under one rate target, since one rate
+     does not identify two parameters: first an intrinsic one, the per-neuron threshold
+     distance `d_i` moved toward a family target rate by a multiplicative update with one
+     time constant and bounds, the family thresholds unpinned so that Turner 2008's 21.5 mV
+     for KCs and Gouwens and Wilson's 20 mV for PNs are its predictions; then, separately,
+     an inhibitory gain `s_i`. The target is the recorded rate over the mixture the rule
+     runs under, the baseline and natural appetitive stimuli (rest, sugar at 100 and 20 Hz,
+     an odour at recorded ORN rates; no loom, no bitter, per `CLAUDE.md` "Model welfare"),
+     with the evoked share stated, so a family silent at rest is not driven to silence under
+     stimulation. Rule constants: the targets per family where recorded (PN 4.6, LN 2.3 to
+     4.6, KC 0.1, ring neurons 5, DNs 0 Hz) and one default, the update constant, the
+     bounds. Run offline to its fixed point, frozen, pinned as the class's candidate.
+     Development checks, labelled so: the recorded thresholds, the rest rates used as
+     targets, the Kenyon figures already opened. Withheld: the rest rates not used as
+     targets (MBON-a3 12 Hz, WL-L 31 Hz), Chen 2026's KC and APL current-step responses, the
+     held-out assays, the GF waveform at its withheld speeds, propagation, and the
+     controller's recovery after a perturbation it was not built on (Apostolopoulou and Lin
+     2020: KCs compensate for APL over-activation and little for its loss). The null is the
      rewired wiring under the same rule, so the claim is that regulated real wiring predicts
      the recordings where regulated random wiring does not. Falsification: if the regulated
-     brain at the physiological anchor, unitary ORN to PN EPSP near Kazama and Wilson's 6
-     mV, cannot rest at the recorded rates with MN9 above 5 Hz under sugar, self-regulation
-     is insufficient and step 15's presynaptic inhibition and gap junctions come forward.
+     brain at the physiological anchor cannot rest at the recorded rates with MN9 above
+     5 Hz under sugar, self-regulation is insufficient and step 15's gap junctions and APL
+     compartments come forward.
    - 9d. **A fit over the rule's constants only**, if 9c leaves a named failure, with an
      over-cap trial scored as a penalty rather than dropped. Never over seven global dials
      again.
@@ -207,27 +239,42 @@ half, the body and everything after wait on a brain that holds still.
      a gain near Tobin's 0.1 nS per contact, predicts the withheld physiology within its
      experimental spread, and beats the regulated null on held-out and propagation.
 10. **Local conditioning, in parallel from now, on the mushroom-body subgraph.** The
-    gamma-4 circuit, appetitive first (`CLAUDE.md` "Model welfare"), with 9a's KC-to-KC sign
-    and the subgraph's own operating point from 9c's rule. Establish baseline KC recruitment,
-    sparsity and KC-to-MBON transmission against Turner 2008 and Inada 2017. The rule is
-    Handler 2019's, per KC-to-MBON contact: two traces per bouton, a coincidence trace
-    (DopR1, cAMP) and an order-sensitive trace (DopR2, ER calcium, DAN before KC), plasticity
-    their difference, window about 1.2 s and gone by 6 s, heterosynaptic, gated by the
-    dopamine of that compartment alone, which needs `m` per compartment rather than one per
-    neuron. Per compartment an acquisition rate and a stability (Aso and Rubin 2016), tonic
-    DAN activity as forgetting (Berry 2012), MBON-to-DAN feedback for extinction (Felsenberg
-    2017). Fit on a designated subset of Handler's pairing intervals; freeze; predict the
-    withheld intervals, the single-pairing 80% depression of Hige 2015, reversal after
-    repeated pairing, the DopR1 and DopR2 perturbations, then Aso and Rubin's compartment
-    rules. Nulls ask one question each: an odour-preserving PN-to-KC shuffle tests whether
-    individual assignments matter (Zheng 2022 says they are food-biased, not random), a
-    broken dopamine-to-compartment match tests that claim. Neural responses are scored before
-    any behavioural decoder. Then the second instance of the rule class: ring-neuron to E-PG
-    plasticity in the central complex (Fisher 2019, Kim 2019; the rule of Fisher 2022, two
-    factors with dopamine as the learning rate), a new map in 12 to 20 minutes of closed-loop
-    experience. Learning does not separate fly from fly-like; the pattern of transfer,
-    reversal and intervention effects does, and one rule class serving two circuits is the
-    claim.
+    gamma-4 circuit, appetitive first (`CLAUDE.md` "Model welfare"), with 9a's KC-to-KC
+    edges zeroed, the subgraph keeping its anatomical input counts and its boundary inputs
+    supplied (PNs at recorded rates, DANs, the MBON feedback that crosses the cut), and a
+    fixed operating point from Turner 2008 and Inada 2017 before any controller, so that
+    learning is established on a fixed code and slow regulation is tested afterwards for
+    whether it preserves the memory. Plastic state persists across trials: a session with
+    resumable state on both kernels, a check that splitting one experience in two preserves
+    its outcome, and identical snapshots for probes that could themselves change memory.
+    Establish baseline KC recruitment, sparsity and KC-to-MBON transmission against Turner
+    2008, Inada 2017 and Chen 2026. The rule is a reduction of Handler 2019, per KC-to-MBON
+    connection in the MBON's compartment, which the graph carries without synapse
+    coordinates: two traces, a coincidence trace (DopR1, cAMP) and an order-sensitive trace
+    (DopR2, ER calcium, DAN before KC), plasticity their difference, window about 1.2 s and
+    gone by 6 s, heterosynaptic, gated by that compartment's dopamine alone, which needs `m`
+    per compartment rather than one per neuron. Per compartment an acquisition rate and a
+    stability (Aso and Rubin 2016), tonic DAN activity as forgetting (Berry 2012),
+    MBON-to-DAN feedback for extinction (Felsenberg 2017), and the mAChR-B voltage switch
+    (Manoim Wolkovitz 2026) as the candidate for specificity, compared absent, constant and
+    voltage-dependent at matched baseline coding. Fit on a designated subset of Handler's
+    pairing intervals; freeze; predict the withheld intervals, Hige 2015's single-pairing
+    observable (MBON-gamma1pedc spikes down 80%, a response in one compartment, not a
+    weight), reversal after repeated pairing, the DopR1 and DopR2 perturbations, then Aso
+    and Rubin's compartment rules. Then the continual test, before any transfer: learn A
+    then B and retain A, reverse A and keep B, and interference against odour overlap and
+    inter-task interval, scored apart as acquisition, retention, generalisation, reversal
+    and forgetting, with Zhao 2023's dissociation as the withheld target (proactive
+    interference under 20 minutes through CSW, Raf and MAPK in gamma KCs; retroactive at
+    every interval through Rac1). Nulls ask one question each: an odour-preserving PN-to-KC
+    shuffle tests whether individual assignments matter (Zheng 2022 says they are
+    food-biased, not random), a broken dopamine-to-compartment match tests that claim.
+    Neural responses are scored before any behavioural decoder. Then the second instance
+    of the rule class: ring-neuron to E-PG plasticity in the central complex (Fisher 2019,
+    Kim 2019; the rule of Fisher 2022, two factors with dopamine as the learning rate), a
+    new map in 12 to 20 minutes of closed-loop experience in a minimal environment.
+    Learning does not separate fly from fly-like; the pattern of transfer, reversal and
+    intervention effects does, and one rule class serving two circuits is the claim.
 11. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
     LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
     static, on the right-eye cells a receptive field read from their hex-column inputs

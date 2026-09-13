@@ -325,7 +325,8 @@
   (`data/graded-v0-above-rest.log`). The same silent-rest fact that stopped the LIF in 7c.
   `graded.V0_MV` starts below rest so a cell has tonic output to take away.
 - **The conductance class under the pinned reads has a wall in gain, not a window.** 200
-  TPE trials over seven global dials: 93 past a cap, 106 at a silent taste path, one at 1.86
+  TPE trials over seven global dials: 61 past a cap, 32 never told, 106 at a silent taste
+  path, one at 1.86
   on the wall near gain 0.05. Depression alone holds it under the cap. The cause is the
   input-resistance rule's fourfold to tenfold under-read of small cells; no global dial
   compensates a per-family error (`research/physiology-by-family.md` "Search space").
@@ -351,5 +352,25 @@
   threshold and reset together per family, or none of them.
 - **KC-to-KC synapses are muscarinic and net inhibitory in the fly (Manoim 2022), signed
   excitatory here from `consensus_nt`.** They are 63% of a KC's excitatory input on this
-  graph. Treat them as step 6 treated the unclear neurons: a sign to fix from data, not a
-  dynamics failure to fit.
+  graph. Manoim's evidence removes the fast nicotinic excitation, since KC axons carry no
+  nicotinic receptors; it measures calcium and cAMP, not a membrane current, so it does not
+  license an inhibitory conductance in its place. Zero the fast excitation and keep the
+  muscarinic modulation a separate, later candidate. Li 2020 puts 12% of a KC's calyx input
+  on KC-to-KC synapses, where KCs do carry nicotinic receptors; the graph has no synapse
+  location, so a split by neuropil needs the synapse-point file.
+- **A fit run that stops before a batch reports leaves its asked trials RUNNING in `fit.db`
+  forever.** The resumed study counts them toward `--trials` and never re-asks them. The
+  step-8 "real conductance" study holds 107 complete, 61 failed and 32 running of 200. Read
+  the state counts from the study before quoting a budget.
+- **An inhibitory muscarinic effect does not identify an inhibitory membrane current.**
+  Manoim's KC axonal effects involve calcium and cAMP modulation. The 2026 voltage-switch
+  result constrains plasticity specificity. Do not translate the preceding KC sign finding
+  into a universal slow potassium conductance. Sources and scope:
+  `research/2026-09-13-project-review.md`.
+- **Wilson and Laurent's 1.5 to 2.5 s interval is an analysis window, not a GABA-B tau.**
+  Their PN hyperpolarization fraction is not a conductance fraction and does not apply to
+  LNs. Match receptor traces and recording conditions before transferring parameters.
+- **Kenyon nonzero-seed probes lose their identity in the observation table.**
+  `responses` samples with its supplied seed, while `tables` reconstructs IDs with seed
+  zero. Fig 3 and offset spike counts can therefore belong to different cells from the
+  voltage rows. Carry the actual probe IDs into the table before using these replicates.

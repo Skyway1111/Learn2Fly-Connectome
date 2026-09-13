@@ -31,8 +31,11 @@ operating point below rest reads the medulla-on types' polarity at 0.782 against
 wiring's 0.717 on the same types, with unfit dynamics (`research/optic-lobe-polarity.md`
 "Graded"). Probes after the verdict found the wall is the class's lack of any feedback on a
 cell's own activity, plus two data errors, the resistance rule's GF anchor and the KC-to-KC
-sign (`research/gain-wall.md`). Next: those two fixes, GABA-B, then self-regulation with the
-recorded physiology withheld, and step 10 in parallel on the mushroom body (`to-do.md` "Next").
+sign (`research/gain-wall.md`; the review of that reading and the plan,
+`research/2026-09-13-project-review.md`). Next: those two fixes, inhibition by receptor tested
+on the antennal lobe, then the operating point, static first and one controller at a time,
+with the physiology it is not given withheld, and step 10 in parallel on the mushroom body
+with sequential learning as its first test (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -126,6 +129,9 @@ recorded physiology withheld, and step 10 in parallel on the mushroom body (`to-
 - **Where step 8's wall comes from: the antennal lobe's ignition at Shiu's threshold distance,
   the resistance rule's anchor, the KC-to-KC sign, the one change that fires MN9 under the
   cap, the self-regulation literature:** `research/gain-wall.md`
+- **The review of that reading and of steps 9 and 10: receptor-specific meaning, calibration
+  against withheld, one controller at a time, sequential learning first:**
+  `research/2026-09-13-project-review.md`
 - **What LC4 and LPLC2 tell the GF, the recorded components, the stimulus, retinotopy from
   the wiring:** `research/loom-encoder.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.

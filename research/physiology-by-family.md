@@ -268,7 +268,9 @@ the reversals are pinned reads. `python -u fit.py --trials 200 --real-only`, the
 study "real conductance", `data/fit-8d.log` and `data/fit-8d-real.log`; the nulls' fits were
 not run, since the real wiring's verdict below does not depend on them.
 
-Of 200 trials, 93 ran past a cap on some seed and 107 scored; 106 of those scored 2.0, a
+Of 200 trials, 61 ran past a cap on some seed, 32 (trials 32 to 63, one batch) were asked
+and never told, because the first run stopped before that batch reported and the resumed
+study kept them as running, and 107 scored; 106 of those scored 2.0, a
 silent taste path, and one scored 1.86: gain 0.049, `inh_ratio` 0.58, `tau_s` 5.1, refractory
 1.6, drop, `release` 0.031 with `tau_rec` 944 ms. The space has a wall, not a window: below
 gain 0.05 the brain is silent, above it the brain runs past a cap, and the best sits on the
@@ -308,8 +310,8 @@ was mecamylamine's, the graded model adds one error not three, and the resistanc
 R2 is 0.06 where 0.83 was the free fit's. Findings of Astra's that change the next step:
 
 - The fit did not show the feasible set is empty: over-cap trials were told to optuna as
-  FAIL, which TPE ignores, so 93 of 200 evaluations carried no information about the unstable
-  region. The supported claim is "this search found no acceptable model and a severe
+  FAIL, which TPE ignores, so 61 of 200 evaluations carried no information about the unstable
+  region, and 32 more were never evaluated at all. The supported claim is "this search found no acceptable model and a severe
   stability-responsiveness trade-off." A penalty value in place of FAIL is the fix.
 - The Kenyon benchmark does not isolate APL's strength: the model KC starts at -52 mV where
   Inada held near -60; E_I at -60 cannot hyperpolarise a cell at -52 by the recorded 10 mV

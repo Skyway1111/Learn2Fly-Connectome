@@ -171,14 +171,14 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
     got = dict(zip(plan, spikes, strict=True))
     return {
         "censored": pd.Series({k: s.censored for k, s in got.items()}),
-        **tables(c, p, got),
+        **tables(c, p, got, seed),
     }
 
 
 def tables(  # noqa: C901 - one block per figure
-    c: connectome.Connectome, p: lif.Params, got: dict[tuple, lif.Spikes]
+    c: connectome.Connectome, p: lif.Params, got: dict[tuple, lif.Spikes], seed: int
 ) -> dict[str, pd.DataFrame]:
-    """The observables per figure from the probed voltages."""
+    """The observables per figure from the probed voltages; `seed` names the probed cells."""
     classes = kcs(c)
     label = np.empty(c.n, object)
     for name, idx in classes.items():
@@ -198,7 +198,7 @@ def tables(  # noqa: C901 - one block per figure
     )
     cls = label[np.concatenate([
         sample(idx[(inputs_from(c, side(c, [GLOMERULI[0]]))[idx] > 0)
-                   & (inputs_from(c, side(c, [GLOMERULI[1]]))[idx] > 0)], PROBES, 0)
+                   & (inputs_from(c, side(c, [GLOMERULI[1]]))[idx] > 0)], PROBES, seed)
         for idx in classes.values()
     ])]  # fmt: skip
     out["sum"] = pd.DataFrame({"kc_class": cls, "single_sum": a + b, "both": ab})
@@ -206,7 +206,8 @@ def tables(  # noqa: C901 - one block per figure
     mz = side(c, MZ19)
     onto_mz = inputs_from(c, mz)
     probe = np.concatenate([
-        np.concatenate([sample(idx[onto_mz[idx] > 0], PROBES, 0), sample(idx[onto_mz[idx] == 0], PROBES, 0)])
+        np.concatenate([sample(idx[onto_mz[idx] > 0], PROBES, seed),
+                        sample(idx[onto_mz[idx] == 0], PROBES, seed)])
         for idx in classes.values()
     ])  # fmt: skip
     during = depolarisation(s, T0, T0 + MZ19_MS, p.v_rest)
@@ -217,7 +218,7 @@ def tables(  # noqa: C901 - one block per figure
         "kc_class": label[probe], "connected": onto_mz[probe] > 0, "during_mv": during, "after_mv": after,
         "spikes": [s.count(np.array([i]), T0, T0 + MZ19_MS) for i in probe],
     })  # fmt: skip
-    forced = np.concatenate([sample(idx, PROBES, 0) for idx in classes.values()])
+    forced = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
     rows = []
     for k in SPIKES:
         s = got["offset", k]
