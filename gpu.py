@@ -29,7 +29,9 @@ VCVARS = (
 SRC = Path(__file__).with_name("gpu")
 MAX_RUNS = 512  # one batch; the state is one object, so a bigger job list is the caller's to chunk
 CAP_RING = 4096  # spikers per step per run; more is a saturated brain, flagged as overflow
-EV_CAP = 1 << 26  # event pool, 800 MB, split evenly over a batch's runs per block of delay steps
+# Event pool, 4.3 GB at f32, split evenly over a batch's runs per block of delay steps: 1.2M per
+# run at fit.WIDTH 32, where the bitter trial at Shiu's gain 0.8 needs 450k (TRAPS.md).
+EV_CAP = 1 << 28
 RECORD_BUDGET = 128_000_000  # (step, neuron) records per batch, split evenly over its runs
 CAP_OUT = 2_000_000  # records per run at most, 10x a loom trial; lif.SPIKE_CAP is the CPU's
 OVERFLOW = {1: "spike cap", 2: "ring cap", 4: "event slice"}

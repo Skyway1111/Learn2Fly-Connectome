@@ -23,8 +23,8 @@ FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
 # Params field -> (low, high, log) or the choices. v_th, v_rest, v_reset, w_syn, delay and dt
 # stay at Shiu's values: threshold distance is degenerate with gain, delay is measured biology.
 SPACE = {
-    # The ceiling is 2.0 because the size rule renormalises gain at a median cell and the taste
-    # path needs about 2.0 there (TRAPS.md); the signed graph does not overflow at 1.0.
+    # Shiu's per-synapse strength at 1.0 is GF's measured unitary EPSP, and the size rule is
+    # anchored at GF (lif.SIZE_REF), so gain is GF's and the rule scales the small cells up.
     "gain": (0.2, 2.0, True),
     "inh_ratio": (0.25, 4.0, True),
     "tau_m": (10.0, 40.0, False),
@@ -38,7 +38,7 @@ SPACE = {
     "modulatory": (0.0, 1.0, False),
 }
 FIT_SEEDS = range(3)  # a trial is the mean objective over these stimulus seeds, so deterministic
-STUDY = "step6"  # study name suffix; earlier steps' studies stay in the same DB as the record
+STUDY = "loom"  # study name suffix; earlier steps' studies stay in the same DB as the record
 # Enqueued as the first trials of a new study, so the search starts from the two models the
 # gate has been read at: Shiu's constants at gain 0.8 (the sign-fixed window) and the step-3 fit.
 WARM = [

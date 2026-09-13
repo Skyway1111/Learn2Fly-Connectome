@@ -66,6 +66,17 @@ def test_per_ms_rate_array_forces_the_named_milliseconds_only(fan_in: Callable) 
     assert steps_of(s, 0).tolist() == [*range(40, 50), *range(60, 70)]
 
 
+def test_raster_scales_each_neurons_rate_by_its_scale() -> None:
+    """Scale 1 forces every step, 0 none, 0.5 about half; the raster feeds both kernels."""
+    s = lif.Stimulus(np.array([0, 1, 2]), FORCE_EVERY_STEP, 0.0, 100.0, np.array([1.0, 0.5, 0.0]))
+    _, nrn, stimulated = lif._raster(3, [s], 1000, P.dt, seed=0)
+    counts = np.bincount(nrn, minlength=3)
+    assert counts[0] == 1000
+    assert 400 < counts[1] < 600
+    assert counts[2] == 0
+    assert stimulated.tolist() == [True, True, True]
+
+
 def test_refractory_sets_the_interspike_interval(fan_in: Callable) -> None:
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 10.0)
     s = lif.run(fan_in([5000]), P, 50.0, stimuli=[force])

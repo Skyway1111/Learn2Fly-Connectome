@@ -8,9 +8,10 @@ raw feathers (data/malecns-v1.0/)
    | build_graph.py           filter both endpoints to status == "Traced"
    v
 graph.parquet + neurons.parquet          165,122 neurons, 25,563,197 edges
-   | connectome.load()        sign by consensus_nt, sort by (pre, post), CSR
+   | connectome.load()        sign by neurons.nt, sort by (pre, post), CSR
    v
 Connectome(ptr, post, weight, neurons)   hot arrays + one cold table
+   | encoders.stimuli(c, Loom)  the loom as LC4 and LPLC2 rates on the recruited cells
    | lif.run(c, Params, ms, stimuli, seed)
    v
 Spikes(t_ms, neuron, n)                  the only thing callers read
@@ -28,7 +29,9 @@ balanced accuracy per assay per wiring   the claim, real against the fitted null
 `connectome.Connectome` is a CSR over presynaptic index: `ptr[i]:ptr[i+1]` are neuron i's
 out-edges, `post` their targets, `weight` the synapse count signed by neuron i's transmitter.
 Index order is the row order of `neurons.parquet`, so `neurons.iloc[i]` is neuron i's cold data
-(bodyId, type, instance, flywireType, synonyms, consensus_nt). The hot arrays never carry
+(bodyId, type, instance, somaSide, flywireType, synonyms, consensus_nt, nt, `hex1` and `hex2`
+for an optic-lobe intrinsic cell, and the receptive field `rf_x`, `rf_y`, `rf_sd` that
+`build_graph.py` derives for every neuron with a hex-assigned input). The hot arrays never carry
 strings; `select(types)` turns type names into int32 indices once, outside any loop.
 
 Two derived graphs keep the same shape. `rewired(seed, within=None)` is the null every
@@ -72,16 +75,19 @@ int32 arrays of `SPIKE_CAP` entries; `Spikes` is a view of the filled prefix wit
 Constants come in as one tuple. `Params.inh_ratio` scales inhibitory weights on top of `gain`
 before the kernel sees them, and so does the size rule: `lif.scale(c, p)` is
 `(SIZE_REF / in_synapses_j) ** size_power` per target neuron, 1 for a neuron without input, and
-`run` multiplies each edge's weight by its target's factor. `SIZE_REF` is 350, the median input
-count on the full graph, so `gain` stays mV per synapse at a median cell. The depression rule is
+`run` multiplies each edge's weight by its target's factor. `SIZE_REF` is 16,000, the
+ipsilateral GF's input count. The GF is the one cell whose unitary EPSP is measured, and Shiu's
+`w_syn` matches it at gain 1, so the rule scales small cells up and leaves GF alone. The
+depression rule is
 per-neuron state: `x` starts at 1, every step `x = 1 - (1 - x) * exp(-dt / tau_rec)`, and a
 spike carries `x_i * mod_i` down the delay queue beside the neuron index, then `x_i *= 1 -
 release`. `mod_i` is `Params.modulatory` where `c.modulatory` is set, else 1. Every delivered
 synapse is `weight * factor`, in the same float order on both kernels. Forced spikes deplete
 too. The stimulus is not a Poisson process inside the kernel but a
 raster drawn once by `_raster` with the seed, so the same raster can be handed to Brian2 in the
-test. A `Stimulus` rate is one number or one per ms from `t0_ms`, read by integer ms, which is
-how `reflexes.loom` ramps LC4 and LPLC2. Stimulated neurons get refractory counter zero, as
+test. A `Stimulus` rate is one number or one per ms from `t0_ms`, read by integer ms, with an
+optional `scale` per neuron on that rate. That is how `encoders.stimuli` shapes and recruits
+LC4 and LPLC2 without either kernel knowing. Stimulated neurons get refractory counter zero, as
 Shiu's PoissonInput targets. Once the spike count passes `SPIKE_CAP` the kernel returns, since
 `run` raises anyway; a saturated candidate in the fit costs seconds, not minutes.
 
@@ -145,9 +151,34 @@ seed (`trials`), the check table with its thresholds, the provenance tables, and
 candidates through `parallel.run_many` and `measure` is the one-candidate case; `checks` turns
 the dict into pass/fail against `CHECKS`; `objective` sums, over
 `CHECKS`, the distance outside each interval divided by the violated bound. One table is the
-gate and the fit objective, so nothing is fit that the gate does not print. The loom is an
-angular-size ramp, `loom`, 150 Hz at collision: a constant 150 Hz on 311 cells pins GF to its
-refractory ceiling and cannot discriminate anything.
+gate and the fit objective, so nothing is fit that the gate does not print. The loom trial runs
+`encoders.Loom()` from 200 ms and holds the disc at 90 degrees for 200 ms after expansion. The
+GF checks read the ipsilateral GF, `encoders.gf`: the encoder's direct drive in mV
+(`loom_gf_drive_mv`), at most one spike over the trial, and no spike outside `GF_WINDOW`, the
+disc at 30 degrees to 30 ms after expansion ends. The drive check is the null's discriminator,
+because a mixed null leaves the recruited cells 1 to 2% of their GF synapses. The
+contralateral GF's spikes are printed.
+
+## Encoder
+
+`encoders.py` turns the loom into forced rates. `Loom(r_v_ms, start_deg, end_deg, t0_ms)` is
+the disc: `size_deg(t)` is `2 atan(r/v / (contact - t))` clipped to the start and end sizes,
+`velocity_deg_s(t)` is its derivative during expansion and zero outside, `t_at(deg)` and
+`t_end` are the times. `rates(loom)` gives Hz per ms of expansion per type, the Ache 2019
+components: LC4 at `K["LC4"]` times angular velocity, LPLC2 at `K["LPLC2"]` times a Gaussian
+in log size centred on 42 degrees, both zero once the disc is static. `recruitment(c)` weights
+each `SIDE` cell of a type by `exp(-d^2 / 2 sd^2)`, with `d` the distance of its
+receptive-field centre from the population's centroid and `sd` its own width, read from
+`neurons.rf_x`, `rf_y` and `rf_sd`. `build_graph.py` writes those from each cell's
+hex-assigned inputs, so they are anatomy of the real wiring and a rewired null keeps the same
+recruited cells. `stimuli(c, loom)` is one `Stimulus` per type with those weights as `scale`,
+starting `DELAY_MS` after the disc. `direct_drive_mv(c, p, stimuli, target)` is the target's
+expected depolarisation per ms from the stimuli alone: rate times scale times synapses onto
+it, depressed in the mean under `release` and `tau_rec`, convolved with the EPSP at `p`,
+including `scale(c, p)` at the target. No threshold, no network. `K` is pinned so that the
+drive at Shiu's constants into the ipsilateral GF peaks at the recorded components, 2.47 mV
+for LPLC2 and 0.42 mV per 1,000 deg/s for LC4. `python encoders.py` recomputes `K` and exits
+nonzero on drift. No GF spike count feeds the encoder.
 
 Two nulls run inside the gate on the same stimuli, seeds and `PARAMS`, listed in `NULLS`: the mixed
 rewiring and the within-type rewiring. Each gets a provenance line, a direct-synapse and a
@@ -164,7 +195,7 @@ are measured in one `measure_many` call per stimulus seed in `FIT_SEEDS` and tol
 trial is the mean of `reflexes.objective` over those seeds, so it is deterministic and the
 budget is a trial count, which a slow ignited candidate cannot shrink; a candidate that
 overflows on any seed is a failed trial. Studies live in `data/fit.db` under `"<wiring>
-step5"` and resume. The real wiring's best trial is `reflexes.PARAMS`, verbatim; `fit.py` exits
+loom"` (`STUDY`) and resume. The real wiring's best trial is `reflexes.PARAMS`, verbatim; `fit.py` exits
 nonzero when they differ. After the fit it validates every wiring on six seeds, the three fitted
 and three unseen, flags any dial within `NEAR_BOUND` of a bound, and measures what each rule
 buys by setting it alone back to identity. `anatomical_gain`, the input-synapse ratio to
@@ -187,11 +218,18 @@ term, the delay, the refractory length, both `refractory_input` rules, `inh_rati
 per-ms rate array without any external oracle. The Brian2 run on a 5,000-neuron sugar subgraph fixes the step order and the `drop`
 semantics against Shiu's published model, spike for spike. Brian2 is used nowhere else.
 `tests/test_connectome.py` pins the exact invariants of `rewired`, `silenced` and `subgraph` on a random
-20,000-neuron subgraph of the real graph. `tests/conftest.py` loads the full graph once per
-session for both files.
+20,000-neuron subgraph of the real graph. `tests/test_encoders.py` pins that the loom
+stimuli end with expansion plus the delay and recruit a few `SIDE` cells of the right type,
+and that `direct_drive_mv` is the closed-form EPSP train. `tests/conftest.py` loads the full
+graph once per session for every file.
 
 ## Where the next steps attach
 
+- Step 8, second half: a camera-to-ommatidia mapping lands on the `hex1` and `hex2` columns
+  `build_graph.py` carries and drives the optic-lobe intrinsic cells as graded units. The
+  loom encoder then becomes a check on that pipeline, with LC4 and LPLC2 rates read out
+  instead of forced. Each new encoder is a module beside `encoders.py` with its own
+  `stimuli(c, ...)`.
 - Step 10, search space: fields added to `Params`, each a named dimension. A per-neuron array
   only as a rule computed from the graph, as `in_synapses` and `modulatory` are; a per-type
   parameter only once a rule has failed a held-out target. A new per-neuron read attaches in

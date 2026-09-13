@@ -40,6 +40,7 @@ state and one scale column per candidate. Command: `python -u fit.py > data/fit-
 | `heldout.score`, 117 runs, one seed | 4 s | unchanged |
 | `python fit.py`, validation only, 3 wirings x 6 seeds plus the ablation | 109 s | 60 s at step 3 for 3 seeds; a fresh 600-trial fit adds about 5 min per wiring |
 | `fit.fit`, 600 trials on the signed graph (step 6), per wiring | 269 s real, 279 s mixed null, 263 s within-type null | `data/fit-step6.log`; the sign fix changes no cost |
+| `python reflexes.py --gain G`, real + 2 nulls, 6 seeds, the encoder's 1,276 ms loom trial | 79-92 s for G 0.7-1.0 | `data/reflexes-encoder-gain*.log`; 7.78 s simulated per candidate; the bitter trials at 250k spikes are the cost, and they need `gpu.EV_CAP` 2^28 at width 32 |
 
 Per-step design before blocking, at 63 runs: integration 0.28 ms per step at about 740 GB/s,
 bandwidth-bound; the reset and forced loops 0.27 ms because every thread looped over every

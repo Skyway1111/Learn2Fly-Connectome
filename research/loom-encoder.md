@@ -64,21 +64,26 @@ MaleCNS assigns hex column coordinates, `assignedOlHex1` and `assignedOlHex2`, t
 optic-lobe intrinsic neurons and to no visual projection neuron. Each LC4 and LPLC2 receives
 15 to 84 of those as inputs, from Tm4, Tm2 and Tm20, 3 to 18% of its input synapses. Their
 synapse-weighted centroid is the cell's receptive-field centre in columns and their weighted
-spread is its width. Probe of 2026-09-13:
+spread is its width; `build_graph.py` writes both to `neurons.parquet` (`rf_x`, `rf_y`,
+`rf_sd`) for the 95,929 neurons with a hex-assigned input. The two hex axes sit at 120
+degrees: in the plane x = hex1 - hex2 / 2, y = hex2 * sqrt(3) / 2 each eye is round (aspect
+1.15) where the 60-degree reading stretches it 3.3 to 1, and neighbouring columns are one
+unit apart. Measured 2026-09-13 in that plane:
 
 | type, side | cells | hex-assigned inputs per cell, median | RF sd in columns, median and range | nearest-neighbour centre distance, median |
 |---|---|---|---|---|
-| LC4 R | 55 | 84 | 3.2, 2.6 to 7.1 | 2.4 |
-| LC4 L | 71 | 30 | 2.8, 2.1 to 6.1 | 2.0 |
-| LPLC2 R | 91 | 33 | 2.3, 1.6 to 4.1 | 2.0 |
-| LPLC2 L | 94 | 15 | 2.1, 1.1 to 3.8 | 1.7 |
+| LC4 R | 55 | 84 | 2.6, 2.2 to 4.7 | 2.8 |
+| LC4 L | 71 | 30 | 2.4, 1.9 to 4.2 | 2.2 |
+| LPLC2 R | 91 | 33 | 1.8, 1.2 to 2.9 | 2.1 |
+| LPLC2 L | 94 | 15 | 1.5, 1.0 to 2.6 | 2.1 |
 
 The centres span the whole eye, 892 columns per side. A loom at one point recruits the cells
-whose centres sit within a few columns of it, about 3 to 4 of each type under a Gaussian
-weight at each cell's own width, not the 311-cell population. That recruitment needs no
-degrees-per-column constant because centres, widths and distances are all in columns.
-Synapses onto the ipsilateral GF: LC4 R 2,580, 21 to 86 per cell; LPLC2 R 2,220, 1 to 64 per
-cell. Nothing crosses to the other GF.
+whose centres sit within a few columns of it: at the right population's centroid, under a
+Gaussian weight at each cell's own width, 4.0 effective LC4 cells (18 above 1%) and 3.2
+effective LPLC2 cells (16 above 1%), not the 311-cell population (`python encoders.py`).
+That recruitment needs no degrees-per-column constant because centres, widths and distances
+are all in columns. Synapses onto the ipsilateral GF: LC4 R 2,580, 21 to 86 per cell; LPLC2 R
+2,220, 1 to 64 per cell. Nothing crosses to the other GF.
 
 ## Sources
 

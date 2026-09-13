@@ -14,9 +14,9 @@ if TYPE_CHECKING:
     from connectome import Connectome
 
 SPIKE_CAP = 20_000_000
-# Input synapses of the median neuron with input on the full graph, so `gain` stays mV per
-# synapse at a median cell on every graph. Measured, not tuned.
-SIZE_REF = 350.0
+# Input synapses of the ipsilateral GF (16,051), the one cell whose unitary EPSP is measured and
+# matched by Shiu's `w_syn` at gain 1, so the size rule scales small cells up and leaves GF alone.
+SIZE_REF = 16_000.0
 CHUNKS = 256  # parallel integration writes spikers into disjoint per-chunk scratch ranges
 # The integration pass barriers every 0.1 ms step, so a thread sharing a core with anything
 # else stalls all of them. Two cores free: 0.38 s per simulated s against 0.59 with all 16.
@@ -58,6 +58,7 @@ class Stimulus:
     rate_hz: float | np.ndarray  # one rate, or one per ms from t0_ms
     t0_ms: float
     t1_ms: float
+    scale: np.ndarray | None = None  # factor on the rate per neuron of `neurons`; 1 when None
 
     def rate_per_step(self, dt: float) -> np.ndarray:
         """Rate at each step of [t0_ms, t1_ms), read from the per-ms array by integer ms."""
@@ -116,6 +117,8 @@ def _raster(
         stimulated[neurons] = True
         a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
         prob = s.rate_per_step(dt)[: b - a, None] * (dt / 1000)
+        if s.scale is not None:
+            prob = prob * np.asarray(s.scale, float)[None, :]
         hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)
         step.append(hit_t + a)
         nrn.append(neurons[hit_k])

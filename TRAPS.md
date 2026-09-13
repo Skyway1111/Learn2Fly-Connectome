@@ -176,3 +176,19 @@
   Each LC4 and LPLC2 receives 15-84 hex-assigned Tm inputs, so the synapse-weighted centroid
   of those inputs is its receptive-field centre in columns, 2-3 columns wide.
   `research/loom-encoder.md`.
+- **MaleCNS hex axes sit at 120 degrees, not 60.** In the plane x = hex1 - hex2 / 2, y = hex2 *
+  sqrt(3) / 2 each eye is round (aspect 1.15); with x = hex1 + hex2 / 2 it is stretched 3.3 to
+  1, and receptive-field widths and centre distances come out 25% too large. Check the eye's
+  aspect ratio before trusting any distance in columns. `build_graph.py` writes the plane.
+- **A width-32 fit batch could not score the step-1 model at gain 0.8.** The bitter trials
+  make 250,000 spikes, 900 spikers per 1.8 ms block, 450,000 synaptic events, and the event
+  pool at 2^26 gave each of 224 runs 300,000, so every candidate near Shiu's constants was a
+  failed trial at step 6 and the fit converged elsewhere. `gpu.EV_CAP` is 2^28. Before a fit,
+  run `reflexes.measure_many` on `fit.WIDTH` copies of the candidate the gate is green at and
+  read the overflow count; a FAIL state in `data/fit.db` carries no message.
+- **A voltage floor on the GF drive can be met by `tau_s`, not by wiring.** The drive
+  convolution integrates to synapses times `w_syn` times `tau_s`, so a candidate with `tau_s`
+  10.7 gets 2.1x the mV per input of Shiu's 5 ms. The fitted within-type null passed the 2 mV
+  floor at 1.0 mV of Shiu-constant drive that way. The drive check is a wiring check only at a
+  fixed synaptic time constant; pin the unitary EPSP (Moreno-Sanchez 2024, 0.045-0.061 mV at
+  GF) beside it before trusting a null's pass.

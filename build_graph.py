@@ -3,6 +3,7 @@
 # ruff: noqa: T201 - one-shot data script, print is the report
 import time
 
+import numpy as np
 import pandas as pd
 import pyarrow.feather as f
 
@@ -33,8 +34,10 @@ neurons = ann[ann.status == "Traced"][
         "flywireType",
         "rootSide",
         "synonyms",
+        "assignedOlHex1",
+        "assignedOlHex2",
     ]
-].reset_index(drop=True)
+].reset_index(drop=True).rename(columns={"assignedOlHex1": "hex1", "assignedOlHex2": "hex2"})
 nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[["body", "consensus_nt"]]
 neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(columns="body")
 # `nt`, the transmitter the model signs by: consensus_nt where MaleCNS has a call, else FlyWire's
@@ -58,6 +61,21 @@ for thr in (2, 3, 5, 10):
 
 w = w.rename(columns={"body_pre": "pre", "body_post": "post"})
 w.to_parquet(D + "graph.parquet", index=False)
+# Receptive field per neuron: synapse-weighted centroid and spread of its hex-assigned inputs in
+# the column plane. The hex axes sit at 120 degrees (each eye is round in that plane, 3.3:1 in
+# the other), so x = hex1 - hex2 / 2, y = hex2 * sqrt(3) / 2 puts neighbouring columns one apart.
+# Anatomy of the real wiring, so a rewired null keeps it. research/loom-encoder.md.
+column = pd.DataFrame(
+    {"pre": neurons.bodyId, "x": neurons.hex1 - neurons.hex2 / 2, "y": neurons.hex2 * np.sqrt(3) / 2}
+).dropna()
+e = w.merge(column, on="pre")
+total = e.groupby("post").weight.sum()
+rf = pd.DataFrame({"rf_x": (e.weight * e.x).groupby(e.post).sum() / total})
+rf["rf_y"] = (e.weight * e.y).groupby(e.post).sum() / total
+d2 = (e.x - rf.rf_x[e.post].to_numpy()) ** 2 + (e.y - rf.rf_y[e.post].to_numpy()) ** 2
+rf["rf_sd"] = np.sqrt((e.weight * d2).groupby(e.post).sum() / total)
+neurons = neurons.join(rf, on="bodyId")
+print(f"hex-assigned neurons: {neurons.hex1.notna().sum():,}; with a receptive field: {len(rf):,}")
 neurons.to_parquet(D + "neurons.parquet", index=False)
 print("nt mix:", neurons.nt.value_counts(dropna=False).to_dict())
 print(f"done in {time.time() - t0:.0f}s")

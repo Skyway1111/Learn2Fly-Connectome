@@ -6,7 +6,7 @@ Brian2-equivalent step and refractory semantics, dt 0.1 ms, all 25.56M edges, 3 
 Shiu's other constants and a constant 150 Hz loom, the fixed-parameter ablation. Section "Fit"
 is step 3: the gate at the step-3 `PARAMS` under the ramped loom, the fitted nulls and the
 held-out scores. Section "Second fit" is step 5: the seed-averaged fit with the size and
-depression rules, the current `PARAMS`, and why its taste path is silent. The disposable probe
+depression rules and why its taste path is silent. "Third fit" is step 6 on the signed graph. "Encoder" is the step-1 model read under the loom encoder, and "Fourth fit" the refit under it, which pins the current `PARAMS`. The disposable probe
 that preceded the kernel used looser refractory semantics and found a window near 0.55; those
 numbers are superseded.
 
@@ -346,7 +346,7 @@ Plan: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`. Log: `da
 | mixed null | 1.878 | 157 | 1.53 | 1.91 | 20.4 | 12.8 | 4.52 | drop | 0.01 | 0.86 | 147 | 0.50 | 2.28, 1.73, 1.63, 3.01, 5.83, 3.57 |
 | within-type null | 2.000 | 13 | 0.63 | 3.54 | 29.3 | 7.5 | 3.43 | accumulate | 0.66 | 0.26 | 637 | 0.43 | 2.00 on all six |
 
-The warm starts scored 19.0 (Shiu at gain 0.8: GF at 60 spikes) and 3.4 (the step-3 model).
+The step-3 warm start scored 3.4. The Shiu-at-0.8 warm start is a failed trial: its bitter trials overflowed the width-32 event slice, so the fit never saw it (TRAPS.md).
 The real wiring's best is `reflexes.PARAMS`. Its dials sit inside their ranges; the mixed null
 has `size_power` at its floor.
 
@@ -382,6 +382,141 @@ GF's, not the taste path's.
 - Nothing is refit until the loom encoder is in. With the encoder, the step-1 model at Shiu's
   constants is the first candidate to read the gate at, and the fit's job becomes what the
   rules buy on top of it, not how to tame GF.
+
+## Encoder (step 8, first half)
+
+`python reflexes.py --gain G`, 2026-09-13, before any fit: Shiu's constants and one gain, six
+seeds, real wiring and both nulls, under the loom encoder of `encoders.py` and the gate it
+changed (`docs/plans/2026-09-13-loom-encoder.md`). The loom is an r/v 40 ms disc from 5 to 90
+degrees over 876 ms from 200 ms, held for 200 ms after. LC4 fires with angular velocity, LPLC2
+with a Gaussian in log size, both 19 ms late and zero once the disc is static, on the right
+cells recruited by receptive field: 4.0 effective LC4 cells at a 3.6 Hz peak and 3.2 effective
+LPLC2 cells at 15.9 Hz, amplitudes pinned so the direct drive into the right GF at gain 1 peaks
+at 2.47 mV for LPLC2 and 0.60 mV for LC4 (`python encoders.py`). The GF checks read the right
+GF: encoder drive 2 to 6 mV, 0 or 1 spikes over the trial, no spike outside 986 to 1,125 ms.
+`SIZE_REF` is 16,000, the right GF's input count. Logs: `data/reflexes-encoder-gain*.log`.
+
+### Real wiring, six seeds
+
+| gain | sugar 100 Hz: MN9 Hz | sugar 20 Hz: MN9 Hz | encoder drive, mV | GF spikes | net Hz after sugar ends | red |
+|---|---|---|---|---|---|---|
+| 0.7 | 26-40 | 0.9 on four seeds, 0 on seeds 4 and 5 | 1.91 | 0 | 0 | `weak_mn9`, `loom_gf_drive_mv` |
+| 0.8 | 24-38 | 0.9-3.6 | 2.18 | 0 | 0 | none |
+| 0.9 | 11-42 | 0.9-5.5, 0 on seed 5 | 2.46 | 0 | 0.16-0.21 on seeds 0-2, 3.0-3.2 on seeds 3-5 | `weak_mn9`, `quiet_net_hz` |
+| 1.0 | 19-45 | 0.9-5.5, 0 on seed 3 | 2.73 | 0 | 0.6-0.7 on seeds 0 and 5, 4.2-4.4 on seeds 1-4 | `weak_mn9`, `quiet_net_hz` |
+
+Gain 0.8 is green on every check and every seed: the step-1 model passes the gate with no
+rule. The window is one gain wide at this sampling. Below it the 20 Hz sugar trial loses MN9
+on two seeds and the drive falls 0.09 mV under the floor; above it half the seeds ignite
+after sugar ends, the bistable band of `research/ignition-and-taste-path.md`, now from 0.9.
+The relays fire with MN9 at 0.8: Clavicle, G2N-1 and Zorro at 76 Hz, Usnea and Phantom at 132.
+
+The GF never spikes under the loom at any gain, on any seed, and the loom trial's active
+fraction is 0.000: the recruited cells make no downstream spike. That is the fly's answer in
+tethered recordings, where most looms stay under threshold, and the drive is 2.2 to 2.7 mV
+against the 7 mV from rest to threshold. The GF the contralateral eye's cells would reach is
+silent too. The escape spike is no longer a fit target that the taste path pays for.
+
+### Nulls at gain 0.8, six seeds, one null instance per seed
+
+| | mixed null | within-type null |
+|---|---|---|
+| sugar 100 Hz: MN9 Hz | 0.9, 35.5, 0, 0, 2.7, 3.6 | 16-36 |
+| sugar 100 Hz: GF Hz | 10, 0, 5.5, 15.5, 43.6, 0 | 0 |
+| sugar 20 Hz: MN9 Hz | 1.8 on seed 0, else 0 | 0.9 on seed 1, else 0 |
+| encoder drive into GF, mV | 0.17, 0, 0, 0.12, 0.04, 0 | 0.70-1.48 |
+| GF spikes under the loom | 0 | 0 |
+| all 7 MN9 checks | 0 of 6 | 1 of 6 |
+| all 4 GF checks, the drive alone | 0 of 6, 0 of 6 | 0 of 6, 0 of 6 |
+
+The mixed null loses both reflexes: MN9 is silent or sporadic under sugar and GF fires under
+sugar instead, and the recruited cells keep 0 to 6% of their GF synapses, so the drive is under
+0.2 mV. The within-type null keeps the taste path at the type level, as before, and loses the
+loom drive: the type stratum spreads each recruited cell's synapses over both GFs and over
+cells the loom does not reach, 0.7 to 1.5 mV. The drive check is the first GF check the
+within-type null fails on six of six seeds, and it is computed from the wiring and the
+encoder, with no spike count in it. Both nulls are red at 0.7, 0.9 and 1.0 the same way.
+
+### What this says
+
+- The encoder does what row 4 of `research/missing-mechanisms.md` asked: with LC4 and LPLC2
+  rates read from the recordings and the drive ending with expansion, the GF is a cell at rest
+  that a 2 to 3 mV pulse reaches, not a cell pinned to its refractory ceiling, and the fit no
+  longer has to silence the taste path to tame it.
+- The gate is a taste gate now. Every red cell in the table above is `weak_mn9` or
+  `quiet_net_hz`; the loom checks pass at every gain. The taste path has a one-gain window
+  between "no dose response" and "ignition after sugar ends", which is what the rules of steps
+  5 and 6 were meant to widen.
+- The step-1 model at 0.8 is the first candidate green on six seeds. `PARAMS` is that until
+  the fit below reports what the rules buy over it.
+
+## Fourth fit (step 8, first half)
+
+`python fit.py`, 2026-09-13, under the loom encoder and the gate of "Encoder": the same
+protocol as step 6 with `gpu.EV_CAP` at 2^28, since at 2^26 the bitter trials of any candidate
+near Shiu's constants overflowed the width-32 event slice and were failed trials (TRAPS.md).
+`SIZE_REF` 16,000. Log: `data/fit-loom.log`. Studies: `"<wiring> loom"` in `data/fit.db`.
+
+### Fitted parameters
+
+| wiring | best | trial | gain | inh_ratio | tau_m | tau_s | refractory | input | size_power | release | tau_rec | modulatory | objective at seeds 0-5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| real | 0.000 | 0 | 0.80 | 1.00 | 20.0 | 5.0 | 2.20 | drop | 0 | 0 | 1000 | 1 | 0 on all six |
+| mixed null | 1.656 | 132 | 0.95 | 2.74 | 15.7 | 13.3 | 4.61 | drop | 0.07 | 0.00 | 984 | 0.81 | 1.69, 2.15, 1.14, 4.59, 1.65, 2.84 |
+| within-type null | 0.000 | 416 | 0.88 | 0.78 | 26.5 | 10.7 | 2.96 | drop | 0.05 | 0.03 | 231 | 0.15 | 0 on all six |
+
+The real wiring's best trial is the warm start, Shiu's constants at gain 0.8, and 131 of its
+600 trials also score 0; 217 saturate, the size rule at `SIZE_REF` 16,000 makes a 350-synapse
+cell 46 times stronger at `size_power` 1. `reflexes.PARAMS` is the warm start, verbatim. Its
+three rule dials sit at their identity values, which `near_bounds` reports as bounds, and the
+ablation changes no check: at this optimum the rules buy nothing the gate can see. The fitted
+gain 0.80 sits above the anatomical prior 0.553, inside the bistable band the prior falls in.
+
+### Gate, six seeds
+
+Real wiring: the "Encoder" table at gain 0.8, objective 0 on every seed. The mixed null at its
+own fit: MN9 at 0.9 to 4.5 Hz under sugar with no margin over bitter, the network at 0.6 Hz
+after sugar ends, and the recruited cells' drive into GF 0.54 mV at gain 0.95, objective 1.1
+to 4.6. The within-type null at its own fit passes every check on every seed: MN9 at 33 to 45
+Hz under sugar and 10 to 19 Hz at 20 Hz sugar, and the drive at 2.04 mV. It clears the 2 mV
+floor with `tau_s` 10.7 against Shiu's 5: the drive convolution integrates to synapses times
+`w_syn` times `tau_s`, so doubling the synaptic time constant doubles the mV of every input,
+and the null's 1.0 mV at Shiu's constants becomes 2.0. The gate reads the GF's drive, not its
+unitary EPSP, which Moreno-Sanchez 2024 measured at 0.045 to 0.061 mV and Shiu's constants
+match; a `tau_s` of 10.7 puts it at 0.1.
+
+### Held-out, each wiring at its own fit
+
+Balanced accuracy per assay, seeds 0-5, chance 0.5.
+
+| assay | real | mixed null | within-type null |
+|---|---|---|---|
+| screen | 0.80-0.84 | 0.55-0.73 | 0.75-0.81 |
+| required | 0.41-0.55 | 0.33-0.71 | 0.33-0.62 |
+| grooming | 1.00 | 0.75 (1.00 on seed 5) | 0.50 |
+| Ir94e | 0.50, 0.50, 1.00, 0.50, 0.50, 1.00 | 0.00-1.00 | 0.50-1.00 |
+| mean | 0.70, 0.69, 0.80, 0.69, 0.71, 0.80 | 0.43, 0.52, 0.55, 0.73, 0.66, 0.64 | 0.67, 0.68, 0.53, 0.65, 0.59, 0.59 |
+
+Verdicts. Real beats the fitted mixed null on 5 of 6 seeds (2 of 3 unseen) and the fitted
+within-type null on 6 of 6 (3 of 3 unseen): both claims hold, the within-type one for the
+first time. The within-type null loses grooming, 0.5 on every seed, because JO-F drives aBN1
+at 6 to 20 Hz under it and not under the real wiring; the mixed null loses the screen. The real
+wiring's misses are the same set as at step 3: marge, phantom, tentacular and usnea never fire
+MN9, kitty and seagull fire it and should not, and silencing Clavicle, Fdg, Rattle, Usnea and
+Zorro leaves MN9 at or above control, so only Roundup and one or two others of the seven
+required types are found.
+
+### What this says
+
+- With the loom drive read from the recordings, the step-1 model at Shiu's constants and one
+  gain is the gate's optimum, and the wiring claim holds against both nulls on held-out. The
+  rules of step 5 are not needed at the gate; the taste path's one-gain window and the
+  required-silencing assay are where they get their next chance.
+- The fit is degenerate at the gate: 131 candidates score 0. The gate can no longer rank
+  candidates it accepts, so the next discriminating targets are recordings, step 7.
+- A type-preserving null with a free `tau_s` can pass a voltage floor. A unitary-EPSP check at
+  GF, from Moreno-Sanchez 2024, would close it; it is not added here because the read came
+  first and nothing in the gate changes after it.
 
 ## Null
 

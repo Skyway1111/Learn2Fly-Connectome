@@ -14,19 +14,17 @@ them; the wiring claim needs cell-level targets, which means recordings.
 A third finding, from the trace after step 5 (`research/ignition-and-taste-path.md`): the
 3,602 neurons with no transmitter call, signed excitatory by Shiu's convention, carried the
 bistable band, and 67 antennal-lobe local neurons among them carried most of it. Step 6 signed
-them from FlyWire. On the signed graph the step-1 model, Shiu's constants and one gain, meets
-every check except the two GF checks over gain 0.7-1.0 on the real wiring and not on the mixed
-null. The GF checks fail because the loom drive is a monotonic size ramp on 311 cells, and any
-fit under that drive converges to a GF-only brain (steps 5 and 6).
+them from FlyWire. A fourth, from the loom encoder (step 8, first half, done before step 7):
+with LC4 and LPLC2 driven as the recordings say, the step-1 model at gain 0.8 passes the whole
+gate on six seeds, the refit finds nothing better, 131 candidates tie at 0, and the real wiring
+beats both fitted nulls on held-out. The gate no longer ranks what it accepts.
 
-**Next: the loom encoder, the first half of step 8, pulled ahead of step 7.** Plan:
-`docs/plans/2026-09-13-loom-encoder.md`. Facts: `research/loom-encoder.md`. LC4 fires with
-angular velocity, LPLC2 with a Gaussian in angular size, both delayed 19 ms and both silent
-once expansion stops at 90 degrees. A few cells recruited by receptive fields read from their
-hex-column inputs carry it. Two amplitudes are pinned so the direct drive into the GF matches
-the recorded LC4 and LPLC2 components, and a drive check in mV replaces the spike floor.
-Success: `python reflexes.py` green on six seeds at Shiu's constants with one gain in
-0.7-1.0, no rule needed; then the refit protocol decides whether the rules buy anything.
+**Next: step 7, the neural benchmark.** Recordings are the discriminator the gate has stopped
+being: the GF whole-cell traces (Ache 2019, the encoder's own calibration source, so the
+loom response's time course is the first target), Currier 2025 visual types, PN and KC rates.
+One score per dataset beside `heldout.py`. A unitary-EPSP check at GF (Moreno-Sanchez 2024)
+closes the `tau_s` loophole the within-type null used on the drive floor
+(`research/shiu-on-malecns.md` "Fourth fit").
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -78,12 +76,19 @@ Success: `python reflexes.py` green on six seeds at Shiu's constants with one ga
    score per dataset, run beside `heldout.py`. Reason: behaviour assays are degenerate, many
    internals pass them (Lappalainen 2024's ensemble); recordings and cell-level targets are
    what separate the real wiring from a type-preserving null.
-8. **Sensory encoders.** Loom per von Reyn 2017: LC4 from angular velocity, LPLC2 from angular
-   size, both ending before collision, so the GF drive is a pulse and the single spike is a
-   threshold crossing. Then retinotopic camera-to-ommatidia mapping with the optic lobe as graded
-   units (54% of the graph is optic-lobe intrinsic and non-spiking, `research/missing-mechanisms.md`),
-   mechanosensors, olfactory receptor neurons. Each encoder documented with which neuron types it
-   drives and why.
+8. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
+   LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
+   static, on the right-eye cells a receptive field read from their hex-column inputs
+   recruits (4.0 and 3.2 effective cells), amplitudes pinned so the direct drive into the
+   right GF at gain 1 is the recorded 2.47 and 0.60 mV. The gate reads that drive in mV, at
+   most one GF spike, none outside the window. The step-1 model at gain 0.8 is green on six
+   seeds with no rule; both nulls fail the drive check on every seed. Findings:
+   `research/shiu-on-malecns.md` "Encoder" and "Fourth fit". Plan:
+   `docs/plans/2026-09-13-loom-encoder.md`. Second half: retinotopic camera-to-ommatidia
+   mapping onto the `hex1`, `hex2` columns with the optic lobe as graded units (54% of the
+   graph is optic-lobe intrinsic and non-spiking, `research/missing-mechanisms.md`),
+   mechanosensors, olfactory receptor neurons. Each encoder documented with which neuron
+   types it drives and why.
 9. **Body.** Install FlyGym, confirm it runs on Windows, drive the legs from VNC motor neuron
    rates instead of hand-picked descending neurons. Never score the escape path on a motor
    neuron: GF's motor outputs are electrical synapses the connectome does not carry.

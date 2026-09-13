@@ -46,7 +46,8 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
     c = sub5k
     sugar = c.select(reflexes.SUGAR)
     sweet = Stimulus(sugar, 100.0, 20.0, 300.0)
-    ramp = reflexes.loom(sugar, 20.0, 300.0)
+    # A per-ms ramp with a per-neuron scale, the two Stimulus features the encoder uses.
+    ramp = Stimulus(sugar, np.linspace(0, 150, 280), 20.0, 300.0, np.linspace(0.2, 1, sugar.size))
     fitted = lif.Params(gain=P.gain, inh_ratio=2.0, tau_m=15.0, tau_s=7.0, refractory=4.9)
     jobs = [
         lif.Job(c, P, 300.0, [sweet], 1),
@@ -130,8 +131,9 @@ def test_f32_keeps_the_gate_outcomes(full: connectome.Connectome) -> None:
     """Float32 is the production mode: same pass or fail per check as the CPU kernel, 3 seeds."""
     for seed in range(3):
         jobs = reflexes.trials(full, reflexes.PARAMS, seed)
-        want = reflexes.checks(reflexes.numbers(full, [cpu(j) for j in jobs]))
-        got = reflexes.checks(reflexes.numbers(full, gpu.run_many(full, jobs)[0]))
+        p = reflexes.PARAMS
+        want = reflexes.checks(reflexes.numbers(full, p, [cpu(j) for j in jobs]))
+        got = reflexes.checks(reflexes.numbers(full, p, gpu.run_many(full, jobs)[0]))
         values = [(c.label, c.value) for c in got]
         assert [c.ok for c in got] == [c.ok for c in want], (seed, values)
 

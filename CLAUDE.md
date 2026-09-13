@@ -2,19 +2,19 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 6 done. Every run goes through a batched CUDA
-kernel, spike-identical to the CPU kernel in float64 (`benchmarks.md`). The graph is signed by
-`neurons.nt`, MaleCNS's call or FlyWire's per-type call for 1,381 of the 3,602 neurons without
-one; before that fix those neurons, and 67 antennal-lobe local neurons among them, carried the
-bistable band and the 3% gain window (`research/ignition-and-taste-path.md`). The LIF has two
-per-neuron rules the graph supplies, size-scaled synaptic strength and presynaptic depression,
-plus a modulatory scale. On the signed graph the step-1 model, Shiu's constants and one gain in
-0.7-1.0, passes every check except the two GF checks on the real wiring and fails on the mixed
-null. The fitted `PARAMS` is a GF-only brain: under the current loom, a monotonic size ramp on
-311 cells, three GF checks outweigh two MN9 checks and every fit silences the taste path to
-tame GF (`research/shiu-on-malecns.md` "Third fit"). Held-out is chance; the step-3 verdict,
-real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom encoder
-(`to-do.md` "Next"), then refit.
+recordings, iterate. Current state: steps 1 to 6 and the loom half of step 8 done. Every run
+goes through a batched CUDA kernel, spike-identical to the CPU kernel in float64
+(`benchmarks.md`). The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's per-type
+call for 1,381 of the 3,602 neurons without one; before that fix those neurons, and 67
+antennal-lobe local neurons among them, carried the bistable band
+(`research/ignition-and-taste-path.md`). The loom is an encoder, `encoders.py`: LC4 and LPLC2
+rates from Ache 2019 on a few cells recruited by receptive field, amplitudes pinned to the
+recorded GF components, and the gate reads that drive in mV. Under it the step-1 model, Shiu's
+constants at gain 0.8, is green on six seeds with no rule, is the refit's optimum, and beats
+both fitted nulls on held-out, 5 of 6 and 6 of 6 seeds (`research/shiu-on-malecns.md`
+"Encoder", "Fourth fit"). The LIF's two per-neuron rules, size-scaled strength and depression,
+and the modulatory scale sit at identity in `PARAMS`; the gate is degenerate at 0 over 131
+candidates, so recordings are the next discriminator. Next: step 7 (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -30,9 +30,14 @@ real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom
 - `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs, state) -> (spikes,
   State)`, N brains in one cooperative CUDA launch, `delay` steps per block in registers;
   `precision="f64"` is spike-identical to `lif.run`, f32 is production. Built by nvcc on first use.
+- `encoders.py`: the loom. `Loom(r_v_ms, start_deg, end_deg, t0_ms)` with `size_deg`,
+  `velocity_deg_s`, `t_at`, `t_end`; `rates(loom)` per type, the Ache 2019 components at the
+  pinned amplitudes `K`; `recruitment(c)` from `neurons.rf_*`; `stimuli(c, loom)`; `gf(c)`,
+  the ipsilateral GF; `direct_drive_mv(c, p, stimuli, target)`, the drive check. `python
+  encoders.py` re-pins `K`.
 - `reflexes.py`: the gate. Owns the populations, `trials`, `numbers`, `measure_many`, `CHECKS`
-  (also the fit objective, `objective`), `PARAMS`, the ramped `loom` and `loom_size_deg`, the
-  nulls (`NULLS`) and the reflex paths (`PATHS`). Six seeds by default.
+  (also the fit objective, `objective`), `PARAMS`, `LOOM` and `GF_WINDOW`, the nulls (`NULLS`)
+  and the reflex paths (`PATHS`). Six seeds by default; `--gain` reads Shiu's constants.
 - `fit.py`: `SPACE`, `FIT_SEEDS`, `WIDTH`, `fit(c, name, trials)` (one optuna study per wiring
   in `data/fit.db`, asked `WIDTH` candidates at a time, a trial the mean objective over
   `FIT_SEEDS`), `near_bounds`, `print_ablation`, `anatomical_gain`. Pins `PARAMS`.
@@ -43,6 +48,8 @@ real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom
   20,000-neuron subgraph.
 - `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
   the full-graph gate trials, per-run params, chaining, overflow, f32 gate outcomes.
+- `tests/test_encoders.py`: the loom stimuli end with expansion plus the delay on the recruited
+  `SIDE` cells; `direct_drive_mv` is the closed-form EPSP train.
 
 ## Read by task
 - **How the modules fit, the kernel's per-step order, where steps 4, 5 and 10 attach:** `architecture.md`
@@ -66,8 +73,12 @@ real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants
-- MaleCNS v1.0 traced graph: 165,122 neurons, 25,563,197 edges, 124,025,046 synapses.
-  `build_graph.py` must reproduce these exactly from the raw feathers.
+- MaleCNS v1.0 traced graph: 165,122 neurons, 25,563,197 edges, 124,025,046 synapses, 23,720
+  hex-assigned neurons, 95,929 with a receptive field. `build_graph.py` must reproduce these
+  exactly from the raw feathers.
+- The hex axes sit at 120 degrees: column plane x = hex1 - hex2 / 2, y = hex2 * sqrt(3) / 2
+  (`build_graph.py`). Receptive fields are anatomy in `neurons.parquet`, so every derived
+  graph and both nulls recruit the same cells.
 - Raw `connectome-weights-*.feather` has 151.9M rows over 88M body IDs. Most are fragments and
   glia. Filter both endpoints to `status == "Traced"` before any analysis.
 - Transmitter sign comes from `neurons.nt`: `consensus_nt` where MaleCNS has a call, else
@@ -82,8 +93,9 @@ real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom
 ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading or the sign; printed counts must match Invariants, ~10 s
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
-python -m pytest tests  # gates any change to lif.py, connectome.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1 min
-python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; red on the two MN9 sugar checks at the step-6 PARAMS until the loom encoder (research/shiu-on-malecns.md "Third fit")
+python encoders.py      # gates any change to the encoder, the receptive fields or SIZE_REF; nonzero unless the pinned K match, ~20 s
+python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1.5 min
+python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; --gain reads Shiu's constants instead of PARAMS
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
 ```
 
