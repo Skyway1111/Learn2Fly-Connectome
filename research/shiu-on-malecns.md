@@ -240,8 +240,9 @@ taste path is dead, not weak. `loom_gf_spikes` at exactly 3.0 costs the objectiv
 still fails, because a check passes strictly inside its interval.
 
 The fitted nulls at their own fits are the same kind of brain. The mixed null fires GF late
-(72-101 degrees) and weakly under sugar (1.8-3.6 Hz); the within-type null fires GF at 31-39
-degrees with 2.5-3 spikes, MN9 silent. Every wiring's held-out score is 0.5 on every assay
+under the loom (72-101 degrees) and GF also fires at 1.8-3.6 Hz under sugar, where the real
+wiring's GF is silent; the within-type null fires GF at 31-39 degrees with 2.5-3 spikes. MN9
+is silent under both. Every wiring's held-out score is 0.5 on every assay
 and seed (the mixed null 0.562 on seed 5), since MN9, aBN1 and aDN1 never fire. Real beats each
 null on 0 of 6 seeds; both claims fail by tie.
 
@@ -280,13 +281,23 @@ step 3, binds. Gain above the ceiling restores feeding:
 
 At gain 2.0 the dose response and the quiet return hold on seed 0 and GF fires 6.5 times from
 16 degrees, as at step 3. The fitted real wiring tames GF by giving it 0.067 of Shiu's per-
-synapse strength, 15x less than step 3, while MN9 needs about 0.84 of it: a 12.5x separation
-between two cells whose input counts differ 5.9x (18,368 against 3,092), which needs
-`size_power` 1.4. A power law on input count with `size_power` in 0-1 and `gain` in 0.2-1.0
-cannot hold both reflexes under this loom drive. What separates them in the fly is the drive,
-not the cell: LC4 and LPLC2 encode velocity and size and stop before collision
-(`research/missing-mechanisms.md` row 4, step 7), where our ramp climbs monotonically to 150 Hz
-on 311 cells.
+synapse strength, 15x less than step 3, while MN9 fed at about 0.84 of it: a 12.5x separation
+between two cells whose input counts differ 5.9x (18,368 against 3,092), which a power law
+would need `size_power` 1.4 to give. That is a statement about two operating points with
+different time constants, inhibition and refractory rules, not a proof that the class cannot
+hold both reflexes (Astra's review, `docs/handoffs/2026-09-12-step5-second-opinion-astra.md`).
+What separates the two cells in the fly is the drive, not the cell: LC4 and LPLC2 encode
+velocity and size and stop before collision (`research/missing-mechanisms.md` row 4, step 7),
+where our ramp climbs monotonically to 150 Hz on 311 cells.
+
+Two corrections from that review. The size rule's premise in row 1 was miscalibrated: Shiu's
+`w_syn` is an increment to `g`, and its voltage peak is 0.043 mV, at GF's measured unitary
+EPSP, so GF is not over-driven per synapse and small cells are under-driven
+(`research/missing-mechanisms.md` "Correction to row 1"). And the gate's GF checks are
+inconsistent with the target: a fly-like single spike at 40 degrees falls at 390 ms, before
+the `loom_gf` window of 400-550 ms, so the fly's answer fails the drive check. The fitted GF at
+47-58 degrees, 431-390 ms, sits inside the window because the objective needed it there. Both
+are fixed before the next fit, with `dose_ratio`'s guard and the strict bounds (`TRAPS.md`).
 
 Two more facts from the probes. Depression at the sensory synapse is severe under forced
 100 Hz drive: `release` 0.5 with `tau_rec` 500 leaves the GRN synapses near 4% (`TRAPS.md`), so
@@ -306,11 +317,18 @@ seeds that includes such a candidate is meaningless. The guard is a step-10 fix.
   needed"; the fit left them at 0.13 with a 156 ms recovery and 0.88 because nothing in the
   gate moved with them.
 - The taste path needs per-synapse strength above Shiu's at the cells that carry it, and
-  the fit space cannot give it once `gain` is normalised at a median cell. The next fit
-  raises `gain`'s ceiling with the size rule on, or moves to the loom encoder of step 7 so
-  GF's over-drive is fixed at the input and `gain` can stay where the taste path fires.
+  the fit space cannot give it once `gain` is normalised at a median cell. Next, in order:
+  the gate's GF window, ratio guard and strict bounds fixed and the studies renamed; a wider
+  `gain` range as a cheap diagnostic that separates a range problem from a mechanism problem,
+  with the step-3 model and the rules-off submodels enqueued as explicit trials; then the loom
+  encoder of step 7, calibrated from upstream recordings rather than from GF's wanted answer;
+  a background rest rate after that, entering through threshold, not the forced `Stimulus`.
 - Held-out at 0.5 for every wiring carries no verdict. The step-3 result, real over the
-  mixed null on 3 of 3, stands as the wiring claim for now.
+  mixed null on 3 of 3, stands as the wiring claim for now. `PARAMS` is the record of this
+  protocol's optimum, not an accepted model: a silent taste path costs two units and passes
+  every specificity check for free.
+- "Ablation changes no check" means no detected contribution at this operating point, not
+  that depression is unnecessary in a brain whose taste path works.
 
 ## Null
 

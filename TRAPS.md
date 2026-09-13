@@ -56,10 +56,14 @@
   per loom, the network at 0.8 Hz after sugar ends. The gate at `PARAMS` is red on those three
   checks on seeds 1 and 2. A fit objective must average the validation seeds; seed 0 alone is a
   budget shortcut that costs the pinned parameters.
-- **A type-preserving null is not a null for a type-level assay.** The Shiu 2024 held-out assays
-  activate or silence whole cell types and read a type, so `rewired(within=type)` keeps every
-  path they test. It beat the real wiring on held-out mean on 3 of 3 seeds. Read a within-type
-  pass as "the assay lives at the type level", and use the mixed null for the wiring claim.
+- **A type-preserving null is a weak null for a type-level assay.** The Shiu 2024 held-out
+  assays activate or silence whole cell types and read a type, so `rewired(within=type)` keeps
+  every type-to-type path they test, and it beat the real wiring on held-out mean on 3 of 3
+  seeds. That says the exact per-cell wiring is not needed for those observables under this
+  model. It is not proof the assays are blind to cell-level wiring, since nonlinear dynamics can
+  tell input distributions apart at equal type totals, and the null also moves MN9's drive from
+  3,092 / 291 to 1,168 / 2,215. Use the mixed null for the wiring claim, and a null that keeps
+  per-neuron in- and out-strengths for the cell-level question.
 - **Shiu's split-GAL4 pickle and Supp Table 3 disagree on case.** The pickle says `Asteroid`,
   the table `asteroid`. `build_heldout.py` matches lower-cased names.
 - **Python block-buffers stdout when redirected, optuna logs to stderr.** A `fit.py` log shows
@@ -119,12 +123,23 @@
   that carry the checks, not the median cell.
 - **`dose_ratio` and `sugar_bitter_ratio` divide by `max(rate, 1e-9)`.** A candidate whose
   20 Hz trial fires MN9 while its 100 Hz trial does not scores 1e9 on the objective.
-  Depression makes that inverted dose response reachable, so a mean over seeds that includes
-  such a trial is meaningless. TPE ranks, so the fit is unaffected. Fix the guard before the
-  next fit, on a study with a new name.
+  Depression makes that inverted dose response reachable. The seed mean is taken before TPE
+  ranks, so one such seed sends an otherwise good candidate to the bottom of the ranking and
+  poisons its neighbourhood. Replace the ratio with a rate inequality, `r20 - 0.9 * r100` on a
+  fixed rate scale, before the next fit, on a study with a new name.
 - **A check passes strictly inside its interval, the objective is zero at the bound.** GF at
   exactly 3.0 spikes per loom costs 0 and fails `loom_gf_spikes`, so a trial at objective 0 can
-  leave the gate red. Read the gate table, not the objective, for green.
+  leave the gate red. Read the gate table, not the objective, for green. Counts land on
+  bounds routinely; the next `CHECKS` uses inclusive bounds so acceptance and objective agree.
+- **The gate's GF drive check rejects the fly's own answer.** One spike at 40 degrees of disc
+  size falls at 390 ms on the `LOOM_LV_MS` 40 ramp, and `loom_gf` reads Hz over 400-550 ms, so
+  the target behaviour scores 0 Hz and fails the 5 Hz floor. The step-5 fit put GF's first spike
+  at 47-58 degrees, 390-431 ms, because the objective needed it inside the window. Drive is
+  "GF responds to the loom at all", read over the whole loom; timing is the angle check.
+- **Shiu's `w_syn` 0.275 mV is an increment to `g`, not an EPSP.** Its voltage peak is
+  `w * tau_s / (tau_m - tau_s) * 0.472` for 20 and 5 ms, 0.043 mV, which is GF's measured
+  unitary EPSP, not a fifth of it. Compare peaks with peaks before inferring a scaling law from
+  a ratio (`research/missing-mechanisms.md` "Correction to row 1").
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state

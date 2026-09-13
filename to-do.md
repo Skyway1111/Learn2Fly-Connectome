@@ -40,7 +40,11 @@ them; the wiring claim needs cell-level targets, which means recordings.
    from a path that had no margin at gain 1.0, and the size rule renormalises gain at a median
    cell so the 1.0 ceiling binds; gain 2.0 restores feeding but GF over-fires again, a 12.5x
    separation the rule cannot give two cells 5.9x apart in input count. Held-out is chance for
-   every wiring. Findings: `research/shiu-on-malecns.md` "Second fit".
+   every wiring. Findings: `research/shiu-on-malecns.md` "Second fit". Second opinion and its
+   corrections (the `loom_gf` window rejects a fly-like GF, `w_syn` is not an EPSP, the ratio
+   guard poisons the seed mean): `docs/handoffs/2026-09-12-step5-second-opinion-astra.md`.
+   Before the next fit: those three fixes plus inclusive bounds in `CHECKS`, new study names,
+   a wider `gain` range as a diagnostic with the step-3 model enqueued as a trial.
    Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`
 6. **Neural benchmark, pulled forward.** Recordings aligned to cell types and, where possible,
    to cells: Currier 2025 visual types, whole-brain imaging, the GF whole-cell traces (Mu 2014,

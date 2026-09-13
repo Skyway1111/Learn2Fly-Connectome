@@ -34,6 +34,18 @@ anatomy-implied 0.553 and the behavioural 0.49 are the same kind of number. Shiu
 "absolute firing rate predictions are unlikely to be accurate"; the GF spike count is a quantity
 the source model disclaims.
 
+## Correction to row 1, after step 5
+
+Row 1 compared GF's measured unitary EPSP, 0.045-0.061 mV, with Shiu's `w_syn` of 0.275 mV as
+if both were voltages. `w_syn` increments the synaptic variable `g`; the voltage it produces
+peaks at `w * tau_s / (tau_m - tau_s) * max(e^(-t/tau_m) - e^(-t/tau_s))`, 0.157 of `w` for
+20 and 5 ms, so Shiu's unitary EPSP is 0.043 mV, at GF's measured value, not five times it.
+The "0.42-0.45" size exponent inferred from that ratio is unsupported. The mismatch runs the
+other way for small cells: Tobin's 0.22 mV per synapse in PNs is five times the model's.
+GF's over-firing under the loom is a drive problem, 311 cells ramping to 150 Hz into 11,224
+synapses, which is row 4, not row 1. Found by Astra (OpenAI gpt-6-astra) in the step-5 review,
+`docs/handoffs/2026-09-12-step5-second-opinion-astra.md`.
+
 ## Corrections to earlier notes
 
 Liu and Wilson 2013 is PNAS 110:10294, not J Neurosci. Ache 2019 is Curr Biol and paywalled;
