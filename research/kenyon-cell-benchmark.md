@@ -112,3 +112,26 @@ where Fig 5D reads equal: a KC's input resistance (Inada Fig 2A, no class differ
 undo that, so the wiring predicts Fig 5D wrong unless APL's release onto a/b is larger per
 contact. Both APLs are GABAergic with 117,013 input synapses each. The 29 Mz19 PNs (DA1, DC3,
 VA1d) reach 407 a/b, 89 a'/b' and 601 g KCs with at least one synapse.
+
+## Calibration
+
+`kenyon.calibration_table` at the pinned reads, `build_kenyon.py`'s targets beside it; the
+held-potential rate is the LIF's closed form, `1 / (refractory + tau_m ln((V - v_reset) / (V -
+v_th)))`, which depends on no gain. Read on 2026-09-13.
+
+| observable | a/b | a'/b' | g |
+|---|---|---|---|
+| R_in GOhm, rule at 0.93 / Fig 2A | 2.19 / 10.9 +- 1.1 | 1.74 / 11.5 +- 1.3 | 1.57 / 9.4 +- 0.6 |
+| v_th mV, pinned / Fig 2C | -39 / -38.8 | -44 / -43.7 | -36 / -35.9 |
+| rate at -30 mV, Hz, model / Fig 2B | 5.8 / 8 | 18 / 14 | 35 / 4 at tau_m 20; 3.8 at 200 |
+| rate at -20 mV, Hz, model / Fig 2B | 9.9 / 20 | 28 / 22 | 62 / 17 at tau_m 20; 7 at 200 |
+
+Three things the calibration says. The resistance rule under-reads every KC class fivefold,
+the same failure the 13-family fit reported, so under the rule a KC's synaptic gain is a fifth
+of the recorded cell's at the same conductance. The a/b and a'/b' rates at a held potential
+sit within a factor of two of Fig 2B with the directly measured 190 and 118 ms, and would be
+five times too fast at the R_in x C_m product of 26 ms, so the direct membrane constant is the
+one the LIF needs. The g class has no direct measurement and at Shiu's 20 ms fires nine times
+the recorded rate at -30 mV, inverting Inada's order of excitability; Turner 2008 measured
+KC membrane constants above 200 ms without naming the class, and g takes that bound as its
+read (`lif.TAU_M`), which puts it at 3.8 and 7 Hz against 4 and 17.

@@ -67,6 +67,9 @@ TAU_M = {
     ("type", "KCab-s"): 190.0,  # Groschner 2018 Fig 2H, in vivo, n 108
     ("type", "KCa'b'-ap1"): 118.0, ("type", "KCa'b'-ap2"): 118.0,
     ("type", "KCa'b'-m"): 118.0,  # Groschner 2018 Fig 2Q, n 18
+    ("type", "KCg-d"): 200.0, ("type", "KCg-m"): 200.0, ("type", "KCg-s1"): 200.0,
+    ("type", "KCg-s2"): 200.0, ("type", "KCg-s3"): 200.0,
+    ("type", "KCg-s4"): 200.0,  # Turner 2008: KCs unspecified by class, over 200 ms
     ("type", "HSE"): 4.9, ("type", "HSN"): 4.9, ("type", "HSS"): 4.9,  # Cuntz 2013 Table 3, n 14
     ("type", "MBON14"): 16.06,  # Hafez 2023 Table 1, MBON-a3, n 5
 }  # fmt: skip
