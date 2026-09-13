@@ -254,3 +254,33 @@ the loop, and shunting inhibition at 8 mV of driving force is six times weaker a
 excitation than the current-based 0.275 mV was. The 8d fit searches gain 0.002 to 0.5 and
 `inh_ratio` to 16 for a window; the Kenyon benchmark's calibration figures are what bound the
 KC constants independently of the gate.
+
+## Search space
+
+Step 8d. `fit.SPACE` holds the class's global dials, `gain`, `inh_ratio`, `tau_s`,
+`refractory`, `refractory_input`, `release` and `tau_rec`; the exponent, the family tables and
+the reversals are pinned reads. `python -u fit.py --trials 200 --real-only`, the real wiring's
+study "real conductance", `data/fit-8d.log` and `data/fit-8d-real.log`; the nulls' fits were
+not run, since the real wiring's verdict below does not depend on them.
+
+Of 200 trials, 93 ran past a cap on some seed and 107 scored; 106 of those scored 2.0, a
+silent taste path, and one scored 1.86: gain 0.049, `inh_ratio` 0.58, `tau_s` 5.1, refractory
+1.6, drop, `release` 0.031 with `tau_rec` 944 ms. The space has a wall, not a window: below
+gain 0.05 the brain is silent, above it the brain runs past a cap, and the best sits on the
+wall. `PARAMS` is that trial, red on seven checks over six seeds: MN9 at 2.7 to 3.6 Hz under
+100 Hz sugar (floor 5), 0 to 0.9 under 20 Hz, the sugar-plus-bitter margin negative on four
+seeds, rest ignited on one seed (0.52 Hz, 2.5% active) and its return red with it, and the
+loom drive at 1.85 mV under the 2 mV floor because the fitted release, applied to the LC4 and
+LPLC2 cells the encoder recruits, depletes them. Held-out balanced accuracy 0.43 to 0.55, mean
+0.49, chance. The ablation: `release` back to 0 runs past a cap on every seed, so the whole
+class is held under its cap by depression alone at this gain, and the anatomical prior for
+gain, 0.553 on the synapse-count ratio, is eleven times the fitted value.
+
+So the class 8c built, conductance synapses with recorded reversals, a per-family threshold
+and membrane constant, and the input-resistance rule anchored at the GF, has no global gain
+at which the antennal lobe rests, the taste path feeds and the loom drives, and the reason is
+the one 7c named from the other side: the rule under-reads every small cell fourfold to
+tenfold (the 13-family fit, the KC calibration), so at a gain the large cells need the small
+ones saturate, and at a gain the small ones tolerate the large ones are silent. What each
+benchmark says at this point is in its own note; the Kenyon calibration is the sharpest, a
+KC at half the recorded synaptic gain and an APL a hundredth of its recorded effect.
