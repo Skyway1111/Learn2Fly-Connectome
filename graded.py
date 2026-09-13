@@ -23,7 +23,9 @@ DT_MS = 1.0
 # The three global constants and their grids: the membrane time constant of a graded cell, the
 # operating point the rectifier turns on at, in mV above rest, and the gain on G_SYN.
 TAU_MS = (5.0, 10.0, 20.0, 50.0)
-V0_MV = (0.0, 1.0, 3.0)
+# V0 below rest gives a cell tonic output at rest, so a hyperpolarising input can pass on; at
+# or above rest the histaminergic photoreceptors silence the lamina and nothing propagates.
+V0_MV = (-10.0, -5.0, -2.0, 0.0)
 GAIN = (0.003, 0.01, 0.03, 0.1)
 FIT_FREQS = (0.5, 1.0, 2.0)  # the fit's frequencies; 0.1 Hz is one cycle in the 10 s
 STIM_MS = 6000.0  # the fit's stimulus, shorter than Currier's 10 s

@@ -318,3 +318,20 @@
   (E501 at 100, PLR2004, PD010, FBT001, PERF401) the repo config does not; `ruff check .`
   passing is the gate, the hook's list is advice, and an edit it "blocks" has already
   landed.
+- **A graded rate model whose operating point sits at or above rest cannot pass a
+  hyperpolarisation.** With the rectifier's V0 at rest, a photoreceptor's histaminergic input
+  drives the lamina below rest, every downstream cell emits nothing, and every medulla type
+  reads OFF at phase 180 degrees: balanced agreement 0.43 against the wiring's 0.72
+  (`data/graded-v0-above-rest.log`). The same silent-rest fact that stopped the LIF in 7c.
+  `graded.V0_MV` starts below rest so a cell has tonic output to take away.
+- **The conductance class under the pinned reads has a wall in gain, not a window.** 200
+  TPE trials over seven global dials: 93 past a cap, 106 at a silent taste path, one at 1.86
+  on the wall near gain 0.05. Depression alone holds it under the cap. The cause is the
+  input-resistance rule's fourfold to tenfold under-read of small cells; no global dial
+  compensates a per-family error (`research/physiology-by-family.md` "Search space").
+- **Twenty candidates per fit batch cost five minutes under the baseline.** 224 runs at 14 s
+  simulated each per seed; 600 trials on three wirings is six hours. A fit under this class
+  runs 200 trials and `--real-only` unless the null verdicts are the question.
+- **`ruff format` with no config in the repo formats at 88 columns; the house config is 100.**
+  The stop gate runs the plugin's `lint/ruff.toml`; `ruff format` without `--config` rewraps
+  every 100-column line and the gate rejects the result. Format with the house config.
