@@ -24,7 +24,7 @@ def test_loom_stimuli_end_with_expansion_plus_the_delay(
     steps = p.steps(loom.t_end + 300)
     side = full.neurons.somaSide.to_numpy()
     _, nrn, _ = lif._raster(full.n, stimuli, steps, p.dt, seed=0)
-    assert 3 < np.unique(nrn).size < 40  # a few recruited cells, not the population
+    assert 2 < np.unique(nrn).size < 40  # a few recruited cells, not the population
     for s, t in zip(stimuli, encoders.LOOM_TYPES, strict=True):
         # LC4's 0.6 mV component is under one expected spike per loom, so its raster can be
         # empty at a seed; the bounds hold on whichever seeds force it.
@@ -67,17 +67,17 @@ def test_direct_drive_is_the_epsp_train_of_the_expected_spikes(
     stimulus = lif.Stimulus(np.array([0]), 100.0, 10.0, 60.0)
     drive = encoders.direct_drive_mv(c, p, [stimulus], target=1)
     k = p.tau_s / (p.tau_m - p.tau_s)
+    unit = lif.G_SYN * lif.resistance(c, p)[1] * (lif.E_E - p.v_rest)  # mV per spike, linear
     want = np.zeros(200)
-    for t_spike in range(10, 60):  # 0.1 expected spikes per ms, each one w_syn into g
+    for t_spike in range(10, 60):  # 0.1 expected spikes per ms, each one `unit` of drive
         at = t_spike + round(p.delay)  # delivered 2 ms later
         t = np.arange(200 - at)
-        want[at:] += 0.1 * p.w_syn * k * (np.exp(-t / p.tau_m) - np.exp(-t / p.tau_s))
+        want[at:] += 0.1 * unit * k * (np.exp(-t / p.tau_m) - np.exp(-t / p.tau_s))
     assert drive.size >= 200  # the tail runs past the stimulus
     assert np.allclose(drive[:200], want)
-    assert (
-        0.1 < drive.max() < 0.1375
-    )  # rising to rate x w_syn x tau_s, 0.1375 mV, at 50 ms
-    assert drive[150] < 0.01  # and decayed 90 ms after the input ends
+    plateau = 0.1 * unit * p.tau_s  # rate x unit x tau_s, approached over the 50 ms
+    assert 0.7 * plateau < drive.max() < plateau
+    assert drive[150] < 0.1 * drive.max()  # and decayed 90 ms after the input ends
     halved = encoders.direct_drive_mv(
         c,
         p,

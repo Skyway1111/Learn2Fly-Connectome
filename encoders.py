@@ -29,7 +29,7 @@ LPLC2_DEG, LPLC2_WIDTH = 42.0, 0.52
 ONTO_GF = {"LC4": 199.19640967999854, "LPLC2": 117.96153653250946}
 # RMS mV between the drive and the component at Loom() under Shiu's constants: what no
 # non-negative rate makes through this membrane, the tail after expansion ends. Pinned too.
-RESIDUAL = {"LC4": 0.07531429561747853, "LPLC2": 0.08564939539844103}
+RESIDUAL = {"LC4": 0.03348214186012365, "LPLC2": 0.045215187343896804}
 TAIL_MS = 100.0  # the residual is read to this long after expansion ends
 RECRUITED = 0.01  # a cell below this weight is reported as not recruited
 
@@ -84,26 +84,31 @@ def components(loom: Loom, t_ms: np.ndarray) -> dict[str, np.ndarray]:
     }
 
 
-def epsp(p: lif.Params) -> np.ndarray:
-    """GF voltage per ms per unit of `g` increment, the alpha shape at `p`, through its tail."""
-    t = np.arange(int(np.ceil(10 * p.tau_m)))
-    return p.tau_s / (p.tau_m - p.tau_s) * (np.exp(-t / p.tau_m) - np.exp(-t / p.tau_s))
+GF_TAU_M = lif.TAU_M[("type", "DNp01")]  # the GF's own membrane constant, ms
 
 
-def deconvolve(v: np.ndarray, p: lif.Params) -> np.ndarray:
-    """The `g` increments, one ms before `v` starts to its end, whose EPSP train at `p` is `v`."""
+def epsp(p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndarray:
+    """Voltage per ms per mV of linear drive, the alpha shape of tau_m and p.tau_s, through
+    its tail."""
+    t = np.arange(int(np.ceil(20 * max(tau_m, p.tau_s))))
+    return p.tau_s / (tau_m - p.tau_s) * (np.exp(-t / tau_m) - np.exp(-t / p.tau_s))
+
+
+def deconvolve(v: np.ndarray, p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndarray:
+    """The drive increments, one ms before `v` starts to its end, whose EPSP train is `v`."""
     # The alpha shape's z-transform is k (am - ag) z^-1 / ((1 - am z^-1)(1 - ag z^-1)), so its
     # inverse is the second difference V[t+1] - (am + ag) V[t] + am ag V[t-1] over k (am - ag):
     # the discrete form of V + (tau_m + tau_s) V' + tau_m tau_s V'' over tau_s. Signed, exact.
-    am, ag = np.exp(-1 / p.tau_m), np.exp(-1 / p.tau_s)
-    k = p.tau_s / (p.tau_m - p.tau_s)
+    am, ag = np.exp(-1 / tau_m), np.exp(-1 / p.tau_s)
+    k = p.tau_s / (tau_m - p.tau_s)
     padded = np.concatenate(([0.0, 0.0], v, [0.0]))
     return (padded[2:] - (am + ag) * padded[1:-1] + am * ag * padded[:-2]) / (k * (am - ag))
 
 
 def per_synapse_mv(p: lif.Params) -> float:
-    """`g` increment per synapse per spike into the GF at `p`; scale is 1 at SIZE_REF."""
-    return p.gain * p.w_syn
+    """Linear drive per synapse per spike into the GF at `p`: its conductance times the GF's
+    input resistance at SIZE_REF times the excitatory driving force at rest, in mV."""
+    return p.gain * lif.G_SYN * lif.R_REF * (lif.E_E - p.v_rest)
 
 
 def rates(loom: Loom, p: lif.Params) -> dict[str, np.ndarray]:
@@ -163,15 +168,19 @@ def gf(c: connectome.Connectome) -> int:
 def direct_drive_mv(
     c: connectome.Connectome, p: lif.Params, stimuli: list[Stimulus], target: int
 ) -> np.ndarray:
-    """Expected depolarisation of `target` per ms from `stimuli` alone, no threshold, no network."""
+    """Expected depolarisation of `target` per ms from `stimuli` alone, no threshold, no
+    network: the linear response at the target's rest, its driving force held."""
     # Each cell's rate through its synapses onto the target, depressed in the mean under
-    # release and tau_rec, delayed by p.delay, convolved with the EPSP at p through its tail.
+    # release and tau_rec, delayed by p.delay, convolved with the target's EPSP through its
+    # tail. A modulatory cell's spikes land in m, not on the membrane.
     onto = np.zeros(c.n)
     for i in np.concatenate([s.neurons for s in stimuli]):
         e = slice(c.ptr[i], c.ptr[i + 1])
         onto[i] = c.weight[e][c.post[e] == target].sum()
-    w = onto * (p.gain * p.w_syn) * np.where(onto < 0, p.inh_ratio, 1.0)
-    w *= lif.scale(c, p)[target] * np.where(c.modulatory, p.modulatory, 1.0)
+    force = np.where(onto < 0, p.inh_ratio * (lif.E_I - p.v_rest), lif.E_E - p.v_rest)
+    w = np.abs(onto) * (p.gain * lif.G_SYN) * lif.resistance(c, p)[target] * force
+    w[c.modulatory] = 0.0
+    tau_m = lif.by_family(c, lif.TAU_M, p.tau_m)[target]
     inc = np.zeros(
         int(np.ceil(max(s.t1_ms for s in stimuli)))
     )  # expected g increment per ms
@@ -184,7 +193,7 @@ def direct_drive_mv(
         for k in range(f.shape[0]):
             inc[start + k] += (f[k] * x * w[s.neurons]).sum()
             x += (1 - x) * recover - u * f[k] * x
-    return np.concatenate((np.zeros(round(p.delay)), np.convolve(inc, epsp(p))))
+    return np.concatenate((np.zeros(round(p.delay)), np.convolve(inc, epsp(p, tau_m))))
 
 
 def drive(loom: Loom, p: lif.Params) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:

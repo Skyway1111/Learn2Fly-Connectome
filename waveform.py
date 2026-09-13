@@ -64,7 +64,7 @@ def predict(
         for name, types in CONDITIONS.items():
             chosen = [stimuli[t] for t in types]
             plan.append((name, r_v, lo, chosen, duration, len(jobs)))
-            jobs += [lif.Job(c, p, duration, chosen, seed) for seed in range(seeds)]
+            jobs += [lif.Job(c, p, duration, chosen, seed, probe=[gf]) for seed in range(seeds)]
     spikes = parallel.run_many(jobs)
     out = {}
     for name, r_v, lo, chosen, duration, k in plan:
@@ -75,7 +75,7 @@ def predict(
             if spikes[k + s].censored:
                 msg = f"{name} r/v {r_v} seed {s}: a run past a cap"
                 raise OverflowError(msg)
-            v = lif.membrane(c, p, spikes[k + s], gf, p.steps(duration)) - p.v_rest
+            v = spikes[k + s].v[0] - p.v_rest
             sim[s] = np.convolve(v, np.ones(SMOOTH_MS * 10) / (SMOOTH_MS * 10), "same")[::10]
         out[name, r_v] = Trace(ms - lo.contact, drive, sim)
     return out
@@ -145,8 +145,8 @@ def print_predictions(traces: dict[tuple[str, int], Trace]) -> None:
 
 def print_residuals(p: lif.Params) -> None:
     """Per component and speed, the RMS mV the clipped rate's drive misses the component by."""
-    print(f"\n  residual mV RMS, what no non-negative rate makes through the membrane at tau_m "
-          f"{p.tau_m:.0f}, tau_s {p.tau_s:.0f}:")  # fmt: skip
+    print(f"\n  residual mV RMS, what no non-negative rate makes through the GF's membrane at "
+          f"tau_m {encoders.GF_TAU_M}, tau_s {p.tau_s:.0f}:")  # fmt: skip
     print(f"  {'component':10s}" + "".join(f"{f'r/v {r_v}':>9s}" for r_v in SPEEDS))
     residual = {r_v: encoders.residual(loom(r_v), p) for r_v in SPEEDS}
     for name in encoders.LOOM_TYPES:

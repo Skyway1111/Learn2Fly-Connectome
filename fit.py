@@ -20,34 +20,29 @@ import reflexes
 
 DB = "sqlite:///C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/fit.db"
 FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
-# Params field -> (low, high, log) or the choices. v_th, v_rest, v_reset, w_syn, delay and dt
-# stay at Shiu's values: threshold distance is degenerate with gain, delay is measured biology.
+# Params field -> (low, high, log) or the choices: the class's global dials and nothing per
+# type. The rest is pinned: v_th, tau_m and the size exponent as reads (lif.V_TH, TAU_M,
+# SIZE_POWER, with Shiu's values for the families without a recording), v_rest and v_reset as
+# Shiu's, delay as measured biology, the reversals and G_SYN as lif's constants.
 SPACE = {
-    # Shiu's per-synapse strength at 1.0 is GF's modelled unitary EPSP, and the size rule is
-    # anchored at GF (lif.SIZE_REF), so gain is GF's and the rule scales the small cells up.
-    "gain": (0.2, 2.0, True),
-    "inh_ratio": (0.25, 4.0, True),
-    "tau_m": (10.0, 40.0, False),
+    # gain scales G_SYN on every synapse; under the resistance rule the full graph is silent at
+    # 0.02 and past a cap at 0.05 with the rest at Shiu's values (research/physiology-by-family.md
+    # "Conductances"), so the range brackets that.
+    "gain": (0.002, 0.5, True),
+    # inhibition is a conductance with 8 mV of driving force at rest against excitation's 52,
+    # so the ratio ranges further up than the current-based 4.
+    "inh_ratio": (0.25, 16.0, True),
     "tau_s": (2.0, 15.0, False),
     "refractory": (1.0, 5.0, False),
     "refractory_input": ["drop", "accumulate"],
-    # Step-5 rules (research/missing-mechanisms.md rows 1, 3, 9); 0, 0 and 1 are the step-3 model.
-    "size_power": (0.0, 1.0, False),
+    # depression for the families lif.DEPRESSION does not name; 0 is none
     "release": (0.0, 0.9, False),
     "tau_rec": (100.0, 2000.0, True),
-    "modulatory": (0.0, 1.0, False),
 }
 FIT_SEEDS = range(3)  # a trial is the mean objective over these stimulus seeds, so deterministic
-STUDY = "loom"  # study name suffix; earlier steps' studies stay in the same DB as the record
-# Enqueued as the first trials of a new study, so the search starts from the two models the
-# gate has been read at: Shiu's constants at gain 0.8 (the sign-fixed window) and the step-3 fit.
-WARM = [
-    lif.Params(gain=0.8),
-    lif.Params(
-        gain=0.9987371670936213, inh_ratio=3.7666673755092797, tau_m=15.093444397508623,
-        tau_s=7.322902888724987, refractory=4.895750357510632, refractory_input="accumulate",
-    ),
-]  # fmt: skip
+STUDY = "conductance"  # study name suffix; earlier steps' studies stay in the same DB as the record
+# Enqueued as the first trials of a new study: the two gains the window was bracketed at.
+WARM = [lif.Params(gain=0.02), lif.Params(gain=0.05)]
 WIDTH = 32  # candidates per batch, 224 runs in one launch; each run's event slice then holds
 # 300k inputs per 1.8 ms block, about 100 spikers per step, above a 2.6 Hz ignited network
 WINS_NEEDED = 4  # of 6 validation seeds: the real wiring must beat each fitted null on this many
@@ -144,7 +139,7 @@ def near_bounds(p: lif.Params) -> list[str]:
 
 def print_ablation(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
     """What each rule buys: the checks that change colour when it alone is set to identity."""
-    identity = {"size_power": 0.0, "modulatory": 1.0, "release": 0.0}
+    identity = {"release": 0.0}
     variants = [p, *(replace(p, **{k: v}) for k, v in identity.items())]
     ms = [reflexes.measure_many(c, variants, seed) for seed in range(seeds)]
 

@@ -6,15 +6,17 @@
 constexpr int MAX_B = 512;  // runs per batch; the per-run constants live in shared memory
 constexpr int KMAX = 32;    // steps per block at most, so delay <= 3.2 ms at dt 0.1
 
-// Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables).
-constexpr int FIELDS = 3;
-enum Field { SCALE = 0, RELEASE = 1, AD = 2 };  // lif.scale, release fraction, exp(-dt / tau_rec)
+// Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables),
+// in lif.rules' order.
+constexpr int FIELDS = 7;
+enum Field { R = 0, V_TH = 1, AM = 2, DT_TAU = 3, RELEASE = 4, AD = 5, GRADED = 6 };
+constexpr int EV_MOD = 256;  // ev_k bit: the event comes from a MODULATORY sender, lands in m
 
 template <typename T>
 struct Consts {
-    T v_rest, v_th, v_reset, am, ag, coupling, inh;  // inh: inhibitory multiplier, 1 if none
-    T modulatory;                                    // lif.Params.modulatory
-    float exc;                                       // float32(gain * w_syn), as lif.run rounds it
+    T v_rest, v_reset, ag, e_e, e_i, amod, inh;  // ag: exp(-dt / tau_s); amod: exp(-dt / TAU_MOD);
+                                                 // inh: inhibitory multiplier, 1 if none
+    float exc;                                   // float32(gain * G_SYN), as lif.simulate rounds it
     int ref_steps, accumulate, steps, step0;
     int table_col;  // this run's column of Batch::table
 };
@@ -29,23 +31,26 @@ struct Batch {
     // runs
     int B;
     const Consts<T>* consts;
-    int delay, K, R, T_max;  // K = delay steps per block; R = K + delay + 1 ring slots
-    const int* live;         // per step: 1 + the highest run index still running (runs sorted by length)
-    // per-neuron rules: table [n][C][FIELDS], one column per distinct rule set in the batch, read
-    // by Consts::table_col; mod_mask marks the neurons whose spikes carry Consts::modulatory
+    int delay, K, R_ring, T_max;  // K = delay steps per block; R_ring = K + delay + 1 ring slots
+    const int* live;              // per step: 1 + the highest run index still running
+    T v_graded;                   // lif.V_GRADED
+    // per-neuron rules: table [n][C][FIELDS], read by Consts::table_col; mod_mask marks the
+    // neurons whose events land in m
     const T* table;
     int C;
     const bool* mod_mask;
     // state, index = neuron * B + run
     T* v;
-    T* g;
+    T* ge;
+    T* gi;
+    T* m;
     T* x;  // release resource in 0-1
     short* ref;
     const short* frozen;
     // forced raster: per run (T_max + 1) offsets into force_nrn
     const int* force_ptr;
     const int* force_nrn;
-    // delay ring [B][R][cap_ring]: spikers, and the factor x_i * mod_i each spike carries
+    // delay ring [B][R_ring][cap_ring]: senders, and the factor each event carries
     int* ring;
     T* ring_x;
     int* ring_n;
@@ -53,11 +58,15 @@ struct Batch {
     // this block's inputs as linked lists per state index: head = generation << 32 | first event
     unsigned long long* head;
     int* ev_next;
-    int* ev_k;  // step within the block, or FORCED
+    int* ev_k;  // step within the block, | EV_MOD for a modulatory sender, or -(k + 1) if forced
     float* ev_w;
-    T* ev_x;  // the spike's factor, from ring_x
+    T* ev_x;  // the event's factor, from ring_x
     int* ev_n;     // [2][B], each run's fill of its slice, alternating by block parity
     int ev_slice;  // events per run per block: run b owns [b * ev_slice, (b + 1) * ev_slice)
+    // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][B][T_max - trial0]
+    const int* probe_col;
+    T* v_out;
+    int trial0;
     // output [B][cap_out]
     int* out_step;
     int* out_nrn;
