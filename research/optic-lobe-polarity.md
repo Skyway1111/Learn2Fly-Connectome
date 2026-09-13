@@ -154,3 +154,40 @@ types and the neuron model gets none, and the difference is the class: a spiking
 rest cannot pass an inhibitory synapse, and the optic lobe is a chain of them from the first
 synapse on. The graded optic lobe, a local benchmark in step 8, is the mechanism this benchmark
 targets; the signed-fraction sum is the floor it must beat, 0.741.
+
+## Graded
+
+Step 8c. `graded.py`: a rate model in torch on the induced graph of the four optic-lobe
+superclasses, 103,268 cells and 12.5M edges, `tau dv/dt = -v + R_i sum_j G_SYN gain w_ij
+tau_s f(v_j) (E_j - v)` with the kernel's constants, `f` the rectifier `(v - V0)+ /
+V_GRADED` per ms, photoreceptors clamped to `PEAK_HZ` times the luminance. Three constants on
+a grid, `tau`, `V0` and `gain`, fit on the lamina's flicker (L1 to L5 at 0.5, 1 and 2 Hz, the
+mean correlation with the recorded traces); everything from the medulla on predicted. No
+camera: the centre filter is under full-field flicker and labelled so. `python -u graded.py`,
+`data/graded.log`, 37 minutes.
+
+The first grid put `V0` at or above rest (`data/graded-v0-above-rest.log`): a cell at rest
+emitted nothing, the photoreceptors' histaminergic input only hyperpolarised the lamina, and
+nothing propagated, so every medulla type read OFF at phase 180 degrees, balanced agreement
+0.432 against the wiring's 0.717 on the same types. That is the silent-rest fact of 7c in a
+rate model, and the operating point is the mechanism the plan named: with `V0` below rest a
+cell has tonic output for a hyperpolarisation to take away.
+
+With `V0` in -10, -5, -2 and 0 mV: the fit takes tau 50 ms, V0 -2 mV, gain 0.1, lamina
+correlation 0.188, the best of 64 points and low everywhere (0.10 to 0.19). Predicted on the
+39 medulla-on types with three or more cells:
+
+| | model | wiring's four-hop sum, same types |
+|---|---|---|
+| balanced agreement with the recorded last lobe | 0.782 | 0.717 |
+
+The model fixes three of the wiring's misses (Y13, Tm5b, Mi15, all recorded ON), keeps six
+(TmY9a, Mi14, TmY5a, TmY14, T3, T2a, all ON for a recorded OFF, the weak-influence group of
+the 7c note) and adds three (TmY16, Dm13, Mi4, the last the wiring's one strong miss too).
+Phase per type is the right sign at every frequency, medians 0 to 4 degrees for ON and 170 to
+180 for OFF, but the modulation depths are 0.01 mV, a hundredth of a millivolt, at a gain
+the lamina fit chose: the sign propagates through the graded wiring and the amplitude does
+not, and the lamina correlation says the time course is wrong at every grid point. So the
+graded optic lobe is above the wiring floor on polarity by 0.065 with 39 types, on the
+mechanism the plan named, and its dynamics are unfit; step 9's coupling waits on both a
+camera and a lamina model that reaches the recorded flicker.
