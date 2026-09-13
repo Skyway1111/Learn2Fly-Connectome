@@ -2,22 +2,19 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 5 done. Every run goes through a batched CUDA
-kernel, spike-identical to the CPU kernel in float64 (`benchmarks.md`). The LIF has two
+recordings, iterate. Current state: steps 1 to 6 done. Every run goes through a batched CUDA
+kernel, spike-identical to the CPU kernel in float64 (`benchmarks.md`). The graph is signed by
+`neurons.nt`, MaleCNS's call or FlyWire's per-type call for 1,381 of the 3,602 neurons without
+one; before that fix those neurons, and 67 antennal-lobe local neurons among them, carried the
+bistable band and the 3% gain window (`research/ignition-and-taste-path.md`). The LIF has two
 per-neuron rules the graph supplies, size-scaled synaptic strength and presynaptic depression,
-plus a modulatory scale, fitted with the six LIF constants to the gate per wiring under one
-budget with the objective averaged over three stimulus seeds. At `PARAMS` GF fires at the fly's
-angular threshold on six seeds and MN9 never fires: the size rule renormalises gain at a
-median cell and the gain ceiling of 1.0 binds for the taste path, while raising gain brings
-back GF's over-firing. Held-out is chance for every wiring; the step-3 verdict, real over the
-mixed null on 3 of 3, is the standing wiring claim (`research/shiu-on-malecns.md` "Second
-fit"). The trace after step 5 found the structural cause of the 3% gain window and the
-bistable band: the 3,602 neurons with no transmitter call are signed excitatory, and 67
-antennal-lobe local neurons among them ignite the mushroom body. With them silenced the
-step-1 model passes every non-GF check over gain 0.7-1.0 on the real wiring and fails on the
-mixed null (`research/ignition-and-taste-path.md`). Next: sign them from FlyWire's `top_nt`
-in `connectome.load`, add the second-order taste relays to the gate's provenance, then the
-loom encoder of step 7, then any refit.
+plus a modulatory scale. On the signed graph the step-1 model, Shiu's constants and one gain in
+0.7-1.0, passes every check except the two GF checks on the real wiring and fails on the mixed
+null. The fitted `PARAMS` is a GF-only brain: under the current loom, a monotonic size ramp on
+311 cells, three GF checks outweigh two MN9 checks and every fit silences the taste path to
+tame GF (`research/shiu-on-malecns.md` "Third fit"). Held-out is chance; the step-3 verdict,
+real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom encoder
+(`to-do.md` "Next"), then refit.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -79,10 +76,10 @@ loom encoder of step 7, then any refit.
 ## Gates
 ```bash
 ruff check .            # gates any code change
-python build_graph.py   # gates any change to data loading; printed counts must match Invariants
+python build_graph.py   # gates any change to data loading or the sign; printed counts must match Invariants, ~10 s
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
 python -m pytest tests  # gates any change to lif.py, connectome.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1 min
-python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; red on the two MN9 sugar checks at the step-5 PARAMS (research/shiu-on-malecns.md "Second fit")
+python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; red on the two MN9 sugar checks at the step-6 PARAMS until the loom encoder (research/shiu-on-malecns.md "Third fit")
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
 ```
 

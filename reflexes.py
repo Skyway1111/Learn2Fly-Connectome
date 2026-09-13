@@ -19,10 +19,10 @@ from lif import Stimulus
 
 # The real wiring's best trial from `python fit.py`, verbatim; fit.py exits nonzero if it drifts.
 PARAMS = lif.Params(
-    gain=0.24694773724044392, inh_ratio=1.1159944234626868, tau_m=39.212343700044904,
-    tau_s=2.9465069710080405, refractory=3.9132099220826855, refractory_input="drop",
-    size_power=0.3315623428930724, release=0.1340318158753151, tau_rec=156.44298590680035,
-    modulatory=0.8829142070571349,
+    gain=1.3244123611753438, inh_ratio=0.3272363916738979, tau_m=35.13834722496412,
+    tau_s=3.24927930262152, refractory=4.905837860053583, refractory_input="accumulate",
+    size_power=0.604845519745046, release=0.6653372214584715, tau_rec=112.45648198117654,
+    modulatory=0.2828069625764096,
 )  # fmt: skip
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
@@ -255,8 +255,8 @@ def print_sign_provenance(c: connectome.Connectome) -> None:
     synapses = np.abs(c.weight)[uncertain[c.pre]].sum() / np.abs(c.weight).sum()
     filled = (no_call & ~uncertain).sum()
     print(
-        f"sign from nt: consensus_nt, else FlyWire's per-type call, which signs {filled:,} of "
-        f"the {no_call.sum():,} neurons without one; transmitter outside "
+        f"sign from nt: consensus_nt, else FlyWire's per-type call, a classical transmitter for "
+        f"{filled:,} of the {no_call.sum():,} neurons without one; transmitter outside "
         f"{sorted(connectome.SIGN)} (treated as +) on {edges:.1%} of edges, "
         f"{synapses:.1%} of synapses"
     )

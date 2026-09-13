@@ -330,6 +330,59 @@ seeds that includes such a candidate is meaningless. The guard is a step-10 fix.
 - "Ablation changes no check" means no detected contribution at this operating point, not
   that depression is unnecessary in a brain whose taste path works.
 
+## Third fit (step 6)
+
+`python fit.py`, 2026-09-12, on the graph signed by `neurons.nt` (1,381 no-call neurons signed
+from FlyWire, `research/ignition-and-taste-path.md`) under the corrected gate: `loom_gf` gone,
+inclusive bounds, Hz margins for the two ratios. Same protocol as step 5 with `gain` in
+0.2-2.0 and two warm starts per study, Shiu's constants at gain 0.8 and the step-3 model.
+Plan: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`. Log: `data/fit-step6.log`.
+
+### Fitted parameters
+
+| wiring | best | trial | gain | inh_ratio | tau_m | tau_s | refractory | input | size_power | release | tau_rec | modulatory | objective at seeds 0-5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| real | 2.000 | 8 | 1.32 | 0.33 | 35.1 | 3.2 | 4.91 | accumulate | 0.60 | 0.67 | 112 | 0.28 | 2.00 on all six |
+| mixed null | 1.878 | 157 | 1.53 | 1.91 | 20.4 | 12.8 | 4.52 | drop | 0.01 | 0.86 | 147 | 0.50 | 2.28, 1.73, 1.63, 3.01, 5.83, 3.57 |
+| within-type null | 2.000 | 13 | 0.63 | 3.54 | 29.3 | 7.5 | 3.43 | accumulate | 0.66 | 0.26 | 637 | 0.43 | 2.00 on all six |
+
+The warm starts scored 19.0 (Shiu at gain 0.8: GF at 60 spikes) and 3.4 (the step-3 model).
+The real wiring's best is `reflexes.PARAMS`. Its dials sit inside their ranges; the mixed null
+has `size_power` at its floor.
+
+### Gate at PARAMS, six seeds
+
+Real wiring: GF right and the taste path silent, as at step 5, now with GF at 39-60 degrees and
+1.5-2.5 spikes per loom on every seed, both inside the fly's window, and 0.1% of neurons active
+under sugar. `release` 0.67 with `tau_rec` 112 ms leaves the GRN synapses near 12%, and
+`size_power` 0.6 takes the rest. The objective is exactly 2.0 on all six seeds: the two MN9
+checks at full penalty, everything else green.
+
+The within-type null is the same brain at 28-44 degrees. The mixed null found a compromise at
+1.88: MN9 at 0.9-2.7 Hz under sugar, GF firing under sugar, margins negative on half the
+seeds, GF at 22-105 degrees, 4-5% of neurons active. Held-out: real and within-type at chance
+(0.50 and 0.56, the within-type null gets grooming), the mixed null 0.48-0.67 because its MN9
+fires a little. Real beats the mixed null on 1 of 6 seeds (1 of 3 unseen) and the within-type
+null on 0 of 6: both claims fail.
+
+Ablation at `PARAMS`: `size_power` to 0 turns both GF checks and the dose margin red; `release`
+to 0 turns both GF checks red; `modulatory` to 1 changes nothing. At this optimum the rules are
+GF's, not the taste path's.
+
+### What this says
+
+- The sign fix and the gate corrections did what they were meant to: the signed graph stays
+  under every cap at gain 1.0, the step-1 model passes every non-GF check over gain 0.7-1.0
+  (`research/ignition-and-taste-path.md` "The gain window, re-measured"), and a fly-like GF
+  now passes the GF checks.
+- The fit still converges to a GF-only brain, with gain free to 2.0 and the taste path known
+  to work at gain 0.8. The reason is the objective's shape under the current loom: GF at 60
+  spikes costs up to 3, a silent taste path costs 2, and no candidate satisfies both while
+  LC4 and LPLC2 ramp monotonically to 150 Hz on 311 cells. `TRAPS.md`.
+- Nothing is refit until the loom encoder is in. With the encoder, the step-1 model at Shiu's
+  constants is the first candidate to read the gate at, and the fit's job becomes what the
+  rules buy on top of it, not how to tame GF.
+
 ## Null
 
 `connectome.rewired(seed, within=None)` sorts edges by (pre label, post label, sign, weight,

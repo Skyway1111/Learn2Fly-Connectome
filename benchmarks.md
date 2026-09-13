@@ -39,6 +39,7 @@ state and one scale column per candidate. Command: `python -u fit.py > data/fit-
 | `python reflexes.py`, real + 2 nulls, 6 seeds | 76 s | load 12 s, 12 null builds 41 s, 18 `measure` calls 0.07 s per simulated s each |
 | `heldout.score`, 117 runs, one seed | 4 s | unchanged |
 | `python fit.py`, validation only, 3 wirings x 6 seeds plus the ablation | 109 s | 60 s at step 3 for 3 seeds; a fresh 600-trial fit adds about 5 min per wiring |
+| `fit.fit`, 600 trials on the signed graph (step 6), per wiring | 269 s real, 279 s mixed null, 263 s within-type null | `data/fit-step6.log`; the sign fix changes no cost |
 
 Per-step design before blocking, at 63 runs: integration 0.28 ms per step at about 740 GB/s,
 bandwidth-bound; the reset and forced loops 0.27 ms because every thread looped over every

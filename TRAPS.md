@@ -147,6 +147,12 @@
   carry it: in the fly they are the antennal lobe's GABAergic gain control, here they excite
   the PNs and the Kenyon cells' 63% self-input closes the loop. FlyWire signs 1,381 of the
   3,602. `research/ignition-and-taste-path.md`.
+- **Under the size-ramp loom, every fit converges to a GF-only brain.** The two GF checks
+  cost up to 3 when GF over-fires (60 spikes at 15 degrees) and the two MN9 checks cost 2
+  when the taste path is silent, so the optimiser kills the taste path to tame GF, at step 5
+  and again at step 6 with the sign fixed and gain free to 2.0. The GF over-drive is the
+  encoder's, not the cell's (`research/missing-mechanisms.md` row 4). Fit nothing else under
+  this loom.
 - **MN9 firing does not mean the taste circuit fired.** At the step-3 optimum the cholinergic
   second-order relays Clavicle, G2N-1 and Zorro were silent, shut by the 3.77x inhibition that
   the fit used as a brake on ignition, and MN9's 16 Hz came through GNG117. The held-out
