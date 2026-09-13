@@ -11,8 +11,13 @@ angular threshold on six seeds and MN9 never fires: the size rule renormalises g
 median cell and the gain ceiling of 1.0 binds for the taste path, while raising gain brings
 back GF's over-firing. Held-out is chance for every wiring; the step-3 verdict, real over the
 mixed null on 3 of 3, is the standing wiring claim (`research/shiu-on-malecns.md` "Second
-fit"). Next: step 6, recordings as targets, and the loom encoder of step 7 or a wider gain
-range before the next fit.
+fit"). The trace after step 5 found the structural cause of the 3% gain window and the
+bistable band: the 3,602 neurons with no transmitter call are signed excitatory, and 67
+antennal-lobe local neurons among them ignite the mushroom body. With them silenced the
+step-1 model passes every non-GF check over gain 0.7-1.0 on the real wiring and fails on the
+mixed null (`research/ignition-and-taste-path.md`). Next: sign them from FlyWire's `top_nt`
+in `connectome.load`, add the second-order taste relays to the gate's provenance, then the
+loom encoder of step 7, then any refit.
 
 ## Code
 - `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`) plus the derived
@@ -50,6 +55,8 @@ range before the next fit.
 - **How the Shiu LIF behaves on this graph, gain window, anatomy-implied gain:** `research/shiu-on-malecns.md`
 - **Shiu 2024 assays usable as held-out, and what maps into MaleCNS:** `research/shiu-2024-predictions.md`
 - **What the LIF class is missing, ranked, with the cheapest model change for each:** `research/missing-mechanisms.md`
+- **Why the brain ignites, which neurons carry it, where the sugar signal stops, the gain
+  window with the unclear neurons silenced or signed:** `research/ignition-and-taste-path.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
   Step 2: `docs/plans/2026-09-12-rewired-null-fixture.md`
   Step 3: `docs/plans/2026-09-12-first-fit-heldout.md`

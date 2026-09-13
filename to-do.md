@@ -11,6 +11,13 @@ the class lacks per-neuron rules the graph can supply (`research/missing-mechani
 the Shiu 2024 held-out assays are type-level, so a type-preserving null beats the real wiring on
 them; the wiring claim needs cell-level targets, which means recordings.
 
+A third finding, from the trace after step 5 (`research/ignition-and-taste-path.md`), comes
+before any of it: the 3,602 neurons with no transmitter call, signed excitatory by Shiu's
+convention, carry the bistable band, and 67 antennal-lobe local neurons among them carry most
+of it. With them silenced the step-1 model meets every non-GF check over gain 0.7-1.0 on the
+real wiring and not on the mixed null. So the sign fix of step 10 moves to now, as a data step
+(FlyWire's `top_nt` signs 1,381 of them), then the loom encoder of step 7, then any refit.
+
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
    Plan: `docs/plans/2026-09-11-baseline-spiking-brain.md`
@@ -43,8 +50,9 @@ them; the wiring claim needs cell-level targets, which means recordings.
    every wiring. Findings: `research/shiu-on-malecns.md` "Second fit". Second opinion and its
    corrections (the `loom_gf` window rejects a fly-like GF, `w_syn` is not an EPSP, the ratio
    guard poisons the seed mean): `docs/handoffs/2026-09-12-step5-second-opinion-astra.md`.
-   Before the next fit: those three fixes plus inclusive bounds in `CHECKS`, new study names,
-   a wider `gain` range as a diagnostic with the step-3 model enqueued as a trial.
+   Before the next fit: the transmitter sign of the unclear neurons from FlyWire, a
+   second-order-relay provenance line in the gate, those three fixes plus inclusive bounds in
+   `CHECKS`, new study names, a wider `gain` range with the step-3 model enqueued as a trial.
    Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`
 6. **Neural benchmark, pulled forward.** Recordings aligned to cell types and, where possible,
    to cells: Currier 2025 visual types, whole-brain imaging, the GF whole-cell traces (Mu 2014,
@@ -67,8 +75,11 @@ them; the wiring claim needs cell-level targets, which means recordings.
 10. **Search space.** What varies and at what level, in this order of preference: a per-neuron
     rule readable from the graph, a global constant, and only after a rule has failed a held-out
     target, a per-type parameter. Candidates from the research: conductance-based inhibition with
-    reversal potentials (the fitted 3.8x inhibitory ratio is a shunting proxy), a background
-    Poisson input for the 2 Hz rest, uncertain-transmitter sign. Wiring stays fixed.
+    reversal potentials (the fitted 3.8x inhibitory ratio was a brake on the ignition that the
+    transmitter sign carried; measure what is left of it after the sign fix), a background
+    Poisson input for the 2 Hz rest. The uncertain-transmitter sign is no longer a fit
+    dimension: FlyWire signs 1,381 of the 3,602 from data, and the 2,221 VNC and untyped rest
+    are the open question. Wiring stays fixed.
 11. **The loop.** Evolutionary or gradient search over the space, scored by steps 6 and 9, with
     step 2 as the control, fitted under equal budget as in step 3. Keep ensembles of winners,
     not one, to see degeneracy.

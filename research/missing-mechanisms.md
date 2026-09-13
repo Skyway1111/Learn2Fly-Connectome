@@ -21,6 +21,19 @@ recalled. Ranked by how directly each mechanism explains the fit.
 | 8 | Spike-frequency adaptation | No Drosophila central-neuron paper reports an adaptation time constant and fraction; the fly numbers are all presynaptic depression (row 3). Locust LGMD, a loom detector: tau 8-42 ms, steady 18-30% of peak, and "an LIF with refractory period cannot fit" it (Gabbiani and Krapp 2006). No fly AdEx fit exists | Would be a first, not a standard. Row 3 has fly numbers; this does not | None until a held-out target demands it |
 | 9 | Neuromodulators as excitatory | Eckstein 2024: serotonin prediction accuracy 33-38% against 91-97% for ACh, GABA and glutamate. On our graph 2.6% of synapses come from neurons outside the four signed transmitters | Small on the reflex paths. The plan's unspecified dimension, zeroing them, stays cheap | Done in step 5: `lif.Params.modulatory` scales spikes from the 541 `connectome.MODULATORY` neurons 0-1; the 3,100 unclear and 502 untyped stay excitatory (step 10) |
 
+## Row 0, found after step 5: the transmitter sign of the unclear neurons
+
+Not a missing mechanism but a wrong one. Shiu's convention signs every neuron outside
+{ACh, GABA, glutamate, histamine} as excitatory, and on MaleCNS that is 3,602 neurons with no
+`consensus_nt` plus the 541 modulators. Those 3,602 carry the bistable band: silencing them
+stops the self-sustaining state at every gain to 0.8, silencing 12% of excitatory synapses at
+random does not, and the 67 unclear antennal-lobe local neurons alone carry most of it. With
+them silenced the step-1 model meets every non-GF gate check across gain 0.7-1.0 on three
+seeds, so the 3% window, the bistability, the fitted 3.8x inhibition and the silent taste
+relays at the step-3 optimum all trace to this sign. Cheapest change: sign them from FlyWire
+v783's `top_nt` through `flywireType` (1,381 of 3,602 today), a data step in `connectome.load`.
+Rows 2 and 5 are re-measured after it. `research/ignition-and-taste-path.md`.
+
 ## What Shiu's own robustness table says
 
 Shiu 2024 Supplementary Table 11, fetched: baseline 150 of 164 predictions correct. w_syn

@@ -140,6 +140,18 @@
   `w * tau_s / (tau_m - tau_s) * 0.472` for 20 and 5 ms, 0.043 mV, which is GF's measured
   unitary EPSP, not a fifth of it. Compare peaks with peaks before inferring a scaling law from
   a ratio (`research/missing-mechanisms.md` "Correction to row 1").
+- **"Unknown transmitter is excitatory" is what makes this brain bistable.** 3,602 MaleCNS
+  neurons have no `consensus_nt` and Shiu's convention signs them +1. Silencing them stops the
+  self-sustaining state at every gain to 0.8 while silencing 12% of excitatory synapses at
+  random does not, and the 67 unclear antennal-lobe local neurons alone, 0.3% of synapses,
+  carry it: in the fly they are the antennal lobe's GABAergic gain control, here they excite
+  the PNs and the Kenyon cells' 63% self-input closes the loop. FlyWire signs 1,381 of the
+  3,602. `research/ignition-and-taste-path.md`.
+- **MN9 firing does not mean the taste circuit fired.** At the step-3 optimum the cholinergic
+  second-order relays Clavicle, G2N-1 and Zorro were silent, shut by the 3.77x inhibition that
+  the fit used as a brake on ignition, and MN9's 16 Hz came through GNG117. The held-out
+  "required" assay silences those relays, so it read them as not required. Read the relays'
+  rates beside MN9 before any taste claim.
 - **Brian2 `(unless refractory)` also drops synaptic input.** The flag sets a conditional write on
   the variable, so `on_pre='g += w'` is a no-op while the target is refractory, and the refractory
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state
