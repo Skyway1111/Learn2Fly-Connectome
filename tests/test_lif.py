@@ -241,6 +241,39 @@ def test_kernel_matches_brian2_on_sugar_subgraph(sub5k: connectome.Connectome) -
     assert np.abs(ours_sorted - ref_sorted).max() <= 1
 
 
+def test_membrane_is_the_alpha_closed_form(fan_in: Callable) -> None:
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = lif.run(fan_in([200]), P, 100.0, stimuli=[force])
+    v = lif.membrane(fan_in([200]), P, s, 1, P.steps(100.0))
+    delivered = 100 + P.steps(P.delay)
+    am, ag = np.exp(-P.dt / P.tau_m), np.exp(-P.dt / P.tau_s)
+    m = np.arange(1, P.steps(100.0) - delivered)
+    k = 200 * P.gain * P.w_syn * P.tau_s / (P.tau_m - P.tau_s)
+    assert (v[: delivered + 1] == P.v_rest).all()
+    assert np.allclose(v[delivered + m], P.v_rest + k * (am**m - ag**m))
+
+
+@pytest.mark.parametrize(
+    "p",
+    [P, lif.Params(gain=P.gain, refractory_input="accumulate", release=0.1, tau_rec=100.0)],
+)
+def test_membrane_replays_every_recorded_spike(sub5k: connectome.Connectome, p: lif.Params) -> None:
+    """The replayed voltage crosses threshold exactly at the record's spikes, and nowhere else."""
+    c, duration = sub5k, 300.0
+    sugar = c.select(SUGAR)
+    s = lif.run(c, p, duration, stimuli=[lif.Stimulus(sugar, 100.0, 20.0, duration)], seed=1)
+    counts = np.bincount(s.neuron, minlength=c.n)
+    counts[sugar] = 0
+    busiest, silent = np.argsort(-counts)[:5], np.flatnonzero(counts == 0)[:2]
+    assert counts[busiest[-1]] >= 5
+    for i in (*busiest, *silent):
+        v = lif.membrane(c, p, s, int(i), p.steps(duration))
+        assert np.flatnonzero(v > p.v_th).tolist() == steps_of(s, i).tolist()
+    forced = int(sugar[0])  # a stimulated cell: every crossing is recorded, the rest are forced
+    v = lif.membrane(c, p, s, forced, p.steps(duration), stimulated=True)
+    assert set(np.flatnonzero(v > p.v_th)) <= set(steps_of(s, forced))
+
+
 def test_run_many_matches_sequential_runs_spike_for_spike(
     sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:

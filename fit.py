@@ -93,6 +93,12 @@ def fit(c: connectome.Connectome, name: str, trials: int) -> lif.Params:
     return lif.Params(**study.best_params)
 
 
+def accepted(name: str) -> list[lif.Params]:
+    """Every trial of `name`'s study at objective 0: the candidates the gate cannot rank."""
+    study = optuna.load_study(study_name=f"{name} {STUDY}", storage=DB)
+    return [lif.Params(**t.params) for t in study.trials if t.value == 0]
+
+
 def _mean_input_by_type(cell_type: pd.Series, input_synapses: np.ndarray) -> pd.Series:
     return (
         pd.DataFrame({"type": cell_type, "syn": input_synapses}).dropna().groupby("type").syn.mean()

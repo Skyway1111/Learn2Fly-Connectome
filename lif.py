@@ -167,6 +167,57 @@ def run(
     return Spikes(out_step[:nsp] * p.dt, out_nrn[:nsp].copy(), c.n)
 
 
+def membrane(  # noqa: PLR0913 - the record, the neuron and the duration
+    c: Connectome, p: Params, spikes: Spikes, i: int, steps: int, *, stimulated: bool = False
+) -> np.ndarray:
+    """Neuron i's voltage per step, replayed from `spikes` in the kernel's step order.
+
+    Every recorded spike that lands on i is delivered `delay` later with the factor it carried,
+    and i's own recorded spikes apply reset and refractory, so the replay is exact for `run`.
+    The value at a spike step is the crossing, before reset. A `stimulated` neuron never freezes.
+    """
+    edges = np.flatnonzero(c.post == i)
+    onto = np.zeros(c.n)
+    w = c.weight[edges] * (p.gain * p.w_syn) * np.where(c.weight[edges] < 0, p.inh_ratio, 1.0)
+    np.add.at(onto, np.searchsorted(c.ptr, edges, side="right") - 1, w * scale(c, p)[i])
+    step = np.rint(spikes.t_ms / p.dt).astype(np.int64)
+    hit = onto[spikes.neuron] != 0
+    nrn, at = spikes.neuron[hit], step[hit]
+    factor = np.where(c.modulatory[nrn], p.modulatory, 1.0)
+    if p.release:  # each sender's release resource at each of its spikes
+        ad, last = np.exp(-p.dt / p.tau_rec), {}
+        for q in np.lexsort((at, nrn)):
+            t_prev, x = last.get(nrn[q], (at[q], 1.0))
+            x = 1.0 - (1.0 - x) * ad ** (at[q] - t_prev)
+            factor[q] *= x
+            last[nrn[q]] = at[q], x * (1.0 - p.release)
+    delay = p.steps(p.delay)
+    inc = np.bincount(at + delay, onto[nrn] * factor, minlength=steps + delay)
+    own = np.zeros(steps + delay, bool)
+    own[step[spikes.neuron == i]] = True
+    am, ag = np.exp(-p.dt / p.tau_m), np.exp(-p.dt / p.tau_s)
+    coupling = p.tau_s / (p.tau_m - p.tau_s) * (am - ag)
+    accumulate = p.refractory_input == "accumulate"
+    frozen = 0 if stimulated else p.steps(p.refractory)
+    v, g, ref = p.v_rest, 0.0, 0
+    out = np.empty(steps)
+    for t in range(steps):
+        if ref > 0:
+            ref -= 1
+        if ref > 0:
+            if accumulate:
+                g *= ag
+        else:
+            v = p.v_rest + (v - p.v_rest) * am + g * coupling
+            g *= ag
+        out[t] = v
+        if accumulate or ref == 0:
+            g += inc[t]
+        if own[t]:
+            v, g, ref = p.v_reset, 0.0, frozen
+    return out
+
+
 # The kernels take flat arrays and a constants tuple, which is what numba compiles well.
 
 
