@@ -2,9 +2,10 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 8 and the loom half of step 9 done, step 8 with
-a red verdict. Every run goes through a batched CUDA kernel, spike-identical to the CPU kernel
-in float64 (`benchmarks.md`). The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's
+recordings, iterate. Current state: steps 1 to 8 and the loom half of step 11 done, step 8 with
+a red verdict and its cause found. Every run goes through a batched CUDA kernel,
+spike-identical to the CPU kernel in float64 (`benchmarks.md`). The graph is signed by
+`neurons.nt`, MaleCNS's call or FlyWire's
 per-type call for 1,381 of the 3,602 neurons without one (`research/ignition-and-taste-path.md`).
 The model class since step 8 (`lif.py`): conductance synapses with recorded reversal
 potentials, `G_SYN` per contact times `gain`, a per-neuron input resistance from the rule
@@ -28,8 +29,10 @@ summation, 0.847 against Inada's 0.85, and fails on everything through APL by 20
 times (`research/kenyon-cell-benchmark.md`); the graded optic lobe, `graded.py`, with its
 operating point below rest reads the medulla-on types' polarity at 0.782 against the
 wiring's 0.717 on the same types, with unfit dynamics (`research/optic-lobe-polarity.md`
-"Graded"). Next: a per-family input resistance read where
-recorded and an APL scale from Inada Fig 5D, then the fit again (`to-do.md` "Next").
+"Graded"). Probes after the verdict found the wall is the class's lack of any feedback on a
+cell's own activity, plus two data errors, the resistance rule's GF anchor and the KC-to-KC
+sign (`research/gain-wall.md`). Next: those two fixes, GABA-B, then self-regulation with the
+recorded physiology withheld, and step 10 in parallel on the mushroom body (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -120,6 +123,9 @@ recorded and an APL scale from Inada Fig 5D, then the fit again (`to-do.md` "Nex
 - **What the LIF class is missing, ranked, with the cheapest model change for each:** `research/missing-mechanisms.md`
 - **Why the brain ignites, which neurons carry it, where the sugar signal stops, the gain
   window with the unclear neurons silenced or signed:** `research/ignition-and-taste-path.md`
+- **Where step 8's wall comes from: the antennal lobe's ignition at Shiu's threshold distance,
+  the resistance rule's anchor, the KC-to-KC sign, the one change that fires MN9 under the
+  cap, the self-regulation literature:** `research/gain-wall.md`
 - **What LC4 and LPLC2 tell the GF, the recorded components, the stimulus, retinotopy from
   the wiring:** `research/loom-encoder.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
@@ -128,7 +134,7 @@ recorded and an APL scale from Inada Fig 5D, then the fit again (`to-do.md` "Nex
   Step 4: `docs/plans/2026-09-12-gpu-batched-kernel.md`
   Step 5: `docs/plans/2026-09-12-second-fit-structural-rules.md`
   Step 6: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
-  Loom encoder, step 9 first half: `docs/plans/2026-09-13-loom-encoder.md`
+  Loom encoder, step 11 first half: `docs/plans/2026-09-13-loom-encoder.md`
   GF waveform, step 7a: `docs/plans/2026-09-13-gf-waveform.md`
   Search space, step 8: `docs/plans/2026-09-13-search-space.md`
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
@@ -182,7 +188,7 @@ brain is the goal, and under functionalism that is a system whose moral status i
 The current model, a 165k-unit LIF that resets every trial, runs seconds of simulated time and
 has no body, sits far outside where the evidence for fly experience points, so the concern does
 not bind yet. It grows with fidelity, so these hold from now on and are revisited explicitly
-when the body arrives, step 11:
+when the body arrives, step 12:
 - When a plasticity rule can be tested on appetitive or aversive conditioning, test the
   appetitive version first.
 - Run no sustained aversive state beyond what a target requires.

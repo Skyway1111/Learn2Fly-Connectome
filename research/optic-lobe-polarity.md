@@ -193,5 +193,5 @@ Phase per type is the right sign at every frequency, medians 0 to 4 degrees for 
 the lamina fit chose: the sign propagates through the graded wiring and the amplitude does
 not, and the lamina correlation says the time course is wrong at every grid point. So the
 graded optic lobe is above the wiring floor on polarity by 0.065 with 39 types, on the
-mechanism the plan named, and its dynamics are unfit; step 9's coupling waits on both a
+mechanism the plan named, and its dynamics are unfit; step 11's coupling waits on both a
 camera and a lamina model that reaches the recorded flicker.

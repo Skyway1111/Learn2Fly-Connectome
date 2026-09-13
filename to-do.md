@@ -7,7 +7,7 @@ Steps in order. Each gets its own plan when started. Details live in `research/`
 
 ## What sets the order
 
-Five findings, in the order they arrived.
+Six findings, in the order they arrived.
 
 - One global LIF met the step-3 gate only at a corner of its space and only on its fit seed,
   and the Shiu 2024 held-out assays are type-level, so a type-preserving null beat the real
@@ -32,34 +32,43 @@ Five findings, in the order they arrived.
   graph does not carry (Randi 2023); when the worm's propagation was finally measured, the
   wiring predicted it weakly. Discussion and Astra's read:
   `docs/handoffs/2026-09-13-fly-or-fly-like.md` and `-astra.md`.
+- Step 8's wall is not the input-resistance rule. The class has no feedback on a cell's own
+  activity, so the network is a branching process with one loop gain, dead below it and past
+  its cap above it, and normalising every cell by its input count gives every cell the same
+  loop gain. Under the recorded spontaneous ORN rate the antennal lobe ignites within 50 ms
+  at any gain from 0.05, because Shiu's 7 mV to threshold makes a PN an integrator of its 40
+  ORNs where the fly's PN sits 20 mV below threshold. Widening the distance moves the wall
+  threefold and opens no window; activity-dependent feedback is the only change that fires
+  MN9 under the cap. Two data errors sit beside it: the resistance rule is anchored at the
+  GF, the lowest R x N cell of the 13 recorded, and the KC-to-KC synapses, 63% of a KC's
+  excitatory input, are muscarinic and net inhibitory in the fly (Manoim 2022). In the fly
+  the parameters this search cannot find are outputs of each cell's own regulation (Baines
+  2001; Kazama and Wilson 2008; Abdelrahman and Lin 2021), not inputs.
+  `research/gain-wall.md`.
 
 Standing rules from here. A step earns its place by a prediction committed before its
 evaluation data is opened, with an error bar narrow enough to be wrong. An added mechanism
 fixes a named failure and predicts something new without a refit, or it is cut. Errors are
 judged against experimental reproducibility, not against a shuffled model. Nulls ask one
 anatomical question each; "a randomised brain must never learn" is not a criterion. The six
-seeds are stimulus replicates, not animals.
+seeds are stimulus replicates, not animals. A per-neuron value is derived by a rule with few
+constants, never fit per neuron, and the rule earns its place by predicting recorded
+physiology it was not given. A null runs under the same rule as the real wiring.
 
-**Next: the input-resistance rule is the wall; replace it before step 9.** Step 8 built the
-class the plan asked for and found that no global gain works under it: the rule `R_i = R_REF
-(SIZE_REF / in_synapses) ** 0.93` under-reads every small recorded cell fourfold to tenfold
-(13 families, R2 0.83; the KC calibration at a fifth), so a gain that feeds MN9 saturates the
-Kenyon cells and a gain the Kenyon cells tolerate leaves the taste path silent
-(`research/physiology-by-family.md` "Search space"). Two facts point the same way: the
-recorded ORN rate through Shiu's cell saturates the antennal lobe at every gain ("Baseline"),
-and the Kenyon benchmark's summation holds while everything through APL is a hundredth of
-its recorded size. Astra's read (`docs/handoffs/2026-09-13-step8-read-astra.md`, corrections
-in `research/physiology-by-family.md` "Corrections after Astra's read") reorders the next
-change: first a coherent membrane operating point per family, rest, holding, reset,
-threshold and reversals read together with each study's junction potential, and the
-Kenyon-APL experiment repaired (the KC held at -60 as Inada did, graded APL drive rather
-than forced spikes, early and late inhibition read apart, single-cell feedback) and its
-inhibitory time course calibrated and frozen before a new prediction; recorded input
-resistance as a constraint with its preparation attached; the fit again with over-cap
-trials scored as a penalty rather than dropped. Adaptation, homeostatic normalisation and a
-morphology-based resistance rule wait for a matched perturbation that identifies each. The
-graded optic lobe's dynamics and the 8a encoder findings (an LPLC2 latency under 19 ms,
-Ache's velocity term saturating) are the other open items.
+**Next: self-regulation, step 9, with the recorded physiology withheld.** Two data fixes
+first, each gated and each a prediction the Kenyon benchmark rescores: the resistance rule
+re-anchored at its free intercept and the KC classes at one input resistance, and the
+KC-to-KC synapses signed from Manoim 2022. Then GABA-B as a slow inhibitory conductance at
+E_K, the mechanism behind the picrotoxin explosion, Inada's 10 mV hyperpolarisation and the
+offset that lasts seconds. Then the rule: per neuron, a threshold distance and an inhibitory
+gain relaxed to a family target rate under the baseline and natural appetitive stimuli, a
+handful of rule constants, every per-neuron value derived, run to its fixed point and frozen.
+The 13 recorded input resistances and thresholds, the rest rates the rule was not given, the
+Kenyon figures, held-out and propagation are the withheld predictions, committed before the
+run, and the regulated rewired wiring is the null. A fit, over the rule's constants only,
+comes after and only for a named failure. Step 10 starts now in parallel on the mushroom-body
+subgraph, since the learning question does not need the taste path. The encoders' second
+half, the body and everything after wait on a brain that holds still.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -156,42 +165,99 @@ Ache's velocity term saturating) are the other open items.
    Findings: `research/physiology-by-family.md`, `research/gf-waveform.md` "After 8a",
    `research/causal-propagation.md` "After 8a", `research/kenyon-cell-benchmark.md`,
    `research/optic-lobe-polarity.md` "Graded". Plan: `docs/plans/2026-09-13-search-space.md`.
-9. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
-   LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
-   static, on the right-eye cells a receptive field read from their hex-column inputs
-   recruits (4.0 and 3.2 effective cells), amplitudes pinned so the direct drive into the
-   right GF at gain 1 is the recorded 2.47 and 0.59 mV. Known limits: centre-distance
-   recruitment suits LPLC2 and not LC4, an edge cell; the replacement is a time-dependent
-   overlap between the darkening disc and each cell's input footprint, which needs a
-   column-to-angle registration the wiring does not carry. Findings:
-   `research/shiu-on-malecns.md` "Encoder", "Fourth fit". Plan:
-   `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 8, once the central
-   brain holds still under stimulation: retinotopic camera-to-ommatidia mapping onto the
-   `hex1`, `hex2` columns with the optic lobe as graded units, mechanosensors, olfactory
-   receptor neurons, each documented with the types it drives.
-10. **Local conditioning, before the body.** The gamma-4 mushroom-body circuit, appetitive
-    first (`CLAUDE.md` "Model welfare"). Establish baseline KC recruitment, sparsity and
-    KC-to-MBON transmission; fit a local dopamine-gated rule on a designated subset of Handler
-    2019's pairing intervals; freeze it and predict the withheld intervals, reversal after
-    repeated pairing, and the DopR1 and DopR2 perturbations; then Aso and Rubin 2016 for
-    compartment-dependent acquisition and retention. Nulls ask one question each: an
-    odour-preserving PN-to-KC shuffle tests whether individual assignments matter, a broken
-    dopamine-to-compartment match tests that claim. Neural responses are scored before any
-    behavioural decoder. Learning does not separate fly from fly-like; the pattern of
-    transfer, reversal and intervention effects does.
-11. **Body, with a question.** FlyGym on Windows, legs from VNC motor neuron rates, entered
+   The probes after the verdict, where the wall comes from and what opens it:
+   `research/gain-wall.md`.
+9. **Self-regulation: the operating point as an output.** Four parts in order, each with its
+   own committed prediction; the falsification is stated before the rule is built.
+   - 9a. **Two data fixes.** The resistance rule anchored at its free intercept (the 8c
+     log-log fit's 266 MOhm at 16,000 synapses, exponent 1) and the three KC entries of
+     `R_IN` as one 10 GOhm cell (Inada 2017 Fig 2A, p 0.30; Turner 2008), APL at Chen 2026's
+     120 MOhm. The KC-to-KC synapses signed from Manoim 2022: no nicotinic receptors on KC
+     axons, net inhibition through mAChR-B, so those edges are inhibitory and slow once 9b
+     exists and zero until then. Gates: `python encoders.py` re-pins, `python -m pytest
+     tests`, the Kenyon calibration table. Prediction: what the Kenyon benchmark's APL rows
+     and the ignition trace change by, written before the rerun.
+   - 9b. **GABA-B.** A second inhibitory conductance per neuron, slow, at E_K (-97 mV,
+     Gouwens and Wilson 2009's calculation; no fly measurement exists), fed by every GABA
+     synapse at Wilson and Laurent 2005's share, 0.54 of the hyperpolarisation in PNs,
+     acting over 1.5 to 2.5 s; time constants from their IPSP time course, read from the
+     figure, never fit. Both kernels, Brian2 parity, one state beside `gi`. Predictions:
+     the propagation picrotoxin ratios and the deletion row, Inada Fig 5C, 5D and the 2 to
+     3 s offset after a KC's spikes, the LN and PN rest rates under the baseline.
+   - 9c. **The rule.** Per neuron, a threshold distance `d_i` and an inhibitory gain `s_i`,
+     each moved toward a family target rate by a multiplicative update with one time
+     constant, bounded, under a mixture of the baseline and natural appetitive stimuli
+     (rest, sugar at 100 and 20 Hz, an odour at recorded ORN rates; no loom, no bitter, per
+     `CLAUDE.md` "Model welfare"). Rule constants: the targets per family where recorded
+     (PN 4.6, LN 2.3 to 4.6, KC 0.1, ring neurons 5, DNs 0 Hz) and one default, the two
+     update constants, the bounds. Run offline to its fixed point, frozen, pinned as the
+     class's candidate. Withheld and committed before the run: the 13 families' recorded
+     input resistances and threshold distances against the rule's `d_i` and effective
+     excitability, the rest rates not used as targets (MBON-a3 12 Hz, WL-L 31 Hz), the
+     Kenyon figures, the gate, held-out, the GF waveform, propagation. The null is the
+     rewired wiring under the same rule, so the claim is that regulated real wiring predicts
+     the recordings where regulated random wiring does not. Falsification: if the regulated
+     brain at the physiological anchor, unitary ORN to PN EPSP near Kazama and Wilson's 6
+     mV, cannot rest at the recorded rates with MN9 above 5 Hz under sugar, self-regulation
+     is insufficient and step 15's presynaptic inhibition and gap junctions come forward.
+   - 9d. **A fit over the rule's constants only**, if 9c leaves a named failure, with an
+     over-cap trial scored as a penalty rather than dropped. Never over seven global dials
+     again.
+   - Passing 9: the regulated real wiring rests at the recorded rates, feeds and escapes at
+     a gain near Tobin's 0.1 nS per contact, predicts the withheld physiology within its
+     experimental spread, and beats the regulated null on held-out and propagation.
+10. **Local conditioning, in parallel from now, on the mushroom-body subgraph.** The
+    gamma-4 circuit, appetitive first (`CLAUDE.md` "Model welfare"), with 9a's KC-to-KC sign
+    and the subgraph's own operating point from 9c's rule. Establish baseline KC recruitment,
+    sparsity and KC-to-MBON transmission against Turner 2008 and Inada 2017. The rule is
+    Handler 2019's, per KC-to-MBON contact: two traces per bouton, a coincidence trace
+    (DopR1, cAMP) and an order-sensitive trace (DopR2, ER calcium, DAN before KC), plasticity
+    their difference, window about 1.2 s and gone by 6 s, heterosynaptic, gated by the
+    dopamine of that compartment alone, which needs `m` per compartment rather than one per
+    neuron. Per compartment an acquisition rate and a stability (Aso and Rubin 2016), tonic
+    DAN activity as forgetting (Berry 2012), MBON-to-DAN feedback for extinction (Felsenberg
+    2017). Fit on a designated subset of Handler's pairing intervals; freeze; predict the
+    withheld intervals, the single-pairing 80% depression of Hige 2015, reversal after
+    repeated pairing, the DopR1 and DopR2 perturbations, then Aso and Rubin's compartment
+    rules. Nulls ask one question each: an odour-preserving PN-to-KC shuffle tests whether
+    individual assignments matter (Zheng 2022 says they are food-biased, not random), a
+    broken dopamine-to-compartment match tests that claim. Neural responses are scored before
+    any behavioural decoder. Then the second instance of the rule class: ring-neuron to E-PG
+    plasticity in the central complex (Fisher 2019, Kim 2019; the rule of Fisher 2022, two
+    factors with dopamine as the learning rate), a new map in 12 to 20 minutes of closed-loop
+    experience. Learning does not separate fly from fly-like; the pattern of transfer,
+    reversal and intervention effects does, and one rule class serving two circuits is the
+    claim.
+11. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
+    LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
+    static, on the right-eye cells a receptive field read from their hex-column inputs
+    recruits (4.0 and 3.2 effective cells), amplitudes pinned so the direct drive into the
+    right GF at gain 1 is the recorded 2.47 and 0.59 mV. Known limits: centre-distance
+    recruitment suits LPLC2 and not LC4, an edge cell; the replacement is a time-dependent
+    overlap between the darkening disc and each cell's input footprint, which needs a
+    column-to-angle registration the wiring does not carry. Findings:
+    `research/shiu-on-malecns.md` "Encoder", "Fourth fit". Plan:
+    `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 9, once the central
+    brain holds still under stimulation: retinotopic camera-to-ommatidia mapping onto the
+    `hex1`, `hex2` columns with the optic lobe as graded units, mechanosensors, olfactory
+    receptor neurons, each documented with the types it drives.
+12. **Body, with a question.** FlyGym on Windows, legs from VNC motor neuron rates, entered
     when a defined feedback or control question needs it, not as a demonstration. Never score
     the escape path on a motor neuron: GF's motor outputs are electrical synapses the
     connectome does not carry.
-12. **Fly behaviour task suite.** A scored, seeded suite in the body: looming escape, walking,
+13. **Fly behaviour task suite.** A scored, seeded suite in the body: looming escape, walking,
     phototaxis, odour approach, grooming, odour conditioning. One number per task, run beside
     the recordings of step 7, never instead of them.
-13. **The loop.** Evolutionary or gradient search over the space of step 8, scored by steps 7
-    and 12, with step 2 as the control, under equal budget. Keep ensembles of winners, to see
-    degeneracy and to choose the next measurement.
-14. **Grow the model class when a prediction fails.** Gap junctions where innexin expression
-    is known (GF output side first), neuromodulators as a third factor, dendritic nonlinearity.
-    One at a time, each justified by a named failure and a new prediction.
-15. **Learning at scale.** Plasticity rules in the search space across the mushroom body,
-    scored on the conditioning tasks of step 12 with step 10's local result as the anchor.
-    Needs step 14's third-factor neuromodulation first, or the rule fits artefacts.
+14. **The loop.** Evolutionary or gradient search over the rule constants of step 9 and the
+    plasticity constants of step 10, scored by steps 7 and 13, with step 2 as the control,
+    under equal budget. Keep ensembles of winners, to see degeneracy and to choose the next
+    measurement.
+15. **Grow the model class when a prediction fails.** Presynaptic inhibition, the LN
+    division of ORN release in Nagel 2015's final model; gap junctions where innexin
+    expression is known (GF output side first); APL as compartments (Amin 2020, length
+    constant 50 um); neuromodulators and neuropeptides as a third factor and a state;
+    dendritic nonlinearity. One at a time, each justified by a named failure and a new
+    prediction.
+16. **Learning at scale.** Plasticity rules in the search space across the mushroom body,
+    scored on the conditioning tasks of step 13 with step 10's local result as the anchor.
+    Needs step 15's third-factor neuromodulation first, or the rule fits artefacts.

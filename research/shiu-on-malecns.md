@@ -383,7 +383,7 @@ GF's, not the taste path's.
   constants is the first candidate to read the gate at, and the fit's job becomes what the
   rules buy on top of it, not how to tame GF.
 
-## Encoder (step 9, first half)
+## Encoder (step 11, first half)
 
 `python reflexes.py --gain G`, 2026-09-13, before any fit: Shiu's constants and one gain, six
 seeds, real wiring and both nulls, under the loom encoder of `encoders.py` and the gate it
@@ -452,7 +452,7 @@ encoder, with no spike count in it. Both nulls are red at 0.7, 0.9 and 1.0 the s
 - The step-1 model at 0.8 is the first candidate green on six seeds. `PARAMS` is that until
   the fit below reports what the rules buy over it.
 
-## Fourth fit (step 9, first half)
+## Fourth fit (step 11, first half)
 
 `python fit.py`, 2026-09-13, under the loom encoder and the gate of "Encoder": the same
 protocol as step 6 with `gpu.EV_CAP` at 2^28, since at 2^26 the bitter trials of any candidate

@@ -342,12 +342,16 @@ graph once per session for every file.
 
 ## Where the next steps attach
 
-- Step 9, second half: a camera-to-ommatidia mapping lands on the `hex1` and `hex2` columns
+- Step 9's rule: the per-neuron threshold distance and inhibitory gain are fields of
+  `lif.rules` and `batch.h`'s `Field`, filled by an offline relaxation that reruns the baseline
+  and the appetitive stimuli through `parallel.run_many`; GABA-B is a state beside `gi` in
+  both kernels and `gpu.State`, with its own reversal and decay in the constants.
+- Step 11, second half: a camera-to-ommatidia mapping lands on the `hex1` and `hex2` columns
   `build_graph.py` carries and drives the optic-lobe intrinsic cells as graded units. The
   loom encoder then becomes a check on that pipeline, with LC4 and LPLC2 rates read out
   instead of forced. Each new encoder is a module beside `encoders.py` with its own
   `stimuli(c, ...)`.
-- Step 9's coupling of `graded.py` into the kernel: the optic-lobe cells' graded output as
+- Step 11's coupling of `graded.py` into the kernel: the optic-lobe cells' graded output as
   events on the factor path, once the camera drives the photoreceptors.
 - Step 10 reads `m`, the modulatory state each neuron already carries.
 - A new per-neuron read attaches as a field of `lif.rules` and `batch.h`'s `Field`; a new
