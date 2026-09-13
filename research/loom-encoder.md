@@ -77,6 +77,12 @@ unit apart. Measured 2026-09-13 in that plane:
 | LPLC2 R | 91 | 33 | 1.8, 1.2 to 2.9 | 2.1 |
 | LPLC2 L | 94 | 15 | 1.5, 1.0 to 2.6 | 2.1 |
 
+`rf_sd` is the radial RMS distance of the inputs from the centroid, `sqrt(2)` times the
+per-axis sigma of an isotropic Gaussian, and `encoders.recruitment` uses it as the Gaussian's
+sigma, so the weighting is broader than moment matching. The hex-assigned inputs are 3 to 18%
+of a cell's synapses, so the centroid is a proxy for the receptive-field centre and the spread
+a proxy for its width.
+
 The centres span the whole eye, 892 columns per side. A loom at one point recruits the cells
 whose centres sit within a few columns of it: at the right population's centroid, under a
 Gaussian weight at each cell's own width, 4.0 effective LC4 cells (18 above 1%) and 3.2
@@ -93,5 +99,6 @@ carries the same constants. Klapoetke 2017 Nature 551:237, PMC7457385. von Reyn 
 Neurosci 17:962, paywalled, figure legends open. Jang 2023 J Exp Biol 226:jeb244790,
 PMC10263144. Dombrovski 2023 Nature 613:534, PMC9849133: LC4 receptive fields about 40
 degrees, no anterior-posterior gradient onto the GF. Moreno-Sanchez 2024 eLife 99277: GF
-unitary EPSP 0.045 to 0.061 mV, linear below about 100 co-active synapses. No paper reports a
+unitary EPSP 0.045 to 0.061 mV and linear below about 100 co-active synapses, both in a
+passive compartment model at a 0.27 nS literature conductance, not recorded. No paper reports a
 spike rate for LC4 or LPLC2. All their physiology is calcium imaging.

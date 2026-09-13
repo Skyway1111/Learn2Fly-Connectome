@@ -50,10 +50,11 @@ the source model disclaims.
 
 ## Correction to row 1, after step 5
 
-Row 1 compared GF's measured unitary EPSP, 0.045-0.061 mV, with Shiu's `w_syn` of 0.275 mV as
+Row 1 compared GF's modelled unitary EPSP, 0.045-0.061 mV (a passive compartment model,
+TRAPS.md), with Shiu's `w_syn` of 0.275 mV as
 if both were voltages. `w_syn` increments the synaptic variable `g`; the voltage it produces
 peaks at `w * tau_s / (tau_m - tau_s) * max(e^(-t/tau_m) - e^(-t/tau_s))`, 0.157 of `w` for
-20 and 5 ms, so Shiu's unitary EPSP is 0.043 mV, at GF's measured value, not five times it.
+20 and 5 ms, so Shiu's unitary EPSP is 0.043 mV, at GF's modelled value, not five times it.
 The "0.42-0.45" size exponent inferred from that ratio is unsupported. The mismatch runs the
 other way for small cells: Tobin's 0.22 mV per synapse in PNs is five times the model's.
 GF's over-firing under the loom is a drive problem, 311 cells ramping to 150 Hz into 11,224

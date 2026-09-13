@@ -480,10 +480,12 @@ after sugar ends, and the recruited cells' drive into GF 0.54 mV at gain 0.95, o
 to 4.6. The within-type null at its own fit passes every check on every seed: MN9 at 33 to 45
 Hz under sugar and 10 to 19 Hz at 20 Hz sugar, and the drive at 2.04 mV. It clears the 2 mV
 floor with `tau_s` 10.7 against Shiu's 5: the drive convolution integrates to synapses times
-`w_syn` times `tau_s`, so doubling the synaptic time constant doubles the mV of every input,
-and the null's 1.0 mV at Shiu's constants becomes 2.0. The gate reads the GF's drive, not its
-unitary EPSP, which Moreno-Sanchez 2024 measured at 0.045 to 0.061 mV and Shiu's constants
-match; a `tau_s` of 10.7 puts it at 0.1.
+`w_syn` times `tau_s`, so doubling the synaptic time constant doubles the area of every input,
+and the null's 1.0 mV at Shiu's constants becomes 2.0. Its unitary EPSP peak is 0.053 mV at
+16 ms against 0.035 mV at 9 ms for the real wiring at gain 0.8 and 0.043 at Shiu's gain 1, so
+the null's synapse is not larger, only broader, and an amplitude floor would not separate the
+two. The 0.045 to 0.061 mV that Moreno-Sanchez 2024 report for GF is a passive
+compartment-model value at a literature conductance, not a recording.
 
 ### Held-out, each wiring at its own fit
 
@@ -514,9 +516,26 @@ required types are found.
   required-silencing assay are where they get their next chance.
 - The fit is degenerate at the gate: 131 candidates score 0. The gate can no longer rank
   candidates it accepts, so the next discriminating targets are recordings, step 7.
-- A type-preserving null with a free `tau_s` can pass a voltage floor. A unitary-EPSP check at
-  GF, from Moreno-Sanchez 2024, would close it; it is not added here because the read came
-  first and nothing in the gate changes after it.
+- A type-preserving null with a free `tau_s` can pass a voltage floor. The gate is a wiring
+  test only at fixed synaptic kinetics: the first comparison across wirings should freeze
+  `tau_m` and `tau_s`, and the recording target should be the GF's time course, not a peak.
+  Nothing in the gate changes after the read.
+
+### Second opinion
+
+Astra (OpenAI gpt-6-astra) reviewed this section read-only on 2026-09-13:
+`docs/handoffs/2026-09-13-loom-encoder-second-opinion-astra.md`, briefing
+`docs/handoffs/2026-09-13-loom-encoder-second-opinion.md`. Four corrections are recorded
+above and in `TRAPS.md`: the Moreno-Sanchez EPSP range is model-derived, and the null's
+unitary peak sits inside it; the tie is a fact about the objective, since every passing
+interval scores zero, not about the wiring; `direct_drive_mv` truncates the convolution at the
+last stimulus sample and omits the synaptic delay, which clips the LC4 peak by 0.9% and the
+LPLC2 peak by nothing; `rf_sd` is the radial RMS, `sqrt(2)` times a per-axis sigma, so the
+recruitment Gaussian is broader than moment matching. Three of Astra's directions are the
+next step: the GF component waveforms at frozen Shiu constants as the first recording target,
+with a second loom speed held out; an OFF-edge overlap rule for LC4 recruitment, which needs a
+column-to-angle registration the wiring does not carry; and a finer gain sweep with fresh
+seeds to measure the window instead of sampling it.
 
 ## Null
 

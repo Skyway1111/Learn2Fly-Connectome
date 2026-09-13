@@ -76,8 +76,9 @@ Constants come in as one tuple. `Params.inh_ratio` scales inhibitory weights on 
 before the kernel sees them, and so does the size rule: `lif.scale(c, p)` is
 `(SIZE_REF / in_synapses_j) ** size_power` per target neuron, 1 for a neuron without input, and
 `run` multiplies each edge's weight by its target's factor. `SIZE_REF` is 16,000, the
-ipsilateral GF's input count. The GF is the one cell whose unitary EPSP is measured, and Shiu's
-`w_syn` matches it at gain 1, so the rule scales small cells up and leaves GF alone. The
+ipsilateral GF's input count. The GF is the one cell with a modelled unitary EPSP
+(Moreno-Sanchez 2024, a passive compartment model), and Shiu's `w_syn` matches it at gain 1,
+so the rule scales small cells up and leaves GF alone. The
 depression rule is
 per-neuron state: `x` starts at 1, every step `x = 1 - (1 - x) * exp(-dt / tau_rec)`, and a
 spike carries `x_i * mod_i` down the delay queue beside the neuron index, then `x_i *= 1 -

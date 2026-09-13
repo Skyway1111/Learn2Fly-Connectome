@@ -23,7 +23,7 @@ FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
 # Params field -> (low, high, log) or the choices. v_th, v_rest, v_reset, w_syn, delay and dt
 # stay at Shiu's values: threshold distance is degenerate with gain, delay is measured biology.
 SPACE = {
-    # Shiu's per-synapse strength at 1.0 is GF's measured unitary EPSP, and the size rule is
+    # Shiu's per-synapse strength at 1.0 is GF's modelled unitary EPSP, and the size rule is
     # anchored at GF (lif.SIZE_REF), so gain is GF's and the rule scales the small cells up.
     "gain": (0.2, 2.0, True),
     "inh_ratio": (0.25, 4.0, True),

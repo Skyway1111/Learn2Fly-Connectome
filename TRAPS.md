@@ -190,5 +190,10 @@
   convolution integrates to synapses times `w_syn` times `tau_s`, so a candidate with `tau_s`
   10.7 gets 2.1x the mV per input of Shiu's 5 ms. The fitted within-type null passed the 2 mV
   floor at 1.0 mV of Shiu-constant drive that way. The drive check is a wiring check only at a
-  fixed synaptic time constant; pin the unitary EPSP (Moreno-Sanchez 2024, 0.045-0.061 mV at
-  GF) beside it before trusting a null's pass.
+  fixed synaptic time constant. An amplitude floor on the unitary EPSP does not close it: the
+  null's unitary peak is 0.053 mV at 16 ms, broader than Shiu's 0.043 at 9 ms, not larger.
+  Freeze `tau_m` and `tau_s` across wirings, or score the time course.
+- **The GF unitary EPSP of 0.045-0.061 mV is a model value, not a recording.** Moreno-Sanchez
+  2024 activate single synapses in a passive compartment model of DNp01 at a literature
+  conductance of 0.27 nS and read the voltage at the spike initiation zone; their whole-cell
+  recordings fit the passive constants only. Cite it as a prior, never as an acceptance range.

@@ -22,9 +22,11 @@ beats both fitted nulls on held-out. The gate cannot rank the candidates it acce
 **Next: step 7, the neural benchmark.** Recordings are the discriminator the gate has stopped
 being: the GF whole-cell traces (Ache 2019, the encoder's own calibration source, so the
 loom response's time course is the first target), Currier 2025 visual types, PN and KC rates.
-One score per dataset beside `heldout.py`. A unitary-EPSP check at GF (Moreno-Sanchez 2024)
-closes the `tau_s` loophole the within-type null used on the drive floor
-(`research/shiu-on-malecns.md` "Fourth fit").
+One score per dataset beside `heldout.py`. First target: the GF component waveforms at frozen
+Shiu constants, one loom speed calibrated and a second held out, which also closes the
+`tau_s` loophole the within-type null used on the drive floor. Then an OFF-edge overlap rule
+for LC4 recruitment, and a finer gain sweep with fresh seeds (`research/shiu-on-malecns.md`
+"Fourth fit", "Second opinion").
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.

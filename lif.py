@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from connectome import Connectome
 
 SPIKE_CAP = 20_000_000
-# Input synapses of the ipsilateral GF (16,051), the one cell whose unitary EPSP is measured and
-# matched by Shiu's `w_syn` at gain 1, so the size rule scales small cells up and leaves GF alone.
+# Input synapses of the ipsilateral GF (16,051), the one cell with a modelled unitary EPSP that
+# Shiu's `w_syn` matches at gain 1, so the size rule scales small cells up and leaves GF alone.
 SIZE_REF = 16_000.0
 CHUNKS = 256  # parallel integration writes spikers into disjoint per-chunk scratch ranges
 # The integration pass barriers every 0.1 ms step, so a thread sharing a core with anything
