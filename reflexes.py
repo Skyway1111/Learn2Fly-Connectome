@@ -72,12 +72,18 @@ SECOND_ORDER = {
 }
 
 # key, label, (low, high): a check passes when low <= value <= high, and the table is also the
-# fit's objective (`objective`). Margins are Hz differences, never ratios (TRAPS.md).
+# fit's objective (`objective`). Margins are Hz differences, never ratios (TRAPS.md). Network
+# rates and active fractions are over the unforced neurons, since every trial runs under
+# lif.SPONTANEOUS: rest is the operating point a second into it, an ignited state (2.6 Hz, 15%
+# active) is not one, and quiescence is the return to within RETURN_HZ of it. The fly's
+# spontaneously active central families, PNs, LNs and KCs at their recorded rates, are under
+# 1% of the graph, so the rest ceiling on the active fraction is 2%.
+RETURN_HZ = 0.5
 CHECKS = [
-    ("rest_net_hz", "no stimulus: network Hz", (-np.inf, 0.5)),
-    ("rest_active", "no stimulus: active fraction", (-np.inf, 0.01)),
+    ("rest_net_hz", "no stimulus: unforced network Hz", (-np.inf, 0.5)),
+    ("rest_active", "no stimulus: unforced active fraction", (-np.inf, 0.02)),
     ("sugar_mn9", "sugar 100 Hz: MN9 Hz 250-800", (5, np.inf)),
-    ("sugar_active", "sugar 100 Hz: active fraction", (-np.inf, 0.10)),
+    ("sugar_active", "sugar 100 Hz: unforced active fraction", (-np.inf, 0.10)),
     ("sugar_gf", "sugar 100 Hz: GF Hz", (-np.inf, 2)),
     ("bitter_margin", "sugar + bitter: 0.5 x sugar-alone MN9 - MN9, Hz", (0, np.inf)),
     ("bitter_mn9", "bitter 100 Hz: MN9 Hz", (-np.inf, 2)),
@@ -86,20 +92,27 @@ CHECKS = [
     ("loom_gf_drive_mv", "loom: encoder drive into GF, peak mV (fly: 3.3-4.9)", (2, 6)),
     ("loom_gf_spikes", "loom: GF spikes over the trial (fly: 0-1)", (0, 1)),
     ("loom_gf_stray", "loom: GF spikes outside 30 deg to end + 30 ms", (0, 0)),
-    ("loom_active", "loom: active fraction", (-np.inf, 0.10)),
+    ("loom_active", "loom: unforced active fraction", (-np.inf, 0.10)),
     ("loom_mn9", "loom: MN9 Hz", (-np.inf, 2)),
-    ("quiet_net_hz", "sugar 200-700 then nothing: network Hz 1700-2000", (-np.inf, 0.5)),
+    ("quiet_return_hz", "sugar 200-700 then nothing: unforced Hz 1700-2000 minus rest",
+     (-RETURN_HZ, RETURN_HZ)),
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
-]
+]  # fmt: skip
 # Printed, not gated. The relay rates say whether MN9 fired through the Shiu 2022 taste circuit
-# or a side route: at the step-3 optimum the cholinergic relays were silent (TRAPS.md).
+# or a side route: at the step-3 optimum the cholinergic relays were silent (TRAPS.md). The
+# rest rates of the antennal-lobe PNs and LNs are the baseline's predictions against the
+# recorded 1 to 5 Hz (Kazama and Wilson 2009) and 2.3 to 4.6 Hz (Wilson and Laurent 2005,
+# Nagel and Wilson 2016).
 MEASURED = [
     ("wall_s", "measure wall s per simulated s per candidate"),
+    ("rest_pn_hz", "no stimulus: antennal-lobe PN Hz (fly 1-5)"),
+    ("rest_ln_hz", "no stimulus: antennal-lobe LN Hz (fly 2.3-4.6)"),
     ("relay_exc_hz", "sugar 100 Hz: Clavicle, G2N-1, Zorro mean Hz"),
     ("relay_inh_hz", "sugar 100 Hz: Usnea, Phantom mean Hz"),
     ("loom_gf_contra", "loom: contralateral GF spikes over the trial"),
 ]
 RELAYS = {"relay_exc_hz": ["Clavicle", "G2N-1", "Zorro"], "relay_inh_hz": ["Usnea", "Phantom"]}
+REST_FAMILIES = {"rest_pn_hz": "ALPN", "rest_ln_hz": "ALLN"}  # `class` values
 
 
 @dataclass(frozen=True)
@@ -142,17 +155,20 @@ def relays(c: connectome.Connectome) -> dict[str, np.ndarray]:
 
 def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -> dict[str, float]:
     """Every number the gate reads, from the seven trials' spikes in `trials` order."""
-    mn9, gf, everyone = c.select(MN9), c.select(GF), np.arange(c.n)
+    mn9, gf = c.select(MN9), c.select(GF)
+    unforced = np.flatnonzero(lif.spontaneous(c) == 0)
     ipsi = np.array([encoders.gf(c)])
     contra = gf[gf != ipsi[0]]
     rest, s, sb, b, weak, lo, q = spikes
     sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
+    rest_net = rest.rate(unforced, 0, 500)
     drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
+    families = c.neurons.get("class")  # a test graph may carry no class column
     return {
-        "rest_net_hz": rest.rate(everyone, 0, 500),
-        "rest_active": rest.active_fraction(0, 500),
+        "rest_net_hz": rest_net,
+        "rest_active": rest.active_fraction(0, 500, unforced),
         "sugar_mn9": sugar_mn9,
-        "sugar_active": s.active_fraction(0, 1000),
+        "sugar_active": s.active_fraction(0, 1000, unforced),
         "sugar_gf": s.rate(gf, 250, 800),
         "bitter_margin": 0.5 * sugar_mn9 - sb.rate(mn9, 250, 800),
         "bitter_mn9": b.rate(mn9, 250, 800),
@@ -162,11 +178,15 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
         "loom_gf_spikes": lo.count(ipsi, 0, LOOM_MS),
         "loom_gf_stray": lo.count(ipsi, 0, LOOM_MS) - lo.count(ipsi, *GF_WINDOW),
         "loom_gf_contra": lo.count(contra, 0, LOOM_MS),
-        "loom_active": lo.active_fraction(0, LOOM_MS),
+        "loom_active": lo.active_fraction(0, LOOM_MS, unforced),
         "loom_mn9": lo.rate(mn9, 0, LOOM_MS),
-        "quiet_net_hz": q.rate(everyone, 1700, 2000),
+        "quiet_return_hz": q.rate(unforced, 1700, 2000) - rest_net,
         "quiet_mn9": q.rate(mn9, 1700, 2000),
-    } | {key: s.rate(sel, 250, 800) for key, sel in relays(c).items()}
+    } | {key: s.rate(sel, 250, 800) for key, sel in relays(c).items()} | {
+        key: rest.rate(np.flatnonzero((families == name).to_numpy()), 0, 500)
+        if families is not None else np.nan
+        for key, name in REST_FAMILIES.items()
+    }  # fmt: skip
 
 
 def measure_many(

@@ -223,14 +223,18 @@ def brian2_steps(
 
 
 def test_kernel_matches_brian2_on_sugar_subgraph(sub5k: connectome.Connectome) -> None:
+    """Spike for spike through the baseline and the trial; the sugar GRNs' spontaneous rate
+    puts forced spikes in the baseline, so it is not a silent second."""
     duration = 300.0
     c = sub5k
     assert c.n <= 5000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]
     ours = lif.run(c, P, duration, stimuli=stimuli, seed=1)
-    raster = lif._raster(c.n, stimuli, P.steps(duration), P.dt, seed=1)
-    ref_i, ref_step = brian2_steps(c, duration, *raster)
-    our_step = np.rint(ours.t_ms / P.dt).astype(int)
+    forced, total = lif.forced(c, stimuli, duration)
+    raster = lif._raster(c.n, forced, P.steps(total), P.dt, seed=1)
+    ref_i, ref_step = brian2_steps(c, total, *raster)
+    our_step = np.rint((ours.t_ms + lif.BASELINE_MS) / P.dt).astype(int)
+    assert (ours.t_ms < 0).sum() > 50, "the baseline forces the GRNs at their spontaneous rate"
     assert ours.neuron.size > 2000, "the subgraph must actually propagate activity"
     assert (
         np.bincount(ours.neuron, minlength=c.n).tolist()

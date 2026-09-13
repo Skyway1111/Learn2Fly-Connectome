@@ -5,7 +5,7 @@
 #include "batch.h"
 
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
-    torch::Tensor ptr, post, weight, consts, live, scale, mod_mask, v, g, x, ref, frozen, force_ptr,
+    torch::Tensor ptr, post, weight, consts, live, table, mod_mask, v, g, x, ref, frozen, force_ptr,
         force_nrn, ring, ring_x, ring_n, head, ev_next, ev_k, ev_w, ev_x, ev_n, out_step, out_nrn,
         out_n, overflow;
 };
@@ -24,8 +24,8 @@ static void run_typed(const Tensors& x, int delay, int T_max) {
     p.K = delay;
     p.R = 2 * delay + 1;
     p.T_max = T_max;
-    p.scale = x.scale.data_ptr<T>();
-    p.C = (int)x.scale.size(1);
+    p.table = x.table.data_ptr<T>();
+    p.C = (int)x.table.size(1);
     p.mod_mask = x.mod_mask.data_ptr<bool>();
     p.v = x.v.data_ptr<T>();
     p.g = x.g.data_ptr<T>();
@@ -55,7 +55,8 @@ static void run_typed(const Tensors& x, int delay, int T_max) {
     TORCH_CHECK(x.ring.size(1) == p.R && x.ev_n.size(0) == 2 && x.ev_n.size(1) == p.B, "ring or pool layout");
     TORCH_CHECK(x.head.numel() == (int64_t)p.n * p.B, "head layout mismatch");
     TORCH_CHECK(p.K >= 1 && p.K <= KMAX, "delay must be 1..KMAX steps");
-    TORCH_CHECK(x.scale.size(0) == p.n && x.mod_mask.numel() == p.n, "per-neuron rule layout");
+    TORCH_CHECK(x.table.size(0) == p.n && x.table.size(2) == FIELDS && x.mod_mask.numel() == p.n,
+                "per-neuron rule layout");
     TORCH_CHECK(x.x.sizes() == x.v.sizes() && x.ring_x.sizes() == x.ring.sizes(), "x layout");
     TORCH_CHECK(x.ev_x.numel() == x.ev_next.numel(), "event pool layout");
     const char* what = "";
@@ -67,13 +68,13 @@ static void run_typed(const Tensors& x, int delay, int T_max) {
 
 void run(
     torch::Tensor ptr, torch::Tensor post, torch::Tensor weight, torch::Tensor consts,
-    torch::Tensor live, int delay, int T_max, torch::Tensor scale, torch::Tensor mod_mask,
+    torch::Tensor live, int delay, int T_max, torch::Tensor table, torch::Tensor mod_mask,
     torch::Tensor v, torch::Tensor g, torch::Tensor x_, torch::Tensor ref, torch::Tensor frozen,
     torch::Tensor force_ptr, torch::Tensor force_nrn, torch::Tensor ring, torch::Tensor ring_x,
     torch::Tensor ring_n, torch::Tensor head, torch::Tensor ev_next, torch::Tensor ev_k,
     torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n, torch::Tensor out_step,
     torch::Tensor out_nrn, torch::Tensor out_n, torch::Tensor overflow) {
-    const Tensors x{ptr, post, weight, consts, live, scale, mod_mask, v, g, x_, ref, frozen,
+    const Tensors x{ptr, post, weight, consts, live, table, mod_mask, v, g, x_, ref, frozen,
                     force_ptr, force_nrn, ring, ring_x, ring_n, head, ev_next, ev_k, ev_w, ev_x,
                     ev_n, out_step, out_nrn, out_n, overflow};
     if (v.scalar_type() == torch::kFloat64) run_typed<double>(x, delay, T_max);

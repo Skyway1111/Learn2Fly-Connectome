@@ -79,8 +79,8 @@ def _map(blocks: tuple[Block, ...], n: int) -> Graph:
 
 
 def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Spikes:
-    duration, stimuli, seed = run
-    return lif.run(_map(blocks, n), p, duration, stimuli=stimuli, seed=seed)
+    stimuli, total, seed = run  # the parent lists the forced stimuli; a worker has no neuron table
+    return lif.simulate(_map(blocks, n), p, stimuli, total, seed)
 
 
 def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
@@ -95,7 +95,7 @@ def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
     for j in jobs:
         g = j.c
         blocks = tuple(map(_block, (g.ptr, g.post, g.weight, g.in_synapses, g.modulatory)))
-        run = (j.duration_ms, tuple(j.stimuli), j.seed)
+        run = (*lif.forced(j.c, j.stimuli, j.duration_ms), j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
     return [f.result() for f in futures]
 
@@ -110,7 +110,7 @@ def _run_gpu(jobs: Sequence[Job]) -> list[lif.Spikes]:
         for start in range(0, len(group), gpu.MAX_RUNS):
             chunk = group[start : start + gpu.MAX_RUNS]
             batch = [jobs[k] for k in chunk]
-            got, _ = gpu.run_many(batch[0].c, batch, precision=PRECISION)
+            got = gpu.run_many(batch[0].c, batch, precision=PRECISION)
             for k, g in zip(chunk, got, strict=True):
                 out[k] = g
     return out

@@ -6,13 +6,17 @@
 constexpr int MAX_B = 512;  // runs per batch; the per-run constants live in shared memory
 constexpr int KMAX = 32;    // steps per block at most, so delay <= 3.2 ms at dt 0.1
 
+// Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables).
+constexpr int FIELDS = 3;
+enum Field { SCALE = 0, RELEASE = 1, AD = 2 };  // lif.scale, release fraction, exp(-dt / tau_rec)
+
 template <typename T>
 struct Consts {
     T v_rest, v_th, v_reset, am, ag, coupling, inh;  // inh: inhibitory multiplier, 1 if none
-    T ad, release, modulatory;                       // exp(-dt / tau_rec), lif.Params.release, .modulatory
+    T modulatory;                                    // lif.Params.modulatory
     float exc;                                       // float32(gain * w_syn), as lif.run rounds it
     int ref_steps, accumulate, steps, step0;
-    int scale_col;  // this run's column of Batch::scale
+    int table_col;  // this run's column of Batch::table
 };
 
 template <typename T>
@@ -27,9 +31,9 @@ struct Batch {
     const Consts<T>* consts;
     int delay, K, R, T_max;  // K = delay steps per block; R = K + delay + 1 ring slots
     const int* live;         // per step: 1 + the highest run index still running (runs sorted by length)
-    // per-neuron rules: scale [n][C], one column per distinct size_power in the batch, read by
-    // Consts::scale_col; mod_mask marks the neurons whose spikes carry Consts::modulatory
-    const T* scale;
+    // per-neuron rules: table [n][C][FIELDS], one column per distinct rule set in the batch, read
+    // by Consts::table_col; mod_mask marks the neurons whose spikes carry Consts::modulatory
+    const T* table;
     int C;
     const bool* mod_mask;
     // state, index = neuron * B + run

@@ -17,13 +17,13 @@ constexpr int BLOCK = 256;
 
 // The per-run constants every step reads, as struct-of-arrays in shared memory: lanes of a warp
 // read different runs, and a shared gather over consecutive words is conflict-free where a
-// global one is 32 sectors. The constants a spike reads (v_reset, release, modulatory) stay in
+// global one is 32 sectors. The constants a spike reads (v_reset, modulatory) stay in
 // p.consts: spikes are rare, and 512 runs of them would push the f64 struct past 48 KB.
 template <typename T>
 struct Shared {
-    T v_rest[MAX_B], v_th[MAX_B], am[MAX_B], ag[MAX_B], coupling[MAX_B], inh[MAX_B], ad[MAX_B];
+    T v_rest[MAX_B], v_th[MAX_B], am[MAX_B], ag[MAX_B], coupling[MAX_B], inh[MAX_B];
     float exc[MAX_B];
-    int accumulate[MAX_B], step0[MAX_B], steps[MAX_B], scale_col[MAX_B];
+    int accumulate[MAX_B], step0[MAX_B], steps[MAX_B], table_col[MAX_B];
 };
 
 template <typename T>
@@ -36,12 +36,11 @@ __device__ void load_shared(const Batch<T>& p, Shared<T>& s) {
         s.ag[b] = c.ag;
         s.coupling[b] = c.coupling;
         s.inh[b] = c.inh;
-        s.ad[b] = c.ad;
         s.exc[b] = c.exc;
         s.accumulate[b] = c.accumulate;
         s.step0[b] = c.step0;
         s.steps[b] = c.steps;
-        s.scale_col[b] = c.scale_col;
+        s.table_col[b] = c.table_col;
     }
     __syncthreads();
 }
@@ -130,7 +129,8 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             T v = p.v[idx], g = p.g[idx], x = p.x[idx];
             short r = p.ref[idx];
             const T v_rest = s.v_rest[b], v_th = s.v_th[b], am = s.am[b], ag = s.ag[b], cp = s.coupling[b];
-            const T ad = s.ad[b], sc = p.scale[j * p.C + s.scale_col[b]];
+            const T* rule = p.table + (j * p.C + s.table_col[b]) * FIELDS;
+            const T sc = rule[SCALE], release = rule[RELEASE], ad = rule[AD];
             const bool accumulate = s.accumulate[b];
             const float exc = s.exc[b];
             const T inh = s.inh[b];
@@ -180,7 +180,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     } else {
                         atomicOr(&p.overflow[b], 2);
                     }
-                    x *= (T)1 - c.release;
+                    x *= (T)1 - release;
                     const int o = atomicAdd(&p.out_n[b], 1);
                     if (o < p.cap_out) {
                         p.out_step[b * p.cap_out + o] = t;

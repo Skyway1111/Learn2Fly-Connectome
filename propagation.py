@@ -113,8 +113,11 @@ def train(idx: np.ndarray, n: int, spikes_per_pulse: float) -> list[Stimulus]:
 
 
 def respond(spikes: lif.Spikes, idx: np.ndarray, n: int) -> float:
-    """Spikes per cell of `idx` from train onset to READ_MS after the train."""
-    return spikes.count(idx, T0_MS, train_end(n) + READ_MS) / idx.size
+    """Spikes per cell of `idx` from train onset to READ_MS after the train, above the cell's
+    baseline rate over the T0_MS before onset; negative when the train suppresses it."""
+    window = train_end(n) + READ_MS - T0_MS
+    baseline = spikes.count(idx, 0.0, T0_MS) / idx.size * (window / T0_MS)
+    return spikes.count(idx, T0_MS, train_end(n) + READ_MS) / idx.size - baseline
 
 
 def predict(  # noqa: PLR0913 - the graph, its params and the design's three axes
@@ -161,10 +164,11 @@ def ignited(pred: pd.DataFrame) -> pd.Series:
 def readout(
     spikes: np.ndarray, censored: np.ndarray | bool = False, saturation: tuple = SATURATION  # noqa: FBT001, FBT002 - a mask
 ) -> np.ndarray:
-    """Predicted integNorm from spikes per cell; a censored count reads as above every other."""
+    """Predicted integNorm from spikes per cell, odd in the sign so a suppression reads
+    negative; a censored count reads as above every other."""
     a, half = saturation
     s = np.asarray(spikes, float)
-    return np.where(censored, np.inf, a * s / (s + half))
+    return np.where(censored, np.inf, a * s / (np.abs(s) + half))
 
 
 def cell(value: float, censored: bool, width: int, decimals: int = 2) -> str:  # noqa: FBT001 - a flag
@@ -407,11 +411,13 @@ def print_score(
         ba[name] = balanced_accuracy(value[keep] > cuts[name], truth.signif1.to_numpy()[keep])
         rho = spearman(value[keep], truth.integNorm.to_numpy()[keep])
         print(f"  {name:22s}{ba[name]:19.3f}{rho:10.3f}")
-    print("\n  inhibitory as recorded (predicted sign is + or 0 at silent rest):")
+    print("\n  inhibitory as recorded, and GL-N1 to L-Ei: suppression from the baseline reads "
+          f"negative; ok when the predicted sign matches beyond {THRESHOLD:.4f}")  # fmt: skip
     for k, r in enumerate(w.itertuples()):
-        if not keep[k]:
-            print(f"  {r.pre:8s}{r.post:8s} recorded {truth.iloc[k].integNorm:8.4f}, predicted "
-                  f"{'+' if models['LIF'][k] > 0 else '0'} ({models['LIF'][k]:.4f})")  # fmt: skip
+        if not keep[k] or (r.pre, r.post) == ("GL-N1", "L-Ei"):
+            got, want = models["LIF"][k], truth.iloc[k].integNorm
+            ok = "ok" if np.sign(got) == np.sign(want) and abs(got) > THRESHOLD else "MISS"
+            print(f"  {r.pre:8s}{r.post:8s} recorded {want:8.4f}, predicted {got:8.4f}   {ok}")
     print_dose(w, mat, rec)
     return ba
 

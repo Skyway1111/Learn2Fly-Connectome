@@ -118,7 +118,8 @@ def rates(loom: Loom, p: lif.Params) -> dict[str, np.ndarray]:
 
 
 def start_ms(loom: Loom, name: str, p: lif.Params) -> float:
-    """When `name`'s stimulus starts: the disc plus its latency, less the delay and the EPSP's ms."""
+    """When `name`'s stimulus starts: the disc plus its latency, less the delay and the EPSP's
+    one-ms lag."""
     return loom.t0_ms + DELAY_MS[name] - p.delay - 1
 
 
@@ -174,14 +175,15 @@ def direct_drive_mv(
     inc = np.zeros(
         int(np.ceil(max(s.t1_ms for s in stimuli)))
     )  # expected g increment per ms
-    recover = 1 - np.exp(-1 / p.tau_rec)
+    release, tau_rec = lif.depression(c, p)
     for s in stimuli:
         f = s.rate_per_step(1.0)[:, None] / 1000 * (1.0 if s.scale is None else s.scale)
         x = np.ones(s.neurons.size)  # the release resource, in the mean
+        recover, u = 1 - np.exp(-1 / tau_rec[s.neurons]), release[s.neurons]
         start = round(s.t0_ms)
         for k in range(f.shape[0]):
             inc[start + k] += (f[k] * x * w[s.neurons]).sum()
-            x += (1 - x) * recover - p.release * f[k] * x
+            x += (1 - x) * recover - u * f[k] * x
     return np.concatenate((np.zeros(round(p.delay)), np.convolve(inc, epsp(p))))
 
 
@@ -239,7 +241,8 @@ def main() -> int:
               f"{want.max():.3f} mV at {ms[want.argmax()]:.0f} ms, drive peak {got.max():.3f} at "
               f"{ms[got.argmax()]:.0f}, through the wiring {peak:.3f}; residual "
               f"{fresh_res[t]:.4f} mV RMS ({RESIDUAL[t]:.4f} pinned), max "
-              f"{np.abs(got - want).max():.3f} at {ms[np.abs(got - want).argmax()]:.0f} ms")  # fmt: skip
+              f"{np.abs(got - want).max():.3f} at {ms[np.abs(got - want).argmax()]:.0f} ms"
+              )  # fmt: skip
         for k in np.argsort(-w)[: (w >= RECRUITED).sum()]:
             print(f"  {c.neurons.bodyId[idx[k]]:>8d}  weight {w[k]:.3f}  rf sd "
                   f"{c.neurons.rf_sd[idx[k]]:.2f}  synapses onto GF "
