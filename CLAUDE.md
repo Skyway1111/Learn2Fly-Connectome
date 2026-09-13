@@ -20,8 +20,16 @@ prediction, is done: `waveform.py` scores `PARAMS` against Ache 2019's recorded 
 four loom speeds. The LC4 component's amplitude and the intact shape at slow looms hold, R2
 0.90 above the paper's own fit; every peak is late, the LPLC2 component by 20 to 49 ms, the
 LC4 transient decays in 9 ms against the membrane's 20, and the amplitude is 0.6 to 0.9 of the
-trace. No accepted candidate reaches the recorded decay (`research/gf-waveform.md`). Next:
-step 7b, causal propagation (`to-do.md` "Next").
+trace. No accepted candidate reaches the recorded decay (`research/gf-waveform.md`). Step 7b,
+causal propagation on Franconville 2018, is done: `propagation.py` stimulates 19 mapped
+central-complex types as the paper did and scores the withheld pairs and both drugs. The
+frozen model is above the synapse-count model and the mixed null on the withheld pairs,
+0.658 balanced accuracy against 0.636 and 0.589, tied with the within-type null; E-PG to
+Delta7, ER6 and GLNO and the sparse PB hold, IS-P onto the PB columnar types is 5 to 200
+times too weak, inhibition is invisible at silent rest, and under picrotoxin the model
+saturates where the fly's responses shrink, so the drug criterion fails
+(`research/causal-propagation.md` "Results"). Next: step 7c with those failures as its
+targets (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
