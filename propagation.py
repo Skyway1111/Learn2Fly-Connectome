@@ -1,4 +1,4 @@
-"""Causal propagation: PARAMS stimulated as Franconville 2018 did, one central-complex type at a time."""  # noqa: E501
+"""Causal propagation: PARAMS stimulated as Franconville 2018 did, one CX type at a time."""
 
 # ruff: noqa: T201 - the printed tables are the report
 
@@ -20,9 +20,8 @@ from lif import Stimulus
 
 DATA = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/franconville-2018/"
 TARGETS = DATA + "propagation.parquet"
-# Franconville name -> (MaleCNS types, confidence). Wolff 2015 long names resolved through the
-# Rubin lab's own crosswalk (research/causal-propagation.md "Mapping"). Frozen at the
-# prediction commit; a type not listed drops its pairs.
+# Franconville name -> (MaleCNS types, confidence), resolved through the Rubin lab's crosswalk
+# (research/causal-propagation.md "Mapping"); frozen at the prediction commit.
 TYPES = {
     "E-PG": (["EPG"], "high"),
     "P-EG": (["PEG"], "high"),
@@ -52,9 +51,8 @@ READ_MS = 1000.0  # spikes are read from onset to this long after the train
 TRAINING_PRE = ("Delta7", "P-EN1")  # these pre types and the self pairs train; the rest is withheld
 DRUGS = {"mecamylamine": {"acetylcholine"}, "picrotoxin": {"gaba", "glutamate"}}
 SEEDS = 6
-# The numbers `--fit` pins on the training pairs: the spikes a 2 ms pulse forces per cell, the
-# recorded integNorm per spike per cell from the self pairs at 20 pulses, and the predicted
-# integNorm above which a pair responds. Before the fit: 1, and the two unset.
+# Pinned by `--fit` on the training pairs: spikes a pulse forces per cell, recorded integNorm
+# per spike per cell (the self pairs at 20 pulses), predicted integNorm a pair responds above.
 SPIKES_PER_PULSE = 1.0
 CALCIUM = 0.07152
 THRESHOLD = 0.3118
@@ -111,8 +109,7 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
     c: connectome.Connectome, p: lif.Params, pres: list[str], pulses: tuple[int, ...],
     seeds: list[int], spikes_per_pulse: float = SPIKES_PER_PULSE,
 ) -> pd.DataFrame:  # fmt: skip
-    """Spikes per cell of every mapped post type per run (pre type, pulse count, seed), and the
-    run's network Hz over its last 500 ms."""
+    """Per run (pre type, pulse count, seed): every post type's spikes per cell, network Hz."""
     idx = cells(c)
     plan = [(pre, n, seed) for pre in pres for n in pulses for seed in seeds]
     jobs = [
@@ -135,7 +132,8 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
 def matrix(pred: pd.DataFrame) -> pd.DataFrame:
     """Per pair: seed mean and SD of spikes per cell at each pulse count, wide."""
     g = pred.groupby(["pre", "post", "pulses"]).spikes
-    return pd.concat({"mean": g.mean(), "sd": g.std()}, axis=1).unstack("pulses")  # noqa: PD010
+    wide = pd.concat({"mean": g.mean(), "sd": g.std()}, axis=1)
+    return wide.unstack("pulses")  # noqa: PD010 - a reshape, no aggregation to pivot
 
 
 def ignited(pred: pd.DataFrame) -> pd.Series:

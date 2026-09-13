@@ -66,7 +66,7 @@ def drug(condition: str) -> pd.DataFrame:
     phase = pd.cut(runs.timeToDrug, [BEFORE[0], BEFORE[1], DURING[0], DURING[1]],
                    labels=["before", "wash-in", "during"], right=False)  # fmt: skip
     by = runs.assign(phase=phase).groupby(["pre", "post", "experiment", "phase"], observed=True)
-    per_fly = by.integNorm_median.median().unstack("phase")  # noqa: PD010
+    per_fly = by.integNorm_median.median().unstack("phase")  # noqa: PD010 - a reshape only
     ratio = (per_fly.during / per_fly.before).groupby(["pre", "post"]).agg(["median", "count"])
     ratio = ratio.reset_index()
     return pd.DataFrame({
