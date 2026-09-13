@@ -186,3 +186,67 @@ sugar ends. The hole is one spike: `weak_mn9` reads MN9 over 550 ms with a 0.5 H
 The check is at the resolution of a single spike on two cells and cannot place the lower edge
 of the window better than 0.04. The upper edge, ignition, is sharp at 0.86. The window's
 width is 0.06 to 0.08 in gain, 8 to 10%, against the 20% the GF's calibration asks for above.
+
+## After 8a
+
+The encoder's rates are Ache's components deconvolved through the EPSP at `p`
+(`encoders.rates`, the exact discrete inverse of the alpha shape, clipped at zero), LC4 19 ms
+late and LPLC2 undelayed, `ONTO_GF` pinned from the real wiring so a null is driven at the real
+rate. The drive column is the component by construction; the simulated GF is the prediction.
+`python -u waveform.py`, `data/waveform-8a.log`, `PARAMS` unchanged, 24 seeds.
+
+The residual, the RMS mV no non-negative rate makes through the 20 ms membrane, and in
+brackets its peak, the membrane's tail after expansion ends:
+
+| component | r/v 10 | r/v 20 | r/v 40 | r/v 80 |
+|---|---|---|---|---|
+| LC4 | 0.78 (2.6) | 0.28 (1.2) | 0.10 (0.6) | 0.04 (0.3) |
+| LPLC2 | 0.35 (1.5) | 0.19 (1.0) | 0.12 (0.8) | 0.10 (0.8) |
+
+| observable | r/v 10 | r/v 20 | r/v 40 | r/v 80 | before 8a |
+|---|---|---|---|---|---|
+| intact shape, R2 of the drive against the trace | 0.10 | 0.52 | 0.56 | 0.51 | 0.53, 0.74, 0.90, 0.90 |
+| intact peak, ms, drive / Fig 4B | 12 / -1 | -51 / -18 | -102 / -65 | -205 / -165 | late by 13, 18, 9, 7; now z 0.9, -6.7, -2.1, -1.1 |
+| intact peak, mV, drive / trace / Fig 2E | 3.1 / 3.2 / 4.0 | 2.6 / 3.7 / 4.9 | 2.6 / 3.0 / 3.9 | 2.5 / 2.3 / 3.3 | 2.3, 2.3, 2.2, 2.1; now z -1.0, -3.0, -2.0, -1.4 |
+| LC4 peak, mV, drive / Fig 2E | 2.6 / 0.90 | 1.2 / 0.96 | 0.6 / 0.77 | 0.3 / 0.51 | 0.88, 0.71, 0.47, 0.29; now z 4.6, 0.7, -0.8, -1.6 |
+| LC4 peak, ms, drive / Fig 4B | 13 / 11 | 1 / -1 | -20 / -32 | -60 / -70 | z 2.7, 1.4, 0.8, 0.1 |
+| LC4 decay, ms, drive / sim / trace | 20 / 9 / 9 | 19 / 20 / 9 | 20 / 20 / 33 | 19 / 20 / noise | sim z 3.7, 9.4, -4.1 |
+| LPLC2 peak, ms, drive / Fig 4B | -26 / -10 | -53 / -33 | -104 / -108 | -208 / -213 | late by 19, 20, 45, 49; now z -2.3, -1.3, 0.2, 0.1 |
+| LPLC2 at r/v 20, drive / trace | | peak 2.46 / 1.90 mV (z 2.4), rise 47 / 44, decay 30 / 27, R2 0.55 | | | peak 1.81, R2 0.58 |
+
+What changed, and what each change says.
+
+- **The LPLC2 latency is between 0 and 19 ms, near 0 at the slow looms.** Undelayed, the
+  Gaussian lands on Fig 4B at r/v 40 and 80 (z 0.2, 0.1) and leads it by 16 to 20 ms at r/v
+  10 and 20 (z -2.3, -1.3), where the 19 ms delay put it 19 to 20 ms late. An encoder constant,
+  as 7a said, and not one number across speeds either.
+- **7a's intact shape was the membrane standing in for the timing.** With the components at
+  their own times the intact R2 at r/v 40 and 80 falls from 0.90 to 0.56 and 0.51 and the
+  intact peak moves from 9 ms late to 37 ms early at r/v 40 and from 7 late to 40 early at
+  r/v 80: the sum of Ache's weighted components peaks at the LPLC2 time (42 degrees, 2.5 mV
+  against LC4's 0.6 at r/v 40) where the recorded intact peak sits at 63 degrees. In 7a the
+  delayed, membrane-lagged LPLC2 Gaussian happened to peak there. So the recorded intact
+  peak is not the components' sum at these weights: either LC4's share at the end of
+  expansion is larger than the linear velocity term, or the size-tuned hyperpolarisation the
+  encoder lacks (Ache eq 5, 37.5 ms delay) cuts LPLC2's contribution past 42 degrees. Astra's
+  item 3 held: the timing agreement was filtering applied twice.
+- **Ache's velocity term overshoots threefold at the fastest loom.** The LC4 component at
+  r/v 10 is 2.6 mV (eq 3 at 5,730 deg/s) where the recording reads 0.90 +- 0.25, z 4.6. In 7a
+  the 20 ms membrane blunted the 30 ms transient to 0.88 and "matched"; that too was the
+  membrane. The LC4 to GF transfer is not linear in velocity at this speed, on LC4's side or
+  the GF's (Moreno-Sanchez 2024: sublinear above about 100 co-active synapses).
+- **The LC4 decay at r/v 20 stays the kinetics miss.** Drive and simulation decay in 20 ms
+  against the recorded 9 (z 9.4). At r/v 10 the seed-mean simulation reads 9 while the drive
+  reads 20; the deconvolved rate at that speed is a burst then nothing, so the mean of 24
+  trials of a few unitary EPSPs is sharper than the expected drive, and the number is not
+  read as the membrane's.
+- **The intact amplitude no longer depends on gain.** The drive is the component at any gain,
+  2.6 mV at r/v 40 against the trace's 3.0 and Fig 2E's 3.9 (z -2.0); the gap is the
+  components' sum against the intact recording, Ache's own R2 0.83 at this speed, not the
+  taste path's gain. The `--ensemble` spread on the drive is zero now by construction and is
+  not reported.
+
+So after 8a the misses that were the model's are two: the LC4 decay at r/v 20 and the intact
+decay at r/v 10 and 20 (z 6.1 at r/v 20). The rest moved to the encoder: an LPLC2 latency
+under 19 ms, a velocity term that saturates, and a component sum that does not peak where the
+intact GF does.

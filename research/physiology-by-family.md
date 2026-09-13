@@ -105,3 +105,40 @@ alone. No postsynaptic inhibition in the main model. What it reproduces: 20 ms a
 pulses, sparse and dense random trains, and a flatter response across sine-squared
 frequencies; the impulse response half-width falls from 145 to 90 ms with inhibition.
 LN spontaneous rate 4.6 +- 2.8 Hz (n 45); 50 Hz is within the odour-evoked ORN range.
+
+## Baseline
+
+Step 8b. Every run starts `lif.BASELINE_MS`, 1,000 ms, under `lif.SPONTANEOUS` before its
+stimuli, and the spontaneous drive continues through the trial, so a trial begins at the
+network's operating point and `Spikes.t_ms` is negative during the baseline. Both kernels
+prepend it (`lif.forced`); no state is carried between calls. The rates, read on 2026-09-13
+from the primary recordings:
+
+| family | selector | cells | Hz | source |
+|---|---|---|---|---|
+| ORN | `class` olfactory | 2,639 | 10.7 | Dweck and Carlson 2023 Sci Adv Fig 2D: 32 ORN classes on one rig, in vivo, 100 s without airflow, n 5 per class; mean 10.7, median 9.2, SD 7.2, range 0.4 to 28.7. Hallem and Carlson 2006 Table S1: mean 13.8 over 24 Ors in the empty neuron. de Bruyne 1999: most palp neurons 3 to 13 at 20 C. |
+| GRN | `class` gustatory | 1,428 | 1.5 | Dweck and Carlson 2023 Fig 2B and 2E: labellar bitter I-a 1.6 +- 0.2, S-a 0.7, S-b 1.0 spikes/s (n 9 to 17); sugar under 2 and water under 3 where they could be told apart. The class also holds the leg, wing and pharyngeal GRNs, unrecorded; one number for the class. |
+| hot cells | `type` TRN_VP2 | 7 | 37 | Budelli 2019 Neuron: arista hot cells 37 +- 6 Hz at 25 C, n 14 (17 at 20, 74 at 30), recorded in Ir93a mutants where their spikes are visible. |
+| cold cells | TRN_VP3 | 7 | none | Budelli 2019: history-dependent, about 27 or 90 Hz at 25 C by the temperature arrived from; no baseline number. |
+| JO | JO-* | 672 | none | No per-cell rate exists: Lehnert 2013 saw hundreds of spontaneous events per second in the GF from the whole population; Azevedo 2017, Patella 2018, Kamikouchi 2009, Yorozu 2009 record central cells, calcium, or evoked trains only. |
+| hygrosensory | HRN_* | 66 | none | Enjin 2016, Knecht 2016 and 2017, Frank 2017: imaging only. |
+
+Central rates the baseline predicts, printed by the gate and never forced: antennal-lobe PNs
+1 to 5 Hz (Kazama and Wilson 2009), LNs 2.3 +- 0.2 (Wilson and Laurent 2005, cell-attached,
+n 12) and 4.6 +- 2.8 (Nagel and Wilson 2016, loose patch), Kenyon cells 0.1 +- 0.4 (Turner
+2008).
+
+Depression per presynaptic family, `lif.DEPRESSION`: ORN release 0.22 and tau_rec 893 ms
+(Nagel 2015 Fig 1c, the retained fraction f 0.78, r = 1 - f). Nagel and Wilson 2016 Fig 6
+fits the ORN to LN synapse at f 0.75 and tau 1,566 ms, n 9: the same presynaptic cell onto
+another family, which one resource per presynaptic neuron cannot carry beside the PN row. It
+is not pinned; the difference, 0.25 against 0.22 and 1.75x slower recovery, is what a
+per-edge resource would add. Every other family takes `Params.release` and `tau_rec`. Three
+numbers near 0.75 in this literature are three quantities: Nagel's retained fraction, Nagel
+and Wilson's LN retained fraction, and Kazama and Wilson 2008's vesicular release probability
+0.79 per site.
+
+The gate's network rates and active fractions are over the unforced neurons, rest is the
+operating point a second into the drive with ceilings 0.5 Hz and 2% active (the fly's
+spontaneously active central families at their recorded rates are under 1% of the graph),
+and quiescence is the return to within `reflexes.RETURN_HZ` of rest.
