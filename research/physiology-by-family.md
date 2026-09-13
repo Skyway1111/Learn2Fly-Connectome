@@ -78,5 +78,5 @@ demonstrated trade-off, not an identified mechanism, since the rule breaks other
 and predicted no newly withheld quantity; and the strength problem has two parts, a larger
 PN EPSP and small cells that do not then fire to everything, for which the bet is intrinsic
 excitability matched to synaptic strength (Inada 2017: similar KC input resistance across
-classes, different thresholds; Groschner 2018: Shal/Kv4 in KC dendrites). Step 9's order is
+classes, different thresholds; Groschner 2018: Shal/Kv4 in KC dendrites). Step 8's order is
 in `to-do.md`.

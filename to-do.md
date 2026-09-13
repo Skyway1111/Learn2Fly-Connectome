@@ -40,18 +40,18 @@ judged against experimental reproducibility, not against a shuffled model. Nulls
 anatomical question each; "a randomised brain must never learn" is not a criterion. The six
 seeds are stimulus replicates, not animals.
 
-**Next: step 8's second half or step 9, in that order of what 7c settled.** 7c ran the two
+**Next: step 8, the search space; step 9's retinotopic input after it.** 7c ran the two
 per-neuron rules at recorded values through every benchmark and the wiring's polarity against
 Currier 2025. Nagel's depression removes the picrotoxin explosion and the central-complex
 ignition without a refit and starves every forced sensory input, and a lower input rate does
-not rescue that (`research/physiology-by-family.md`), so it enters step 9 as a stabiliser
+not rescue that (`research/physiology-by-family.md`), so it enters step 8 as a stabiliser
 whose synapse-specific form is the open question. The size rule at the inferred exponent
 saturates the brain at this gain, so strength scaling waits for an intrinsic excitability
 and an inhibition that scale with it. Astra's read and revised order:
-`docs/handoffs/2026-09-13-step7-read-astra.md`. The signed wiring
-alone predicts the recorded ON or OFF polarity of the optic-lobe types, and the LIF at silent
-rest predicts nothing there, so the graded optic lobe is a model-class change, step 8. Findings:
-`research/physiology-by-family.md`, `research/optic-lobe-polarity.md`. Plan:
+`docs/handoffs/2026-09-13-step7-read-astra.md`. The signed wiring alone predicts the
+recorded ON or OFF polarity of the optic-lobe types, and the LIF at silent rest predicts
+nothing there, so the graded optic lobe is a model-class change, a local benchmark inside
+step 8. Findings: `research/physiology-by-family.md`, `research/optic-lobe-polarity.md`. Plan:
 `docs/plans/2026-09-13-physiology-by-family.md`.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
@@ -129,7 +129,27 @@ rest predicts nothing there, so the graded optic lobe is a model-class change, s
      `research/optic-lobe-polarity.md`. Plan: `docs/plans/2026-09-13-physiology-by-family.md`.
    - Passing 7: one frozen model predicts two independently constrained circuits including a
      withheld perturbation, with errors within experimental reproducibility.
-8. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
+8. **Search space, from 7c and Astra's read.** In order: resolve the stimulus and
+   measurement ambiguities that can masquerade as mechanism, the GF encoder's voltage-to-rate
+   conversion (Ache's components are GF voltage, so reusing them as rates filters twice, and
+   7a is rerun once they are rates), the optogenetic recruitment and calcium conversion
+   behind 7b's calls, and overflow as censored activity rather than infinity; then
+   depression together with a measured baseline state, a suppressible operating point
+   rather than a rate floor, the mechanism the eight recorded inhibitory pairs and the
+   silent optic lobe need; then passive properties and intrinsic excitability in PNs and
+   KCs with excitatory and inhibitory conductances evaluated together, Inada 2017's
+   PN-stimulation and KC-intracellular benchmark as the calibration and the withheld test
+   (Figures 1 to 3: current injection and isolated inputs to calibrate, reserved input
+   combinations, holding potentials and inhibition block to predict, voltage and spikes
+   scored apart), and beside it the graded optic lobe as a local benchmark on the
+   optic-lobe subgraph against Currier 2025's flicker and centre filters per type, the
+   polarity floor 0.741 to beat, no camera and no body; then cross-family strength
+   scaling. APL joins the graded exceptions in the central brain. Still in order of
+   preference: a per-neuron rule readable from the graph, a global constant, a
+   per-cell-family parameter read from a recording, and only then a fitted per-type
+   parameter. Modulation as state, not as a scalar on three transmitters'
+   spikes. Wiring stays fixed.
+9. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
    LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
    static, on the right-eye cells a receptive field read from their hex-column inputs
    recruits (4.0 and 3.2 effective cells), amplitudes pinned so the direct drive into the
@@ -138,25 +158,10 @@ rest predicts nothing there, so the graded optic lobe is a model-class change, s
    overlap between the darkening disc and each cell's input footprint, which needs a
    column-to-angle registration the wiring does not carry. Findings:
    `research/shiu-on-malecns.md` "Encoder", "Fourth fit". Plan:
-   `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 7: retinotopic
-   camera-to-ommatidia mapping onto the `hex1`, `hex2` columns with the optic lobe as graded
-   units, mechanosensors, olfactory receptor neurons, each documented with the types it drives.
-9. **Search space, from 7c and Astra's read.** In order: resolve the stimulus and
-   measurement ambiguities that can masquerade as mechanism, the GF encoder's voltage-to-rate
-   conversion (Ache's components are GF voltage, so reusing them as rates filters twice), the
-   optogenetic recruitment and calcium conversion behind 7b's calls, and overflow as censored
-   activity rather than infinity; then depression together with a measured baseline state, a
-   suppressible operating point rather than a rate floor, the mechanism the eight recorded
-   inhibitory pairs and the silent optic lobe need; then passive properties and intrinsic
-   excitability in PNs and KCs with excitatory and inhibitory conductances evaluated together,
-   Inada 2017's PN-stimulation and KC-intracellular benchmark as the calibration and the
-   withheld test (Figures 1 to 3: current injection and isolated inputs to calibrate, reserved
-   input combinations, holding potentials and inhibition block to predict, voltage and spikes
-   scored apart); then cross-family strength scaling. APL joins the graded exceptions in the
-   central brain. Still in order of preference: a per-neuron rule readable from the
-   graph, a global constant, a per-cell-family parameter read from a recording, and only then
-   a fitted per-type parameter. Modulation as state, not as a scalar on three transmitters'
-   spikes. Wiring stays fixed.
+   `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 8, once the central
+   brain holds still under stimulation: retinotopic camera-to-ommatidia mapping onto the
+   `hex1`, `hex2` columns with the optic lobe as graded units, mechanosensors, olfactory
+   receptor neurons, each documented with the types it drives.
 10. **Local conditioning, before the body.** The gamma-4 mushroom-body circuit, appetitive
     first (`CLAUDE.md` "Model welfare"). Establish baseline KC recruitment, sparsity and
     KC-to-MBON transmission; fit a local dopamine-gated rule on a designated subset of Handler
@@ -174,7 +179,7 @@ rest predicts nothing there, so the graded optic lobe is a model-class change, s
 12. **Fly behaviour task suite.** A scored, seeded suite in the body: looming escape, walking,
     phototaxis, odour approach, grooming, odour conditioning. One number per task, run beside
     the recordings of step 7, never instead of them.
-13. **The loop.** Evolutionary or gradient search over the space of step 9, scored by steps 7
+13. **The loop.** Evolutionary or gradient search over the space of step 8, scored by steps 7
     and 12, with step 2 as the control, under equal budget. Keep ensembles of winners, to see
     degeneracy and to choose the next measurement.
 14. **Grow the model class when a prediction fails.** Gap junctions where innexin expression

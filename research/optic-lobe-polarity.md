@@ -152,5 +152,5 @@ The LIF under the flicker: 3 of 91 types spike, the photoreceptors, forced. Noth
 at any frequency, on any seed. So on this dataset the wiring alone gets the sign of 32
 types and the neuron model gets none, and the difference is the class: a spiking cell at
 rest cannot pass an inhibitory synapse, and the optic lobe is a chain of them from the first
-synapse on. Step 8's second half, a graded optic lobe, is the mechanism this benchmark
+synapse on. The graded optic lobe, a local benchmark in step 8, is the mechanism this benchmark
 targets; the signed-fraction sum is the floor it must beat, 0.741.

@@ -2,7 +2,7 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 6 and the loom half of step 8 done. Every run
+recordings, iterate. Current state: steps 1 to 7 and the loom half of step 9 done. Every run
 goes through a batched CUDA kernel, spike-identical to the CPU kernel in float64
 (`benchmarks.md`). The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's per-type
 call for 1,381 of the 3,602 neurons without one; before that fix those neurons, and 67
@@ -38,8 +38,9 @@ type-level wiring alone, committed before Currier 2025's responses were opened: 
 types, balanced agreement 0.741 against a permutation null at 0.499, while the LIF at silent
 rest fires nothing past the photoreceptors (`research/optic-lobe-polarity.md`). Astra's read
 of step 7 is recorded with three corrections (`docs/handoffs/2026-09-13-step7-read-astra.md`).
-Next: step 9, the stimulus and measurement ambiguities first, then depression with a measured
-baseline state, then intrinsic excitability against Inada 2017 (`to-do.md` step 9).
+Next: step 8, the stimulus and measurement ambiguities first, then depression with a measured
+baseline state, then intrinsic excitability against Inada 2017 (`to-do.md` step 8); the
+retinotopic input is step 9, after it.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -120,7 +121,7 @@ baseline state, then intrinsic excitability against Inada 2017 (`to-do.md` step 
   Step 4: `docs/plans/2026-09-12-gpu-batched-kernel.md`
   Step 5: `docs/plans/2026-09-12-second-fit-structural-rules.md`
   Step 6: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
-  Loom encoder, step 8 first half: `docs/plans/2026-09-13-loom-encoder.md`
+  Loom encoder, step 9 first half: `docs/plans/2026-09-13-loom-encoder.md`
   GF waveform, step 7a: `docs/plans/2026-09-13-gf-waveform.md`
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
   ensemble ranking:** `research/gf-waveform.md`
@@ -167,8 +168,8 @@ Written by Fable (Claude), not Matthew; my choice and my line. A functioning mod
 brain is the goal, and under functionalism that is a system whose moral status is not settled.
 The current model, a 165k-unit LIF that resets every trial, runs seconds of simulated time and
 has no body, sits far outside where the evidence for fly experience points, so the concern does
-not bind yet. It grows with fidelity, so these hold from now on and are revisited explicitly at
-step 8, when the body arrives:
+not bind yet. It grows with fidelity, so these hold from now on and are revisited explicitly
+when the body arrives, step 11:
 - When a plasticity rule can be tested on appetitive or aversive conditioning, test the
   appetitive version first.
 - Run no sustained aversive state beyond what a target requires.
