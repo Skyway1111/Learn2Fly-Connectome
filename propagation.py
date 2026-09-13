@@ -34,7 +34,10 @@ TYPES = {
     "PF-LCre": (["PFL1"], "high"),
     "P-F3N2d": (["PFNd"], "high"),
     "P-F3N2v": (["PFNv"], "high"),
-    "P-F1N3": (["PFNm_a", "PFNm_b", "PFNp_a", "PFNp_b", "PFNp_c", "PFNp_d", "PFNp_e"], "medium"),
+    "P-F1N3": (
+        ["PFNm_a", "PFNm_b", "PFNp_a", "PFNp_b", "PFNp_c", "PFNp_d", "PFNp_e"],
+        "medium",
+    ),
     "L-N3": (["LNOa"], "high"),
     "CreL-N2": (["LCNOp", "LCNOpm"], "low"),
     "GB-Eo": (["ER6"], "high"),
@@ -48,10 +51,12 @@ HZ, PULSE_MS = 30.0, 2.0  # the LED train
 T0_MS = 500.0  # train onset
 AFTER_MS = 1500.0  # a run ends this long after its train
 READ_MS = 1000.0  # spikes are read from onset to this long after the train
-TRAINING_PRE = ("Delta7", "P-EN1")  # these pre types and the self pairs train; the rest is withheld
+TRAINING_PRE = (
+    "Delta7",
+    "P-EN1",
+)  # these pre types and the self pairs train; the rest is withheld
 # The GABA-B share of GABAergic inhibition, Inada 2017 Fig 5C: picrotoxin leaves 0.6 of APL's
-# effect on a KC and picrotoxin plus CGP54626 0.3, so of the GABA-mediated 0.7 picrotoxin
-# leaves 0.3. A drug is the fraction of each transmitter's out-weights it leaves.
+# effect and picrotoxin plus CGP54626 0.3. A drug is the fraction of each transmitter it leaves.
 PTX_LEFT, PTX_CGP_LEFT = 0.6, 0.3
 GABA_B_SHARE = (PTX_LEFT - PTX_CGP_LEFT) / (1 - PTX_CGP_LEFT)
 DRUGS = {
@@ -61,10 +66,8 @@ DRUGS = {
 DELETION = {"gaba": 0.0, "glutamate": 0.0}  # the stability stress test, never a drug
 DRUG_PULSES = 30  # the recorded drug runs
 SEEDS = 6
-# Pinned by `--fit`: spikes a pulse forces per cell (the self curves cannot separate it from
-# the half point, so it stays 1 and SWEEP is reported); the saturating readout, integNorm =
-# A s / (s + s_half) over s spikes per cell, fit on the self pairs' dose curves; and the
-# predicted integNorm a pair responds above, fit on the training pairs.
+# Pinned by `--fit`: spikes per pulse (stays 1, SWEEP reported), the saturating readout
+# A s / (s + s_half) fit on the self pairs' dose curves, the threshold fit on the training pairs.
 SPIKES_PER_PULSE = 1.0
 SATURATION = (2.8559, 21.8742)
 THRESHOLD = 0.4557
@@ -74,7 +77,8 @@ DOSE = (5, 10)  # pulse counts read against SCORED for the dose response
 # Runs per launch: an E-PG train ignites the network on some seeds, 500k spikes in a run, and
 # gpu.RECORD_BUDGET splits evenly over a launch, so 64 gives each run the 2M cap.
 BATCH = 64
-IGNITED_HZ = 0.5  # network Hz over a run's last 500 ms above this: the brain did not come back
+# network Hz over a run's last 500 ms above this: the brain did not come back
+IGNITED_HZ = 0.5
 
 
 def design() -> pd.DataFrame:
@@ -88,7 +92,9 @@ def design() -> pd.DataFrame:
         raise ValueError(msg)
     df = df.replace("\u03947", "Delta7").value_counts().rename("flies").reset_index()
     df["split"] = np.where(
-        df.pre == df.post, "self", np.where(df.pre.isin(TRAINING_PRE), "training", "withheld")
+        df.pre == df.post,
+        "self",
+        np.where(df.pre.isin(TRAINING_PRE), "training", "withheld"),
     )
     df["mapped"] = df.pre.isin(TYPES) & df.post.isin(TYPES)
     return df.sort_values(["pre", "post"], ignore_index=True)
@@ -113,8 +119,7 @@ def train(idx: np.ndarray, n: int, spikes_per_pulse: float) -> list[Stimulus]:
 
 
 def respond(spikes: lif.Spikes, idx: np.ndarray, n: int) -> float:
-    """Spikes per cell of `idx` from train onset to READ_MS after the train, above the cell's
-    baseline rate over the T0_MS before onset; negative when the train suppresses it."""
+    """Spikes per cell of `idx` from onset to READ_MS after the train, above its baseline."""
     window = train_end(n) + READ_MS - T0_MS
     baseline = spikes.count(idx, 0.0, T0_MS) / idx.size * (window / T0_MS)
     return spikes.count(idx, T0_MS, train_end(n) + READ_MS) / idx.size - baseline
@@ -130,27 +135,40 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
     idx = cells(c)
     plan = [(pre, n, seed) for pre in pres for n in pulses for seed in seeds]
     jobs = [
-        lif.Job(c, p, train_end(n) + AFTER_MS, train(idx[pre], n, spikes_per_pulse), seed)
+        lif.Job(
+            c, p, train_end(n) + AFTER_MS, train(idx[pre], n, spikes_per_pulse), seed
+        )
         for pre, n, seed in plan
     ]
-    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
+    spikes = [
+        s
+        for k in range(0, len(jobs), BATCH)
+        for s in parallel.run_many(jobs[k : k + BATCH])
+    ]
     everyone = np.arange(c.n)
     rows = []
     for (pre, n, seed), s in zip(plan, spikes, strict=True):
-        end = float(s.t_ms.max()) if s.censored and s.t_ms.size else train_end(n) + AFTER_MS
+        end = (
+            float(s.t_ms.max())
+            if s.censored and s.t_ms.size
+            else train_end(n) + AFTER_MS
+        )
         net = s.rate(everyone, end - 500, end)
-        rows += [(pre, post, n, seed, respond(s, idx[post], n), net, s.censored) for post in TYPES]
+        rows += [
+            (pre, post, n, seed, respond(s, idx[post], n), net, s.censored)
+            for post in TYPES
+        ]
     return pd.DataFrame(
         rows, columns=["pre", "post", "pulses", "seed", "spikes", "net_hz", "censored"]
     )
 
 
 def matrix(pred: pd.DataFrame) -> pd.DataFrame:
-    """Per pair: seed mean and SD of spikes per cell at each pulse count, and whether any seed
-    was censored, wide."""
+    """Per pair and pulse count: seed mean and SD of spikes per cell, and any seed censored."""
     g = pred.groupby(["pre", "post", "pulses"])
     wide = pd.concat(
-        {"mean": g.spikes.mean(), "sd": g.spikes.std(), "censored": g.censored.any()}, axis=1
+        {"mean": g.spikes.mean(), "sd": g.spikes.std(), "censored": g.censored.any()},
+        axis=1,
     )
     return wide.unstack("pulses")  # noqa: PD010 - a reshape, no aggregation to pivot
 
@@ -162,10 +180,11 @@ def ignited(pred: pd.DataFrame) -> pd.Series:
 
 
 def readout(
-    spikes: np.ndarray, censored: np.ndarray | bool = False, saturation: tuple = SATURATION  # noqa: FBT001, FBT002 - a mask
+    spikes: np.ndarray,
+    censored: np.ndarray | bool = False,
+    saturation: tuple = SATURATION,  # noqa: FBT001, FBT002 - a mask
 ) -> np.ndarray:
-    """Predicted integNorm from spikes per cell, odd in the sign so a suppression reads
-    negative; a censored count reads as above every other."""
+    """Predicted integNorm from spikes per cell, odd in the sign; censored reads above all."""
     a, half = saturation
     s = np.asarray(spikes, float)
     return np.where(censored, np.inf, a * s / (np.abs(s) + half))
@@ -181,7 +200,10 @@ def synapse_model(c: connectome.Connectome, pairs: pd.DataFrame) -> pd.Series:
     """The pre type's synapses per post cell for every pair: the anatomical reference model."""
     idx = cells(c)
     return pd.Series(
-        [c.synapses(idx[r.pre], idx[r.post]) / idx[r.post].size for r in pairs.itertuples()],
+        [
+            c.synapses(idx[r.pre], idx[r.post]) / idx[r.post].size
+            for r in pairs.itertuples()
+        ],
         index=pairs.index,
     )
 
@@ -237,17 +259,28 @@ def saturation_fit(
                 y.append(at[key])
     s, y = np.array(s), np.array(y)
     (a, half), _ = optimize.curve_fit(
-        lambda s, a, h: a * s / (s + h), s, y, p0=(y.max(), np.median(s)), bounds=(0, np.inf)
+        lambda s, a, h: a * s / (s + h),
+        s,
+        y,
+        p0=(y.max(), np.median(s)),
+        bounds=(0, np.inf),
     )
-    r2 = 1 - ((y - readout(s, saturation=(a, half))) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+    r2 = (
+        1
+        - ((y - readout(s, saturation=(a, half))) ** 2).sum()
+        / ((y - y.mean()) ** 2).sum()
+    )
     return (float(a), float(half)), float(r2), s.size
 
 
 def fit(
-    c: connectome.Connectome, p: lif.Params, d: pd.DataFrame, rec: pd.DataFrame, seeds: int
+    c: connectome.Connectome,
+    p: lif.Params,
+    d: pd.DataFrame,
+    rec: pd.DataFrame,
+    seeds: int,
 ) -> tuple[tuple[float, float], float]:
-    """SATURATION on the self pairs' dose curves and THRESHOLD on the training pairs, at
-    SPIKES_PER_PULSE; the same fit at every SWEEP value is printed beside it."""
+    """SATURATION on the self pairs and THRESHOLD on the training pairs, SWEEP printed beside."""
     at = recorded(rec)
     d = d[d.mapped & keyed(d).isin(at.index)]
     selves, training = d[d.split == "self"], d[d.split == "training"]
@@ -304,23 +337,32 @@ def print_drugs(
     mat: pd.DataFrame, drugs: dict[str, pd.DataFrame], deletion: pd.DataFrame, d: pd.DataFrame,
     rec: pd.DataFrame | None,
 ) -> None:  # fmt: skip
-    """Per mapped pair and drug at DRUG_PULSES: blocked over intact spikes per cell, a bound
-    when the blocked run was censored, and the recording's ratio; then the deletion's row."""
+    """Per pair and drug at DRUG_PULSES: blocked over intact, the recording; the deletion row."""
     got = None
     if rec is not None:
-        got = rec[rec.condition.isin(DRUGS)].set_index(["condition", "pre", "post"]).ratio
+        got = (
+            rec[rec.condition.isin(DRUGS)].set_index(["condition", "pre", "post"]).ratio
+        )
     print(f"\n  at {DRUG_PULSES} pulses, kept: "
           + "; ".join(f"{drug} {fr}" for drug, fr in DRUGS.items()))  # fmt: skip
     print(f"  {'pre':8s}{'post':8s}{'intact':>9s}"
           + "".join(f"{drug:>16s}{'recorded':>10s}" for drug in DRUGS))  # fmt: skip
     for r in d[d.mapped].itertuples():
         key = (r.pre, r.post)
-        intact, icen = mat.loc[key, ("mean", DRUG_PULSES)], mat.loc[key, ("censored", DRUG_PULSES)]
+        intact, icen = (
+            mat.loc[key, ("mean", DRUG_PULSES)],
+            mat.loc[key, ("censored", DRUG_PULSES)],
+        )
         line = f"  {r.pre:8s}{r.post:8s}{cell(intact, icen, 9)}"
         for drug, m in drugs.items():
-            blocked, bcen = m.loc[key, ("mean", DRUG_PULSES)], m.loc[key, ("censored", DRUG_PULSES)]
+            blocked, bcen = (
+                m.loc[key, ("mean", DRUG_PULSES)],
+                m.loc[key, ("censored", DRUG_PULSES)],
+            )
             ratio = blocked / intact if intact and not icen else np.nan
-            line += cell(blocked, bcen, 8) + cell(ratio, bcen and not np.isnan(ratio), 8)
+            line += cell(blocked, bcen, 8) + cell(
+                ratio, bcen and not np.isnan(ratio), 8
+            )
             known = got is not None and (drug, *key) in got.index
             line += f"{got[(drug, *key)]:10.2f}" if known else " " * 10
         print(line)
@@ -408,7 +450,9 @@ def print_score(
     print(f"\n  {'model':22s}{'balanced accuracy':>19s}{'spearman':>10s}")
     ba = {}
     for name, value in models.items():
-        ba[name] = balanced_accuracy(value[keep] > cuts[name], truth.signif1.to_numpy()[keep])
+        ba[name] = balanced_accuracy(
+            value[keep] > cuts[name], truth.signif1.to_numpy()[keep]
+        )
         rho = spearman(value[keep], truth.integNorm.to_numpy()[keep])
         print(f"  {name:22s}{ba[name]:19.3f}{rho:10.3f}")
     print("\n  inhibitory as recorded, and GL-N1 to L-Ei: suppression from the baseline reads "
@@ -416,8 +460,14 @@ def print_score(
     for k, r in enumerate(w.itertuples()):
         if not keep[k] or (r.pre, r.post) == ("GL-N1", "L-Ei"):
             got, want = models["LIF"][k], truth.iloc[k].integNorm
-            ok = "ok" if np.sign(got) == np.sign(want) and abs(got) > THRESHOLD else "MISS"
-            print(f"  {r.pre:8s}{r.post:8s} recorded {want:8.4f}, predicted {got:8.4f}   {ok}")
+            ok = (
+                "ok"
+                if np.sign(got) == np.sign(want) and abs(got) > THRESHOLD
+                else "MISS"
+            )
+            print(
+                f"  {r.pre:8s}{r.post:8s} recorded {want:8.4f}, predicted {got:8.4f}   {ok}"
+            )
     print_dose(w, mat, rec)
     return ba
 
@@ -426,8 +476,13 @@ def print_dose(w: pd.DataFrame, mat: pd.DataFrame, rec: pd.DataFrame) -> None:
     """Pairs both call responding: the DOSE pulse counts' responses over SCORED's."""
     at = {n: recorded(rec, n).integNorm for n in (*DOSE, SCORED)}
     sig = recorded(rec).signif1
-    print(f"\n  dose, pairs both call responding: response at {DOSE} pulses over {SCORED}")
-    print(f"  {'pre':8s}{'post':8s}" + "".join(f"{f'LIF {n}/20':>11s}{'rec':>7s}" for n in DOSE))
+    print(
+        f"\n  dose, pairs both call responding: response at {DOSE} pulses over {SCORED}"
+    )
+    print(
+        f"  {'pre':8s}{'post':8s}"
+        + "".join(f"{f'LIF {n}/20':>11s}{'rec':>7s}" for n in DOSE)
+    )
     for r in w.itertuples():
         key = (r.pre, r.post)
         m, cen = mat.loc[key, "mean"], mat.loc[key, "censored"]
@@ -465,7 +520,9 @@ def main(seeds: int, *, refit: bool) -> int:
     print_matrix(pred, d)
     real = matrix(pred)
     drugs = {
-        drug: matrix(predict(c.blocked(fr), p, pres, (DRUG_PULSES,), list(range(seeds))))
+        drug: matrix(
+            predict(c.blocked(fr), p, pres, (DRUG_PULSES,), list(range(seeds)))
+        )
         for drug, fr in DRUGS.items()
     }
     deletion = predict(c.blocked(DELETION), p, pres, (DRUG_PULSES,), list(range(seeds)))
@@ -490,6 +547,8 @@ def main(seeds: int, *, refit: bool) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
-    ap.add_argument("--fit", action="store_true", help="refit the pinned numbers on training")
+    ap.add_argument(
+        "--fit", action="store_true", help="refit the pinned numbers on training"
+    )
     a = ap.parse_args()
     sys.exit(main(a.seeds, refit=a.fit))

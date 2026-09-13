@@ -22,10 +22,8 @@ DELAY_MS = {"LC4": 19.0, "LPLC2": 0.0}
 # (C1 x W1), LPLC2 a Gaussian in log angular size peaking at K (C2 x W2). Never fit.
 K = {"LC4": 1.62 * 0.0002567, "LPLC2": 1.45 * 1.7}
 LPLC2_DEG, LPLC2_WIDTH = 42.0, 0.52
-# Effective synapses of the recruited SIDE population onto the ipsilateral GF, each cell's
-# weight times its synapses, pinned by `python encoders.py` from the real wiring: the rate that
-# reproduces a component is set here, so a rewired null is driven at the real wiring's rate
-# and its drive falls with its synapses.
+# The recruited SIDE population's effective synapses onto the ipsilateral GF, pinned from the
+# real wiring, so a rewired null is driven at the real rate and its drive falls with its synapses.
 ONTO_GF = {"LC4": 199.19640967999854, "LPLC2": 117.96153653250946}
 # RMS mV between the drive and the component at Loom() under Shiu's constants: what no
 # non-negative rate makes through this membrane, the tail after expansion ends. Pinned too.
@@ -88,26 +86,25 @@ GF_TAU_M = lif.TAU_M[("type", "DNp01")]  # the GF's own membrane constant, ms
 
 
 def epsp(p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndarray:
-    """Voltage per ms per mV of linear drive, the alpha shape of tau_m and p.tau_s, through
-    its tail."""
+    """Voltage per ms per mV of linear drive: the alpha shape of tau_m and p.tau_s."""
     t = np.arange(int(np.ceil(20 * max(tau_m, p.tau_s))))
     return p.tau_s / (tau_m - p.tau_s) * (np.exp(-t / tau_m) - np.exp(-t / p.tau_s))
 
 
 def deconvolve(v: np.ndarray, p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndarray:
     """The drive increments, one ms before `v` starts to its end, whose EPSP train is `v`."""
-    # The alpha shape's z-transform is k (am - ag) z^-1 / ((1 - am z^-1)(1 - ag z^-1)), so its
-    # inverse is the second difference V[t+1] - (am + ag) V[t] + am ag V[t-1] over k (am - ag):
-    # the discrete form of V + (tau_m + tau_s) V' + tau_m tau_s V'' over tau_s. Signed, exact.
+    # The alpha shape's exact inverse: V[t+1] - (am + ag) V[t] + am ag V[t-1] over k (am - ag),
+    # the discrete V + (tau_m + tau_s) V' + tau_m tau_s V'' over tau_s. Signed.
     am, ag = np.exp(-1 / tau_m), np.exp(-1 / p.tau_s)
     k = p.tau_s / (tau_m - p.tau_s)
     padded = np.concatenate(([0.0, 0.0], v, [0.0]))
-    return (padded[2:] - (am + ag) * padded[1:-1] + am * ag * padded[:-2]) / (k * (am - ag))
+    return (padded[2:] - (am + ag) * padded[1:-1] + am * ag * padded[:-2]) / (
+        k * (am - ag)
+    )
 
 
 def per_synapse_mv(p: lif.Params) -> float:
-    """Linear drive per synapse per spike into the GF at `p`: its conductance times the GF's
-    input resistance at SIZE_REF times the excitatory driving force at rest, in mV."""
+    """Linear mV per synapse per spike into the GF: conductance x R_REF x driving force."""
     return p.gain * lif.G_SYN * lif.R_REF * (lif.E_E - p.v_rest)
 
 
@@ -117,14 +114,14 @@ def rates(loom: Loom, p: lif.Params) -> dict[str, np.ndarray]:
     # population's increment per spike; a negative increment is no rate, clipped at zero.
     t = np.arange(loom.t0_ms, loom.t_end)
     return {
-        name: np.maximum(deconvolve(v, p), 0.0) / (per_synapse_mv(p) * ONTO_GF[name] / 1000)
+        name: np.maximum(deconvolve(v, p), 0.0)
+        / (per_synapse_mv(p) * ONTO_GF[name] / 1000)
         for name, v in components(loom, t).items()
     }
 
 
 def start_ms(loom: Loom, name: str, p: lif.Params) -> float:
-    """When `name`'s stimulus starts: the disc plus its latency, less the delay and the EPSP's
-    one-ms lag."""
+    """The disc plus the type's latency, less the synaptic delay and the EPSP's one-ms lag."""
     return loom.t0_ms + DELAY_MS[name] - p.delay - 1
 
 
@@ -154,7 +151,13 @@ def stimuli(c: connectome.Connectome, loom: Loom, p: lif.Params) -> list[Stimulu
     """One Stimulus per loom type: the recruited SIDE cells at the type's rate from its start."""
     rate = rates(loom, p)
     return [
-        Stimulus(idx[w > 0], rate[t], (t0 := start_ms(loom, t, p)), t0 + rate[t].size, w[w > 0])
+        Stimulus(
+            idx[w > 0],
+            rate[t],
+            (t0 := start_ms(loom, t, p)),
+            t0 + rate[t].size,
+            w[w > 0],
+        )
         for t, (idx, w) in recruitment(c).items()
     ]
 
@@ -168,11 +171,9 @@ def gf(c: connectome.Connectome) -> int:
 def direct_drive_mv(
     c: connectome.Connectome, p: lif.Params, stimuli: list[Stimulus], target: int
 ) -> np.ndarray:
-    """Expected depolarisation of `target` per ms from `stimuli` alone, no threshold, no
-    network: the linear response at the target's rest, its driving force held."""
-    # Each cell's rate through its synapses onto the target, depressed in the mean under
-    # release and tau_rec, delayed by p.delay, convolved with the target's EPSP through its
-    # tail. A modulatory cell's spikes land in m, not on the membrane.
+    """Expected linear depolarisation of `target` per ms from `stimuli` alone, no network."""
+    # Rate x synapses onto the target x its conductance and driving force at rest, depressed in
+    # the mean, delayed, convolved with the target's EPSP; a modulatory sender adds nothing.
     onto = np.zeros(c.n)
     for i in np.concatenate([s.neurons for s in stimuli]):
         e = slice(c.ptr[i], c.ptr[i + 1])
@@ -196,11 +197,14 @@ def direct_drive_mv(
     return np.concatenate((np.zeros(round(p.delay)), np.convolve(inc, epsp(p, tau_m))))
 
 
-def drive(loom: Loom, p: lif.Params) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+def drive(
+    loom: Loom, p: lif.Params
+) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """Per type on GF time: ms, the delayed component, and the clipped rate's drive at `p`."""
     t = np.arange(loom.t0_ms, loom.t_end)
     inc = {
-        name: r / 1000 * per_synapse_mv(p) * ONTO_GF[name] for name, r in rates(loom, p).items()
+        name: r / 1000 * per_synapse_mv(p) * ONTO_GF[name]
+        for name, r in rates(loom, p).items()
     }
     out = {}
     for name, v in components(loom, t).items():
@@ -260,7 +264,11 @@ def main() -> int:
     ok = all(np.isclose(fresh[t], ONTO_GF[t], rtol=1e-6) for t in LOOM_TYPES) and all(
         np.isclose(fresh_res[t], RESIDUAL[t], rtol=1e-6) for t in LOOM_TYPES
     )
-    print("pinned ONTO_GF and RESIDUAL match" if ok else "PINNED DRIFT: paste the two lines")
+    print(
+        "pinned ONTO_GF and RESIDUAL match"
+        if ok
+        else "PINNED DRIFT: paste the two lines"
+    )
     return 0 if ok else 1
 
 

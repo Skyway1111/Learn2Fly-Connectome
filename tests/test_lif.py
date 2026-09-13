@@ -1,5 +1,4 @@
-"""The numba kernel against Brian2 (conductance LIF, exponential Euler) and against the step's
-own recurrence on small chains."""
+"""The numba kernel against Brian2 and against the step's own recurrence on small chains."""
 
 from __future__ import annotations
 
@@ -22,7 +21,9 @@ SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 # size_power 0 puts every test cell at the GF's input resistance, so a chain's numbers are
 # readable; the rule itself is pinned by test_resistance_rule.
 P = lif.Params(gain=0.55, size_power=0.0)
-FORCE_EVERY_STEP = 1000 / P.dt  # Hz at which the per-step forcing probability is exactly 1
+FORCE_EVERY_STEP = (
+    1000 / P.dt
+)  # Hz at which the per-step forcing probability is exactly 1
 DELIVERED = 100 + P.steps(P.delay)  # an impulse forced at step 100 lands at this step
 
 
@@ -30,7 +31,9 @@ def steps_of(spikes: lif.Spikes, neuron: int) -> np.ndarray:
     return np.rint(spikes.t_ms[spikes.neuron == neuron] / P.dt).astype(int)
 
 
-def euler(v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float) -> float:  # noqa: PLR0913 - the step
+def euler(
+    v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float
+) -> float:  # noqa: PLR0913 - the step
     """One exponential-Euler step of v with the conductances frozen, the kernel's expression."""
     total = r * (ge + gi)
     v_inf = (p.v_rest + r * (ge * lif.E_E + gi * lif.E_I)) / (1 + total)
@@ -40,8 +43,7 @@ def euler(v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float)
 def response(  # noqa: PLR0913 - the impulse, the cell and where it starts
     ge0: float, gi0: float, p: lif.Params, r: float, steps: int, v0: float | None = None
 ) -> tuple[np.ndarray, int | None]:
-    """v per step after an impulse of (ge0, gi0) at step 0 into a cell at v0 (rest when None),
-    until it crosses threshold, and the step it crosses at."""
+    """v per step after an impulse (ge0, gi0) into a cell at v0, and the step it crosses at."""
     v, ge, gi, ag = p.v_rest if v0 is None else v0, ge0, gi0, np.exp(-p.dt / p.tau_s)
     out = []
     for t in range(steps):
@@ -53,20 +55,28 @@ def response(  # noqa: PLR0913 - the impulse, the cell and where it starts
     return np.array(out), None
 
 
-def probe_after(c: connectome.Connectome, p: lif.Params, target: int, force: list) -> lif.Spikes:
+def probe_after(
+    c: connectome.Connectome, p: lif.Params, target: int, force: list
+) -> lif.Spikes:
     return lif.run(c, p, 100.0, stimuli=force, probe=[target])
 
 
-@pytest.mark.parametrize("weight", [100, 400])  # 100 peaks below threshold, 400 crosses it
+@pytest.mark.parametrize(
+    "weight", [100, 400]
+)  # 100 peaks below threshold, 400 crosses it
 def test_single_impulse_follows_the_recurrence(weight: int, fan_in: Callable) -> None:
     c = fan_in([weight])
-    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)  # step 100 only
+    force = lif.Stimulus(
+        np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt
+    )  # step 100 only
     s = probe_after(c, P, 1, [force])
     assert steps_of(s, 0).tolist() == [100]
     r = lif.resistance(c, P)[1]
     want, cross = response(weight * P.gain * lif.G_SYN, 0.0, P, r, 300)
     got = s.v[0]
-    assert (got[: DELIVERED + 1] == P.v_rest).all()  # the increment integrates from the next step
+    assert (
+        got[: DELIVERED + 1] == P.v_rest
+    ).all()  # the increment integrates from the next step
     assert np.allclose(got[DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
     if cross is None:
         assert steps_of(s, 1).size == 0
@@ -85,21 +95,26 @@ def test_inh_ratio_scales_the_inhibitory_conductance_only(
     r = lif.resistance(c, p)[2]
     ge0, gi0 = 600 * p.gain * lif.G_SYN, 200 * inh_ratio * p.gain * lif.G_SYN
     want, cross = response(ge0, gi0, p, r, 300)
-    assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
+    assert np.allclose(
+        s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9
+    )
     got = steps_of(s, 2)
     assert (got.size == 0) if cross is None else got[0] == DELIVERED + 1 + cross
 
 
 def test_per_ms_rate_array_forces_the_named_milliseconds_only(fan_in: Callable) -> None:
     rate = np.array([0, FORCE_EVERY_STEP, 0, FORCE_EVERY_STEP])
-    s = lif.run(fan_in([1]), P, 10.0, stimuli=[lif.Stimulus(np.array([0]), rate, 3.0, 7.0)])
+    s = lif.run(
+        fan_in([1]), P, 10.0, stimuli=[lif.Stimulus(np.array([0]), rate, 3.0, 7.0)]
+    )
     assert steps_of(s, 0).tolist() == [*range(40, 50), *range(60, 70)]
 
 
 def test_raster_scales_each_neurons_rate_by_its_scale_and_drops_duplicates() -> None:
-    """Scale 1 forces every step, 0 none, 0.5 about half; two stimuli on one neuron force it
-    once per step."""
-    s = lif.Stimulus(np.array([0, 1, 2]), FORCE_EVERY_STEP, 0.0, 100.0, np.array([1.0, 0.5, 0.0]))
+    """Scale 1 forces every step, 0 none, 0.5 about half; two stimuli force once per step."""
+    s = lif.Stimulus(
+        np.array([0, 1, 2]), FORCE_EVERY_STEP, 0.0, 100.0, np.array([1.0, 0.5, 0.0])
+    )
     _, nrn, stimulated = lif._raster(3, [s], 1000, P.dt, seed=0)
     counts = np.bincount(nrn, minlength=3)
     assert counts[0] == 1000
@@ -114,21 +129,32 @@ def test_raster_scales_each_neurons_rate_by_its_scale_and_drops_duplicates() -> 
 def test_refractory_sets_the_interspike_interval(fan_in: Callable) -> None:
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 10.0)
     s = lif.run(fan_in([5000]), P, 50.0, stimuli=[force])
-    assert steps_of(s, 0).tolist() == list(range(100))  # stimulated: no refractory period
+    assert steps_of(s, 0).tolist() == list(
+        range(100)
+    )  # stimulated: no refractory period
     isi = np.diff(steps_of(s, 1))
     assert isi.size > 3
     assert (isi == isi[0]).all()
-    assert isi[0] >= P.steps(P.refractory) + 1  # frozen R - 1 steps, then at least one to cross
+    assert (
+        isi[0] >= P.steps(P.refractory) + 1
+    )  # frozen R - 1 steps, then at least one to cross
 
 
 @pytest.mark.parametrize("refractory_input", ["drop", "accumulate"])
-def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in: Callable) -> None:
+def test_input_during_refractory_follows_the_rule(
+    refractory_input: str, fan_in: Callable
+) -> None:
     """A second impulse lands mid-refractory: lost under drop, decayed-then-integrated otherwise."""
     p = lif.Params(gain=P.gain, size_power=0.0, refractory_input=refractory_input)
-    first, second = 100, 130  # forced steps of neuron 0; the second lands during 1's refractory
+    first, second = (
+        100,
+        130,
+    )  # forced steps of neuron 0; the second lands during 1's refractory
     force = [
         lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, first * p.dt, (first + 1) * p.dt),
-        lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, second * p.dt, (second + 1) * p.dt),
+        lif.Stimulus(
+            np.array([0]), FORCE_EVERY_STEP, second * p.dt, (second + 1) * p.dt
+        ),
     ]
     s = probe_after(fan_in([400]), p, 1, force)
     spikes = steps_of(s, 1)
@@ -139,9 +165,16 @@ def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in:
         assert spikes.size == 1
     else:
         # ge decays once per frozen step after delivery, then v starts from reset with that ge.
-        g0 = 400 * p.gain * lif.G_SYN * np.exp(-p.dt / p.tau_s) ** (last_frozen - delivered)
+        g0 = (
+            400
+            * p.gain
+            * lif.G_SYN
+            * np.exp(-p.dt / p.tau_s) ** (last_frozen - delivered)
+        )
         want, cross = response(g0, 0.0, p, lif.resistance(fan_in([400]), p)[1], 300)
-        assert np.allclose(s.v[0][last_frozen + 1 : last_frozen + 1 + want.size], want, atol=1e-9)
+        assert np.allclose(
+            s.v[0][last_frozen + 1 : last_frozen + 1 + want.size], want, atol=1e-9
+        )
         assert spikes.size == 2
         assert spikes[1] == last_frozen + 1 + cross
 
@@ -152,14 +185,22 @@ def test_resistance_rule(size_power: float, fan_in: Callable) -> None:
     c = fan_in([600, -200])
     p = lif.Params(gain=P.gain, size_power=size_power)
     r = lif.resistance(c, p)
-    assert r.tolist() == [lif.R_REF, lif.R_REF, lif.R_REF * (lif.SIZE_REF / 800) ** size_power]
+    assert r.tolist() == [
+        lif.R_REF,
+        lif.R_REF,
+        lif.R_REF * (lif.SIZE_REF / 800) ** size_power,
+    ]
     force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     s = probe_after(c, p, 2, [force])
     want, _ = response(600 * p.gain * lif.G_SYN, 200 * p.gain * lif.G_SYN, p, r[2], 100)
-    assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
+    assert np.allclose(
+        s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9
+    )
 
 
-def test_resistance_fit_reads_the_recorded_families(full: connectome.Connectome) -> None:
+def test_resistance_fit_reads_the_recorded_families(
+    full: connectome.Connectome,
+) -> None:
     power, r2, lines = lif.resistance_fit(full)
     assert len(lines) == len(lif.R_IN)
     assert 0.5 < power < 1.5
@@ -171,7 +212,10 @@ def test_release_depletes_the_spike_and_tau_rec_recovers_it(
     release: float, fan_in: Callable
 ) -> None:
     p = lif.Params(gain=P.gain, size_power=0.0, release=release, tau_rec=500.0)
-    first, gap = 100, 2000  # 200 ms apart: the first EPSP is gone, the resource is not back
+    first, gap = (
+        100,
+        2000,
+    )  # 200 ms apart: the first EPSP is gone, the resource is not back
     force = [
         lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, k * p.dt, (k + 1) * p.dt)
         for k in (first, first + gap)
@@ -183,12 +227,16 @@ def test_release_depletes_the_spike_and_tau_rec_recovers_it(
     r = lif.resistance(c, p)[1]
     for at, x in ((first, 1.0), (first + gap, recovered)):
         landed = at + p.steps(p.delay) + 1
-        want, _ = response(200 * x * p.gain * lif.G_SYN, 0.0, p, r, 300, s.v[0][landed - 1])
+        want, _ = response(
+            200 * x * p.gain * lif.G_SYN, 0.0, p, r, 300, s.v[0][landed - 1]
+        )
         assert np.allclose(s.v[0][landed : landed + 300], want, atol=1e-9)
 
 
 @pytest.mark.parametrize("nt", ["dopamine", "acetylcholine"])
-def test_modulatory_spikes_land_in_m_not_on_the_membrane(nt: str, fan_in: Callable) -> None:
+def test_modulatory_spikes_land_in_m_not_on_the_membrane(
+    nt: str, fan_in: Callable
+) -> None:
     c = fan_in([400], nt=[nt, "acetylcholine"])
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     s = probe_after(c, P, 1, [force])
@@ -200,12 +248,15 @@ def test_modulatory_spikes_land_in_m_not_on_the_membrane(nt: str, fan_in: Callab
 
 
 def test_a_graded_cell_never_spikes_and_drives_its_targets_once_per_block() -> None:
-    """0 -> APL -> 2: the forced input depolarises APL past threshold with no spike, and 2
-    receives one factor event per delay block, so its voltage rises."""
+    """0 -> APL -> 2: APL passes threshold with no spike and drives 2 once per delay block."""
     neurons = pd.DataFrame(
         {"bodyId": [0, 1, 2], "type": ["a", "APL", "c"], "nt": ["acetylcholine"] * 3}
     )
-    ptr, post, weight = np.array([0, 1, 2, 2]), np.array([1, 2], np.int32), np.array([2000, 1])
+    ptr, post, weight = (
+        np.array([0, 1, 2, 2]),
+        np.array([1, 2], np.int32),
+        np.array([2000, 1]),
+    )
     c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 12.0)
     s = lif.run(c, P, 100.0, stimuli=[force], probe=[1, 2])
@@ -225,9 +276,8 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     stimulated: np.ndarray,
     rules: dict[str, np.ndarray],
 ) -> tuple[np.ndarray, np.ndarray]:
-    """The conductance LIF in Brian2 on exponential Euler with per-neuron constants, the forced
-    raster injected through the threshold condition; modulatory senders make no synapse since
-    their events land in m, which nothing reads."""
+    """The conductance LIF in Brian2 on exponential Euler, the forced raster in the threshold."""
+    # Modulatory senders make no synapse here: their events land in m, which nothing reads.
     b2.prefs.codegen.target = "numpy"
     b2.start_scope()
     b2.defaultclock.dt = P.dt * b2.ms
@@ -278,9 +328,8 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
 def test_kernel_matches_brian2_on_sugar_subgraph(
     sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spike for spike through the baseline and the trial, with per-family thresholds and
-    membrane constants; depression and graded cells off, since Brian2 here has neither and
-    the small-chain tests pin them."""
+    """Spike for spike through the baseline and the trial, per-family constants on."""
+    # Depression and graded cells are off: Brian2 here has neither; the chain tests pin them.
     monkeypatch.setattr(lif, "DEPRESSION", {})
     monkeypatch.setattr(lif, "GRADED", {})
     duration = 300.0
@@ -292,7 +341,9 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     raster = lif._raster(c.n, forced, P.steps(total), P.dt, seed=1)
     ref_i, ref_step = brian2_steps(c, total, *raster, lif.rules(c, P))
     our_step = np.rint((ours.t_ms + lif.BASELINE_MS) / P.dt).astype(int)
-    assert (ours.t_ms < 0).sum() > 50, "the baseline forces the GRNs at their spontaneous rate"
+    assert (ours.t_ms < 0).sum() > 50, (
+        "the baseline forces the GRNs at their spontaneous rate"
+    )
     assert ours.neuron.size > 2000, "the subgraph must actually propagate activity"
     assert (
         np.bincount(ours.neuron, minlength=c.n).tolist()
@@ -306,31 +357,48 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
 def test_run_many_matches_sequential_runs_spike_for_spike(
     sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The dispatcher, either backend, in f64 on the GPU: order, per-graph grouping, chunking,
-    probes."""
+    """The dispatcher in f64 on the GPU: order, per-graph grouping, chunking, probes."""
     monkeypatch.setattr(parallel, "PRECISION", "f64")
-    monkeypatch.setattr(parallel.gpu, "MAX_RUNS", 4)  # more jobs than a batch, to force chunking
+    monkeypatch.setattr(
+        parallel.gpu, "MAX_RUNS", 4
+    )  # more jobs than a batch, to force chunking
     c = sub5k
     sugar = c.select(SUGAR)
-    quiet = c.silenced(sugar[:10])  # shares ptr and post with c, so two graphs share two blocks
+    quiet = c.silenced(
+        sugar[:10]
+    )  # shares ptr and post with c, so two graphs share two blocks
     sweet = lif.Stimulus(sugar, 100.0, 20.0, 200.0)
-    busy = int(np.argsort(-np.bincount(lif.run(c, P, 200.0, stimuli=[sweet], seed=1).neuron))[0])
+    busy = int(
+        np.argsort(-np.bincount(lif.run(c, P, 200.0, stimuli=[sweet], seed=1).neuron))[
+            0
+        ]
+    )
     jobs = [
         lif.Job(c, P, 200.0, [sweet], 1, probe=[busy]),
         lif.Job(quiet, P, 200.0, [sweet], 1),
         lif.Job(c, P, 100.0, [], 0),
-        lif.Job(c, replace(P, gain=0.05, refractory_input="accumulate"), 200.0, [sweet], 2),
+        lif.Job(
+            c, replace(P, gain=0.05, refractory_input="accumulate"), 200.0, [sweet], 2
+        ),
         lif.Job(quiet, P, 150.0, [sweet], 3, probe=[busy, int(sugar[0])]),
         lif.Job(c, P, 200.0, [sweet], 4),
     ]
     pooled = parallel.run_many(jobs)
     for job, got in zip(jobs, pooled, strict=True):
         want = lif.run(
-            job.c, job.p, job.duration_ms, stimuli=job.stimuli, seed=job.seed, probe=job.probe
+            job.c,
+            job.p,
+            job.duration_ms,
+            stimuli=job.stimuli,
+            seed=job.seed,
+            probe=job.probe,
         )
         assert isinstance(got, lif.Spikes)
         assert got.n == want.n
-        order, want_order = np.lexsort((got.neuron, got.t_ms)), np.lexsort((want.neuron, want.t_ms))
+        order, want_order = (
+            np.lexsort((got.neuron, got.t_ms)),
+            np.lexsort((want.neuron, want.t_ms)),
+        )
         assert (got.t_ms[order] == want.t_ms[want_order]).all()
         assert (got.neuron[order] == want.neuron[want_order]).all()
         if job.probe:

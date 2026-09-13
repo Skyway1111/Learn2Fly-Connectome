@@ -26,7 +26,9 @@ SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]
 MN9 = ["MN9"]
 GF = ["DNp01"]
-LOOM = encoders.Loom()  # r/v 40 ms, 5 to 90 degrees from 200 ms; the disc then holds for 200 ms
+LOOM = (
+    encoders.Loom()
+)  # r/v 40 ms, 5 to 90 degrees from 200 ms; the disc then holds for 200 ms
 LOOM_MS = LOOM.t_end + 200  # 1,276 ms
 # The GF spike window, 967 to 1,125 ms: the disc at 30 degrees at the shorter latency to 30 ms
 # after expansion ends at the longer.
@@ -71,14 +73,9 @@ SECOND_ORDER = {
     "bitter": ["Scapula"],
 }
 
-# key, label, (low, high): a check passes when low <= value <= high, and the table is also the
-# fit's objective (`objective`). Margins are Hz differences, never ratios (TRAPS.md). Network
-# rates and active fractions are over the unforced neurons, since every trial runs under
-# lif.SPONTANEOUS: rest is the operating point a second into it, an ignited state (2.6 Hz, 15%
-# active) is not one, and quiescence is the return to within RETURN_HZ of it. The fly's
-# spontaneously active central families, PNs, LNs and KCs at their recorded rates, are under
-# 1% of the graph, so the rest ceiling on the active fraction is 2%.
-RETURN_HZ = 0.5
+# key, label, (low, high): a check passes when low <= value <= high, and the table is the fit's
+# objective. Rates are over the unforced neurons (research/physiology-by-family.md "Baseline").
+RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
 CHECKS = [
     ("rest_net_hz", "no stimulus: unforced network Hz", (-np.inf, 0.5)),
     ("rest_active", "no stimulus: unforced active fraction", (-np.inf, 0.02)),
@@ -98,11 +95,8 @@ CHECKS = [
      (-RETURN_HZ, RETURN_HZ)),
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
 ]  # fmt: skip
-# Printed, not gated. The relay rates say whether MN9 fired through the Shiu 2022 taste circuit
-# or a side route: at the step-3 optimum the cholinergic relays were silent (TRAPS.md). The
-# rest rates of the antennal-lobe PNs and LNs are the baseline's predictions against the
-# recorded 1 to 5 Hz (Kazama and Wilson 2009) and 2.3 to 4.6 Hz (Wilson and Laurent 2005,
-# Nagel and Wilson 2016).
+# Printed, not gated: whether MN9 fired through the Shiu 2022 relays (TRAPS.md), and the PN
+# and LN rest rates against the recordings (research/physiology-by-family.md "Baseline").
 MEASURED = [
     ("wall_s", "measure wall s per simulated s per candidate"),
     ("rest_pn_hz", "no stimulus: antennal-lobe PN Hz (fly 1-5)"),
@@ -111,7 +105,10 @@ MEASURED = [
     ("relay_inh_hz", "sugar 100 Hz: Usnea, Phantom mean Hz"),
     ("loom_gf_contra", "loom: contralateral GF spikes over the trial"),
 ]
-RELAYS = {"relay_exc_hz": ["Clavicle", "G2N-1", "Zorro"], "relay_inh_hz": ["Usnea", "Phantom"]}
+RELAYS = {
+    "relay_exc_hz": ["Clavicle", "G2N-1", "Zorro"],
+    "relay_inh_hz": ["Usnea", "Phantom"],
+}
 REST_FAMILIES = {"rest_pn_hz": "ALPN", "rest_ln_hz": "ALLN"}  # `class` values
 
 
@@ -141,19 +138,30 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
     ]
 
 
-_relays: dict[int, dict[str, np.ndarray]] = {}  # graph identity -> RELAYS selectors, built once
+_relays: dict[
+    int, dict[str, np.ndarray]
+] = {}  # graph identity -> RELAYS selectors, built once
 
 
 def relays(c: connectome.Connectome) -> dict[str, np.ndarray]:
     """The Shiu 2022 second-order sugar cells of RELAYS, found by name in `synonyms`."""
     if id(c) not in _relays:
         syn = c.neurons.synonyms.fillna("")
-        hit = lambda names: np.logical_or.reduce([syn.str.contains(n, regex=False) for n in names])  # noqa: E731 - a local alias
-        _relays[id(c)] = {key: np.flatnonzero(hit(names)) for key, names in RELAYS.items()}
+
+        def hit(names: list[str]) -> np.ndarray:
+            return np.logical_or.reduce(
+                [syn.str.contains(n, regex=False) for n in names]
+            )
+
+        _relays[id(c)] = {
+            key: np.flatnonzero(hit(names)) for key, names in RELAYS.items()
+        }
     return _relays[id(c)]
 
 
-def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -> dict[str, float]:
+def numbers(
+    c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]
+) -> dict[str, float]:
     """Every number the gate reads, from the seven trials' spikes in `trials` order."""
     mn9, gf = c.select(MN9), c.select(GF)
     unforced = np.flatnonzero(lif.spontaneous(c) == 0)
@@ -200,8 +208,12 @@ def measure_many(
     result: list[dict[str, float] | OverflowError] = []
     for k, p in enumerate(params):
         spikes = out[7 * k : 7 * k + 7]
-        if any(s.censored for s in spikes):  # a brain past a cap: the candidate fails whole
-            result.append(OverflowError(f"candidate {k} at seed {seed}: a trial past a cap"))
+        if any(
+            s.censored for s in spikes
+        ):  # a brain past a cap: the candidate fails whole
+            result.append(
+                OverflowError(f"candidate {k} at seed {seed}: a trial past a cap")
+            )
         else:
             result.append(numbers(c, p, spikes) | {"wall_s": wall})
     return result
@@ -215,7 +227,10 @@ def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, flo
 
 
 def checks(m: dict[str, float]) -> list[Check]:
-    return [Check(label, m[key], low <= m[key] <= high) for key, label, (low, high) in CHECKS]
+    return [
+        Check(label, m[key], low <= m[key] <= high)
+        for key, label, (low, high) in CHECKS
+    ]
 
 
 def objective(m: dict[str, float]) -> float:
@@ -233,11 +248,15 @@ def objective(m: dict[str, float]) -> float:
 def print_table(title: str, rows: list[list[Check]]) -> None:
     print(f"\n{title}")
     print(
-        f"  {'check':52s}" + "".join(f"{f'seed {i}':>10s}" for i in range(len(rows))) + "   result"
+        f"  {'check':52s}"
+        + "".join(f"{f'seed {i}':>10s}" for i in range(len(rows)))
+        + "   result"
     )
     for k, (_, label, _) in enumerate(CHECKS):
         values = "".join(f"{seed[k].value:10.3f}" for seed in rows)
-        print(f"  {label:52s}{values}   {'pass' if all(s[k].ok for s in rows) else 'FAIL'}")
+        print(
+            f"  {label:52s}{values}   {'pass' if all(s[k].ok for s in rows) else 'FAIL'}"
+        )
 
 
 def print_measured(ms: list[dict[str, float]]) -> None:
@@ -302,9 +321,13 @@ def print_null(
     for path in PATHS:
         src, dst = c.select(path.stimulus), c.select(path.readout)
         counts = " / ".join(f"{n.synapses(src, dst):,}" for n in nulls)
-        print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {counts}")
+        print(
+            f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {counts}"
+        )
         drive = " / ".join(", ".join(f"{e[i]:,.0f}" for i in dst) for e in exc)
-        print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}")
+        print(
+            f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}"
+        )
     ms = [measure(n, p, seed) for seed, n in enumerate(nulls)]
     rows = [checks(m) for m in ms]
     print_table(f"{name} null", rows)
@@ -320,7 +343,9 @@ def print_null(
     print_measured(ms)
 
 
-def main(seeds: int, *, null: bool, gain: float | None = None, first_seed: int = 0) -> int:
+def main(
+    seeds: int, *, null: bool, gain: float | None = None, first_seed: int = 0
+) -> int:
     """Nonzero when any check fails on the real wiring; the null's result is reported only."""
     t0 = time.perf_counter()
     c = connectome.load()
@@ -328,7 +353,9 @@ def main(seeds: int, *, null: bool, gain: float | None = None, first_seed: int =
         f"graph: {c.n:,} neurons, {c.post.size:,} edges, loaded in {time.perf_counter() - t0:.0f}s"
     )
     p = PARAMS if gain is None else lif.Params(gain=gain)
-    print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}")
+    print(
+        f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}"
+    )
     print_sign_provenance(c)
     print_provenance(c)
     real = [measure(c, p, seed) for seed in range(first_seed, first_seed + seeds)]
@@ -346,7 +373,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=6)  # 0-2 are fit.FIT_SEEDS, 3-5 unseen
     ap.add_argument("--no-null", action="store_true")
-    ap.add_argument("--gain", type=float, help="read Shiu's constants at this gain, not PARAMS")
-    ap.add_argument("--first-seed", type=int, default=0, help="6 and up are fresh seeds")
+    ap.add_argument(
+        "--gain", type=float, help="read Shiu's constants at this gain, not PARAMS"
+    )
+    ap.add_argument(
+        "--first-seed", type=int, default=0, help="6 and up are fresh seeds"
+    )
     a = ap.parse_args()
     sys.exit(main(a.seeds, null=not a.no_null, gain=a.gain, first_seed=a.first_seed))

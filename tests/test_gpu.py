@@ -1,5 +1,4 @@
-"""The CUDA kernel against lif.run: parity, per-run params, the baseline, censoring, both
-precisions."""
+"""The CUDA kernel against lif.run: parity, per-run params, the baseline, censoring, f32."""
 
 from __future__ import annotations
 
@@ -22,23 +21,40 @@ if TYPE_CHECKING:
     import connectome
 
 pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or toolkit")
-P = lif.Params(gain=0.2, size_power=0.0)  # the subgraph's induced input counts are small
+P = lif.Params(
+    gain=0.2, size_power=0.0
+)  # the subgraph's induced input counts are small
 FORCE_EVERY_STEP = 1000 / P.dt
 # Every per-neuron rule off its default, for parity.
-RULES = {"size_power": 0.3, "release": 0.5, "tau_rec": 500.0, "v_th": -44.0, "tau_m": 12.0}
+RULES = {
+    "size_power": 0.3,
+    "release": 0.5,
+    "tau_rec": 500.0,
+    "v_th": -44.0,
+    "tau_m": 12.0,
+}
 # Full-graph parity points under the resistance rule at 7c's exponent, where gain 0.05 already
 # runs past a cap: a quiet brain, and every rule off its default at a gain the milder rule allows.
 FULL = lif.Params(gain=0.02)
-FULL_RULES = lif.Params(gain=0.06, inh_ratio=2.0, refractory_input="accumulate", **RULES)
+FULL_RULES = lif.Params(
+    gain=0.06, inh_ratio=2.0, refractory_input="accumulate", **RULES
+)
 
 
 def pairs(s: lif.Spikes) -> list[tuple[int, int]]:
-    return sorted(zip(np.rint(s.t_ms / P.dt).astype(int).tolist(), s.neuron.tolist(), strict=True))
+    return sorted(
+        zip(np.rint(s.t_ms / P.dt).astype(int).tolist(), s.neuron.tolist(), strict=True)
+    )
 
 
 def cpu(job: lif.Job) -> lif.Spikes:
     return lif.run(
-        job.c, job.p, job.duration_ms, stimuli=job.stimuli, seed=job.seed, probe=job.probe
+        job.c,
+        job.p,
+        job.duration_ms,
+        stimuli=job.stimuli,
+        seed=job.seed,
+        probe=job.probe,
     )
 
 
@@ -49,15 +65,25 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
     sugar = c.select(reflexes.SUGAR)
     sweet = Stimulus(sugar, 100.0, 20.0, 300.0)
     # A per-ms ramp with a per-neuron scale, the two Stimulus features the encoder uses.
-    ramp = Stimulus(sugar, np.linspace(0, 150, 280), 20.0, 300.0, np.linspace(0.2, 1, sugar.size))
-    fitted = lif.Params(gain=P.gain, inh_ratio=2.0, tau_m=15.0, tau_s=7.0, refractory=4.9)
+    ramp = Stimulus(
+        sugar, np.linspace(0, 150, 280), 20.0, 300.0, np.linspace(0.2, 1, sugar.size)
+    )
+    fitted = lif.Params(
+        gain=P.gain, inh_ratio=2.0, tau_m=15.0, tau_s=7.0, refractory=4.9
+    )
     jobs = [
         lif.Job(c, P, 300.0, [sweet], 1),
-        lif.Job(c, lif.Params(gain=P.gain, refractory_input="accumulate"), 300.0, [sweet], 1),
+        lif.Job(
+            c, lif.Params(gain=P.gain, refractory_input="accumulate"), 300.0, [sweet], 1
+        ),
         lif.Job(c, fitted, 300.0, [ramp], 2),
         lif.Job(c, lif.Params(gain=P.gain, **RULES), 300.0, [sweet], 1),
-        lif.Job(c, lif.Params(gain=P.gain, size_power=0.2, release=0.8), 300.0, [ramp], 2),
-        lif.Job(c, lif.Params(gain=P.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1),
+        lif.Job(
+            c, lif.Params(gain=P.gain, size_power=0.2, release=0.8), 300.0, [ramp], 2
+        ),
+        lif.Job(
+            c, lif.Params(gain=P.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1
+        ),
     ]
     out = gpu.run_many(c, jobs, precision="f64")
     # 100 Hz sugar with release 0.5 and tau_rec 500 depletes the GRN synapses to about 4%, so
@@ -80,7 +106,9 @@ def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
         assert pairs(got) == pairs(cpu(job))
 
 
-def test_rule_table_has_one_column_per_distinct_rule_set(sub5k: connectome.Connectome) -> None:
+def test_rule_table_has_one_column_per_distinct_rule_set(
+    sub5k: connectome.Connectome,
+) -> None:
     params = [lif.Params(gain=P.gain, size_power=s) for s in (0.0, 0.5, 0.5, 1.0)]
     params.append(lif.Params(gain=P.gain, size_power=0.0, release=0.3, tau_rec=200.0))
     jobs = [job for p in params for job in reflexes.trials(sub5k, p, 0)]
@@ -90,7 +118,9 @@ def test_rule_table_has_one_column_per_distinct_rule_set(sub5k: connectome.Conne
     assert table[:, 0, 0].eq(lif.R_REF).all()
     assert (table[:, 2, 0].cpu().numpy() == lif.resistance(sub5k, params[1])).all()
     rules = lif.rules(sub5k, params[-1])
-    assert (rules["release"] == 0.3).sum() > 0.9 * sub5k.n  # the default, except the ORNs
+    assert (
+        rules["release"] == 0.3
+    ).sum() > 0.9 * sub5k.n  # the default, except the ORNs
     for f, name in enumerate(gpu.FIELDS):
         assert (table[:, 1, f].cpu().numpy() == rules[name]).all(), name
 
@@ -106,19 +136,27 @@ def test_each_run_gets_its_own_params(full: connectome.Connectome) -> None:
         assert pairs(got) == pairs(cpu(job))
 
 
-def test_the_baseline_precedes_every_run_on_both_kernels(full: connectome.Connectome) -> None:
-    """A run starts a second into the spontaneous drive: the ORNs spike at their recorded rate
-    before 0 ms, central cells respond, and the f64 GPU agrees with the CPU through it all,
-    probes included, with APL graded and the modulators landing in m."""
+def test_the_baseline_precedes_every_run_on_both_kernels(
+    full: connectome.Connectome,
+) -> None:
+    """The ORNs spike at their rate before 0 ms, and the f64 GPU agrees with the CPU throughout."""
     p = replace(FULL_RULES, release=0.1, tau_rec=100.0)
-    probe = [encoders.gf(full), int(full.select(["KCab-m"])[0]), int(full.select(["APL"])[0])]
-    job = lif.Job(full, p, 300, [Stimulus(full.select(reflexes.SUGAR), 100, 100, 300)], 0, probe)
+    probe = [
+        encoders.gf(full),
+        int(full.select(["KCab-m"])[0]),
+        int(full.select(["APL"])[0]),
+    ]
+    job = lif.Job(
+        full, p, 300, [Stimulus(full.select(reflexes.SUGAR), 100, 100, 300)], 0, probe
+    )
     got = gpu.run_many(full, [job], precision="f64")[0]
     want = cpu(job)
     assert pairs(got) == pairs(want)
     assert got.v.shape == (3, 3000)
     assert np.allclose(got.v, want.v, atol=1e-9)
-    assert got.count(np.array(probe[2:]), -lif.BASELINE_MS, 300) == 0  # APL never spikes
+    assert (
+        got.count(np.array(probe[2:]), -lif.BASELINE_MS, 300) == 0
+    )  # APL never spikes
     orns = full.select(["ORN_DM6", "ORN_VM2", "ORN_DA1"])
     hz = got.rate(orns, -lif.BASELINE_MS, 0)
     assert 9 < hz < 12.5  # lif.SPONTANEOUS's 10.7 Hz over the second
@@ -137,7 +175,9 @@ def test_a_run_past_a_cap_is_censored_alone_with_its_records_kept(
     out = gpu.run_many(full, jobs)
     assert not out[0].censored
     assert out[1].censored
-    assert out[1].t_ms.size > 100_000  # the records to the cap, a lower bound on the count
+    assert (
+        out[1].t_ms.size > 100_000
+    )  # the records to the cap, a lower bound on the count
     assert out[1].t_ms.max() < 1000
 
 

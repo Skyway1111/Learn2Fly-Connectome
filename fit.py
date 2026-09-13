@@ -21,13 +21,10 @@ import reflexes
 DB = "sqlite:///C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/fit.db"
 FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
 # Params field -> (low, high, log) or the choices: the class's global dials and nothing per
-# type. The rest is pinned: v_th, tau_m and the size exponent as reads (lif.V_TH, TAU_M,
-# SIZE_POWER, with Shiu's values for the families without a recording), v_rest and v_reset as
-# Shiu's, delay as measured biology, the reversals and G_SYN as lif's constants.
+# type; the family tables, the exponent, the reversals and G_SYN are pinned reads in lif.py.
 SPACE = {
-    # gain scales G_SYN on every synapse; under the resistance rule the full graph is silent at
-    # 0.02 and past a cap at 0.05 with the rest at Shiu's values (research/physiology-by-family.md
-    # "Conductances"), so the range brackets that.
+    # under the resistance rule the full graph is silent at gain 0.02 and past a cap at 0.05
+    # with the rest at Shiu's values (research/physiology-by-family.md "Conductances")
     "gain": (0.002, 0.5, True),
     # inhibition is a conductance with 8 mV of driving force at rest against excitation's 52,
     # so the ratio ranges further up than the current-based 4.
@@ -39,14 +36,20 @@ SPACE = {
     "release": (0.0, 0.9, False),
     "tau_rec": (100.0, 2000.0, True),
 }
-FIT_SEEDS = range(3)  # a trial is the mean objective over these stimulus seeds, so deterministic
+FIT_SEEDS = range(
+    3
+)  # a trial is the mean objective over these stimulus seeds, so deterministic
 STUDY = "conductance"  # study name suffix; earlier steps' studies stay in the same DB as the record
 # Enqueued as the first trials of a new study: the two gains the window was bracketed at.
 WARM = [lif.Params(gain=0.02), lif.Params(gain=0.05)]
 WIDTH = 32  # candidates per batch, 224 runs in one launch; each run's event slice then holds
 # 300k inputs per 1.8 ms block, about 100 spikers per step, above a 2.6 Hz ignited network
-WINS_NEEDED = 4  # of 6 validation seeds: the real wiring must beat each fitted null on this many
-NEAR_BOUND = 0.02  # of a dimension's range (log range for log dimensions): a fitted value this
+WINS_NEEDED = (
+    4  # of 6 validation seeds: the real wiring must beat each fitted null on this many
+)
+NEAR_BOUND = (
+    0.02  # of a dimension's range (log range for log dimensions): a fitted value this
+)
 # close to a bound is flagged, and a rule at its identity value is read as "not needed"
 
 
@@ -79,7 +82,11 @@ def fit(c: connectome.Connectome, name: str, trials: int) -> lif.Params:
                 study.tell(t, state=optuna.trial.TrialState.FAIL)
             else:
                 study.tell(t, float(np.mean([reflexes.objective(m) for m in ms])))
-        best = study.best_value if any(t.value is not None for t in study.trials) else float("nan")
+        best = (
+            study.best_value
+            if any(t.value is not None for t in study.trials)
+            else float("nan")
+        )
         print(f"{name}: {len(study.trials)} trials, best {best:.4f}", flush=True)
     print(
         f"\n{name}: best objective {study.best_value:.4f} at trial {study.best_trial.number} "
@@ -96,7 +103,10 @@ def accepted(name: str) -> list[lif.Params]:
 
 def _mean_input_by_type(cell_type: pd.Series, input_synapses: np.ndarray) -> pd.Series:
     return (
-        pd.DataFrame({"type": cell_type, "syn": input_synapses}).dropna().groupby("type").syn.mean()
+        pd.DataFrame({"type": cell_type, "syn": input_synapses})
+        .dropna()
+        .groupby("type")
+        .syn.mean()
     )
 
 
@@ -104,7 +114,8 @@ def anatomical_gain(c: connectome.Connectome) -> float:
     """1 / median over matched cell types of MaleCNS / FlyWire mean input synapses per neuron."""
     male = _mean_input_by_type(c.neurons.flywireType, c.in_synapses)
     edges = pd.read_parquet(
-        FLYWIRE + "Connectivity_783.parquet", columns=["Postsynaptic_ID", "Connectivity"]
+        FLYWIRE + "Connectivity_783.parquet",
+        columns=["Postsynaptic_ID", "Connectivity"],
     )
     inputs = edges.groupby("Postsynaptic_ID").Connectivity.sum()
     ann = pd.read_csv(
@@ -150,10 +161,17 @@ def print_ablation(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
         } | {"overflow" for seed in ms if isinstance(seed[k], OverflowError)}  # fmt: skip
 
     base = red(0)
-    print(f"\nreal wiring at PARAMS, red on any of {seeds} seeds: [{'; '.join(sorted(base))}]")
+    print(
+        f"\nreal wiring at PARAMS, red on any of {seeds} seeds: [{'; '.join(sorted(base))}]"
+    )
     for k, field in enumerate(identity, 1):
-        worse, better = "; ".join(sorted(red(k) - base)), "; ".join(sorted(base - red(k)))
-        print(f"  {field} -> {identity[field]}: turns red [{worse}]; turns green [{better}]")
+        worse, better = (
+            "; ".join(sorted(red(k) - base)),
+            "; ".join(sorted(base - red(k))),
+        )
+        print(
+            f"  {field} -> {identity[field]}: turns red [{worse}]; turns green [{better}]"
+        )
 
 
 def main(trials: int, seeds: int) -> int:
@@ -161,20 +179,29 @@ def main(trials: int, seeds: int) -> int:
     c = connectome.load()
     wirings = {"real": c}
     for name, within in reflexes.NULLS.items():
-        wirings[name] = c.rewired(0, within=None if within is None else c.neurons[within])
+        wirings[name] = c.rewired(
+            0, within=None if within is None else c.neurons[within]
+        )
     fitted = {name: fit(graph, name, trials) for name, graph in wirings.items()}
     print()
     for name, p in fitted.items():
         print(f"{name}: {p}")
         print(f"  {'; '.join(near_bounds(p)) or 'no dial near a bound'}")
     anatomy = anatomical_gain(c)
-    print(f"fitted real gain {fitted['real'].gain:.3f} against the anatomical prior {anatomy:.3f}")
+    print(
+        f"fitted real gain {fitted['real'].gain:.3f} against the anatomical prior {anatomy:.3f}"
+    )
     means = {}
     for name, graph in wirings.items():
         p = fitted[name]
         ms = [reflexes.measure(graph, p, seed) for seed in range(seeds)]
-        reflexes.print_table(f"{name} wiring at its own fit", [reflexes.checks(m) for m in ms])
-        print("  objective per seed: " + ", ".join(f"{reflexes.objective(m):.3f}" for m in ms))
+        reflexes.print_table(
+            f"{name} wiring at its own fit", [reflexes.checks(m) for m in ms]
+        )
+        print(
+            "  objective per seed: "
+            + ", ".join(f"{reflexes.objective(m):.3f}" for m in ms)
+        )
         t0 = time.perf_counter()
         dfs = [heldout.score(graph, p, seed) for seed in range(seeds)]
         scores = [heldout.summary(df) for df in dfs]
@@ -195,13 +222,17 @@ def main(trials: int, seeds: int) -> int:
         )
     print_ablation(c, fitted["real"], seeds)
     pinned = fitted["real"] == reflexes.PARAMS
-    print(f"\nreflexes.PARAMS {'is' if pinned else 'IS NOT'} the real wiring's best trial")
+    print(
+        f"\nreflexes.PARAMS {'is' if pinned else 'IS NOT'} the real wiring's best trial"
+    )
     return 0 if pinned else 1
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--trials", type=int, default=600)
-    ap.add_argument("--seeds", type=int, default=6)  # FIT_SEEDS first, then the unseen ones
+    ap.add_argument(
+        "--seeds", type=int, default=6
+    )  # FIT_SEEDS first, then the unseen ones
     a = ap.parse_args()
     sys.exit(main(a.trials, a.seeds))
