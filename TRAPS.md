@@ -335,3 +335,21 @@
 - **`ruff format` with no config in the repo formats at 88 columns; the house config is 100.**
   The stop gate runs the plugin's `lint/ruff.toml`; `ruff format` without `--config` rewraps
   every 100-column line and the gate rejects the result. Format with the house config.
+- **Shiu's 7 mV threshold distance makes every central neuron an integrator of its
+  spontaneous inputs.** Under the conductance class the antennal lobe ignites within 50 ms of
+  the baseline's start at any gain from 0.05, PNs above 100 Hz, before the KC loop, APL or
+  inhibition's driving force can act. Widening every unpinned threshold to 20 mV moves the
+  wall from 0.05 to between 0.1 and 0.3 and rests the antennal lobe at the fly's rates; no
+  global distance opens a window that holds MN9. `research/gain-wall.md`.
+- **The resistance rule under-reads small cells because its anchor, the GF, is the lowest
+  R x N cell in the recorded set.** R_in times input synapses sits at 4 to 6 GOhm.synapse for
+  9 of 13 families within 2x; the GF and T4 are 4x below. Anchor a size rule at the median
+  product or the free intercept, never at one extreme cell.
+- **A per-family threshold pinned in one reference frame turns into the most excitable family
+  under another.** `V_TH` gives LNs -39 from a rest near -55; at the model's -52 rest that is
+  13 mV, and once the global distance is 30 mV the LNs run at 137 Hz at rest. Pin rest,
+  threshold and reset together per family, or none of them.
+- **KC-to-KC synapses are muscarinic and net inhibitory in the fly (Manoim 2022), signed
+  excitatory here from `consensus_nt`.** They are 63% of a KC's excitatory input on this
+  graph. Treat them as step 6 treated the unclear neurons: a sign to fix from data, not a
+  dynamics failure to fit.
