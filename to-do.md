@@ -40,19 +40,19 @@ judged against experimental reproducibility, not against a shuffled model. Nulls
 anatomical question each; "a randomised brain must never learn" is not a criterion. The six
 seeds are stimulus replicates, not animals.
 
-**Next: step 8, the search space; step 9's retinotopic input after it.** 7c ran the two
-per-neuron rules at recorded values through every benchmark and the wiring's polarity against
-Currier 2025. Nagel's depression removes the picrotoxin explosion and the central-complex
-ignition without a refit and starves every forced sensory input, and a lower input rate does
-not rescue that (`research/physiology-by-family.md`), so it enters step 8 as a stabiliser
-whose synapse-specific form is the open question. The size rule at the inferred exponent
-saturates the brain at this gain, so strength scaling waits for an intrinsic excitability
-and an inhibition that scale with it. Astra's read and revised order:
-`docs/handoffs/2026-09-13-step7-read-astra.md`. The signed wiring alone predicts the
-recorded ON or OFF polarity of the optic-lobe types, and the LIF at silent rest predicts
-nothing there, so the graded optic lobe is a model-class change, a local benchmark inside
-step 8. Findings: `research/physiology-by-family.md`, `research/optic-lobe-polarity.md`. Plan:
-`docs/plans/2026-09-13-physiology-by-family.md`.
+**Next: the input-resistance rule is the wall; replace it before step 9.** Step 8 built the
+class the plan asked for and found that no global gain works under it: the rule `R_i = R_REF
+(SIZE_REF / in_synapses) ** 0.93` under-reads every small recorded cell fourfold to tenfold
+(13 families, R2 0.83; the KC calibration at a fifth), so a gain that feeds MN9 saturates the
+Kenyon cells and a gain the Kenyon cells tolerate leaves the taste path silent
+(`research/physiology-by-family.md` "Search space"). Two facts point the same way: the
+recorded ORN rate through Shiu's cell saturates the antennal lobe at every gain ("Baseline"),
+and the Kenyon benchmark's summation holds while everything through APL is a hundredth of
+its recorded size. The next model change is a per-family input resistance read from the 13
+recordings where they exist, with the rule for the rest, and an APL scale read from Inada
+Fig 5D, each a pinned read; then the fit reruns. The graded optic lobe's operating point and
+the 8a findings on the encoder (an LPLC2 latency under 19 ms, Ache's velocity term
+saturating) are the other open items.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -129,26 +129,25 @@ step 8. Findings: `research/physiology-by-family.md`, `research/optic-lobe-polar
      `research/optic-lobe-polarity.md`. Plan: `docs/plans/2026-09-13-physiology-by-family.md`.
    - Passing 7: one frozen model predicts two independently constrained circuits including a
      withheld perturbation, with errors within experimental reproducibility.
-8. **Search space, from 7c and Astra's read.** In order: resolve the stimulus and
-   measurement ambiguities that can masquerade as mechanism, the GF encoder's voltage-to-rate
-   conversion (Ache's components are GF voltage, so reusing them as rates filters twice, and
-   7a is rerun once they are rates), the optogenetic recruitment and calcium conversion
-   behind 7b's calls, and overflow as censored activity rather than infinity; then
-   depression together with a measured baseline state, a suppressible operating point
-   rather than a rate floor, the mechanism the eight recorded inhibitory pairs and the
-   silent optic lobe need; then passive properties and intrinsic excitability in PNs and
-   KCs with excitatory and inhibitory conductances evaluated together, Inada 2017's
-   PN-stimulation and KC-intracellular benchmark as the calibration and the withheld test
-   (Figures 1 to 3: current injection and isolated inputs to calibrate, reserved input
-   combinations, holding potentials and inhibition block to predict, voltage and spikes
-   scored apart), and beside it the graded optic lobe as a local benchmark on the
-   optic-lobe subgraph against Currier 2025's flicker and centre filters per type, the
-   polarity floor 0.741 to beat, no camera and no body; then cross-family strength
-   scaling. APL joins the graded exceptions in the central brain. Still in order of
-   preference: a per-neuron rule readable from the graph, a global constant, a
-   per-cell-family parameter read from a recording, and only then a fitted per-type
-   parameter. Modulation as state, not as a scalar on three transmitters'
-   spikes. Wiring stays fixed. Plan: `docs/plans/2026-09-13-search-space.md`.
+8. Done, verdict red - **Search space.** 8a: the encoder's rates are Ache's mV components
+   deconvolved through the GF's EPSP with a per-type latency, so the drive is the component
+   by construction; that moved 7a's LPLC2 timing miss to the encoder (near 0 ms latency at
+   the slow looms), exposed that 7a's intact shape was the membrane's lag and that Ache's
+   velocity term overshoots threefold at r/v 10, and left the LC4 decay at r/v 20 as the
+   model's miss. The propagation readout saturates, fit on 25 self-pair points (R2 0.56);
+   overflow is censored, never infinite; picrotoxin at the GABA-B share still explodes the
+   brain. 8b: every run starts a second under recorded spontaneous sensory rates; the
+   recorded ORN rate saturates the antennal lobe under Shiu's cell at every gain (PNs 25 to
+   52 Hz against 1 to 5), and above gain 0.45 ignites the brain from rest. 8c: conductance
+   synapses with recorded reversals on both kernels, Brian2 parity through the baseline,
+   per-family threshold and membrane constant, the input-resistance rule (its read fails at
+   R2 0.83), modulation as state, graded APL, probes; the Kenyon benchmark holds on linear
+   summation (0.847 against 0.85) and fails on everything through APL; the graded optic lobe
+   is in `graded.py`. 8d: 200 trials over seven global dials find a wall at gain 0.05, not a
+   window; `PARAMS` is the best trial and is red on seven checks, held-out at chance.
+   Findings: `research/physiology-by-family.md`, `research/gf-waveform.md` "After 8a",
+   `research/causal-propagation.md` "After 8a", `research/kenyon-cell-benchmark.md`,
+   `research/optic-lobe-polarity.md` "Graded". Plan: `docs/plans/2026-09-13-search-space.md`.
 9. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
    LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
    static, on the right-eye cells a receptive field read from their hex-column inputs

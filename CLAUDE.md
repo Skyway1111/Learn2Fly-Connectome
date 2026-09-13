@@ -2,45 +2,32 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 7 and the loom half of step 9 done. Every run
-goes through a batched CUDA kernel, spike-identical to the CPU kernel in float64
-(`benchmarks.md`). The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's per-type
-call for 1,381 of the 3,602 neurons without one; before that fix those neurons, and 67
-antennal-lobe local neurons among them, carried the bistable band
-(`research/ignition-and-taste-path.md`). The loom is an encoder, `encoders.py`: LC4 and LPLC2
-rates from Ache 2019 on a few cells recruited by receptive field, amplitudes pinned to the
-recorded GF components, and the gate reads that drive in mV. Under it the step-1 model, Shiu's
-constants at gain 0.8, is green on six seeds with no rule, is the refit's optimum, and beats
-both fitted nulls on held-out, 5 of 6 and 6 of 6 seeds (`research/shiu-on-malecns.md`
-"Encoder", "Fourth fit"). The LIF's two per-neuron rules, size-scaled strength and depression,
-and the modulatory scale sit at identity in `PARAMS`; the gate is degenerate at 0 over 131
-candidates, so recordings are the next discriminator, and the current class's ceiling is a fly
-that does fly things (`to-do.md` "What sets the order"). Step 7a, the first committed
-prediction, is done: `waveform.py` scores `PARAMS` against Ache 2019's recorded GF traces at
-four loom speeds. The LC4 component's amplitude and the intact shape at slow looms hold, R2
-0.90 above the paper's own fit; every peak is late, the LPLC2 component by 20 to 49 ms, the
-LC4 transient decays in 9 ms against the membrane's 20, and the amplitude is 0.6 to 0.9 of the
-trace. No accepted candidate reaches the recorded decay (`research/gf-waveform.md`). Step 7b,
-causal propagation on Franconville 2018, is done: `propagation.py` stimulates 19 mapped
-central-complex types as the paper did and scores the withheld pairs and both drugs. The
-frozen model is above the synapse-count model and the mixed null on the withheld pairs,
-0.658 balanced accuracy against 0.636 and 0.589, tied with the within-type null; E-PG to
-Delta7, ER6 and GLNO and the sparse PB hold, IS-P onto the PB columnar types is 5 to 200
-times too weak, inhibition is invisible at silent rest, and under picrotoxin the model
-saturates where the fly's responses shrink, so the drug criterion fails
-(`research/causal-propagation.md` "Results"). Step 7c is done: `physiology.py` ran the two
-per-neuron rules at recorded values, never fit, through every benchmark. Nagel 2015's
-depression removes the picrotoxin explosion and the central-complex ignition without a refit
-and starves the forced 100 Hz sensory inputs (18 gate checks); the size exponent the PN
-unitary EPSP measures, 0.93, saturates every benchmark (`research/physiology-by-family.md`).
-`polarity.py` predicts each recorded optic-lobe type's ON or OFF polarity from the signed
-type-level wiring alone, committed before Currier 2025's responses were opened: 32 of 43
-types, balanced agreement 0.741 against a permutation null at 0.499, while the LIF at silent
-rest fires nothing past the photoreceptors (`research/optic-lobe-polarity.md`). Astra's read
-of step 7 is recorded with three corrections (`docs/handoffs/2026-09-13-step7-read-astra.md`).
-Next: step 8, the stimulus and measurement ambiguities first, then depression with a measured
-baseline state, then intrinsic excitability against Inada 2017 (`to-do.md` step 8); the
-retinotopic input is step 9, after it.
+recordings, iterate. Current state: steps 1 to 8 and the loom half of step 9 done, step 8 with
+a red verdict. Every run goes through a batched CUDA kernel, spike-identical to the CPU kernel
+in float64 (`benchmarks.md`). The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's
+per-type call for 1,381 of the 3,602 neurons without one (`research/ignition-and-taste-path.md`).
+The model class since step 8 (`lif.py`): conductance synapses with recorded reversal
+potentials, `G_SYN` per contact times `gain`, a per-neuron input resistance from the rule
+`R_REF (SIZE_REF / in_synapses) ** 0.93` anchored at the GF (the read of 13 recorded families
+fails its R2 bar, so 7c's exponent stays), per-family threshold and membrane constant from
+recordings (`V_TH`, `TAU_M`), depression per presynaptic family (`DEPRESSION`), modulation as
+a state `m` nothing reads yet, APL graded, every run beginning a second under the recorded
+spontaneous sensory rates (`SPONTANEOUS`), and probes in place of a voltage replay. The loom
+encoder's rates are Ache 2019's GF components deconvolved through the GF's own EPSP with a
+per-type latency, so the drive is the component by construction. The step-8 fit over the
+seven global dials found a wall at gain 0.05, not a window: `PARAMS` is its best trial and is
+red on seven gate checks with held-out at chance, because the resistance rule under-reads
+every small recorded cell fourfold to tenfold, so the taste path and the Kenyon cells have
+no common gain (`research/physiology-by-family.md` "Search space"). What each benchmark says
+at that point: the GF waveform's LPLC2 timing moved to the encoder and 7a's intact shape was
+the membrane's lag (`research/gf-waveform.md` "After 8a"); propagation is unchanged on the
+withheld pairs and picrotoxin at the GABA-B share still explodes the brain
+(`research/causal-propagation.md` "After 8a"); the recorded ORN rate saturates the antennal
+lobe under Shiu's cell at every gain ("Baseline"); the Kenyon benchmark holds on linear
+summation, 0.847 against Inada's 0.85, and fails on everything through APL by 20 to 100
+times (`research/kenyon-cell-benchmark.md`); the graded optic lobe is `graded.py`
+(`research/optic-lobe-polarity.md` "Graded"). Next: a per-family input resistance read where
+recorded and an APL scale from Inada Fig 5D, then the fit again (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
