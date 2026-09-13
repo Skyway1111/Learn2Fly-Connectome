@@ -374,10 +374,10 @@ run, so this is a score, not a committed prediction.
 - **The nine recorded inhibitory pairs, and GL-N1 to L-Ei, read 0:** at gain 0.049 the post
   types are silent at baseline, so a suppression has nothing to take away. Suppressibility
   needs a baseline that fires the central-complex types, which this gain does not.
-- **Nothing is censored intact or under a drug.** Picrotoxin at the GABA-B share no longer
-  explodes the brain: E-PG to Delta7 reads 33.7 against 27.1 intact, ratio 1.24, and E-PG to
-  ER6 1.18. Neither pair has a recorded picrotoxin ratio; the 0.02 and 0.40 a first draft of
-  this note put beside them are mecamylamine's (Astra's correction,
+- **Nothing is censored intact or under a drug.** Picrotoxin at the GABA-B share leaves the
+  brain under its cap: E-PG to Delta7 reads 33.7 against 27.1 intact, ratio 1.24, and E-PG to
+  ER6 1.18. Neither pair has a recorded picrotoxin ratio; 0.02 and 0.40 are their recorded
+  mecamylamine ratios, not picrotoxin's (Astra's correction,
   `docs/handoffs/2026-09-13-step8-read-astra.md`). The recorded picrotoxin pairs that the model
   also responds on are E-PG to P-EN1, model 2.27 against -0.26, and IS-P to Delta7 against
   -0.17, so the sign disagreement is real on those, and the comparison is still between a
