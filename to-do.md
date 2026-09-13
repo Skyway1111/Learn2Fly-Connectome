@@ -22,7 +22,7 @@ Five findings, in the order they arrived.
   (`TRAPS.md`). Check the drive before fitting the cell.
 - The gate is exhausted as a fitness function. 131 candidates tie at objective 0, a silent
   escape path passes, and the within-type null clears the drive floor with a longer `tau_s`.
-  An acceptance test cannot rank. The `missing-mechanisms.md` ranking no longer sets priority:
+  An acceptance test cannot rank. The `missing-mechanisms.md` ranking does not set priority:
   the two failures it blamed on missing dynamics were sign and drive.
 - The ceiling of the current class, the wiring plus one neuron model for 8,000 cell types, is
   a fly that does fly things. A body at this point yields fifty fly-like things and no fly. The
