@@ -135,3 +135,43 @@ one the LIF needs. The g class has no direct measurement and at Shiu's 20 ms fir
 the recorded rate at -30 mV, inverting Inada's order of excitability; Turner 2008 measured
 KC membrane constants above 200 ms without naming the class, and g takes that bound as its
 read (`lif.TAU_M`), which puts it at 3.8 and 7 Hz against 4 and 17.
+
+## Prediction and score
+
+`python -u kenyon.py` at `PARAMS`, the step-8 fit's best trial, seed 0, `data/kenyon.log`; the
+withheld figures' predictions were computed in one run with their targets, so the table is a
+score, and the targets' script `build_kenyon.py` enters the repository in the commit after
+this one. Twenty probed KCs per class per condition; no run was censored.
+
+| observable | class | predicted | recorded | n |
+|---|---|---|---|---|
+| single glomerulus peak, mV (Fig 1D, S1G, calibration) | all | 8.0 | up to 15 | 9 |
+| summation slope (Fig 1G) | all | 0.847 | 0.85 | 24 |
+| summation slope | a/b, a'/b', g | 0.80, 0.92, 0.88 | 0.89, 0.75, 0.86 | 4, 5, 15 |
+| offset per KC spike, mV (Fig 4C) | a/b, a'/b', g | -0.000, -0.005, 0.000 | -0.2, -1.1, -0.1 | 15, 19, 19 |
+| unconnected KCs inhibited under Mz19 (Fig 3D, 3E) | all | 0% | about 50% | 19 |
+| APL saturation, mV (Fig 5D) | all, by class | -0.44; -0.40, -0.44, -0.48 | -10, equal across classes | 22 |
+| APL share under picrotoxin (Fig 5C) | all | 0.39 | 0.61 +- 0.05 | 10 |
+| APL share under picrotoxin plus CGP | all | -0.09 | 0.26 +- 0.05 | 10 |
+
+Fig 3 in full: connected KCs depolarise 2.5 to 3.1 mV during the Mz19 train with 0 to 0.05
+spikes each and 0.03 to 0.18 mV of offset after it; unconnected KCs move under 0.06 mV.
+
+What holds: linear summation, 0.847 against 0.85 over all KCs and each class within 0.17 of
+its recording, with the class order not reproduced (a'/b' reads highest here, lowest in the
+fly). At this gain a KC's conductance load is small, so the exponential-Euler cell is near
+linear, and the wiring supplies the rest: the KCs that receive two glomeruli sum them. The
+calibration figure sits at half: one glomerulus's PNs at 150 Hz peak a KC at 6 to 8 mV where
+the recording reaches 15, so `G_SYN * gain * R_KC` is about half the fly's, the resistance
+rule's fivefold under-read partly offset by the fitted gain.
+
+What fails, all through APL: every KC-to-APL-to-KC number is 20 to 100 times too small. A
+KC's own spikes leave no offset, no unconnected KC is inhibited, APL driven at 400 Hz
+hyperpolarises a KC by 0.44 mV where the fly saturates at 10, and the drug shares are those of
+a graded cell whose inhibition is already near zero. The class equality of Fig 5D holds
+trivially at that size. APL's 117,013 input synapses put it at 0.075 x (16,000 / 117,013) **
+0.93 = 12 MOhm under the rule, so 14 mV of drive at V_GRADED 10 is what a whole KC
+population produces and one KC spike produces nothing; the graded unit's factor is a
+declared scale, and this figure says it is 20 to 100 times too small, or APL's resistance is
+not the rule's. The PTX share reads 0.39 against 0.61 because the model has no GABA-B and
+its picrotoxin keeps 0.43 of each GABA weight; the difference is the small numbers' noise.
