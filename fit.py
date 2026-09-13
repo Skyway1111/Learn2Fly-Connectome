@@ -1,4 +1,4 @@
-"""Step 3: fit six global Params to the gate per wiring under one budget, then score held-out."""
+"""Step 5: fit ten global Params to the gate per wiring under one budget, then score held-out."""
 
 # ruff: noqa: T201 - the printed tables are the report
 
@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from dataclasses import replace
 
 import numpy as np
 import optuna
@@ -28,11 +29,19 @@ SPACE = {
     "tau_s": (2.0, 15.0, False),
     "refractory": (1.0, 5.0, False),
     "refractory_input": ["drop", "accumulate"],
+    # Step-5 rules (research/missing-mechanisms.md rows 1, 3, 9); 0, 0 and 1 are the step-3 model.
+    "size_power": (0.0, 1.0, False),
+    "release": (0.0, 0.9, False),
+    "tau_rec": (100.0, 2000.0, True),
+    "modulatory": (0.0, 1.0, False),
 }
-FIT_SEED = 0  # stimulus seed every trial is scored at, so a trial is deterministic
+FIT_SEEDS = range(3)  # a trial is the mean objective over these stimulus seeds, so deterministic
+STUDY = "step5"  # study name suffix; the step-3 studies stay in the same DB as the record
 WIDTH = 32  # candidates per batch, 224 runs in one launch; each run's event slice then holds
 # 300k inputs per 1.8 ms block, about 100 spikers per step, above a 2.6 Hz ignited network
-WINS_NEEDED = 2  # of 3 validation seeds: the real wiring must beat each fitted null on this many
+WINS_NEEDED = 4  # of 6 validation seeds: the real wiring must beat each fitted null on this many
+NEAR_BOUND = 0.02  # of a dimension's range (log range for log dimensions): a fitted value this
+# close to a bound is flagged, and a rule at its identity value is read as "not needed"
 
 
 def suggest(trial: optuna.Trial) -> lif.Params:
@@ -46,19 +55,21 @@ def suggest(trial: optuna.Trial) -> lif.Params:
 def fit(c: connectome.Connectome, name: str, trials: int) -> lif.Params:
     """The best of `trials` TPE trials on `c`, resumed from DB when the study exists."""
     study = optuna.create_study(
-        study_name=name, storage=DB, load_if_exists=True,
+        study_name=f"{name} {STUDY}", storage=DB, load_if_exists=True,
         sampler=optuna.samplers.TPESampler(seed=0, constant_liar=True),
     )  # fmt: skip
     t0 = time.perf_counter()
     todo = max(trials - len(study.trials), 0)
     while len(study.trials) < trials:
         asked = [study.ask() for _ in range(min(WIDTH, trials - len(study.trials)))]
-        measured = reflexes.measure_many(c, [suggest(t) for t in asked], FIT_SEED)
-        for t, m in zip(asked, measured, strict=True):
-            if isinstance(m, OverflowError):
+        params = [suggest(t) for t in asked]
+        per_seed = [reflexes.measure_many(c, params, seed) for seed in FIT_SEEDS]
+        for k, t in enumerate(asked):
+            ms = [m[k] for m in per_seed]
+            if any(isinstance(m, OverflowError) for m in ms):
                 study.tell(t, state=optuna.trial.TrialState.FAIL)
             else:
-                study.tell(t, reflexes.objective(m))
+                study.tell(t, float(np.mean([reflexes.objective(m) for m in ms])))
         best = study.best_value if any(t.value is not None for t in study.trials) else float("nan")
         print(f"{name}: {len(study.trials)} trials, best {best:.4f}", flush=True)
     print(
@@ -76,7 +87,7 @@ def _mean_input_by_type(cell_type: pd.Series, input_synapses: np.ndarray) -> pd.
 
 def anatomical_gain(c: connectome.Connectome) -> float:
     """1 / median over matched cell types of MaleCNS / FlyWire mean input synapses per neuron."""
-    male = _mean_input_by_type(c.neurons.flywireType, np.bincount(c.post, np.abs(c.weight), c.n))
+    male = _mean_input_by_type(c.neurons.flywireType, c.in_synapses)
     edges = pd.read_parquet(
         FLYWIRE + "Connectivity_783.parquet", columns=["Postsynaptic_ID", "Connectivity"]
     )
@@ -97,6 +108,34 @@ def anatomical_gain(c: connectome.Connectome) -> float:
     return 1 / ratio.median()
 
 
+def near_bounds(p: lif.Params) -> list[str]:
+    """Continuous dimensions whose fitted value sits within NEAR_BOUND of its range of a bound."""
+    out = []
+    for k, v in SPACE.items():
+        if isinstance(v, list):
+            continue
+        lo, hi, log = v
+        f = np.log if log else (lambda z: z)
+        at = (f(getattr(p, k)) - f(lo)) / (f(hi) - f(lo))
+        if at < NEAR_BOUND or at > 1 - NEAR_BOUND:
+            out.append(f"{k} at {'low' if at < NEAR_BOUND else 'high'} bound")
+    return out
+
+
+def print_ablation(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
+    """What each rule buys: the checks that go red on any seed when it alone is set to identity."""
+    identity = {"size_power": 0.0, "modulatory": 1.0, "release": 0.0}
+    variants = [replace(p, **{k: v}) for k, v in identity.items()]
+    ms = [reflexes.measure_many(c, variants, seed) for seed in range(seeds)]
+    print("\nreal wiring, one rule at identity, checks red on any seed:")
+    for k, field in enumerate(identity):
+        red = sorted({
+            ch.label for seed in ms if not isinstance(seed[k], OverflowError)
+            for ch in reflexes.checks(seed[k]) if not ch.ok
+        } | {"overflow" for seed in ms if isinstance(seed[k], OverflowError)})  # fmt: skip
+        print(f"  {field} -> {identity[field]}: {', '.join(red) or 'none'}")
+
+
 def main(trials: int, seeds: int) -> int:
     """Nonzero when the real wiring's best trial is not reflexes.PARAMS."""
     c = connectome.load()
@@ -107,6 +146,7 @@ def main(trials: int, seeds: int) -> int:
     print()
     for name, p in fitted.items():
         print(f"{name}: {p}")
+        print(f"  {'; '.join(near_bounds(p)) or 'no dial near a bound'}")
     anatomy = anatomical_gain(c)
     print(f"fitted real gain {fitted['real'].gain:.3f} against the anatomical prior {anatomy:.3f}")
     means = {}
@@ -130,6 +170,7 @@ def main(trials: int, seeds: int) -> int:
             f"verdict, {name}: real wiring beats the fitted null on held-out mean on {wins} of "
             f"{seeds} seeds, {'claim holds' if wins >= WINS_NEEDED else 'CLAIM FAILS'}"
         )
+    print_ablation(c, fitted["real"], seeds)
     pinned = fitted["real"] == reflexes.PARAMS
     print(f"\nreflexes.PARAMS {'is' if pinned else 'IS NOT'} the real wiring's best trial")
     return 0 if pinned else 1
@@ -137,7 +178,7 @@ def main(trials: int, seeds: int) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--trials", type=int, default=300)
-    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--trials", type=int, default=600)
+    ap.add_argument("--seeds", type=int, default=6)  # FIT_SEEDS first, then the unseen ones
     a = ap.parse_args()
     sys.exit(main(a.trials, a.seeds))

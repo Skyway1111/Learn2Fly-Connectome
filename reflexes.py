@@ -30,6 +30,7 @@ MN9 = ["MN9"]
 GF = ["DNp01"]
 LOOM_PEAK_HZ = 150  # LC4 and LPLC2 rate at collision
 LOOM_LV_MS = 40  # disc size over approach speed; sets how sharply the angular size ramps
+LOOM_T0, LOOM_T_C = 200, 500  # the loom trial's ramp start and collision, ms
 
 
 class Path(NamedTuple):
@@ -47,7 +48,7 @@ MN9_CHECKS = [
 ]  # fmt: skip
 PATHS = [
     Path("sugar -> MN9", SUGAR, MN9, MN9_CHECKS),
-    Path("loom -> GF", LOOM, GF, ["loom_gf", "loom_gf_spikes", "sugar_gf"]),
+    Path("loom -> GF", LOOM, GF, ["loom_gf", "loom_gf_spikes", "loom_gf_size_deg", "sugar_gf"]),
 ]
 # Name -> neurons column the rewiring stays within. Mixed is the fixture every later step runs;
 # within type keeps every type-to-type synapse count, so a pass puts the reflex at type level.
@@ -75,7 +76,8 @@ CHECKS = [
     ("weak_mn9", "sugar 20 Hz: MN9 Hz 250-800", (0.5, np.inf)),
     ("dose_ratio", "sugar 20 Hz MN9 / sugar 100 Hz MN9", (-np.inf, 0.9)),
     ("loom_gf", "loom ramp, collision at 500: GF Hz 400-550", (5, np.inf)),
-    ("loom_gf_spikes", "loom ramp: GF spikes per cell 400-550 (fly: 1)", (0.5, 3)),
+    ("loom_gf_spikes", "loom ramp: GF spikes per cell 200-650 (fly: 1)", (0.5, 3)),
+    ("loom_gf_size_deg", "loom ramp: disc deg at GF's first spike (fly: 40)", (25, 60)),
     ("loom_active", "loom ramp: active fraction", (-np.inf, 0.10)),
     ("loom_mn9", "loom ramp: MN9 Hz 400-550", (-np.inf, 2)),
     ("quiet_net_hz", "sugar 200-700 then nothing: network Hz 1700-2000", (-np.inf, 0.5)),
@@ -98,6 +100,13 @@ def loom(neurons: np.ndarray, t0: float, t_c: float) -> Stimulus:
     return Stimulus(neurons, LOOM_PEAK_HZ * 2 * np.arctan(LOOM_LV_MS / (t_c - t)) / np.pi, t0, t_c)
 
 
+def loom_size_deg(t_ms: float) -> float:
+    """Angular size of the gate's loom disc at `t_ms`; 180 from collision on, so also for never."""
+    if t_ms >= LOOM_T_C:
+        return 180.0
+    return float(np.degrees(2 * np.arctan(LOOM_LV_MS / (LOOM_T_C - t_ms))))
+
+
 def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
     """The seven reflex trials `numbers` reads, as jobs for either backend."""
     sugar, bitter, looming = c.select(SUGAR), c.select(BITTER), c.select(LOOM)
@@ -112,7 +121,7 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
         job(1000, sweet, Stimulus(bitter, 100, 200, 800)),
         job(1000, Stimulus(bitter, 100, 200, 800)),
         job(1000, Stimulus(sugar, 20, 200, 800)),
-        job(650, loom(looming, 200, 500)),
+        job(650, loom(looming, LOOM_T0, LOOM_T_C)),
         job(2000, Stimulus(sugar, 100, 200, 700)),
     ]
 
@@ -133,7 +142,8 @@ def numbers(c: connectome.Connectome, spikes: list[lif.Spikes]) -> dict[str, flo
         "weak_mn9": weak.rate(mn9, 250, 800),
         "dose_ratio": weak.rate(mn9, 250, 800) / max(sugar_mn9, 1e-9),
         "loom_gf": lo.rate(gf, 400, 550),
-        "loom_gf_spikes": lo.count(gf, 400, 550) / len(gf),
+        "loom_gf_spikes": lo.count(gf, LOOM_T0, 650) / len(gf),
+        "loom_gf_size_deg": float(np.mean([loom_size_deg(lo.first(i)) for i in gf])),
         "loom_active": lo.active_fraction(0, 650),
         "loom_mn9": lo.rate(mn9, 400, 550),
         "quiet_net_hz": q.rate(everyone, 1700, 2000),
@@ -288,7 +298,7 @@ def main(seeds: int, *, null: bool) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--seeds", type=int, default=6)  # 0-2 are fit.FIT_SEEDS, 3-5 unseen
     ap.add_argument("--no-null", action="store_true")
     a = ap.parse_args()
     sys.exit(main(a.seeds, null=not a.no_null))
