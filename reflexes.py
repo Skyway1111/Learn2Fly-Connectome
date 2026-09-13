@@ -297,7 +297,7 @@ def print_null(
     print_measured(ms)
 
 
-def main(seeds: int, *, null: bool, gain: float | None = None) -> int:
+def main(seeds: int, *, null: bool, gain: float | None = None, first_seed: int = 0) -> int:
     """Nonzero when any check fails on the real wiring; the null's result is reported only."""
     t0 = time.perf_counter()
     c = connectome.load()
@@ -305,10 +305,10 @@ def main(seeds: int, *, null: bool, gain: float | None = None) -> int:
         f"graph: {c.n:,} neurons, {c.post.size:,} edges, loaded in {time.perf_counter() - t0:.0f}s"
     )
     p = PARAMS if gain is None else lif.Params(gain=gain)
-    print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}")
+    print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}")
     print_sign_provenance(c)
     print_provenance(c)
-    real = [measure(c, p, seed) for seed in range(seeds)]
+    real = [measure(c, p, seed) for seed in range(first_seed, first_seed + seeds)]
     print_table("real wiring", [checks(m) for m in real])
     print_measured(real)
     for name, within in NULLS.items() if null else ():
@@ -324,5 +324,6 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", type=int, default=6)  # 0-2 are fit.FIT_SEEDS, 3-5 unseen
     ap.add_argument("--no-null", action="store_true")
     ap.add_argument("--gain", type=float, help="read Shiu's constants at this gain, not PARAMS")
+    ap.add_argument("--first-seed", type=int, default=0, help="6 and up are fresh seeds")
     a = ap.parse_args()
-    sys.exit(main(a.seeds, null=not a.no_null, gain=a.gain))
+    sys.exit(main(a.seeds, null=not a.no_null, gain=a.gain, first_seed=a.first_seed))

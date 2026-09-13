@@ -40,11 +40,12 @@ judged against experimental reproducibility, not against a shuffled model. Nulls
 anatomical question each; "a randomised brain must never learn" is not a criterion. The six
 seeds are stimulus replicates, not animals.
 
-**Next: step 7a, the GF waveform.** The encoder is calibrated to Ache 2019's component peaks
-at r/v 40. Freeze the encoder and Shiu's kinetics, hold out r/v 10 and 80, and score the full
-component waveforms, rise, peak time, decay, with `direct_drive_mv` first and the simulated GF
-second. It costs nothing new, it closes the `tau_s` loophole because a waveform pins kinetics,
-and it is the first committed prediction. Plan to write: `docs/plans/2026-09-13-gf-waveform.md`.
+**Next: step 7b, causal propagation.** Franconville 2018's 70 central-complex pairs, public on
+OSF. Map the driver populations into MaleCNS, fit stimulation and observation parameters on
+designated pairs, predict the withheld pairs and the drug conditions. Step 7a's misses set two
+questions it runs beside: the GF's membrane is faster than Shiu's 20 ms, and one gain cannot
+serve the taste path and the GF at once (`research/gf-waveform.md`). Plan to write:
+`docs/plans/2026-09-13-causal-propagation.md`.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -85,10 +86,16 @@ and it is the first committed prediction. Plan to write: `docs/plans/2026-09-13-
    Plan: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
 7. **Neural benchmark, in three parts, each a committed prediction.** One score per dataset
    beside `heldout.py`; one frozen model across all of them, never a fit per assay.
-   - 7a. **GF waveform** (Ache 2019): above. Also a finer gain sweep with fresh seeds around
-     0.8 to measure the window instead of sampling it, and the ensemble of accepted
-     candidates used as an instrument: the observable they disagree on most, relative to
-     measurement noise, is the next recording to get.
+   - 7a. Done - **GF waveform** (Ache 2019). `waveform.py` scores `PARAMS`, frozen, against
+     the recorded GF traces at r/v 10, 20, 40 and 80, per component and intact, the
+     prediction committed before `build_waveform.py` digitized the figures. Holds: the LC4
+     component's amplitude at every speed, the LPLC2 component's shape at r/v 20, the intact
+     shape at r/v 40 and 80 at R2 0.90. Misses: every peak late, the LPLC2 component by 20 to
+     49 ms, the LC4 transient's 9 ms decay against the membrane's 20, and the intact amplitude
+     at 0.6 to 0.9 of the trace, gain 0.8 against the calibration's 1. The gain sweep on fresh
+     seeds finds 0.78 to 0.84 green with a one-spike hole at 0.80, and the 131 accepted
+     candidates spread most on the observable the recording already rejects, the LC4 decay.
+     Findings: `research/gf-waveform.md`. Plan: `docs/plans/2026-09-13-gf-waveform.md`.
    - 7b. **Causal propagation** (Franconville, Beron and Jayaraman 2018, eLife 37017): 70
      central-complex cell-type pairs, optogenetic stimulation with calcium imaging and
      pharmacology, public on OSF. Map the driver populations into MaleCNS, fit stimulation and

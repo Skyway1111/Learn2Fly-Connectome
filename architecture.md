@@ -96,6 +96,14 @@ Cost per step at 0.2% activity is about 60 us: the integration pass is memory-bo
 float64 arrays of 165k, delivery is a few thousand scattered adds. This kernel is the parity
 oracle; the GPU kernel below is what the gate, the fit and the held-out scorer run on.
 
+Neither kernel records voltage. `lif.membrane(c, p, spikes, i, steps)` replays one neuron from
+a `Spikes` record: every recorded spike that lands on `i` is delivered `delay` later with the
+factor it carried, the sender's release resource rebuilt from its own spike times, and `i`'s
+recorded spikes apply reset and refractory, in the step order above. One neuron's state is a
+function of its inputs and its own spikes, so the replay is exact for `lif.run` and
+`tests/test_lif.py` pins it spike for spike. On f32 GPU output it is the same replay of a
+slightly different record.
+
 ## GPU kernel
 
 `gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.run_many(c, jobs,
@@ -212,12 +220,31 @@ v630 root id, v783 `cell_type`, `flywireType`, MaleCNS `type`; the ten silencing
 the value behind the prediction; `summary` gives balanced accuracy per assay and their mean.
 `fit.py` reads none of it during a fit and scores every wiring on it afterwards.
 
+## GF waveform benchmark
+
+`waveform.py` is the first recording benchmark, step 7a, beside `heldout.py`. `predict(c, p,
+seeds)` runs `PARAMS` under Ache 2019's disc, `loom(r_v)` at 10 to 90 degrees for each of
+`SPEEDS`, in three `CONDITIONS`: LC4 alone, LPLC2 alone and both, the paper's LPLC2 x Kir, LC4
+x Kir and LC11 x Kir. Per trace it returns the direct drive, `encoders.direct_drive_mv`, and
+the GF membrane of `SEEDS` full-brain runs through `parallel.run_many` and `membrane`, smoothed
+by the recordings' 10 ms and read as a mean over seeds, since one trial is a few unitary EPSPs.
+`observe` reads peak time in ms to contact, peak mV and the half-maximum rise and decay inside
+`WINDOW`; `score` puts those beside the digitized mean trace, Fig 4B's peak time and Fig 2E's
+per-fly peak with SEM, and adds R2 and RMS of the model at the trace's samples; `ensemble` reads
+each observable's spread over `fit.accepted` against the recorded SEM and seed SD. The targets
+come from `build_waveform.py`, which digitizes the figure JPGs under `data/papers/ache-2019/`:
+a colour mask per panel, time self-calibrated from the theta panel's 10-degree step and
+90-degree plateau with the scale bar and the pop-on latency as checks. Nothing here feeds a
+calibration; `encoders.K` is pinned by `python encoders.py` from the component equations.
+
 ## Tests
 
 `tests/test_lif.py` has two kinds of pin. Closed forms on a two-neuron chain fix the coupling
 term, the delay, the refractory length, both `refractory_input` rules, `inh_ratio` and the
 per-ms rate array without any external oracle. The Brian2 run on a 5,000-neuron sugar subgraph fixes the step order and the `drop`
-semantics against Shiu's published model, spike for spike. Brian2 is used nowhere else.
+semantics against Shiu's published model, spike for spike, and `membrane` replays the busiest
+cells of that run and crosses threshold at the recorded spikes and nowhere else, under both
+refractory rules with depression on. Brian2 is used nowhere else.
 `tests/test_connectome.py` pins the exact invariants of `rewired`, `silenced` and `subgraph` on a random
 20,000-neuron subgraph of the real graph. `tests/test_encoders.py` pins that the loom
 stimuli end with expansion plus the delay and recruit a few `SIDE` cells of the right type,

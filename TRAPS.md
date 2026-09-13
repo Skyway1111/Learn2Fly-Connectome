@@ -197,3 +197,23 @@
   2024 activate single synapses in a passive compartment model of DNp01 at a literature
   conductance of 0.27 nS and read the voltage at the spike initiation zone; their whole-cell
   recordings fit the passive constants only. Cite it as a prior, never as an acceptance range.
+- **A pandas column named `sem` is unreachable as an attribute.** `Series.sem` and
+  `DataFrame.sem` are methods, so `row.sem` on a Series is the method and `df.sem.iloc[0]`
+  raises. `itertuples` rows are fine. Read such columns with `row["sem"]`, or name them
+  something pandas does not own.
+- **A figure's scale bar is drawn by hand and its pixel extent includes the line caps.** Fig
+  4C of Ache 2019 has one 100 ms bar per panel, 36 to 131 px, and the raw extents disagree with
+  the theta panels by up to 11%; minus the 4 px line width they agree within 3%. Calibrate time
+  from the stimulus trace drawn under the data, the 10-degree step and the 90-degree plateau,
+  and use the bar as the check. `build_waveform.py`.
+- **The peak of a mean trace is not the mean of per-fly peaks.** Fig 4B's peak times come
+  from per-fly traces at 1 ms smoothing; the digitized mean trace's argmax lands within 10 ms
+  on the intact traces and 22 ms off on a flat-topped LC4 bump, and in noise when the bump is
+  0.3 mV. Score peak times against the paper's number and shapes against the trace.
+- **Ache 2019's Fig 4B eta-model line is drawn without the 19 ms delay of eq 4**, and the LC4
+  x Kir data follow the undelayed 42-degree times, -26, -52, -104, -208 ms. An encoder that
+  delays the LPLC2 Gaussian by 19 ms, as eq 4 says, peaks 20 to 49 ms after the recording.
+- **A single simulated GF trial is a few unitary EPSPs.** The encoder recruits about four
+  cells at 1 to 16 Hz and each LC4 cell has 21 to 86 synapses on the GF, so one input spike is
+  1 to 2 mV and a trial's peak has SD 0.8 to 1.5 mV. Observables of one trial mean nothing;
+  `waveform.py` averages 24 seeds, the recordings' trial count, before reading any.

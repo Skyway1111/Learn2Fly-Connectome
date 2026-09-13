@@ -48,11 +48,14 @@ LIF's kinetics get wrong.
   nonzero only without targets: a benchmark reports, the gate gates.
 - **`build_waveform.py` digitizes.** Per panel: a pixel box, the trace colour, and the theta
   panel below it. The 10-degree step and the 90-degree plateau of theta give t0 and t_end, so
-  time is self-calibrated and the scale bar is the check, within 3%. Voltage comes from the
-  scale bar, the baseline from the pre-stimulus median. Fig 4B markers and Fig 2E bar ends are
-  found by colour. The script writes `data/ache-2019/waveform.parquet` and prints each trace's
-  sample count, calibration error, peak time and peak mV. The trace peak times must agree with
-  Fig 4B within 10 ms.
+  time is self-calibrated. Two checks: the hand-drawn scale bar within 5%, and the pop-on
+  transient, LC4's response to the disc appearing, 15 to 45 ms after the disc in every trace
+  with LC4 intact. Voltage comes from the scale bar, the baseline from the pre-stimulus
+  median. Fig 4B markers and Fig 2E bar ends are found by colour. The script writes
+  `data/ache-2019/waveform.parquet` and prints each trace's sample count, calibration error,
+  pop-on latency, peak time beside Fig 4B's and peak mV beside Fig 2E's. The peak of a noisy
+  mean trace is a different estimator from Fig 4B's mean of per-fly peaks, so Fig 4B is the
+  recorded peak time and the trace peak is printed, not checked.
 - **The score is against reproducibility.** A number is within reproducibility when it sits
   inside two recorded SEM of the recorded mean. Ache's own four-component fit reaches R2 0.78
   to 0.86 on the intact traces. That is the bar for a fitted model, and a frozen one is read
@@ -75,8 +78,8 @@ LIF's kinetics get wrong.
   subgraph under `drop` and `accumulate` with `release` on, and the fan-in closed form.
 - `research/gf-waveform.md` holds the prediction table with the seed SEM, in a commit that
   predates `build_waveform.py`.
-- `python build_waveform.py` exits 0: every trace's self-calibration is within 3% of its scale
-  bar and its peak time within 10 ms of Fig 4B.
+- `python build_waveform.py` exits 0: every trace's self-calibration is within 5% of its scale
+  bar and its pop-on latency, where LC4 is intact, is 15 to 45 ms.
 - `python waveform.py` prints, per speed and condition, the predicted and recorded peak time,
   peak mV, R2 and RMS with both error bars, and the r/v 40 ratios. The doc records the verdict
   per observable and what the misses say about the kinetics.

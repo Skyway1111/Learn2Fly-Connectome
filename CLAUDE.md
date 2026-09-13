@@ -15,8 +15,13 @@ both fitted nulls on held-out, 5 of 6 and 6 of 6 seeds (`research/shiu-on-malecn
 "Encoder", "Fourth fit"). The LIF's two per-neuron rules, size-scaled strength and depression,
 and the modulatory scale sit at identity in `PARAMS`; the gate is degenerate at 0 over 131
 candidates, so recordings are the next discriminator, and the current class's ceiling is a fly
-that does fly things (`to-do.md` "What sets the order"). Next: step 7a, the GF waveform at a
-held-out loom speed, the first committed prediction (`to-do.md` "Next").
+that does fly things (`to-do.md` "What sets the order"). Step 7a, the first committed
+prediction, is done: `waveform.py` scores `PARAMS` against Ache 2019's recorded GF traces at
+four loom speeds. The LC4 component's amplitude and the intact shape at slow looms hold, R2
+0.90 above the paper's own fit; every peak is late, the LPLC2 component by 20 to 49 ms, the
+LC4 transient decays in 9 ms against the membrane's 20, and the amplitude is 0.6 to 0.9 of the
+trace. No accepted candidate reaches the recorded decay (`research/gf-waveform.md`). Next:
+step 7b, causal propagation (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -25,7 +30,8 @@ held-out loom speed, the first committed prediction (`to-do.md` "Next").
   `in_strength()`, `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
 - `lif.py`: `Params(gain, inh_ratio, ..., size_power, release, tau_rec, modulatory)`,
   `SIZE_REF`, `scale(c, p)` (the size rule), `Stimulus` (rate as one number or one per ms),
-  `run(c, p, ms, stimuli, seed) -> Spikes`. Numba kernel with Brian2's step order and refractory
+  `run(c, p, ms, stimuli, seed) -> Spikes`, `membrane(c, p, spikes, i, steps)`, one neuron's
+  voltage replayed from a record. Numba kernel with Brian2's step order and refractory
   semantics, parallel over neuron chunks; the depression resource rides the delay queue.
 - `parallel.py`: `run_many(jobs) -> list[Spikes | OverflowError]`, the one entry point: the GPU
   kernel at `PRECISION` when present, else worker processes over shared-memory graph arrays.
@@ -45,7 +51,12 @@ held-out loom speed, the first committed prediction (`to-do.md` "Next").
   `FIT_SEEDS`), `near_bounds`, `print_ablation`, `anatomical_gain`. Pins `PARAMS`.
 - `heldout.py`: `score(c, p, seed)`, `summary(df)` over `data/shiu-2024/heldout.parquet`, which
   `build_heldout.py` writes from Shiu's tables.
-- `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, plus closed forms.
+- `waveform.py`: the GF waveform benchmark. `SPEEDS`, `CONDITIONS`, `WINDOW`, `loom(r_v)`,
+  `predict(c, p, seeds)` (the drive and the simulated GF per seed), `observe`, `score`,
+  `ensemble` (the accepted candidates' spread, `fit.accepted`) over `data/ache-2019/waveform.parquet`,
+  which `build_waveform.py` digitizes from the Ache 2019 figure JPGs under `data/papers/`.
+- `tests/test_lif.py`: kernel vs Brian2 spike for spike on a 5,000-neuron subgraph, closed
+  forms, and `membrane` spike for spike against the record.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
   20,000-neuron subgraph.
 - `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
@@ -72,6 +83,9 @@ held-out loom speed, the first committed prediction (`to-do.md` "Next").
   Step 5: `docs/plans/2026-09-12-second-fit-structural-rules.md`
   Step 6: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
   Loom encoder, step 8 first half: `docs/plans/2026-09-13-loom-encoder.md`
+  GF waveform, step 7a: `docs/plans/2026-09-13-gf-waveform.md`
+- **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
+  ensemble ranking:** `research/gf-waveform.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants
@@ -99,6 +113,8 @@ python encoders.py      # gates any change to the encoder, the receptive fields 
 python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~1.5 min
 python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~80 s on the GPU; --gain reads Shiu's constants instead of PARAMS
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~2 min, a fresh 600-trial fit ~5 min per wiring, resumes
+python build_waveform.py # gates any change to the digitizing; nonzero unless every trace calibrates against its bar and its pop-on, ~10 s
+python waveform.py      # the GF waveform benchmark at PARAMS, 24 seeds, ~2 min; --ensemble ranks the accepted candidates' spread; reports, never gates
 ```
 
 ## Model welfare

@@ -14,6 +14,7 @@ import pandas as pd
 
 import connectome
 import encoders
+import fit
 import lif
 import parallel
 import reflexes
@@ -100,8 +101,8 @@ def r2(t: np.ndarray, mv: np.ndarray, target: pd.DataFrame, r_v: float) -> tuple
     lo, hi = window(r_v)
     rec = target[(target.t_ms >= lo) & (target.t_ms <= hi)]
     model = np.interp(rec.t_ms, t, mv)
-    res = rec.mv.to_numpy() - model
-    total = ((rec.mv - rec.mv.mean()) ** 2).sum()
+    res = rec["value"].to_numpy() - model
+    total = ((rec["value"] - rec["value"].mean()) ** 2).sum()
     return 1 - (res**2).sum() / total, float(np.sqrt((res**2).mean()))
 
 
@@ -141,7 +142,79 @@ def print_predictions(traces: dict[tuple[str, int], Trace]) -> None:
     ))  # fmt: skip
 
 
-def main(seeds: int) -> int:
+SCORE = ["condition", "r_v", "observable", "drive", "sim", "sim_sd", "recorded", "sem"]
+
+
+def score(traces: dict[tuple[str, int], Trace], rec: pd.DataFrame) -> pd.DataFrame:
+    """Per trace and observable: the drive, the seed-mean simulation with its SD, the recording.
+
+    The OBS rows read the digitized mean trace, like for like with the drive. `fig4b_ms` is the
+    paper's mean of per-fly peak times and `fig2e_mv` its mean of per-fly peaks with SEM, where
+    the figure has the condition. `r2` and `rms` read the model at the trace's samples.
+    """
+    rows = []
+    for (name, r_v), tr in traces.items():
+        d, (s, sd) = observe(tr.t, tr.drive, r_v), simulated(tr, r_v)
+        sel = rec[(rec.condition == name) & (rec.r_v == r_v)]
+        line = sel[sel.kind == "trace"]
+        got = observe(line.t_ms.to_numpy(), line.value.to_numpy(), r_v) if len(line) else {}
+        rows += [(name, r_v, k, d[k], s[k], sd[k], got.get(k, np.nan), np.nan) for k in OBS]
+        for kind, label in (("peak_ms", "fig4b_ms"), ("peak_mv", "fig2e_mv")):
+            point = sel[sel.kind == kind]
+            if len(point):
+                rows.append((name, r_v, label, d[kind], s[kind], sd[kind],
+                             point["value"].iloc[0], point["sem"].iloc[0]))  # fmt: skip
+        if len(line):
+            fits = [r2(tr.t, mv, line, r_v) for mv in (tr.drive, tr.sim.mean(0))]
+            rows += [
+                (name, r_v, k, fits[0][j], fits[1][j], np.nan, np.nan, np.nan)
+                for j, k in enumerate(("r2", "rms"))
+            ]
+    return pd.DataFrame(rows, columns=SCORE)
+
+
+def ensemble(c: connectome.Connectome, scored: pd.DataFrame) -> pd.DataFrame:
+    """The accepted candidates' spread on each observable over its noise, largest first.
+
+    The drive alone, no simulation. Noise is the recorded SEM and the seed SD of `scored` in
+    quadrature, so the observable at the top separates the candidates a recording could tell apart.
+    """
+    gf = encoders.gf(c)
+    candidates = fit.accepted("real")
+    rows = []
+    for name, types in CONDITIONS.items():
+        for r_v in SPEEDS:
+            lo = loom(r_v)
+            stimuli = dict(zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo), strict=True))
+            chosen = [stimuli[t] for t in types]
+            obs = pd.DataFrame([
+                observe(np.arange(len(v := encoders.direct_drive_mv(c, p, chosen, gf)))
+                        - lo.contact, v, r_v)
+                for p in candidates
+            ])  # fmt: skip
+            for k in OBS:
+                at = scored[(scored.condition == name) & (scored.r_v == r_v)
+                            & (scored.observable == k)].iloc[0]  # fmt: skip
+                noise = np.sqrt(np.nan_to_num(at["sem"]) ** 2 + np.nan_to_num(at.sim_sd) ** 2)
+                rows.append((name, r_v, k, obs[k].std(), noise, obs[k].std() / noise))
+    out = pd.DataFrame(rows, columns=["condition", "r_v", "observable", "spread", "noise", "ratio"])
+    return out.sort_values("ratio", ascending=False, ignore_index=True)
+
+
+def print_score(df: pd.DataFrame) -> None:
+    """The table, with z the drive's distance from the recording in recorded SEM and seed SD."""
+    print(f"\n  {'condition':10s}{'r/v':>4s}{'observable':>12s}{'drive':>9s}{'sim +- SD':>16s}"
+          f"{'recorded +- SEM':>18s}{'z':>7s}")  # fmt: skip
+    for r in df.itertuples():
+        spread = np.sqrt(np.nan_to_num(r.sem) ** 2 + np.nan_to_num(r.sim_sd) ** 2)
+        z = (r.drive - r.recorded) / spread if spread and not np.isnan(r.recorded) else np.nan
+        sd = f"{r.sim:8.2f} +- {r.sim_sd:5.2f}" if not np.isnan(r.sim_sd) else f"{r.sim:16.2f}"
+        rec = f"{r.recorded:9.2f} +- {r.sem:5.2f}" if not np.isnan(r.sem) else f"{r.recorded:17.2f}"
+        print(f"  {r.condition:10s}{r.r_v:4d}{r.observable:>12s}{r.drive:9.2f}{sd:>16s}"
+              f"{rec:>18s}{z:7.1f}")  # fmt: skip
+
+
+def main(seeds: int, *, spread: bool) -> int:
     c = connectome.load()
     p = reflexes.PARAMS
     print(f"PARAMS: {p}\ndisc {START_DEG:.0f} to 90 degrees at r/v {SPEEDS} ms, {seeds} seeds, "
@@ -153,10 +226,22 @@ def main(seeds: int) -> int:
     if rec is None:
         print(f"\nno targets at {TARGETS}: predictions only")
         return 1
+    scored = score(traces, rec)
+    print_score(scored)
+    if spread:
+        ranked = ensemble(c, scored)
+        print(f"\n  spread of the {len(fit.accepted('real'))} accepted candidates over the noise, "
+              f"drive only\n  {'condition':10s}{'r/v':>4s}{'observable':>12s}{'spread':>9s}"
+              f"{'noise':>9s}{'ratio':>7s}")  # fmt: skip
+        for r in ranked.head(12).itertuples():
+            print(f"  {r.condition:10s}{r.r_v:4d}{r.observable:>12s}{r.spread:9.2f}"
+                  f"{r.noise:9.2f}{r.ratio:7.2f}")  # fmt: skip
     return 0
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
-    sys.exit(main(ap.parse_args().seeds))
+    ap.add_argument("--ensemble", action="store_true", help="rank the accepted candidates' spread")
+    a = ap.parse_args()
+    sys.exit(main(a.seeds, spread=a.ensemble))
