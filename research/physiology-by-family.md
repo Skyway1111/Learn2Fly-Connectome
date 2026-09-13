@@ -169,3 +169,88 @@ gate criterion fails at every global gain, and the failure is named: per-family 
 and conductance-based inhibition, 8c. The propagation rescoring from the baseline waits for a
 model with a baseline; its inhibitory-pair prediction is committed before that rescoring, at
 8d.
+
+## Conductances
+
+Step 8c. Synapses are conductances with reversal potentials, both kernels on exponential Euler
+with the conductances frozen within the step (`lif._integrate`, `gpu/kernel.cu`; Brian2 on the
+same method is the parity oracle in `tests/test_lif.py`). Every synapse adds `G_SYN * gain` nS
+to the target's `ge` or, from a GABA, glutamate or histamine cell, `gi` times `inh_ratio`; the
+membrane is `dv/dt = (v_rest - v + R_i (ge (E_E - v) + gi (E_I - v))) / tau_m`. The constants,
+read on 2026-09-13:
+
+| constant | value | source |
+|---|---|---|
+| `E_E` | 0 mV | The one fly measurement of the nicotinic reversal is +8.9 +- 1.7 mV, n 9, in culture (Su and O'Dowd 2003); in situ it was never resolved (Gu and O'Dowd 2006); Nagel 2015, Gouwens 2009 and Moreno-Sanchez 2024 model it at -10 citing Hille's textbook. 0 sits between the measurement and the models. |
+| `E_I` | -60 mV | Wilson and Laurent 2005: GABA hyperpolarises PNs from threshold to -56 +- 2 mV, n 10, near E_Cl, a bound; Su and O'Dowd's -37 is a pipette-set chloride in culture; no GluCl reversal is measured in the central brain (Liu and Wilson 2013 is current clamp only). |
+| `G_SYN` | 0.1 nS per contact | Tobin, Wilson and Lee 2017: the compartment-model conductance per synaptic contact that gives 5 mV unitary EPSPs in DM6 PNs. Moreno-Sanchez 2024's 0.27 nS is Gouwens 2009's free parameter spread over 25 dendritic sites (misprinted there as 2.7e-4), and Nagel 2015's 0.28 nS is a whole ORN's unitary connection at the soma, so neither is a per-contact number. `gain` scales it. |
+| `R_REF` | 75 MOhm | The GF's input resistance, 50 to 100 MOhm (Lehnert 2013 supplement, quoted by Jang 2023; no n), the anchor at `SIZE_REF`. |
+
+**The input-resistance rule fails its read.** `R_i = R_REF (SIZE_REF / in_synapses_i) **
+size_power`, the exponent a log-log fit of the recorded somatic input resistances against each
+family's median input synapses in MaleCNS (`lif.R_IN`, 13 families, `lif.resistance_fit`):
+
+| family | recorded MOhm | input synapses | rule at 0.93 |
+|---|---|---|---|
+| GF | 75 (Lehnert 2013) | 18,368 | 66 |
+| PN DM1 | 598 (Gouwens and Wilson 2009, n 14) | 12,876 | 92 |
+| KC a/b, a'/b', g | 10,900, 11,500, 9,400 (Inada 2017 Fig 2A, n 24, 19, 33) | 425, 545, 609 | 2,190, 1,740, 1,570 |
+| T4 | 5,280 (Groschner 2022) | 234 | 3,830 |
+| HS | 205 (Cuntz 2013, n 14) | 17,224 | 70 |
+| E-PG, P-EN1, P-EN2 | 2,300, 2,520, 3,300 (Currier 2020, n 4 to 6) | 4,350, 2,254, 1,828 | 253, 466, 564 |
+| MBON-a3 | 926 (Hafez 2023, n 5) | 6,028 | 187 |
+| DNp03 | 281 (Croke 2026, n 3) | 9,383 | 123 |
+| LN | 2,000 (Wilson and Laurent 2005, 1 to 4 GOhm, n 7) | 1,050 | 946 |
+
+The fit reads exponent 0.975 with R2 0.83 (0.87 without the GF, 0.96 without HS, 1.02 without
+the PN): T4 sits 3x below the line, E-PG 2.4x above, HS and GF at 17,000 to 18,000 synapses
+differ 2.7x. Under 0.9 the rule is reported as failed, the exponent stays at 7c's 0.93 and
+`R_REF` at the GF, so the rule under-reads every small cell by 4 to 10x. The 13 recordings
+span 150 MOhm to 11.5 GOhm; input count alone does not order them. Excitatory conductance
+saturation is in the model now (the driving force shrinks as v rises), as Astra asked.
+
+Modulatory spikes (dopamine, octopamine, serotonin senders, `connectome.MODULATORY`) land in a
+per-neuron state `m` with `TAU_MOD` 1,000 ms, collected once per delay block, and nothing reads
+`m` until step 10; `Params.modulatory` is gone. A graded cell (`lif.GRADED`, APL) never crosses
+threshold and once per delay block sends one event whose factor is its rectified drive over
+`V_GRADED`, 10 mV, a declared unit rather than a recording. Probes replace the voltage replay:
+`Job.probe` names neurons whose voltage both kernels record every step of the trial
+(`Spikes.v`), exact under the nonlinear update and under APL's graded input, which a replay
+could not see.
+
+## Excitability
+
+Per-family threshold and membrane constant, `lif.V_TH` and `lif.TAU_M`, read, never fit; every
+other family takes `Params.v_th` and `tau_m`, Shiu's -45 and 20 ms:
+
+| family | v_th mV | tau_m ms | source |
+|---|---|---|---|
+| KC a/b | -39 | 190 | Inada 2017 Fig 2C, n 10 (held near -60, junction potential uncorrected, as Shiu's frame); Groschner 2018 Fig 2H, in vivo, n 108 |
+| KC a'/b' | -44 | 118 | Inada 2017 Fig 2C, n 15; Groschner 2018 Fig 2Q, n 18 |
+| KC g | -36 | Shiu's 20 | Inada 2017 Fig 2C, n 8; no direct measurement |
+| LN | -39 | Shiu's 20 | Wilson and Laurent 2005, n 10 |
+| GF | Shiu's -45 | 1.6 | Mu 2014 gives a current threshold only (600 pA no spike, 640 one); Moreno-Sanchez 2024's passive fit, R_m 2,299 Ohm cm2 and C_m 0.7 uF/cm2 |
+| HS | Shiu's -45 | 4.9 | Cuntz 2013 Table 3, n 14 |
+| MBON-a3 | Shiu's -45 | 16.06 | Hafez 2023 Table 1, n 5 |
+
+tau_m has been measured directly in four fly families only; PN, GF (beyond the passive fit),
+T4, the central-complex types, DNs and APL have none, and Nagel 2015's PN 5 ms was adjusted to
+an EPSP half-width, not measured. The KC value is the direct in vivo measurement; the
+R_in x C_m product of the same paper, 10.9 GOhm x 2.41 pF, is 26 ms, and Fig 2B of Inada is
+the check: a LIF at -39 with 190 ms and 10.9 GOhm fires 6 Hz at -30 mV and 10 at -20 against
+the recorded 8 and 20 for a/b, where 26 ms would give 43 and 73. A 13 mV liquid-junction
+split runs through the whole dataset (corrected: Gouwens, Groschner, Maimon, Azevedo, Okubo;
+uncorrected: Kazama, Inada, Turner-Evans, Currier, Ache), larger than most between-family
+differences it would explain; Shiu's frame is uncorrected and the tables use uncorrected
+values.
+
+### Results, 8c
+
+At `PARAMS` (gain 0.8) the conductance model runs past a cap on the first gate trial. On one
+seed at Shiu's other values, gain 0.02 is a dead brain (MN9 0, PNs 0.1 Hz) with the cholinergic
+taste relays at 73 Hz, and 0.05, 0.1 and 0.2 run past a cap: under the resistance rule at
+0.93 a Kenyon cell has 2.2 GOhm and a 190 ms membrane, the graph's 63% KC self-input closes
+the loop, and shunting inhibition at 8 mV of driving force is six times weaker against
+excitation than the current-based 0.275 mV was. The 8d fit searches gain 0.002 to 0.5 and
+`inh_ratio` to 16 for a window; the Kenyon benchmark's calibration figures are what bound the
+KC constants independently of the gate.

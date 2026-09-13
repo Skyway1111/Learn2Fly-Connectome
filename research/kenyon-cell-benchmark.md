@@ -89,3 +89,26 @@ PN-to-KC strength at the recorded PN rate. Withheld: Figures 1G to 1I, 3B, 3D to
 4E and 5C to 5E. The wiring alone predicts Figure 4C's class order from KC-to-APL synapses
 per cell by class and Figure 5D's equality from APL-to-KC synapses per cell. That table is
 committed before any target is digitized.
+
+## Wiring prediction
+
+Counted in the traced graph on 2026-09-13, before any figure was digitized. Inada Fig 4C is the
+offset per KC spike by class, -0.2, -1.1 and -0.1 mV for a/b, a'/b' and g, read there as
+a'/b' spikes recruiting APL five to ten times more strongly; Fig 5D is APL's inhibition equal
+across classes. The wiring's own answer to both, synapses per cell:
+
+| class | cells | KC to APL per KC | ratio to a/b | APL to KC per KC | ratio to a/b | PN synapses per KC |
+|---|---|---|---|---|---|---|
+| a/b | 1,810 | 43.4 | 1.00 | 33.6 | 1.00 | 84.8 |
+| a'/b' | 695 | 59.8 | 1.38 | 64.7 | 1.93 | 79.4 |
+| g | 1,556 | 57.9 | 1.33 | 58.1 | 1.73 | 116.9 |
+
+So the wiring puts a'/b' 1.4x above a/b on the KC-to-APL side where the recording reads 5 to
+10x, and puts g beside a'/b' where the recording puts g with a/b: the synapse count predicts
+Fig 4C's order in part and its size not at all, so the class difference sits in the cells,
+a'/b's threshold (-44 against -39 and -36) and what one of its spikes releases, not in its
+synapse count. On the APL-to-KC side the wiring is unequal, a'/b' and g at 1.7 to 1.9x a/b,
+where Fig 5D reads equal: a KC's input resistance (Inada Fig 2A, no class difference) does not
+undo that, so the wiring predicts Fig 5D wrong unless APL's release onto a/b is larger per
+contact. Both APLs are GABAergic with 117,013 input synapses each. The 29 Mz19 PNs (DA1, DC3,
+VA1d) reach 407 a/b, 89 a'/b' and 601 g KCs with at least one synapse.
