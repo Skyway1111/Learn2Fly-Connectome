@@ -44,8 +44,9 @@ seeds are stimulus replicates, not animals.
 OSF. Map the driver populations into MaleCNS, fit stimulation and observation parameters on
 designated pairs, predict the withheld pairs and the drug conditions. Step 7a's misses set two
 questions it runs beside: the GF's membrane is faster than Shiu's 20 ms, and one gain cannot
-serve the taste path and the GF at once (`research/gf-waveform.md`). Plan to write:
-`docs/plans/2026-09-13-causal-propagation.md`.
+serve the taste path and the GF at once (`research/gf-waveform.md`). Plan:
+`docs/plans/2026-09-13-causal-propagation.md`. Dataset and mapping:
+`research/causal-propagation.md`.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.

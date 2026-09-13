@@ -86,6 +86,8 @@ step 7b, causal propagation (`to-do.md` "Next").
   GF waveform, step 7a: `docs/plans/2026-09-13-gf-waveform.md`
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
   ensemble ranking:** `research/gf-waveform.md`
+- **Franconville 2018: the experiment, its files on OSF, the type mapping into MaleCNS:**
+  `research/causal-propagation.md`. Step 7b plan: `docs/plans/2026-09-13-causal-propagation.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants
