@@ -59,7 +59,7 @@ def predict(
     plan, jobs = [], []
     for r_v in SPEEDS:
         lo = loom(r_v)
-        stimuli = dict(zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo), strict=True))
+        stimuli = dict(zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo, p), strict=True))
         duration = float(np.ceil(lo.t_end + WINDOW[1] + 50))
         for name, types in CONDITIONS.items():
             chosen = [stimuli[t] for t in types]
@@ -180,12 +180,12 @@ def ensemble(c: connectome.Connectome, scored: pd.DataFrame) -> pd.DataFrame:
     for name, types in CONDITIONS.items():
         for r_v in SPEEDS:
             lo = loom(r_v)
-            stimuli = dict(zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo), strict=True))
-            chosen = [stimuli[t] for t in types]
             obs = pd.DataFrame([
                 observe(np.arange(len(v := encoders.direct_drive_mv(c, p, chosen, gf)))
                         - lo.contact, v, r_v)
                 for p in candidates
+                for chosen in [[s for t, s in zip(encoders.LOOM_TYPES, encoders.stimuli(c, lo, p),
+                                                  strict=True) if t in types]]
             ])  # fmt: skip
             for k in OBS:
                 at = scored[(scored.condition == name) & (scored.r_v == r_v)

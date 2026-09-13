@@ -28,10 +28,11 @@ MN9 = ["MN9"]
 GF = ["DNp01"]
 LOOM = encoders.Loom()  # r/v 40 ms, 5 to 90 degrees from 200 ms; the disc then holds for 200 ms
 LOOM_MS = LOOM.t_end + 200  # 1,276 ms
-# The GF spike window, 986 to 1,125 ms: the disc at 30 degrees to 30 ms after expansion ends,
-# both GF's 19 ms latency in.
+# The GF spike window, 967 to 1,125 ms: the disc at 30 degrees at the shorter latency to 30 ms
+# after expansion ends at the longer.
 GF_WINDOW = (  # sightline-ok: 26 - the values are in the comment above
-    LOOM.t_at(30) + encoders.DELAY_MS, LOOM.t_end + encoders.DELAY_MS + 30,
+    LOOM.t_at(30) + min(encoders.DELAY_MS.values()),
+    LOOM.t_end + max(encoders.DELAY_MS.values()) + 30,
 )  # fmt: skip
 
 
@@ -122,7 +123,7 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
         job(1000, sweet, Stimulus(bitter, 100, 200, 800)),
         job(1000, Stimulus(bitter, 100, 200, 800)),
         job(1000, Stimulus(sugar, 20, 200, 800)),
-        job(LOOM_MS, *encoders.stimuli(c, LOOM)),
+        job(LOOM_MS, *encoders.stimuli(c, LOOM, p)),
         job(2000, Stimulus(sugar, 100, 200, 700)),
     ]
 
@@ -146,7 +147,7 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
     contra = gf[gf != ipsi[0]]
     rest, s, sb, b, weak, lo, q = spikes
     sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
-    drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM), ipsi[0])
+    drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
     return {
         "rest_net_hz": rest.rate(everyone, 0, 500),
         "rest_active": rest.active_fraction(0, 500),
