@@ -146,12 +146,9 @@ SCORE = ["condition", "r_v", "observable", "drive", "sim", "sim_sd", "recorded",
 
 
 def score(traces: dict[tuple[str, int], Trace], rec: pd.DataFrame) -> pd.DataFrame:
-    """Per trace and observable: the drive, the seed-mean simulation with its SD, the recording.
-
-    The OBS rows read the digitized mean trace, like for like with the drive. `fig4b_ms` is the
-    paper's mean of per-fly peak times and `fig2e_mv` its mean of per-fly peaks with SEM, where
-    the figure has the condition. `r2` and `rms` read the model at the trace's samples.
-    """
+    """Per trace and observable: the drive, the seed-mean simulation with its SD, the recording."""
+    # OBS rows read the digitized mean trace, like for like with the drive; `fig4b_ms` and
+    # `fig2e_mv` are the paper's means of per-fly peak times and peaks, the latter with SEM.
     rows = []
     for (name, r_v), tr in traces.items():
         d, (s, sd) = observe(tr.t, tr.drive, r_v), simulated(tr, r_v)
@@ -174,11 +171,9 @@ def score(traces: dict[tuple[str, int], Trace], rec: pd.DataFrame) -> pd.DataFra
 
 
 def ensemble(c: connectome.Connectome, scored: pd.DataFrame) -> pd.DataFrame:
-    """The accepted candidates' spread on each observable over its noise, largest first.
-
-    The drive alone, no simulation. Noise is the recorded SEM and the seed SD of `scored` in
-    quadrature, so the observable at the top separates the candidates a recording could tell apart.
-    """
+    """The accepted candidates' spread on each observable over its noise, largest first."""
+    # The drive alone, no simulation. Noise is the recorded SEM and the seed SD of `scored` in
+    # quadrature, so the top observable is the one a recording could tell the candidates apart on.
     gf = encoders.gf(c)
     candidates = fit.accepted("real")
     rows = []

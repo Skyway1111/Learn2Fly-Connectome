@@ -43,10 +43,8 @@ def blueish(im: np.ndarray) -> np.ndarray:  # Fig 4B's LPLC2 x Kir markers, over
     return (im[..., 2] > im[..., 0] + 40) & (im[..., 2] > im[..., 1] + 20) & (im[..., 0] < 150)
 
 
-# One trace per row: image, condition, r/v, colour, the trace box and the theta box below it as
-# (x0, x1, y0, y1) pixels, ms per pixel from the panel's time bar, pixels per mV from its
-# voltage bar. A bar's length is its pixel extent minus its line width, the caps. Time is
-# self-calibrated from theta; the bar is the check.
+# Per trace: image, condition, r/v, colour, the trace box and the theta box below it as (x0, x1,
+# y0, y1) pixels, ms per pixel from the time bar and pixels per mV, bar extents minus their caps.
 TRACES = [
     ("ache-gr3.jpg", "lc4", 10, blue,
      (253, 625, 0, 410), (259, 633, 1035, 1265), 400 / 300, 196.5),
