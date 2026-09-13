@@ -45,9 +45,12 @@ with the real graph, weighted in-strength deviation per sign, duplicate edges, s
 `subgraph(idx)` is the induced graph on `idx`, reindexed, for tests. `silenced(idx)` zeroes the
 out-weights of `idx` and shares `ptr` and `post`, which is what Shiu's `silence()` does.
 
-Two per-neuron arrays are derived once per graph and read by both kernels. `in_synapses` is
-the sum of |weight| onto each neuron. `modulatory` marks the neurons whose `consensus_nt` is in
-`MODULATORY`, the transmitter set beside `SIGN`. `in_synapses` is anatomy, so `silenced` keeps
+The sign of every edge is its presynaptic neuron's `nt`: `consensus_nt` where MaleCNS has a
+call, else FlyWire's per-type call through `flywireType`, which `build_graph.py` fills for 1,381
+of the 3,602 neurons without one. The rest are excitatory, Shiu's convention. Two per-neuron
+arrays are derived once per graph and read by both kernels. `in_synapses` is the sum of
+|weight| onto each neuron. `modulatory` marks the neurons whose `nt` is in `MODULATORY`, the
+transmitter set beside `SIGN`. `in_synapses` is anatomy, so `silenced` keeps
 its parent's while `rewired` and `subgraph` compute their own.
 
 ## Kernel

@@ -42,9 +42,7 @@ def _fan_in(weights: list[float], nt: list[str] | None = None) -> connectome.Con
     """Neurons 0..k-1 with one edge each onto neuron k; a negative weight makes its source GABA."""
     k = len(weights)
     nt = nt or ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
-    neurons = pd.DataFrame(
-        {"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "consensus_nt": nt}
-    )
+    neurons = pd.DataFrame({"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "nt": nt})
     ptr, post, weight = np.arange(k + 2).clip(max=k), np.full(k, k, np.int32), np.array(weights)
     return connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
 

@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/malecns-v1.0/"
-# Shiu convention. Everything else (dopamine, octopamine, serotonin, unclear, missing) is +1.
+# Shiu convention over `neurons.nt` (consensus_nt, else FlyWire's per-type call; build_graph.py).
+# Everything else (dopamine, octopamine, serotonin, the 2,221 still without a call) is +1.
 SIGN = {"acetylcholine": 1, "gaba": -1, "glutamate": -1, "histamine": -1}
 # Spikes from these neurons are scaled by `lif.Params.modulatory`; the rest are synapses.
 MODULATORY = {"dopamine", "octopamine", "serotonin"}
@@ -22,18 +23,18 @@ class Connectome:
     ptr: np.ndarray  # int64 [n+1], out-edge offsets by presynaptic index
     post: np.ndarray  # int32 [m], postsynaptic index per edge
     weight: np.ndarray  # float32 [m], synapse count signed by the presynaptic transmitter
-    neurons: pd.DataFrame  # one row per index: bodyId, type, instance, ..., consensus_nt
+    neurons: pd.DataFrame  # one row per index: bodyId, type, instance, ..., consensus_nt, nt
     # Derived once per graph, read by both kernels. `in_synapses` is anatomy: `silenced` keeps
     # its parent's, `rewired` and `subgraph` compute their own.
     in_synapses: np.ndarray = field(default=None, repr=False)  # float64 [n], sum |weight| onto j
-    modulatory: np.ndarray = field(default=None, repr=False)  # bool [n], consensus_nt in MODULATORY
+    modulatory: np.ndarray = field(default=None, repr=False)  # bool [n], nt in MODULATORY
 
     def __post_init__(self) -> None:
         if self.in_synapses is None:
             syn = np.bincount(self.post, np.abs(self.weight), self.n)
             object.__setattr__(self, "in_synapses", syn)
         if self.modulatory is None:
-            mask = self.neurons.consensus_nt.isin(MODULATORY).to_numpy(copy=True)
+            mask = self.neurons.nt.isin(MODULATORY).to_numpy(copy=True)
             object.__setattr__(self, "modulatory", mask)
 
     @property
@@ -162,7 +163,7 @@ def load(min_weight: int = 1) -> Connectome:
     post = index.get_indexer(g.post).astype(np.int32)
     order = np.lexsort((post, pre))
     pre, post = pre[order], post[order]
-    sign = neurons.consensus_nt.map(SIGN).fillna(1).to_numpy(np.float32)
+    sign = neurons.nt.map(SIGN).fillna(1).to_numpy(np.float32)
     weight = g.weight.to_numpy(np.float32)[order] * sign[pre]
     ptr = np.concatenate(([0], np.cumsum(np.bincount(pre, minlength=len(neurons)))))
     return Connectome(ptr, post, weight, neurons)

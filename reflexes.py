@@ -45,12 +45,12 @@ class Path(NamedTuple):
 
 
 MN9_CHECKS = [
-    "sugar_mn9", "sugar_bitter_ratio", "bitter_mn9", "weak_mn9", "dose_ratio",
+    "sugar_mn9", "bitter_margin", "bitter_mn9", "weak_mn9", "dose_margin",
     "loom_mn9", "quiet_mn9",
 ]  # fmt: skip
 PATHS = [
     Path("sugar -> MN9", SUGAR, MN9, MN9_CHECKS),
-    Path("loom -> GF", LOOM, GF, ["loom_gf", "loom_gf_spikes", "loom_gf_size_deg", "sugar_gf"]),
+    Path("loom -> GF", LOOM, GF, ["loom_gf_spikes", "loom_gf_size_deg", "sugar_gf"]),
 ]
 # Name -> neurons column the rewiring stays within. Mixed is the fixture every later step runs;
 # within type keeps every type-to-type synapse count, so a pass puts the reflex at type level.
@@ -65,20 +65,21 @@ SECOND_ORDER = {
     "bitter": ["Scapula"],
 }
 
-# key, label, (low, high): a check passes when low < value < high. This table is also the
-# fit's objective (`objective`), so nothing is fit that the gate does not print.
+# key, label, (low, high): a check passes when low <= value <= high, so a value on a bound
+# passes and costs the objective nothing. This table is also the fit's objective
+# (`objective`), so nothing is fit that the gate does not print. The two margins are rate
+# differences in Hz, never ratios: a ratio over a silent denominator scored 1e9 (TRAPS.md).
 CHECKS = [
     ("rest_net_hz", "no stimulus: network Hz", (-np.inf, 0.5)),
     ("rest_active", "no stimulus: active fraction", (-np.inf, 0.01)),
     ("sugar_mn9", "sugar 100 Hz: MN9 Hz 250-800", (5, np.inf)),
     ("sugar_active", "sugar 100 Hz: active fraction", (-np.inf, 0.10)),
     ("sugar_gf", "sugar 100 Hz: GF Hz", (-np.inf, 2)),
-    ("sugar_bitter_ratio", "sugar + bitter: MN9 / sugar-alone MN9", (-np.inf, 0.5)),
+    ("bitter_margin", "sugar + bitter: 0.5 x sugar-alone MN9 - MN9, Hz", (0, np.inf)),
     ("bitter_mn9", "bitter 100 Hz: MN9 Hz", (-np.inf, 2)),
     ("weak_mn9", "sugar 20 Hz: MN9 Hz 250-800", (0.5, np.inf)),
-    ("dose_ratio", "sugar 20 Hz MN9 / sugar 100 Hz MN9", (-np.inf, 0.9)),
-    ("loom_gf", "loom ramp, collision at 500: GF Hz 400-550", (5, np.inf)),
-    ("loom_gf_spikes", "loom ramp: GF spikes per cell 200-650 (fly: 1)", (0.5, 3)),
+    ("dose_margin", "sugar 20 Hz: 0.9 x 100 Hz MN9 - 20 Hz MN9, Hz", (0, np.inf)),
+    ("loom_gf_spikes", "loom ramp to 500: GF spikes per cell 200-650 (fly: 1)", (0.5, 3)),
     ("loom_gf_size_deg", "loom ramp: disc deg at GF's first spike (fly: 40)", (25, 60)),
     ("loom_active", "loom ramp: active fraction", (-np.inf, 0.10)),
     ("loom_mn9", "loom ramp: MN9 Hz 400-550", (-np.inf, 2)),
@@ -86,7 +87,14 @@ CHECKS = [
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
 ]
 SIMULATED_S = 7.15  # simulated seconds per `measure`
-MEASURED = [("wall_s", "measure wall s per simulated s per candidate")]
+# Printed, not gated. The relay rates say whether MN9 fired through the Shiu 2022 taste circuit
+# or a side route: at the step-3 optimum the cholinergic relays were silent (TRAPS.md).
+MEASURED = [
+    ("wall_s", "measure wall s per simulated s per candidate"),
+    ("relay_exc_hz", "sugar 100 Hz: Clavicle, G2N-1, Zorro mean Hz"),
+    ("relay_inh_hz", "sugar 100 Hz: Usnea, Phantom mean Hz"),
+]
+RELAYS = {"relay_exc_hz": ["Clavicle", "G2N-1", "Zorro"], "relay_inh_hz": ["Usnea", "Phantom"]}
 
 
 @dataclass(frozen=True)
@@ -128,29 +136,40 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
     ]
 
 
+_relays: dict[int, dict[str, np.ndarray]] = {}  # graph identity -> RELAYS selectors, built once
+
+
+def relays(c: connectome.Connectome) -> dict[str, np.ndarray]:
+    """The Shiu 2022 second-order sugar cells of RELAYS, found by name in `synonyms`."""
+    if id(c) not in _relays:
+        syn = c.neurons.synonyms.fillna("")
+        hit = lambda names: np.logical_or.reduce([syn.str.contains(n, regex=False) for n in names])  # noqa: E731 - a local alias
+        _relays[id(c)] = {key: np.flatnonzero(hit(names)) for key, names in RELAYS.items()}
+    return _relays[id(c)]
+
+
 def numbers(c: connectome.Connectome, spikes: list[lif.Spikes]) -> dict[str, float]:
     """Every number the gate reads, from the seven trials' spikes in `trials` order."""
     mn9, gf, everyone = c.select(MN9), c.select(GF), np.arange(c.n)
     rest, s, sb, b, weak, lo, q = spikes
-    sugar_mn9 = s.rate(mn9, 250, 800)
+    sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
     return {
         "rest_net_hz": rest.rate(everyone, 0, 500),
         "rest_active": rest.active_fraction(0, 500),
         "sugar_mn9": sugar_mn9,
         "sugar_active": s.active_fraction(0, 1000),
         "sugar_gf": s.rate(gf, 250, 800),
-        "sugar_bitter_ratio": sb.rate(mn9, 250, 800) / max(sugar_mn9, 1e-9),
+        "bitter_margin": 0.5 * sugar_mn9 - sb.rate(mn9, 250, 800),
         "bitter_mn9": b.rate(mn9, 250, 800),
-        "weak_mn9": weak.rate(mn9, 250, 800),
-        "dose_ratio": weak.rate(mn9, 250, 800) / max(sugar_mn9, 1e-9),
-        "loom_gf": lo.rate(gf, 400, 550),
+        "weak_mn9": weak_mn9,
+        "dose_margin": 0.9 * sugar_mn9 - weak_mn9,
         "loom_gf_spikes": lo.count(gf, LOOM_T0, 650) / len(gf),
         "loom_gf_size_deg": float(np.mean([loom_size_deg(lo.first(i)) for i in gf])),
         "loom_active": lo.active_fraction(0, 650),
         "loom_mn9": lo.rate(mn9, 400, 550),
         "quiet_net_hz": q.rate(everyone, 1700, 2000),
         "quiet_mn9": q.rate(mn9, 1700, 2000),
-    }
+    } | {key: s.rate(sel, 250, 800) for key, sel in relays(c).items()}
 
 
 def measure_many(
@@ -177,7 +196,7 @@ def measure(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, flo
 
 
 def checks(m: dict[str, float]) -> list[Check]:
-    return [Check(label, m[key], low < m[key] < high) for key, label, (low, high) in CHECKS]
+    return [Check(label, m[key], low <= m[key] <= high) for key, label, (low, high) in CHECKS]
 
 
 def objective(m: dict[str, float]) -> float:
@@ -230,13 +249,18 @@ def print_provenance(c: connectome.Connectome) -> None:
 
 
 def print_sign_provenance(c: connectome.Connectome) -> None:
-    uncertain = ~c.neurons.consensus_nt.isin(list(connectome.SIGN)).to_numpy()
+    n = c.neurons
+    no_call = (n.consensus_nt.isna() | (n.consensus_nt == "unclear")).to_numpy()
+    uncertain = ~n.nt.isin(list(connectome.SIGN)).to_numpy()
     out_deg = np.diff(c.ptr)
     edges = (uncertain * out_deg).sum() / c.post.size
     synapses = np.abs(c.weight)[uncertain[c.pre]].sum() / np.abs(c.weight).sum()
+    filled = (no_call & ~uncertain).sum()
     print(
-        f"sign from consensus_nt; presynaptic transmitter outside {sorted(connectome.SIGN)} "
-        f"(treated as +) on {edges:.1%} of edges, {synapses:.1%} of synapses"
+        f"sign from nt: consensus_nt, else FlyWire's per-type call, which signs {filled:,} of "
+        f"the {no_call.sum():,} neurons without one; transmitter outside "
+        f"{sorted(connectome.SIGN)} (treated as +) on {edges:.1%} of edges, "
+        f"{synapses:.1%} of synapses"
     )
 
 

@@ -23,7 +23,9 @@ FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
 # Params field -> (low, high, log) or the choices. v_th, v_rest, v_reset, w_syn, delay and dt
 # stay at Shiu's values: threshold distance is degenerate with gain, delay is measured biology.
 SPACE = {
-    "gain": (0.2, 1.0, True),
+    # 0.2-1.0 through step 5; 2.0 since the sign fix, when gain 1.0 no longer overflows and the
+    # size rule renormalises gain at a median cell (TRAPS.md).
+    "gain": (0.2, 2.0, True),
     "inh_ratio": (0.25, 4.0, True),
     "tau_m": (10.0, 40.0, False),
     "tau_s": (2.0, 15.0, False),
@@ -36,7 +38,16 @@ SPACE = {
     "modulatory": (0.0, 1.0, False),
 }
 FIT_SEEDS = range(3)  # a trial is the mean objective over these stimulus seeds, so deterministic
-STUDY = "step5"  # study name suffix; the step-3 studies stay in the same DB as the record
+STUDY = "step6"  # study name suffix; earlier steps' studies stay in the same DB as the record
+# Enqueued as the first trials of a new study, so the search starts from the two models the
+# gate has been read at: Shiu's constants at gain 0.8 (the sign-fixed window) and the step-3 fit.
+WARM = [
+    lif.Params(gain=0.8),
+    lif.Params(
+        gain=0.9987371670936213, inh_ratio=3.7666673755092797, tau_m=15.093444397508623,
+        tau_s=7.322902888724987, refractory=4.895750357510632, refractory_input="accumulate",
+    ),
+]  # fmt: skip
 WIDTH = 32  # candidates per batch, 224 runs in one launch; each run's event slice then holds
 # 300k inputs per 1.8 ms block, about 100 spikers per step, above a 2.6 Hz ignited network
 WINS_NEEDED = 4  # of 6 validation seeds: the real wiring must beat each fitted null on this many
@@ -60,6 +71,9 @@ def fit(c: connectome.Connectome, name: str, trials: int) -> lif.Params:
     )  # fmt: skip
     t0 = time.perf_counter()
     todo = max(trials - len(study.trials), 0)
+    if not study.trials:
+        for p in WARM:
+            study.enqueue_trial({k: getattr(p, k) for k in SPACE})
     while len(study.trials) < trials:
         asked = [study.ask() for _ in range(min(WIDTH, trials - len(study.trials)))]
         params = [suggest(t) for t in asked]
@@ -169,11 +183,14 @@ def main(trials: int, seeds: int) -> int:
         print(f"  held-out wall {(time.perf_counter() - t0) / seeds:.0f}s per seed")
         means[name] = [s["mean"] for s in scores]
     print()
+    fitted_seeds = len(FIT_SEEDS)
     for name in reflexes.NULLS:
-        wins = sum(r > n for r, n in zip(means["real"], means[name], strict=True))
+        won = [r > n for r, n in zip(means["real"], means[name], strict=True)]
+        wins, unseen = sum(won), sum(won[fitted_seeds:])
         print(
             f"verdict, {name}: real wiring beats the fitted null on held-out mean on {wins} of "
-            f"{seeds} seeds, {'claim holds' if wins >= WINS_NEEDED else 'CLAIM FAILS'}"
+            f"{seeds} seeds ({unseen} of {max(seeds - fitted_seeds, 0)} unseen), "
+            f"{'claim holds' if wins >= WINS_NEEDED else 'CLAIM FAILS'}"
         )
     print_ablation(c, fitted["real"], seeds)
     pinned = fitted["real"] == reflexes.PARAMS

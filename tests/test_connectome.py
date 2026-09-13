@@ -70,10 +70,29 @@ def test_in_synapses_is_anatomy_shared_by_silenced_and_recomputed_by_rewired(
 
 
 def test_modulatory_marks_the_three_modulator_transmitters(sub: connectome.Connectome) -> None:
-    nt = sub.neurons.consensus_nt
+    nt = sub.neurons.nt
     assert (sub.modulatory == nt.isin(["dopamine", "octopamine", "serotonin"]).to_numpy()).all()
     assert 0 < sub.modulatory.sum() < sub.n
     assert sub.rewired(0).modulatory is sub.modulatory
+
+
+def test_sign_follows_nt_with_flywire_filling_the_missing_calls(
+    full: connectome.Connectome,
+) -> None:
+    """Weights are signed by `nt`; every neuron without a MaleCNS call but with a FlyWire GABA or
+    glutamate call is inhibitory, and the rest of the no-call set stays excitatory."""
+    n = full.neurons
+    no_call = n.consensus_nt.isna() | (n.consensus_nt == "unclear")
+    assert no_call.sum() == 3602
+    filled = no_call & n.nt.notna()
+    assert filled.sum() == 1381
+    inhibitory = np.flatnonzero((filled & n.nt.isin(["gaba", "glutamate"])).to_numpy())
+    assert inhibitory.size == 833
+    still_exc = no_call & ~n.nt.isin(["gaba", "glutamate", "histamine"])
+    excitatory = np.flatnonzero(still_exc.to_numpy())
+    for idx, sign in ((inhibitory, -1), (excitatory, 1)):
+        edges = np.concatenate([np.arange(full.ptr[i], full.ptr[i + 1]) for i in idx])
+        assert (np.sign(full.weight[edges]) == sign).all()
 
 
 def test_subgraph_is_the_induced_edge_set(full: connectome.Connectome) -> None:

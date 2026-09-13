@@ -20,8 +20,8 @@ in `connectome.load`, add the second-order taste relays to the gate's provenance
 loom encoder of step 7, then any refit.
 
 ## Code
-- `connectome.py`: `load()` -> signed CSR (`ptr, post, weight, neurons`) plus the derived
-  per-neuron `in_synapses` and `modulatory` (`MODULATORY`), `select(types)`,
+- `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
+  (`SIGN`), plus the derived per-neuron `in_synapses` and `modulatory` (`MODULATORY`), `select(types)`,
   `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
   `in_strength()`, `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
 - `lif.py`: `Params(gain, inh_ratio, ..., size_power, release, tau_rec, modulatory)`,
@@ -69,7 +69,9 @@ loom encoder of step 7, then any refit.
   `build_graph.py` must reproduce these exactly from the raw feathers.
 - Raw `connectome-weights-*.feather` has 151.9M rows over 88M body IDs. Most are fragments and
   glia. Filter both endpoints to `status == "Traced"` before any analysis.
-- Transmitter sign comes from `consensus_nt` in the neurotransmitter feather, never from cell type.
+- Transmitter sign comes from `neurons.nt`: `consensus_nt` where MaleCNS has a call, else
+  FlyWire v783's per-type `top_nt` through `flywireType` (`build_graph.py`, 1,381 of 3,602
+  filled). Never from a cell-type name. The 2,221 still without a call are excitatory.
 - Every behaviour claim runs `rewired(seed)` alongside, the strength-preserving null. The
   recurring community failure is a readout that produces the behaviour with the wiring
   contributing nothing. A null that drains the readout cannot detect it.

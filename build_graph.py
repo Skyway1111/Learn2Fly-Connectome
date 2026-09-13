@@ -3,9 +3,21 @@
 # ruff: noqa: T201 - one-shot data script, print is the report
 import time
 
+import pandas as pd
 import pyarrow.feather as f
 
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/malecns-v1.0/"
+FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
+
+
+def flywire_nt(flywire_type: pd.Series) -> pd.Series:
+    """FlyWire v783's majority `top_nt` per `cell_type`, looked up by MaleCNS `flywireType`."""
+    ann = pd.read_csv(
+        FLYWIRE + "Supplemental_file1_neuron_annotations.tsv", sep="\t", dtype=str,
+        low_memory=False, usecols=["cell_type", "top_nt"],
+    ).dropna()  # fmt: skip
+    majority = ann.groupby("cell_type").top_nt.agg(lambda s: s.value_counts().index[0])
+    return flywire_type.map(majority)
 t0 = time.time()
 ann = f.read_feather(D + "body-annotations-male-cns-v1.0-minconf-0.5.feather")
 neurons = ann[ann.status == "Traced"][
@@ -27,8 +39,18 @@ nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[
 neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(
     columns="body"
 )
+# `nt` is the transmitter the model signs by: consensus_nt where MaleCNS has a call, else
+# FlyWire's per-type majority through flywireType. Unclear and missing calls are excitatory in
+# Shiu's convention, and 67 antennal-lobe local neurons among them ignite the mushroom body.
+no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
+neurons["nt"] = neurons.consensus_nt.where(~no_call, flywire_nt(neurons.flywireType))
 keep = set(neurons.bodyId)
 print(f"traced neurons: {len(neurons):,}  ({time.time() - t0:.0f}s)")
+print(
+    f"no MaleCNS transmitter call: {no_call.sum():,}; signed from FlyWire: "
+    f"{(no_call & neurons.nt.notna()).sum():,} "
+    f"{neurons.nt[no_call].value_counts().to_dict()}; still none: {neurons.nt.isna().sum():,}"
+)
 
 w = f.read_feather(D + "connectome-weights-male-cns-v1.0-minconf-0.5.feather")
 w = w[w.body_pre.isin(keep) & w.body_post.isin(keep)]
@@ -40,5 +62,5 @@ for thr in (2, 3, 5, 10):
 w = w.rename(columns={"body_pre": "pre", "body_post": "post"})
 w.to_parquet(D + "graph.parquet", index=False)
 neurons.to_parquet(D + "neurons.parquet", index=False)
-print("nt mix:", neurons.consensus_nt.value_counts(dropna=False).to_dict())
+print("nt mix:", neurons.nt.value_counts(dropna=False).to_dict())
 print(f"done in {time.time() - t0:.0f}s")
