@@ -143,7 +143,8 @@ saturating) are the other open items.
    per-family threshold and membrane constant, the input-resistance rule (its read fails at
    R2 0.83), modulation as state, graded APL, probes; the Kenyon benchmark holds on linear
    summation (0.847 against 0.85) and fails on everything through APL; the graded optic lobe
-   is in `graded.py`. 8d: 200 trials over seven global dials find a wall at gain 0.05, not a
+   beats the wiring floor on the medulla-on types, 0.782 against 0.717, once its operating
+   point sits below rest, with unfit dynamics. 8d: 200 trials over seven global dials find a wall at gain 0.05, not a
    window; `PARAMS` is the best trial and is red on seven checks, held-out at chance.
    Findings: `research/physiology-by-family.md`, `research/gf-waveform.md` "After 8a",
    `research/causal-propagation.md` "After 8a", `research/kenyon-cell-benchmark.md`,

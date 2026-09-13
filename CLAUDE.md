@@ -25,8 +25,10 @@ withheld pairs and picrotoxin at the GABA-B share still explodes the brain
 (`research/causal-propagation.md` "After 8a"); the recorded ORN rate saturates the antennal
 lobe under Shiu's cell at every gain ("Baseline"); the Kenyon benchmark holds on linear
 summation, 0.847 against Inada's 0.85, and fails on everything through APL by 20 to 100
-times (`research/kenyon-cell-benchmark.md`); the graded optic lobe is `graded.py`
-(`research/optic-lobe-polarity.md` "Graded"). Next: a per-family input resistance read where
+times (`research/kenyon-cell-benchmark.md`); the graded optic lobe, `graded.py`, with its
+operating point below rest reads the medulla-on types' polarity at 0.782 against the
+wiring's 0.717 on the same types, with unfit dynamics (`research/optic-lobe-polarity.md`
+"Graded"). Next: a per-family input resistance read where
 recorded and an APL scale from Inada Fig 5D, then the fit again (`to-do.md` "Next").
 
 ## Code
