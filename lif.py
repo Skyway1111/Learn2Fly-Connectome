@@ -1,5 +1,7 @@
 """Conductance LIF on a Connectome: numba kernel with Brian2's step order and refractory rules."""
 
+# file-length-ok: the per-family tables with their sources and the kernel they feed share one home
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
