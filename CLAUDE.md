@@ -14,7 +14,9 @@ constants at gain 0.8, is green on six seeds with no rule, is the refit's optimu
 both fitted nulls on held-out, 5 of 6 and 6 of 6 seeds (`research/shiu-on-malecns.md`
 "Encoder", "Fourth fit"). The LIF's two per-neuron rules, size-scaled strength and depression,
 and the modulatory scale sit at identity in `PARAMS`; the gate is degenerate at 0 over 131
-candidates, so recordings are the next discriminator. Next: step 7 (`to-do.md` "Next").
+candidates, so recordings are the next discriminator, and the current class's ceiling is a fly
+that does fly things (`to-do.md` "What sets the order"). Next: step 7a, the GF waveform at a
+held-out loom speed, the first committed prediction (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -52,7 +54,7 @@ candidates, so recordings are the next discriminator. Next: step 7 (`to-do.md` "
   `SIDE` cells; `direct_drive_mv` is the closed-form EPSP train.
 
 ## Read by task
-- **How the modules fit, the kernel's per-step order, where steps 4, 5 and 10 attach:** `architecture.md`
+- **How the modules fit, the kernel's per-step order, where steps 8 and 9 attach:** `architecture.md`
 - **What hobbyists have built and where they fail:** `research/community-projects.md`
 - **Where every dataset file lives, sizes, licenses, download commands:** `research/data-sources.md`
 - **Academic tools per plan component and the open gaps:** `research/academic-tooling.md`

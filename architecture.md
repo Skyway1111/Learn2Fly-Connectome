@@ -231,7 +231,7 @@ graph once per session for every file.
   loom encoder then becomes a check on that pipeline, with LC4 and LPLC2 rates read out
   instead of forced. Each new encoder is a module beside `encoders.py` with its own
   `stimuli(c, ...)`.
-- Step 10, search space: fields added to `Params`, each a named dimension. A per-neuron array
+- Step 9, search space: fields added to `Params`, each a named dimension. A per-neuron array
   only as a rule computed from the graph, as `in_synapses` and `modulatory` are; a per-type
   parameter only once a rule has failed a held-out target. A new per-neuron read attaches in
   phase I beside `scale`, a new per-run state beside `x`.

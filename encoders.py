@@ -22,7 +22,7 @@ LC4_MV_PER_DEG_S = 1.62 * 0.0002567
 LPLC2_MV, LPLC2_DEG, LPLC2_WIDTH = 1.45 * 1.7, 42.0, 0.52
 # Rate amplitudes, LC4 in Hz per deg/s and LPLC2 in peak Hz, pinned by `python encoders.py`: the
 # direct drive into the ipsilateral GF at Shiu's constants peaks at the components above.
-K = {"LC4": 0.002498327934725501, "LPLC2": 15.877202249176769}
+K = {"LC4": 0.002476296730371127, "LPLC2": 15.87735143725266}
 RECRUITED = 0.01  # a cell below this weight is reported as not recruited
 
 
@@ -117,7 +117,7 @@ def direct_drive_mv(
 ) -> np.ndarray:
     """Expected depolarisation of `target` per ms from `stimuli` alone, no threshold, no network."""
     # Each cell's rate through its synapses onto the target, depressed in the mean under
-    # release and tau_rec, convolved with the EPSP at p.
+    # release and tau_rec, delayed by p.delay, convolved with the EPSP at p through its tail.
     onto = np.zeros(c.n)
     for i in np.concatenate([s.neurons for s in stimuli]):
         e = slice(c.ptr[i], c.ptr[i + 1])
@@ -135,9 +135,9 @@ def direct_drive_mv(
         for k in range(f.shape[0]):
             inc[start + k] += (f[k] * x * w[s.neurons]).sum()
             x += (1 - x) * recover - p.release * f[k] * x
-    t = np.arange(inc.size)
+    t = np.arange(int(np.ceil(10 * p.tau_m)))
     epsp = p.tau_s / (p.tau_m - p.tau_s) * (np.exp(-t / p.tau_m) - np.exp(-t / p.tau_s))
-    return np.convolve(inc, epsp)[: inc.size]
+    return np.concatenate((np.zeros(round(p.delay)), np.convolve(inc, epsp)))
 
 
 def calibrate(c: connectome.Connectome, loom: Loom) -> dict[str, float]:

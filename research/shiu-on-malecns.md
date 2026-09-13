@@ -390,9 +390,11 @@ seeds, real wiring and both nulls, under the loom encoder of `encoders.py` and t
 changed (`docs/plans/2026-09-13-loom-encoder.md`). The loom is an r/v 40 ms disc from 5 to 90
 degrees over 876 ms from 200 ms, held for 200 ms after. LC4 fires with angular velocity, LPLC2
 with a Gaussian in log size, both 19 ms late and zero once the disc is static, on the right
-cells recruited by receptive field: 4.0 effective LC4 cells at a 3.6 Hz peak and 3.2 effective
+cells recruited by receptive field: 4.0 effective LC4 cells at a 3.5 Hz peak and 3.2 effective
 LPLC2 cells at 15.9 Hz, amplitudes pinned so the direct drive into the right GF at gain 1 peaks
-at 2.47 mV for LPLC2 and 0.60 mV for LC4 (`python encoders.py`). The GF checks read the right
+at 2.47 mV for LPLC2 and 0.59 mV for LC4 (`python encoders.py`). The read below predates the
+tail and delay fix to `direct_drive_mv`, which moves the drive values by under 0.01 mV: the
+gate at gain 0.8 reads 2.181 mV after it (`data/reflexes-loom.log`). The GF checks read the right
 GF: encoder drive 2 to 6 mV, 0 or 1 spikes over the trial, no spike outside 986 to 1,125 ms.
 `SIZE_REF` is 16,000, the right GF's input count. Logs: `data/reflexes-encoder-gain*.log`.
 
@@ -528,9 +530,9 @@ Astra (OpenAI gpt-6-astra) reviewed this section read-only on 2026-09-13:
 `docs/handoffs/2026-09-13-loom-encoder-second-opinion.md`. Four corrections are recorded
 above and in `TRAPS.md`: the Moreno-Sanchez EPSP range is model-derived, and the null's
 unitary peak sits inside it; the tie is a fact about the objective, since every passing
-interval scores zero, not about the wiring; `direct_drive_mv` truncates the convolution at the
-last stimulus sample and omits the synaptic delay, which clips the LC4 peak by 0.9% and the
-LPLC2 peak by nothing; `rf_sd` is the radial RMS, `sqrt(2)` times a per-axis sigma, so the
+interval scores zero, not about the wiring; `direct_drive_mv` truncated the convolution at the
+last stimulus sample and omitted the synaptic delay, which clipped the LC4 peak by 0.9%, fixed
+and the LC4 amplitude re-pinned; `rf_sd` is the radial RMS, `sqrt(2)` times a per-axis sigma, so the
 recruitment Gaussian is broader than moment matching. Three of Astra's directions are the
 next step: the GF component waveforms at frozen Shiu constants as the first recording target,
 with a second loom speed held out; an OFF-edge overlap rule for LC4 recruitment, which needs a
@@ -632,7 +634,7 @@ wiring puts 3,092 of MN9's 3,383 excitatory input synapses on one cell, and the 
 spreads them 1,168 to 2,215, so neither cell reaches threshold as often. Whether the taste
 path also depends on which LB3 cells and second-order neurons connect is not separated here.
 
-For step 10: per-type parameters are enough for the loom reflex. For the feeding reflex the
+For step 9: per-type parameters are enough for the loom reflex. For the feeding reflex the
 hemispheric asymmetry of MN9's input is part of the mechanism, so a per-type model must keep
 per-cell wiring, which it does since wiring stays fixed, and a per-type parameterisation
 starts from 2-6 Hz where the fly's wiring gives 5-14 Hz.

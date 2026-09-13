@@ -5,28 +5,46 @@ dynamics with the wiring fixed, scored against recordings and in a simulated bod
 plasticity rules in the search and learn what a real brain's local credit assignment looks like.
 Steps in order. Each gets its own plan when started. Details live in `research/`.
 
-Two findings from step 3 set the order below. One global LIF meets the reflex gate only at the
-corner of its parameter space and only on the seed it was fit to, and the literature says why:
-the class lacks per-neuron rules the graph can supply (`research/missing-mechanisms.md`). And
-the Shiu 2024 held-out assays are type-level, so a type-preserving null beats the real wiring on
-them; the wiring claim needs cell-level targets, which means recordings.
+## What sets the order
 
-A third finding, from the trace after step 5 (`research/ignition-and-taste-path.md`): the
-3,602 neurons with no transmitter call, signed excitatory by Shiu's convention, carried the
-bistable band, and 67 antennal-lobe local neurons among them carried most of it. Step 6 signed
-them from FlyWire. A fourth, from the loom encoder (step 8, first half, done before step 7):
-with LC4 and LPLC2 driven as the recordings say, the step-1 model at gain 0.8 passes the whole
-gate on six seeds, the refit finds nothing better, 131 candidates tie at 0, and the real wiring
-beats both fitted nulls on held-out. The gate cannot rank the candidates it accepts.
+Five findings, in the order they arrived.
 
-**Next: step 7, the neural benchmark.** Recordings are the discriminator the gate has stopped
-being: the GF whole-cell traces (Ache 2019, the encoder's own calibration source, so the
-loom response's time course is the first target), Currier 2025 visual types, PN and KC rates.
-One score per dataset beside `heldout.py`. First target: the GF component waveforms at frozen
-Shiu constants, one loom speed calibrated and a second held out, which also closes the
-`tau_s` loophole the within-type null used on the drive floor. Then an OFF-edge overlap rule
-for LC4 recruitment, and a finer gain sweep with fresh seeds (`research/shiu-on-malecns.md`
-"Fourth fit", "Second opinion").
+- One global LIF met the step-3 gate only at a corner of its space and only on its fit seed,
+  and the Shiu 2024 held-out assays are type-level, so a type-preserving null beat the real
+  wiring on them. Cell-level targets mean recordings.
+- The 3,602 neurons without a transmitter call, signed excitatory, carried the bistable band;
+  step 6 signed 1,381 of them from FlyWire (`research/ignition-and-taste-path.md`).
+- Every fit under the size-ramp loom converged to a GF-only brain. The fault was the
+  stimulus, not the cell: with LC4 and LPLC2 driven as Ache 2019 recorded, the step-1 model at
+  gain 0.8 passes the whole gate on six seeds with no rule, and the real wiring beats both
+  fitted nulls on held-out (`research/shiu-on-malecns.md` "Encoder", "Fourth fit"). Two of
+  the six steps so far were spent on a wrong stimulus and a batch cap that hid the answer
+  (`TRAPS.md`). Check the drive before fitting the cell.
+- The gate is exhausted as a fitness function. 131 candidates tie at objective 0, a silent
+  escape path passes, and the within-type null clears the drive floor with a longer `tau_s`.
+  An acceptance test cannot rank. The `missing-mechanisms.md` ranking no longer sets priority:
+  the two failures it blamed on missing dynamics were sign and drive.
+- The ceiling of the current class, the wiring plus one neuron model for 8,000 cell types, is
+  a fly that does fly things. A body at this point yields fifty fly-like things and no fly. The
+  half the connectome does not carry is what each cell is and what state it is in: intrinsic
+  excitability, baseline activity, receptor and synaptic kinetics by cell family, modulation.
+  OpenWorm had the wiring for 35 years and no targets, unsigned synapses, and a layer the
+  graph does not carry (Randi 2023); when the worm's propagation was finally measured, the
+  wiring predicted it weakly. Discussion and Astra's read:
+  `docs/handoffs/2026-09-13-fly-or-fly-like.md` and `-astra.md`.
+
+Standing rules from here. A step earns its place by a prediction committed before its
+evaluation data is opened, with an error bar narrow enough to be wrong. An added mechanism
+fixes a named failure and predicts something new without a refit, or it is cut. Errors are
+judged against experimental reproducibility, not against a shuffled model. Nulls ask one
+anatomical question each; "a randomised brain must never learn" is not a criterion. The six
+seeds are stimulus replicates, not animals.
+
+**Next: step 7a, the GF waveform.** The encoder is calibrated to Ache 2019's component peaks
+at r/v 40. Freeze the encoder and Shiu's kinetics, hold out r/v 10 and 80, and score the full
+component waveforms, rise, peak time, decay, with `direct_drive_mv` first and the simulated GF
+second. It costs nothing new, it closes the `tau_s` loophole because a waveform pins kinetics,
+and it is the first committed prediction. Plan to write: `docs/plans/2026-09-13-gf-waveform.md`.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -52,69 +70,83 @@ for LC4 recruitment, and a finer gain sweep with fresh seeds (`research/shiu-on-
    onto a cell scale by its input count to a power), `release` and `tau_rec` (presynaptic
    depression carried with the spike) and `modulatory` (dopamine, octopamine and serotonin
    spikes scaled 0-1), on both kernels with f64 parity. GF gained a threshold-crossing check.
-   Findings: GF now fires at 47-58 degrees with 2.5-3.5 spikes on six seeds, the fly's
-   behaviour, and no dial is at a bound. The taste path is silent: every rule removes drive
-   from a path that had no margin at gain 1.0, and the size rule renormalises gain at a median
-   cell so the 1.0 ceiling binds; gain 2.0 restores feeding but GF over-fires again, a 12.5x
-   separation the rule cannot give two cells 5.9x apart in input count. Held-out is chance for
-   every wiring. Findings: `research/shiu-on-malecns.md` "Second fit". Second opinion and its
-   corrections (the `loom_gf` window rejects a fly-like GF, `w_syn` is not an EPSP, the ratio
-   guard poisons the seed mean): `docs/handoffs/2026-09-12-step5-second-opinion-astra.md`.
-   Step 6 carries every fix.
+   Findings: GF fired at 47-58 degrees with 2.5-3.5 spikes on six seeds and the taste path was
+   silent, a GF-only brain. Held-out at chance. Findings: `research/shiu-on-malecns.md`
+   "Second fit". Second opinion and its corrections:
+   `docs/handoffs/2026-09-12-step5-second-opinion-astra.md`.
    Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`
 6. Done - **Transmitter sign from data, gate corrections, refit.** `build_graph.py` writes
    `neurons.nt`, FlyWire v783's per-type `top_nt` through `flywireType` for 1,381 of the 3,602
-   neurons without a MaleCNS call, and the graph is signed by it. Gate: `loom_gf` gone (its
-   400-550 ms window rejected a fly-like spike at 390 ms), inclusive bounds, Hz margins for the
-   two ratios, the Shiu 2022 relay rates printed beside MN9. Fit: gain to 2.0, warm starts,
-   unseen seeds in the verdict. Refit under all of it: the real wiring's best trial is again a
-   GF-only brain, objective 2.0 on all six seeds, GF at 39-60 degrees with 1.5-2.5 spikes and
-   MN9 silent, because three GF checks outweigh two MN9 checks while the loom drive is wrong.
-   Held-out at chance. Findings: `research/shiu-on-malecns.md` "Third fit".
+   neurons without a MaleCNS call, and the graph is signed by it. Gate: `loom_gf` gone,
+   inclusive bounds, Hz margins for the two ratios, the Shiu 2022 relay rates printed beside
+   MN9. Fit: gain to 2.0, warm starts, unseen seeds in the verdict. The refit was again a
+   GF-only brain, because the loom drive was wrong and the width-32 batch could not score
+   Shiu's constants. Findings: `research/shiu-on-malecns.md` "Third fit".
    Plan: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
-7. **Neural benchmark, pulled forward.** Recordings aligned to cell types and, where possible,
-   to cells: Currier 2025 visual types, whole-brain imaging, the GF whole-cell traces (Mu 2014,
-   Ache 2019), PN and KC rates (Turner 2008, Wilson and Laurent 2005 for the 2 Hz rest). One
-   score per dataset, run beside `heldout.py`. Reason: behaviour assays are degenerate, many
-   internals pass them (Lappalainen 2024's ensemble); recordings and cell-level targets are
-   what separate the real wiring from a type-preserving null.
+7. **Neural benchmark, in three parts, each a committed prediction.** One score per dataset
+   beside `heldout.py`; one frozen model across all of them, never a fit per assay.
+   - 7a. **GF waveform** (Ache 2019): above. Also a finer gain sweep with fresh seeds around
+     0.8 to measure the window instead of sampling it, and the ensemble of accepted
+     candidates used as an instrument: the observable they disagree on most, relative to
+     measurement noise, is the next recording to get.
+   - 7b. **Causal propagation** (Franconville, Beron and Jayaraman 2018, eLife 37017): 70
+     central-complex cell-type pairs, optogenetic stimulation with calcium imaging and
+     pharmacology, public on OSF. Map the driver populations into MaleCNS, fit stimulation and
+     observation parameters on designated pairs, predict the withheld pairs and the drug
+     conditions. This is the fly's Randi experiment. If the wiring predicts propagation as
+     badly as in the worm, we learn it here, and the diagnosis runs sign, baseline activity,
+     electrical coupling, then the wireless layer, in that order. The Shiu required-silencing
+     failures, Clavicle, Fdg, Rattle, Usnea and Zorro dispensable in every wiring, become an
+     explicit target here rather than a term in an average.
+   - 7c. **Physiology by cell family** (Currier and Clandinin 2025, Dryad, with Gouwens and
+     Wilson 2009 PN current injection and Nagel, Hong and Wilson 2015 ORN-to-PN transmission
+     as the input-output benchmarks that isolate the cell from the encoder). The hypothesis
+     under test: shared equations with measured differences between cell families predict
+     what identical parameters cannot, as Lappalainen 2024 found. This decides what step 11
+     searches over.
+   - Passing 7: one frozen model predicts two independently constrained circuits including a
+     withheld perturbation, with errors within experimental reproducibility.
 8. **Sensory encoders.** Loom half done: `encoders.py` drives LC4 with angular velocity and
    LPLC2 with a Gaussian in angular size per Ache 2019, 19 ms late, zero once the disc is
    static, on the right-eye cells a receptive field read from their hex-column inputs
    recruits (4.0 and 3.2 effective cells), amplitudes pinned so the direct drive into the
-   right GF at gain 1 is the recorded 2.47 and 0.60 mV. The gate reads that drive in mV, at
-   most one GF spike, none outside the window. The step-1 model at gain 0.8 is green on six
-   seeds with no rule; both nulls fail the drive check on every seed. Findings:
-   `research/shiu-on-malecns.md` "Encoder" and "Fourth fit". Plan:
-   `docs/plans/2026-09-13-loom-encoder.md`. Second half: retinotopic camera-to-ommatidia
-   mapping onto the `hex1`, `hex2` columns with the optic lobe as graded units (54% of the
-   graph is optic-lobe intrinsic and non-spiking, `research/missing-mechanisms.md`),
-   mechanosensors, olfactory receptor neurons. Each encoder documented with which neuron
-   types it drives and why.
-9. **Body.** Install FlyGym, confirm it runs on Windows, drive the legs from VNC motor neuron
-   rates instead of hand-picked descending neurons. Never score the escape path on a motor
-   neuron: GF's motor outputs are electrical synapses the connectome does not carry.
-10. **Fly behaviour RL environment.** A scored, seeded task suite in the FlyGym body: looming
-    escape, walking, phototaxis, odour approach, grooming, odour conditioning. One number per
-    task, one summary score per brain.
-11. **Search space.** What varies and at what level, in this order of preference: a per-neuron
-    rule readable from the graph, a global constant, and only after a rule has failed a held-out
-    target, a per-type parameter. Candidates from the research: conductance-based inhibition with
-    reversal potentials (the step-3 3.8x inhibitory ratio is a brake on the ignition that the
-    transmitter sign carries; measure what is left of it after the sign fix), a background
-    Poisson input for the 2 Hz rest. The uncertain-transmitter sign is a data step, not a fit
-    dimension: FlyWire signs 1,381 of the 3,602, and the 2,221 VNC and untyped rest are the
-    open question. Wiring stays fixed.
-12. **The loop.** Evolutionary or gradient search over the space, scored by steps 7 and 10, with
-    step 2 as the control, fitted under equal budget as in step 3. Keep ensembles of winners,
-    not one, to see degeneracy.
-13. **Grow the model class when generalisation fails.** Gap junctions where innexin expression is
-    known (GF output side first), neuromodulators as a third factor rather than as synapses,
-    dendritic nonlinearity. Added one at a time, each justified by a held-out task the smaller
-    class failed.
-14. **Learning.** Plasticity rules in the search space, scored on conditioning tasks. The mushroom
-    body is the target: dopamine-gated three-factor rules at Kenyon-cell-to-output-neuron
-    synapses, compartment by compartment, with the Handler 2019 timing rule as the first
-    held-out target. Needs step 13's third-factor neuromodulation first, or the rule fits
-    artefacts. Only after steps 1 to 13 hold, or the search finds weights that memorise instead
-    of a rule that learns.
+   right GF at gain 1 is the recorded 2.47 and 0.59 mV. Known limits: centre-distance
+   recruitment suits LPLC2 and not LC4, an edge cell; the replacement is a time-dependent
+   overlap between the darkening disc and each cell's input footprint, which needs a
+   column-to-angle registration the wiring does not carry. Findings:
+   `research/shiu-on-malecns.md` "Encoder", "Fourth fit". Plan:
+   `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 7: retinotopic
+   camera-to-ommatidia mapping onto the `hex1`, `hex2` columns with the optic lobe as graded
+   units, mechanosensors, olfactory receptor neurons, each documented with the types it drives.
+9. **Search space, decided by 7c.** In order of preference: a per-neuron rule readable from
+   the graph, a global constant, a per-cell-family parameter read from a recording, and only
+   then a fitted per-type parameter. Candidates: intrinsic excitability and baseline activity
+   by family, conductance-based inhibition with reversal potentials, synaptic kinetics by
+   receptor, a background rate for the 2 Hz rest entering through threshold. Modulation as
+   state, not as a scalar on three transmitters' spikes. Wiring stays fixed.
+10. **Local conditioning, before the body.** The gamma-4 mushroom-body circuit, appetitive
+    first (`CLAUDE.md` "Model welfare"). Establish baseline KC recruitment, sparsity and
+    KC-to-MBON transmission; fit a local dopamine-gated rule on a designated subset of Handler
+    2019's pairing intervals; freeze it and predict the withheld intervals, reversal after
+    repeated pairing, and the DopR1 and DopR2 perturbations; then Aso and Rubin 2016 for
+    compartment-dependent acquisition and retention. Nulls ask one question each: an
+    odour-preserving PN-to-KC shuffle tests whether individual assignments matter, a broken
+    dopamine-to-compartment match tests that claim. Neural responses are scored before any
+    behavioural decoder. Learning does not separate fly from fly-like; the pattern of
+    transfer, reversal and intervention effects does.
+11. **Body, with a question.** FlyGym on Windows, legs from VNC motor neuron rates, entered
+    when a defined feedback or control question needs it, not as a demonstration. Never score
+    the escape path on a motor neuron: GF's motor outputs are electrical synapses the
+    connectome does not carry.
+12. **Fly behaviour task suite.** A scored, seeded suite in the body: looming escape, walking,
+    phototaxis, odour approach, grooming, odour conditioning. One number per task, run beside
+    the recordings of step 7, never instead of them.
+13. **The loop.** Evolutionary or gradient search over the space of step 9, scored by steps 7
+    and 12, with step 2 as the control, under equal budget. Keep ensembles of winners, to see
+    degeneracy and to choose the next measurement.
+14. **Grow the model class when a prediction fails.** Gap junctions where innexin expression
+    is known (GF output side first), neuromodulators as a third factor, dendritic nonlinearity.
+    One at a time, each justified by a named failure and a new prediction.
+15. **Learning at scale.** Plasticity rules in the search space across the mushroom body,
+    scored on the conditioning tasks of step 12 with step 10's local result as the anchor.
+    Needs step 14's third-factor neuromodulation first, or the rule fits artefacts.
