@@ -4,8 +4,11 @@ Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
 recordings, iterate. Current state: steps 1 to 8 and the loom half of step 11 done, step 8 with
 a red verdict and its cause found. Every run goes through a batched CUDA kernel,
-spike-identical to the CPU kernel in float64 (`benchmarks.md`). The graph is signed by
-`neurons.nt`, MaleCNS's call or FlyWire's
+spike-identical to the CPU kernel in float64 (`benchmarks.md`). 
+
+This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
+
+The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's
 per-type call for 1,381 of the 3,602 neurons without one (`research/ignition-and-taste-path.md`).
 The model class since step 8 (`lif.py`): conductance synapses with recorded reversal
 potentials, `G_SYN` per contact times `gain`, a per-neuron input resistance from the rule
