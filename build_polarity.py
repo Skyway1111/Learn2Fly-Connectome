@@ -1,5 +1,4 @@
-"""Currier 2025's ALL_RESPONSES.npy -> polarity.TARGETS: per type, the centre filter's last lobe
-and the flicker traces, averaged over cells."""
+"""Currier 2025's ALL_RESPONSES.npy -> polarity.TARGETS: per type, the last lobe and flicker."""
 
 # ruff: noqa: T201 - the printed counts are the gate
 

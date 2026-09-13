@@ -19,19 +19,18 @@ import reflexes
 from lif import Stimulus
 
 DATA = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/currier-2025/"
-LOG = DATA + "ME0708_full_log_snap.xls"  # the ROI log: cell id, type per ROI (design, not results)
+LOG = DATA + "ME0708_full_log_snap.xls"  # the ROI log: cell id and type per ROI, the design
 TARGETS = DATA + "polarity.parquet"
 PHOTORECEPTORS = ["R1-R6", "R7d", "R7p", "R7y", "R7_unclear", "R8d", "R8p", "R8y", "R8_unclear",
                   "R7R8_unclear"]  # fmt: skip
-FAMILIES = {"T4": ["T4a", "T4b", "T4c", "T4d"]}  # a recorded name that is a MaleCNS family
+FAMILIES = {"T4": ["T4a", "T4b", "T4c", "T4d"]}  # a recorded name that is a family here
 HOPS = 4  # synapses the polarity is followed over from the photoreceptors
 MIN_CELLS = 3  # Currier's main dataset: types sampled this often
-# The flicker: Currier's full-field sinusoid, 2 s grey, 10 s at the frequency, 2 s grey, with
-# every photoreceptor forced at PEAK_HZ times the luminance in [0, 1]; grey is 0.5. The 4,107
-# photoreceptors' own forced spikes over 14 s must stay under gpu.CAP_OUT, so 20 Hz peak.
+# Currier's flicker: 2 s grey, 10 s of full-field sinusoid at the frequency, 2 s grey, every
+# photoreceptor forced at PEAK_HZ times the luminance in [0, 1]; grey is 0.5.
 FREQS_HZ = (0.1, 0.5, 1.0, 2.0)
 GREY_MS, STIM_MS = 2000.0, 10000.0
-PEAK_HZ = 20.0
+PEAK_HZ = 20.0  # 4,107 forced photoreceptors over 14 s stay under gpu.CAP_OUT at this peak
 BIN_MS = 200.0
 SEEDS = 6
 PERMUTATIONS = 10_000
@@ -41,7 +40,8 @@ def recorded_types() -> pd.Series:
     """Cells per recorded type from the ROI log, the design without the responses."""
     log = pd.read_excel(LOG, header=None, engine="xlrd")
     log = log[log[0] == "o"]
-    return log.dropna(subset=[14]).groupby(log[14].astype(str))[1].nunique().sort_index()
+    typed = log.dropna(subset=[14])
+    return typed.groupby(typed[14].astype(str))[1].nunique().sort_index()
 
 
 def members(c: connectome.Connectome, name: str) -> np.ndarray:
@@ -49,8 +49,7 @@ def members(c: connectome.Connectome, name: str) -> np.ndarray:
 
 
 def signed_matrix(c: connectome.Connectome) -> tuple[sparse.csr_matrix, np.ndarray, pd.Index]:
-    """Type-level input fractions signed by the source: M[i, j] is type i's share of type j's
-    input synapses times the sign of i's transmitter, over every typed neuron."""
+    """M[i, j]: type i's share of type j's input synapses, signed by i's transmitter."""
     code, types = pd.factorize(c.neurons.type)
     t = types.size
     pre, post = code[c.pre], code[c.post]
@@ -90,11 +89,8 @@ def luminance(freq: float, dt_ms: float = 1.0) -> np.ndarray:
     return np.concatenate((grey, stim, grey))
 
 
-def flicker(
-    c: connectome.Connectome, p: lif.Params, names: list[str], seeds: int
-) -> pd.DataFrame:
-    """Per type and flicker frequency: the mean rate, and the rate's modulation at the frequency
-    relative to the luminance, over `seeds` runs with every photoreceptor forced."""
+def flicker(c: connectome.Connectome, p: lif.Params, names: list[str], seeds: int) -> pd.DataFrame:
+    """Per type, frequency and seed: the mean rate and its in-phase modulation under the flicker."""
     photoreceptors = c.select(PHOTORECEPTORS)
     duration = 2 * GREY_MS + STIM_MS
     jobs = [

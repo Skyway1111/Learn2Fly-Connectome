@@ -34,7 +34,7 @@ all pulse counts in `research/causal-propagation.md`.
 
 **Depression at Nagel's values fixes both stability failures 7b named and breaks the sensory
 drive.** Under picrotoxin no train saturates the brain (0 of 7 against 7), and the P-EN2 train
-no longer ignites it (0 of 30 runs against 10). The cost: 18 gate checks over six seeds, all
+does not ignite it (0 of 30 runs against 10). The cost: 18 gate checks over six seeds, all
 of one kind. MN9 is silent under 100 Hz sugar on every seed and the encoder's GF drive falls
 to 1.84 mV from 3.3, because a forced Poisson input at 100 Hz settles near 1 / (1 + 0.22 x 100
 x 0.893), 5% of its strength, the trap `TRAPS.md` recorded at step 5. The taste relays still
