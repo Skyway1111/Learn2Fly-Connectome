@@ -54,11 +54,15 @@ real over the mixed null on 3 of 3, is the standing wiring claim. Next: the loom
 - **What the LIF class is missing, ranked, with the cheapest model change for each:** `research/missing-mechanisms.md`
 - **Why the brain ignites, which neurons carry it, where the sugar signal stops, the gain
   window with the unclear neurons silenced or signed:** `research/ignition-and-taste-path.md`
+- **What LC4 and LPLC2 tell the GF, the recorded components, the stimulus, retinotopy from
+  the wiring:** `research/loom-encoder.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
   Step 2: `docs/plans/2026-09-12-rewired-null-fixture.md`
   Step 3: `docs/plans/2026-09-12-first-fit-heldout.md`
   Step 4: `docs/plans/2026-09-12-gpu-batched-kernel.md`
   Step 5: `docs/plans/2026-09-12-second-fit-structural-rules.md`
+  Step 6: `docs/plans/2026-09-12-transmitter-sign-and-gate-corrections.md`
+  Loom encoder, step 8 first half: `docs/plans/2026-09-13-loom-encoder.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants

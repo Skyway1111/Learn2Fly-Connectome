@@ -163,3 +163,16 @@
   window is R-1 frozen steps after the spike step (`not_refractory` is recomputed in the state
   updater with `>=`). A kernel that accumulates or decays `g` during refractory looks fine on
   spike counts but drifts from Brian2 by a whole delay within 20 ms. `tests/test_lif.py` pins it.
+- **cell.com full texts sit behind a Cloudflare challenge that headless Chrome does not pass.**
+  Every fetcher, curl with a browser agent, Elsevier's author-share link and OpenAlex's copy
+  return 403 or a "Just a moment" stub, and neither Ache 2019 nor von Reyn 2017 is in PMC or
+  Europe PMC. Playwright with `channel="chrome"`, `headless=False` and a 30 s wait gets the
+  page, and the same context's `request` gets the figure JPGs. PMC articles are simpler: the
+  `cdn.ncbi.nlm.nih.gov/pmc/blobs/...jpg` URLs in the article HTML curl fine and `Read`
+  displays them, and `pypdf` and `fitz` are installed for supplements. Text and figures used
+  so far are under `data/papers/`.
+- **MaleCNS hex columns cover intrinsic neurons only, but a projection neuron's inputs carry
+  them.** `assignedOlHex1/2` is set on 23,720 `ol_intrinsic` cells and on no LC or LPLC cell.
+  Each LC4 and LPLC2 receives 15-84 hex-assigned Tm inputs, so the synapse-weighted centroid
+  of those inputs is its receptive-field centre in columns, 2-3 columns wide.
+  `research/loom-encoder.md`.

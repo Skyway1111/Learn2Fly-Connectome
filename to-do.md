@@ -19,11 +19,14 @@ every check except the two GF checks over gain 0.7-1.0 on the real wiring and no
 null. The GF checks fail because the loom drive is a monotonic size ramp on 311 cells, and any
 fit under that drive converges to a GF-only brain (steps 5 and 6).
 
-**Next: the loom encoder, the first half of step 8, pulled ahead of step 7.** LC4 from angular
-velocity, LPLC2 from angular size, both ending before collision, calibrated from upstream
-recordings and not from GF's wanted answer. Success: `python reflexes.py` green on six seeds at
-Shiu's constants with one gain in 0.7-1.0, no rule needed; then the refit protocol decides
-whether the rules buy anything.
+**Next: the loom encoder, the first half of step 8, pulled ahead of step 7.** Plan:
+`docs/plans/2026-09-13-loom-encoder.md`. Facts: `research/loom-encoder.md`. LC4 fires with
+angular velocity, LPLC2 with a Gaussian in angular size, both delayed 19 ms and both silent
+once expansion stops at 90 degrees. A few cells recruited by receptive fields read from their
+hex-column inputs carry it. Two amplitudes are pinned so the direct drive into the GF matches
+the recorded LC4 and LPLC2 components, and a drive check in mV replaces the spike floor.
+Success: `python reflexes.py` green on six seeds at Shiu's constants with one gain in
+0.7-1.0, no rule needed; then the refit protocol decides whether the rules buy anything.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
