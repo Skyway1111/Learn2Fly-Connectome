@@ -83,6 +83,9 @@ class Spikes:
     t_ms: np.ndarray
     neuron: np.ndarray
     n: int
+    # A run past a cap keeps the records to that time and is censored: its counts are lower
+    # bounds, never infinite. Callers read the flag; a censored gate trial fails the candidate.
+    censored: bool = False
 
     def _window(self, t0: float, t1: float) -> np.ndarray:
         return (self.t_ms >= t0) & (self.t_ms < t1)
@@ -161,10 +164,8 @@ def run(
         c.ptr, c.post, w, consts, frozen, mod, p.steps(p.delay),
         p.refractory_input == "accumulate", force_ptr, force_nrn, steps, out_step, out_nrn,
     )  # fmt: skip
-    if nsp > SPIKE_CAP:
-        msg = f"{nsp:,} spikes exceed SPIKE_CAP {SPIKE_CAP:,}"
-        raise OverflowError(msg)
-    return Spikes(out_step[:nsp] * p.dt, out_nrn[:nsp].copy(), c.n)
+    kept = min(nsp, SPIKE_CAP)
+    return Spikes(out_step[:kept] * p.dt, out_nrn[:kept].copy(), c.n, censored=nsp > SPIKE_CAP)
 
 
 def membrane(  # noqa: PLR0913 - the record, the neuron and the duration
@@ -283,7 +284,7 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     qn = np.zeros(ring, np.int32)
     nsp = 0
     for t in range(steps):
-        if nsp > out_step.size:  # over SPIKE_CAP: the caller raises, so stop paying for steps
+        if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
         ns = _integrate(v, g, x, ref, consts, accumulate, scratch, cnt, spk)
         for q in range(force_ptr[t], force_ptr[t + 1]):
