@@ -15,8 +15,11 @@ recordings of one family each and never fit, through every frozen benchmark agai
   one ORN puts a median 27 synapses on a DM6 PN and 38 on a VM2 PN, which at `PARAMS` is 0.94
   and 1.33 mV, since 0.275 mV per synapse at gain 0.8 peaks at 0.157 of the increment. Those
   PNs carry 2,368 and 2,065 input synapses against the GF's 16,000 anchor, so the exponent
-  that closes each gap is 1.05 and 0.81, `size_power` 0.93: unitary strength almost exactly
-  inverse to input synapse count, the input-resistance scaling of Tobin 2017.
+  that closes each gap is 1.05 and 0.81, `size_power` 0.93. This is an exponent inferred
+  under the present kinetics, gain and GF anchor from two PN populations, not a measured size
+  law: Nagel's 7 mV is a model amplitude matched to earlier recordings (Kazama and Wilson
+  2008 record 6.2 mV), and Tobin 2017's normalisation comes from compartment models of DM6
+  PNs. Astra's correction, `docs/handoffs/2026-09-13-step7-read-astra.md`.
 
 ## The table
 
@@ -41,11 +44,14 @@ x 0.893), 5% of its strength, the trap `TRAPS.md` recorded at step 5. The taste 
 fire (Clavicle, G2N-1 and Zorro at 4 to 5 Hz), so the path is depleted, not shut. Held-out
 drops from 0.731 to 0.694, the GF fit from 0.89 to 0.82, propagation from 0.658 to 0.591 with
 the IS-P misses unchanged. So the rule that keeps the brain stable is the rule that starves
-the forced sensory inputs: in the fly the ORN synapse depresses this much and the PN still
-follows odours, because ORNs fire at 20 to 50 Hz, not the 100 Hz the gate forces, and because
-the gate's stimulus stands in for a whole sensory population with one rate. A depression rule
-needs sensory rates set by the recordings, not by Shiu's convenience, before its cost can be
-read.
+the forced sensory inputs, and a lower input rate does not rescue that: at steady state the
+transmitted drive is f / (1 + U tau f), which rises with f and saturates near 1 / (U tau), 5
+spikes per second of effective input, so 20 Hz transmits 4.1 and 100 Hz 4.9, and the encoder's
+LC4 at 16 Hz already sits at a quarter of its strength. Nagel's own paper rejects this one
+resource for sustained odour responses and fits fast and slow excitatory components with
+different depression plus presynaptic inhibition. So the pin is an ablation that shows what
+one shared resource buys, stability, and what it costs, sustained drive; the mechanism that
+gives both is synapse-specific (Astra, `docs/handoffs/2026-09-13-step7-read-astra.md`).
 
 **The size rule at the measured exponent saturates the brain everywhere.** Every gate run,
 every held-out run and every waveform run passes a cap; every propagation train ignites the
@@ -67,7 +73,10 @@ explosion and the central-complex ignition without a refit, the two failures 7b 
 It did not do so at no cost: it fails the gate's drive checks through the forced sensory
 inputs, and it moves no pair-level miss. The measured size scaling predicted nothing, since
 at this gain it saturates every benchmark. So the hypothesis holds for the mechanism that
-sets stability and fails for the one that sets strength, and the class needs a second
-family-scaled quantity, inhibition, before strength scaling can be tested. Step 9's search
-space follows: depression on with the sensory rates measured, conductance-based inhibition,
-then the size rule again.
+sets stability and fails for the one that sets strength. Astra's read: this is a
+demonstrated trade-off, not an identified mechanism, since the rule breaks other benchmarks
+and predicted no newly withheld quantity; and the strength problem has two parts, a larger
+PN EPSP and small cells that do not then fire to everything, for which the bet is intrinsic
+excitability matched to synaptic strength (Inada 2017: similar KC input resistance across
+classes, different thresholds; Groschner 2018: Shal/Kv4 in KC dendrites). Step 9's order is
+in `to-do.md`.

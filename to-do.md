@@ -43,9 +43,12 @@ seeds are stimulus replicates, not animals.
 **Next: step 8's second half or step 9, in that order of what 7c settled.** 7c ran the two
 per-neuron rules at recorded values through every benchmark and the wiring's polarity against
 Currier 2025. Nagel's depression removes the picrotoxin explosion and the central-complex
-ignition without a refit and starves the forced sensory inputs, so it enters step 9 with the
-sensory rates set from recordings. The size rule at the measured exponent saturates the brain
-at this gain, so strength scaling waits for inhibition that scales with it. The signed wiring
+ignition without a refit and starves every forced sensory input, and a lower input rate does
+not rescue that (`research/physiology-by-family.md`), so it enters step 9 as a stabiliser
+whose synapse-specific form is the open question. The size rule at the inferred exponent
+saturates the brain at this gain, so strength scaling waits for an intrinsic excitability
+and an inhibition that scale with it. Astra's read and revised order:
+`docs/handoffs/2026-09-13-step7-read-astra.md`. The signed wiring
 alone predicts the recorded ON or OFF polarity of the optic-lobe types, and the LIF at silent
 rest predicts nothing there, so the graded optic lobe is a model-class change, step 8. Findings:
 `research/physiology-by-family.md`, `research/optic-lobe-polarity.md`. Plan:
@@ -138,13 +141,19 @@ rest predicts nothing there, so the graded optic lobe is a model-class change, s
    `docs/plans/2026-09-13-loom-encoder.md`. Second half, after step 7: retinotopic
    camera-to-ommatidia mapping onto the `hex1`, `hex2` columns with the optic lobe as graded
    units, mechanosensors, olfactory receptor neurons, each documented with the types it drives.
-9. **Search space, from 7c.** In order: the depression rule on at Nagel's values with every
-   forced sensory population's rate taken from a recording of it, since the rule keeps the
-   brain stable and starves a 100 Hz stand-in; a background rate per family for the 2 Hz
-   rest, the mechanism the eight recorded inhibitory pairs and the silent optic lobe need;
-   conductance-based inhibition with reversal potentials, so that a strength that scales
-   inverse to input count, the measured PN fact, has an inhibition that scales with it; then
-   the size rule again. Still in order of preference: a per-neuron rule readable from the
+9. **Search space, from 7c and Astra's read.** In order: resolve the stimulus and
+   measurement ambiguities that can masquerade as mechanism, the GF encoder's voltage-to-rate
+   conversion (Ache's components are GF voltage, so reusing them as rates filters twice), the
+   optogenetic recruitment and calcium conversion behind 7b's calls, and overflow as censored
+   activity rather than infinity; then depression together with a measured baseline state, a
+   suppressible operating point rather than a rate floor, the mechanism the eight recorded
+   inhibitory pairs and the silent optic lobe need; then passive properties and intrinsic
+   excitability in PNs and KCs with excitatory and inhibitory conductances evaluated together,
+   Inada 2017's PN-stimulation and KC-intracellular benchmark as the calibration and the
+   withheld test (Figures 1 to 3: current injection and isolated inputs to calibrate, reserved
+   input combinations, holding potentials and inhibition block to predict, voltage and spikes
+   scored apart); then cross-family strength scaling. APL joins the graded exceptions in the
+   central brain. Still in order of preference: a per-neuron rule readable from the
    graph, a global constant, a per-cell-family parameter read from a recording, and only then
    a fitted per-type parameter. Modulation as state, not as a scalar on three transmitters'
    spikes. Wiring stays fixed.
