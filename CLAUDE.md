@@ -49,6 +49,7 @@ seed-averaged objective and those two rules as dimensions.
   Step 2: `docs/plans/2026-09-12-rewired-null-fixture.md`
   Step 3: `docs/plans/2026-09-12-first-fit-heldout.md`
   Step 4: `docs/plans/2026-09-12-gpu-batched-kernel.md`
+  Step 5: `docs/plans/2026-09-12-second-fit-structural-rules.md`
 - **Origin conversation:** `share-a35570f7-transcript.md`
 
 ## Invariants

@@ -40,7 +40,7 @@ them; the wiring claim needs cell-level targets, which means recordings.
    neurons 0-1. GF scored on threshold-crossing time as well as spike count. Success: gate green
    on 3 seeds at `PARAMS`, no fitted value at a bound, GF at 0.5-3 spikes per loom, real beats
    the mixed null on held-out. If the within-type null still wins, that is expected and step 6
-   supplies the cell-level targets.
+   supplies the cell-level targets. Plan: `docs/plans/2026-09-12-second-fit-structural-rules.md`
 6. **Neural benchmark, pulled forward.** Recordings aligned to cell types and, where possible,
    to cells: Currier 2025 visual types, whole-brain imaging, the GF whole-cell traces (Mu 2014,
    Ache 2019), PN and KC rates (Turner 2008, Wilson and Laurent 2005 for the 2 Hz rest). One
