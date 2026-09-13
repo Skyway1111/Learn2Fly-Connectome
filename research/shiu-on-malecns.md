@@ -415,7 +415,7 @@ The GF never spikes under the loom at any gain, on any seed, and the loom trial'
 fraction is 0.000: the recruited cells make no downstream spike. That is the fly's answer in
 tethered recordings, where most looms stay under threshold, and the drive is 2.2 to 2.7 mV
 against the 7 mV from rest to threshold. The GF the contralateral eye's cells would reach is
-silent too. The escape spike is no longer a fit target that the taste path pays for.
+silent too. The escape spike is not a fit target the taste path pays for.
 
 ### Nulls at gain 0.8, six seeds, one null instance per seed
 
@@ -514,7 +514,7 @@ required types are found.
   gain is the gate's optimum, and the wiring claim holds against both nulls on held-out. The
   rules of step 5 are not needed at the gate; the taste path's one-gain window and the
   required-silencing assay are where they get their next chance.
-- The fit is degenerate at the gate: 131 candidates score 0. The gate can no longer rank
+- The fit is degenerate at the gate: 131 candidates score 0. The gate cannot rank the
   candidates it accepts, so the next discriminating targets are recordings, step 7.
 - A type-preserving null with a free `tau_s` can pass a voltage floor. The gate is a wiring
   test only at fixed synaptic kinetics: the first comparison across wirings should freeze
