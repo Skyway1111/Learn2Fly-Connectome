@@ -36,8 +36,10 @@ unitary EPSP measures, 0.93, saturates every benchmark (`research/physiology-by-
 `polarity.py` predicts each recorded optic-lobe type's ON or OFF polarity from the signed
 type-level wiring alone, committed before Currier 2025's responses were opened: 32 of 43
 types, balanced agreement 0.741 against a permutation null at 0.499, while the LIF at silent
-rest fires nothing past the photoreceptors (`research/optic-lobe-polarity.md`). Next: step
-9 with depression and measured sensory rates, then the graded optic lobe (`to-do.md` "Next").
+rest fires nothing past the photoreceptors (`research/optic-lobe-polarity.md`). Astra's read
+of step 7 is recorded with three corrections (`docs/handoffs/2026-09-13-step7-read-astra.md`).
+Next: step 9, the stimulus and measurement ambiguities first, then depression with a measured
+baseline state, then intrinsic excitability against Inada 2017 (`to-do.md` step 9).
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
