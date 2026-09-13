@@ -284,3 +284,13 @@ tenfold (the 13-family fit, the KC calibration), so at a gain the large cells ne
 ones saturate, and at a gain the small ones tolerate the large ones are silent. What each
 benchmark says at this point is in its own note; the Kenyon calibration is the sharpest, a
 KC at half the recorded synaptic gain and an APL a hundredth of its recorded effect.
+
+`python physiology.py` at `PARAMS`, `data/physiology-8d.log`, every benchmark in one table:
+
+| gate checks failed of 96 | held-out BA | GF R2 r/v 40 | LC4 decay r/v 20 | propagation BA | Spearman | IS-P misses | picrotoxin censored | E-PG ignites | P-EN2 ignites |
+|---|---|---|---|---|---|---|---|---|---|
+| 24 | 0.466 | censored | censored | 0.656 | 0.450 | 5 | 0 | 8% | 8% |
+
+The waveform benchmark has no score because at least one of its 24 runs per trace ran past
+a cap: the baseline that ignites on one gate seed in six ignites under the loom too, and a
+censored trace is not scored. The Kenyon and graded benchmarks report in their own notes.
