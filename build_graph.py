@@ -35,12 +35,8 @@ neurons = ann[ann.status == "Traced"][
         "synonyms",
     ]
 ].reset_index(drop=True)
-nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[
-    ["body", "consensus_nt"]
-]
-neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(
-    columns="body"
-)
+nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[["body", "consensus_nt"]]
+neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(columns="body")
 # `nt`, the transmitter the model signs by: consensus_nt where MaleCNS has a call, else FlyWire's
 # per-type majority through flywireType. Why: research/ignition-and-taste-path.md.
 no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
