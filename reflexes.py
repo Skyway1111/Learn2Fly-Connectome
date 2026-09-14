@@ -18,12 +18,10 @@ import lif
 import parallel
 from lif import Stimulus
 
-# The step-8 fit's best trial on the real wiring, red on seven checks: no point of `fit.SPACE`
-# under the pinned reads passes (research/physiology-by-family.md "Search space").
-PARAMS = lif.Params(
-    gain=0.04928396313782084, inh_ratio=0.5770428666780509, tau_s=5.116911085859117,
-    refractory=1.5625438174469124, release=0.031105052490318058, tau_rec=944.2837354859385,
-)  # fmt: skip
+# The frozen model: the class defaults with nothing fitted, at 1/2 of the physiological gain
+# 0.1130 (the DM6 PN's unitary EPSP at its recorded 6.19 mV, 9e), the grid point the gate is
+# greenest at, 13 of 15 on six seeds (research/route-audit.md "The full graph").
+PARAMS = lif.Params(gain=0.0565)
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]

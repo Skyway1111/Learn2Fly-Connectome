@@ -202,9 +202,11 @@ def main(trials: int, seeds: int, *, real_only: bool = False) -> int:
             f"{'claim holds' if wins >= WINS_NEEDED else 'CLAIM FAILS'}"
         )
     print_ablation(c, fitted["real"], seeds)
-    pinned = fitted["real"] == reflexes.PARAMS
-    print(f"\nreflexes.PARAMS {'is' if pinned else 'IS NOT'} the real wiring's best trial")
-    return 0 if pinned else 1
+    # PARAMS is the class defaults at the grid gain, not a fit, until SPACE holds a constant no
+    # recording pins: the fit reports its best trial beside it and gates nothing.
+    print(f"\nreflexes.PARAMS {reflexes.PARAMS}")
+    print(f"the real wiring's best trial {fitted['real']}")
+    return 0
 
 
 if __name__ == "__main__":

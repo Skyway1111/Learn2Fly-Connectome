@@ -271,7 +271,7 @@ python build_heldout.py # gates any change to the held-out mapping; counts must 
 python encoders.py      # gates any change to the encoder, the receptive fields, the GF's constants or SIZE_REF; nonzero unless the pinned ONTO_GF and RESIDUAL match, ~20 s
 python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~15 min under the baseline rule
 python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~3.5 min on the GPU; --gain reads Shiu's constants instead of PARAMS
-python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~3 min, a fresh 600-trial fit ~10 min per wiring, resumes
+python fit.py           # the fit over SPACE per wiring, reported beside PARAMS, which is the class defaults at the grid gain and not a fit until SPACE holds a constant no recording pins; validation ~3 min, a fresh 600-trial fit ~10 min per wiring, resumes; reports, never gates
 python build_waveform.py # gates any change to the digitizing; nonzero unless every trace calibrates against its bar and its pop-on, ~10 s
 python waveform.py      # the GF waveform benchmark at PARAMS, 24 seeds, ~2 min; --ensemble ranks the accepted candidates' spread; reports, never gates
 python build_propagation.py # gates any change to the Franconville mapping or the drug windows; downloads on first run, prints the pair counts, ~5 s

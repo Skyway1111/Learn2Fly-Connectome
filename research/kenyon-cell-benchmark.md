@@ -262,3 +262,28 @@ calyx split is not needed on this evidence. The single-glomerulus peak reads 5.1
 the recorded 15 and the APL saturation 0.28 against 10: at a gain the brain tolerates a KC's
 synaptic gain is a third of the fly's and APL's effect a thirtieth, the 8d finding at the
 new resistances, and 9b's inhibition by receptor is what changes the APL rows next.
+
+## At the frozen model: the prediction before the rerun
+
+`reflexes.PARAMS` is the class defaults at gain 0.0565 (15a's phase B), 11.3 times 9a's quiet
+gain 0.005 on the same resistances, and the eLN limbs are zero through `ROUTES` since 9f, so
+the brain rests. Committed before `python kenyon.py` runs on it:
+
+- Every run completes: the brain at this gain rests at 0.003 Hz and the Kenyon stimuli are
+  local drives.
+- The rows that scale with gain times the KC's resistance move by 11.3 from 9a's reads: the
+  APL saturation from -0.28 to about -3 mV against the recorded -10, the class order kept
+  (a/b half the others); the single-glomerulus peak from 5.1 mV to above the a/b threshold
+  32 mV above rest, so the probed KCs spike under one glomerulus at 150 Hz and the Fig 1D
+  row reads as a spike count, not a peak; the summation slope stays near 0.85 for the
+  probes that stay subthreshold and falls where they cross.
+- The named failure shrinks from 20 to 100 times to about three on the APL rows: the
+  offset per KC spike stays near 0 (a whole-cell APL at 120 MOhm moves under 0.1 mV on
+  one spike), no unconnected KC is inhibited under Mz19, and the drug shares read the
+  blocked fractions plus noise (0.43 and 0), since no GABA-B row is in force.
+- The calibration rows are unchanged: R_in 10 GOhm per class, the thresholds and the held
+  rates from `FAMILIES`.
+
+That is the failure 15c's compartments enter against: a factor of three on Fig 5D, and
+Fig 4C's offset after a KC's own spikes and Fig 3D's unconnected KCs, which a whole-cell
+APL cannot make at any gain.
