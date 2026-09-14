@@ -350,7 +350,7 @@ def main(seeds: int, *, null: bool, gain: float | None = None, first_seed: int =
     )
     p = PARAMS if gain is None else lif.Params(gain=gain)
     print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}, "
-          f"baseline {lif.baseline_ms(p):.0f} ms")  # fmt: skip
+          f"baseline {lif.baseline_ms(c, p):.0f} ms")  # fmt: skip
     print_sign_provenance(c)
     print_provenance(c)
     real = [measure(c, p, seed) for seed in range(first_seed, first_seed + seeds)]

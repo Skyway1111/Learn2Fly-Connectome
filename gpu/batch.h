@@ -8,21 +8,21 @@ constexpr int KMAX = 32;    // steps per block at most, so delay <= 3.2 ms at dt
 
 // Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables),
 // in lif.rules' order.
-constexpr int FIELDS = 11;
+constexpr int FIELDS = 16;
 enum Field {
     R = 0, V_TH = 1, AM = 2, DT_TAU = 3, RELEASE = 4, AD = 5, GRADED = 6, AGB = 7, PRESYN = 8,
-    V_REST = 9, V_RESET = 10
+    V_REST = 9, V_RESET = 10, RELEASE2 = 11, AD2 = 12, AGS = 13, X0 = 14, X20 = 15
 };
 constexpr int EV_MOD = 256;   // ev_k bit: the event comes from a MODULATORY sender, lands in m
-constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, lands in gb
+constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, gb or gs by sign
 
 template <typename T>
 struct Consts {
     T ag, e_e, e_i, amod, inh;  // ag: exp(-dt / tau_s); amod: exp(-dt / TAU_MOD); inh: the
                                 // inhibitory multiplier, 1 if none
     T e_k, pre_half;            // lif.E_K, lif.PRE_HALF x gain
-    float exc;                  // float32(gain * G_SYN), as lif.simulate rounds it
-    int ref_steps, accumulate, steps, step0;
+    float exc;                  // float32(gain * G_SYN), as lif.launch rounds it
+    int ref_steps, accumulate, steps;
     int trial0;     // the run's trial start in steps: its own baseline (lif.baseline_ms)
     int table_col;  // this run's column of Batch::table
 };
@@ -39,6 +39,7 @@ struct Batch {
     int B;
     const Consts<T>* consts;
     int delay, K, R_ring, T_max;  // K = delay steps per block; R_ring = K + delay + 1 ring slots
+    int step0;                    // kernel steps before this launch: the ring's and the blocks' phase
     const int* live;              // per step: 1 + the highest run index still running
     T v_graded;                   // lif.V_GRADED
     // per-neuron rules: table [n][C][FIELDS], read by Consts::table_col; mod_mask marks the
@@ -50,17 +51,20 @@ struct Batch {
     T* v;
     T* ge;
     T* gi;
+    T* gs;  // the slow excitatory route's conductance
     T* gb;  // the slow GABA-B route's conductance
     T* m;
-    T* x;  // release resource in 0-1
+    T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
+    T* x2;
     short* ref;
     const short* frozen;
     // forced raster: per run (T_max + 1) offsets into force_nrn
     const int* force_ptr;
     const int* force_nrn;
-    // delay ring [B][R_ring][cap_ring]: senders, and the factor each event carries
+    // delay ring [B][R_ring][cap_ring]: senders, and the two factors each event carries
     int* ring;
     T* ring_x;
+    T* ring_x2;
     int* ring_n;
     int cap_ring;
     // this block's inputs as linked lists per state index: head = generation << 32 | first event
@@ -68,7 +72,7 @@ struct Batch {
     int* ev_next;
     int* ev_k;  // step within the block, | EV_MOD for a modulatory sender, or -(k + 1) if forced
     float* ev_w;
-    T* ev_x;  // the event's factor, from ring_x
+    T* ev_x;  // the event's factor, from ring_x or ring_x2 by route
     int* ev_n;     // [2][B], each run's fill of its slice, alternating by block parity
     int ev_slice;  // events per run per block: run b owns [b * ev_slice, (b + 1) * ev_slice)
     // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][B][t_out], t_out the

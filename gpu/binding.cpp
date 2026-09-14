@@ -5,13 +5,13 @@
 #include "batch.h"
 
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
-    torch::Tensor ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gb, m,
-        x, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_n, head, ev_next, ev_k, ev_w, ev_x,
-        ev_n, probe_col, v_out, out_step, out_nrn, out_n, overflow;
+    torch::Tensor ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
+        m, x, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head, ev_next,
+        ev_k, ev_w, ev_x, ev_n, probe_col, v_out, out_step, out_nrn, out_n, overflow;
 };
 
 template <typename T>
-static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double v_graded) {
+static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double v_graded, int step0) {
     Batch<T> p;
     p.ptr = x.ptr.data_ptr<int64_t>();
     p.post = x.post.data_ptr<int>();
@@ -25,6 +25,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.K = delay;
     p.R_ring = 2 * delay + 1;
     p.T_max = T_max;
+    p.step0 = step0;
     p.v_graded = (T)v_graded;
     p.table = x.table.data_ptr<T>();
     p.C = (int)x.table.size(1);
@@ -32,15 +33,18 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.v = x.v.data_ptr<T>();
     p.ge = x.ge.data_ptr<T>();
     p.gi = x.gi.data_ptr<T>();
+    p.gs = x.gs.data_ptr<T>();
     p.gb = x.gb.data_ptr<T>();
     p.m = x.m.data_ptr<T>();
     p.x = x.x.data_ptr<T>();
+    p.x2 = x.x2.data_ptr<T>();
     p.ref = x.ref.data_ptr<short>();
     p.frozen = x.frozen.data_ptr<short>();
     p.force_ptr = x.force_ptr.data_ptr<int>();
     p.force_nrn = x.force_nrn.data_ptr<int>();
     p.ring = x.ring.data_ptr<int>();
     p.ring_x = x.ring_x.data_ptr<T>();
+    p.ring_x2 = x.ring_x2.data_ptr<T>();
     p.ring_n = x.ring_n.data_ptr<int>();
     p.cap_ring = (int)x.ring.size(2);
     p.head = reinterpret_cast<unsigned long long*>(x.head.data_ptr<int64_t>());
@@ -60,14 +64,16 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.overflow = x.overflow.data_ptr<int>();
     TORCH_CHECK((size_t)x.consts.nbytes() == sizeof(Consts<T>) * p.B, "consts layout mismatch");
     TORCH_CHECK(p.B <= MAX_B && x.live.size(0) == T_max, "batch too wide or live mismatch");
+    TORCH_CHECK(step0 >= 0, "step0 must be a step count");
     TORCH_CHECK(x.ring.size(1) == p.R_ring && x.ev_n.size(0) == 2 && x.ev_n.size(1) == p.B, "ring or pool layout");
     TORCH_CHECK(x.head.numel() == (int64_t)p.n * p.B, "head layout mismatch");
     TORCH_CHECK(p.K >= 1 && p.K <= KMAX, "delay must be 1..KMAX steps");
     TORCH_CHECK(x.table.size(0) == p.n && x.table.size(2) == FIELDS && x.mod_mask.numel() == p.n,
                 "per-neuron rule layout");
-    TORCH_CHECK(x.x.sizes() == x.v.sizes() && x.ge.sizes() == x.v.sizes() && x.gi.sizes() == x.v.sizes()
+    TORCH_CHECK(x.x.sizes() == x.v.sizes() && x.x2.sizes() == x.v.sizes() && x.ge.sizes() == x.v.sizes()
+                    && x.gi.sizes() == x.v.sizes() && x.gs.sizes() == x.v.sizes()
                     && x.gb.sizes() == x.v.sizes() && x.m.sizes() == x.v.sizes()
-                    && x.ring_x.sizes() == x.ring.sizes(), "state layout");
+                    && x.ring_x.sizes() == x.ring.sizes() && x.ring_x2.sizes() == x.ring.sizes(), "state layout");
     TORCH_CHECK(x.weight_slow.numel() == x.weight.numel(), "the two route weights differ in length");
     TORCH_CHECK(x.ev_x.numel() == x.ev_next.numel(), "event pool layout");
     TORCH_CHECK(x.probe_col.numel() == p.n && (x.v_out.numel() == 0 || (x.v_out.size(1) == p.B
@@ -82,18 +88,20 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
 void run(
     torch::Tensor ptr, torch::Tensor post, torch::Tensor weight, torch::Tensor weight_slow,
     torch::Tensor consts, torch::Tensor live, int delay, int T_max, int t_out, double v_graded,
-    torch::Tensor table, torch::Tensor mod_mask, torch::Tensor v, torch::Tensor ge,
-    torch::Tensor gi, torch::Tensor gb, torch::Tensor m, torch::Tensor x_, torch::Tensor ref,
-    torch::Tensor frozen, torch::Tensor force_ptr, torch::Tensor force_nrn, torch::Tensor ring,
-    torch::Tensor ring_x, torch::Tensor ring_n, torch::Tensor head, torch::Tensor ev_next,
-    torch::Tensor ev_k, torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n,
-    torch::Tensor probe_col, torch::Tensor v_out, torch::Tensor out_step, torch::Tensor out_nrn,
-    torch::Tensor out_n, torch::Tensor overflow) {
-    const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gb, m,
-                    x_, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_n, head, ev_next, ev_k,
-                    ev_w, ev_x, ev_n, probe_col, v_out, out_step, out_nrn, out_n, overflow};
-    if (v.scalar_type() == torch::kFloat64) run_typed<double>(x, delay, T_max, t_out, v_graded);
-    else run_typed<float>(x, delay, T_max, t_out, v_graded);
+    int step0, torch::Tensor table, torch::Tensor mod_mask, torch::Tensor v, torch::Tensor ge,
+    torch::Tensor gi, torch::Tensor gs, torch::Tensor gb, torch::Tensor m, torch::Tensor x_,
+    torch::Tensor x2, torch::Tensor ref, torch::Tensor frozen, torch::Tensor force_ptr,
+    torch::Tensor force_nrn, torch::Tensor ring, torch::Tensor ring_x, torch::Tensor ring_x2,
+    torch::Tensor ring_n, torch::Tensor head, torch::Tensor ev_next, torch::Tensor ev_k,
+    torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n, torch::Tensor probe_col,
+    torch::Tensor v_out, torch::Tensor out_step, torch::Tensor out_nrn, torch::Tensor out_n,
+    torch::Tensor overflow) {
+    const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
+                    m, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
+                    ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, out_step, out_nrn, out_n,
+                    overflow};
+    if (v.scalar_type() == torch::kFloat64) run_typed<double>(x, delay, T_max, t_out, v_graded, step0);
+    else run_typed<float>(x, delay, T_max, t_out, v_graded, step0);
 }
 
 int consts_bytes(bool f64) { return f64 ? (int)sizeof(Consts<double>) : (int)sizeof(Consts<float>); }

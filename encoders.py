@@ -176,10 +176,11 @@ def direct_drive_mv(
     w = np.abs(onto) * (p.gain * lif.G_SYN) * lif.resistance(c)[target] * force
     w[c.modulatory] = 0.0
     inc = np.zeros(int(np.ceil(max(s.t1_ms for s in stimuli))))  # expected g increment per ms
-    release, tau_rec = lif.depression(c, p)
+    release, tau_rec = lif.depression(c, p)[:2]  # the fast route's resource; no slow route here
+    x0 = lif.steady_release(c, p)[0]
     for s in stimuli:
         f = s.rate_per_step(1.0)[:, None] / 1000 * (1.0 if s.scale is None else s.scale)
-        x = np.ones(s.neurons.size)  # the release resource, in the mean
+        x = x0[s.neurons].copy()  # the release resource, in the mean, from its steady start
         recover, u = 1 - np.exp(-1 / tau_rec[s.neurons]), release[s.neurons]
         start = round(s.t0_ms)
         for k in range(f.shape[0]):

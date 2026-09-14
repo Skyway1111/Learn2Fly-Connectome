@@ -84,14 +84,49 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
 def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
     full: connectome.Connectome, p: lif.Params, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With the GABA-B rows in force, so the slow route and the terminals' division run too."""
-    monkeypatch.setattr(lif, "ROUTES", lif.ROUTES | lif.GABA_B_ROUTES)
-    assert (lif.routed(full)[1] != 0).sum() > 100_000
+    """With both slow routes in force: GABA-B, the terminals' division, the ORN's two components."""
+    monkeypatch.setattr(lif, "ROUTES", lif.ROUTES | lif.GABA_B_ROUTES | {
+        (("class", "olfactory"), ("class", "ALPN")): (1.4, 0.6)
+    })  # fmt: skip
+    monkeypatch.setattr(lif, "GS", {("class", "ALPN"): 120.0})
+    monkeypatch.setattr(lif, "DEPRESSION", {("class", "olfactory"): (0.23, 1006.0, 0.09, 629.0)})
+    assert (lif.routed(full)[1] < 0).sum() > 100_000
+    assert (lif.routed(full)[1] > 0).sum() > 30_000  # the 33,821 ORN-to-PN edges
+    assert lif.baseline_ms(full, p) == 5 * lif.TAU_GB
     jobs = reflexes.trials(full, p, 0)
     out = gpu.run_many(full, jobs, precision="f64")
     for job, got in zip(jobs, out, strict=True):
         assert isinstance(got, lif.Spikes)
         assert pairs(got) == pairs(cpu(job))
+
+
+def test_a_session_split_in_two_launches_matches_the_whole_and_lif_run_in_f64(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The device state, the ring and the block phase carry across a launch off a boundary."""
+    import parallel  # noqa: PLC0415 - the session's backend
+    import session  # noqa: PLC0415 - the session is the thing under test
+
+    monkeypatch.setattr(parallel, "PRECISION", "f64")
+    p = replace(FULL_RULES, release=0.1, tau_rec=100.0)
+    sweet = Stimulus(full.select(reflexes.SUGAR), 100, 100, 300)
+    probe = [encoders.gf(full), int(full.select(["KCab-m"])[0]), int(full.select(["APL"])[0])]
+    whole, split = session.Session(full, p, [0, 3]), session.Session(full, p, [0, 3])
+    a = whole.run(300, [sweet], probe=probe)
+    b = split.run(300, [sweet], probe=probe, launch_ms=613.7)  # 6,137 steps: inside the baseline
+    first = cpu(lif.Job(full, p, 300, [sweet], 0, probe))
+    assert a[0].neuron.size > 1000
+    assert pairs(a[0]) == pairs(first)
+    assert np.allclose(a[0].v, first.v, atol=1e-9)
+    for got, want in zip(b, a, strict=True):
+        assert pairs(got) == pairs(want)
+        assert (got.v == want.v).all()
+    a2, b2 = whole.run(150, probe=probe), split.run(150, probe=probe, launch_ms=61.3)
+    assert a2[1].t_ms.min() >= 300
+    assert a2[1].v.shape == (3, 1500)
+    for got, want in zip(b2, a2, strict=True):
+        assert pairs(got) == pairs(want)
+        assert (got.v == want.v).all()
 
 
 def test_rule_table_has_one_column_per_distinct_rule_set(
@@ -137,7 +172,7 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     job = lif.Job(full, p, 300, [Stimulus(full.select(reflexes.SUGAR), 100, 100, 300)], 0, probe)
     got = gpu.run_many(full, [job], precision="f64")[0]
     want = cpu(job)
-    baseline = lif.baseline_ms(p)
+    baseline = lif.baseline_ms(full, p)
     assert pairs(got) == pairs(want)
     assert got.v.shape == (3, 3000)
     assert np.allclose(got.v, want.v, atol=1e-9)
@@ -147,7 +182,7 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     assert 9 < hz < 12.5  # lif.SPONTANEOUS's 10.7 Hz over the baseline
     assert got.rate(orns, 0, 300) > 9
     central = np.flatnonzero(lif.spontaneous(full) == 0)
-    assert got.count(central, -baseline, 0) > 10  # the baseline is not silent
+    assert got.count(central, -baseline, 0) > 0  # the baseline is not silent
     assert got.t_ms.min() >= -baseline
 
 

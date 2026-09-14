@@ -6,7 +6,7 @@ import os
 import struct
 import subprocess
 import weakref
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from connectome import Connectome
-    from lif import Job
+    from lif import Job, Run
 
 CUDA = "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8"
 VCVARS = (
@@ -40,6 +40,11 @@ FIELDS = (
     "presyn",
     "v_rest",
     "v_reset",
+    "release2",
+    "ad2",
+    "ags",
+    "x0",
+    "x20",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
@@ -94,14 +99,25 @@ class State:
     v: torch.Tensor  # (n, B) T
     ge: torch.Tensor  # (n, B) T, excitatory conductance
     gi: torch.Tensor  # (n, B) T, inhibitory conductance
+    gs: torch.Tensor  # (n, B) T, the slow excitatory route's conductance
     gb: torch.Tensor  # (n, B) T, the slow GABA-B route's conductance
     m: torch.Tensor  # (n, B) T, the modulatory state
-    x: torch.Tensor  # (n, B) T, the release resource
+    x: torch.Tensor  # (n, B) T, the release resources
+    x2: torch.Tensor  # (n, B) T
     ref: torch.Tensor  # (n, B) int16
     ring: torch.Tensor  # (B, R, CAP_RING) int32
-    ring_x: torch.Tensor  # (B, R, CAP_RING) T, the factor each ring event carries
+    ring_x: torch.Tensor  # (B, R, CAP_RING) T, the two factors each ring event carries
+    ring_x2: torch.Tensor  # (B, R, CAP_RING) T
     ring_n: torch.Tensor  # (B, R) int32
-    order: np.ndarray  # (B,) caller's job index per state row; rows are sorted by length
+    order: np.ndarray  # (B,) caller's run index per state row; rows are sorted by length
+    # kernel steps run so far by every row, the ring's phase and the delay blocks' (`step0`);
+    # -1 after a launch whose runs differed in length, which no launch can continue
+    step: int = 0
+
+    def copy(self) -> State:
+        return replace(
+            self, **{k: t.clone() for k, t in self.__dict__.items() if isinstance(t, torch.Tensor)}
+        )
 
 
 _device: dict[int, torch.Tensor] = {}  # array identity -> its device copy, dropped when it dies
@@ -114,30 +130,22 @@ def _upload(a: np.ndarray) -> torch.Tensor:
     return _device[id(a)]
 
 
-def _consts(jobs: Sequence[Job], table_col: Sequence[int], *, f64: bool) -> torch.Tensor:
+def _consts(runs: Sequence[Run], table_col: Sequence[int], *, f64: bool) -> torch.Tensor:
     """The per-run Consts struct, packed exactly as the kernel lays it out."""
     size = ext().consts_bytes(f64)
-    fmt = "<7dfiiiiii" if f64 else "<7ffiiiiii"
+    fmt = "<7dfiiiii" if f64 else "<7ffiiiii"
     rows = []
-    for k, j in enumerate(jobs):
-        p = j.p
-        exc = float(np.float32(p.gain * lif.G_SYN))  # lif.simulate's float32 weight factor
+    for k, r in enumerate(runs):
+        p = r.p
+        exc = float(np.float32(p.gain * lif.G_SYN))  # lif.launch's float32 weight factor
         row = struct.pack(
             fmt, np.exp(-p.dt / p.tau_s), lif.E_E, lif.E_I, np.exp(-p.dt / lif.TAU_MOD),
             p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
-            p.steps(p.refractory), p.refractory_input == "accumulate", _steps(j), 0,
-            _trial0(j), int(table_col[k]),
+            p.steps(p.refractory), p.refractory_input == "accumulate", r.steps, r.trial0,
+            int(table_col[k]),
         )  # fmt: skip
         rows.append(row.ljust(size, b"\0"))
     return torch.frombuffer(bytearray(b"".join(rows)), dtype=torch.uint8).cuda()
-
-
-def _steps(j: Job) -> int:
-    return j.p.steps(lif.baseline_ms(j.p) + j.duration_ms)
-
-
-def _trial0(j: Job) -> int:
-    return j.p.steps(lif.baseline_ms(j.p))
 
 
 def _rule_key(p: lif.Params) -> tuple[float, ...]:
@@ -147,87 +155,104 @@ def _rule_key(p: lif.Params) -> tuple[float, ...]:
 
 
 def _tables(
-    c: Connectome, jobs: Sequence[Job], dtype: torch.dtype
+    c: Connectome, runs: Sequence[Run], dtype: torch.dtype
 ) -> tuple[torch.Tensor, list[int]]:
     """The rule table (n, C, FIELDS), a column per distinct `_rule_key`, and each run's column."""
-    by_key = {_rule_key(j.p): j.p for j in jobs}
+    by_key = {_rule_key(r.p): r.p for r in runs}
     keys = sorted(by_key)
     columns = [np.stack(list(lif.rules(c, by_key[key]).values()), 1) for key in keys]
     table = torch.from_numpy(np.stack(columns, 1)).to(dtype).cuda()
-    return table, [keys.index(_rule_key(j.p)) for j in jobs]
+    return table, [keys.index(_rule_key(r.p)) for r in runs]
 
 
 def _rasters(
-    jobs: Sequence[Job], n: int, t_max: int
+    runs: Sequence[Run], n: int, t_max: int, terminal: np.ndarray
 ) -> tuple[torch.Tensor, torch.Tensor, np.ndarray]:
-    """Forced-spike CSR per run over t_max steps, and the stimulated mask (n, B)."""
-    dt = jobs[0].p.dt
-    ptrs, nrns, stim = [], [], np.zeros((n, len(jobs)), bool)
+    """Forced-spike CSR per run over t_max steps, and the terminal mask (n, B)."""
+    ptrs, nrns, stim = [], [], np.zeros((n, len(runs)), bool)
     offset = 0
-    terminal = lif.terminals(jobs[0].c)
-    for k, j in enumerate(jobs):
-        stimuli, total = lif.forced(j.c, j.stimuli, j.duration_ms, lif.baseline_ms(j.p))
-        ptr, nrn, stimulated = lif._raster(n, stimuli, j.p.steps(total), dt, j.seed)  # noqa: SLF001 - shared raster
-        ptr = np.concatenate((ptr, np.full(t_max + 1 - ptr.size, ptr[-1])))
+    for k, r in enumerate(runs):
+        ptr = np.concatenate((r.force_ptr, np.full(t_max + 1 - r.force_ptr.size, r.force_ptr[-1])))
         ptrs.append(ptr + offset)
-        nrns.append(nrn)
-        stim[:, k] = stimulated | terminal
-        offset += nrn.size
+        nrns.append(r.force_nrn)
+        stim[:, k] = r.stimulated | terminal
+        offset += r.force_nrn.size
     force_ptr = torch.from_numpy(np.concatenate(ptrs).astype(np.int32)).cuda()
     force_nrn = torch.from_numpy(np.concatenate(nrns).astype(np.int32)).cuda()
     return force_ptr, force_nrn, stim
 
 
-def new_state(
-    n: int, jobs: Sequence[Job], precision: str, rest: torch.Tensor, order: np.ndarray
-) -> State:
-    """Every cell at its rest over `jobs` (already sorted), `order` mapping state rows to jobs."""
-    b = len(jobs)
+def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and row order
+    n: int, runs: Sequence[Run], precision: str, table: torch.Tensor, table_col: Sequence[int],
+    order: np.ndarray,
+) -> State:  # fmt: skip
+    """Every cell at its rest with its resources at their steady state, over `runs` (sorted)."""
+    b = len(runs)
     dtype = torch.float64 if precision == "f64" else torch.float32
-    ring = 2 * jobs[0].p.steps(jobs[0].p.delay) + 1  # a block's reads and its pushes
+    ring = 2 * runs[0].p.steps(runs[0].p.delay) + 1  # a block's reads and its pushes
     zeros = lambda *shape, dt=torch.int32: torch.zeros(shape, dtype=dt, device="cuda")  # noqa: E731 - a local alias
+    column = lambda name: table[:, table_col, FIELDS.index(name)].to(dtype).contiguous()  # noqa: E731 - a local alias
     return State(
-        v=rest.to(dtype).contiguous(), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
-        gb=zeros(n, b, dt=dtype), m=zeros(n, b, dt=dtype),
-        x=torch.ones((n, b), dtype=dtype, device="cuda"),
+        v=column("v_rest"), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
+        gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), m=zeros(n, b, dt=dtype),
+        x=column("x0"), x2=column("x20"),
         ref=zeros(n, b, dt=torch.int16), ring=zeros(b, ring, CAP_RING),
-        ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_n=zeros(b, ring), order=order,
+        ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
+        ring_n=zeros(b, ring), order=order,
     )  # fmt: skip
 
 
-def _check(c: Connectome, jobs: Sequence[Job]) -> None:
-    if not 0 < len(jobs) <= MAX_RUNS:
-        msg = f"{len(jobs)} jobs; a batch holds 1-{MAX_RUNS}"
+def _check(runs: Sequence[Run]) -> None:
+    if not 0 < len(runs) <= MAX_RUNS:
+        msg = f"{len(runs)} runs; a batch holds 1-{MAX_RUNS}"
         raise ValueError(msg)
-    p0 = jobs[0].p
-    for j in jobs:
-        if j.c is not c or j.p.dt != p0.dt or j.p.delay != p0.delay:
-            msg = "every job in a batch shares the graph, dt and delay"
+    p0 = runs[0].p
+    for r in runs:
+        if r.p.dt != p0.dt or r.p.delay != p0.delay:
+            msg = "every run in a batch shares dt and delay"
             raise ValueError(msg)
-        if j.p.refractory_input not in ("drop", "accumulate"):
-            msg = f"refractory_input must be 'drop' or 'accumulate', got {j.p.refractory_input!r}"
+        if r.p.refractory_input not in ("drop", "accumulate"):
+            msg = f"refractory_input must be 'drop' or 'accumulate', got {r.p.refractory_input!r}"
             raise ValueError(msg)
 
 
 def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> list[lif.Spikes]:
     """Every job in one launch; a run past its spike, ring or event cap comes back censored."""
-    _check(c, jobs)
-    p0 = jobs[0].p
-    n, b = c.n, len(jobs)
-    order = np.argsort([-_steps(j) for j in jobs], kind="stable")
-    jobs = [jobs[k] for k in order]  # state rows are in sorted order
+    if any(j.c is not c for j in jobs):
+        msg = "every job in a batch shares the graph"
+        raise ValueError(msg)
+    runs = [lif.prepare(c, j.p, j.stimuli, j.duration_ms, j.seed, j.probe) for j in jobs]
+    return launch(c, runs, precision=precision)[0]
+
+
+def launch(  # noqa: PLR0915 - one launch, one function
+    c: Connectome, runs: Sequence[Run], *, state: State | None = None, precision: str = "f32"
+) -> tuple[list[lif.Spikes], State]:
+    """`runs` in one launch from `state` (every cell at rest when None); the state after."""
+    _check(runs)
+    p0 = runs[0].p
+    n, b = c.n, len(runs)
+    lengths = np.array([r.steps for r in runs])
+    if state is None:
+        order = np.argsort(-lengths, kind="stable")
+    else:  # a continued state's rows are the caller's runs in its order
+        order = np.arange(b)
+        if state.step < 0 or state.v.shape[1] != b or (lengths != lengths[0]).any():
+            msg = "a state continues only runs of one length, one per state row"
+            raise ValueError(msg)
+    runs = [runs[k] for k in order]  # state rows are in sorted order
     dtype = torch.float64 if precision == "f64" else torch.float32
-    table, table_col = _tables(c, jobs, dtype)
-    rest = table[:, table_col, FIELDS.index("v_rest")]
-    state = new_state(n, jobs, precision, rest, order)
-    lengths, trial0 = np.array([_steps(j) for j in jobs]), np.array([_trial0(j) for j in jobs])
+    table, table_col = _tables(c, runs, dtype)
+    if state is None:
+        state = new_state(n, runs, precision, table, table_col, order)
+    lengths, trial0 = lengths[order], np.array([r.trial0 for r in runs])
     t_max, t_out = int(lengths.max()), int((lengths - trial0).max())
     live = np.array([np.flatnonzero(lengths > t).max() + 1 for t in range(t_max)], np.int32)
-    consts = _consts(jobs, table_col, f64=precision == "f64")
-    force_ptr, force_nrn, stim = _rasters(jobs, n, t_max)
-    ref_steps = np.array([j.p.steps(j.p.refractory) for j in jobs], np.int16)
+    consts = _consts(runs, table_col, f64=precision == "f64")
+    force_ptr, force_nrn, stim = _rasters(runs, n, t_max, lif.terminals(c))
+    ref_steps = np.array([r.p.steps(r.p.refractory) for r in runs], np.int16)
     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
-    probes = sorted({int(i) for j in jobs for i in j.probe})
+    probes = sorted({int(i) for r in runs for i in r.probe})
     probe_col = np.full(n, -1, np.int32)
     probe_col[probes] = np.arange(len(probes))
     v_out = torch.empty((len(probes), b, t_out), dtype=state.v.dtype, device="cuda")
@@ -248,26 +273,27 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
     ext().run(
         _upload(c.ptr), _upload(c.post), _upload(fast), _upload(slow), consts,
         torch.from_numpy(live).cuda(),
-        p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, table, _upload(c.modulatory), state.v,
-        state.ge, state.gi, state.gb, state.m, state.x, state.ref, frozen, force_ptr, force_nrn,
-        state.ring,
-        state.ring_x, state.ring_n, head, ev_next, ev_k, ev_w, ev_x, ev_n,
+        p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, state.step, table, _upload(c.modulatory),
+        state.v, state.ge, state.gi, state.gs, state.gb, state.m, state.x, state.x2, state.ref,
+        frozen, force_ptr, force_nrn, state.ring, state.ring_x, state.ring_x2, state.ring_n, head,
+        ev_next, ev_k, ev_w, ev_x, ev_n,
         torch.from_numpy(probe_col).cuda(), v_out, out_step, out_nrn, out_n, overflow,
     )  # fmt: skip
     torch.cuda.synchronize()
+    state.step = state.step + t_max if (lengths == t_max).all() else -1
     counts, flags = out_n.cpu().numpy(), overflow.cpu().numpy()
     v_all = v_out.cpu().numpy().astype(np.float64) if probes else None
     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
-    for k, j in enumerate(jobs):
+    for k, r in enumerate(runs):
         m = min(int(counts[k]), cap_out)  # a censored run stopped at its cap; the rest is ours
         steps = out_step[k, :m].cpu().numpy()
         nrn = out_nrn[k, :m].cpu().numpy()
-        order = np.lexsort((nrn, steps))  # the kernel records in scatter order
+        at = np.lexsort((nrn, steps))  # the kernel records in scatter order
         v = None
-        if len(j.probe):
-            rows = probe_col[np.asarray(j.probe, np.int32)]
+        if r.probe.size:
+            rows = probe_col[r.probe]
             v = v_all[rows, k, : lengths[k] - trial0[k]]
         out[state.order[k]] = lif.Spikes(
-            steps[order] * p0.dt - trial0[k] * p0.dt, nrn[order], n, bool(flags[k]), v
+            (steps[at] - trial0[k]) * p0.dt, nrn[at], n, bool(flags[k]), v
         )
-    return out
+    return out, state

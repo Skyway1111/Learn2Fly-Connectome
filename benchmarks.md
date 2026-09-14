@@ -105,3 +105,18 @@ terminals, so a gate trial at the class defaults rests near 0.003 Hz. Commands:
 | the lobe alone, three mechanisms, six gains, three seeds | 128 to 143 s | 3,783 cells; the transform adds 90 s per mechanism and gain |
 | the static read, eight gains, three seeds | 160 s | the censored trials at the physiological gain run to their cap |
 | `python build_routes.py` | about 4 min | streams the 942 MB Matrix Market matrix in 5M-row chunks, CPU only |
+
+15a phase A, 2026-09-14, the kernel with the second release resource `x2`, the slow excitatory
+state `gs`, the resources started at their steady state and the state carried between
+launches: the baseline is five times the slowest postsynaptic constant, 1,000 ms at the class
+defaults against 4,465 ms before, and the gate at the frozen gain is unchanged within its seed
+spread (`data/reflexes-15a-A-gain0.0565.log` against `data/operating-9f.log`). Commands:
+`python reflexes.py --gain 0.0565 --no-null --seeds 6`, `python -m pytest tests`
+(`data/tests-15a-gpu.log` for the GPU file).
+
+| what | wall | notes |
+|---|---|---|
+| one candidate, 7 trials with the 1 s baseline, f32, the brain at rest | 0.40 s per simulated s | 0.71 to 0.78 before phase A: the same brain, 3.5 s less baseline per trial and two more state arrays |
+| `python reflexes.py --no-null`, 6 seeds | 39 s | load 12 s; 180 s with both nulls before |
+| `python -m pytest tests/test_gpu.py`, 11 tests | 489 s | the f64 parity runs with both slow routes and the session split |
+| the CPU files, 46 tests with the Brian2 oracle | 39 s | 660 s for the whole suite before: the oracle's run is 1.3 s simulated instead of 4.8 |

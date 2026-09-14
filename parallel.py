@@ -17,6 +17,8 @@ from lif import Job
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from connectome import Connectome
+
 
 # Delivery is serial and the integration pass barriers every step, so one run saturates at 6x
 # on 14 threads while seven 2-thread runs give 3.3x the throughput. benchmarks.md.
@@ -100,10 +102,24 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
         g = j.c
         arrays = (g.ptr, g.post, *lif.routed(g), g.in_synapses, g.modulatory, lif.terminals(g))
         blocks = tuple(map(_block, arrays))
-        baseline = lif.baseline_ms(j.p)
+        baseline = lif.baseline_ms(j.c, j.p)
         run = (*lif.forced(j.c, j.stimuli, j.duration_ms, baseline), baseline, j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
     return [f.result() for f in futures]
+
+
+def launch(c: Connectome, runs: Sequence[lif.Run], state: object = None) -> tuple[list, object]:
+    """`runs` from `state` (rest when None) on the GPU when present, else this process's kernel."""
+    # The state is the backend's: `gpu.State` for the batch, or one `lif.State` per run. A
+    # session carries it between launches; `snapshot` copies it.
+    if gpu.available():
+        return gpu.launch(c, runs, state=state, precision=PRECISION)
+    pairs = [lif.launch(c, r, s) for r, s in zip(runs, state or [None] * len(runs), strict=True)]
+    return [s for s, _ in pairs], [st for _, st in pairs]
+
+
+def snapshot(state: object) -> object:
+    return state.copy() if isinstance(state, gpu.State) else [s.copy() for s in state]
 
 
 def _run_gpu(jobs: Sequence[Job], batch: int) -> list[lif.Spikes]:

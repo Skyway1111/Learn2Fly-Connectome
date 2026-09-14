@@ -35,20 +35,27 @@ def steps_of(spikes: lif.Spikes, neuron: int) -> np.ndarray:
 
 
 def euler(  # noqa: PLR0913 - the step
-    v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float, gb: float = 0.0
-) -> float:
+    v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float, gb: float = 0.0,
+    gs: float = 0.0,
+) -> float:  # fmt: skip
     """One exponential-Euler step of v with the conductances frozen, the kernel's expression."""
-    total = r * (ge + gi + gb)
-    v_inf = (p.v_rest + r * (ge * lif.E_E + gi * lif.E_I + gb * lif.E_K)) / (1 + total)
+    total = r * (ge + gi + gb + gs)
+    v_inf = (p.v_rest + r * ((ge + gs) * lif.E_E + gi * lif.E_I + gb * lif.E_K)) / (1 + total)
     return v_inf + (v - v_inf) * np.exp(-p.dt / tau_m) * np.exp(-p.dt / tau_m * total)
 
 
-def slow_response(gb0: float, p: lif.Params, r: float, tau_gb: float, steps: int) -> np.ndarray:
-    """v per step from rest after `gb0` lands on the slow route, decaying with tau_gb."""
-    v, gb, agb, out = p.v_rest, gb0, np.exp(-p.dt / tau_gb), []
-    for _ in range(steps):
-        v = euler(v, 0.0, 0.0, p, r, p.tau_m, gb)
-        gb *= agb  # decays after the step's integration, as ge and gi do
+def slow_response(  # noqa: PLR0913 - the events, the cell and the two decays
+    events: dict[int, tuple[float, float]], p: lif.Params, r: float, steps: int,
+    tau_gb: float = lif.TAU_GB, tau_gs: float = lif.TAU_GS,
+) -> np.ndarray:  # fmt: skip
+    """v per step from rest, subthreshold, as `events[t]` = (gb, gs) land after step t's update."""
+    v, (gb, gs), out = p.v_rest, events.get(-1, (0.0, 0.0)), []  # -1: landed before step 0
+    agb, ags = np.exp(-p.dt / tau_gb), np.exp(-p.dt / tau_gs)
+    for t in range(steps):
+        v = euler(v, 0.0, 0.0, p, r, p.tau_m, gb, gs)
+        gb, gs = gb * agb, gs * ags  # decay after the step's integration, as ge and gi do
+        if t in events:
+            gb, gs = gb + events[t][0], gs + events[t][1]
         out.append(v)
     return np.array(out)
 
@@ -81,9 +88,9 @@ def probe_after(c: connectome.Connectome, p: lif.Params, target: int, force: lis
     return lif.run(c, p, 100.0, stimuli=force, probe=[target])
 
 
-def block_end(trial_step: int) -> int:
+def block_end(c: connectome.Connectome, trial_step: int) -> int:
     """The trial step at which the block holding `trial_step` ends; blocks run on kernel time."""
-    block, trial0 = P.steps(P.delay), P.steps(lif.baseline_ms(P))
+    block, trial0 = P.steps(P.delay), P.steps(lif.baseline_ms(c, P))
     return ((trial0 + trial_step) // block + 1) * block - 1 - trial0
 
 
@@ -290,12 +297,129 @@ def test_a_slow_route_input_lands_at_the_blocks_end_and_decays_with_tau_gb(
     c = fan_in([-200])
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     s = probe_after(c, P, 1, [force])
-    landed = block_end(DELIVERED)
+    landed = block_end(c, DELIVERED)
     assert (s.v[0][: landed + 1] == P.v_rest).all()
-    want = slow_response(200 * P.gain * lif.G_SYN * P.inh_ratio, P, TEST_R, 300.0, 400)
+    want = slow_response({-1: (200 * P.gain * lif.G_SYN * P.inh_ratio, 0.0)}, P, TEST_R, 400, 300.0)
     assert np.allclose(s.v[0][landed + 1 : landed + 1 + 400], want, atol=1e-9)
     assert want.min() < P.v_rest - 1  # 20 nS on 75 MOhm at 45 mV of driving force
     assert steps_of(s, 1).size == 0
+
+
+def test_a_positive_slow_route_feeds_gs_at_e_e_with_its_own_decay_and_resource(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two impulses on a cholinergic slow route land in gs; the second carries x2 depleted."""
+    monkeypatch.setattr(lif, "ROUTES", {(("type", "a"), ("type", "b")): (0.0, 1.0)})
+    monkeypatch.setattr(lif, "GS", {("type", "b"): 300.0})
+    monkeypatch.setattr(lif, "DEPRESSION", {("type", "a"): (0.9, 10.0, 0.5, 500.0)})
+    c = fan_in([20])
+    first, gap = 100, 2000
+    force = [
+        lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, k * P.dt, (k + 1) * P.dt)
+        for k in (first, first + gap)
+    ]
+    s = lif.run(c, P, 400.0, stimuli=force, probe=[1])
+    landed = block_end(c, DELIVERED)
+    assert (s.v[0][: landed + 1] == P.v_rest).all()
+    # x2 alone rides the slow route: the fast resource's 0.9 depletion never shows
+    g, x2 = 20 * P.gain * lif.G_SYN, 1 - 0.5 * np.exp(-P.dt / 500.0) ** gap
+    events = {-1: (0.0, g), block_end(c, DELIVERED + gap) - landed - 1: (0.0, g * x2)}
+    want = slow_response(events, P, TEST_R, 3000, tau_gs=300.0)
+    assert np.allclose(s.v[0][landed + 1 : landed + 1 + 3000], want, atol=1e-9)
+    assert 3 < want.max() - P.v_rest < 5  # 1.1 nS on 75 MOhm toward E_E, subthreshold
+    assert steps_of(s, 1).size == 0
+
+
+def test_the_resources_start_at_their_steady_state_under_the_spontaneous_rate(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A sender with a spontaneous rate starts x and x2 at their means and recovers from there."""
+    monkeypatch.setattr(lif, "SPONTANEOUS", {("type", "a"): 50.0})
+    monkeypatch.setattr(lif, "DEPRESSION", {("type", "a"): (0.4, 500.0, 0.3, 200.0)})
+    monkeypatch.setattr(lif, "ROUTES", {(("type", "a"), ("type", "b")): (0.5, 0.5)})
+    monkeypatch.setattr(lif, "background", lambda *_: [])  # the rate is read, never drawn
+    c = fan_in([20])
+    rules = lif.rules(c, P)
+    assert np.allclose(rules["x0"], [1 / (1 + 0.4 * 0.05 * 500), 1.0])
+    assert np.allclose(rules["x20"], [1 / (1 + 0.3 * 0.05 * 200), 1.0])
+    state = lif.new_state(c, P)
+    assert state.x.tolist() == rules["x0"].tolist()
+    assert state.x2.tolist() == rules["x20"].tolist()
+    at = 100
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, at * P.dt, (at + 1) * P.dt)
+    s = lif.run(c, P, 100.0, stimuli=[force], probe=[1])
+    kernel_step = P.steps(lif.baseline_ms(c, P)) + at
+    x = 1 - (1 - rules["x0"][0]) * np.exp(-P.dt / 500.0) ** kernel_step
+    x2 = 1 - (1 - rules["x20"][0]) * np.exp(-P.dt / 200.0) ** kernel_step
+    assert 0.8 < x < 0.95
+    assert 0.99 < x2 < 1.0
+    g = 10 * P.gain * lif.G_SYN  # half the weight on each route
+    fast, _ = response(g * x, 0.0, P, TEST_R, block_end(c, DELIVERED) - DELIVERED)
+    assert np.allclose(s.v[0][DELIVERED + 1 : block_end(c, DELIVERED) + 1], fast, atol=1e-9)
+    # from the slow landing on, both conductances: the fast one's residual and gs at x2
+    v0, ge0 = s.v[0][block_end(c, DELIVERED)], g * x * np.exp(-P.dt / P.tau_s) ** (
+        block_end(c, DELIVERED) - DELIVERED
+    )
+    v, ge, gs, ags, ag = v0, ge0, g * x2, np.exp(-P.dt / lif.TAU_GS), np.exp(-P.dt / P.tau_s)
+    want = []
+    for _ in range(400):
+        v = euler(v, ge, 0.0, P, TEST_R, P.tau_m, 0.0, gs)
+        ge, gs = ge * ag, gs * ags
+        want.append(v)
+    at = block_end(c, DELIVERED) + 1
+    assert np.allclose(s.v[0][at : at + 400], want, atol=1e-9)
+
+
+def test_baseline_is_the_slowest_postsynaptic_constant_in_force(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    p, base = lif.Params(gain=0.0565), lif.ROUTES
+    assert lif.baseline_ms(full, p) == lif.BASELINE_MS  # the ORN resource's 893 ms no longer counts
+    monkeypatch.setattr(lif, "ROUTES", base | lif.GABA_B_ROUTES)
+    assert lif.baseline_ms(full, p) == 5 * lif.TAU_GB
+    monkeypatch.setattr(lif, "ROUTES", base | {
+        (("class", "olfactory"), ("class", "ALPN")): (0.7, 0.3)
+    })  # fmt: skip
+    monkeypatch.setattr(lif, "GS", {("class", "ALPN"): 400.0})
+    assert lif.baseline_ms(full, p) == 5 * 400.0
+    assert lif.slow_routes(full) == (False, True)
+
+
+def test_an_experience_split_in_two_launches_is_the_whole_one_on_the_cpu(
+    sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The session's state carries every cell, resource and ring event across a launch."""
+    import session  # noqa: PLC0415 - the session is the thing under test
+
+    monkeypatch.setattr(parallel.gpu, "available", lambda: False)
+    c = sub5k
+    sugar = c.select(SUGAR)
+    sweet = lif.Stimulus(sugar, 100.0, 20.0, 200.0)
+    busy = int(np.argsort(-np.bincount(lif.run(c, SUB, 200.0, stimuli=[sweet], seed=1).neuron))[0])
+    whole, split = session.Session(c, SUB, [1, 2]), session.Session(c, SUB, [1, 2])
+    a = whole.run(300.0, [sweet], probe=[busy])
+    b = split.run(300.0, [sweet], probe=[busy], launch_ms=137.0)  # 1,370 steps: off a block edge
+    first = lif.run(c, SUB, 300.0, stimuli=[sweet], seed=1, probe=[busy])
+    assert a[0].neuron.size > 1000
+    for got, want in zip(b, a, strict=True):
+        assert (got.t_ms == want.t_ms).all()
+        assert (got.neuron == want.neuron).all()
+        assert (got.v == want.v).all()
+    assert (a[0].t_ms == first.t_ms).all()
+    assert (a[0].neuron == first.neuron).all()
+    assert (a[0].v == first.v).all()
+    assert a[0].neuron.size != a[1].neuron.size
+    a2, b2 = whole.run(200.0, probe=[busy]), split.run(200.0, probe=[busy], launch_ms=90.0)
+    assert a2[0].t_ms.min() >= 300.0  # session time continues
+    assert a2[0].v.shape == (1, 2000)
+    for got, want in zip(b2, a2, strict=True):
+        assert (got.t_ms == want.t_ms).all()
+        assert (got.neuron == want.neuron).all()
+        assert (got.v == want.v).all()
+    snap = split.snapshot()
+    c2 = split.run(50.0)
+    split.restore(snap)
+    assert (split.run(50.0)[0].t_ms == c2[0].t_ms).all()
 
 
 def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -315,7 +439,7 @@ def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPa
     ln = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, at_ln * P.dt, (at_ln + 1) * P.dt)
     alone = lif.run(c, P, 100.0, stimuli=[orn], probe=[2]).v[0]
     inhibited = lif.run(c, P, 100.0, stimuli=[ln, orn], probe=[2]).v[0]
-    landed = block_end(at_ln + P.steps(P.delay))
+    landed = block_end(c, at_ln + P.steps(P.delay))
     gb = 20 * P.gain * lif.G_SYN * P.inh_ratio * np.exp(-P.dt / 500.0) ** (at_orn - landed)
     factor = 1 / (1 + gb / (lif.PRE_HALF * P.gain))  # the half-point scales with the gain
     assert 0.3 < factor < 0.95
@@ -377,16 +501,19 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     raster[np.repeat(np.arange(steps), np.diff(force_ptr)), col[force_nrn]] = 1.0
     stim = b2.TimedArray(raster, dt=SUB.dt * b2.ms)
     # v held while refractory, every conductance decaying, the fast write gated by the target's
-    # state; the slow route, metabotropic, lands once per delay block at its last step's end.
+    # state; the slow routes, metabotropic, land once per delay block at its last step's end.
     eqs = """
-    dv/dt = (v_rest - v + r * (ge * (e_e - v) + gi * (e_i - v) + gb * (e_k - v))) / tau_m : volt (unless refractory)
+    dv/dt = (v_rest - v + r * ((ge + gs) * (e_e - v) + gi * (e_i - v) + gb * (e_k - v))) / tau_m : volt (unless refractory)
     dge/dt = -ge / tau_s : 1
     dgi/dt = -gi / tau_s : 1
     dgb/dt = -gb / tau_gb : 1
+    dgs/dt = -gs / tau_gs : 1
     pending : 1
+    pending_s : 1
     r : 1 (constant)
     tau_m : second (constant)
     tau_gb : second (constant)
+    tau_gs : second (constant)
     v_rest : volt (constant)
     v_th : volt (constant)
     v_reset : volt (constant)
@@ -408,13 +535,15 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     group.r = rules["r"]
     group.tau_m = SUB.dt / rules["dt_tau"] * b2.ms
     group.tau_gb = -SUB.dt / np.log(rules["agb"]) * b2.ms
+    group.tau_gs = -SUB.dt / np.log(rules["ags"]) * b2.ms
     group.v_th = rules["v_th"] * b2.mV
     group.rfc = np.where(stimulated, 0.0, SUB.refractory) * b2.ms
     group.sidx = col
     pre = c.pre
     g, g_slow = lif.conductances(c, SUB)
     keep = ~c.modulatory[pre]
-    exc, inh, slow = keep & (g > 0), keep & (g < 0), keep & (g_slow != 0)
+    exc, inh = keep & (g > 0), keep & (g < 0)
+    slow_i, slow_e = keep & (g_slow < 0), keep & (g_slow > 0)
     gated = "int(not_refractory_post)"  # the `drop` rule: a refractory target takes no fast input
     s_e = b2.Synapses(group, group, "w : 1", on_pre=f"ge += w * {gated}", delay=SUB.delay * b2.ms)
     s_e.connect(i=pre[exc], j=c.post[exc])
@@ -423,8 +552,11 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     s_i.connect(i=pre[inh], j=c.post[inh])
     s_i.w = -g[inh]
     s_b = b2.Synapses(group, group, "w : 1", on_pre="pending += w", delay=SUB.delay * b2.ms)
-    s_b.connect(i=pre[slow], j=c.post[slow])
-    s_b.w = -g_slow[slow]
+    s_b.connect(i=pre[slow_i], j=c.post[slow_i])
+    s_b.w = -g_slow[slow_i]
+    s_s = b2.Synapses(group, group, "w : 1", on_pre="pending_s += w", delay=SUB.delay * b2.ms)
+    s_s.connect(i=pre[slow_e], j=c.post[slow_e])
+    s_s.w = g_slow[slow_e]
     block = SUB.steps(SUB.delay)
 
     @b2.network_operation(dt=SUB.dt * b2.ms, when="end")
@@ -432,6 +564,8 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
         if (round(float(t / b2.ms) / SUB.dt) + 1) % block == 0:
             group.gb += group.pending
             group.pending = 0
+            group.gs += group.pending_s
+            group.pending_s = 0
 
     mon = b2.SpikeMonitor(group)
     b2.run(duration_ms * b2.ms)
@@ -447,14 +581,19 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     monkeypatch.setattr(lif, "DEPRESSION", {})
     monkeypatch.setattr(lif, "GRADED", {})
     monkeypatch.setattr(lif, "PRESYNAPTIC", {})
-    monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("nt", "acetylcholine")): (0.5, 0.5)})
+    monkeypatch.setattr(lif, "ROUTES", {
+        (("nt", "gaba"), ("nt", "acetylcholine")): (0.5, 0.5),
+        (("nt", "acetylcholine"), ("nt", "acetylcholine")): (0.8, 0.2),
+    })  # fmt: skip
+    monkeypatch.setattr(lif, "GS", {("nt", "acetylcholine"): 120.0})
     duration = 300.0
     c = sub5k
     assert c.n <= 5000
-    assert (lif.routed(c)[1] != 0).sum() > 1000
+    assert (lif.routed(c)[1] < 0).sum() > 1000
+    assert (lif.routed(c)[1] > 0).sum() > 10_000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]
     ours = lif.run(c, SUB, duration, stimuli=stimuli, seed=1)
-    baseline = lif.baseline_ms(SUB)
+    baseline = lif.baseline_ms(c, SUB)
     forced, total = lif.forced(c, stimuli, duration, baseline)
     ptr, nrn, stimulated = lif._raster(c.n, forced, SUB.steps(total), SUB.dt, seed=1)
     terminal = stimulated | lif.terminals(c)  # the sensory superclasses never fire on input

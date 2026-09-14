@@ -65,28 +65,41 @@ aside with one background resume.
   cholinergic antennal-lobe LNs, a conjunction key), `ROUTES` (the fast and slow share per (pre
   family, post family): KC-to-KC, eLN-to-PN and eLN-to-eLN zero; `GABA_B_ROUTES` the slow
   increment shares from the recordings' protocols, in force only where merged in), `GABA_B`
-  and `TAU_GB` (the slow decay per family), `PRESYNAPTIC` (the terminals whose release `gb`
-  scales). `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `family(c, key)` and
-  `by_family(c, table, default)` (rows by `SPECIFICITY`); `terminals(c)` (every sensory
+  and `TAU_GB` (the slow decay per family), `GS` and `TAU_GS` (the slow excitatory decay per
+  family, fed by a positive slow-route weight), `PRESYNAPTIC` (the terminals whose release
+  `gb` scales). `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `family(c, key)`
+  and `by_family(c, table, default)` (rows by `SPECIFICITY`); `terminals(c)` (every sensory
   superclass and every spontaneous cell); `operating_point(c, p)` (per neuron leak, threshold,
   reset, tau_m; `OPERATING[(tag, c.key)]` when `p.operating` names a tag); `rules(c, p)`, every
   per-neuron array the kernels read; `resistance`, `routed(c)` (the two route weights per
-  edge, cached), `conductances(c, p)`, `depression`, `spontaneous`; `baseline_ms(p)`, five
-  times the slowest time constant; `forced(c, stimuli, ms, baseline)`, the run's stimulus list
-  with the baseline prepended and `background` cut out under a stimulus; `Stimulus` (`driven`
-  for an optogenetic drive on a central cell, which keeps its threshold); `Job(c, p, ms,
-  stimuli, seed, probe)`; `run(c, p, ms, stimuli, seed, probe) -> Spikes` (`t_ms`
-  trial-relative, `censored`, `v` per probe); `simulate`, the kernel call. Numba kernel with
-  Brian2's step order, exponential Euler, the reset of `v` alone with the conductances decaying
-  through the refractory period, graded and slow events per delay block, the modulatory state
-  `m`, the slow state `gb`, terminals.
+  edge, cached) and `slow_routes(c)` (which slow states the graph feeds), `conductances(c,
+  p)`, `depression` (four columns: `DEPRESSION` rows are (release, tau_rec, release2,
+  tau_rec2), the second resource `x2` riding the slow route), `steady_release` (each
+  resource's mean under the spontaneous rate, a run's start), `spontaneous`; `baseline_ms(c,
+  p)`, five times the slowest postsynaptic time constant in force; `forced(c, stimuli, ms,
+  baseline)`, the run's stimulus list with the baseline prepended and `background` cut out
+  under a stimulus; `Stimulus` (`driven` for an optogenetic drive on a central cell, which
+  keeps its threshold); `Job(c, p, ms, stimuli, seed, probe)`; `Run` (a job as the kernel sees
+  it: params, steps, trial start, raster, probes) from `prepare`; `State` (every per-cell
+  array, the ring with its two factors, the step count) from `new_state`; `launch(c, run,
+  state) -> (Spikes, State)`, the kernel call from a state; `run(c, p, ms, stimuli, seed,
+  probe) -> Spikes` (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the pool
+  worker's call. Numba kernel with Brian2's step order on kernel time `step0 + t`,
+  exponential Euler, the reset of `v` alone with the conductances decaying through the
+  refractory period, graded and slow events per delay block, the modulatory state `m`, the
+  slow states `gb` and `gs`, terminals.
 - `parallel.py`: `run_many(jobs, batch) -> list[Spikes]`, the one entry point: the GPU kernel
   at `PRECISION` when present, `batch` runs per launch, else worker processes over
-  shared-memory graph arrays.
-- `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs) -> list[Spikes]`,
-  N brains in one cooperative CUDA launch, `delay` steps per block in registers, the rule
-  table `(n, C, FIELDS)`; `precision="f64"` is spike-identical to `lif.run`, f32 is
-  production. Built by nvcc on first use.
+  shared-memory graph arrays; `launch(c, runs, state) -> (spikes, state)` and `snapshot(state)`
+  for a session, the GPU's batch state or one `lif.State` per run in this process.
+- `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `launch(c, runs, state, precision) ->
+  (list[Spikes], State)` and `run_many(c, jobs) -> list[Spikes]` over it, N brains in one
+  cooperative CUDA launch, `delay` steps per block in registers aligned to kernel time
+  (`Batch.step0`), the rule table `(n, C, FIELDS)`; `precision="f64"` is spike-identical to
+  `lif.run`, f32 is production. Built by nvcc on first use.
+- `session.py`: `Session(c, p, seeds)`, replicate brains in lockstep carrying their state:
+  `run(ms, stimuli, probe, launch_ms) -> list[Spikes]` on session time, one raster per
+  experience (`experience_seed`) sliced per launch, `snapshot()` and `restore()`.
 - `encoders.py`: the loom. `Loom(r_v_ms, start_deg, end_deg, t0_ms)` with `size_deg`,
   `velocity_deg_s`, `t_at`, `t_end`; `components(loom, t)`, Ache 2019's GF components in mV at
   `K`; `rates(loom, p)`, each component deconvolved through the GF's EPSP (`deconvolve`,
@@ -176,10 +189,12 @@ aside with one background resume.
 - `tests/test_lif.py`: kernel vs Brian2 (exponential Euler, per-neuron constants, the reset of
   `v` alone, the fast write gated by `not_refractory`) spike for spike on a 5,000-neuron
   subgraph through the baseline; the step's recurrence on small chains through probes
-  (`response` carries the reset and the refractory hold): impulse and the kept conductance's
-  burst, inhibition, refractory rules, resistance, depression, the modulatory state, a graded
-  cell, the slow route on both readings, a terminal, a family's operating point, the routes
-  table with the eLN rows.
+  (`response` carries the reset and the refractory hold, `slow_response` the two slow
+  states): impulse and the kept conductance's burst, inhibition, refractory rules,
+  resistance, depression, the modulatory state, a graded cell, the slow route on both
+  readings and the positive one with its own resource, the steady start, the baseline rule, a
+  terminal, a family's operating point, the routes table with the eLN rows; an experience
+  split in two launches against the whole one on the CPU.
 - `tests/test_rules.py`: the per-neuron rules and the forced list: a terminal against a driven
   cell, a sensory superclass at its rate or silent, the leak from the recorded rest,
   `by_family`'s specificity and conjunctions, the background cut under a stimulus, the release
@@ -187,8 +202,9 @@ aside with one background resume.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
   20,000-neuron subgraph.
 - `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
-  the full-graph gate trials, probes included, per-run params, the baseline, censoring, f32
-  gate outcomes.
+  the full-graph gate trials with both slow routes and the two ORN components in force, probes
+  included, per-run params, the baseline, censoring, f32 gate outcomes, a session split off a
+  block boundary against the whole one and `lif.run`.
 - `tests/test_encoders.py`: the loom stimuli end with expansion plus the delay on the recruited
   `SIDE` cells; `direct_drive_mv` is the closed-form EPSP train.
 

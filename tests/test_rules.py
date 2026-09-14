@@ -128,7 +128,8 @@ def test_presynaptic_inhibition_scales_the_depletion(monkeypatch: pytest.MonkeyP
     anatomy = np.full(3, TEST_SYNAPSES)
     c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons, anatomy)
     p = replace(P, release=0.5, tau_rec=500.0)  # the ORN terminal reads DEPRESSION's own row
-    release, tau_rec = (column[1] for column in lif.depression(c, p))
+    release, tau_rec, release2, _ = (column[1] for column in lif.depression(c, p))
+    assert (release, tau_rec, release2) == (0.22, 893.0, 0.0)
     at_ln, first, second = 100, 300, 600
     back = np.exp(-p.dt / tau_rec) ** (second - first)  # what the depletion keeps by the second
     orn = [
@@ -138,7 +139,7 @@ def test_presynaptic_inhibition_scales_the_depletion(monkeypatch: pytest.MonkeyP
     ln = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, at_ln * p.dt, (at_ln + 1) * p.dt)
     alone = lif.run(c, p, 100.0, stimuli=orn, probe=[2]).v[0]
     inhibited = lif.run(c, p, 100.0, stimuli=[ln, *orn], probe=[2]).v[0]
-    landed = block_end(at_ln + p.steps(p.delay))
+    landed = block_end(c, at_ln + p.steps(p.delay))
     gb0 = 20 * p.gain * lif.G_SYN * p.inh_ratio
 
     def f(t: int) -> float:

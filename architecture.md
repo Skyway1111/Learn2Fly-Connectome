@@ -58,40 +58,57 @@ its parent's while `rewired` and `subgraph` compute their own.
 
 ## Kernel
 
-`lif.run` prepends the baseline (`lif.forced`: `baseline_ms(p)` under `SPONTANEOUS`, five times
-the slowest time constant the run reads and at least `BASELINE_MS`, the trial's stimuli shifted
-after it), builds the forced-spike raster in numpy, and calls one numba kernel
-(`lif.simulate`) that owns every per-step array. `Spikes.t_ms` is trial-relative, negative
-during the baseline. Per step, in Brian2's order:
+`lif.run` is `prepare` then `launch`. `prepare` prepends the baseline (`lif.forced`:
+`baseline_ms(c, p)` under `SPONTANEOUS`, five times the slowest postsynaptic time constant in
+force, `tau_m`, `tau_s`, the `GS` decays where a positive slow route is and the `GABA_B` ones
+where a negative one is, at least `BASELINE_MS`, the trial's stimuli shifted after it) and
+draws the forced-spike raster in numpy: a `Run` (params, steps, trial start, raster, the
+stimulated mask, probes). `launch(c, run, state)` calls one numba kernel from a `State`
+(`new_state`: every cell at its rest, the release resources at their mean-field steady state
+under the spontaneous rate, `steady_release`, so their recovery constants cost the baseline
+nothing; the ring empty) and hands the state back, the ring's phase in `State.step`, so a
+session continues where a launch ended. `Spikes.t_ms` is trial-relative, negative during the
+baseline. Per step, in Brian2's order, on kernel time `step0 + t`:
 
 1. `_integrate`: exponential Euler of `v` with the conductances frozen within the step, for
    every neuron whose refractory counter is zero, in parallel over 256 chunks: `total = R_i
-   (ge + gi + gb)`, `v_inf = (v_rest,i + R_i (ge E_E + gi E_I + gb E_K)) / (1 + total)`, `v =
-   v_inf + (v - v_inf) am_i exp(-dt total / tau_m,i)`; then `ge` and `gi` decay by `tau_s`
-   and `gb` by its family's `GABA_B` constant, after the membrane update; a refractory cell
-   holds `v` while every conductance decays. A crossing of the neuron's own `v_th_i` is a
-   spike unless the cell is graded or a terminal: every sensory superclass (`lif.terminals`)
-   and every forced cell not marked `Stimulus.driven`, whose own inputs never fire it, where a
-   driven cell, an optogenetic drive on a central neuron, keeps its threshold and refractory
-   period. The release resource recovers and `m` decays every step, frozen or not.
+   (ge + gi + gb + gs)`, `v_inf = (v_rest,i + R_i ((ge + gs) E_E + gi E_I + gb E_K)) / (1 +
+   total)`, `v = v_inf + (v - v_inf) am_i exp(-dt total / tau_m,i)`; then `ge` and `gi` decay
+   by `tau_s`, `gb` by its family's `GABA_B` constant and `gs` by its `GS` one, after the
+   membrane update; a refractory cell holds `v` while every conductance decays. A crossing of
+   the neuron's own `v_th_i` is a spike unless the cell is graded or a terminal: every sensory
+   superclass (`lif.terminals`) and every forced cell not marked `Stimulus.driven`, whose own
+   inputs never fire it, where a driven cell, an optogenetic drive on a central neuron, keeps
+   its threshold and refractory period. The two release resources recover and `m` decays
+   every step, frozen or not.
 2. Forced spikes for this step are appended from the raster CSR; probed neurons' voltages
    are written.
 3. `_deliver`: for every event `delay` steps old, add the sender's fast-route conductance
-   times the event's factor to the targets' `ge` (excitatory) or `gi` (inhibitory), its
-   slow-route conductance to the pending `gb` input, or the event to the pending modulatory
-   input from a `MODULATORY` sender. Serial. Under `refractory_input="drop"` a refractory
-   target ignores the fast input; the slow and modulatory inputs are never gated.
-4. At a block's first step (`t % delay == 0`) every graded cell pushes one event whose factor
-   is `(v - v_rest,i)+ / V_GRADED`. Reset spikers to `v_reset,i`, leaving `ge` and `gi` (a
-   spike closes no receptor; Shiu's reset zeroes `g`, a current-synapse convention), set their
-   refractory counter, push them into the delay ring with factor `x_i f`, with `f = 1 / (1 +
-   gb_i / (PRE_HALF gain))` on a `PRESYNAPTIC` terminal and 1 elsewhere, deplete `x_i` by
-   `release_i f` (the factor scales release probability, Nagel 2015), record. At a block's
-   last step the pending modulatory and slow inputs land in `m` and `gb`.
+   times the event's first factor to the targets' `ge` (excitatory) or `gi` (inhibitory), its
+   slow-route conductance times the second factor to the pending `gb` input when negative
+   and the pending `gs` input when positive, or the event to the pending modulatory input
+   from a `MODULATORY` sender. Serial. Under `refractory_input="drop"` a refractory target
+   ignores the fast input; the slow and modulatory inputs are never gated.
+4. At a block's first step (`(step0 + t) % delay == 0`) every graded cell pushes one event
+   whose factors are both `(v - v_rest,i)+ / V_GRADED`. Reset spikers to `v_reset,i`, leaving
+   `ge` and `gi` (a spike closes no receptor; Shiu's reset zeroes `g`, a current-synapse
+   convention), set their refractory counter, push them into the delay ring with factors
+   `x_i f` and `x2_i f`, with `f = 1 / (1 + gb_i / (PRE_HALF gain))` on a `PRESYNAPTIC`
+   terminal and 1 elsewhere, deplete `x_i` by `release_i f` and `x2_i` by `release2_i f` (the
+   factor scales release probability, Nagel 2015), record. At a block's last step the pending
+   modulatory and slow inputs land in `m`, `gb` and `gs`.
 
-The ring buffer has `delay/dt + 1` slots of `n` int32 each with a factor beside each entry.
+The ring buffer has `delay/dt + 1` slots of `n` int32 each with two factors beside each entry.
 Spike output is two preallocated int32 arrays of `SPIKE_CAP` entries; past the cap the run
 stops and comes back `censored` with the records to that time, never an error.
+
+`session.Session(c, p, seeds)` runs one brain per seed in lockstep and keeps the backend's
+state between `run(ms, stimuli, probe, launch_ms)` calls, each an experience on session time:
+the first prepends the baseline, one raster per replicate is drawn for the whole experience
+with a seed derived from the replicate's (`experience_seed`, the replicate's own for the first,
+so the first launch is `lif.run`) and sliced per launch of `launch_ms`, so a split experience
+is the unsplit one spike for spike on either kernel. `snapshot` and `restore` copy the state
+for a probe that could itself change memory.
 
 Every synapse is `G_SYN * gain` nS (`lif.conductances`), times `inh_ratio` when inhibitory,
 in float32 order shared by both kernels, split between the fast route and the slow one by
@@ -106,8 +123,9 @@ leak is the recorded rest, except for `IN_VIVO` (PN, LN, E-PG), whose rest was r
 the spontaneous sensory drive: there the leak is the rest minus `depolarisation`, the
 mean-field depolarisation the forced senders' rate, steady release and conductance make at
 the baseline's end, per neuron, while the threshold and the reset stay on the recorded rest.
-`release` and `tau_rec` come from `DEPRESSION`, `graded` from `GRADED`, the slow decay from
-`GABA_B`, the terminal flag from `PRESYNAPTIC`. A table row's key is a `(column, value)` pair
+`release`, `tau_rec`, `release2` and `tau_rec2` come from `DEPRESSION` and the resources'
+steady starts `x0` and `x20` from them, `graded` from `GRADED`, the slow decays from `GABA_B`
+and `GS`, the terminal flag from `PRESYNAPTIC`. A table row's key is a `(column, value)` pair
 or a tuple of them, a conjunction (`ELN`, the cholinergic antennal-lobe LNs), and `by_family`
 applies rows by `SPECIFICITY`, superclass, nt, class, type, so a type row wins over its class's
 whatever the table's order. `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`, `PRE_HALF`, `TAU_MOD` and
@@ -126,24 +144,27 @@ parity oracle; the GPU kernel below is what every benchmark runs on.
 
 ## GPU kernel
 
-`gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.run_many(c,
-jobs)`. Every run has its own `Params`, stimuli, duration, baseline and probes; the state
-(`v`, `ge`, `gi`, `gb`, `m`, `x`, `ref`, the ring) is laid out (neuron, run) with runs
-contiguous, so a warp
+`gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
+state)`, which hands the device `State` back for a session to continue; `gpu.run_many(c,
+jobs)` prepares and launches from rest. Every run has its own `Params`, stimuli, duration,
+baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `m`, `x`, `x2`, `ref`, the ring
+with its two factors, the step count) is laid out (neuron, run) with runs contiguous, so a warp
 owns one neuron and its lanes stride the runs, and runs are sorted by length so a step
 touches only the runs still live. The per-run constants every step reads sit in shared memory
 as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline;
 `v_out` rows are the longest trial wide). Each edge carries its fast and its slow weight
 (`lif.routed`) and phase E pushes one event per nonzero route, `EV_SLOW` marking the slow
-one. Weights are multiplied by per-run
+one, which carries the sender's second factor. Weights are multiplied by per-run
 and per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph, and the
 per-neuron rules are a `(n, C, FIELDS)` table (`gpu._tables`, `lif.rules`' fields) with one
 column per distinct rule set in the batch and a column index per run, so a fit batch uploads
 32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
-into `m` at the block's end, slow-route events sum into `gb` the same way; graded cells push
-at `k == 0`; probes write `v_out` per step.
+into `m` at the block's end, slow-route events sum into `gb` or `gs` by their sign the same
+way; graded cells push at a kernel-time block's first step; probes write `v_out` per step.
 
-The loop advances `K = delay` steps per block. Every input that lands inside a block comes from
+The loop advances `K = delay` steps per block on kernel time `Batch.step0 + t`, the first
+block of a continued launch ending at the next block boundary so the blocks are the CPU
+kernel's. Every input that lands inside a block comes from
 a spike at least `delay` steps old, so it already sits in the ring when the block starts.
 Phase E builds the block's inputs as per-neuron linked lists from the K ring slots and the
 forced raster, one block per (run, step) pair, one pool atomic per warp. Phase I loads each
@@ -158,9 +179,10 @@ An active-set pass was tried and dropped: 94% of neurons receive some input with
 the gate's stimuli, so skipping quiet neurons bought nothing on this graph. `benchmarks.md` has
 the phase timings that led to the blocked design.
 
-The depression resource `x` is one more register per neuron in phase I, recovered every step
-and released at spike time. The ring holds the factor beside each sender, phase E copies it
-onto every event, and phase I multiplies it in last, in `lif.simulate`'s float order. A run
+The depression resources `x` and `x2` are two more registers per neuron in phase I, recovered
+every step and released at spike time. The ring holds both factors beside each sender, phase E
+copies the route's onto every event, and phase I multiplies it in last, in `lif.launch`'s
+float order. A run
 past its spike cap, ring cap or event pool comes back censored in its slot, its records to
 that time kept, and the rest of the batch completes. The spike cap per run is `RECORD_BUDGET`
 over the launch's runs, so a caller whose runs fire millions of spikes launches fewer at a
@@ -173,7 +195,9 @@ launched per graph in chunks of `batch` runs (`gpu.MAX_RUNS` by default) at
 `parallel.PRECISION`, else a `ProcessPoolExecutor` of
 `WORKERS` processes at `THREADS` numba threads over shared-memory copies of the graph arrays,
 the forced list built by the parent since a worker has no neuron table. Either way the results
-come back in job order with a run past a cap censored. `reflexes.measure_many`,
+come back in job order with a run past a cap censored. `parallel.launch(c, runs, state)` is
+the stateful entry a session uses, the GPU's batch state or one `lif.State` per run in this
+process, and `snapshot` copies either. `reflexes.measure_many`,
 `heldout.score`, `waveform.predict`, `propagation.predict`, `polarity.flicker`,
 `kenyon.responses` and `operating.py`'s experiments go through it; nothing else calls a backend.
 
@@ -421,11 +445,13 @@ graph once per session for every file.
 
 ## Where the next steps attach
 
-- The transform's named candidate, Nagel 2015's two-component ORN synapse, attaches as a
-  second release resource beside `x` on both kernels and in `gpu.State`, with its own
-  `release` and `tau_rec` per presynaptic family in `DEPRESSION` and its own conductance
-  time constant, the fast and slow components summing into `ge`; the Bhandawat transform is
-  its withheld check and the train's tenth over first its calibration.
+- The transform's named candidate, Nagel 2015's two-component ORN synapse, is carried by the
+  kernels since 15a's phase A: the second resource `x2` and the slow excitatory conductance
+  `gs` are inert until `DEPRESSION`'s ORN row names a second component and `ROUTES` puts a
+  positive slow share on the ORN-to-PN edges with `GS` naming the PN's decay; the Bhandawat
+  transform is its withheld check and the train's tenth over first its calibration.
+- Plastic state (10b) attaches to `session.Session`: a copy of the KC-to-MBON weights the
+  session owns, re-uploaded per launch since `gpu._upload` caches by array identity.
 - The controller resumes from a landed state: `operating.fixed_point` keeps a non-converged
   run's distances beside its cache, and a `d` handed to `iterate` continues from them under a
   longer budget. A family with no drive at rest (the ring neurons) needs a resting input

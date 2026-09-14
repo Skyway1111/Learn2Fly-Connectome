@@ -556,3 +556,22 @@
   on `DM1_lPN` only, so every other PN takes the rule, and the DM6 PN `operating.physiological_gain`
   reads sits at 1,925 MOhm, three times the recording. A family recording keyed to one type
   leaves the family under the rule.
+- **A spike time is one product from its integer step.** `step * dt - baseline` and `(step -
+  trial0) * dt` differ in the last bit, so a session that shifted a launch's `t_ms` by a
+  float offset returned 1,893 spikes equal in count and unequal in time to the unsplit run.
+  `lif.launch` and `session.run` both compute `(step - trial0) * dt` from the integer step.
+- **Brian2's delayed `on_pre` reads the presynaptic variable at delivery, not at the spike.**
+  A release resource on the sender would be read `delay` steps after it depleted, so the oracle
+  cannot carry depression per neuron; the chain tests and the f64 GPU parity pin the resources
+  and their steady start, and the oracle pins the step order with `x` at 1.
+- **A GPU launch continuing a state must keep the CPU kernel's block phase.** Delay blocks,
+  graded pushes and the slow landings run on kernel time, so a launch that starts off a block
+  boundary begins with a partial block (`Batch.step0`); `tests/test_gpu.py` splits an
+  experience at 6,137 steps for that reason.
+- **The PMC `/bin/` supplement files sit behind a proof-of-work cookie.** urllib gets a
+  "Preparing to download" stub (1.8 KB); Playwright's `expect_download` never fires because
+  Chrome renders the PDF inline. `page.goto` the file once, then `page.evaluate(fetch(url,
+  credentials: 'include'))` from the article page, or read `response.body()` of the inline
+  render. journals.physiology.org passes a top-level `page.goto` per asset where `fetch` 403s.
+- **Nagel 2015's `supplement-2.pdf` is the reporting checklist.** The Supplementary Figures are
+  the `.doc`, whose legends carry no constants: every number is in the main text's Methods.
