@@ -1,7 +1,4 @@
-"""Digitize the GABA-B traces into TARGETS and fit one exponential per target family:
-Wilson and Laurent 2005 Fig 2 (the PN's picrotoxin-sensitive and CGP54626-sensitive components,
-the LN's picrotoxin remainder) and Inada 2017 Fig 4B and 5B (a KC's offset after its own spikes,
-a KC under APL light with and without the antagonists)."""
+"""The GABA-B shares and time courses digitized from Wilson and Laurent 2005 and Inada 2017."""
 
 # ruff: noqa: T201, PLR2004 - the printed table is the gate; the numbers are pixels and colours
 
@@ -44,8 +41,7 @@ SLOW_PEAK_PX = (452, 472)  # Fig 2C3: the columns the slow component peaks in
 TEXT_ROW = 654  # Fig 2C3: the labels' text starts at this row
 LABEL_ROW = 605  # Fig 4B: the class label sits above this row
 # Wilson and Laurent's population shares, the picrotoxin-resistant fraction of the GABA
-# hyperpolarisation: PNs 1 - 0.46 (+- 0.05, n 14), LNs 1 - 0.98 (+- 0.03, n 6). The C3
-# trace's own ratio is printed beside the PN's as the check.
+# hyperpolarisation: PNs 1 - 0.46 (+- 0.05, n 14), LNs 1 - 0.98 (+- 0.03, n 6).
 WL_SHARE = {"PN": 1 - 0.46, "LN": 1 - 0.98}
 KC_PTX_LEFT, KC_PTX_CGP_LEFT = 0.61, 0.26  # Inada Fig 5C, build_kenyon.py's rows
 INADA_GREY = {"saline": (0, 60), "ptx": (150, 182), "ptx_cgp": (190, 216)}  # Fig 5B's greys
@@ -75,12 +71,12 @@ def clean(mask: np.ndarray, min_px: int = 100) -> np.ndarray:
     return np.isin(lab, big)
 
 
-def track(mask: np.ndarray, x_start: int, n_traces: int, y_start: float | None = None) -> np.ndarray:
-    """Per column from x_start, the row of each of n_traces traces, (columns, n_traces).
-
-    A trace starts at the run nearest `y_start` (the runs' mean when None) and continues along
-    its own extrapolated slope, taking the nearest run within WINDOW; where the traces merge
-    into one run they share it, and a column without a run holds the last row."""
+def track(
+    mask: np.ndarray, x_start: int, n_traces: int, y_start: float | None = None
+) -> np.ndarray:
+    """Per column from x_start, the row of each of n_traces traces, (columns, n_traces)."""
+    # A trace starts at the run nearest `y_start` (the runs' mean when None), follows its own
+    # extrapolated slope to the nearest run within WINDOW, shares a merged run, holds when none.
     y = np.full((mask.shape[1], n_traces), np.nan)
     x_start = next(x for x in range(x_start, mask.shape[1]) if runs(mask[:, x]))
     first = runs(mask[:, x_start])
@@ -102,19 +98,18 @@ def calibrate(bar: tuple[int, int, int, int], mv: float, ms: float) -> tuple[flo
 
 
 def digitize_wl(panel: str = "wl_c3") -> pd.DataFrame:
-    """Wilson and Laurent 2005 Fig 2C3: the CGP54626-sensitive component from its peak on.
-
-    The two components are one black line each and their labels' leaders touch them, so the
-    slow one is read from its peak, the deepest run after the crossing (SLOW_PEAK_PX) above the
-    label text (TEXT_ROW), and followed to the baseline; the fast component's decay is not a
-    receptor constant and the share comes from the paper's population number (WL_SHARE)."""
+    """Wilson and Laurent 2005 Fig 2C3: the CGP54626-sensitive component from its peak on."""
+    # Both components are one black line each with label leaders touching them, so the slow one is
+    # read from its peak (SLOW_PEAK_PX, above TEXT_ROW) to the baseline; the share is WL_SHARE's.
     name, family, (x0, x1, y0, y1), x_pulse, bar, mv, ms = PANELS[panel]
     im = image(name)[y0:y1, x0:x1].mean(-1)
     mask = im < DARK
     mask[TEXT_ROW - y0 :] = False
     px_mv, ms_px = calibrate(bar, mv, ms)
     # the baseline is the topmost run before the pulse: a label's leader shares those columns
-    base = np.mean([min(runs(mask[:, x])) for x in range(x_pulse - x0 - BASELINE_PX, x_pulse - x0 - 3)])
+    base = np.mean(
+        [min(runs(mask[:, x])) for x in range(x_pulse - x0 - BASELINE_PX, x_pulse - x0 - 3)]
+    )
     a, b = (x - x0 for x in SLOW_PEAK_PX)
     deepest = [max(runs(mask[:, x]) or [0]) for x in range(a, b)]
     peak = a + int(np.argmax(deepest))
@@ -169,7 +164,11 @@ def decay(t: np.ndarray, v: np.ndarray) -> tuple[float, float, float]:
     at = np.argmin(v)
     t, v = t[at:] - t[at], v[at:]
     (a, tau), _ = optimize.curve_fit(
-        lambda t, a, tau: a * np.exp(-t / tau), t, v, p0=(v[0], 500.0), bounds=([-50, 10], [0, 10_000])
+        lambda t, a, tau: a * np.exp(-t / tau),
+        t,
+        v,
+        p0=(v[0], 500.0),
+        bounds=([-50, 10], [0, 10_000]),
     )
     return float(a), float(tau), float(np.sqrt(((v - a * np.exp(-t / tau)) ** 2).mean()))
 
@@ -209,8 +208,7 @@ def fits(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def conductance_share(share_v: float, v_rest: float) -> float:
-    """The slow route's conductance fraction that gives `share_v` of the voltage response at
-    `v_rest` under the model's reversals: g_B (E_K - v) against g_A (E_I - v)."""
+    """The slow route's conductance fraction giving `share_v` of the voltage at `v_rest`."""
     b_over_a = (share_v / (v_rest - lif.E_K)) / ((1 - share_v) / (v_rest - lif.E_I))
     return b_over_a / (1 + b_over_a)
 
@@ -239,12 +237,10 @@ def overlay(df: pd.DataFrame) -> None:
 
 
 def pins(table: pd.DataFrame) -> dict[str, tuple[float, float]]:
-    """Per family, (conductance share, tau ms): PN from Fig 2C3, KC's share from Inada Fig 5C's
-    numbers (build_kenyon.py) and its tau from Fig 4B, LN's share from its picrotoxin remainder."""
+    """Per family, (conductance share, tau ms) from the traces and the papers' numbers."""
     at = table.set_index("panel")
-    # Inada Fig 5C: picrotoxin leaves 0.61 of the response and both antagonists 0.26, so the
-    # CGP54626-sensitive part is 0.35 and the picrotoxin-sensitive 0.39; the share is within the
-    # part the two antagonists identify, since the model's inhibition has only the two routes.
+    # Inada Fig 5C: picrotoxin leaves 0.61 and both antagonists 0.26, so the CGP54626-sensitive
+    # part is 0.35 of the 0.74 identified; the model's inhibition has only the two routes.
     kc_share_v = (KC_PTX_LEFT - KC_PTX_CGP_LEFT) / (1 - KC_PTX_CGP_LEFT)
     rest = lif.Params(gain=1.0).v_rest
     return {
@@ -262,9 +258,13 @@ def main() -> int:
     overlay(df)
     table = fits(df)
     print(f"{len(df):,} samples over {df.panel.nunique()} panels -> {TARGETS}")
-    print(f"  {'family':7s}{'panel':11s}{'voltage share':>14s}{'tau ms':>8s}{'amp mV':>8s}{'RMS mV':>8s}")
+    print(
+        f"  {'family':7s}{'panel':11s}{'voltage share':>14s}{'tau ms':>8s}{'amp mV':>8s}{'RMS mV':>8s}"
+    )
     for r in table.itertuples():
-        print(f"  {r.family:7s}{r.panel:11s}{r.share_v:14.3f}{r.tau_ms:8.0f}{r.amp_mv:8.2f}{r.rms_mv:8.3f}")
+        print(
+            f"  {r.family:7s}{r.panel:11s}{r.share_v:14.3f}{r.tau_ms:8.0f}{r.amp_mv:8.2f}{r.rms_mv:8.3f}"
+        )
     pinned = pins(table)
     print("\n  the pins: the slow route's conductance share at the family's rest and its tau")
     ok = True
@@ -272,7 +272,9 @@ def main() -> int:
         key = (("nt", "gaba"), FAMILY[fam])
         have = lif.GABA_B_ROUTES.get(key, (1.0, 0.0))[1], lif.GABA_B.get(FAMILY[fam], lif.TAU_GB)
         ok &= bool(np.isclose(share, have[0], rtol=1e-3) and np.isclose(tau, have[1], rtol=1e-3))
-        print(f"  {fam:3s} share {share:.4f} ({have[0]:.4f} pinned), tau {tau:.1f} ms ({have[1]:.1f} pinned)")
+        print(
+            f"  {fam:3s} share {share:.4f} ({have[0]:.4f} pinned), tau {tau:.1f} ms ({have[1]:.1f} pinned)"
+        )
     print("pinned GABA_B_ROUTES and GABA_B match" if ok else "PINNED DRIFT: paste the pins")
     return 0 if ok else 1
 

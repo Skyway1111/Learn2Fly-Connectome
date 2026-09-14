@@ -269,8 +269,7 @@ def test_a_graded_cell_never_spikes_and_drives_its_targets_once_per_block() -> N
 def test_a_slow_route_input_lands_at_the_blocks_end_and_decays_with_tau_gb(
     fan_in: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A GABA impulse on the slow route: gb lands at the end of the delivery step's block, at
-    E_K, and decays with the target family's GABA_B constant."""
+    """A slow-route GABA impulse lands in gb at its block's end, at E_K, decaying by GABA_B."""
     monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("type", "b")): (0.0, 1.0)})
     monkeypatch.setattr(lif, "GABA_B", {("type", "b"): 300.0})
     c = fan_in([-200])
@@ -285,8 +284,7 @@ def test_a_slow_route_input_lands_at_the_blocks_end_and_decays_with_tau_gb(
 
 
 def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPatch) -> None:
-    """0 (GABA) -> 1 (a forced ORN terminal) -> 2: the terminal's spike carries
-    x / (1 + gb / PRE_HALF), read as the EPSP it makes in 2."""
+    """0 (GABA) -> 1 (a forced ORN terminal) -> 2: the spike carries x / (1 + gb / PRE_HALF)."""
     monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0)})
     monkeypatch.setattr(lif, "GABA_B", {("class", "olfactory"): 500.0})
     monkeypatch.setattr(lif, "SPONTANEOUS", {})  # the terminal spikes when the test says
@@ -313,8 +311,7 @@ def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPa
 
 
 def test_a_family_rests_and_fires_at_its_own_operating_point(fan_in: Callable) -> None:
-    """An LN-classed target sits at Wilson and Laurent's rest, resets there and crosses their
-    threshold; a cell FAMILIES reads a rest for and no threshold sits THRESHOLD_ABOVE_REST up."""
+    """An LN-classed cell rests, resets and fires at Wilson and Laurent's point; EPG sits 20 up."""
     c = fan_in([40])  # onto the LN row of R_IN, 2 GOhm, not the test anatomy
     ln = replace(c, neurons=c.neurons.assign(**{"class": ["x", "ALLN"]}))
     rest, v_th, reset, tau_m = lif.operating_point(ln, P)
@@ -429,9 +426,8 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spike for spike through the baseline and the trial, per-family constants on."""
-    # Depression, graded cells and the presynaptic reading are off: Brian2 here has none of
-    # them; the chain tests pin them. Every GABA edge onto a cholinergic cell splits between
-    # the routes, so the slow route is exercised whatever the subgraph's families.
+    # Depression, graded cells and the presynaptic reading are off (Brian2 here has none; the
+    # chain tests pin them); every GABA edge onto a cholinergic cell splits between the routes.
     monkeypatch.setattr(lif, "DEPRESSION", {})
     monkeypatch.setattr(lif, "GRADED", {})
     monkeypatch.setattr(lif, "PRESYNAPTIC", {})

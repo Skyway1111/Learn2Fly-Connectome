@@ -34,8 +34,7 @@ class Block(NamedTuple):
 
 
 class Graph(NamedTuple):
-    """What `lif.run` reads of a Connectome, the weights already routed (`lif.routed`);
-    `blocks` keeps a worker's mappings alive."""
+    """What `lif.run` reads of a Connectome, routed; `blocks` keeps a worker's mappings alive."""
 
     ptr: np.ndarray
     post: np.ndarray
@@ -81,13 +80,14 @@ def _map(blocks: tuple[Block, ...], n: int) -> Graph:
 
 
 def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Spikes:
-    stimuli, total, baseline, seed = run  # the parent lists the forced stimuli; a worker has no table
+    stimuli, total, baseline, seed = (
+        run  # the parent lists the forced stimuli; a worker has no table
+    )
     return lif.simulate(_map(blocks, n), p, stimuli, total, baseline, seed)
 
 
 def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]:
-    """`lif.run` for every job, in job order; a run past a cap comes back censored. `batch` is
-    the most runs per GPU launch, which share `gpu.RECORD_BUDGET`: fewer runs, a higher cap each."""
+    """`lif.run` per job in job order, censored past a cap; `batch` is the runs per GPU launch."""
     if gpu.available():
         return _run_gpu(jobs, batch)
     global _pool  # noqa: PLW0603 - one pool per process, built on first use

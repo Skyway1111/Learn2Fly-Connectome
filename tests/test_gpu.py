@@ -32,9 +32,8 @@ RULES = {
     "v_th": -44.0,
     "tau_m": 12.0,
 }
-# Full-graph parity points under the resistance rule R_X_N / N, where gain 0.02 runs past a cap:
-# a quiet brain at 0.005, and every rule off its default at 0.01, where depression holds the
-# brain under its cap (research/kenyon-cell-benchmark.md "After 9a" for the grid).
+# Full-graph parity points under R_X_N / N: a quiet brain at gain 0.005, and every rule off its
+# default at 0.01, where depression holds the brain under its cap (kenyon-cell-benchmark.md).
 FULL = lif.Params(gain=0.005)
 FULL_RULES = lif.Params(gain=0.01, inh_ratio=2.0, refractory_input="accumulate", **RULES)
 
@@ -72,9 +71,8 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
         lif.Job(c, lif.Params(gain=2 * P.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1),
     ]
     out = gpu.run_many(c, jobs, precision="f64")
-    # 100 Hz sugar with release 0.5 and tau_rec 500 depletes the GRN synapses to about 4%, so
-    # the RULES jobs barely propagate; release 0.1 with tau_rec 100 halves them, so that job runs
-    # at twice the gain and propagates, as the first three do.
+    # Release 0.5 with tau_rec 500 depletes the GRN synapses to about 4% under 100 Hz sugar, so
+    # the RULES jobs barely propagate; release 0.1 with tau_rec 100 halves them: job 5 propagates.
     assert out[0].neuron.size > 1000
     assert out[5].neuron.size > out[0].count(sugar, 0, 300) + 500
     for job, got in zip(jobs, out, strict=True):

@@ -353,3 +353,25 @@ gate objective the candidate for `PARAMS`. The physiological gain and its half a
 cycle as above; whether the controller finds a fixed point at a quarter of it, where the static
 antennal lobe ignites alone, or only below, is the question, and MN9 under sugar at that fixed
 point is the falsification the plan states.
+
+## 9d, first pass: the grid at ETA 0.5 cycles at every gain it reached
+
+`python operating.py --grid --seeds 6`, `data/operating-9d-grid.log`. At 1/32 of the
+physiological gain (0.0055) the brain is silent at the static point, so every distance falls by
+the factor 0.23 in one step and the brain ignites at the next iteration; the run alternated
+and was called a cycle after 8 iterations, at 1/16 and 1/8 after 4. The run was stopped there:
+the two top gains censor at the static point itself (the static read), so the same alternation
+follows. The cycle is the step's, not the gain's. From a silent read the multiplicative step at
+`ETA` 0.5 takes a 20 mV distance to 4.6 mV in one iteration, across the ignition boundary, and
+from a censored read back to the 80 mV bound. At 1/8 the second iteration was the state the
+controller needs, partially active and uncensored (PN 30 Hz, LN 55, the rest silent), and the
+next step left it. So the dial the plan lists first, `ETA`, is the one to move, and the sentence
+above saying `ETA` cannot break the cycle was wrong for the gains where a partially active
+state exists.
+
+Second pass, `python operating.py --grid --seeds 6 --eta 0.1`,
+`data/operating-9d-grid-eta0.1.log`: from a silent read a distance falls by 0.75 per iteration
+and from a censored read rises by 1.39, so the approach to the boundary is gradual and the
+first active iteration lands in the partial regime, where the read differs between neurons.
+Whether the controller then converges at any grid gain, and what MN9 does under sugar at that
+fixed point, is the second pass's question; `ETA` 0.25 follows if 0.1 converges too slowly.

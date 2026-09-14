@@ -160,8 +160,7 @@ def matrix(pred: pd.DataFrame) -> pd.DataFrame:
 
 
 def ignited(pred: pd.DataFrame) -> pd.Series:
-    """Per pre type, the fraction of its runs still ignited (`reflexes.IGNITED_HZ`) at the end,
-    or censored."""
+    """Per pre type, the fraction of runs ignited at the end (reflexes.IGNITED_HZ) or censored."""
     runs = pred.drop_duplicates(["pre", "pulses", "seed"])
     return ((runs.net_hz > reflexes.IGNITED_HZ) | runs.censored).groupby(runs.pre).mean()
 

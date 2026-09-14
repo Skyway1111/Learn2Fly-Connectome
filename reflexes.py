@@ -78,9 +78,7 @@ SECOND_ORDER = {
 # objective. Rates are over the unforced neurons (research/physiology-by-family.md "Baseline").
 RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
 # The unforced network's mean rate above which the brain is ignited: twice the highest recorded
-# rest rate in `operating.TARGET_HZ` (ring neurons, 5 Hz), against the 50 to 200 Hz of the
-# ignited state on this graph. Replaces the silent-rest reads (network under 0.5 Hz, 2% active)
-# the class rested at before 9c regulated every family to its recorded rate.
+# rest rate in `operating.TARGET_HZ`, in place of the silent-rest reads the class had before 9c.
 IGNITED_HZ = 10.0
 CHECKS = [
     ("rest_net_hz", "no stimulus: unforced network Hz", (-np.inf, IGNITED_HZ)),

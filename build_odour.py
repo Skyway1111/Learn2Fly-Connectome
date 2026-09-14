@@ -1,5 +1,4 @@
-"""Hallem and Carlson 2006's ORN rates for one odour, per receptor, through the receptor-to-
-glomerulus table of DoOR 2.0 onto MaleCNS's ORN types -> operating.ODOUR_TARGETS."""
+"""Hallem and Carlson 2006's ORN rates for one odour, per receptor, onto MaleCNS's ORN types."""
 
 # ruff: noqa: T201 - the printed table is the gate
 
@@ -28,7 +27,10 @@ def receptor_to_glomerulus() -> dict[str, str]:
     table = xml[xml.index("Overview of receptors, corresponding OSN classes") :][:60_000]
     out = {}
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, flags=re.S):
-        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.S)]
+        cells = [
+            re.sub(r"<[^>]+>", "", c).strip()
+            for c in re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.S)
+        ]
         receptors = [c for c in cells if c.startswith("Or")]
         glomeruli = [c for c in cells if GLOMERULUS.fullmatch(c)]
         if receptors and glomeruli:
@@ -57,7 +59,9 @@ def main() -> int:
             float(sfr.iloc[0]) if len(sfr) else None,
             float(response.iloc[0]) if len(response) else None,
         ))  # fmt: skip
-    df = pd.DataFrame(rows, columns=["receptor", "glomerulus", "type", "spontaneous_hz", "response_hz"])
+    df = pd.DataFrame(
+        rows, columns=["receptor", "glomerulus", "type", "spontaneous_hz", "response_hz"]
+    )
     df["in_malecns"] = df.type.isin(types)
     Path(operating.ODOUR_TARGETS).parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(operating.ODOUR_TARGETS, index=False)
@@ -65,7 +69,8 @@ def main() -> int:
     ok = df.in_malecns.all() and df.response_hz.notna().all() and df.spontaneous_hz.notna().all()
     print(f"{len(df)} receptors with a {COLUMN} row, {df.in_malecns.sum()} onto a MaleCNS ORN type, "
           f"{ODOUR}: {df.response_hz.sum():.0f} spikes/s above {df.spontaneous_hz.sum():.0f} "
-          f"spontaneous over the set -> {operating.ODOUR_TARGETS}: {'ok' if ok else 'UNMAPPED'}")  # fmt: skip
+          f"spontaneous over the set -> {operating.ODOUR_TARGETS}: "
+          f"{'ok' if ok else 'UNMAPPED'}")  # fmt: skip
     return 0 if ok else 1
 
 

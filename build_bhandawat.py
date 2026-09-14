@@ -1,7 +1,4 @@
-"""Bhandawat 2007 Fig 6a digitized into data/bhandawat-2007/transform.parquet: per glomerulus
-the paper's exponential fit of PN response against ORN response, sampled at the rates
-`operating.transform` predicts, and the odour points, with the read drawn back onto the panels
-in digitized.png as the check. Responses are peak 100 ms rates without baseline subtraction."""
+"""Bhandawat 2007 Fig 6a digitized: the ORN-to-PN transform per glomerulus at the grid rates."""
 
 from __future__ import annotations
 
@@ -84,9 +81,7 @@ def exponential(x: np.ndarray, y0: float, a: float, k: float) -> np.ndarray:
 
 
 def curve(x: np.ndarray, y: np.ndarray) -> tuple[tuple[float, float, float], int]:
-    """The paper's y0 + A exp(kx) through the ink pixels in spikes/s: k over K_GRID, y0 and A by
-    least squares on the pixels within INLIER_HZ of the curve, refit REFITS times; the
-    error bars lose to the curve on the inlier count."""
+    """The paper's y0 + A exp(kx) through the ink: k over K_GRID, y0 and A on the inliers, refit."""
     best, best_n = None, -1
     for k in K_GRID:
         keep = np.ones(x.size, bool)

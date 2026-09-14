@@ -30,16 +30,14 @@ E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
 # (Gouwens and Wilson 2009); no fly GABA-B reversal has been measured.
 E_K = -97.0
 G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
-# Input resistance is R_X_N / in_synapses for every family R_IN does not record: R x N is the
-# near-invariant over the recorded families (research/gain-wall.md), and R_X_N its geometric
-# mean, in GOhm x synapses, pinned from the full graph by `r_x_n` (tests/test_lif.py).
+# R_X_N / in_synapses is the input resistance of every family R_IN does not record: R x N is
+# near-invariant over the recorded families, the geometric mean pinned by `r_x_n` (gain-wall.md).
 R_X_N = 4294.63
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 10
 # mV of a graded cell's rectified drive per block event, a declared unit
 V_GRADED = 10.0
-# Every run starts at least this long under SPONTANEOUS before its stimuli (`baseline_ms`), so
-# a trial begins at the network's operating point, not at silent rest; `Spikes.t_ms` is
-# negative during it.
+# The least a run spends under SPONTANEOUS before its stimuli (`baseline_ms`), so a trial
+# begins at the network's operating point; `Spikes.t_ms` is negative during it.
 BASELINE_MS = 1000.0
 # Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
 # recording (research/physiology-by-family.md "Baseline"); central neurons get no forced rate.
@@ -56,14 +54,10 @@ DEPRESSION = {
         893.0,
     ),  # Nagel, Hong and Wilson 2015 Fig 1c, ORN to PN
 }
-# The operating point per family, read together from one study in one frame: rest, threshold
-# and reset in mV and the membrane constant in ms, None taking `Params`' default, a family
-# with a rest and no threshold sitting THRESHOLD_ABOVE_REST above it. The frame is junction
-# potential uncorrected, Shiu's, Inada's and Kazama's; a corrected study's values shift by the
-# 13 mV of Gouwens and Wilson 2009's solutions before they enter (research/inhibition-by-
-# receptor.md "The operating point").
-JUNCTION_MV = 13.0
-THRESHOLD_ABOVE_REST = 20.0
+# The operating point per family from one study in one frame, junction potential uncorrected:
+# rest, threshold, reset (mV), tau_m (ms); None takes `Params`' (inhibition-by-receptor.md).
+JUNCTION_MV = 13.0  # mV, Gouwens and Wilson 2009's solutions; a corrected study shifts by it
+THRESHOLD_ABOVE_REST = 20.0  # mV, a family with a rest and no threshold sits this far above it
 _KC = {
     # Chen 2026 Fig 3, ex vivo, corrected: rest, the ramp threshold and the constant of a -1 pA
     # step, n 11, 7 and 25 per class; Groschner 2018's in vivo constants, 190 and 118, agree.
@@ -92,9 +86,8 @@ FAMILIES = {
 }
 # Graded cells: no threshold, one factor event per delay block.
 GRADED = {("type", "APL"): 1.0}
-# Recorded somatic input resistance in MOhm per family and the family's MaleCNS selector: a
-# recorded family reads its recording, and R_X_N is the geometric mean of R x N over these
-# rows, all calibration (research/gain-wall.md "The resistance rule's anchor").
+# Recorded somatic input resistance in MOhm per family with its MaleCNS selector: read as its
+# own R and R_X_N's anchor, all calibration (gain-wall.md "The resistance rule's anchor").
 R_IN = {
     "GF": (("type", "DNp01"), 75.0),  # Lehnert 2013, 50 to 100, no n
     "PN DM1": (("type", "DM1_lPN"), 598.0),  # Gouwens and Wilson 2009, n 14
@@ -111,39 +104,32 @@ R_IN = {
     "DNp03": (("type", "DNp03"), 281.0),  # Croke 2026, n 3
     "LN": (("class", "ALLN"), 2000.0),  # Wilson and Laurent 2005, 1 to 4 GOhm, n 7
 }
-# Effective transmission per (pre family, post family): the fraction of an edge's conductance
-# on the fast route, its transmitter's reversal, and on the slow GABA-B route; every other
-# edge is (1, 0), and a null reads the table on its own edges. KC-to-KC synapses are 63% of
-# a KC's excitatory input here and muscarinic in the fly, KC axons carrying no nicotinic
-# receptor (Manoim 2022), so their fast excitation is zero; the graph and `in_synapses` stay.
-ROUTES = {(("class", "Kenyon_Cell"), ("class", "Kenyon_Cell")): (0.0, 0.0)}
+# Effective transmission per (pre family, post family): the fraction of an edge's conductance on
+# the fast route and on the slow GABA-B one; other edges are (1, 0), a null reads its own edges.
+ROUTES = {
+    # KC axons carry no nicotinic receptor (Manoim 2022): no fast excitation; the anatomy stays.
+    (("class", "Kenyon_Cell"), ("class", "Kenyon_Cell")): (0.0, 0.0),
+}
 # The GABA-B rows a mechanism adds to ROUTES (operating.py, 9b): the slow route's conductance
-# share per postsynaptic family, the fraction that gives the recorded voltage share at the
-# family's rest under E_I and E_K (build_receptors.py). PNs: picrotoxin blocks 46 +- 5% of the
-# GABA hyperpolarisation, n 14; LNs 98 +- 3%, n 6 (Wilson and Laurent 2005). KCs: picrotoxin
-# leaves 0.61 of APL's response and both antagonists 0.26, n 10 (Inada 2017 Fig 5C). An ORN
-# terminal carries the GABA-B receptor (Root 2008) and, forced, has no fast route to read,
-# so its whole LN input is the slow one.
+# share per postsynaptic family, from the recorded voltage shares (build_receptors.py).
 GABA_B_ROUTES = {
+    # Wilson and Laurent 2005: picrotoxin blocks 46 +- 5% of the GABA hyperpolarisation, n 14
     (("nt", "gaba"), ("class", "ALPN")): (1 - 0.1727, 0.1727),
-    (("nt", "gaba"), ("class", "ALLN")): (1 - 0.003615, 0.003615),
+    (("nt", "gaba"), ("class", "ALLN")): (1 - 0.003615, 0.003615),  # 98 +- 3%, n 6
+    # Inada 2017 Fig 5C: picrotoxin leaves 0.61 of APL's response, both antagonists 0.26, n 10
     (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.1376, 0.1376),
+    # A forced ORN terminal has no fast route to read (Root 2008): its LN input is all slow.
     (("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0),
 }
-# The slow route's time constant in ms per postsynaptic family, one exponential fit to the
-# recorded decay (build_receptors.py): the PN's CGP54626-sensitive component (Wilson and
-# Laurent 2005 Fig 2C3), the KC's picrotoxin-resistant response after APL's light (Inada 2017
-# Fig 5B). LNs and the ORN terminal take the PN's, the range Olsen and Wilson 2008 Fig 3f's
-# GABA-B phase of presynaptic inhibition recovers over; every other family takes TAU_GB too.
+# The slow route's decay in ms per postsynaptic family, one exponential per recorded trace
+# (build_receptors.py); LNs, the ORN terminal and every other family take the PN's, TAU_GB.
 GABA_B = {("class", "ALPN"): 563.0, ("class", "Kenyon_Cell"): 279.6}
 TAU_GB = 563.0
 # Where gb divides release instead of shunting the membrane: ORN axon terminals carry the
 # GABA-B receptor (Root 2008), and a forced terminal's spikes are the raster's anyway.
 PRESYNAPTIC = {("class", "olfactory"): 1.0}
-# nS per unit gain of terminal gb at which release halves, x_i / (1 + gb_i / (PRE_HALF gain)):
-# the slow conductance the median ORN terminal carries under the recorded LN rest rate, so the
-# division is Nagel 2015's, the ORN input over the LN drive relative to its baseline. Pinned
-# by `operating.pre_half`.
+# nS per unit gain of terminal gb at which release halves, x / (1 + gb / (PRE_HALF gain)): the
+# median terminal's slow conductance under the LN rest rate, Nagel 2015's division (`pre_half`).
 PRE_HALF = 9.712
 
 
@@ -175,10 +161,8 @@ class Params:
         return round(ms / self.dt)
 
 
-# (tag, wiring key) -> the per-neuron threshold distance in mV a controller landed at
-# A controller's landed threshold distances per neuron in mV above rest, named by its tag, the
-# wiring and the gain (`operating_name`), written by operating.fixed_point as
-# OPERATING_DIR/<name>.npy and loaded on first use.
+# A controller's landed threshold distances in mV above rest per neuron, named by tag, wiring
+# and gain (`operating_name`), written by operating.fixed_point to OPERATING_DIR, loaded on use.
 OPERATING_DIR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/operating/"
 OPERATING: dict[str, np.ndarray] = {}
 
@@ -338,9 +322,7 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
 
 
 def baseline_ms(p: Params) -> float:
-    """Five times the slowest time constant a run reads, at least BASELINE_MS: membranes,
-    synapses, depression where a family releases, gb where a route is slow. The modulatory
-    state m stays out until step 10 reads it."""
+    """Five times the slowest time constant a run reads, at least BASELINE_MS (m is step 10's)."""
     slow = [p.tau_m, p.tau_s, *(f[3] for f in FAMILIES.values() if f[3])]
     slow += [v[1] for v in DEPRESSION.values()] + ([p.tau_rec] if p.release else [])
     if any(share for _, share in ROUTES.values()):
@@ -356,9 +338,7 @@ def forced(
     hz = spontaneous(c)
     idx = np.flatnonzero(hz).astype(np.int32)
     background = [Stimulus(idx, 1.0, 0.0, total, hz[idx])] if idx.size else []
-    shifted = [
-        replace(s, t0_ms=s.t0_ms + baseline, t1_ms=s.t1_ms + baseline) for s in stimuli
-    ]
+    shifted = [replace(s, t0_ms=s.t0_ms + baseline, t1_ms=s.t1_ms + baseline) for s in stimuli]
     return background + shifted, total
 
 
@@ -448,8 +428,7 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
     c: Connectome, p: Params, stimuli: Sequence[Stimulus], total_ms: float, baseline: float,
     seed: int, probe: Sequence[int] = (),
 ) -> Spikes:  # fmt: skip
-    """The kernel over `total_ms` of kernel time under `stimuli` as `forced` lists them,
-    the trial starting `baseline` ms in."""
+    """The kernel over `total_ms` of kernel time under `stimuli`, the trial `baseline` ms in."""
     if p.refractory_input not in ("drop", "accumulate"):
         msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
         raise ValueError(msg)
@@ -486,9 +465,8 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
     )
 
 
-# The kernels take flat arrays and a constants tuple, which is what numba compiles well.
-# table columns: r, v_th, am, dt_tau, release, ad, graded, agb, presyn, v_rest, v_reset
-# (lif.rules).
+# The kernels take flat arrays and a constants tuple, which numba compiles well; the table's
+# columns are `rules`' keys in that order (r, v_th, am, dt_tau, release, ad, graded, agb, ...).
 
 
 @njit(parallel=True, cache=True)
@@ -618,9 +596,7 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
             ref[i] = frozen[i]
             queue[fut, qn[fut]] = i
             # A terminal's slow conductance divides what its spike releases (PRESYNAPTIC).
-            queue_x[fut, qn[fut]] = (
-                x[i] / (1.0 + gb[i] / pre_half) if table[i, 8] > 0.0 else x[i]
-            )
+            queue_x[fut, qn[fut]] = x[i] / (1.0 + gb[i] / pre_half) if table[i, 8] > 0.0 else x[i]
             x[i] *= 1.0 - table[i, 4]
             qn[fut] += 1
             if nsp < out_step.size:

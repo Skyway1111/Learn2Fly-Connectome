@@ -78,8 +78,10 @@ with sequential learning as its first test (`to-do.md` "Next").
   stimuli, target)`, the linear drive; `residual(loom, p)`, the pinned `RESIDUAL`. `python
   encoders.py` re-pins `ONTO_GF` and `RESIDUAL`.
 - `reflexes.py`: the gate. Owns the populations, `trials`, `numbers`, `measure_many`, `CHECKS`
-  (also the fit objective, `objective`), `PARAMS`, `LOOM` and `GF_WINDOW`, the nulls (`NULLS`)
-  and the reflex paths (`PATHS`). Six seeds by default; `--gain` reads Shiu's constants.
+  (also the fit objective, `objective`; `IGNITED_HZ`, the network rate above which the brain
+  is ignited, in place of the silent-rest reads), `PARAMS`, `LOOM` and `GF_WINDOW`, the nulls
+  (`NULLS`; under a controller one wiring per null at its own fixed point) and the reflex
+  paths (`PATHS`). Six seeds by default; `--gain` reads Shiu's constants.
 - `fit.py`: `SPACE`, `FIT_SEEDS`, `WIDTH`, `fit(c, name, trials)` (one optuna study per wiring
   in `data/fit.db`, asked `WIDTH` candidates at a time, a trial the mean objective over
   `FIT_SEEDS`), `near_bounds`, `print_ablation`, `anatomical_gain`. Pins `PARAMS`.
@@ -112,15 +114,22 @@ with sequential learning as its first test (`to-do.md` "Next").
   `print_transform` (the Bhandawat 2007 prediction); on the full graph `print_static` (the
   gate's rest, sugar and quiet trials over the grid), the controller `iterate(c, p, seeds)`
   over the `mixture` (rest, sugar at `SUGAR_HZ`, the odour) toward `targets` with `ETA`,
-  `BOUNDS_MV`, `TOLERANCE`, `CAP_HZ`; `fixed_point(c, p)` cached at
-  `data/operating/<tag>-<key>.npy`; `perturb`. Flags: `--transform`, `--static`,
-  `--controller`, `--perturb`.
+  `BOUNDS_MV`, `TOLERANCE`, `CAP_HZ`, a `CYCLE`-long alternation ending a run without a fixed
+  point; `fixed_point(c, p)` cached at `data/operating/<tag>-<key>-g<gain>.npy` and loaded by
+  `lif.operating_point` on first use; `print_grid` (9d: the controller at every grid gain,
+  each fixed point through the gate); `perturb`; `regulated_null` (one wiring per null, its
+  own fixed point); `score_transform` against `data/bhandawat-2007/transform.parquet`. Flags:
+  `--transform`, `--static`, `--controller`, `--grid`, `--perturb`, `--nulls`.
 - `build_receptors.py`: digitizes the GABA-B panels (`PANELS`) into `data/receptors/gabab.parquet`
   and `digitized.png`, fits one exponential per family (`fits`), converts a voltage share to a
   conductance share at the family's rest (`conductance_share`), nonzero unless the pinned
   `GABA_B_ROUTES` and `GABA_B` match.
 - `build_odour.py`: ethyl butyrate's ORN rates from the DoOR CSVs and Munch and Galizia 2016
   Table 1 (`receptor_to_glomerulus`) into `data/hallem-2006/odour.parquet`.
+- `build_bhandawat.py`: Bhandawat 2007 Fig 6a digitized into `data/bhandawat-2007/transform.parquet`
+  and `digitized.png`: per glomerulus the paper's exponential fit recovered from the curve's
+  ink (`curve`, a search over k with least squares on the inliers) at `RATES`, and the odour
+  points (`points`); the withheld target `operating.score_transform` reads.
 - `graded.py`: the optic-lobe rate model in torch. `optic_lobe(c)`, `Model(c, p).run(luminance,
   tau, v0, gain)`, `fit` on `LAMINA` at `FIT_FREQS` over `TAU_MS`, `V0_MV`, `GAIN`, `predict`
   per type and frequency, `print_score` against `polarity.TARGETS` beside the wiring floor.
@@ -214,7 +223,8 @@ python build_kenyon.py  # gates any change to the Inada targets; prints the row 
 python kenyon.py        # the Kenyon-cell benchmark at PARAMS: calibration figures, then the withheld ones, ~5 min; reports, never gates
 python build_receptors.py # gates any change to the GABA-B digitizing; nonzero unless the pinned shares and time constants match, ~5 s
 python build_odour.py   # gates any change to the odour mapping; prints the receptor and type counts, ~1 s
-python operating.py     # the antennal-lobe experiment: three mechanisms over the gain grid, ~5 min; --transform <mechanism> the Bhandawat prediction, --static the full-graph grid, --controller the fixed point, --perturb the APL arms
+python operating.py     # the antennal-lobe experiment: three mechanisms over the gain grid, ~5 min; --transform <mechanism> the Bhandawat prediction and its score, --static the full-graph grid, --controller the fixed point at the physiological gain, --grid the controller at every grid gain through the gate (9d, ~1 h), --perturb the APL arms, --nulls the regulated nulls
+python build_bhandawat.py # gates any change to the Bhandawat digitizing; nonzero unless every panel calibrates and gives a curve, ~5 s
 python graded.py        # the graded optic lobe: the lamina fit over the grid, the medulla-on polarity beside the wiring floor, the flicker phase, ~20 min; reports, never gates
 python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min
 python polarity.py      # the optic-lobe polarity benchmark: the wiring's polarity per recorded type, the LIF flicker, the score with its permutation null, ~3 min

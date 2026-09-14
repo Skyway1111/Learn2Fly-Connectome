@@ -1,8 +1,7 @@
-"""The operating point as an output: the antennal lobe alone under three inhibition mechanisms
-(9b), then the full graph's static read and the controller (9c)."""
+"""Step 9: the antennal lobe under three inhibition mechanisms, then the controller."""
 
 # ruff: noqa: T201 - the printed tables are the report
-# file-length-ok: the local experiment, the static read and the controller share the operating point's home
+# file-length-ok: the local experiment, the static read and the controller share one home
 
 from __future__ import annotations
 
@@ -27,9 +26,8 @@ if TYPE_CHECKING:
 
 AL_CLASSES = ["ALPN", "ALLN", "ALIN", "ALON"]
 ORN = ("class", "olfactory")
-# The three settings of ROUTES compared one at a time (docs/plans/2026-09-13-self-regulation.md
-# 9b): the fast conductance alone, fast plus the postsynaptic GABA-B rows, fast plus the
-# presynaptic row on the ORN terminals.
+# The three ROUTES settings compared one at a time (the plan's 9b): the fast conductance alone,
+# fast plus the postsynaptic GABA-B rows, fast plus the presynaptic row on the ORN terminals.
 MECHANISMS = {
     "fast": {},
     "postsynaptic": {k: v for k, v in lif.GABA_B_ROUTES.items() if k[1] != ORN},
@@ -41,9 +39,8 @@ EPSP_MV = 6.19
 EPSP_SEM = 0.45
 GLOMERULUS = "DM6"
 GRID = (1 / 32, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1.0)  # fractions of the physiological gain, fixed
-# The recorded rest rates the local score reads (research/physiology-by-family.md "Baseline"):
-# PN 1 to 5 Hz (Kazama and Wilson 2009), LN 2.3 +- 0.2 (Wilson and Laurent 2005) to 4.6 +- 2.8
-# (Nagel and Wilson 2016).
+# The recorded rest rates the local score reads: PN 1 to 5 Hz (Kazama and Wilson 2009), LN 2.3
+# +- 0.2 (Wilson and Laurent 2005) to 4.6 +- 2.8 (Nagel and Wilson 2016); physiology-by-family.md.
 REST_HZ = {"ALPN": (1.0, 5.0), "ALLN": (2.3, 4.6)}
 LN_REST_HZ = (2.3 + 4.6) / 2  # the mean of the two LN recordings, PRE_HALF's rate
 # Nagel 2015 Fig 1c under a 10 Hz train: the EPSC keeps 0.78 per spike and recovers over 893 ms
@@ -60,11 +57,11 @@ TRANSFORM_MS = 500.0
 PEAK_MS = 100.0
 # Hallem and Carlson 2006's rates for the mixture's odour per MaleCNS ORN type (build_odour.py)
 ODOUR_TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/hallem-2006/odour.parquet"
-# The withheld transform, digitized by build_bhandawat.py after the prediction was committed;
-# the score fixed with the prediction (research/inhibition-by-receptor.md): over the curve rows
-# inside the axes, the correlation above TRANSFORM_R and the RMS error under TRANSFORM_RMS of
-# the digitized range.
-TRANSFORM_TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/bhandawat-2007/transform.parquet"
+# The withheld transform, digitized after the prediction was committed, and the score fixed with
+# it (inhibition-by-receptor.md): r above TRANSFORM_R and RMS under TRANSFORM_RMS of the range.
+TRANSFORM_TARGETS = (
+    "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/bhandawat-2007/transform.parquet"
+)
 TRANSFORM_R = 0.8
 TRANSFORM_RMS = 1 / 3
 
@@ -81,9 +78,7 @@ def routes(table: dict) -> Iterator[None]:
 
 
 def antennal_lobe(c: connectome.Connectome) -> tuple[connectome.Connectome, np.ndarray, float]:
-    """The lobe's four classes and the ORNs, plus every neuron presynaptic to them as a forced
-    boundary cell (its own inputs zeroed): the subgraph with the full graph's anatomy, the
-    boundary's rows, and the boundary's share of the lobe's input synapses."""
+    """The lobe with its presynaptic cells as a forced boundary: subgraph, boundary rows, share."""
     lobe = c.neurons["class"].isin([*AL_CLASSES, ORN[1]]).to_numpy()
     pre = c.pre
     onto = lobe[c.post]
@@ -112,12 +107,15 @@ def synapses_per_orn(c: connectome.Connectome, glomerulus: str = GLOMERULUS) -> 
 
 
 def unitary_epsp(c: connectome.Connectome, p: lif.Params, glomerulus: str = GLOMERULUS) -> float:
-    """The peak mV one ORN spike makes in a resting PN of the glomerulus, no network: its
-    synapses per ORN, the rule's resistance and the PN's membrane through the kernel's step."""
+    """The peak mV one ORN spike makes in a resting PN, no network, through the kernel's step."""
     pn = c.select([f"{glomerulus}_adPN"])[0]
     r = lif.resistance(c)[pn]
     rest, _, _, tau_m = (column[pn] for column in lif.operating_point(c, p))
-    ge, ag, am = synapses_per_orn(c, glomerulus) * p.gain * lif.G_SYN, np.exp(-p.dt / p.tau_s), np.exp(-p.dt / tau_m)
+    ge, ag, am = (
+        synapses_per_orn(c, glomerulus) * p.gain * lif.G_SYN,
+        np.exp(-p.dt / p.tau_s),
+        np.exp(-p.dt / tau_m),
+    )
     v = peak = rest
     for _ in range(p.steps(10 * max(tau_m, p.tau_s))):
         total = r * ge
@@ -139,8 +137,7 @@ def physiological_gain(c: connectome.Connectome, p: lif.Params | None = None) ->
 
 
 def pre_half(c: connectome.Connectome) -> float:
-    """nS per unit gain of slow-route conductance on the median ORN terminal under the recorded LN
-    rest rate: its GABAergic LN synapses x G_SYN x the row's share x tau_gb x LN_REST_HZ."""
+    """nS per unit gain of slow conductance on the median ORN terminal under the LN rest rate."""
     orn = lif.by_family(c, {ORN: 1.0}, 0.0) > 0
     gaba = (c.neurons.nt == "gaba").to_numpy()
     with routes(lif.ROUTES | MECHANISMS["presynaptic"]):
@@ -151,12 +148,13 @@ def pre_half(c: connectome.Connectome) -> float:
 
 
 def epsp_jobs(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
-    """Two paired runs, with and without one extra spike of one ORN of the glomerulus at T0_MS,
-    the PN probed: their voltage difference is the unitary EPSP under the network's own
-    background, and a train of TRAIN_N spikes at TRAIN_HZ the same way for the depression."""
+    """Paired probed runs: none, one extra ORN spike at T0_MS, a TRAIN_N-spike train at TRAIN_HZ."""
     pn, orn = c.select([f"{GLOMERULUS}_adPN"])[:1], c.select([f"ORN_{GLOMERULUS}"])[:1]
     one = Stimulus(orn, 1000 / p.dt, T0_MS, T0_MS + p.dt)
-    train = [Stimulus(orn, 1000 / p.dt, t, t + p.dt) for t in T0_MS + np.arange(TRAIN_N) * 1000 / TRAIN_HZ]
+    train = [
+        Stimulus(orn, 1000 / p.dt, t, t + p.dt)
+        for t in T0_MS + np.arange(TRAIN_N) * 1000 / TRAIN_HZ
+    ]
     ms = T0_MS + TRAIN_N * 1000 / TRAIN_HZ + 200
     return [
         lif.Job(c, p, ms, [], seed, pn),
@@ -182,8 +180,7 @@ def rest_job(c: connectome.Connectome, p: lif.Params, seed: int) -> lif.Job:
 
 
 def local(c: connectome.Connectome, gains: dict[str, float], seeds: int = SEEDS) -> pd.DataFrame:
-    """Per mechanism, gain and seed on the lobe: PN and LN rest Hz, the unitary EPSP, the
-    train's tenth over first, and whether any run was censored."""
+    """Per mechanism, gain and seed: PN and LN rest Hz, the EPSP, tenth over first, any censored."""
     sub, _, _ = antennal_lobe(c)
     fam = {name: np.flatnonzero((sub.neurons["class"] == name).to_numpy()) for name in REST_HZ}
     rows = []
@@ -224,20 +221,21 @@ def print_local(c: connectome.Connectome, seeds: int = SEEDS) -> pd.DataFrame:
           f"boundary cells forced at 0 Hz supplying {share:.1%} of the lobe's input synapses; "
           f"{sub.post.size:,} edges")  # fmt: skip
     phys = physiological_gain(c)
-    print(f"unitary ORN-to-PN EPSP in a {GLOMERULUS} PN, {synapses_per_orn(c):.0f} synapses per ORN "
+    print(f"unitary EPSP in a {GLOMERULUS} PN, {synapses_per_orn(c):.0f} synapses per ORN "
           f"onto {lif.resistance(c)[c.select([f'{GLOMERULUS}_adPN'])[0]] * 1000:.0f} MOhm: reads "
           f"{EPSP_MV} mV at gain {phys:.4f}, the physiological gain; PRE_HALF {lif.PRE_HALF} "
           f"nS per unit gain ({pre_half(c):.3f} from the median terminal)")  # fmt: skip
     gains = {f"{f:g}": f * phys for f in GRID}
     table = local(c, gains, seeds)
-    print(f"\n  {'mechanism':13s}{'gain':>8s}{'PN Hz':>8s}{'LN Hz':>8s}{'EPSP mV':>9s}{'10th/1st':>9s}"
+    print(f"\n  {'mechanism':13}{'gain':>8}{'PN Hz':>8}{'LN Hz':>8}{'EPSP mV':>9}{'10th/1st':>9}"
           f"{'censored':>9s}  rest inside the recorded spread (PN {REST_HZ['ALPN']}, LN "
           f"{REST_HZ['ALLN']}), EPSP {EPSP_MV} +- {EPSP_SEM}, tenth {TRAIN_TENTH}")  # fmt: skip
     mean = table.groupby(["mechanism", "grid"], sort=False).mean(numeric_only=True)
     for (mechanism, label), r in mean.iterrows():
         ok = passes(r)
+        tail = "  <- physiological" if label == "1" else ""
         print(f"  {mechanism:13s}{r.gain:8.4f}{r.pn_hz:8.2f}{r.ln_hz:8.2f}{r.epsp_mv:9.2f}"
-              f"{r.tenth:9.2f}{r.censored:9.0%}  {'pass' if ok else ''}{'' if label != '1' else '  <- physiological'}")  # fmt: skip
+              f"{r.tenth:9.2f}{r.censored:9.0%}  {'pass' if ok else ''}{tail}")  # fmt: skip
     verdict = {m: passes(mean.loc[(m, "1")]) for m in MECHANISMS}
     print("\n  at the physiological gain: " + ", ".join(f"{m} {'passes' if ok else 'fails'}"
                                                        for m, ok in verdict.items()))  # fmt: skip
@@ -245,8 +243,7 @@ def print_local(c: connectome.Connectome, seeds: int = SEEDS) -> pd.DataFrame:
 
 
 def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd.DataFrame:
-    """Bhandawat's transform: each glomerulus's ORNs at TRANSFORM_HZ for TRANSFORM_MS, the PNs'
-    peak PEAK_MS rate over the stimulus minus their rate before it, seed mean."""
+    """Each glomerulus's ORNs at TRANSFORM_HZ, the PNs' peak PEAK_MS rate above rest, seed mean."""
     sub, _, _ = antennal_lobe(c)
     plan, jobs = [], []
     for g in TRANSFORM_GLOMERULI:
@@ -262,15 +259,19 @@ def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd
     rows = []
     for (g, hz, seed, pn), s in zip(plan, got, strict=True):
         before = s.rate(pn, 0, T0_MS)
-        peaks = [s.rate(pn, t, t + PEAK_MS) for t in np.arange(T0_MS, T0_MS + TRANSFORM_MS - PEAK_MS + 1, 10)]
+        peaks = [
+            s.rate(pn, t, t + PEAK_MS)
+            for t in np.arange(T0_MS, T0_MS + TRANSFORM_MS - PEAK_MS + 1, 10)
+        ]
         rows.append((g, hz, seed, max(peaks) - before, s.censored))
     df = pd.DataFrame(rows, columns=["glomerulus", "orn_hz", "seed", "pn_hz", "censored"])
-    return df.groupby(["glomerulus", "orn_hz"], as_index=False).agg(pn_hz=("pn_hz", "mean"), censored=("censored", "any"))
+    return df.groupby(["glomerulus", "orn_hz"], as_index=False).agg(
+        pn_hz=("pn_hz", "mean"), censored=("censored", "any")
+    )
 
 
 def score_transform(pred: pd.DataFrame) -> tuple[float, float, float, bool]:
-    """The prediction against the digitized curves: correlation, RMS error in Hz, the digitized
-    range, and whether both bars are met."""
+    """The prediction against the digitized curves: r, RMS Hz, the digitized range, bars met."""
     obs = pd.read_parquet(TRANSFORM_TARGETS).query("kind == 'curve'")
     both = obs.merge(pred, on=["glomerulus", "orn_hz"], suffixes=("_obs", "_pred"))
     varies = both.pn_hz_pred.std() > 0  # a constant prediction has no correlation
@@ -286,27 +287,27 @@ def print_transform(pred: pd.DataFrame) -> None:
           f"Fig 6a's axes), seed mean:")  # fmt: skip
     print("  " + wide.round(1).to_string().replace("\n", "\n  "))
     if pred.censored.any():
-        print("  censored: " + ", ".join(f"{r.glomerulus} at {r.orn_hz:.0f} Hz" for r in pred[pred.censored].itertuples()))
+        print(
+            "  censored: "
+            + ", ".join(
+                f"{r.glomerulus} at {r.orn_hz:.0f} Hz" for r in pred[pred.censored].itertuples()
+            )
+        )
     if Path(TRANSFORM_TARGETS).exists():
         r, rms, span, ok = score_transform(pred)
-        print(f"  against Bhandawat 2007 Fig 6a over the {len(TRANSFORM_GLOMERULI) * 7} points inside"
-              f" the axes: r {r:.2f} (bar {TRANSFORM_R}), RMS {rms:.1f} Hz (bar {TRANSFORM_RMS:.2f} x"
-              f" the digitized range {span:.0f}), {'passes' if ok else 'fails'}")  # fmt: skip
+        print(f"  against Bhandawat 2007 Fig 6a over {len(TRANSFORM_GLOMERULI) * 7} points inside"
+              f" the axes: r {r:.2f}, bar {TRANSFORM_R}; RMS {rms:.1f} Hz, bar {TRANSFORM_RMS:.2f}"
+              f" x the digitized range {span:.0f}: {'passes' if ok else 'fails'}")  # fmt: skip
 
 
-# 9c. The full graph: the static read over the gain grid, then one controller at a time, the
-# per-neuron threshold distance d_i moved one multiplicative step toward its family's target
-# rate over the mixture's unstimulated windows, run to its fixed point and frozen.
+# 9c. The full graph: the static read over the grid, then the threshold-distance controller
+# d_i, one multiplicative step per iteration toward its family's target, to a frozen fixed point.
 TAG = "9c"  # the tag `Params.operating` names; the cache is per tag, wiring key and gain
-# Recorded rest rates in Hz per family, the controller's targets: PN 4.6 +- 4.2 (Turner 2008),
-# LN the mean of 2.3 (Wilson and Laurent 2005) and 4.6 (Nagel and Wilson 2016), KC 0.1 +- 0.4
-# (Turner 2008), ring neurons R1 4.5 and R3a 5.2 (Okubo 2020), DNp07 and DNp10 silent (Ache
-# 2019 Nat Neurosci), and the motor neurons with them, OUTPUT: their muscles are still at rest
-# (Gordon and Scott 2009's MN9 fires with the extension, and the proboscis is retracted).
-# Every other family takes the median of these; MBON-a3's 12 Hz and WL-L's 31 Hz are withheld
-# and never enter. Forced terminals and graded cells keep their static distance: the
-# controller regulates spiking cells the kernel fires.
+# The controller's targets, recorded rest rates: PN 4.6 and KC 0.1 (Turner 2008), LN 3.45 (Wilson
+# and Laurent 2005 with Nagel and Wilson 2016), ring 5 (Okubo 2020), DN 0 (Ache 2019 Nat Neurosci).
 TARGET_HZ = {"ALPN": 4.6, "ALLN": LN_REST_HZ, "KC": 0.1, "ring": 5.0, "DN": 0.0}
+# Motor neurons sit with the DNs, their muscles still at rest (Gordon and Scott 2009's MN9 fires
+# with the extension); every other family takes the median; MBON-a3 and WL-L are withheld.
 OUTPUT = ["descending_neuron", "cb_motor", "vnc_motor"]  # superclasses at TARGET_HZ["DN"]
 ETA = 0.5  # the step: d_i <- d_i ((r_i + FLOOR_HZ) / (target_i + FLOOR_HZ)) ** ETA
 FLOOR_HZ = 0.2  # the rate a silent cell and a silent target are read at, so a step is finite
@@ -334,8 +335,7 @@ def targets(c: connectome.Connectome) -> np.ndarray:
 
 
 def odour(c: connectome.Connectome) -> Stimulus:
-    """Ethyl butyrate: each mapped ORN type at Hallem and Carlson 2006's response above its
-    spontaneous rate for ODOUR_MS, the larger response where two receptors share a type."""
+    """Ethyl butyrate: each mapped ORN type at its Hallem and Carlson 2006 response for ODOUR_MS."""
     table = pd.read_parquet(ODOUR_TARGETS).groupby("type").response_hz.max().clip(lower=0)
     idx, scale = [], []
     for name, hz in table.items():
@@ -346,9 +346,10 @@ def odour(c: connectome.Connectome) -> Stimulus:
 
 
 def mixture(c: connectome.Connectome, p: lif.Params, seed: int) -> list[tuple[lif.Job, list]]:
-    """The controller's four trials with their unstimulated windows: rest, sugar at SUGAR_HZ,
-    the odour. No loom, no bitter (CLAUDE.md "Model welfare")."""
+    """The controller's trials with unstimulated windows: rest, sugar at SUGAR_HZ, the odour."""
     import reflexes  # noqa: PLC0415 - the gate owns the sugar cells
+
+    # No loom, no bitter (CLAUDE.md "Model welfare").
 
     sugar = c.select(reflexes.SUGAR)
     trials = [(lif.Job(c, p, REST_MS, [], seed), [(0.0, REST_MS)])]
@@ -389,16 +390,15 @@ def step(d: np.ndarray, r: np.ndarray, target: np.ndarray) -> np.ndarray:
     return np.clip(d * ((r + FLOOR_HZ) / (target + FLOOR_HZ)) ** ETA, *BOUNDS_MV)
 
 
-def iterate(
+def iterate(  # noqa: PLR0913 - the start, the budget and the tag are the controller's knobs
     c: connectome.Connectome, p: lif.Params, seeds: int, d: np.ndarray | None = None,
     iterations: int = MAX_ITER, tag: str = "iterating",
 ) -> tuple[np.ndarray, pd.DataFrame, bool]:  # fmt: skip
-    """The controller from `d` (the static distances when None): the landed d_i, a row per
-    iteration with the largest step, the censored count and the family rates, and whether the
-    largest step fell under TOLERANCE; a CYCLE-long alternation ends the run without."""
+    """The controller from `d`: the landed d_i, a row per iteration, and whether it converged."""
     d = distances(c, p) if d is None else d.copy()
     goal = targets(c)
     fam = families(c)
+    # Forced terminals and graded cells keep their static distance: the kernel never fires them.
     held = (lif.spontaneous(c) > 0) | (lif.by_family(c, lif.GRADED, 0.0) > 0)
     p = replace(p, operating=tag)
     rows, converged = [], False
@@ -410,15 +410,23 @@ def iterate(
         largest = float(np.abs(np.log(new / d)).max())
         rows.append({"iteration": k, "largest_step": largest, "censored": censored,
                      **{name: float(r[idx].mean()) for name, idx in fam.items()}})  # fmt: skip
-        print(f"  iteration {k:2d}: largest step {largest:.3f}, censored {censored}, "
-              + ", ".join(f"{name} {r[idx].mean():.2f}" for name, idx in fam.items()), flush=True)
+        print(
+            f"  iteration {k:2d}: largest step {largest:.3f}, censored {censored}, "
+            + ", ".join(f"{name} {r[idx].mean():.2f}" for name, idx in fam.items()),
+            flush=True,
+        )
         d = new
         if largest < TOLERANCE:
             converged = True
             break
         last = [row["censored"] for row in rows[-CYCLE:]]
         evens, odds = set(last[::2]), set(last[1::2])
-        if len(last) == CYCLE and len(evens) == len(odds) == 1 and evens != odds and {0} in (evens, odds):
+        if (
+            len(last) == CYCLE
+            and len(evens) == len(odds) == 1
+            and evens != odds
+            and {0} in (evens, odds)
+        ):
             print("  a cycle between the ignited and the silent brain: no fixed point", flush=True)
             break
     lif.OPERATING[lif.operating_name(c, p)] = d
@@ -444,8 +452,7 @@ def cache_path(c: connectome.Connectome, p: lif.Params) -> Path:
 
 
 def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.ndarray:
-    """The controller's landed distances for this wiring at this gain, from the cache when it
-    exists; a run that does not converge leaves no fixed point and raises."""
+    """The landed distances for this wiring and gain, cached; a run without convergence raises."""
     path = cache_path(c, p)
     if path.exists():
         d = np.load(path)
@@ -463,9 +470,10 @@ def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.n
 WITHHELD_HZ = {"MBON-a3": 12.0, "WL-L": 31.0}  # Hafez 2023, Turner-Evans 2017: never targets
 
 
-def regulated_null(c: connectome.Connectome, name: str, p: lif.Params, seeds: int) -> connectome.Connectome:
-    """`reflexes.NULLS[name]` rewired with seed 0, regulated to its own fixed point under the
-    same constants and budget (cached); the gate runs its seeds on this one wiring."""
+def regulated_null(
+    c: connectome.Connectome, name: str, p: lif.Params, seeds: int
+) -> connectome.Connectome:
+    """`reflexes.NULLS[name]` rewired with seed 0, regulated to its own fixed point, cached."""
     import reflexes  # noqa: PLC0415 - the gate owns the nulls
 
     within = reflexes.NULLS[name]
@@ -476,8 +484,7 @@ def regulated_null(c: connectome.Connectome, name: str, p: lif.Params, seeds: in
 
 
 def print_grid(c: connectome.Connectome, seeds: int) -> None:
-    """9d's reduced fit: the controller at every grid gain, each converged fixed point summarised
-    and run through the gate's checks on three seeds; the best objective is the candidate."""
+    """9d's reduced fit: the controller at every grid gain, each fixed point through the gate."""
     import reflexes  # noqa: PLC0415 - the gate owns the checks
 
     phys = physiological_gain(c)
@@ -508,14 +515,13 @@ def print_grid(c: connectome.Connectome, seeds: int) -> None:
 
 
 def print_fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
-    """The controller to its fixed point (cached), then per family the target, the rate there,
-    the landed distance beside the static one, and the withheld families' rates."""
+    """The fixed point, then per family target, rate, landed and static distance, withheld rows."""
     d = fixed_point(c, p, seeds)
     static = distances(c, p)
     goal = targets(c)
     r, censored = rates(c, replace(p, operating=TAG), seeds)
-    print(f"\nfixed point at gain {p.gain:.4f}, {seeds} seeds, {censored} censored trials: rates over"
-          " the mixture's unstimulated windows, distances the median")  # fmt: skip
+    print(f"\nfixed point at gain {p.gain:.4f}, {seeds} seeds, {censored} censored trials: rates"
+          " over the mixture's unstimulated windows, distances the median")  # fmt: skip
     print(f"  {'family':>8s}{'n':>7s}{'target':>8s}{'Hz':>8s}{'d mV':>8s}{'static':>8s}  note")
     for name, idx in families(c).items():
         note = f"withheld, fly {WITHHELD_HZ[name]:.0f} Hz" if name in WITHHELD_HZ else ""
@@ -528,8 +534,7 @@ def print_fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int) -> No
 
 
 def perturb(c: connectome.Connectome, p: lif.Params, seeds: int) -> pd.DataFrame:
-    """From the fixed point: APL over-activated for PERTURB_ITER iterations then released, and
-    APL silenced for as many; the KC rate per iteration under each (Apostolopoulou and Lin 2020)."""
+    """From the fixed point: APL over-activated then released, and silenced; KC Hz per iteration."""
     d0 = fixed_point(c, p, seeds)
     apl = c.select(["APL"])
     rows = []
@@ -539,8 +544,11 @@ def perturb(c: connectome.Connectome, p: lif.Params, seeds: int) -> pd.DataFrame
     def run(graph: connectome.Connectome, d: np.ndarray, label: str, extra: list) -> np.ndarray:
         for k in range(PERTURB_ITER):
             lif.OPERATING[lif.operating_name(graph, over)] = d
-            trials = [(lif.Job(job.c, over, job.duration_ms, [*job.stimuli, *extra], job.seed), w)
-                      for seed in range(seeds) for job, w in mixture(graph, over, seed)]  # fmt: skip
+            trials = [
+                (lif.Job(job.c, over, job.duration_ms, [*job.stimuli, *extra], job.seed), w)
+                for seed in range(seeds)
+                for job, w in mixture(graph, over, seed)
+            ]
             got = parallel.run_many([job for job, _ in trials])
             total, seconds = np.zeros(c.n), 0.0
             for (_, windows), s in zip(trials, got, strict=True):
@@ -575,7 +583,9 @@ def print_static(c: connectome.Connectome, seeds: int) -> None:
           f"{'MN9 sugar':>11s}{'return':>8s}{'censored':>9s}")  # fmt: skip
     for f in GRID:
         p = lif.Params(gain=f * phys)
-        jobs = [t for seed in range(seeds) for t in (reflexes.trials(c, p, seed)[k] for k in (0, 1, 6))]
+        jobs = [
+            t for seed in range(seeds) for t in (reflexes.trials(c, p, seed)[k] for k in (0, 1, 6))
+        ]
         got = parallel.run_many(jobs)
         rest, sugar, quiet = got[0::3], got[1::3], got[2::3]
         cen = sum(s.censored for s in got)
@@ -584,10 +594,19 @@ def print_static(c: connectome.Connectome, seeds: int) -> None:
         mn9_hz = np.mean([s.rate(mn9, 250, 800) for s in sugar])
         back = np.mean([s.rate(unforced, 1700, 2000) for s in quiet]) - net
         print(f"  {p.gain:8.4f}{net:8.3f}{hz['PN']:7.2f}{hz['LN']:7.2f}{hz['KC']:7.2f}"
-              f"{hz['ring']:7.2f}{hz['DN']:7.2f}{mn9_hz:11.2f}{back:8.3f}{cen:9d}", flush=True)  # fmt: skip
+              f"{hz['ring']:7.2f}{hz['DN']:7.2f}{mn9_hz:11.2f}{back:8.3f}{cen:9d}",
+              flush=True)  # fmt: skip
 
 
-def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool, perturbation: bool, nulls: bool, grid: bool) -> int:  # noqa: FBT001, PLR0913 - flags
+def main(  # noqa: PLR0913 - one flag per experiment
+    seeds: int,
+    mechanism: list[str] | None,
+    static: bool,  # noqa: FBT001 - a flag
+    controller: bool,  # noqa: FBT001 - a flag
+    perturbation: bool,  # noqa: FBT001 - a flag
+    nulls: bool,  # noqa: FBT001 - a flag
+    grid: bool,  # noqa: FBT001 - a flag
+) -> int:
     t0 = time.perf_counter()
     c = connectome.load()
     if not (static or controller or perturbation or nulls or grid):
@@ -618,12 +637,30 @@ def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
-    ap.add_argument("--transform", choices=list(MECHANISMS), action="append",
-                    help="the Bhandawat prediction under this mechanism; repeatable")
+    ap.add_argument(
+        "--transform",
+        choices=list(MECHANISMS),
+        action="append",
+        help="the Bhandawat prediction under this mechanism; repeatable",
+    )
     ap.add_argument("--static", action="store_true", help="9c's static read over the grid")
-    ap.add_argument("--controller", action="store_true", help="run the controller to its fixed point")
-    ap.add_argument("--perturb", action="store_true", help="the APL perturbation from the fixed point")
-    ap.add_argument("--nulls", action="store_true", help="each of reflexes.NULLS regulated to its own fixed point")
-    ap.add_argument("--grid", action="store_true", help="the controller at every grid gain, each fixed point through the gate")
+    ap.add_argument(
+        "--controller", action="store_true", help="run the controller to its fixed point"
+    )
+    ap.add_argument(
+        "--perturb", action="store_true", help="the APL perturbation from the fixed point"
+    )
+    ap.add_argument(
+        "--nulls",
+        action="store_true",
+        help="each of reflexes.NULLS regulated to its own fixed point",
+    )
+    ap.add_argument(
+        "--grid",
+        action="store_true",
+        help="the controller at every grid gain, each fixed point through the gate",
+    )
+    ap.add_argument("--eta", type=float, default=ETA, help="the step exponent, 9d's dial")
     a = ap.parse_args()
+    ETA = a.eta
     sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls, a.grid))

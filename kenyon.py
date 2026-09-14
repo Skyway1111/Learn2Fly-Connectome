@@ -179,10 +179,12 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
 
 
 def tables(  # noqa: C901 - one block per figure
-    c: connectome.Connectome, p: lif.Params, got: dict[tuple, lif.Spikes], which: dict[tuple, np.ndarray]
+    c: connectome.Connectome,
+    p: lif.Params,
+    got: dict[tuple, lif.Spikes],
+    which: dict[tuple, np.ndarray],
 ) -> dict[str, pd.DataFrame]:
-    """The observables per figure from the probed voltages, each cell against its own rest;
-    `which` names the probed cells per run."""
+    """Per figure, the observables from the probed voltages against each cell's own rest."""
     classes = kcs(c)
     label = np.empty(c.n, object)
     for name, idx in classes.items():

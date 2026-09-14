@@ -49,7 +49,9 @@ EV_CAP = 1 << 28
 # (step, neuron) records per batch, split evenly over its runs
 RECORD_BUDGET = 128_000_000
 # records per run at most, 10x a loom trial; lif.SPIKE_CAP is the CPU's
-CAP_OUT = lif.SPIKE_CAP  # per-run records at most, the CPU kernel's cap; a launch shares RECORD_BUDGET
+CAP_OUT = (
+    lif.SPIKE_CAP
+)  # per-run records at most, the CPU kernel's cap; a launch shares RECORD_BUDGET
 
 
 def available() -> bool:
@@ -177,8 +179,7 @@ def _rasters(
 def new_state(
     n: int, jobs: Sequence[Job], precision: str, rest: torch.Tensor, order: np.ndarray
 ) -> State:
-    """Every cell at its rest, `rest` (n, B) over `jobs`, which are already in sorted order,
-    `order` mapping each state row back to the caller's job; nothing else is charged."""
+    """Every cell at its rest over `jobs` (already sorted), `order` mapping state rows to jobs."""
     b = len(jobs)
     dtype = torch.float64 if precision == "f64" else torch.float32
     ring = 2 * jobs[0].p.steps(jobs[0].p.delay) + 1  # a block's reads and its pushes
