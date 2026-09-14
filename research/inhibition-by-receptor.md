@@ -241,6 +241,44 @@ record.
 | VA2 | 6.7 | 8.3 | 8.3 | 8.3 | 6.7 | 6.7 | 8.3 | 8.3 |
 | VM2 | 4.4 | 3.3 | 3.3 | 3.3 | 4.4 | 3.3 | 3.3 | 3.3 |
 
+## The Bhandawat 2007 check, digitized after the commit
+
+`python build_bhandawat.py` reads the seven panels of Fig 6a (`nihms175728f6.jpg`): the axes
+calibrated from the centred 0, 100 and 200 labels (43.3 px per 100 spikes/s on x, 46.3 on y),
+the paper's own exponential fit y0 + A exp(kx) recovered from the curve's ink by a search over k
+with least squares on the pixels within 6 spikes/s of the curve, 124 to 258 pixels per panel,
+and the odour points from the eroded ink; `data/bhandawat-2007/digitized.png` draws the read back
+on the figure and `transform.parquet` holds the curve at the grid rates inside the axes (0 to
+250 spikes/s, 49 points; DM4's fit crosses zero near 8 spikes/s and is clipped at 0).
+Responses on both axes are peak 100 ms rates without baseline subtraction, so the recorded
+PN rest of a few spikes/s sits inside every value.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz |
+|---|---|---|---|---|---|---|---|
+| DL1 | 36 | 67 | 96 | 146 | 190 | 228 | 260 |
+| DM1 | 0 | 84 | 118 | 137 | 139 | 140 | 140 |
+| DM2 | 142 | 164 | 178 | 194 | 201 | 204 | 205 |
+| DM3 | 41 | 197 | 208 | 209 | 209 | 209 | 209 |
+| DM4 | 0 | 67 | 118 | 148 | 153 | 154 | 154 |
+| VA2 | 84 | 157 | 188 | 206 | 210 | 210 | 211 |
+| VM2 | 48 | 152 | 160 | 160 | 160 | 160 | 160 |
+
+The committed prediction against it (`operating.score_transform`, the bars fixed with the
+prediction: r above 0.8 and RMS under a third of the digitized range):
+
+| mechanism, gain | r | RMS Hz | verdict |
+|---|---|---|---|
+| fast at the physiological gain, 0.1767 | 0.38 | 142.4 | fails |
+| fast at a quarter of it, 0.0442 | 0.64 | 145.1 | fails |
+| postsynaptic at the physiological gain, 0.1767 | 0.00 (constant) | 162.7 | fails |
+| postsynaptic at a quarter of it, 0.0442 | 0.00 (constant) | 162.7 | fails |
+| presynaptic at the physiological gain, 0.1767 | 0.05 | 156.2 | fails |
+| presynaptic at a quarter of it, 0.0442 | 0.09 | 156.1 | fails |
+
+Every mechanism fails, as predicted: the recorded transform rises by 100 to 200 spikes/s over
+the first 50 spikes/s of ORN input and saturates, and the model's PNs are either ignited
+before the odour or silenced by the slow conductance. The check stands as the target for the
+retest under 9c's fixed point.
 
 
 ## 9c. The static read: the grid, fixed before the run

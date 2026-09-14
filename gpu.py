@@ -49,7 +49,7 @@ EV_CAP = 1 << 28
 # (step, neuron) records per batch, split evenly over its runs
 RECORD_BUDGET = 128_000_000
 # records per run at most, 10x a loom trial; lif.SPIKE_CAP is the CPU's
-CAP_OUT = 2_000_000
+CAP_OUT = lif.SPIKE_CAP  # per-run records at most, the CPU kernel's cap; a launch shares RECORD_BUDGET
 
 
 def available() -> bool:

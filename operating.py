@@ -60,6 +60,13 @@ TRANSFORM_MS = 500.0
 PEAK_MS = 100.0
 # Hallem and Carlson 2006's rates for the mixture's odour per MaleCNS ORN type (build_odour.py)
 ODOUR_TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/hallem-2006/odour.parquet"
+# The withheld transform, digitized by build_bhandawat.py after the prediction was committed;
+# the score fixed with the prediction (research/inhibition-by-receptor.md): over the curve rows
+# inside the axes, the correlation above TRANSFORM_R and the RMS error under TRANSFORM_RMS of
+# the digitized range.
+TRANSFORM_TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/bhandawat-2007/transform.parquet"
+TRANSFORM_R = 0.8
+TRANSFORM_RMS = 1 / 3
 
 
 @contextlib.contextmanager
@@ -261,6 +268,18 @@ def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd
     return df.groupby(["glomerulus", "orn_hz"], as_index=False).agg(pn_hz=("pn_hz", "mean"), censored=("censored", "any"))
 
 
+def score_transform(pred: pd.DataFrame) -> tuple[float, float, float, bool]:
+    """The prediction against the digitized curves: correlation, RMS error in Hz, the digitized
+    range, and whether both bars are met."""
+    obs = pd.read_parquet(TRANSFORM_TARGETS).query("kind == 'curve'")
+    both = obs.merge(pred, on=["glomerulus", "orn_hz"], suffixes=("_obs", "_pred"))
+    varies = both.pn_hz_pred.std() > 0  # a constant prediction has no correlation
+    r = float(np.corrcoef(both.pn_hz_obs, both.pn_hz_pred)[0, 1]) if varies else 0.0
+    rms = float(np.sqrt(((both.pn_hz_obs - both.pn_hz_pred) ** 2).mean()))
+    span = float(both.pn_hz_obs.max() - both.pn_hz_obs.min())
+    return r, rms, span, r > TRANSFORM_R and rms < TRANSFORM_RMS * span
+
+
 def print_transform(pred: pd.DataFrame) -> None:
     wide = pred.pivot_table(index="glomerulus", columns="orn_hz", values="pn_hz")
     print(f"\n  PN peak {PEAK_MS:.0f} ms rate above rest, Hz, against the ORN rate (Bhandawat 2007 "
@@ -268,6 +287,11 @@ def print_transform(pred: pd.DataFrame) -> None:
     print("  " + wide.round(1).to_string().replace("\n", "\n  "))
     if pred.censored.any():
         print("  censored: " + ", ".join(f"{r.glomerulus} at {r.orn_hz:.0f} Hz" for r in pred[pred.censored].itertuples()))
+    if Path(TRANSFORM_TARGETS).exists():
+        r, rms, span, ok = score_transform(pred)
+        print(f"  against Bhandawat 2007 Fig 6a over the {len(TRANSFORM_GLOMERULI) * 7} points inside"
+              f" the axes: r {r:.2f} (bar {TRANSFORM_R}), RMS {rms:.1f} Hz (bar {TRANSFORM_RMS:.2f} x"
+              f" the digitized range {span:.0f}), {'passes' if ok else 'fails'}")  # fmt: skip
 
 
 # 9c. The full graph: the static read over the gain grid, then one controller at a time, the
@@ -278,9 +302,13 @@ TAG = "9c"  # the tag `Params.operating` names; the cache is per (tag, wiring ke
 # Recorded rest rates in Hz per family, the controller's targets: PN 4.6 +- 4.2 (Turner 2008),
 # LN the mean of 2.3 (Wilson and Laurent 2005) and 4.6 (Nagel and Wilson 2016), KC 0.1 +- 0.4
 # (Turner 2008), ring neurons R1 4.5 and R3a 5.2 (Okubo 2020), DNp07 and DNp10 silent (Ache
-# 2019 Nat Neurosci). Every other family takes the median of these; MBON-a3's 12 Hz and WL-L's
-# 31 Hz are withheld and never enter.
+# 2019 Nat Neurosci), and the motor neurons with them, OUTPUT: their muscles are still at rest
+# (Gordon and Scott 2009's MN9 fires with the extension, and the proboscis is retracted).
+# Every other family takes the median of these; MBON-a3's 12 Hz and WL-L's 31 Hz are withheld
+# and never enter. Forced terminals and graded cells keep their static distance: the
+# controller regulates spiking cells the kernel fires.
 TARGET_HZ = {"ALPN": 4.6, "ALLN": LN_REST_HZ, "KC": 0.1, "ring": 5.0, "DN": 0.0}
+OUTPUT = ["descending_neuron", "cb_motor", "vnc_motor"]  # superclasses at TARGET_HZ["DN"]
 ETA = 0.5  # the step: d_i <- d_i ((r_i + FLOOR_HZ) / (target_i + FLOOR_HZ)) ** ETA
 FLOOR_HZ = 0.2  # the rate a silent cell and a silent target are read at, so a step is finite
 BOUNDS_MV = (2.0, 80.0)  # d_i's range
@@ -301,7 +329,7 @@ def targets(c: connectome.Connectome) -> np.ndarray:
     out[(n["class"] == "ALLN").to_numpy()] = TARGET_HZ["ALLN"]
     out[(n["class"] == "Kenyon_Cell").to_numpy()] = TARGET_HZ["KC"]
     out[n.type.fillna("").str.match(r"^ER\d").to_numpy()] = TARGET_HZ["ring"]
-    out[(n.superclass == "descending_neuron").to_numpy()] = TARGET_HZ["DN"]
+    out[n.superclass.isin(OUTPUT).to_numpy()] = TARGET_HZ["DN"]
     return out
 
 
@@ -370,12 +398,14 @@ def iterate(
     d = distances(c, p) if d is None else d.copy()
     goal = targets(c)
     fam = families(c)
+    held = (lif.spontaneous(c) > 0) | (lif.by_family(c, lif.GRADED, 0.0) > 0)
     p = replace(p, operating=tag)
     rows = []
     for k in range(iterations):
         lif.OPERATING[tag, c.key] = d
         r, censored = rates(c, p, seeds)
         new = step(d, r, goal)
+        new[held] = d[held]
         largest = float(np.abs(np.log(new / d)).max())
         rows.append({"iteration": k, "largest_step": largest, "censored": censored,
                      **{name: float(r[idx].mean()) for name, idx in fam.items()}})  # fmt: skip
@@ -396,7 +426,7 @@ def families(c: connectome.Connectome) -> dict[str, np.ndarray]:
         "LN": np.flatnonzero((n["class"] == "ALLN").to_numpy()),
         "KC": np.flatnonzero((n["class"] == "Kenyon_Cell").to_numpy()),
         "ring": np.flatnonzero(n.type.fillna("").str.match(r"^ER\d").to_numpy()),
-        "DN": np.flatnonzero((n.superclass == "descending_neuron").to_numpy()),
+        "DN": np.flatnonzero(n.superclass.isin(OUTPUT).to_numpy()),
         "MBON-a3": c.select(["MBON14"]),
         "WL-L": c.select(["LAL138"]),
     }
@@ -417,6 +447,29 @@ def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.n
         np.save(path, d)
     lif.OPERATING[TAG, c.key] = d
     return d
+
+
+WITHHELD_HZ = {"MBON-a3": 12.0, "WL-L": 31.0}  # Hafez 2023, Turner-Evans 2017: never targets
+
+
+def print_fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
+    """The controller to its fixed point (cached), then per family the target, the rate there,
+    the landed distance beside the static one, and the withheld families' rates."""
+    d = fixed_point(c, p, seeds)
+    static = distances(c, p)
+    goal = targets(c)
+    r, censored = rates(c, replace(p, operating=TAG), seeds)
+    print(f"\nfixed point at gain {p.gain:.4f}, {seeds} seeds, {censored} censored trials: rates over"
+          " the mixture's unstimulated windows, distances the median")  # fmt: skip
+    print(f"  {'family':>8s}{'n':>7s}{'target':>8s}{'Hz':>8s}{'d mV':>8s}{'static':>8s}  note")
+    for name, idx in families(c).items():
+        note = f"withheld, fly {WITHHELD_HZ[name]:.0f} Hz" if name in WITHHELD_HZ else ""
+        print(f"  {name:>8s}{idx.size:7d}{goal[idx].mean():8.2f}{r[idx].mean():8.2f}"
+              f"{np.median(d[idx]):8.2f}{np.median(static[idx]):8.2f}  {note}")  # fmt: skip
+    moved = np.flatnonzero((lif.spontaneous(c) == 0) & (lif.by_family(c, lif.GRADED, 0.0) == 0))
+    print(f"  regulated cells: {moved.size:,}, {r[moved].mean():.2f} Hz, d median "
+          f"{np.median(d[moved]):.2f} mV, {(d[moved] <= BOUNDS_MV[0]).mean():.1%} at the lower "
+          f"bound, {(d[moved] >= BOUNDS_MV[1]).mean():.1%} at the upper")  # fmt: skip
 
 
 def perturb(c: connectome.Connectome, p: lif.Params, seeds: int) -> pd.DataFrame:
@@ -493,8 +546,7 @@ def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool
     if static:
         print_static(c, seeds)
     if controller:
-        _, history = iterate(c, lif.Params(gain=phys), seeds)
-        print(history.round(3).to_string(index=False))
+        print_fixed_point(c, lif.Params(gain=phys), seeds)
     if perturbation:
         print(perturb(c, lif.Params(gain=phys), seeds).round(3).to_string(index=False))
     print(f"\n{time.perf_counter() - t0:.0f}s")

@@ -78,7 +78,6 @@ DOSE = (5, 10)  # pulse counts read against SCORED for the dose response
 # gpu.RECORD_BUDGET splits evenly over a launch, so 64 gives each run the 2M cap.
 BATCH = 64
 # network Hz over a run's last 500 ms above this: the brain did not come back
-IGNITED_HZ = 0.5
 
 
 def design() -> pd.DataFrame:
@@ -161,9 +160,10 @@ def matrix(pred: pd.DataFrame) -> pd.DataFrame:
 
 
 def ignited(pred: pd.DataFrame) -> pd.Series:
-    """Per pre type, the fraction of its runs still above IGNITED_HZ at the end, or censored."""
+    """Per pre type, the fraction of its runs still ignited (`reflexes.IGNITED_HZ`) at the end,
+    or censored."""
     runs = pred.drop_duplicates(["pre", "pulses", "seed"])
-    return ((runs.net_hz > IGNITED_HZ) | runs.censored).groupby(runs.pre).mean()
+    return ((runs.net_hz > reflexes.IGNITED_HZ) | runs.censored).groupby(runs.pre).mean()
 
 
 def readout(

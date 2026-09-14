@@ -77,11 +77,15 @@ SECOND_ORDER = {
 # key, label, (low, high): a check passes when low <= value <= high, and the table is the fit's
 # objective. Rates are over the unforced neurons (research/physiology-by-family.md "Baseline").
 RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
+# The unforced network's mean rate above which the brain is ignited: twice the highest recorded
+# rest rate in `operating.TARGET_HZ` (ring neurons, 5 Hz), against the 50 to 200 Hz of the
+# ignited state on this graph. Replaces the silent-rest reads (network under 0.5 Hz, 2% active)
+# the class rested at before 9c regulated every family to its recorded rate.
+IGNITED_HZ = 10.0
 CHECKS = [
-    ("rest_net_hz", "no stimulus: unforced network Hz", (-np.inf, 0.5)),
-    ("rest_active", "no stimulus: unforced active fraction", (-np.inf, 0.02)),
+    ("rest_net_hz", "no stimulus: unforced network Hz", (-np.inf, IGNITED_HZ)),
     ("sugar_mn9", "sugar 100 Hz: MN9 Hz 250-800", (5, np.inf)),
-    ("sugar_active", "sugar 100 Hz: unforced active fraction", (-np.inf, 0.10)),
+    ("sugar_net_hz", "sugar 100 Hz: unforced network Hz", (-np.inf, IGNITED_HZ)),
     ("sugar_gf", "sugar 100 Hz: GF Hz", (-np.inf, 2)),
     ("bitter_margin", "sugar + bitter: 0.5 x sugar-alone MN9 - MN9, Hz", (0, np.inf)),
     ("bitter_mn9", "bitter 100 Hz: MN9 Hz", (-np.inf, 2)),
@@ -90,7 +94,7 @@ CHECKS = [
     ("loom_gf_drive_mv", "loom: encoder drive into GF, peak mV (fly: 3.3-4.9)", (2, 6)),
     ("loom_gf_spikes", "loom: GF spikes over the trial (fly: 0-1)", (0, 1)),
     ("loom_gf_stray", "loom: GF spikes outside 30 deg to end + 30 ms", (0, 0)),
-    ("loom_active", "loom: unforced active fraction", (-np.inf, 0.10)),
+    ("loom_net_hz", "loom: unforced network Hz", (-np.inf, IGNITED_HZ)),
     ("loom_mn9", "loom: MN9 Hz", (-np.inf, 2)),
     ("quiet_return_hz", "sugar 200-700 then nothing: unforced Hz 1700-2000 minus rest",
      (-RETURN_HZ, RETURN_HZ)),
@@ -171,9 +175,8 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
         "baseline_hz": rest.rate(unforced, -400, -200),  # the stationarity check
         "baseline_end_hz": rest.rate(unforced, -200, 0),
         "rest_net_hz": rest_net,
-        "rest_active": rest.active_fraction(0, 500, unforced),
         "sugar_mn9": sugar_mn9,
-        "sugar_active": s.active_fraction(0, 1000, unforced),
+        "sugar_net_hz": s.rate(unforced, 0, 1000),
         "sugar_gf": s.rate(gf, 250, 800),
         "bitter_margin": 0.5 * sugar_mn9 - sb.rate(mn9, 250, 800),
         "bitter_mn9": b.rate(mn9, 250, 800),
@@ -183,7 +186,7 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
         "loom_gf_spikes": lo.count(ipsi, 0, LOOM_MS),
         "loom_gf_stray": lo.count(ipsi, 0, LOOM_MS) - lo.count(ipsi, *GF_WINDOW),
         "loom_gf_contra": lo.count(contra, 0, LOOM_MS),
-        "loom_active": lo.active_fraction(0, LOOM_MS, unforced),
+        "loom_net_hz": lo.rate(unforced, 0, LOOM_MS),
         "loom_mn9": lo.rate(mn9, 0, LOOM_MS),
         "quiet_return_hz": q.rate(unforced, 1700, 2000) - rest_net,
         "quiet_mn9": q.rate(mn9, 1700, 2000),
