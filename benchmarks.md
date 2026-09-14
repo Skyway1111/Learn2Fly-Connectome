@@ -137,3 +137,15 @@ gate with the odour trial (`data/reflexes-15a-C.log`, `data/operating-15a-*.log`
 | `python kenyon.py --circuit --odours` | 33 s | 16,157 cells, 300 one-KC runs and 5 odours in three launches |
 | `python kenyon.py --compartments --odours` | 35 s | 16 APL nodes |
 | `python build_mb_synapses.py` | 32 s | streams the 2.97 GB feather in 1,893 batches |
+
+Step 1 instruments, 2026-09-14. Both kernels carry three pending arrays and accept continuous
+light conductance. Logs carry model identities. CUDA cache: `data/torch_extensions`.
+
+| What | Wall | Evidence |
+|---|---|---|
+| Complete suite, 70 tests | 579 s | `data/tests-step1.log`; CPU, f64, f32, Brian2, sessions, CPU pool; 28 Brian2 deprecation warnings |
+| `python operating.py --seeds 3` | 91 s | `data/operating-step1.log`; 86 s inside main, 24 lobe configurations, paired DM6 voltage and isolated VM2 current |
+| `python kenyon.py --apl-only`, 1 s light | 31 s | `data/kenyon-step1-full.log`; six graded-light conditions |
+| Same, `--circuit` | 25 s | `data/kenyon-step1-circuit.log` |
+| Same, `--compartments` | 26 s | `data/kenyon-step1-compartments.log` |
+| `python reflexes.py`, six seeds and both nulls | 152 s | `data/reflexes-step1.log`; 13 of 17 real checks pass on every seed |

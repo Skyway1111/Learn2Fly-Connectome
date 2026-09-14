@@ -4,7 +4,8 @@ Goal: a fly brain model whose behaviour comes from the MaleCNS wiring, found by 
 dynamics with the wiring fixed, scored against recordings and in a simulated body. Second goal,
 in parallel from 5: a local rule on the real mushroom-body wiring that learns in one shot and
 keeps what it learned while learning more, with the fly's interventions as the test. Numbers
-are execution order, one number about one session of work. Each gets its own plan when
+give the default execution order, one number about one session of work. Step 5 states the
+independent entry conditions for controlled learning. Each step gets its own plan when
 started. Details live in `research/`, the gates in `CLAUDE.md`. Rewritten 2026-09-14 after
 `research/2026-09-14-project-review.md` and that review's probes, which 1 records.
 
@@ -21,9 +22,9 @@ Ten findings, in the order they arrived. Each turned a verdict into a table or a
 | 5 | Step 8's wall: Shiu's 7 mV makes a PN an integrator of 40 ORNs. The resistance anchor and the KC-to-KC sign sat beside it. | The operating point per family from one study in one frame. Routes by receptor. | `research/gain-wall.md` |
 | 6 | Step 9's instruments read a censored trial as 100 Hz, a leak at the recorded rest, a voltage share as a conductance share. | An instrument gets a test before its verdict counts. | `docs/handoffs/2026-09-13-step9-*.md` |
 | 7 | The lobe ignited through 150 cholinergic LNs' fast routes. Zeroed, the brain rests and feeds at 1/2 of the physiological gain. Four red verdicts, four transmission tables. | A loop is a route question before a dynamics question. | `research/route-audit.md` |
-| 8 | The controller had nothing to hold. A deterministic threshold on Poisson input is a step function of drive, so the lobe is silent or at 100 Hz, the controller cycles, and MN9 is 0 Hz at 20 Hz sugar and 85 at 100. | The class needs a variance term before any rate is regulated. | `research/inhibition-by-receptor.md` "9g" |
+| 8 | Under the tested input, the lobe alternates between silence and 100 Hz, the controller cycles, and MN9 is 0 Hz at 20 Hz sugar and 85 at 100. | Match input and voltage variance before attributing the failure to neuronal dynamics. | `research/inhibition-by-receptor.md` "9g" |
 | 9 | 15a's joint failure. The fly's own numbers, 40 ORNs at 4 to 10 Hz, depressed to 0.37, 6.19 mV each, sum to 12 to 45 mV of resting drive where 7 to 9 is measured, and the model's 21 sits inside that range. Kazama Fig 2C shows about 45 events per second into a DM4 PN where the model puts 291. Mean over SD goes as the root of rate times width, so no scalar on the EPSP moves the leak check and the rate check together. The EPSP probe re-solved the leak when it silenced the ORNs: DM6 -44.8 mV against -72.7 on the lobe. | The resting input comes from one prep. A scalar attenuation cannot enter. An intervention keeps the cell. | `research/inhibition-by-receptor.md` "15a", `research/2026-09-14-project-review.md` |
-| 10 | 10a's rescue is loading, not locality. A whole-cell APL at 15 MOhm reproduces the eight nodes at 120 row for row: recruited 2 to 5%, similar z 1.37. The KC layer does not separate: similar-pair r 0.85 against its PN input's 0.93 and Chen's 0.48, invariant to APL's form and to an eightfold range of its strength. No MBON has a target. A session drops a partial block's pending slow and modulatory inputs. | APL's strength is the lever. The KC's per-claw drive sets the overlap. The session and the MBON come before a rule. | `research/kenyon-cell-benchmark.md` "10a", `research/2026-09-14-project-review.md` |
+| 10 | 10a's recruitment rescue survives matched loading. On six seeds, whole-cell APL at 15 MOhm recruits 2.2 to 6.1%, eight nodes at 120 recruit 2.8 to 7.5%. Similar KC count correlations remain 0.84 and 0.86 against prescribed PN rates at 0.96 and Chen's 0.48. Rate and count axes do not isolate decorrelation. No MBON has a target. The session's lost pending inputs are fixed in 1. | Loading alone restores recruitment. Test per-claw drive, matched holding conditions, locality and persistence separately. The MBON comes before a learning rule. | `research/kenyon-cell-benchmark.md` "Step 1", `research/2026-09-14-project-review.md` |
 
 ## Standing rules
 
@@ -47,7 +48,7 @@ prior on the kind of route, never a zero. The constant needs a recording. A shuf
 sparse expansion tests wiring, not sparsity. One rule class across circuits is a hypothesis.
 The sparse associative baseline is a comparator, not an adversary.
 
-## Done
+## Done - Former to-do.md
 
 | label | what it established | where |
 |---|---|---|
@@ -67,64 +68,77 @@ The sparse associative baseline is a comparator, not an adversary.
 | 15a ORN synapse | Two components at their own gain, the PN's membrane constant, the rate per type. Red on the leak and the rest, finding 9. | `research/inhibition-by-receptor.md` "15a" |
 | PARAMS | The class defaults at gain 0.0565: 14 of 15 gate checks at the frozen model, 13 of 17 with the odour trial. | `reflexes.py` |
 
-## Next, in order
+## Done, current order
 
-1. **Instruments and the record.** (a) An acute intervention keeps the cell. The leak is
-   solved once on the reference graph per neuron and carried by every derived graph, probe,
-   silenced, blocked and bounded, so the DM6 PN reads -72.7 mV on the probe graph as on the
-   lobe. (b) A session carries every pending input. The three pending arrays move into
-   `lif.State` and `gpu.State`, and the GPU lands a partial block at its end, never early. The
-   test splits an experience mid-block with a slow and a modulatory route active, on the CPU
-   and the f64 GPU. (c) The tenth over first as Kazama read it: individual event amplitude in
-   current, baseline subtracted, in VM2. (d) APL driven graded. Inada's light is a conductance
-   on the cell, never forced spikes. Fig 5C to 5D rerun. (e) The model's identity on every
-   benchmark print: revision, graph hash, the rule tables' hash. (f) The record. The loading
-   control, the resting event rate, the KC overlap against its PN input and the ORN-space
-   overlap go into their notes with traps. Pass: a test each for a to d, and the 15a probe
-   columns and the Inada APL rows rerun under the identity line.
+| Step | Result | Record |
+|---|---|---|
+| 1, instruments | Reference leaks survive interventions; CPU and f64 GPU sessions retain pending inputs; Kazama reads individual VM2 current; APL light is conductance; benchmark identities and loading/input controls are recorded. | `docs/plans/2026-09-14-instruments-and-record.md`; both `research/inhibition-by-receptor.md` and `research/kenyon-cell-benchmark.md`, "Step 1" |
+
+## Next, default order
+
 2. **The PN at rest, from one preparation.** `build_kazama.py` digitizes Kazama and Wilson 2008
    Fig 2C, the resting event rate and amplitude distribution into a DM4 PN, and Fig 2A, the
    unitary EPSP's half-width of about 50 ms. The resting drive a PN sees is that prep's: the
    per-type ORN rate where the paper gives it, DM4 4 Hz and VM2 7, the trace's event count as
-   the check, the class elsewhere. The fast route's decay on a PN is Nagel's 9.3 ms as a
-   per-family constant, and the slow share is re-read under it. One table, one row per
-   constraint: EPSC amplitude and charge, EPSP peak and half-width, tonic depolarisation of 7
-   to 9 mV, voltage SD at rest, PN rate, LN rate. Withheld: the leak against -52 +- 5, the PN
+   the check, the class elsewhere. State the event-detection threshold and anatomical
+   inclusion rule: 291.4 events/s counts cognate ORNs alone, and weak off-glomerular contacts
+   add arrivals. Apply the same event-detection rule to model and recording. The fast route's
+   decay on a PN is Nagel's 9.3 ms as a per-family constant, and the slow share is re-read
+   under it. One table, one row per constraint: detected event rate and amplitude distribution,
+   EPSC amplitude and charge, EPSP peak and half-width, tonic depolarisation of 7 to 9 mV,
+   voltage SD at rest, PN rate, LN rate. Development checks: the leak against -52 +- 5, the PN
    median in 1 to 5 Hz, the LN mean in 2.3 to 4.6, the transform at r above 0.8 and RMS under
-   87. Committed now: the mean lands inside, the SD near 3 mV, and the passive point neuron
-   stays under 0.1 Hz, the residual that 3 names. Pass: the leak and the tonic inside their
-   bars, the rate recorded either way.
-3. **What fires the PN.** Two candidates against 2's table, neither prescribed. (A) An
-   exponential term per family, the persistent sodium conductance of Gouwens and Wilson Fig 8,
-   a 10 mV rest shift on low sodium and partly TTX-sensitive, as the pin, one constant. (B) A
+   87. Prediction: the mean lands inside, the SD near 3 mV, and the passive point neuron
+   stays under 0.1 Hz. Completion requires event detectability, rate, amplitude, width and voltage
+   variance each matched or explicitly unresolved. Physiological pass: leak and tonic inside
+   their bars, rate recorded either way. An unresolved input or observation mismatch keeps
+   the cause of residual silence open.
+3. **What fires the PN, if 2 leaves a dynamics failure.** Retain the unchanged point model
+   as the baseline. Only a named residual under matched input and observation constraints
+   licenses comparison with two added mechanisms. (A) An exponential term per family, the
+   persistent sodium conductance of Gouwens and Wilson Fig 8, a 10 mV rest shift on low sodium
+   and partly TTX-sensitive, as the pin, one constant. (B) A
    dendrite and a spike-initiation compartment with Gouwens' passive constants and Kazama's
-   distributed sites, the somatic EPSP the observation, the driving force local. One is adopted
-   with the reason written, on the PN rate, the transform and Olsen and Wilson 2008's lateral
-   inhibition through `build_lateral.py` as withheld. Then the gate and `physiology.py` run on
-   the frozen model. Pass: the lobe alone at PN median 1 to 5 Hz and LN 2.3 to 4.6 with no
-   controller, and the transform's verdict recorded.
-4. **The representation: what a KC fires on.** The PN-to-KC route at Inada Fig 1D, one
-   glomerulus at 150 Hz makes 15 mV where the model makes 31, and Fig 1G, slope 0.85, both
-   calibration, with the prediction first: recruitment stays inside 6 +- 5%, the similar
-   pair's KC r falls from 0.85 toward Chen's 0.48, the dissimilar pair stays near 0.4, six
-   seeds. The reuse table: per KC the share of an odour bank it joins, and repeated-odour
-   reliability, both recorded. APL comes apart into strength, `V_GRADED` times the resistance,
-   the lever finding 10 named; locality, the nodes against the whole cell at matched loading on
-   the offset and unconnected rows, with Amin's coupling only if that control leaves a row; and
-   persistence, `GABA_B_ROUTES`' KC row in force. Each is scored on the early response, the
-   decay and the late offset. Pass: the similar pair under r 0.6 with recruitment inside the
-   bar, and every APL row assigned to one of the three.
-5. **10b, the circuit's output and the rule.** The gamma-4 MBONs, MBON05, 21 and 29, under an
-   odour and the KC-to-MBON dynamic range at the frozen model. A specified PAM08 and PAM07
-   pulse. Dopamine per compartment is its DAN types' rate read from the session, never the
-   pooled `m`. The session owns the KC-to-MBON weights. An unpaired control. One shot is
-   defined in the note: odour duration, pulses, the experience permitted after. The rule is
-   the smallest that carries Handler's sign, one eligibility trace with the dopamine timing
+   distributed sites, the somatic EPSP the observation, the driving force local. Adopting
+   neither is valid. Select on development rows, preserving 2's constraints. Freeze the
+   model and its predictions before opening a reserved Olsen and Wilson 2008 lateral-inhibition
+   condition through `build_lateral.py`. Any condition used to select a mechanism becomes
+   development evidence. Adoption requires the lobe alone at PN median 1 to 5 Hz and LN
+   2.3 to 4.6 without a controller, plus a new observable predicted without refitting.
+   Then run the gate and `physiology.py` on the frozen model and record the transform's verdict.
+4. **The representation: what a KC fires on.** Match KC holding conditions before calibrating
+   the PN-to-KC route against Inada Fig 1D and 1G, 15 mV under one glomerulus at 150 Hz and
+   summation slope 0.85. Distinguish receptor-selective blockade from all-GABA scaling before
+   interpreting APL's class differences. Compare PN and KC responses using comparable
+   population definitions and matched stimulus histories and trial windows. Match the model's
+   response measurement to the recording before judging biological agreement. Prescribed PN
+   rates, stochastic KC counts
+   and recorded calcium are distinct observables. Prediction: recruitment stays inside
+   6 +- 5%, similar KC r falls from 0.85 toward Chen's 0.48, dissimilar r stays near 0.4,
+   six seeds. The reuse table records each KC's share of an odour bank and repeated-odour
+   reliability, to separate sampling variability from circuit decorrelation. Separate APL's
+   strength, locality and persistence. For strength, vary `V_GRADED` and resistance, as in
+   finding 10's loading control. Locality compares nodes with the whole cell at matched loading on the offset and
+   unconnected rows. Amin's coupling enters only if that control leaves a row. Persistence
+   tests `GABA_B_ROUTES`' KC row in force. Score each on the early response, the
+   decay and the late offset. The similar-pair r below 0.6 is a provisional development
+   target until the observations are matched. Biological pass requires that match,
+   recruitment inside its bar and overlap inside the declared comparison bound. Assign
+   each APL row to strength, locality or persistence, or record why it remains unresolved.
+5. **10b, the circuit's output and the rule.** Controlled-input work can proceed while 2 to 4
+   remain open. First establish a reproducible gamma-4 MBON response under controlled KC
+   stimulation, the KC-to-MBON dynamic range for MBON05, 21 and 29, and specified PAM08 and
+   PAM07 pulses. Begin plasticity experiments once the MBON response and session-state checks
+   pass. Freeze this circuit configuration for those experiments. Dopamine per compartment
+   is its DAN types' rate read from the session, never the pooled `m`. The session owns the
+   KC-to-MBON weights. An unpaired control. One shot is defined in the note: stimulus duration,
+   pulses, the experience permitted after. The rule is the smallest that carries Handler's
+   sign, one eligibility trace with the dopamine timing
    read by sign. Handler's intervals are split fit and withheld before `build_handler.py`
    runs. Hige's observable, MBON spikes down about 80%, and the DopR1 and DopR2 branches are
-   withheld. Controlled KC and PAM stimulation first, odours after. Pass: the withheld
-   intervals and Hige inside their bars without a refit, and the memory survives a launch
-   boundary spike for spike.
+   withheld. Freeze the rule before odour transfer, then record MBON odour responses and
+   representation limits alongside the transfer result. Pass: the withheld intervals and
+   Hige inside their bars without a refit, and the memory survives a launch boundary spike for spike.
 6. **10c, learning that survives learning.** A then B, retain A. Reverse A, keep B.
    Interference against overlap and interval. A recovery probe after every forgetting read,
    Yang 2026. Matched snapshots. The ingredients apart: a dense code with APL off and a broken
@@ -168,7 +182,7 @@ The sparse associative baseline is a comparator, not an adversary.
 13. **Task suite.** Looming escape, walking, phototaxis, odour approach, grooming and odour
     conditioning, one seeded number per task, run beside the recordings and never instead.
 14. **The loop.** Search over the constants no recording pins and the plasticity constants,
-    scored by 9 and 13, with step 2's null as the control at equal budget. Keep ensembles of
-    winners to see degeneracy and to choose the next measurement.
+    scored by 9 and 13, with the strength-preserving null as the control at equal budget.
+    Keep ensembles of winners to see degeneracy and to choose the next measurement.
 15. **Learning at scale.** Plasticity across the mushroom body, scored on 13's conditioning
     tasks with 6's local result as the anchor, after 7.

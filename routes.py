@@ -11,6 +11,7 @@ import pandas as pd
 
 import connectome
 import lif
+import model_identity
 
 MIN_SYNAPSES = 200  # within-group excitatory synapses per cell a row must carry to be listed
 MIN_CELLS = 4  # a group of two or three is a reciprocal pair, not a population loop
@@ -87,6 +88,7 @@ def print_loops(c: connectome.Connectome, by: str) -> pd.DataFrame:
 
 def main() -> int:
     c = connectome.load()
+    model_identity.print_identity(c, lif.Params(gain=lif.NETWORK_GAIN))
     for by in ("type", "class"):
         print_loops(c, by)
     return 0

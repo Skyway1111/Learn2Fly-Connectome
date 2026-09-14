@@ -16,6 +16,7 @@ import connectome
 import encoders
 import fit
 import lif
+import model_identity
 import parallel
 import reflexes
 
@@ -189,6 +190,7 @@ def ensemble(c: connectome.Connectome, scored: pd.DataFrame) -> pd.DataFrame:
     # quadrature, so the top observable is the one a recording could tell the candidates apart on.
     gf = encoders.gf(c)
     candidates = fit.accepted("real")
+    model_identity.print_identity(c, reflexes.PARAMS, settings={"ensemble": candidates})
     rows = []
     for name, types in CONDITIONS.items():
         for r_v in SPEEDS:
@@ -225,6 +227,7 @@ def print_score(df: pd.DataFrame) -> None:
 def main(seeds: int, *, spread: bool) -> int:
     c = connectome.load()
     p = reflexes.PARAMS
+    model_identity.print_identity(c, p)
     print(f"PARAMS: {p}\ndisc {START_DEG:.0f} to 90 degrees at r/v {SPEEDS} ms, {seeds} seeds, "
           f"scored {WINDOW[0]:.0f} ms after the disc to {WINDOW[1]:.0f} ms after expansion "
           f"ends")  # fmt: skip

@@ -53,8 +53,9 @@ call, else FlyWire's per-type call through `flywireType`, which `build_graph.py`
 of the 3,602 neurons without one. The rest are excitatory, Shiu's convention. Two per-neuron
 arrays are derived once per graph and read by both kernels. `in_synapses` is the sum of
 |weight| onto each neuron. `modulatory` marks the neurons whose `nt` is in `MODULATORY`, the
-transmitter set beside `SIGN`. `in_synapses` is anatomy, so `silenced` keeps
-its parent's while `rewired` and `subgraph` compute their own.
+transmitter set beside `SIGN`. `in_synapses` is anatomy, so `silenced` and `subgraph` keep
+their parent's values while `rewired` computes its own. Every derived graph carries its
+reference graph and row mapping. Acute changes keep each cell's reference leak.
 
 ## Kernel
 
@@ -67,7 +68,9 @@ stimulated mask, probes). `launch(c, run, state)` calls one numba kernel from a 
 (`new_state`: every cell at its rest, the release resources at their mean-field steady state
 under the spontaneous rate, `steady_release`, so their recovery constants cost the baseline
 nothing; the ring empty) and hands the state back, the ring's phase in `State.step`, so a
-session continues where a launch ended. `Spikes.t_ms` is trial-relative, negative during the
+session continues where a launch ended. Pending modulatory, slow inhibitory, and slow
+excitatory inputs live in `State` until the next complete delay block ends.
+`Spikes.t_ms` is trial-relative, negative during the
 baseline. Per step, in Brian2's order, on kernel time `step0 + t`:
 
 1. `_integrate`: exponential Euler of `v` with the conductances frozen within the step, for
@@ -123,6 +126,8 @@ leak is the recorded rest, except for `IN_VIVO` (PN, LN, E-PG), whose rest was r
 the spontaneous sensory drive: there the leak is the rest minus `depolarisation`, the
 mean-field depolarisation the forced senders' rate, steady release and conductance make at
 the baseline's end, per neuron, while the threshold and the reset stay on the recorded rest.
+`reference_leak` solves this on the reference graph once per parameter set and live rule
+configuration. Probes, blockers, silencing, rewiring, and bounded circuits index that solution.
 `release`, `tau_rec`, `release2` and `tau_rec2` come from `DEPRESSION` and the resources'
 steady starts `x0` and `x20` from them, `graded` from `GRADED`, the slow decays from `GABA_B`
 and `GS`, the terminal flag from `PRESYNAPTIC`. A table row's key is a `(column, value)` pair
@@ -142,13 +147,19 @@ targets.
 probe is exact under the nonlinear update and under APL's graded input. This kernel is the
 parity oracle; the GPU kernel below is what every benchmark runs on.
 
+`Stimulus.conductance_ns` supplies light conductance at `E_E`, separate from the spike raster.
+`lif.drive` stores only driven cells over time. Both kernels add that conductance during
+integration, and a session slices it with its raster. APL releases through its graded
+voltage-dependent factor and emits no light-forced spikes.
+
 ## GPU kernel
 
 `gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
 state)`, which hands the device `State` back for a session to continue; `gpu.run_many(c,
 jobs)` prepares and launches from rest. Every run has its own `Params`, stimuli, duration,
 baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `m`, `x`, `x2`, `ref`, the ring
-with its two factors, the step count) is laid out (neuron, run) with runs contiguous, so a warp
+with its two factors, the three pending input arrays, the step count) is laid out
+(neuron, run) with runs contiguous, so a warp
 owns one neuron and its lanes stride the runs, and runs are sorted by length so a step
 touches only the runs still live. The per-run constants every step reads sit in shared memory
 as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline;
@@ -161,6 +172,7 @@ column per distinct rule set in the batch and a column index per run, so a fit b
 32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
 into `m` at the block's end, slow-route events sum into `gb` or `gs` by their sign the same
 way; graded cells push at a kernel-time block's first step; probes write `v_out` per step.
+A launch ending inside a block stores the pending inputs without applying them early.
 
 The loop advances `K = delay` steps per block on kernel time `Batch.step0 + t`, the first
 block of a continued launch ending at the next block boundary so the blocks are the CPU
@@ -202,6 +214,13 @@ process, and `snapshot` copies either. `reflexes.measure_many`,
 `kenyon.responses` and `operating.py`'s experiments go through it; nothing else calls a backend.
 
 ## Gate
+
+`model_identity.print_identity(c, p)` prefixes benchmark reports with the revision and source,
+graph, and rule hashes. The graph hash includes neuron metadata and anatomy. The rule hash
+includes `Params`, live `lif` constants and tables, resolved per-cell rules, spontaneous
+rates, and any explicit benchmark settings. Source content distinguishes runs made before
+a commit. Each changed graph or rule
+configuration receives its own identity line in intervention reports.
 
 `reflexes.py` owns the experiment: population selectors as type lists, the eight trials per
 seed (`trials`: rest, the four sugar and bitter trials, the loom, the quiet trial, and since

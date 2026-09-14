@@ -16,6 +16,7 @@ import pandas as pd
 import build_mb_synapses
 import connectome
 import lif
+import model_identity
 import operating
 import parallel
 import propagation
@@ -65,13 +66,9 @@ MZ19_MS = 500.0
 HELD = (-30.0, -20.0)  # Fig 2B holding potentials the rate is read at
 SPIKES = (3, 6, 9, 12, 15)  # Fig 4C's linear range of forced KC spikes over STEP_MS
 STEP_MS = 500.0
+APL_LIGHT_MS = 1000.0  # Inada Fig 5B: amber bar spans twice the 500 ms scale
 OFFSET_MS = 500.0  # the offset is read this long after the step or the light
-APL_HZ = (
-    50.0,
-    100.0,
-    200.0,
-    400.0,
-)  # Fig 5D, APL driven at rising intensities for STEP_MS
+APL_NS = (1.0, operating.APL_NS, 16.0, 64.0)  # effective conductance; nS-to-mW is unmeasured
 PROBES = 20  # KCs per class probed per condition
 T0 = 200.0
 PTX = {"gaba": propagation.GABA_B_SHARE}  # Fig 5C's picrotoxin; plus CGP is every GABA weight
@@ -248,6 +245,8 @@ def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> co
         neurons,
         in_syn,
         modulatory,
+        sub.reference,
+        np.concatenate((sub.reference_rows, np.repeat(sub.reference_rows[apl], len(names)))),
     )
 
 
@@ -335,25 +334,44 @@ def responses(
                 cells,
                 ("offset", k, *(cells.tolist() if single else ())),
             )
-    # Fig 5C and 5D: APL driven at rising rates, intact, under picrotoxin and under both drugs.
-    apl = c.select(["APL"])
-    for hz in APL_HZ:
-        job(c, [Stimulus(apl, hz, T0, T0 + STEP_MS, driven=True)], forced, ("apl", "intact", hz))
-    for drug, graph in (("ptx", c.blocked(PTX)), ("ptx_cgp", c.blocked({"gaba": 0.0}))):
-        job(
-            graph,
-            [Stimulus(apl, APL_HZ[1], T0, T0 + STEP_MS, driven=True)],
-            forced,
-            ("apl", drug, APL_HZ[1]),
-        )
+    apl = apl_responses(c, p, seed)
     spikes = [
         s for k in range(0, len(jobs), propagation.BATCH)
         for s in parallel.run_many(jobs[k : k + propagation.BATCH])
     ]  # fmt: skip
     got = dict(zip(plan, spikes, strict=True))
     return {
-        "censored": pd.Series({k: s.censored for k, s in got.items()}),
+        "censored": pd.concat([pd.Series({k: s.censored for k, s in got.items()}), apl["censored"]]),
         **tables(c, p, got, dict(zip(plan, probes, strict=True))),
+        "apl": apl["apl"],
+    }
+
+
+def apl_responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict:
+    """Fig 5C/D: graded APL light, each KC relative to its own pre-light voltage."""
+    classes = kcs(c)
+    probe = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
+    label = {int(i): name for name, idx in classes.items() for i in idx}
+    jobs, plan = [], []
+    for condition, graph, levels in (
+        ("intact", c, APL_NS),
+        ("ptx", c.blocked(PTX), (APL_NS[1],)),
+        ("ptx_cgp", c.blocked({"gaba": 0.0}), (APL_NS[1],)),
+    ):
+        model_identity.print_identity(graph, p)
+        for g in levels:
+            light = Stimulus(graph.select(["APL"]), 0.0, T0, T0 + APL_LIGHT_MS, conductance_ns=g)
+            jobs.append(lif.Job(graph, p, T0 + APL_LIGHT_MS, [light], seed, probe))
+            plan.append(("apl", condition, g))
+    got = parallel.run_many(jobs)
+    rows = []
+    for (_, condition, g), s in zip(plan, got, strict=True):
+        base = s.v[:, p.steps(T0 - 100):p.steps(T0)].mean(1)
+        dip = s.v[:, p.steps(T0 + APL_LIGHT_MS - 100):p.steps(T0 + APL_LIGHT_MS)].mean(1) - base
+        rows += [(condition, g, label[int(i)], float(v)) for i, v in zip(probe, dip, strict=True)]
+    return {
+        "apl": pd.DataFrame(rows, columns=["condition", "apl_ns", "kc_class", "dip_mv"]),
+        "censored": pd.Series({k: s.censored for k, s in zip(plan, got, strict=True)}),
     }
 
 
@@ -408,13 +426,6 @@ def tables(  # noqa: C901 - one block per figure
             for i, v in zip(forced, after, strict=True)
         ]
     out["offset"] = pd.DataFrame(rows, columns=["kc_class", "asked", "spikes", "offset_mv"])
-    rows = []
-    for key, s in got.items():
-        if key[0] == "apl":
-            forced = which[key]
-            dip = depolarisation(s, T0 + STEP_MS - 100, T0 + STEP_MS, rest[forced])
-            rows += [(key[1], key[2], label[i], float(v)) for i, v in zip(forced, dip, strict=True)]
-    out["apl"] = pd.DataFrame(rows, columns=["condition", "apl_hz", "kc_class", "dip_mv"])
     return out
 
 
@@ -448,13 +459,19 @@ def predictions(t: dict[str, pd.DataFrame]) -> pd.DataFrame:
     un = mz[~mz.connected]
     if len(un):
         rows.append(("unconnected_inhibited_fraction", "all", float((un.after_mv < -1).mean())))
-    apl = t["apl"]
+    return pd.concat([pd.DataFrame(rows, columns=["observable", "kc_class", "predicted"]),
+                      apl_predictions(t["apl"])], ignore_index=True)
+
+
+def apl_predictions(apl: pd.DataFrame) -> pd.DataFrame:
+    """Saturation and blocker shares from the same graded-light assay."""
+    rows = []
     intact = apl[apl.condition == "intact"]
-    top = intact[intact.apl_hz == APL_HZ[-1]]
+    top = intact[intact.apl_ns == APL_NS[-1]]
     rows.append(("apl_saturation_mv", "all", float(top.dip_mv.mean())))
     for name, sub in top.groupby("kc_class"):
         rows.append(("apl_saturation_mv", name, float(sub.dip_mv.mean())))
-    base = intact[intact.apl_hz == APL_HZ[1]].dip_mv.mean()
+    base = intact[intact.apl_ns == APL_NS[1]].dip_mv.mean()
     for drug, key in (("ptx", "apl_share_ptx"), ("ptx_cgp", "apl_share_ptx_cgp")):
         rows.append(
             (
@@ -504,7 +521,7 @@ def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: li
 
 def main(  # noqa: PLR0913 - the benchmark's four settings
     seed: int, gain: float | None = None, *, circuit: bool = False, compartments: bool = False,
-    odours: bool = False,
+    odours: bool = False, apl_only: bool = False,
 ) -> int:  # fmt: skip
     c = connectome.load()
     p = reflexes.PARAMS if gain is None else replace(reflexes.PARAMS, gain=gain)
@@ -519,9 +536,17 @@ def main(  # noqa: PLR0913 - the benchmark's four settings
     if compartments:
         graph = apl_compartments(graph, c)
         print(f"APL as {graph.select(['APL']).size} graded nodes, one per neuropil and one more")
+    model_identity.print_identity(graph, p)
     if odours:
         print_population(c, graph, p, seed)
     rec = targets()
+    if apl_only:
+        t = apl_responses(graph, p, seed)
+        print_table("Fig 5C/D, graded APL light", apl_predictions(t["apl"]), rec)
+        print_apl(t["apl"])
+        if t["censored"].any():
+            print(f"censored APL runs: {t['censored'][t['censored']].index.tolist()}")
+        return int(t["censored"].any())
     calibration = calibration_table(graph, p)
     print_table("calibration, Fig 2A to 2C from the pinned reads (rate at a held potential is the "
                 "LIF's closed form)", calibration, rec)  # fmt: skip
@@ -537,13 +562,18 @@ def main(  # noqa: PLR0913 - the benchmark's four settings
     mz = t["mz19"].groupby(["kc_class", "connected"])[["during_mv", "after_mv", "spikes"]].mean()
     print("\n  Fig 3: the Mz19 PNs at 200 Hz, mean over probed KCs")
     print(mz.round(2).to_string())
-    apl = t["apl"].groupby(["condition", "apl_hz", "kc_class"]).dip_mv.mean().unstack("kc_class")
-    print("\n  Fig 5: KC voltage in the last 100 ms of APL drive, mV from rest")
-    print(apl.round(2).to_string())
+    print_apl(t["apl"])
     if rec is None:
         print(f"\nno targets at {TARGETS}: predictions only")
         return 1
     return 0
+
+
+def print_apl(apl: pd.DataFrame) -> None:
+    print("\n  Fig 5: KC last-100-ms voltage minus pre-light baseline, mV; effective light"
+          " conductance in nS (optical intensity calibration unmeasured)")
+    print(apl.groupby(["condition", "apl_ns", "kc_class"]).dip_mv.mean().unstack("kc_class")
+          .round(2).to_string())
 
 
 if __name__ == "__main__":
@@ -553,5 +583,7 @@ if __name__ == "__main__":
     ap.add_argument("--circuit", action="store_true", help="the mushroom body alone (10a)")
     ap.add_argument("--compartments", action="store_true", help="the circuit with APL split (15c)")
     ap.add_argument("--odours", action="store_true", help="the recruitment and overlap rows")
+    ap.add_argument("--apl-only", action="store_true", help="only Fig 5C/D's graded-light runs")
     a = ap.parse_args()
-    sys.exit(main(a.seed, a.gain, circuit=a.circuit, compartments=a.compartments, odours=a.odours))
+    sys.exit(main(a.seed, a.gain, circuit=a.circuit, compartments=a.compartments, odours=a.odours,
+                  apl_only=a.apl_only))

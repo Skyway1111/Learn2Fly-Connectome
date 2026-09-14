@@ -207,7 +207,7 @@ OPERATING: dict[str, np.ndarray] = {}
 
 @dataclass(frozen=True)
 class Stimulus:
-    """Forced Poisson spiking of `neurons` at `rate_hz` during [t0_ms, t1_ms)."""
+    """Poisson spikes or an excitatory light conductance during [t0_ms, t1_ms)."""
 
     neurons: np.ndarray
     rate_hz: float | np.ndarray  # one rate, or one per ms from t0_ms
@@ -220,6 +220,7 @@ class Stimulus:
     # (cells, t0_ms, t1_ms) windows this stimulus is silent in, cut from one draw so a paired
     # run keeps its raster: the background under a stimulus on the same cell (`background`).
     cut: tuple[tuple[np.ndarray, float, float], ...] = ()
+    conductance_ns: float | None = None  # light at E_E; no forced spikes or terminal override
 
     def rate_per_step(self, dt: float) -> np.ndarray:
         """Rate at each step of [t0_ms, t1_ms), read from the per-ms array by integer ms."""
@@ -420,6 +421,25 @@ def family_mask(c: Connectome, keys: set[tuple]) -> np.ndarray:
     return by_family(c, dict.fromkeys(keys, 1.0), 0.0) > 0
 
 
+_leaks: dict[int, tuple[str, dict[Params, np.ndarray]]] = {}
+
+
+def reference_leak(c: Connectome, p: Params) -> np.ndarray:
+    """The cell's leak solved on its reference wiring, retained through acute interventions."""
+    ref = c.reference
+    key = repr((FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN,
+                ROUTES, GS, GABA_B, E_E, E_I, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB, SPECIFICITY))
+    if id(ref) not in _leaks:
+        weakref.finalize(ref, _leaks.pop, id(ref), None)
+    if id(ref) not in _leaks or _leaks[id(ref)][0] != key:
+        _leaks[id(ref)] = key, {}
+    values = _leaks[id(ref)][1]
+    if p not in values:
+        table = {k: row[0] for k, row in FAMILIES.items() if row[0] is not None}
+        values[p] = by_family(ref, table, p.v_rest) - depolarisation(ref, p)
+    return values[p][c.reference_rows]
+
+
 def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
     """Per neuron, leak, threshold, reset and membrane constant: FAMILIES' read or `p`'s."""
     # The leak is the recorded rest for every family but IN_VIVO's, whose rest is an output of
@@ -438,11 +458,13 @@ def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
         if name not in OPERATING:  # no file: no fixed point for this wiring at this gain
             OPERATING[name] = np.load(f"{OPERATING_DIR}{name}.npy")
         v_th = rest + OPERATING[name]
-    return rest - depolarisation(c, p), v_th, reset, tau_m
+    return reference_leak(c, p), v_th, reset, tau_m
 
 
 def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
     """Every per-neuron array the kernels read, in the GPU table's field order."""
+    if hasattr(c, "rule_values"):
+        return dict(zip(c.rule_names, c.rule_values.T, strict=True))
     release, tau_rec, release2, tau_rec2 = depression(c, p)
     rest, v_th, reset, tau_m = operating_point(c, p)
     x0, x20 = steady_release(c, p)
@@ -496,10 +518,31 @@ def background(hz: np.ndarray, stimuli: Sequence[Stimulus], total: float) -> lis
         return []
     cut = []
     for s in stimuli:
+        if s.conductance_ns is not None:
+            continue
         cells = np.intersect1d(np.asarray(s.neurons, np.int32), idx)
         if cells.size:
             cut.append((cells, s.t0_ms, s.t1_ms))
     return [Stimulus(idx, 1.0, 0.0, total, hz[idx], cut=tuple(cut))]
+
+
+def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarray, np.ndarray]:
+    """Light conductance in nS, stored only for driven cells: (cells, cells x steps)."""
+    lights = [s for s in stimuli if s.conductance_ns is not None]
+    idx = np.unique(np.concatenate([np.asarray(s.neurons, np.int32) for s in lights])) if lights \
+        else np.empty(0, np.int32)
+    g = np.zeros((idx.size, steps))
+    for s in lights:
+        if not np.isfinite(s.conductance_ns) or s.conductance_ns < 0:
+            raise ValueError("light conductance must be finite and nonnegative")
+        a, b = max(round(s.t0_ms / dt), 0), min(round(s.t1_ms / dt), steps)
+        if b <= a:
+            continue
+        scale = np.ones(len(s.neurons)) if s.scale is None else np.asarray(s.scale)
+        if not np.isfinite(scale).all() or (scale < 0).any():
+            raise ValueError("light scale must be finite and nonnegative")
+        g[np.searchsorted(idx, s.neurons), a:b] += s.conductance_ns * scale[:, None]
+    return idx, g
 
 
 SPARSE = 0.05  # a per-step probability under this draws counts then positions, else every step
@@ -527,6 +570,8 @@ def _raster(
     stimulated = np.zeros(n, bool)
     step, nrn = [np.empty(0, np.int64)], [np.empty(0, np.int32)]
     for s in stimuli:
+        if s.conductance_ns is not None:
+            continue
         neurons = np.asarray(s.neurons, np.int32)
         if not s.driven:
             stimulated[neurons] = True
@@ -584,9 +629,7 @@ def slow_routes(c: Connectome) -> tuple[bool, bool]:
 
 def conductances(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
     """Per edge and route, the signed nS a spike adds: weight x gain x G_SYN, x inh_ratio if inh."""
-    fast, slow = routed(c)
-    inh = np.where(c.weight < 0, p.inh_ratio, 1.0)
-    return fast * (p.gain * G_SYN) * inh, slow * (p.gain * G_SYN) * inh
+    return tuple(w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0) for w in routed(c))
 
 
 class Run(NamedTuple):
@@ -599,6 +642,8 @@ class Run(NamedTuple):
     force_nrn: np.ndarray
     stimulated: np.ndarray  # bool per neuron: forced, so a terminal
     probe: np.ndarray
+    drive_idx: np.ndarray | None = None
+    drive_g: np.ndarray | None = None  # nS, (driven cells, steps), at E_E
 
 
 @dataclass
@@ -611,6 +656,9 @@ class State:
     gs: np.ndarray
     gb: np.ndarray
     m: np.ndarray
+    pending: np.ndarray
+    pending_b: np.ndarray
+    pending_s: np.ndarray
     x: np.ndarray
     x2: np.ndarray
     ref: np.ndarray
@@ -635,7 +683,7 @@ def prepare(  # noqa: PLR0913 - a Job's fields
     steps = p.steps(total)
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     return Run(p, steps, p.steps(baseline), force_ptr, force_nrn, stimulated,
-               np.asarray(probe, np.int32))  # fmt: skip
+               np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
 
 
 def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record
@@ -655,7 +703,7 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
     steps = p.steps(total_ms)
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     run_ = Run(p, steps, p.steps(baseline), force_ptr, force_nrn, stimulated,
-               np.asarray(probe, np.int32))  # fmt: skip
+               np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
     return launch(c, run_)[0]
 
 
@@ -666,6 +714,7 @@ def new_state(c: Connectome, p: Params) -> State:
     zeros = lambda: np.zeros(n)  # noqa: E731 - a local alias
     return State(
         table["v_rest"].copy(), zeros(), zeros(), zeros(), zeros(), zeros(),
+        zeros(), zeros(), zeros(),
         table["x0"].copy(), table["x20"].copy(), np.zeros(n, np.int32),
         np.empty((ring, n), np.int32), np.empty((ring, n)), np.empty((ring, n)),
         np.zeros(ring, np.int32), 0,
@@ -693,11 +742,16 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
     v_out = np.empty((run.probe.size, run.steps - run.trial0))
     fast, slow = conductances(c, p)
+    drive_col = np.full(c.n, -1, np.int32)
+    if run.drive_idx is not None:
+        drive_col[run.drive_idx] = np.arange(run.drive_idx.size)
+    drive_g = np.empty((0, run.steps)) if run.drive_g is None else run.drive_g
     nsp = _kernel(
         c.ptr, c.post, fast, slow, c.modulatory, consts, table, frozen, p.steps(p.delay),
         p.refractory_input == "accumulate", run.force_ptr, run.force_nrn, run.steps, out_step,
-        out_nrn, run.probe, run.trial0, v_out, s.v, s.ge, s.gi, s.gs, s.gb, s.m, s.x, s.x2,
-        s.ref, s.queue, s.queue_x, s.queue_x2, s.qn, s.step,
+        out_nrn, run.probe, run.trial0, v_out, s.v, s.ge, s.gi, s.gs, s.gb, s.m,
+        s.pending, s.pending_b, s.pending_s, s.x, s.x2,
+        s.ref, s.queue, s.queue_x, s.queue_x2, s.qn, s.step, drive_col, drive_g,
     )  # fmt: skip
     s.step += run.steps
     kept = min(nsp, SPIKE_CAP)
@@ -716,7 +770,8 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
 
 @njit(parallel=True, cache=True)
 def _integrate(  # noqa: PLR0913 - numba takes flat arrays
-    v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk
+    v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
+    drive_col, drive_g, t,
 ):  # fmt: skip
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
@@ -743,8 +798,9 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
                     gi[i] *= ag
                     continue
             r = table[i, 0]
-            total = r * (ge[i] + gi[i] + gb_now + gs_now)
-            v_inf = (table[i, 9] + r * ((ge[i] + gs_now) * e_e + gi[i] * e_i + gb_now * e_k)) / (
+            ge_now = ge[i] + (drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0)
+            total = r * (ge_now + gi[i] + gb_now + gs_now)
+            v_inf = (table[i, 9] + r * ((ge_now + gs_now) * e_e + gi[i] * e_i + gb_now * e_k)) / (
                 1.0 + total
             )
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
@@ -793,15 +849,15 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
 @njit(cache=True)
 def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one loop
     ptr, post, w, w_slow, modulatory, consts, table, frozen, delay, accumulate, force_ptr,
-    force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, v, ge, gi, gs, gb, m, x, x2, ref,
-    queue, queue_x, queue_x2, qn, step0,
+    force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, v, ge, gi, gs, gb, m,
+    pending, pending_b, pending_s, x, x2, ref,
+    queue, queue_x, queue_x2, qn, step0, drive_col, drive_g,
 ):  # fmt: skip
     """Brian2's step order on kernel time step0 + t: integrate, threshold, deliver, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt) with g decaying; without
     # accumulate the input landing then is dropped, Brian2's `unless refractory` on the write.
     pre_half = consts[5]
     n = frozen.size
-    pending, pending_b, pending_s = np.zeros(n), np.zeros(n), np.zeros(n)
     scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
     cnt = np.zeros(CHUNKS, np.int32)
     graded = np.flatnonzero(table[:, 6])
@@ -810,7 +866,8 @@ def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one l
     for t in range(steps):
         if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
-        ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk)
+        ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
+                        drive_col, drive_g, t)
         for q in range(force_ptr[t], force_ptr[t + 1]):
             spk[ns] = force_nrn[q]
             ns += 1

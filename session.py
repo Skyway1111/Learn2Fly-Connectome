@@ -42,6 +42,7 @@ class Session:
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
         forced, total = lif.forced(c, stimuli, ms, baseline)
         steps, trial0 = p.steps(total), p.steps(baseline)
+        drive_idx, drive_g = lif.drive(forced, steps, p.dt)
         draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
         rasters = [
             draw(c.n, forced, steps, p.dt, experience_seed(seed, self.experiences))
@@ -54,7 +55,7 @@ class Session:
             b = min(a + chunk, steps)
             runs = [
                 lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
-                        nrn[ptr[a] : ptr[b]], stimulated, probe)
+                        nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b])
                 for ptr, nrn, stimulated in rasters
             ]  # fmt: skip
             got, self.state = parallel.launch(c, runs, self.state)

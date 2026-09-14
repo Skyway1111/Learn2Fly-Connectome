@@ -14,6 +14,7 @@ from scipy import sparse
 
 import connectome
 import lif
+import model_identity
 import parallel
 import reflexes
 from lif import Stimulus
@@ -171,6 +172,7 @@ def print_score(table: pd.DataFrame, rec: pd.DataFrame) -> None:
 
 def main(seeds: int) -> int:
     c = connectome.load()
+    model_identity.print_identity(c, reflexes.PARAMS)
     cells = recorded_types()
     m, _, types = signed_matrix(c)
     table = polarity(m, types).join(cells.rename("cells"), how="inner")

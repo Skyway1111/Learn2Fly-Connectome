@@ -17,6 +17,7 @@ import pandas as pd
 import connectome
 import encoders
 import lif
+import model_identity
 import operating
 import parallel
 from lif import Stimulus
@@ -377,6 +378,8 @@ def print_null(
         drive = " / ".join(", ".join(f"{e[i]:,.0f}" for i in dst) for e in exc)
         print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}")
     ms = [measure(n, p, seed) for seed, n in enumerate(nulls)]
+    for n in nulls:
+        model_identity.print_identity(n, p)
     rows = [checks(m) for m in ms]
     print_table(f"{name} null", rows)
     keys = [key for key, _, _ in CHECKS]
@@ -399,6 +402,7 @@ def main(seeds: int, *, null: bool, gain: float | None = None, first_seed: int =
         f"graph: {c.n:,} neurons, {c.post.size:,} edges, loaded in {time.perf_counter() - t0:.0f}s"
     )
     p = PARAMS if gain is None else lif.Params(gain=gain)
+    model_identity.print_identity(c, p)
     print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}, "
           f"baseline {lif.baseline_ms(c, p):.0f} ms")  # fmt: skip
     print_sign_provenance(c)

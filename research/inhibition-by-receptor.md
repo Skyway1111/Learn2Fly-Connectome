@@ -735,10 +735,12 @@ components on Gouwens' membrane put DM1 three times further outside check 1 than
 against the fast one's 0.13, so at rest it carries 0.7 of the fast drive and the route at
 1.9 times the network gain carries the rest; DM6 lands at -73 against the predicted -61. The
 rest rate stays where predicted: the median 0, the mean 0.2 Hz, the LNs 0.16, ten to twenty
-times under the recordings; check 2 fails. The EPSP probe, with every ORN silent, reads 5.32
-mV where the closed form pins 6.19 on the median ORN, the probed pair's synapse count being
-under the median; the tenth over first under Kazama's protocol reads 0.72 against 0.35, the
-fast component's 7 Hz conditioning depleting less than Kazama's synapse did.
+times under the recordings; check 2 fails. The 15a probe columns above contain two instrument
+errors. Silencing the ORNs also re-solved the PN's leak from -72.72 to -44.8 mV. The probed
+connection has 40 contacts against the median's 28, so the changed leak explains its 5.32 mV
+EPSP. The 0.72 ratio measures accumulated DM6 voltage. Kazama's target measures individual
+VM2 currents with a preceding baseline subtracted. Neither column establishes weaker unitary
+transmission or insufficient depression. Step 1 below gives the corrected readings.
 
 The transform (`data/operating-15a-transform.log`, the lobe at the network gain, three seeds):
 under the fast route r 0.60 and RMS 110 Hz, under all three inhibition routes r 0.56 and RMS
@@ -763,8 +765,8 @@ digitized points' spread of their curve on 0 of the 5 Bhandawat glomeruli Hallem
 carries (RMS 117 Hz, the lobe's read again on the whole brain), while the unforced network
 stays at 0.036 Hz through the odour and 300 ms after. The weak-sugar dose stays red; two
 checks that the frozen model passed go red on a seed or two: the sugar-plus-bitter margin
-on seed 2 (-1.8 Hz) and MN9 after sugar ends on seeds 2 and 5 (3.3 and 23.3 Hz against the
-bar's 5), the ORN route at twice the network gain feeding the taste path's second-order
+on seed 2 (-1.8 Hz) and MN9 after sugar ends on seed 5 (23.3 Hz against the bar's 5),
+the ORN route at twice the network gain feeding the taste path's second-order
 cells for longer. Rest 0.001 to 0.003 Hz, MN9 79 to 94 Hz under sugar, the cholinergic PNs
 0.07 to 0.29 Hz and the GABA LNs 0.16 to 0.28 at rest, the lobe as quiet on the whole brain
 as alone. The mixed null fails every reflex; the within-type null feeds and fails the rest,
@@ -777,3 +779,50 @@ it ignites without censoring now (net 25 Hz, ring 19, DN 54, the return -1.2). T
 with the brain at rest and MN9 firing is the one grid point, as 9f found, and the ORN route
 at its own gain does not widen it.
 
+## Step 1: corrected interventions and current readout
+
+`python operating.py --seeds 3`, `data/operating-step1.log`, setting A at 21.6 ms.
+The pins match. Every graph and active rule configuration prints its revision, source,
+graph, and rule hashes. No run was censored. The default network-gain rows are:
+
+| Mechanism | DM6 EPSP, mV | VM2 EPSC tenth/first | Probe baseline, mV | PN median, Hz | LN mean, Hz |
+|---|---:|---:|---:|---:|---:|
+| Fast | 8.61 | 0.49 | -72.7 | 0 | 0.16 |
+| Postsynaptic | 8.62 | 0.49 | -72.7 | 0 | 0.10 |
+| Presynaptic | 8.55 | 0.49 | -72.7 | 0 | 0.09 |
+| All | 8.55 | 0.49 | -72.7 | 0 | 0.10 |
+
+The first DM6 PN's reference leak is -72.72155899363085 mV, identical on the lobe and probe.
+Its 40-contact connection gives the 8.61 mV probe. The median 28-contact connection still
+pins 6.19 mV. Comparing those two connections is not a failed unitary calibration.
+
+`operating.epsc_train` uses one connected VM2 ORN axon and the existing kernel's `ge + gs`.
+Those conductances are voltage-independent on the isolated edge, so current is read at
+Kazama's -65 mV voltage-clamp command. The protocol is 7 Hz for 4 s, then ten events at
+20 Hz. Each amplitude subtracts the current just before its stimulus and averages the peak
+over 0.6 ms, as specified in the [supplemental methods, page 2](https://kazamalab.riken.jp/pdf/Neuron_Kazama%26Wilson_2008_supplement.pdf).
+This direct-synapse diagnostic includes the residual conductance and true slow-block timing.
+It excludes network feedback and recording filters. The 0.49 ratio remains above the
+0.35 +- 0.1 comparison bar, but the old 0.72 did not measure that observable.
+
+### Resting event count
+
+`python data/record_step1.py --inputs-only`, `data/inputs-step1.log`, reads distinct presynaptic
+axons with at least one positive contact. The two DM4 adPNs have 32 and 30 cognate ORNs at
+9.4 Hz: 300.8 and 282.0 events/s, mean **291.4**. The approximate 45 events/s in Kazama's
+Fig 2C is a manual trace estimate. Step 2 digitizes its amplitudes and detection criterion.
+
+Counting every ORN with a positive contact, including other glomeruli, gives 1,266.1 and
+786.7 events/s. Those counts include weak contacts that may produce undetectable events.
+Thus 291 is the cognate-input estimate, not the total event rate into the modeled PN.
+The next preparation must state both the anatomical inclusion rule and the recorded event
+threshold. The existing mean and variance mismatch remains a resting-input constraint.
+
+### Verification
+
+The complete suite passes 70 tests, including Brian2, both GPU precisions, pending-input
+snapshots, and the CPU worker fallback. `data/tests-step1.log` records the run. Ruff and the
+encoder pins pass. `python reflexes.py`, six seeds with both nulls, returns 1: 13 of 17 real
+checks pass on every seed. The failures are weak sugar, sugar-plus-bitter suppression on
+seed 2, late MN9 firing on seed 5, and the odour PN targets. Both nulls fail each complete
+reflex path on all six seeds. `data/reflexes-step1.log` carries the model identities and rows.

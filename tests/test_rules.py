@@ -10,6 +10,8 @@ import pandas as pd
 
 import connectome
 import lif
+import operating
+import parallel
 from tests.conftest import TEST_R, TEST_SYNAPSES
 from tests.test_lif import DELIVERED, FORCE_EVERY_STEP, P, block_end, response, steps_of
 
@@ -19,6 +21,61 @@ if TYPE_CHECKING:
     import pytest
 
 IMPULSE = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)  # step 100 only
+
+
+def test_interventions_keep_the_reference_leak_under_parameter_and_rule_variants(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    neurons = pd.DataFrame({
+        "bodyId": [0, 1, 2], "type": ["o", "p", "p"],
+        "class": ["olfactory", "ALPN", "ALPN"], "nt": ["acetylcholine"] * 3,
+    })  # fmt: skip
+    c = connectome.Connectome(np.array([0, 2, 2, 2]), np.array([1, 2], np.int32),
+                              np.array([30, 60], np.float32), neurons)  # fmt: skip
+    # Derive before solving: a probe cannot become its own reference through call order.
+    derived = [c.silenced([0]), c.blocked({"acetylcholine": 0.2}), c.rewired(1),
+               operating.probe_graph(c), operating.bounded(c, np.array([False, True, True]))[0],
+               operating.probe_graph(c).subgraph([2, 1]).subgraph([1])]  # fmt: skip
+    previous = None
+    for p in (P, replace(P, gain=P.gain * 2)):
+        reference = lif.operating_point(c, p)[0]
+        assert (reference[1:] < lif.FAMILIES[("class", "ALPN")][0]).all()
+        if previous is not None:
+            assert (reference[1:] < previous[1:]).all()
+        previous = reference
+        for graph in derived:
+            assert np.array_equal(lif.operating_point(graph, p)[0],
+                                  reference[graph.neurons.bodyId.to_numpy()])
+    previous = lif.operating_point(c, P)[0]
+    monkeypatch.setitem(lif.ROUTES, (("class", "olfactory"), ("class", "ALPN")), (0.0, 0.0))
+    reference = lif.operating_point(c, P)[0]
+    assert (reference[1:] > previous[1:]).all()
+    for graph in derived:
+        assert np.array_equal(lif.operating_point(graph, P)[0],
+                              reference[graph.neurons.bodyId.to_numpy()])
+
+
+def test_cpu_pool_keeps_the_reference_leak_probe_and_inhibitory_scale(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    neurons = pd.DataFrame({
+        "bodyId": [0, 1], "type": ["o", "p"], "class": ["olfactory", "ALPN"],
+        "nt": ["acetylcholine"] * 2,
+    })  # fmt: skip
+    c = connectome.Connectome(np.array([0, 1, 1]), np.array([1], np.int32),
+                              np.array([30], np.float32), neurons)  # fmt: skip
+    graph = operating.probe_graph(c)
+    monkeypatch.setattr(parallel.gpu, "available", lambda: False)
+    monkeypatch.setitem(lif.ROUTES, (("type", "a"), ("type", "b")), (0.0, 1.0))
+    inhibitory, p = fan_in([-10]), replace(P, gain=1.0, inh_ratio=3.0)
+    assert lif.conductances(inhibitory, p)[1].tolist() == [-3.0]
+    jobs = [lif.Job(graph, P, 2.0, [], 0, [1]),
+            lif.Job(inhibitory, p, 30.0, [IMPULSE], 0, [1])]
+    for job, actual in zip(jobs, parallel.run_many(jobs), strict=True):
+        expected = lif.run(job.c, job.p, job.duration_ms, stimuli=job.stimuli, probe=job.probe)
+        assert np.array_equal(actual.v, expected.v)
+        assert np.array_equal(actual.t_ms, expected.t_ms)
+        assert np.array_equal(actual.neuron, expected.neuron)
 
 
 def test_a_terminal_never_fires_on_its_inputs_and_a_driven_cell_keeps_its_threshold(

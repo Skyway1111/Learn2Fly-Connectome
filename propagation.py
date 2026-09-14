@@ -15,6 +15,7 @@ from scipy import optimize, stats
 
 import connectome
 import lif
+import model_identity
 import parallel
 import reflexes
 from lif import Stimulus
@@ -131,6 +132,7 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
     seeds: list[int], spikes_per_pulse: float = SPIKES_PER_PULSE,
 ) -> pd.DataFrame:  # fmt: skip
     """Per run (pre type, pulse count, seed): every post type's spikes per cell, network Hz."""
+    model_identity.print_identity(c, p)
     # A censored run's counts are read to its cap and flagged; its network rate is over the
     # 500 ms before the cap.
     idx = cells(c)
@@ -458,6 +460,7 @@ def print_dose(w: pd.DataFrame, mat: pd.DataFrame, rec: pd.DataFrame) -> None:
 def main(seeds: int, *, refit: bool) -> int:
     c = connectome.load()
     p = reflexes.PARAMS
+    model_identity.print_identity(c, p)
     d = design()
     print(f"PARAMS: {p}\npulse counts {PULSES} at {HZ:.0f} Hz, {PULSE_MS:.0f} ms pulses at "
           f"{SPIKES_PER_PULSE} spikes per pulse per cell from {T0_MS:.0f} ms, read to "

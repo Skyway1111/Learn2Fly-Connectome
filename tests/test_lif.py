@@ -432,6 +432,90 @@ def test_an_experience_split_in_two_launches_is_the_whole_one_on_the_cpu(
     assert (split.run(50.0)[0].t_ms == c2[0].t_ms).all()
 
 
+@pytest.mark.parametrize("backend", ["cpu", "f64"])
+def test_a_session_carries_pending_inputs_and_restores_them(
+    fan_in: Callable,
+    monkeypatch: pytest.MonkeyPatch,
+    backend: str,
+) -> None:
+    import session  # noqa: PLC0415 - the session is the thing under test
+
+    if backend == "f64" and not parallel.gpu.available():
+        pytest.skip("no CUDA device or toolkit")
+    if backend == "cpu":
+        monkeypatch.setattr(parallel.gpu, "available", lambda: False)
+    monkeypatch.setattr(parallel, "PRECISION", "f64")
+    monkeypatch.setattr(lif, "ROUTES", {
+        (("type", "a"), ("type", "d")): (0.0, 1.0),
+        (("type", "b"), ("type", "d")): (0.0, 1.0),
+    })  # fmt: skip
+    base = fan_in([400, -200, 100])
+    c = replace(
+        base,
+        modulatory=None,
+        neurons=base.neurons.assign(nt=["acetylcholine", "gaba", "dopamine", "acetylcholine"]),
+    )
+    p = replace(P, delay=1.0)
+    pulse = lif.Stimulus(np.arange(3), FORCE_EVERY_STEP, 0.1, 0.2)
+    whole, split = session.Session(c, p, [1]), session.Session(c, p, [1])
+    a = whole.run(6.7, [pulse], probe=[3])[0]
+    b = split.run(6.7, [pulse], probe=[3], launch_ms=lif.baseline_ms(c, p) + 1.4)[0]
+    assert (a.t_ms == b.t_ms).all() and (a.neuron == b.neuron).all()
+    np.testing.assert_allclose(a.v, b.v, rtol=0, atol=1e-12)
+
+    def state_arrays(brain: session.Session) -> dict:
+        s = brain.state[0] if backend == "cpu" else brain.state
+        arrays = {
+            k: v if backend == "cpu" else v.cpu().numpy()
+            for k, v in vars(s).items()
+            if k
+            in (
+                "v",
+                "ge",
+                "gi",
+                "gs",
+                "gb",
+                "m",
+                "x",
+                "x2",
+                "ref",
+                "pending",
+                "pending_b",
+                "pending_s",
+            )
+        }
+        ring, factors, factors2, counts = (
+            (s.queue, s.queue_x, s.queue_x2, s.qn)
+            if backend == "cpu"
+            else tuple(t[0].cpu().numpy() for t in (s.ring, s.ring_x, s.ring_x2, s.ring_n))
+        )
+        arrays["step"] = np.array(s.step)
+        for slot, count in enumerate(counts):
+            events = np.column_stack(
+                (ring[slot, :count], factors[slot, :count], factors2[slot, :count])
+            )
+            arrays[f"ring{slot}"] = events[np.argsort(events[:, 0])]
+        return arrays
+
+    for name, value in state_arrays(whole).items():
+        assert (value == state_arrays(split)[name]).all(), name
+    busy = lif.Stimulus(np.arange(3), FORCE_EVERY_STEP, 0, 1.7)
+    split.run(1.7, [busy])
+    assert all(
+        state_arrays(split)[name].sum() > 0 for name in ("pending", "pending_b", "pending_s")
+    )
+    snap = split.snapshot()
+    a = split.run(2.3, probe=[3])[0]
+    saved = parallel.snapshot(split.state)
+    split.restore(snap)
+    b = split.run(2.3, probe=[3], launch_ms=0.3)[0]
+    assert (a.t_ms == b.t_ms).all() and (a.neuron == b.neuron).all()
+    np.testing.assert_allclose(a.v, b.v, rtol=0, atol=1e-12)
+    whole.state = saved
+    for name, value in state_arrays(whole).items():
+        np.testing.assert_allclose(value, state_arrays(split)[name], rtol=0, atol=1e-12)
+
+
 def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPatch) -> None:
     """0 (GABA) -> 1 (a forced ORN terminal) -> 2: the spike carries x / (1 + gb / PRE_HALF)."""
     monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0)})
@@ -462,11 +546,11 @@ def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPa
 def test_a_family_rests_and_fires_at_its_own_operating_point(fan_in: Callable) -> None:
     """An LN-classed cell rests, resets and fires at Wilson and Laurent's point; EPG sits 20 up."""
     c = fan_in([40])  # onto the LN row of R_IN, 2 GOhm, not the test anatomy
-    ln = replace(c, neurons=c.neurons.assign(**{"class": ["x", "ALLN"]}))
+    ln = replace(c, neurons=c.neurons.assign(**{"class": ["x", "ALLN"]}), reference=None)
     rest, v_th, reset, tau_m = lif.operating_point(ln, P)
     assert (rest[1], v_th[1], reset[1], tau_m[1]) == (-57.5, -39.0, -57.5, P.tau_m)
     assert (rest[0], v_th[0], reset[0]) == (P.v_rest, P.v_th, P.v_reset)
-    epg = replace(c, neurons=c.neurons.assign(type=["a", "EPG"]))
+    epg = replace(c, neurons=c.neurons.assign(type=["a", "EPG"]), reference=None)
     assert lif.operating_point(epg, P)[1][1] == -29.4 + lif.THRESHOLD_ABOVE_REST
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     s = probe_after(ln, P, 1, [force])

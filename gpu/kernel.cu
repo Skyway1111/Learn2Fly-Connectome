@@ -141,6 +141,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
     for (int j = warp; j < p.n; j += nwarps) {
         const int base = j * p.B;
         const int probe = p.probe_col[j];
+        const int drive = p.drive_col[j];
         for (int b = lane; b < live; b += 32) {
             if (t0 >= s.steps[b] || p.overflow[b]) continue;  // an overflowed run is dead
             const int idx = base + b;
@@ -163,7 +164,8 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             // The block's inputs per step, summed in the list's order, plus the forced steps.
             // Per synapse, lif.launch's float order: float32 weight * exc, * inh, * x_i. The
             // modulatory and slow-route inputs land once, at the block's end, as lif._kernel's do.
-            T acc_e[KMAX], acc_i[KMAX], acc_m = 0, acc_b = 0, acc_s = 0;
+            T acc_e[KMAX], acc_i[KMAX];
+            T acc_m = p.pending[idx], acc_b = p.pending_b[idx], acc_s = p.pending_s[idx];
             unsigned forced_at = 0;
             for (int k = 0; k < KMAX; k++) acc_e[k] = acc_i[k] = 0;
             for (int e = first, hops = 0; e >= 0 && hops < p.ev_slice; e = p.ev_next[e], hops++) {
@@ -197,8 +199,9 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     ge *= ag;
                     gi *= ag;
                 } else {
-                    const T total = rin * (ge + gi + gb_now + gs_now);
-                    const T v_inf = (v_rest + rin * ((ge + gs_now) * e_e + gi * e_i + gb_now * e_k)) / ((T)1 + total);
+                    const T ge_now = ge + (drive >= 0 ? p.drive_g[(drive * p.B + b) * p.T_max + t] : (T)0);
+                    const T total = rin * (ge_now + gi + gb_now + gs_now);
+                    const T v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi * e_i + gb_now * e_k)) / ((T)1 + total);
                     v = v_inf + (v - v_inf) * am * exp(-dt_tau * total);
                     ge *= ag;
                     gi *= ag;
@@ -234,9 +237,15 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     gi += acc_i[k];
                 }
             }
-            m += acc_m;  // the block's modulatory and slow-route inputs land at its last step
-            gb += acc_b;
-            gs += acc_s;
+            if ((p.step0 + t0 + end) % p.delay == 0) {
+                m += acc_m;
+                gb += acc_b;
+                gs += acc_s;
+                acc_m = acc_b = acc_s = 0;
+            }
+            p.pending[idx] = acc_m;
+            p.pending_b[idx] = acc_b;
+            p.pending_s[idx] = acc_s;
             p.v[idx] = v;
             p.ge[idx] = ge;
             p.gi[idx] = gi;

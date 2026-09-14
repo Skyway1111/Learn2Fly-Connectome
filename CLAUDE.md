@@ -4,17 +4,19 @@ Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
 recordings, iterate. Current state: the `to-do.md` "Done" table (steps 1 to 9, 10a, 15a and
 the loom half of 11 under their old labels); the numbered list there is the execution order,
-one number per session, and 1 is next. `PARAMS` is the class defaults at the network gain
+one number per session, and 2 is next. Step 1's instruments are implemented and tested.
+`PARAMS` is the class defaults at the network gain
 0.0565, the brain at rest and feeding there (14 of 15 gate checks at the frozen model, 13 of
 17 with the odour trial at 15a's model, the nulls red). The lobe rests twenty times too quiet
-and its leak 20 to 55 mV under the no-input rest because the model feeds a PN 291 resting
-events per second where Kazama's trace shows about 45, a rate-and-variance failure no scalar
+and its leak 20 to 55 mV under the no-input rest. Cognate ORNs alone supply a DM4 PN about
+291 resting events/s where Kazama's trace shows about 45, a rate-and-variance failure no scalar
 on the EPSP moves (`to-do.md` finding 9). 10a's compartment APL recruits the fly's KC
 fraction, and so does a whole-cell APL at an eighth of the resistance: the rescue is loading,
-and the KC layer does not separate odours whatever APL does (finding 10). Every run goes
+and neither preparation reaches the recorded odour separation (finding 10). Every run goes
 through a batched CUDA kernel, spike-identical to the CPU kernel in float64
-(`benchmarks.md`), with a 1 s baseline and sessions that carry state across launches, except
-a partial block's pending slow and modulatory inputs, which 1 fixes.
+(`benchmarks.md`), with a 1 s baseline and sessions that carry all pending inputs across
+partial launches. Acute interventions keep each cell's reference leak. APL light is a
+conductance, Kazama's train reads VM2 current, and benchmark reports carry model identity.
 
 This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
 
@@ -41,9 +43,8 @@ LC4 decay at the recorded 9 ms with the intact R2 0.51, the Kenyon APL saturatio
 recording with the class order and the offset rows red, the wiring's polarity 0.741. 15a
 (`research/inhibition-by-receptor.md` "15a") and 10a (`research/kenyon-cell-benchmark.md`
 "10a") are findings 9 and 10 in `to-do.md`, read with `research/2026-09-14-project-review.md`.
-Next (`to-do.md` 1 to 4): the instruments (an intervention keeps the cell's leak, sessions
-carry pending inputs, APL driven graded, the model's identity on every print), then the PN's
-resting input from Kazama's prep, then what fires the PN, then the KC's per-claw drive against
+Next (`to-do.md` 2 to 4): the PN's resting input from Kazama's prep, then what fires the PN,
+then the KC's per-claw drive against
 the odour overlap, with 10b in parallel from 5.
 
 ## Code
@@ -52,6 +53,7 @@ the odour overlap, with 10b in parallel from 5.
   `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
   `blocked(nts)` (a receptor blocker: `silenced` over a transmitter set), `in_strength()`,
   `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
+  Derived graphs carry `reference` and `reference_rows` for each cell's intrinsic leak.
 - `lif.py`: the conductance LIF. Constants with sources: `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`
   (the R x N invariant, `r_x_n`), `PRE_HALF`, `TAU_MOD`, `V_GRADED`, `BASELINE_MS`,
   `THRESHOLD_ABOVE_REST`, `JUNCTION_MV`, `SPONTANEOUS`, `DEPRESSION`, `FAMILIES` (rest,
@@ -65,7 +67,8 @@ the odour overlap, with 10b in parallel from 5.
   family, fed by a positive slow-route weight), `PRESYNAPTIC` (the terminals whose release
   `gb` scales). `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `family(c, key)`
   and `by_family(c, table, default)` (rows by `SPECIFICITY`); `terminals(c)` (every sensory
-  superclass and every spontaneous cell); `operating_point(c, p)` (per neuron leak, threshold,
+  superclass and every spontaneous cell); `reference_leak(c, p)` caches the leak on the
+  reference graph per parameter and live rule configuration; `operating_point(c, p)` (per neuron leak, threshold,
   reset, tau_m; `OPERATING[(tag, c.key)]` when `p.operating` names a tag); `rules(c, p)`, every
   per-neuron array the kernels read; `resistance`, `routed(c)` (the two route weights per
   edge, cached) and `slow_routes(c)` (which slow states the graph feeds), `conductances(c,
@@ -75,9 +78,11 @@ the odour overlap, with 10b in parallel from 5.
   p)`, five times the slowest postsynaptic time constant in force; `forced(c, stimuli, ms,
   baseline)`, the run's stimulus list with the baseline prepended and `background` cut out
   under a stimulus; `Stimulus` (`driven` for an optogenetic drive on a central cell, which
-  keeps its threshold); `Job(c, p, ms, stimuli, seed, probe)`; `Run` (a job as the kernel sees
+  keeps its threshold, `conductance_ns` for graded light at `E_E`);
+  `Job(c, p, ms, stimuli, seed, probe)`; `Run` (a job as the kernel sees
   it: params, steps, trial start, raster, probes) from `prepare`; `State` (every per-cell
-  array, the ring with its two factors, the step count) from `new_state`; `launch(c, run,
+  array, the three pending inputs, the ring with its two factors, the step count) from
+  `new_state`; `launch(c, run,
   state) -> (Spikes, State)`, the kernel call from a state; `run(c, p, ms, stimuli, seed,
   probe) -> Spikes` (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the pool
   worker's call. Numba kernel with Brian2's step order on kernel time `step0 + t`,
@@ -96,6 +101,8 @@ the odour overlap, with 10b in parallel from 5.
 - `session.py`: `Session(c, p, seeds)`, replicate brains in lockstep carrying their state:
   `run(ms, stimuli, probe, launch_ms) -> list[Spikes]` on session time, one raster per
   experience (`experience_seed`) sliced per launch, `snapshot()` and `restore()`.
+- `model_identity.py`: `print_identity(c, p, settings=None)`, revision and content hashes of
+  source, graph metadata and anatomy, live tables, resolved rules, and benchmark settings.
 - `encoders.py`: the loom. `Loom(r_v_ms, start_deg, end_deg, t0_ms)` with `size_deg`,
   `velocity_deg_s`, `t_at`, `t_end`; `components(loom, t)`, Ache 2019's GF components in mV at
   `K`; `rates(loom, p)`, each component deconvolved through the GF's EPSP (`deconvolve`,
@@ -146,7 +153,8 @@ the odour overlap, with 10b in parallel from 5.
   (a pair's Fisher z), `apl_compartments(sub, c)` (15c: each APL as one graded node per
   `MB_NEUROPILS` and one for the rest, the contacts placed by `data/malecns-v1.0/mb-synapses.parquet`,
   the whole cells left as `APL_whole`), the bars `TURNER_RECRUITMENT`, `CHEN`, `SIMILAR`,
-  `DISSIMILAR`; `--circuit`, `--compartments`, `--odours`.
+  `DISSIMILAR`; `--circuit`, `--compartments`, `--odours`. `apl_responses` and `apl_predictions`
+  read graded light against each KC's pre-light baseline. `--apl-only` runs Fig 5C to 5D alone.
 - `build_mb_synapses.py`: streams the traced-only synapse feather (`research/data-sources.md`)
   and keeps every synapse with an endpoint in the mushroom body as (pre, post, neuropil) in
   `data/malecns-v1.0/mb-synapses.parquet`; prints the neuropil counts, 9a's calyx split of the
@@ -167,8 +175,9 @@ the odour overlap, with 10b in parallel from 5.
   `physiological_gain(c)` (the route gain at which it reads `EPSP_MV`, the leak solved under
   the same route), `print_pins` (against `lif.ORN_PN_GAIN`, `--pins`), `GRID_GAIN` (9e's
   0.1130, the grid's anchor) with `GRID` and `EXPLORATORY` (5/16 and 3/8, labelled),
-  `probe_graph` (every ORN silent, Kazama and Wilson's prep), `epsp_jobs` (one nerve pulse,
-  then `CONDITION_HZ` for `CONDITION_MS` and `TRAIN_HZ` for `TRAIN_MS`), `read_epsps`,
+  `probe_graph` (every ORN silent with the reference leak retained), `epsp_jobs` and
+  `read_epsps` (paired baseline and one DM6 nerve pulse), `epsc_train` (VM2 individual
+  current amplitudes at -65 mV, 7 Hz for 4 s then 20 Hz for 500 ms, baseline subtracted),
   `resting_depression`, `print_leaks` (the solved leak per recorded PN type, DM1's against
   `NO_INPUT_REST_MV`), `local(c, gains, seeds, mechanisms)` and `print_local` (the cholinergic
   PNs' rest per cell and per type against `TURNER_HZ`, the LN mean, the probe rows),
@@ -273,6 +282,7 @@ the odour overlap, with 10b in parallel from 5.
   `docs/plans/2026-09-14-step9-reopened.md`
   The ORN synapse, step 15a, and the mushroom-body circuit, step 10a:
   `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`
+  Step 1, instruments and the record: `docs/plans/2026-09-14-instruments-and-record.md`.
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
   ensemble ranking:** `research/gf-waveform.md`
 - **Inada 2017: the KC recordings figure by figure, the MaleCNS mapping, calibration against

@@ -16,6 +16,7 @@ import pandas as pd
 import connectome
 import heldout
 import lif
+import model_identity
 import reflexes
 
 DB = "sqlite:///C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/fit.db"
@@ -139,6 +140,8 @@ def print_ablation(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
     """What each rule buys: the checks that change colour when it alone is set to identity."""
     identity = {"release": 0.0}
     variants = [p, *(replace(p, **{k: v}) for k, v in identity.items())]
+    for variant in variants:
+        model_identity.print_identity(c, variant)
     ms = [reflexes.measure_many(c, variants, seed) for seed in range(seeds)]
 
     def red(k: int) -> set[str]:  # checks red on any seed, an overflow counted as one
@@ -166,6 +169,7 @@ def main(trials: int, seeds: int, *, real_only: bool = False) -> int:
     fitted = {name: fit(graph, name, trials) for name, graph in wirings.items()}
     print()
     for name, p in fitted.items():
+        model_identity.print_identity(wirings[name], p)
         print(f"{name}: {p}")
         print(f"  {'; '.join(near_bounds(p)) or 'no dial near a bound'}")
     anatomy = anatomical_gain(c)

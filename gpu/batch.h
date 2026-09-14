@@ -54,6 +54,9 @@ struct Batch {
     T* gs;  // the slow excitatory route's conductance
     T* gb;  // the slow GABA-B route's conductance
     T* m;
+    T* pending;
+    T* pending_b;
+    T* pending_s;
     T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
     T* x2;
     short* ref;
@@ -86,6 +89,8 @@ struct Batch {
     int* out_n;
     int cap_out;
     int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 event pool
+    const int* drive_col;
+    const T* drive_g;  // [driven cells][B][T_max], direct conductance at e_e in nS
 };
 
 // Returns a cudaError_t; the launcher in kernel.cu, called from binding.cpp.

@@ -15,6 +15,7 @@ import torch
 
 import connectome
 import lif
+import model_identity
 import polarity
 
 SUPERCLASSES = ["ol_intrinsic", "ol_sensory", "visual_projection", "visual_centrifugal"]
@@ -199,6 +200,7 @@ def main() -> int:
     c = connectome.load()
     p = lif.Params(gain=1.0)
     ol = optic_lobe(c)
+    model_identity.print_identity(ol, p)
     print(f"optic lobe: {ol.n:,} cells, {ol.post.size:,} edges; grid {len(TAU_MS) * len(V0_MV) * len(GAIN)} "
           f"points on {LAMINA} at {FIT_FREQS} Hz")  # fmt: skip
     rec = polarity.targets()
@@ -207,6 +209,8 @@ def main() -> int:
         return 1
     model = Model(ol, p)
     constants, table = fit(model, rec)
+    model_identity.print_identity(ol, p, settings=dict(zip(("tau_ms", "v0_mv", "gain"),
+                                                         constants, strict=True)))
     print(f"\n  fitted tau {constants[0]} ms, V0 {constants[1]} mV, gain {constants[2]}: lamina "
           f"correlation {table.correlation.max():.3f}")  # fmt: skip
     names = [t for t in rec.type if t in set(ol.neurons.type) or t in polarity.FAMILIES]

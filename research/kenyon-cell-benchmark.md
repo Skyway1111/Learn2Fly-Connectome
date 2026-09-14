@@ -405,15 +405,74 @@ resolves and one for the rest, every contact kept, no other change.
 | APL saturation, all | -10 | -9.6 | -9.6 |
 | single-glomerulus peak, summation slope | 15, 0.85 | 24.6, 0.61 | 31.2, 0.71 |
 
-The compartments turn a silent population into one recruited at the fly's fraction: every
-odour and both mixtures inside Turner's 6 +- 5%, the sparseness within 0.05 of Chen's, and
-the similar pair more overlapping than the dissimilar one, as Chen's matrix orders them,
-though both z values sit two to three times above Chen's on spike counts from a single
-seed. The mechanism entered against a named failure (0% recruited, a whole-cell shunt) and
-predicts the withheld rows it was not built on. What it does not fix: a KC's own spikes
-still leave no offset (the calyx node a KC reaches gets one cell's spikes among 4,000), the
-unconnected KCs under Mz19 fall from 78% to 13% inhibited where the fly reads about 50%,
-the class order of the APL saturation stays (a'/b' three times a/b), and the calyx rows
-overshoot further. The sleep-loss intervention waits on the Inada offset and unconnected
-rows, which the compartments alone do not pass; the coupling between nodes (Amin's
-exp(-d / 50 um)) is the next candidate for those two, 15b's electrical weight its vehicle.
+The compartments recruit KCs inside Turner's bar, but also multiply APL's aggregate leak
+conductance and capacitance eightfold. A whole cell at 15 MOhm supplies the loading control
+for eight nodes at 120 MOhm. Recruitment alone cannot identify locality. Similar-odour
+overlap remains far above Chen's value, so the recruitment result is not a representation
+pass. The direct APL saturation columns above used forced spikes and are superseded by
+step 1's graded-conductance assay below.
+
+The offset and unconnected rows remain separate constraints. Spatial recruitment could
+explain which KCs are inhibited. Passive coupling among 20 ms nodes supplies no intrinsic
+500 ms persistence. Step 4 separates strength, locality at matched loading, and slow
+inhibition before another mechanism is adopted.
+
+## Step 1: graded APL and the loading control
+
+`python kenyon.py --apl-only`, also with `--circuit` and `--compartments`, seed 0.
+The logs are `data/kenyon-step1-full.log`, `data/kenyon-step1-circuit.log`, and
+`data/kenyon-step1-compartments.log`. Every condition prints its model identity. All runs
+are uncensored. Light adds conductance at 0 mV reversal, and APL emits no forced spikes.
+
+Inada's methods specify 80 Hz amber light but do not calibrate opsin conductance or duty
+cycle. Fig 5B's amber bar spans 1 s. These runs use that duration with effective sustained
+conductances of 1, 4, 16, and 64 nS. They do not
+map nS onto the paper's optical intensities. The saturation column reads 64 nS. Both drug
+conditions use 4 nS. Each KC's response subtracts its own preceding 100 ms baseline.
+
+The model retains native KC operating points. Inada held cells near -60 mV with injected
+current, uncorrected for junction potential. Baseline subtraction does not match that
+holding current or equalize inhibitory driving force. Class-wise differences therefore
+cannot be assigned to transmission alone. The existing PTX arm keeps 0.428571 of every
+GABA weight. With no KC GABA-B route in force, this is a phenomenological blocker arm,
+not selective removal of GABA-A transmission.
+
+| Preparation | Saturation, mV | a'/b' | a/b | g | PTX share | PTX plus CGP share |
+|---|---:|---:|---:|---:|---:|---:|
+| Recorded | -10 | Equal across classes | Equal | Equal | 0.61 +- 0.05 | 0.26 +- 0.05 |
+| Full brain | -12.420 | -17.850 | -7.634 | -11.776 | 0.919 | 0.010 |
+| Bounded circuit | -6.705 | -7.474 | -6.569 | -6.073 | 1.346 | -0.006 |
+| APL compartments | -13.978 | -18.723 | -10.738 | -12.473 | 0.991 | -0.003 |
+
+The direct assay now stimulates a graded cell. Its drug rows still fail. A PTX response
+larger than the intact response on the bounded circuit reads the changed network state and
+pre-light baseline as well as receptor blockade. It cannot be interpreted as a receptor
+fraction. No resistance, transmission, or slow-inhibition constant was refitted.
+
+### Loading and overlap, six seeds
+
+`python data/record_step1.py`, `data/record-step1.log`, seeds 0 to 5, the same five odours and
+2 s KC count window as 10a. The scripts and logs are local derived artifacts in `data/`.
+The whole-cell control changes APL from 120 to 15 MOhm at the same membrane constant.
+That matches the aggregate leak conductance and capacitance of eight 120 MOhm nodes.
+
+| APL preparation | Recruitment range across odours and seeds | Similar KC r, mean +- SD | Similar KC z | Dissimilar KC r | Dissimilar KC z |
+|---|---:|---:|---:|---:|---:|
+| Whole, 120 MOhm | 0 to 0.049% | Undefined on silent trials | Undefined | Undefined | Undefined |
+| Whole, 15 MOhm | 2.19 to 6.08% | 0.843 +- 0.026 | 1.236 +- 0.091 | 0.525 +- 0.019 | 0.584 +- 0.026 |
+| Eight nodes per APL, 120 MOhm each | 2.83 to 7.54% | 0.860 +- 0.023 | 1.297 +- 0.088 | 0.561 +- 0.019 | 0.634 +- 0.028 |
+
+Both loading-matched preparations recruit inside Turner's 1 to 11% bar. Their odour rows
+are close, but not identical. Recruitment does not establish a need for locality. Both
+similar-pair correlations remain well above Chen's z 0.52, or r 0.48.
+
+| Prescribed input representation | Similar pair r | Dissimilar pair r |
+|---|---:|---:|
+| ORN rates, one entry per DoOR glomerulus | 0.689 | 0.656 |
+| PN rates, one entry per driven PN in the bounded circuit | 0.958 | 0.573 |
+
+The PN row is the actual prescribed input-rate vector, not measured PN spike-count
+correlation. The ORN and PN rows have different population weights and coverage. KC count
+correlations sit below the prescribed PN-rate correlation. Finite spike sampling also
+contributes, so that decrease alone does not establish circuit decorrelation. Neither APL
+preparation reaches Chen's comparison value. Step 4 tests per-claw drive before judging locality.

@@ -18,6 +18,7 @@ import pandas as pd
 
 import connectome
 import lif
+import model_identity
 import parallel
 from lif import Stimulus
 
@@ -68,6 +69,8 @@ LN_REST_HZ = (2.3 + 4.6) / 2  # the mean of the two LN recordings, PRE_HALF's ra
 CONDITION_HZ, CONDITION_MS = 7.0, 4000.0
 TRAIN_HZ, TRAIN_MS, TRAIN_N = 20.0, 500.0, 10
 TRAIN_TENTH = 0.35
+TRAIN_GLOMERULUS = "VM2"
+EPSC_HOLD_MV, EPSC_PEAK_MS = -65.0, 0.6  # Kazama Methods and Supplement: peak averaging window
 REST_MS, T0_MS = 500.0, 100.0
 SEEDS = 3
 # Bhandawat 2007 Fig 6a: the PN's peak 100 ms rate against its ORNs' for seven glomeruli, the
@@ -242,27 +245,57 @@ def pulses(orn: np.ndarray, p: lif.Params, t0: float, hz: float, ms: float) -> l
 
 
 def epsp_jobs(graph: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
-    """Paired probed runs on `probe_graph`: nothing, one nerve pulse, Kazama's two trains."""
+    """Paired DM6 voltage probes: nothing and one nerve pulse."""
     # One probe graph serves every job, since a launch is per graph object (parallel.run_many).
     pn, orn = graph.select([f"{GLOMERULUS}_adPN"])[:1], graph.select([f"ORN_{GLOMERULUS}"])[:1]
     one = pulses(orn, p, T0_MS, 1000 / p.dt, p.dt)
-    train = pulses(orn, p, T0_MS, CONDITION_HZ, CONDITION_MS)
-    train += pulses(orn, p, T0_MS + CONDITION_MS, TRAIN_HZ, TRAIN_MS)
-    ms = T0_MS + CONDITION_MS + TRAIN_MS + 200
-    return [lif.Job(graph, p, ms, stimuli, seed, pn) for stimuli in ([], one, train)]
+    return [lif.Job(graph, p, T0_MS + 200, stimuli, seed, pn) for stimuli in ([], one)]
 
 
-def read_epsps(spikes: list[lif.Spikes], p: lif.Params) -> tuple[float, float, float]:
-    """The unitary EPSP's peak mV, the tenth test EPSP over the first, the rest before both."""
-    base, one, train = (s.v[0] for s in spikes)
+def read_epsps(spikes: list[lif.Spikes], p: lif.Params) -> tuple[float, float]:
+    """The paired DM6 unitary EPSP's peak mV and its pre-pulse baseline."""
+    base, one = (s.v[0] for s in spikes)
     at = p.steps(T0_MS)
     window = p.steps(min(60.0, 1000 / TRAIN_HZ))  # the peak within this of the pulse
     unitary = float((one - base)[at : at + window].max())
-    step, first = p.steps(1000 / TRAIN_HZ), p.steps(T0_MS + CONDITION_MS)
-    diff = train - base
-    peaks = [diff[first + k * step : first + k * step + window].max() for k in range(TRAIN_N)]
-    tenth = float(peaks[-1] / peaks[0]) if peaks[0] > 0 else np.nan
-    return unitary, tenth, float(base[:at].mean())
+    return unitary, float(base[:at].mean())
+
+
+def epsc_train(c: connectome.Connectome, p: lif.Params) -> np.ndarray:
+    """VM2 event amplitudes in pA at -65 mV: 7 Hz for 4 s, then ten events at 20 Hz."""
+    pn = c.select([f"{TRAIN_GLOMERULUS}_adPN"])[0]
+    pre = c.pre
+    edges = np.flatnonzero((c.post == pn) & np.isin(pre, c.select([f"ORN_{TRAIN_GLOMERULUS}"])))
+    orn = pre[edges[0]]  # one connected axon, Kazama's minimal stimulation
+    graph = probe_graph(c.subgraph(np.array([orn, pn])))
+    src, dst = graph.select([f"ORN_{TRAIN_GLOMERULUS}"]), graph.select([f"{TRAIN_GLOMERULUS}_adPN"])
+    graph = replace(graph, weight=np.where(graph.pre == src[0], graph.weight, np.float32(0)))
+    model_identity.print_identity(graph, p)
+    stimuli = pulses(src, p, T0_MS, CONDITION_HZ, CONDITION_MS)
+    stimuli += pulses(src, p, T0_MS + CONDITION_MS, TRAIN_HZ, TRAIN_MS)
+    run = lif.prepare(graph, p, stimuli, T0_MS + CONDITION_MS + TRAIN_MS, 0)
+    # ge/gs do not depend on voltage on this isolated edge. Reading them at the command
+    # potential is the voltage clamp; both cells are terminals to prevent resets/input drops.
+    run = run._replace(stimulated=np.ones(graph.n, bool))
+    first = run.trial0 + p.steps(T0_MS + CONDITION_MS)
+    pulse = first + np.arange(TRAIN_N) * p.steps(1000 / TRAIN_HZ)
+    delay, average = p.steps(p.delay), max(1, p.steps(EPSC_PEAK_MS))
+    windows = [np.arange(t + delay + 1, t + 2 * delay + average + 2) for t in pulse]
+    ends = np.unique(np.concatenate([pulse, *windows]))
+    state, start, current = None, 0, {}
+    for end in ends:
+        ptr = run.force_ptr
+        part = run._replace(steps=int(end - start), trial0=0,
+                            force_ptr=ptr[start:end + 1] - ptr[start],
+                            force_nrn=run.force_nrn[ptr[start]:ptr[end]],
+                            drive_g=run.drive_g[:, start:end])
+        _, state = lif.launch(graph, part, state)
+        current[end] = float((state.ge[dst[0]] + state.gs[dst[0]]) * (lif.E_E - EPSC_HOLD_MV))
+        start = int(end)
+    # Each baseline is immediately before its stimulus, including earlier events' tails.
+    return np.array([np.convolve([current[k] for k in window], np.ones(average) / average,
+                                 mode="valid").max() - current[t]
+                     for t, window in zip(pulse, windows, strict=True)])
 
 
 def resting_depression(c: connectome.Connectome, p: lif.Params, hz: float) -> tuple[float, float]:
@@ -294,13 +327,18 @@ def local(
             plan, jobs = [], []
             for label, gain in gains.items():
                 p = lif.Params(gain=gain)
+                model_identity.print_identity(sub, p)
+                model_identity.print_identity(probe, p)
                 for seed in range(seeds):
                     plan.append((label, gain, seed))
                     jobs += [rest_job(sub, p, seed), *epsp_jobs(probe, p, seed)]
             got = parallel.run_many(jobs)
+            # The isolated clamp current scales linearly with gain; its ratio is invariant.
+            amplitudes = epsc_train(probe, lif.Params(gain=lif.NETWORK_GAIN))
+            tenth = amplitudes[-1] / amplitudes[0]
         for k, (label, gain, seed) in enumerate(plan):
-            rest, *paired = got[4 * k : 4 * k + 4]
-            unitary, tenth, rest_mv = read_epsps(paired, lif.Params(gain=gain))
+            rest, *paired = got[3 * k : 3 * k + 3]
+            unitary, rest_mv = read_epsps(paired, lif.Params(gain=gain))
             window = (rest.t_ms >= 0) & (rest.t_ms < REST_MS)
             per = np.bincount(rest.neuron[window], minlength=sub.n) / (REST_MS / 1000)
             by_type = pd.Series(per[pn]).groupby(types).mean()
@@ -341,12 +379,12 @@ def print_local(
           f"charge-weighted {weighted:.2f}, against their {RESTING_DEPRESSION:.2f}")  # fmt: skip
     gains = {f"{f:g}": f * phys for f in fractions}
     table = local(c, gains, seeds, mechanisms)
-    rest = lif.FAMILIES[("class", "ALPN")][0]
     print(f"\n  {'mechanism':13}{'gain':>8}{'PN Hz':>7}{'median':>7}{'in 1-5':>7}{'active':>7}"
           f"{'type':>7}{'sd':>6}{'LN Hz':>7}{'EPSP':>7}{'10th':>6}{'PN mV':>7}{'cens':>5}  PN "
           f"median in {REST_HZ['ALPN']}, per-type mean and sd against Turner's {TURNER_HZ}, LN "
-          f"mean in {REST_HZ['ALLN']}, EPSP {EPSP_MV} +- {EPSP_SEM}, tenth {TRAIN_TENTH}, the "
-          f"probed PN's rest {rest:.1f}")  # fmt: skip
+          f"mean in {REST_HZ['ALLN']}, DM6 EPSP {EPSP_MV} +- {EPSP_SEM}, VM2 EPSC tenth "
+          f"{TRAIN_TENTH} (individual peak, baseline subtracted, {EPSC_HOLD_MV:g} mV clamp), the "
+          "PN mV is the input-removed probe, with its reference leak retained")  # fmt: skip
     mean = table.groupby(["mechanism", "grid"], sort=False).mean(numeric_only=True)
     for (mechanism, label), r in mean.iterrows():
         ok = passes(r)
@@ -385,6 +423,7 @@ def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd
     # The recording's axes: the ORN rate is the forced rate (lif.forced cuts the spontaneous
     # background under it) and the PN's peak keeps its rest inside, as Fig 6a plots both.
     sub, _, _ = antennal_lobe(c)
+    model_identity.print_identity(sub, p)
     plan, jobs = [], []
     for g in TRANSFORM_GLOMERULI:
         orn, pn = sub.select([f"ORN_{g}"]), sub.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"])
@@ -456,7 +495,7 @@ MAX_ITER = 25
 CYCLE = 4  # iterations alternating between an ignited read and none: an alternation
 SUGAR_HZ = (100.0, 20.0)
 ODOUR_MS = (200.0, 700.0)
-APL_HZ = 100.0  # the perturbation: APL over-activated at this rate
+APL_NS = 4.0  # effective APL light conductance, also Fig 5C's drug-comparison level
 PERTURB_ITER = 6  # iterations under the perturbation, then as many released
 
 
@@ -561,6 +600,7 @@ def iterate(  # noqa: PLR0913 - the start, the budget and the tag are the contro
     rows, outcome = [], "budget"
     for k in range(iterations):
         lif.OPERATING[lif.operating_name(c, p)] = d
+        model_identity.print_identity(c, p)
         r, censored = rates(c, p, seeds)
         rows.append({"iteration": k, "censored": censored,
                      **{name: float(r[idx].mean()) for name, idx in fam.items()}})  # fmt: skip
@@ -596,6 +636,7 @@ def iterate(  # noqa: PLR0913 - the start, the budget and the tag are the contro
             break
     print(f"  outcome: {outcome} after {len(rows)} iterations", flush=True)
     lif.OPERATING[lif.operating_name(c, p)] = d
+    model_identity.print_identity(c, p)
     return d, pd.DataFrame(rows), outcome
 
 
@@ -632,6 +673,7 @@ def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.n
         path.parent.mkdir(parents=True, exist_ok=True)
         np.save(path, d)
     lif.OPERATING[lif.operating_name(c, replace(p, operating=TAG))] = d
+    model_identity.print_identity(c, replace(p, operating=TAG))
     return d
 
 
@@ -708,12 +750,13 @@ def perturb(c: connectome.Connectome, p: lif.Params, seeds: int) -> pd.DataFrame
     apl = c.select(["APL"])
     rows = []
     over = replace(p, operating="perturb")
-    forced = [Stimulus(apl, APL_HZ, 0.0, 1000.0, driven=True)]
+    forced = [Stimulus(apl, 0.0, 0.0, 1000.0, conductance_ns=APL_NS)]
     goal, fixed, kc = targets(c), held(c), families(c)["KC"]
 
     def run(graph: connectome.Connectome, d: np.ndarray, label: str, extra: list) -> np.ndarray:
         for k in range(PERTURB_ITER):
             lif.OPERATING[lif.operating_name(graph, over)] = d
+            model_identity.print_identity(graph, over)
             r, censored = rates(graph, over, seeds, extra)
             rows.append((label, k, float(r[kc].mean()), float(d[kc].mean()), censored))
             print(f"  {label} {k}: KC {r[kc].mean():.3f} Hz, d {d[kc].mean():.2f} mV, censored "
@@ -745,6 +788,7 @@ def print_static(
           f"{'MN9 sugar':>11s}{'return':>8s}{'censored':>9s}")  # fmt: skip
     for f, label in fractions.items():
         p = lif.Params(gain=f * phys)
+        model_identity.print_identity(c, p)
         jobs = [
             t for seed in range(seeds) for t in (reflexes.trials(c, p, seed)[k] for k in (0, 1, 6))
         ]
@@ -778,13 +822,14 @@ def main(  # noqa: PLR0913 - one flag per experiment
     t0 = time.perf_counter()
     c = connectome.load()
     with setting(c, synapse, tau_m):
+        model_identity.print_identity(c, lif.Params(gain=lif.NETWORK_GAIN))
         print(f"ORN synapse setting {synapse}, the PN's tau_m "
               f"{lif.FAMILIES[('class', 'ALPN')][3]} ms")  # fmt: skip
         ok = print_pins(c)
         if pins:
             return 0 if ok else 1
         return experiments(c, seeds, mechanism, static, controller, perturbation, nulls, grid,
-                           fractions, t0) and ok  # fmt: skip
+                           fractions, t0) or int(not ok)  # fmt: skip
 
 
 def experiments(  # noqa: PLR0913, C901 - one flag per experiment

@@ -13,6 +13,7 @@ import numpy as np
 import connectome
 import heldout
 import lif
+import model_identity
 import propagation
 import reflexes
 import waveform
@@ -75,6 +76,7 @@ COLUMNS = [
 def main(seeds: int) -> int:
     t0 = time.perf_counter()
     c = connectome.load()
+    model_identity.print_identity(c, reflexes.PARAMS)
     print(f"PARAMS: {reflexes.PARAMS}")
     print_resistance(c)
     print(f"\n  gate on {seeds} seeds, held-out on {HELDOUT_SEEDS}, waveform on {waveform.SEEDS}, "

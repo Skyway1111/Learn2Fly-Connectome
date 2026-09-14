@@ -11,6 +11,7 @@ import numpy as np
 
 import connectome
 import lif
+import model_identity
 from lif import Stimulus
 
 LOOM_TYPES = ["LC4", "LPLC2"]
@@ -224,6 +225,7 @@ def main() -> int:
     """Nonzero when ONTO_GF or RESIDUAL drift from the wiring; prints the recruitment per type."""
     c = connectome.load()
     loom, p = Loom(), lif.Params(gain=1.0)
+    model_identity.print_identity(c, p)
     target = gf(c)
     fresh, fresh_res = calibrate(c), residual(loom, p)
     print(f"loom r/v {loom.r_v_ms:.0f} ms from {loom.t0_ms:.0f} ms, {loom.start_deg:.0f} to "

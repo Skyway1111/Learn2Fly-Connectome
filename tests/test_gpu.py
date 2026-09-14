@@ -220,3 +220,29 @@ def test_small_graph_closed_forms_hold_in_both_precisions(fan_in: Callable) -> N
         out = gpu.run_many(c, jobs, precision=precision)
         for job, got in zip(jobs, out, strict=True):
             assert pairs(got) == pairs(cpu(job))
+
+
+def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
+    fan_in: Callable,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import parallel  # noqa: PLC0415 - the session's backend
+    import session  # noqa: PLC0415 - the session is the thing under test
+
+    c = fan_in([-20])
+    c.neurons.loc[0, "type"] = "APL"
+    p = lif.Params(gain=1)
+    lights = [Stimulus(np.array([0]), 0, 2, 42, conductance_ns=g) for g in (3.0, 10.0)]
+    jobs = [
+        lif.Job(c, p, ms, stimuli, 0, [0, 1])
+        for ms, stimuli in ((50, []), (80, lights[:1]), (60, lights[1:]))
+    ]
+    for got, job in zip(gpu.run_many(c, jobs, precision="f64"), jobs, strict=True):
+        want = cpu(job)
+        assert pairs(got) == pairs(want)
+        np.testing.assert_allclose(got.v, want.v, rtol=0, atol=1e-12)
+        assert got.neuron.size == 0
+    monkeypatch.setattr(parallel, "PRECISION", "f64")
+    brain = session.Session(c, p, [0])
+    got = brain.run(60, lights[1:], probe=[0, 1], launch_ms=1003.7)[0]
+    np.testing.assert_allclose(got.v, cpu(jobs[-1]).v, rtol=0, atol=1e-12)

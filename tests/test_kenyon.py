@@ -8,6 +8,21 @@ import kenyon
 import lif
 
 
+def test_apl_light_depolarises_without_spikes_and_drives_inhibition(fan_in) -> None:
+    c = fan_in([-20])
+    c.neurons.loc[0, "type"] = "APL"
+    p = lif.Params(gain=1)
+    light = lif.Stimulus(np.array([0]), 0.0, 2.0, 42.0, conductance_ns=10.0)
+    run = lif.prepare(c, p, [light], 80.0, 0, [0, 1])
+    assert run.force_nrn.size == 0
+    s = lif.launch(c, run)[0]
+    rest = lif.operating_point(c, p)[0]
+    assert s.count(np.array([0]), 0.0, 80.0) == 0
+    assert s.v[0, p.steps(40)] > rest[0] + 10
+    assert s.v[1, p.steps(40)] < rest[1] - 1
+    assert s.v[0, -1] < s.v[0, p.steps(40)]
+
+
 def test_the_circuit_keeps_its_anatomy_with_a_silent_boundary_and_resting_pns(full) -> None:
     sub, rows, share = kenyon.mushroom_body(full)
     assert sub.n == 16157

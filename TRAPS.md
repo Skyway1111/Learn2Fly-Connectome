@@ -590,13 +590,46 @@
   study's spikes/s with `door_response_range.csv` (Hallem.2006.EN: -24 to 294). Hallem's own
   screen has neither 3-octanol nor 4-methylcyclohexanol, Turner's and Chen's odours, and
   DoOR covers the second on 19 of 52 receptors.
-- **A whole-cell graded APL that reads Inada's saturation shuts the circuit under an odour.**
-  On the mushroom body alone the whole-cell APL lands Fig 5D's -10 mV under its own forced
-  drive and recruits 0% of the KCs under any odour (42% with APL silenced), because one node
-  at 120 MOhm rises 20 mV under the odour and shunts every KC at once; the same cell split
-  into a graded node per neuropil, every contact kept, recruits the fly's 3 to 7%. A forced
-  saturation row does not read a feedback cell's strength in the loop.
+- **An APL compartment split also changes electrical loading.** Eight nodes at 120 MOhm
+  have eight times the whole cell's aggregate leak conductance and capacitance. A whole
+  cell at 15 MOhm is the loading control. Similar recruitment under those two preparations
+  does not establish locality, and correct recruitment does not establish odour separation.
 - **The digitized bar chart's tallest bar is not the first label.** A dash of the box around
   Dweck's bars is tinted like a bar on the PMC blob and its shortest bar is one pixel, so a
   column-order read shifted every class by one; the count check (32 bars) passed by accident.
   Read a bar chart against the paper's stated mean and range before trusting its order.
+- **An acute intervention must not solve a new intrinsic leak.** `depolarisation` reads
+  spontaneous input and connectivity. Calling it on the ORN-silent probe changed DM6's leak
+  from -72.72 to -44.8 mV. Derived graphs carry the reference graph and row mapping, and
+  `reference_leak` caches each parameter and rule configuration there. A deliberate new
+  reference preparation uses `reference=None` when replacing the graph.
+- **Delay phase alone does not make a session continuous.** CPU launch-local pending arrays
+  discarded slow and modulatory input. CUDA applied that input early at a partial launch
+  end. Both states now retain `pending`, `pending_b`, and `pending_s` until a true block end.
+  Snapshot tests must compare those arrays as well as voltage, spikes, and the delay ring.
+- **Accumulated EPSP voltage is not an individual EPSC amplitude.** Kazama's VM2 read
+  subtracts the current before each stimulus and averages the peak over 0.6 ms. The old DM6
+  voltage ratio included temporal summation. `operating.epsc_train` reads the isolated
+  synapse's kernel conductances at the -65 mV voltage-clamp command.
+- **Forcing a graded cell to spike bypasses its physiology.** APL light now enters as
+  `Stimulus.conductance_ns` at `E_E`. The voltage drives graded release, with no spike reset.
+  Inada does not measure the conversion from optical intensity to conductance. The nS axis
+  is declared, and each drug response subtracts its own pre-light voltage.
+- **A shared graph's anatomy is not its resolved cell rules.** The CPU pool has no neuron
+  table. Resolve `lif.rules` in the parent and share one numeric table per graph and parameter
+  set with the workers. Otherwise family constants, reference leaks, and probes disappear
+  on the fallback backend. Classify each routed weight by its own sign: a zero fast weight
+  cannot identify a slow-only inhibitory edge when applying `inh_ratio`.
+- **Windows compiler environment keys are case-insensitive.** `vcvars64` can emit `Path`
+  rather than `PATH`. Compare imported keys through `upper()` or the CUDA extension build
+  loses `cl.exe` even though MSVC is installed.
+- **An anatomical event count needs an inclusion rule.** DM4's 291.4 events/s is the mean
+  from its cognate ORNs alone. Counting every ORN with a positive contact gives 1,266 and
+  787 into the two adPNs. Weak contacts may fall below a recording's detection threshold.
+  Compare amplitude distributions before equating anatomical arrivals with counted events.
+- **Population correlations depend on the axis.** ORN rates per glomerulus and prescribed
+  PN rates per cell weight glomeruli differently. Name both axes before interpreting their
+  correlations as a change introduced by the ORN-to-PN transfer function.
+- **Inada's current step and APL light have different durations.** Fig 4C uses a 500 ms
+  current step. Fig 5B's amber bar spans twice its 500 ms scale. `APL_LIGHT_MS` is 1,000 ms,
+  separate from `STEP_MS`; reusing the latter truncates the APL drug assay.

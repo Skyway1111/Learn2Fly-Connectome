@@ -79,7 +79,7 @@ def ext() -> types.ModuleType:
             )
             for line in out.stdout.splitlines():
                 key, _, value = line.partition("=")
-                if key in ("PATH", "INCLUDE", "LIB", "LIBPATH", "VCToolsInstallDir"):
+                if key.upper() in ("PATH", "INCLUDE", "LIB", "LIBPATH", "VCTOOLSINSTALLDIR"):
                     os.environ[key] = value
         os.environ["CUDA_HOME"] = CUDA
         os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0")
@@ -102,6 +102,9 @@ class State:
     gs: torch.Tensor  # (n, B) T, the slow excitatory route's conductance
     gb: torch.Tensor  # (n, B) T, the slow GABA-B route's conductance
     m: torch.Tensor  # (n, B) T, the modulatory state
+    pending: torch.Tensor  # (n, B) T, inputs waiting for the delay block's end
+    pending_b: torch.Tensor
+    pending_s: torch.Tensor
     x: torch.Tensor  # (n, B) T, the release resources
     x2: torch.Tensor  # (n, B) T
     ref: torch.Tensor  # (n, B) int16
@@ -195,6 +198,7 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     return State(
         v=column("v_rest"), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
         gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), m=zeros(n, b, dt=dtype),
+        pending=zeros(n, b, dt=dtype), pending_b=zeros(n, b, dt=dtype), pending_s=zeros(n, b, dt=dtype),
         x=column("x0"), x2=column("x20"),
         ref=zeros(n, b, dt=torch.int16), ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
@@ -250,6 +254,13 @@ def launch(  # noqa: PLR0915 - one launch, one function
     live = np.array([np.flatnonzero(lengths > t).max() + 1 for t in range(t_max)], np.int32)
     consts = _consts(runs, table_col, f64=precision == "f64")
     force_ptr, force_nrn, stim = _rasters(runs, n, t_max, lif.terminals(c))
+    driven = sorted({int(i) for r in runs if r.drive_idx is not None for i in r.drive_idx})
+    drive_col = np.full(n, -1, np.int32)
+    drive_col[driven] = np.arange(len(driven))
+    drive_g = np.zeros((len(driven), b, t_max))
+    for k, r in enumerate(runs):
+        if r.drive_idx is not None:
+            drive_g[drive_col[r.drive_idx], k, :r.steps] = r.drive_g
     ref_steps = np.array([r.p.steps(r.p.refractory) for r in runs], np.int16)
     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
     probes = sorted({int(i) for r in runs for i in r.probe})
@@ -274,10 +285,12 @@ def launch(  # noqa: PLR0915 - one launch, one function
         _upload(c.ptr), _upload(c.post), _upload(fast), _upload(slow), consts,
         torch.from_numpy(live).cuda(),
         p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, state.step, table, _upload(c.modulatory),
-        state.v, state.ge, state.gi, state.gs, state.gb, state.m, state.x, state.x2, state.ref,
+        state.v, state.ge, state.gi, state.gs, state.gb, state.m,
+        state.pending, state.pending_b, state.pending_s, state.x, state.x2, state.ref,
         frozen, force_ptr, force_nrn, state.ring, state.ring_x, state.ring_x2, state.ring_n, head,
         ev_next, ev_k, ev_w, ev_x, ev_n,
         torch.from_numpy(probe_col).cuda(), v_out, out_step, out_nrn, out_n, overflow,
+        torch.from_numpy(drive_col).cuda(), torch.from_numpy(drive_g).to(dtype).cuda(),
     )  # fmt: skip
     torch.cuda.synchronize()
     state.step = state.step + t_max if (lengths == t_max).all() else -1

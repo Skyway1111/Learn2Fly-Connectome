@@ -45,8 +45,10 @@ class Graph(NamedTuple):
     in_synapses: np.ndarray
     modulatory: np.ndarray
     terminal: np.ndarray  # lif.terminals
+    rule_values: np.ndarray  # (neurons, rule fields), resolved in the parent
     n: int
     blocks: tuple[shared_memory.SharedMemory, ...] = ()
+    rule_names: tuple[str, ...] = ()
 
 
 # Parent: array identity -> its block, copied once and unlinked when the array dies, so the
@@ -83,10 +85,9 @@ def _map(blocks: tuple[Block, ...], n: int) -> Graph:
 
 
 def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Spikes:
-    stimuli, total, baseline, seed = (
-        run  # the parent lists the forced stimuli; a worker has no table
-    )
-    return lif.simulate(_map(blocks, n), p, stimuli, total, baseline, seed)
+    stimuli, total, baseline, seed, probe, names = run
+    graph = _map(blocks, n)._replace(rule_names=names)
+    return lif.simulate(graph, p, stimuli, total, baseline, seed, probe)
 
 
 def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]:
@@ -98,12 +99,20 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
         _pool = ProcessPoolExecutor(WORKERS, initializer=lif.set_num_threads, initargs=(THREADS,))
         atexit.register(_pool.shutdown)
     futures = []
+    tables = {}
     for j in jobs:
         g = j.c
-        arrays = (g.ptr, g.post, *lif.routed(g), g.in_synapses, g.modulatory, lif.terminals(g))
+        key = id(g), j.p
+        if key not in tables:
+            table = lif.rules(g, j.p)
+            tables[key] = np.stack(list(table.values()), 1), tuple(table)
+        values, names = tables[key]
+        arrays = (g.ptr, g.post, *lif.routed(g), g.in_synapses, g.modulatory,
+                  lif.terminals(g), values)  # fmt: skip
         blocks = tuple(map(_block, arrays))
         baseline = lif.baseline_ms(j.c, j.p)
-        run = (*lif.forced(j.c, j.stimuli, j.duration_ms, baseline), baseline, j.seed)
+        run = (*lif.forced(j.c, j.stimuli, j.duration_ms, baseline), baseline, j.seed,
+               j.probe, names)  # fmt: skip
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
     return [f.result() for f in futures]
 

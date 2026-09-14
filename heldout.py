@@ -12,6 +12,7 @@ import pandas as pd
 
 import connectome
 import lif
+import model_identity
 import parallel
 import reflexes
 from lif import Stimulus
@@ -94,6 +95,7 @@ def misses(df: pd.DataFrame) -> str:
 
 def main(seeds: int) -> int:
     c = connectome.load()
+    model_identity.print_identity(c, reflexes.PARAMS)
     dfs = [score(c, reflexes.PARAMS, seed) for seed in range(seeds)]
     print_scores("real wiring at PARAMS", [summary(df) for df in dfs])
     for seed, df in enumerate(dfs):

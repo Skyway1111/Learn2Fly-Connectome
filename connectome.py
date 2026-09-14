@@ -31,6 +31,9 @@ class Connectome:
     # graph: `silenced` and `subgraph` keep their parent's, `rewired` computes its own.
     in_synapses: np.ndarray = field(default=None, repr=False)  # float64 [n], sum |weight| onto j
     modulatory: np.ndarray = field(default=None, repr=False)  # bool [n], nt in MODULATORY
+    # Intrinsic properties belong to the reference cell; interventions keep these row indices.
+    reference: Connectome | None = field(default=None, repr=False, compare=False)
+    reference_rows: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.in_synapses is None:
@@ -39,6 +42,9 @@ class Connectome:
         if self.modulatory is None:
             mask = self.neurons.nt.isin(MODULATORY).to_numpy(copy=True)
             object.__setattr__(self, "modulatory", mask)
+        if self.reference is None:
+            object.__setattr__(self, "reference", self)
+            object.__setattr__(self, "reference_rows", np.arange(self.n, dtype=np.int32))
 
     @property
     def n(self) -> int:
@@ -141,6 +147,8 @@ class Connectome:
             self.neurons.iloc[idx].reset_index(drop=True),
             self.in_synapses[idx],
             self.modulatory[idx],
+            self.reference,
+            self.reference_rows[idx],
         )
 
 
