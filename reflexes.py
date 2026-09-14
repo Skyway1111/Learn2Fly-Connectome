@@ -297,7 +297,12 @@ def print_null(
     """Provenance line, direct-path line per reflex, check table, one verdict per reflex."""
     t0 = time.perf_counter()
     labels = None if within is None else c.neurons[within]
-    nulls = [c.rewired(seed, within=labels) for seed in range(seeds)]
+    if p.operating is None:
+        nulls = [c.rewired(seed, within=labels) for seed in range(seeds)]
+    else:  # one wiring per null under a controller, regulated to its own fixed point
+        import operating  # noqa: PLC0415 - operating imports the gate's populations
+
+        nulls = [operating.regulated_null(c, name, p, seeds)] * seeds
     built = (time.perf_counter() - t0) / seeds
     r = connectome.null_report(c, nulls[0])
     print(

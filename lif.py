@@ -176,6 +176,9 @@ class Params:
 
 
 # (tag, wiring key) -> the per-neuron threshold distance in mV a controller landed at
+# A controller's landed threshold distances per neuron, (tag, wiring key) -> mV above rest,
+# written by operating.fixed_point as OPERATING_DIR/<tag>-<key>.npy and loaded on first use.
+OPERATING_DIR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/operating/"
 OPERATING: dict[tuple[str, str], np.ndarray] = {}
 
 
@@ -302,6 +305,8 @@ def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
     no_threshold = by_family(c, {key: 1.0 for key, row in FAMILIES.items() if row[1] is None}, 0.0)
     v_th = np.where((read > 0) & (no_threshold > 0), rest + THRESHOLD_ABOVE_REST, v_th)
     if p.operating is not None:  # the controller's distances replace every threshold
+        if (p.operating, c.key) not in OPERATING:  # no file: no fixed point for this wiring
+            OPERATING[p.operating, c.key] = np.load(f"{OPERATING_DIR}{p.operating}-{c.key}.npy")
         v_th = rest + OPERATING[p.operating, c.key]
     return rest, v_th, reset, tau_m
 

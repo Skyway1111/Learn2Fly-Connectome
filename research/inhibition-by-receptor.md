@@ -310,3 +310,17 @@ ignites there. At 1/4 the antennal lobe ignites on its own (PN 43, LN 110 Hz, ag
 the lobe's, not the brain's, and the taste path does not reach MN9 at any gain that leaves the
 brain uncensored. The static operating point leaves the wall where 9a found it, one octave
 higher in gain. 9c continues with the threshold-distance controller.
+
+## The perturbation, its direction committed before the run
+
+Apostolopoulou and Lin 2020: Kenyon cells compensate for APL over-activation and little for
+APL loss. The rule here is symmetric. APL forced at 100 Hz through the mixture for six
+iterations drives the KC rate under its 0.1 Hz target, the controller lowers the KC distance
+and the rate climbs back toward target; on release the KCs overshoot and the distance is
+raised again. APL silenced (`connectome.silenced`) lifts the KC rate above target and the
+controller raises the distance, the same compensation in the other direction. Prediction: the
+KC rate at the sixth iteration lies closer to target than at the first under both arms, so the
+model reproduces the fly's over-activation arm and fails the fly's asymmetry, compensating for
+the loss the fly does not. The score is the KC rate's distance from target at the sixth
+iteration over its distance at the first, per arm; the fly's pattern would be a ratio well
+under 1 for over-activation and near 1 for silencing.

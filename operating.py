@@ -297,7 +297,6 @@ def print_transform(pred: pd.DataFrame) -> None:
 # 9c. The full graph: the static read over the gain grid, then one controller at a time, the
 # per-neuron threshold distance d_i moved one multiplicative step toward its family's target
 # rate over the mixture's unstimulated windows, run to its fixed point and frozen.
-OPERATING_DIR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/operating/"
 TAG = "9c"  # the tag `Params.operating` names; the cache is per (tag, wiring key)
 # Recorded rest rates in Hz per family, the controller's targets: PN 4.6 +- 4.2 (Turner 2008),
 # LN the mean of 2.3 (Wilson and Laurent 2005) and 4.6 (Nagel and Wilson 2016), KC 0.1 +- 0.4
@@ -433,7 +432,7 @@ def families(c: connectome.Connectome) -> dict[str, np.ndarray]:
 
 
 def cache_path(c: connectome.Connectome, tag: str = TAG) -> Path:
-    return Path(OPERATING_DIR) / f"{tag}-{c.key}.npy"
+    return Path(lif.OPERATING_DIR) / f"{tag}-{c.key}.npy"
 
 
 def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.ndarray:
@@ -450,6 +449,18 @@ def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.n
 
 
 WITHHELD_HZ = {"MBON-a3": 12.0, "WL-L": 31.0}  # Hafez 2023, Turner-Evans 2017: never targets
+
+
+def regulated_null(c: connectome.Connectome, name: str, p: lif.Params, seeds: int) -> connectome.Connectome:
+    """`reflexes.NULLS[name]` rewired with seed 0, regulated to its own fixed point under the
+    same constants and budget (cached); the gate runs its seeds on this one wiring."""
+    import reflexes  # noqa: PLC0415 - the gate owns the nulls
+
+    within = reflexes.NULLS[name]
+    null = c.rewired(0, within=None if within is None else c.neurons[within])
+    print(f"\n{name} null, wiring {null.key}: its own fixed point", flush=True)
+    fixed_point(null, p, seeds)
+    return null
 
 
 def print_fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
@@ -532,10 +543,10 @@ def print_static(c: connectome.Connectome, seeds: int) -> None:
               f"{hz['ring']:7.2f}{hz['DN']:7.2f}{mn9_hz:11.2f}{back:8.3f}{cen:9d}", flush=True)  # fmt: skip
 
 
-def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool, perturbation: bool) -> int:  # noqa: FBT001 - flags
+def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool, perturbation: bool, nulls: bool) -> int:  # noqa: FBT001 - flags
     t0 = time.perf_counter()
     c = connectome.load()
-    if not (static or controller or perturbation):
+    if not (static or controller or perturbation or nulls):
         print_local(c, seeds)
     phys = physiological_gain(c)
     for name in mechanism or ():
@@ -549,6 +560,11 @@ def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool
         print_fixed_point(c, lif.Params(gain=phys), seeds)
     if perturbation:
         print(perturb(c, lif.Params(gain=phys), seeds).round(3).to_string(index=False))
+    if nulls:
+        import reflexes  # noqa: PLC0415 - the gate owns the nulls
+
+        for name in reflexes.NULLS:
+            regulated_null(c, name, lif.Params(gain=phys), seeds)
     print(f"\n{time.perf_counter() - t0:.0f}s")
     return 0
 
@@ -561,5 +577,6 @@ if __name__ == "__main__":
     ap.add_argument("--static", action="store_true", help="9c's static read over the grid")
     ap.add_argument("--controller", action="store_true", help="run the controller to its fixed point")
     ap.add_argument("--perturb", action="store_true", help="the APL perturbation from the fixed point")
+    ap.add_argument("--nulls", action="store_true", help="each of reflexes.NULLS regulated to its own fixed point")
     a = ap.parse_args()
-    sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb))
+    sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls))
