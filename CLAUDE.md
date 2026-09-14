@@ -42,10 +42,13 @@ timing moved to the encoder and 7a's intact shape was the membrane's lag
 (`research/gf-waveform.md` "After 8a"); propagation is unchanged on the withheld pairs and
 picrotoxin at the GABA-B share still explodes the brain (`research/causal-propagation.md`
 "After 8a"); the graded optic lobe, `graded.py`, reads the medulla-on types' polarity at
-0.782 against the wiring's 0.717 (`research/optic-lobe-polarity.md` "Graded"). Next: 9e's
-instruments, 9f's eLN routes and the route audit, 9g's controller on the recorded families,
-step 15's gap junctions brought forward with the antennal lobe first, and step 10 in parallel
-on the mushroom body with sequential learning as its first test (`to-do.md` "Next").
+0.782 against the wiring's 0.717 (`research/optic-lobe-polarity.md` "Graded"). Next
+(`to-do.md` "Next"): `PARAMS` to the class defaults at 1/2 of the physiological gain with
+every benchmark rerun on it; 15a, Nagel 2015's two-component ORN synapse and the PN's
+membrane constant on the lobe alone with the no-input rest, the transform and Olsen and
+Wilson 2008's lateral inhibition withheld; 10a in parallel, the mushroom-body circuit at a
+fixed operating point with persistent sessions and APL compartments; the controller set
+aside with one background resume.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`

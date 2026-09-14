@@ -543,3 +543,16 @@
   GPU. `gpu._rule_key` lists every field `rules` touches; a per-neuron rule that reads a new
   `Params` field adds it there, or the f64 parity test on mixed batches is the only thing
   that will tell.
+- **A unitary EPSP pinned at its recorded peak on Shiu's 20 ms membrane is three times too
+  wide, and a solved leak hides it.** The resting depolarisation a conductance synapse makes is
+  the mean conductance times R, rate times release times g times `tau_s`, while the peak is g
+  times a factor near `tau_s / tau_m`, so at a pinned peak the resting drive scales with
+  `tau_m`. The DM6 PN's leak solved to -67.8 mV uncorrected under 23 mV of spontaneous ORN
+  drive, where Gouwens and Wilson 2009's PN moves 7 mV from a -52 uncorrected no-input rest,
+  and Nagel 2015 models the PN at 5 ms. Read a solved leak against the no-input recording
+  before trusting the gain it sets; the width of the EPSP is a constant with a paper, not a
+  default.
+- **`R_IN`'s PN row keys one type.** Gouwens and Wilson's 598 MOhm (n 14, antennae removed) is
+  on `DM1_lPN` only, so every other PN takes the rule, and the DM6 PN `operating.physiological_gain`
+  reads sits at 1,925 MOhm, three times the recording. A family recording keyed to one type
+  leaves the family under the rule.
