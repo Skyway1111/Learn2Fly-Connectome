@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import weakref
 from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
 
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/malecns-v1.0/"
+_keys: dict[int, str] = {}  # graph identity -> its wiring key, hashed once
 # Shiu convention over `neurons.nt` (consensus_nt, else FlyWire's per-type call; build_graph.py).
 # Everything else (dopamine, octopamine, serotonin, the 2,221 still without a call) is +1.
 SIGN = {"acetylcholine": 1, "gaba": -1, "glutamate": -1, "histamine": -1}
@@ -40,6 +43,17 @@ class Connectome:
     @property
     def n(self) -> int:
         return len(self.neurons)
+
+    @property
+    def key(self) -> str:
+        """Sixteen hex digits naming this wiring: the hash of ptr, post and weight."""
+        if id(self) not in _keys:
+            h = hashlib.blake2b(digest_size=8)
+            for a in (self.ptr, self.post, self.weight):
+                h.update(np.ascontiguousarray(a).tobytes())
+            _keys[id(self)] = h.hexdigest()
+            weakref.finalize(self, _keys.pop, id(self), None)
+        return _keys[id(self)]
 
     @property
     def pre(self) -> np.ndarray:

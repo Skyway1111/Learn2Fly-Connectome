@@ -170,3 +170,26 @@ Outputs: catalog.feather, neurons.feather, edges.arrow (pre_index, post_index, s
 - The Codex download page needs Google sign-in. The bucket behind it does not. Bucket paths can move. Zenodo 10676866 is the archival FlyWire edge list.
 - neuPrint `male-cns:v1.0` was confirmed through the public datasets endpoint. No queries were run because no token was available.
 - Disk: the full MaleCNS flat-connectome set is about 25 GB. The three minimal sets total about 1.3 GB.
+
+## 5. Step 9's recordings: receptor traces, the odour set, the operating point
+
+Fetched 2026-09-13. Every PMC article page and its figure JPGs curl anonymously
+(`cdn.ncbi.nlm.nih.gov/pmc/blobs/...jpg`, the URLs in the page HTML); Europe PMC serves the
+full-text XML of the open-access ones at
+`https://www.ebi.ac.uk/europepmc/webservices/rest/<PMCID>/fullTextXML` and 404s for author
+manuscripts, whose PMC page text is the fallback. eLife serves `https://elifesciences.org/articles/<id>.xml`.
+
+| What | Where | Local |
+|---|---|---|
+| Wilson and Laurent 2005 J Neurosci, PMC6725748: Fig 2 (GABA-A and GABA-B components), 605 x 899 JPG | PMC figure blob `zns0400508600002.jpg` | `data/papers/wilson-laurent-2005/`, digitized by `build_receptors.py` |
+| Inada 2017 Fig 4B and 5B | pages 5 and 6 of the author-hosted PDF rendered at 200 dpi (`pymupdf`) | `data/papers/inada-2017/page5.png`, `page6.png` |
+| Chen 2026 Curr Biol, PMC13075853, Fig 3 (KC rest, threshold, R_in, tau per class) and Fig S2 (APL) | White Rose eprint 239294, `1-s2.0-S0960982226002058-main.pdf` (3.5 MB, curls) | `data/papers/chen-2026/` |
+| Hallem and Carlson 2006 Table S1 (24 Ors x 110 odours, spikes/s above spontaneous, plus the spontaneous rate) | DoOR.data on GitHub, `ropensci/DoOR.data/master/data/Or<x>.csv`, column `Hallem.2006.EN`, row `sfr`; cell.com's supplement is Cloudflare-blocked | `data/hallem-2006/Or*.csv` |
+| Receptor to glomerulus | Munch and Galizia 2016 Sci Rep, PMC4766438, Table 1 in the Europe PMC XML | `data/hallem-2006/munch-2016.xml`, read by `build_odour.py` |
+| Gouwens and Wilson 2009 (PN rest, E_K), Kazama and Wilson 2008 (unitary EPSP), Olsen and Wilson 2008 and Root 2008 (presynaptic GABA-B), Nagel 2015 (the division), Bhandawat 2007 (the transform, Fig 6a `nihms175728f6.jpg`), Okubo 2020, Apostolopoulou and Lin 2020, Hafez 2023, Currier 2020, Turner-Evans 2017 | PMC pages and figures, eLife XML | `data/papers/<paper>/main.txt` and JPGs |
+
+```sh
+mkdir -p data/hallem-2006 && cd data/hallem-2006
+for f in $(curl -s https://api.github.com/repos/ropensci/DoOR.data/git/trees/master?recursive=1 | python -c "import json,sys; print(' '.join(x['path'].split('/')[-1] for x in json.load(sys.stdin)['tree'] if x['path'].startswith('data/Or')))"); do curl -sLO https://raw.githubusercontent.com/ropensci/DoOR.data/master/data/$f; done
+curl -s https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4766438/fullTextXML -o munch-2016.xml
+```

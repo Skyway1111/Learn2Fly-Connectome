@@ -84,8 +84,11 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
 
 @pytest.mark.parametrize("p", [FULL, FULL_RULES])
 def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
-    full: connectome.Connectome, p: lif.Params
+    full: connectome.Connectome, p: lif.Params, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """With the GABA-B rows in force, so the slow route and the terminals' division run too."""
+    monkeypatch.setattr(lif, "ROUTES", lif.ROUTES | lif.GABA_B_ROUTES)
+    assert (lif.routed(full)[1] != 0).sum() > 100_000
     jobs = reflexes.trials(full, p, 0)
     out = gpu.run_many(full, jobs, precision="f64")
     for job, got in zip(jobs, out, strict=True):
@@ -136,17 +139,18 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     job = lif.Job(full, p, 300, [Stimulus(full.select(reflexes.SUGAR), 100, 100, 300)], 0, probe)
     got = gpu.run_many(full, [job], precision="f64")[0]
     want = cpu(job)
+    baseline = lif.baseline_ms(p)
     assert pairs(got) == pairs(want)
     assert got.v.shape == (3, 3000)
     assert np.allclose(got.v, want.v, atol=1e-9)
-    assert got.count(np.array(probe[2:]), -lif.BASELINE_MS, 300) == 0  # APL never spikes
+    assert got.count(np.array(probe[2:]), -baseline, 300) == 0  # APL never spikes
     orns = full.select(["ORN_DM6", "ORN_VM2", "ORN_DA1"])
-    hz = got.rate(orns, -lif.BASELINE_MS, 0)
-    assert 9 < hz < 12.5  # lif.SPONTANEOUS's 10.7 Hz over the second
+    hz = got.rate(orns, -baseline, 0)
+    assert 9 < hz < 12.5  # lif.SPONTANEOUS's 10.7 Hz over the baseline
     assert got.rate(orns, 0, 300) > 9
     central = np.flatnonzero(lif.spontaneous(full) == 0)
-    assert got.count(central, -lif.BASELINE_MS, 0) > 10  # the baseline is not silent
-    assert got.t_ms.min() >= -lif.BASELINE_MS
+    assert got.count(central, -baseline, 0) > 10  # the baseline is not silent
+    assert got.t_ms.min() >= -baseline
 
 
 def test_a_run_past_a_cap_is_censored_alone_with_its_records_kept(

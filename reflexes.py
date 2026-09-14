@@ -100,6 +100,8 @@ CHECKS = [
 # and LN rest rates against the recordings (research/physiology-by-family.md "Baseline").
 MEASURED = [
     ("wall_s", "measure wall s per simulated s per candidate"),
+    ("baseline_hz", "baseline: unforced Hz over -400 to -200 ms"),
+    ("baseline_end_hz", "baseline: unforced Hz over -200 to 0 ms (stationary?)"),
     ("rest_pn_hz", "no stimulus: antennal-lobe PN Hz (fly 1-5)"),
     ("rest_ln_hz", "no stimulus: antennal-lobe LN Hz (fly 2.3-4.6)"),
     ("relay_exc_hz", "sugar 100 Hz: Clavicle, G2N-1, Zorro mean Hz"),
@@ -166,6 +168,8 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
     drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
     families = c.neurons.get("class")  # a test graph may carry no class column
     return {
+        "baseline_hz": rest.rate(unforced, -400, -200),  # the stationarity check
+        "baseline_end_hz": rest.rate(unforced, -200, 0),
         "rest_net_hz": rest_net,
         "rest_active": rest.active_fraction(0, 500, unforced),
         "sugar_mn9": sugar_mn9,
@@ -329,7 +333,8 @@ def main(seeds: int, *, null: bool, gain: float | None = None, first_seed: int =
         f"graph: {c.n:,} neurons, {c.post.size:,} edges, loaded in {time.perf_counter() - t0:.0f}s"
     )
     p = PARAMS if gain is None else lif.Params(gain=gain)
-    print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}")
+    print(f"{'PARAMS' if gain is None else 'Shiu constants'}: {p}, seeds from {first_seed}, "
+          f"baseline {lif.baseline_ms(p):.0f} ms")  # fmt: skip
     print_sign_provenance(c)
     print_provenance(c)
     real = [measure(c, p, seed) for seed in range(first_seed, first_seed + seeds)]

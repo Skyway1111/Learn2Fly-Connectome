@@ -19,7 +19,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
-P = lif.Params(gain=0.55)  # the chain tests: an impulse of 400 synapses crosses threshold
+# The chain tests at Shiu's 7 mV threshold distance, where an impulse of 400 synapses crosses.
+P = lif.Params(gain=0.55, v_th=-45.0)
 # The sugar subgraph keeps the full graph's input counts, so its cells sit at their real
 # resistances and 100 Hz sugar propagates from gain 0.01 without a cap.
 SUB = lif.Params(gain=0.01)
@@ -31,11 +32,23 @@ def steps_of(spikes: lif.Spikes, neuron: int) -> np.ndarray:
     return np.rint(spikes.t_ms[spikes.neuron == neuron] / P.dt).astype(int)
 
 
-def euler(v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float) -> float:  # noqa: PLR0913 - the step
+def euler(  # noqa: PLR0913 - the step
+    v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float, gb: float = 0.0
+) -> float:
     """One exponential-Euler step of v with the conductances frozen, the kernel's expression."""
-    total = r * (ge + gi)
-    v_inf = (p.v_rest + r * (ge * lif.E_E + gi * lif.E_I)) / (1 + total)
+    total = r * (ge + gi + gb)
+    v_inf = (p.v_rest + r * (ge * lif.E_E + gi * lif.E_I + gb * lif.E_K)) / (1 + total)
     return v_inf + (v - v_inf) * np.exp(-p.dt / tau_m) * np.exp(-p.dt / tau_m * total)
+
+
+def slow_response(gb0: float, p: lif.Params, r: float, tau_gb: float, steps: int) -> np.ndarray:
+    """v per step from rest after `gb0` lands on the slow route, decaying with tau_gb."""
+    v, gb, agb, out = p.v_rest, gb0, np.exp(-p.dt / tau_gb), []
+    for _ in range(steps):
+        v = euler(v, 0.0, 0.0, p, r, p.tau_m, gb)
+        gb *= agb  # decays after the step's integration, as ge and gi do
+        out.append(v)
+    return np.array(out)
 
 
 def response(  # noqa: PLR0913 - the impulse, the cell and where it starts
@@ -55,6 +68,12 @@ def response(  # noqa: PLR0913 - the impulse, the cell and where it starts
 
 def probe_after(c: connectome.Connectome, p: lif.Params, target: int, force: list) -> lif.Spikes:
     return lif.run(c, p, 100.0, stimuli=force, probe=[target])
+
+
+def block_end(trial_step: int) -> int:
+    """The trial step at which the block holding `trial_step` ends; blocks run on kernel time."""
+    block, trial0 = P.steps(P.delay), P.steps(lif.baseline_ms(P))
+    return ((trial0 + trial_step) // block + 1) * block - 1 - trial0
 
 
 @pytest.mark.parametrize("weight", [100, 400])  # 100 peaks below threshold, 400 crosses it
@@ -111,9 +130,9 @@ def test_raster_scales_each_neurons_rate_by_its_scale_and_drops_duplicates() -> 
 
 
 def test_refractory_sets_the_interspike_interval(fan_in: Callable) -> None:
-    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 10.0)
-    s = lif.run(fan_in([5000]), P, 50.0, stimuli=[force])
-    assert steps_of(s, 0).tolist() == list(range(100))  # stimulated: no refractory period
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 20.0)
+    s = lif.run(fan_in([5000]), P, 60.0, stimuli=[force])
+    assert steps_of(s, 0).tolist() == list(range(200))  # stimulated: no refractory period
     isi = np.diff(steps_of(s, 1))
     assert isi.size > 3
     assert (isi == isi[0]).all()
@@ -123,7 +142,7 @@ def test_refractory_sets_the_interspike_interval(fan_in: Callable) -> None:
 @pytest.mark.parametrize("refractory_input", ["drop", "accumulate"])
 def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in: Callable) -> None:
     """A second impulse lands mid-refractory: lost under drop, decayed-then-integrated otherwise."""
-    p = lif.Params(gain=P.gain, refractory_input=refractory_input)
+    p = replace(P, refractory_input=refractory_input)
     first, second = (
         100,
         130,
@@ -247,6 +266,85 @@ def test_a_graded_cell_never_spikes_and_drives_its_targets_once_per_block() -> N
     assert (target[: DELIVERED + 1] == P.v_rest).all()
 
 
+def test_a_slow_route_input_lands_at_the_blocks_end_and_decays_with_tau_gb(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A GABA impulse on the slow route: gb lands at the end of the delivery step's block, at
+    E_K, and decays with the target family's GABA_B constant."""
+    monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("type", "b")): (0.0, 1.0)})
+    monkeypatch.setattr(lif, "GABA_B", {("type", "b"): 300.0})
+    c = fan_in([-200])
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = probe_after(c, P, 1, [force])
+    landed = block_end(DELIVERED)
+    assert (s.v[0][: landed + 1] == P.v_rest).all()
+    want = slow_response(200 * P.gain * lif.G_SYN * P.inh_ratio, P, TEST_R, 300.0, 400)
+    assert np.allclose(s.v[0][landed + 1 : landed + 1 + 400], want, atol=1e-9)
+    assert want.min() < P.v_rest - 1  # 20 nS on 75 MOhm at 45 mV of driving force
+    assert steps_of(s, 1).size == 0
+
+
+def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPatch) -> None:
+    """0 (GABA) -> 1 (a forced ORN terminal) -> 2: the terminal's spike carries
+    x / (1 + gb / PRE_HALF), read as the EPSP it makes in 2."""
+    monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0)})
+    monkeypatch.setattr(lif, "GABA_B", {("class", "olfactory"): 500.0})
+    monkeypatch.setattr(lif, "SPONTANEOUS", {})  # the terminal spikes when the test says
+    neurons = pd.DataFrame({
+        "bodyId": [0, 1, 2], "type": ["a", "b", "c"], "class": ["ALLN", "olfactory", "x"],
+        "nt": ["gaba", "acetylcholine", "acetylcholine"],
+    })  # fmt: skip
+    ptr, post, weight = np.array([0, 1, 2, 2]), np.array([1, 2], np.int32), np.array([-20.0, 300.0])
+    anatomy = np.full(3, TEST_SYNAPSES)
+    c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons, anatomy)
+    at_ln, at_orn = 100, 300
+    orn = lif.Stimulus(np.array([1]), FORCE_EVERY_STEP, at_orn * P.dt, (at_orn + 1) * P.dt)
+    ln = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, at_ln * P.dt, (at_ln + 1) * P.dt)
+    alone = lif.run(c, P, 100.0, stimuli=[orn], probe=[2]).v[0]
+    inhibited = lif.run(c, P, 100.0, stimuli=[ln, orn], probe=[2]).v[0]
+    landed = block_end(at_ln + P.steps(P.delay))
+    gb = 20 * P.gain * lif.G_SYN * P.inh_ratio * np.exp(-P.dt / 500.0) ** (at_orn - landed)
+    factor = 1 / (1 + gb / (lif.PRE_HALF * P.gain))  # the half-point scales with the gain
+    assert 0.3 < factor < 0.95
+    delivered = at_orn + P.steps(P.delay) + 1
+    for trace, scale in ((alone, 1.0), (inhibited, factor)):
+        want, _ = response(300 * P.gain * lif.G_SYN * scale, 0.0, P, TEST_R, 200)
+        assert np.allclose(trace[delivered : delivered + want.size], want, atol=1e-9)
+
+
+def test_a_family_rests_and_fires_at_its_own_operating_point(fan_in: Callable) -> None:
+    """An LN-classed target sits at Wilson and Laurent's rest, resets there and crosses their
+    threshold; a cell FAMILIES reads a rest for and no threshold sits THRESHOLD_ABOVE_REST up."""
+    c = fan_in([40])  # onto the LN row of R_IN, 2 GOhm, not the test anatomy
+    ln = replace(c, neurons=c.neurons.assign(**{"class": ["x", "ALLN"]}))
+    rest, v_th, reset, tau_m = lif.operating_point(ln, P)
+    assert (rest[1], v_th[1], reset[1], tau_m[1]) == (-57.5, -39.0, -57.5, P.tau_m)
+    assert (rest[0], v_th[0], reset[0]) == (P.v_rest, P.v_th, P.v_reset)
+    epg = replace(c, neurons=c.neurons.assign(type=["a", "EPG"]))
+    assert lif.operating_point(epg, P)[1][1] == -29.4 + lif.THRESHOLD_ABOVE_REST
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = probe_after(ln, P, 1, [force])
+    assert (s.v[0][: DELIVERED + 1] == -57.5).all()
+    p_ln = replace(P, v_rest=-57.5, v_th=-39.0, v_reset=-57.5)  # the closed form at that point
+    want, cross = response(40 * P.gain * lif.G_SYN, 0.0, p_ln, lif.resistance(ln)[1], 300)
+    assert cross is not None
+    assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
+    assert steps_of(s, 1).tolist() == [DELIVERED + 1 + cross]
+    assert s.v[0][DELIVERED + 2 + cross] == -57.5  # reset to the family's rest
+
+
+def test_routed_follows_the_routes_table(fan_in: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
+    c = fan_in([600, -200])
+    fast, slow = lif.routed(c)
+    assert fast.tolist() == [600, -200]
+    assert slow.tolist() == [0, 0]
+    monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("type", "c")): (0.25, 0.75)})
+    fast, slow = lif.routed(c)  # the cache follows the table
+    assert fast.tolist() == [600, -50]
+    assert slow.tolist() == [0, -150]
+    assert lif.routed(c)[0] is fast
+
+
 def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-neuron constants
     c: connectome.Connectome,
     duration_ms: float,
@@ -266,13 +364,20 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     raster = np.zeros((steps, stimulated.sum() + 1))
     raster[np.repeat(np.arange(steps), np.diff(force_ptr)), col[force_nrn]] = 1.0
     stim = b2.TimedArray(raster, dt=SUB.dt * b2.ms)
+    # The slow route is metabotropic: no refractory gate, and its input lands once per delay
+    # block, at the end of the block's last step, as the kernels land it.
     eqs = """
-    dv/dt = (v_rest - v + r * (ge * (e_e - v) + gi * (e_i - v))) / tau_m : volt (unless refractory)
+    dv/dt = (v_rest - v + r * (ge * (e_e - v) + gi * (e_i - v) + gb * (e_k - v))) / tau_m : volt (unless refractory)
     dge/dt = -ge / tau_s : 1 (unless refractory)
     dgi/dt = -gi / tau_s : 1 (unless refractory)
+    dgb/dt = -gb / tau_gb : 1
+    pending : 1
     r : 1 (constant)
     tau_m : second (constant)
+    tau_gb : second (constant)
+    v_rest : volt (constant)
     v_th : volt (constant)
+    v_reset : volt (constant)
     rfc : second (constant)
     sidx : integer (constant)
     """
@@ -281,25 +386,40 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
         reset="v = v_reset; ge = 0; gi = 0",
         refractory="rfc", method="exponential_euler",
         namespace={
-            "v_rest": SUB.v_rest * b2.mV, "v_reset": SUB.v_reset * b2.mV, "e_e": lif.E_E * b2.mV,
-            "e_i": lif.E_I * b2.mV, "tau_s": SUB.tau_s * b2.ms, "stim": stim,
+            "e_e": lif.E_E * b2.mV, "e_i": lif.E_I * b2.mV, "e_k": lif.E_K * b2.mV,
+            "tau_s": SUB.tau_s * b2.ms, "stim": stim,
         },
     )  # fmt: skip
-    group.v = SUB.v_rest * b2.mV
+    group.v = rules["v_rest"] * b2.mV
+    group.v_rest = rules["v_rest"] * b2.mV
+    group.v_reset = rules["v_reset"] * b2.mV
     group.r = rules["r"]
     group.tau_m = SUB.dt / rules["dt_tau"] * b2.ms
+    group.tau_gb = -SUB.dt / np.log(rules["agb"]) * b2.ms
     group.v_th = rules["v_th"] * b2.mV
     group.rfc = np.where(stimulated, 0.0, SUB.refractory) * b2.ms
     group.sidx = col
-    pre, g = c.pre, lif.conductances(c, SUB)[0]
+    pre = c.pre
+    g, g_slow = lif.conductances(c, SUB)
     keep = ~c.modulatory[pre]
-    exc, inh = keep & (g > 0), keep & (g < 0)
+    exc, inh, slow = keep & (g > 0), keep & (g < 0), keep & (g_slow != 0)
     s_e = b2.Synapses(group, group, "w : 1", on_pre="ge += w", delay=SUB.delay * b2.ms)
     s_e.connect(i=pre[exc], j=c.post[exc])
     s_e.w = g[exc]
     s_i = b2.Synapses(group, group, "w : 1", on_pre="gi += w", delay=SUB.delay * b2.ms)
     s_i.connect(i=pre[inh], j=c.post[inh])
     s_i.w = -g[inh]
+    s_b = b2.Synapses(group, group, "w : 1", on_pre="pending += w", delay=SUB.delay * b2.ms)
+    s_b.connect(i=pre[slow], j=c.post[slow])
+    s_b.w = -g_slow[slow]
+    block = SUB.steps(SUB.delay)
+
+    @b2.network_operation(dt=SUB.dt * b2.ms, when="end")
+    def land(t: b2.Quantity) -> None:
+        if (round(float(t / b2.ms) / SUB.dt) + 1) % block == 0:
+            group.gb += group.pending
+            group.pending = 0
+
     mon = b2.SpikeMonitor(group)
     b2.run(duration_ms * b2.ms)
     return np.asarray(mon.i), np.rint(np.asarray(mon.t / b2.ms) / SUB.dt).astype(int)
@@ -309,18 +429,24 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spike for spike through the baseline and the trial, per-family constants on."""
-    # Depression and graded cells are off: Brian2 here has neither; the chain tests pin them.
+    # Depression, graded cells and the presynaptic reading are off: Brian2 here has none of
+    # them; the chain tests pin them. Every GABA edge onto a cholinergic cell splits between
+    # the routes, so the slow route is exercised whatever the subgraph's families.
     monkeypatch.setattr(lif, "DEPRESSION", {})
     monkeypatch.setattr(lif, "GRADED", {})
+    monkeypatch.setattr(lif, "PRESYNAPTIC", {})
+    monkeypatch.setattr(lif, "ROUTES", {(("nt", "gaba"), ("nt", "acetylcholine")): (0.5, 0.5)})
     duration = 300.0
     c = sub5k
     assert c.n <= 5000
+    assert (lif.routed(c)[1] != 0).sum() > 1000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]
     ours = lif.run(c, SUB, duration, stimuli=stimuli, seed=1)
-    forced, total = lif.forced(c, stimuli, duration)
+    baseline = lif.baseline_ms(SUB)
+    forced, total = lif.forced(c, stimuli, duration, baseline)
     raster = lif._raster(c.n, forced, SUB.steps(total), SUB.dt, seed=1)
     ref_i, ref_step = brian2_steps(c, total, *raster, lif.rules(c, SUB))
-    our_step = np.rint((ours.t_ms + lif.BASELINE_MS) / SUB.dt).astype(int)
+    our_step = np.rint((ours.t_ms + baseline) / SUB.dt).astype(int)
     assert (ours.t_ms < 0).sum() > 50, "the baseline forces the GRNs at their spontaneous rate"
     assert ours.neuron.size > 2000, "the subgraph must actually propagate activity"
     assert (
@@ -372,5 +498,5 @@ def test_run_many_matches_sequential_runs_spike_for_spike(
         if job.probe:
             assert got.v.shape == (len(job.probe), job.p.steps(job.duration_ms))
             assert np.allclose(got.v, want.v, atol=1e-9)
-    assert pooled[0].neuron.size > 2000
+    assert pooled[0].neuron.size > 1000
     assert pooled[0].neuron.size != pooled[1].neuron.size

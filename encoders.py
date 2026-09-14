@@ -80,7 +80,7 @@ def components(loom: Loom, t_ms: np.ndarray) -> dict[str, np.ndarray]:
     }
 
 
-GF_TAU_M = lif.TAU_M[("type", "DNp01")]  # the GF's own membrane constant, ms
+GF_TAU_M = lif.FAMILIES[("type", "DNp01")][3]  # the GF's own membrane constant, ms
 R_GF = lif.R_IN["GF"][1] / 1000  # GOhm, the GF's recorded input resistance
 
 
@@ -171,10 +171,10 @@ def direct_drive_mv(
     for i in np.concatenate([s.neurons for s in stimuli]):
         e = slice(c.ptr[i], c.ptr[i + 1])
         onto[i] = c.weight[e][c.post[e] == target].sum()
-    force = np.where(onto < 0, p.inh_ratio * (lif.E_I - p.v_rest), lif.E_E - p.v_rest)
+    rest, _, _, tau_m = (column[target] for column in lif.operating_point(c, p))
+    force = np.where(onto < 0, p.inh_ratio * (lif.E_I - rest), lif.E_E - rest)
     w = np.abs(onto) * (p.gain * lif.G_SYN) * lif.resistance(c)[target] * force
     w[c.modulatory] = 0.0
-    tau_m = lif.by_family(c, lif.TAU_M, p.tau_m)[target]
     inc = np.zeros(int(np.ceil(max(s.t1_ms for s in stimuli))))  # expected g increment per ms
     release, tau_rec = lif.depression(c, p)
     for s in stimuli:

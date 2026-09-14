@@ -26,6 +26,9 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 # Synapses are conductances with reversal potentials; each constant's recording and the
 # reasons for it are in research/physiology-by-family.md "Conductances".
 E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
+# mV: the slow GABA-B route's reversal, potassium, by calculation for the recording solutions
+# (Gouwens and Wilson 2009); no fly GABA-B reversal has been measured.
+E_K = -97.0
 G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
 # Input resistance is R_X_N / in_synapses for every family R_IN does not record: R x N is the
 # near-invariant over the recorded families (research/gain-wall.md), and R_X_N its geometric
@@ -34,8 +37,9 @@ R_X_N = 4294.63
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 10
 # mV of a graded cell's rectified drive per block event, a declared unit
 V_GRADED = 10.0
-# Every run starts this long under SPONTANEOUS before its stimuli, so a trial begins at the
-# network's operating point, not at silent rest; `Spikes.t_ms` is negative during it.
+# Every run starts at least this long under SPONTANEOUS before its stimuli (`baseline_ms`), so
+# a trial begins at the network's operating point, not at silent rest; `Spikes.t_ms` is
+# negative during it.
 BASELINE_MS = 1000.0
 # Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
 # recording (research/physiology-by-family.md "Baseline"); central neurons get no forced rate.
@@ -52,30 +56,40 @@ DEPRESSION = {
         893.0,
     ),  # Nagel, Hong and Wilson 2015 Fig 1c, ORN to PN
 }
-# Spike threshold in mV per family, read, never fit; every other family takes `Params.v_th`
-# (research/physiology-by-family.md "Excitability").
-V_TH = {
-    ("type", "KCab-c"): -39.0, ("type", "KCab-m"): -39.0, ("type", "KCab-p"): -39.0,
-    ("type", "KCab-s"): -39.0,
-    ("type", "KCa'b'-ap1"): -44.0, ("type", "KCa'b'-ap2"): -44.0, ("type", "KCa'b'-m"): -44.0,
-    ("type", "KCg-d"): -36.0, ("type", "KCg-m"): -36.0, ("type", "KCg-s1"): -36.0,
-    ("type", "KCg-s2"): -36.0, ("type", "KCg-s3"): -36.0, ("type", "KCg-s4"): -36.0,
-    ("class", "ALLN"): -39.0,
-}  # fmt: skip
-# Membrane time constant in ms per family, the four families with a direct measurement and
-# the GF's passive fit; every other family takes `Params.tau_m`.
-TAU_M = {
-    ("type", "DNp01"): 1.6,  # Moreno-Sanchez 2024: R_m 2,299 Ohm cm2 x C_m 0.7 uF/cm2, passive fit
-    ("type", "KCab-c"): 190.0, ("type", "KCab-m"): 190.0, ("type", "KCab-p"): 190.0,
-    ("type", "KCab-s"): 190.0,  # Groschner 2018 Fig 2H, in vivo, n 108
-    ("type", "KCa'b'-ap1"): 118.0, ("type", "KCa'b'-ap2"): 118.0,
-    ("type", "KCa'b'-m"): 118.0,  # Groschner 2018 Fig 2Q, n 18
-    ("type", "KCg-d"): 200.0, ("type", "KCg-m"): 200.0, ("type", "KCg-s1"): 200.0,
-    ("type", "KCg-s2"): 200.0, ("type", "KCg-s3"): 200.0,
-    ("type", "KCg-s4"): 200.0,  # Turner 2008: KCs unspecified by class, over 200 ms
-    ("type", "HSE"): 4.9, ("type", "HSN"): 4.9, ("type", "HSS"): 4.9,  # Cuntz 2013 Table 3, n 14
-    ("type", "MBON14"): 16.06,  # Hafez 2023 Table 1, MBON-a3, n 5
-}  # fmt: skip
+# The operating point per family, read together from one study in one frame: rest, threshold
+# and reset in mV and the membrane constant in ms, None taking `Params`' default, a family
+# with a rest and no threshold sitting THRESHOLD_ABOVE_REST above it. The frame is junction
+# potential uncorrected, Shiu's, Inada's and Kazama's; a corrected study's values shift by the
+# 13 mV of Gouwens and Wilson 2009's solutions before they enter (research/inhibition-by-
+# receptor.md "The operating point").
+JUNCTION_MV = 13.0
+THRESHOLD_ABOVE_REST = 20.0
+_KC = {
+    # Chen 2026 Fig 3, ex vivo, corrected: rest, the ramp threshold and the constant of a -1 pA
+    # step, n 11, 7 and 25 per class; Groschner 2018's in vivo constants, 190 and 118, agree.
+    "a/b": (-65.0 + JUNCTION_MV, -33.0 + JUNCTION_MV, -65.0 + JUNCTION_MV, 187.0),
+    "a'/b'": (-55.0 + JUNCTION_MV, -45.0 + JUNCTION_MV, -55.0 + JUNCTION_MV, 130.0),
+    "g": (-61.0 + JUNCTION_MV, -21.0 + JUNCTION_MV, -61.0 + JUNCTION_MV, 127.0),
+}
+FAMILIES = {
+    **{("type", t): _KC["a/b"] for t in ("KCab-c", "KCab-m", "KCab-p", "KCab-s")},
+    **{("type", t): _KC["a'/b'"] for t in ("KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m")},
+    **{("type", t): _KC["g"] for t in ("KCg-d", "KCg-m", "KCg-s1", "KCg-s2", "KCg-s3", "KCg-s4")},
+    # Gouwens and Wilson 2009, in vivo, corrected: the true rest under ORN input, -57.8 +- 1.5,
+    # n 12, and the threshold at the spike-initiation zone the paper assumes, -40; no constant.
+    ("class", "ALPN"): (-57.8 + JUNCTION_MV, -40.0 + JUNCTION_MV, -57.8 + JUNCTION_MV, None),
+    # Wilson and Laurent 2005, in vivo, uncorrected: held at -55 to -60 to match the
+    # cell-attached rate, threshold -39 +- 1, n 10.
+    ("class", "ALLN"): (-57.5, -39.0, -57.5, None),
+    # Hafez 2023, ex vivo, corrected (13 mV stated): rest -56.7 +- 2.0, tau 16.06 +- 2.3, n 5.
+    ("type", "MBON14"): (-56.7 + JUNCTION_MV, None, -56.7 + JUNCTION_MV, 16.06),
+    # Currier 2020 Table 1, in vivo, uncorrected: rest -29.4 +- 1.5, n 4.
+    ("type", "EPG"): (-29.4, None, -29.4, None),
+    # constants alone: Moreno-Sanchez 2024's passive fit of the GF, R_m 2,299 Ohm cm2 x C_m
+    # 0.7 uF/cm2; Cuntz 2013 Table 3, HS, n 14.
+    ("type", "DNp01"): (None, None, None, 1.6),
+    **{("type", t): (None, None, None, 4.9) for t in ("HSE", "HSN", "HSS")},
+}
 # Graded cells: no threshold, one factor event per delay block.
 GRADED = {("type", "APL"): 1.0}
 # Recorded somatic input resistance in MOhm per family and the family's MaleCNS selector: a
@@ -103,6 +117,34 @@ R_IN = {
 # a KC's excitatory input here and muscarinic in the fly, KC axons carrying no nicotinic
 # receptor (Manoim 2022), so their fast excitation is zero; the graph and `in_synapses` stay.
 ROUTES = {(("class", "Kenyon_Cell"), ("class", "Kenyon_Cell")): (0.0, 0.0)}
+# The GABA-B rows a mechanism adds to ROUTES (operating.py, 9b): the slow route's conductance
+# share per postsynaptic family, the fraction that gives the recorded voltage share at the
+# family's rest under E_I and E_K (build_receptors.py). PNs: picrotoxin blocks 46 +- 5% of the
+# GABA hyperpolarisation, n 14; LNs 98 +- 3%, n 6 (Wilson and Laurent 2005). KCs: picrotoxin
+# leaves 0.61 of APL's response and both antagonists 0.26, n 10 (Inada 2017 Fig 5C). An ORN
+# terminal carries the GABA-B receptor (Root 2008) and, forced, has no fast route to read,
+# so its whole LN input is the slow one.
+GABA_B_ROUTES = {
+    (("nt", "gaba"), ("class", "ALPN")): (1 - 0.1727, 0.1727),
+    (("nt", "gaba"), ("class", "ALLN")): (1 - 0.003615, 0.003615),
+    (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.1376, 0.1376),
+    (("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0),
+}
+# The slow route's time constant in ms per postsynaptic family, one exponential fit to the
+# recorded decay (build_receptors.py): the PN's CGP54626-sensitive component (Wilson and
+# Laurent 2005 Fig 2C3), the KC's picrotoxin-resistant response after APL's light (Inada 2017
+# Fig 5B). LNs and the ORN terminal take the PN's, the range Olsen and Wilson 2008 Fig 3f's
+# GABA-B phase of presynaptic inhibition recovers over; every other family takes TAU_GB too.
+GABA_B = {("class", "ALPN"): 563.0, ("class", "Kenyon_Cell"): 279.6}
+TAU_GB = 563.0
+# Where gb divides release instead of shunting the membrane: ORN axon terminals carry the
+# GABA-B receptor (Root 2008), and a forced terminal's spikes are the raster's anyway.
+PRESYNAPTIC = {("class", "olfactory"): 1.0}
+# nS per unit gain of terminal gb at which release halves, x_i / (1 + gb_i / (PRE_HALF gain)):
+# the slow conductance the median ORN terminal carries under the recorded LN rest rate, so the
+# division is Nagel 2015's, the ORN input over the LN drive relative to its baseline. Pinned
+# by `operating.pre_half`.
+PRE_HALF = 9.712
 
 
 @dataclass(frozen=True)
@@ -110,10 +152,12 @@ class Params:
     gain: float
     inh_ratio: float = 1.0  # inhibitory conductances scale by gain * inh_ratio
     dt: float = 0.1  # ms
+    # The operating point of the families FAMILIES does not read: Shiu's rest and reset, the
+    # threshold THRESHOLD_ABOVE_REST above the rest, Shiu's membrane constant.
     v_rest: float = -52.0  # mV
-    v_th: float = -45.0  # for the families V_TH does not name
+    v_th: float = -52.0 + THRESHOLD_ABOVE_REST
     v_reset: float = -52.0
-    tau_m: float = 20.0  # ms, for the families TAU_M does not name
+    tau_m: float = 20.0  # ms
     tau_s: float = 5.0
     refractory: float = 2.2
     delay: float = 1.8
@@ -123,9 +167,16 @@ class Params:
     # The release resource a spike carries, x_i, for the families DEPRESSION does not name.
     release: float = 0.0
     tau_rec: float = 1000.0  # ms
+    # The controller's fixed point the thresholds come from, a tag `operating.fixed_point`
+    # registers per wiring in OPERATING (9c); None reads FAMILIES and the defaults.
+    operating: str | None = None
 
     def steps(self, ms: float) -> int:
         return round(ms / self.dt)
+
+
+# (tag, wiring key) -> the per-neuron threshold distance in mV a controller landed at
+OPERATING: dict[tuple[str, str], np.ndarray] = {}
 
 
 @dataclass(frozen=True)
@@ -159,7 +210,7 @@ class Job(NamedTuple):
 
 @dataclass(frozen=True)
 class Spikes:
-    t_ms: np.ndarray  # from -BASELINE_MS; the trial's stimuli start at 0
+    t_ms: np.ndarray  # from minus the run's baseline (`baseline_ms`); the stimuli start at 0
     neuron: np.ndarray
     n: int
     # A run past a cap keeps the records to that time and is censored: its counts are lower
@@ -239,31 +290,62 @@ def r_x_n(c: Connectome) -> tuple[float, float, list[str]]:
     return mean, float(np.sqrt(((log10 - np.log10(mean)) ** 2).mean())), lines
 
 
+def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
+    """Per neuron, rest, threshold, reset and membrane constant: FAMILIES' read or `p`'s."""
+    columns = []
+    for k, default in enumerate((p.v_rest, p.v_th, p.v_reset, p.tau_m)):
+        table = {key: row[k] for key, row in FAMILIES.items() if row[k] is not None}
+        columns.append(by_family(c, table, np.nan))
+        columns[-1][np.isnan(columns[-1])] = default
+    rest, v_th, reset, tau_m = columns
+    read = by_family(c, {key: 1.0 for key, row in FAMILIES.items() if row[0] is not None}, 0.0)
+    no_threshold = by_family(c, {key: 1.0 for key, row in FAMILIES.items() if row[1] is None}, 0.0)
+    v_th = np.where((read > 0) & (no_threshold > 0), rest + THRESHOLD_ABOVE_REST, v_th)
+    if p.operating is not None:  # the controller's distances replace every threshold
+        v_th = rest + OPERATING[p.operating, c.key]
+    return rest, v_th, reset, tau_m
+
+
 def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
     """Every per-neuron array the kernels read, in the GPU table's field order."""
     release, tau_rec = depression(c, p)
-    tau_m = by_family(c, TAU_M, p.tau_m)
+    rest, v_th, reset, tau_m = operating_point(c, p)
     return {
         "r": resistance(c),
-        "v_th": by_family(c, V_TH, p.v_th),
+        "v_th": v_th,
         "am": np.exp(-p.dt / tau_m),
         "dt_tau": p.dt / tau_m,
         "release": release,
         "ad": np.exp(-p.dt / tau_rec),
         "graded": by_family(c, GRADED, 0.0),
+        "agb": np.exp(-p.dt / by_family(c, GABA_B, TAU_GB)),
+        "presyn": by_family(c, PRESYNAPTIC, 0.0),
+        "v_rest": rest,
+        "v_reset": reset,
     }
 
 
+def baseline_ms(p: Params) -> float:
+    """Five times the slowest time constant a run reads, at least BASELINE_MS: membranes,
+    synapses, depression where a family releases, gb where a route is slow. The modulatory
+    state m stays out until step 10 reads it."""
+    slow = [p.tau_m, p.tau_s, *(f[3] for f in FAMILIES.values() if f[3])]
+    slow += [v[1] for v in DEPRESSION.values()] + ([p.tau_rec] if p.release else [])
+    if any(share for _, share in ROUTES.values()):
+        slow += [TAU_GB, *GABA_B.values()]
+    return max(BASELINE_MS, 5 * max(slow))
+
+
 def forced(
-    c: Connectome, stimuli: Sequence[Stimulus], duration_ms: float
+    c: Connectome, stimuli: Sequence[Stimulus], duration_ms: float, baseline: float
 ) -> tuple[list[Stimulus], float]:
-    """The run's stimulus list on kernel time and its length: the baseline, then `stimuli`."""
-    total = BASELINE_MS + duration_ms
+    """The run's stimulus list on kernel time and its length: `baseline` ms, then `stimuli`."""
+    total = baseline + duration_ms
     hz = spontaneous(c)
     idx = np.flatnonzero(hz).astype(np.int32)
     background = [Stimulus(idx, 1.0, 0.0, total, hz[idx])] if idx.size else []
     shifted = [
-        replace(s, t0_ms=s.t0_ms + BASELINE_MS, t1_ms=s.t1_ms + BASELINE_MS) for s in stimuli
+        replace(s, t0_ms=s.t0_ms + baseline, t1_ms=s.t1_ms + baseline) for s in stimuli
     ]
     return background + shifted, total
 
@@ -311,21 +393,26 @@ def _raster(
     return ptr.astype(np.int64), nrn, stimulated
 
 
-_routed: dict[int, tuple[np.ndarray, np.ndarray]] = {}  # graph identity -> its routed weights
+_routed: dict[int, tuple] = {}  # graph identity -> (the ROUTES it was built under, its weights)
 
 
 def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
     """Per edge, the graph's weight on the fast route and on the slow one (ROUTES), float32."""
-    # Cached per graph: the arrays are the GPU's upload keys, and a rewired null gets its own.
-    if id(c) not in _routed:
+    # Cached per graph and ROUTES: the arrays are the GPU's upload keys, a rewired null gets
+    # its own, and a pool worker's Graph carries its parent's.
+    if hasattr(c, "w_slow"):
+        return c.weight, c.w_slow
+    key = tuple(sorted(ROUTES.items()))
+    if id(c) not in _routed or _routed[id(c)][0] != key:
         fast, slow = np.ones(c.post.size, np.float32), np.zeros(c.post.size, np.float32)
         pre = c.pre
         for (src, dst), (on_fast, on_slow) in ROUTES.items():
             hit = (by_family(c, {src: 1.0}, 0.0)[pre] * by_family(c, {dst: 1.0}, 0.0)[c.post]) > 0
             fast[hit], slow[hit] = on_fast, on_slow
-        _routed[id(c)] = c.weight * fast, c.weight * slow
-        weakref.finalize(c, _routed.pop, id(c), None)
-    return _routed[id(c)]
+        if id(c) not in _routed:
+            weakref.finalize(c, _routed.pop, id(c), None)
+        _routed[id(c)] = key, (c.weight * fast, c.weight * slow)
+    return _routed[id(c)][1]
 
 
 def conductances(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
@@ -340,15 +427,17 @@ def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record
     seed: int = 0, probe: Sequence[int] = (),
 ) -> Spikes:  # fmt: skip
     """`duration_ms` of `stimuli` after the baseline, on this process's kernel."""
-    stimuli, total = forced(c, stimuli, duration_ms)
-    return simulate(c, p, stimuli, total, seed, probe)
+    baseline = baseline_ms(p)
+    stimuli, total = forced(c, stimuli, duration_ms, baseline)
+    return simulate(c, p, stimuli, total, baseline, seed, probe)
 
 
 def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what to record
-    c: Connectome, p: Params, stimuli: Sequence[Stimulus], total_ms: float, seed: int,
-    probe: Sequence[int] = (),
+    c: Connectome, p: Params, stimuli: Sequence[Stimulus], total_ms: float, baseline: float,
+    seed: int, probe: Sequence[int] = (),
 ) -> Spikes:  # fmt: skip
-    """The kernel over `total_ms` of kernel time under `stimuli` as `forced` lists them."""
+    """The kernel over `total_ms` of kernel time under `stimuli` as `forced` lists them,
+    the trial starting `baseline` ms in."""
     if p.refractory_input not in ("drop", "accumulate"):
         msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
         raise ValueError(msg)
@@ -357,27 +446,27 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
     frozen = np.full(c.n, p.steps(p.refractory), np.int32)
     frozen[stimulated] = 0
     consts = (
-        p.v_rest,
-        p.v_reset,
         np.exp(-p.dt / p.tau_s),
         E_E,
         E_I,
         np.exp(-p.dt / TAU_MOD),
+        E_K,
+        PRE_HALF * p.gain,
     )
     table = np.stack(list(rules(c, p).values()), 1)
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
     probe = np.asarray(probe, np.int32)
-    trial0 = p.steps(BASELINE_MS)
+    trial0 = p.steps(baseline)
     v_out = np.empty((probe.size, steps - trial0))
-    fast, _ = conductances(c, p)  # the slow route lands in 9b
+    fast, slow = conductances(c, p)
     nsp = _kernel(
-        c.ptr, c.post, fast, c.modulatory, consts, table, frozen, p.steps(p.delay),
+        c.ptr, c.post, fast, slow, c.modulatory, consts, table, frozen, p.steps(p.delay),
         p.refractory_input == "accumulate", force_ptr, force_nrn, steps, out_step, out_nrn,
         probe, trial0, v_out,
     )  # fmt: skip
     kept = min(nsp, SPIKE_CAP)
     return Spikes(
-        out_step[:kept] * p.dt - BASELINE_MS,
+        out_step[:kept] * p.dt - baseline,
         out_nrn[:kept].copy(),
         c.n,
         nsp > SPIKE_CAP,
@@ -386,17 +475,18 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
 
 
 # The kernels take flat arrays and a constants tuple, which is what numba compiles well.
-# table columns: r, v_th, am, dt_tau, release, ad, graded (lif.rules).
+# table columns: r, v_th, am, dt_tau, release, ad, graded, agb, presyn, v_rest, v_reset
+# (lif.rules).
 
 
 @njit(parallel=True, cache=True)
 def _integrate(  # noqa: PLR0913 - numba takes flat arrays
-    v, ge, gi, m, x, ref, frozen, consts, table, accumulate, scratch, cnt, spk
+    v, ge, gi, gb, m, x, ref, frozen, consts, table, accumulate, scratch, cnt, spk
 ):  # fmt: skip
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
     # voltage, and nothing else, so a 49 GOhm ORN terminal cannot fire on a cholinergic LN.
-    v_rest, _, ag, e_e, e_i, amod = consts
+    ag, e_e, e_i, amod, e_k, _ = consts
     n = v.size
     chunk = (n + CHUNKS - 1) // CHUNKS
     for ci in prange(CHUNKS):
@@ -405,6 +495,10 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
         for i in range(lo, min(lo + chunk, n)):
             x[i] = 1.0 - (1.0 - x[i]) * table[i, 5]  # the release resource recovers every step
             m[i] *= amod
+            # The slow route enters the step at its start and decays after it, as ge and gi do
+            # (Brian2's exponential Euler), but frozen or not.
+            gb_now = gb[i]
+            gb[i] *= table[i, 7]
             if ref[i] > 0:  # ref counts steps until integration resumes; frozen while > 0 after
                 ref[i] -= 1
                 if ref[i] > 0:
@@ -413,8 +507,8 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
                         gi[i] *= ag
                     continue
             r = table[i, 0]
-            total = r * (ge[i] + gi[i])
-            v_inf = (v_rest + r * (ge[i] * e_e + gi[i] * e_i)) / (1.0 + total)
+            total = r * (ge[i] + gi[i] + gb_now)
+            v_inf = (table[i, 9] + r * (ge[i] * e_e + gi[i] * e_i + gb_now * e_k)) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
             ge[i] *= ag
             gi[i] *= ag
@@ -433,9 +527,12 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
 
 @njit(cache=True)
 def _deliver(  # noqa: PLR0913 - numba takes flat arrays
-    ptr, post, w, modulatory, ge, gi, pending, ref, accumulate, senders, factors
+    ptr, post, w, w_slow, modulatory, ge, gi, pending, pending_b, ref, accumulate, senders,
+    factors,
 ):  # fmt: skip
-    """Add each event's conductances to ge, gi or the pending modulatory input."""
+    """Add each event's conductances to ge, gi, the pending modulatory or slow-route input."""
+    # The slow route is metabotropic: it lands whatever the target's refractory state, at the
+    # block's end, as the modulatory input does.
     for q in range(senders.size):
         i, f = senders[q], factors[q]
         if modulatory[i]:
@@ -444,6 +541,8 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
             continue
         for e in range(ptr[i], ptr[i + 1]):
             j = post[e]
+            if w_slow[e] != 0.0:
+                pending_b[j] -= w_slow[e] * f
             if accumulate or ref[j] == 0:
                 if w[e] < 0:
                     gi[j] -= w[e] * f
@@ -453,16 +552,17 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
 
 @njit(cache=True)
 def _kernel(  # noqa: PLR0913 - numba takes flat arrays
-    ptr, post, w, modulatory, consts, table, frozen, delay, accumulate, force_ptr, force_nrn,
-    steps, out_step, out_nrn, probe, trial0, v_out,
+    ptr, post, w, w_slow, modulatory, consts, table, frozen, delay, accumulate, force_ptr,
+    force_nrn, steps, out_step, out_nrn, probe, trial0, v_out,
 ):  # fmt: skip
     """Brian2's step order: integrate, threshold, deliver delayed events, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt). Without accumulate g
     # is held too and input is dropped, as Brian2's `unless refractory` gates the synaptic write.
-    v_rest, v_reset = consts[0], consts[1]
+    pre_half = consts[5]
     n = frozen.size
-    v = np.full(n, v_rest)
+    v = table[:, 9].copy()  # every cell starts at its rest
     ge, gi, m, pending = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    gb, pending_b = np.zeros(n), np.zeros(n)
     x = np.ones(n)
     ref = np.zeros(n, np.int32)
     scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
@@ -476,7 +576,9 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     for t in range(steps):
         if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
-        ns = _integrate(v, ge, gi, m, x, ref, frozen, consts, table, accumulate, scratch, cnt, spk)
+        ns = _integrate(
+            v, ge, gi, gb, m, x, ref, frozen, consts, table, accumulate, scratch, cnt, spk
+        )
         for q in range(force_ptr[t], force_ptr[t + 1]):
             spk[ns] = force_nrn[q]
             ns += 1
@@ -485,34 +587,28 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
                 v_out[q, t - trial0] = v[probe[q]]
         slot = t % ring
         _deliver(
-            ptr,
-            post,
-            w,
-            modulatory,
-            ge,
-            gi,
-            pending,
-            ref,
-            accumulate,
-            queue[slot, : qn[slot]],
-            queue_x[slot, : qn[slot]],
-        )
+            ptr, post, w, w_slow, modulatory, ge, gi, pending, pending_b, ref, accumulate,
+            queue[slot, : qn[slot]], queue_x[slot, : qn[slot]],
+        )  # fmt: skip
         qn[slot] = 0
         fut = (t + delay) % ring
         if t % delay == 0:
             for q in range(graded.size):
                 i = graded[q]
                 queue[fut, qn[fut]] = i
-                queue_x[fut, qn[fut]] = max(v[i] - v_rest, 0.0) / V_GRADED
+                queue_x[fut, qn[fut]] = max(v[i] - table[i, 9], 0.0) / V_GRADED
                 qn[fut] += 1
         for q in range(ns):
             i = spk[q]
-            v[i] = v_reset
+            v[i] = table[i, 10]
             ge[i] = 0.0
             gi[i] = 0.0
             ref[i] = frozen[i]
             queue[fut, qn[fut]] = i
-            queue_x[fut, qn[fut]] = x[i]
+            # A terminal's slow conductance divides what its spike releases (PRESYNAPTIC).
+            queue_x[fut, qn[fut]] = (
+                x[i] / (1.0 + gb[i] / pre_half) if table[i, 8] > 0.0 else x[i]
+            )
             x[i] *= 1.0 - table[i, 4]
             qn[fut] += 1
             if nsp < out_step.size:
@@ -523,4 +619,6 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
             for i in range(n):
                 m[i] += pending[i]
                 pending[i] = 0.0
+                gb[i] += pending_b[i]
+                pending_b[i] = 0.0
     return nsp

@@ -78,11 +78,11 @@ def side(c: connectome.Connectome, types: list[str]) -> np.ndarray:
     return idx[(c.neurons.somaSide.to_numpy()[idx] == SIDE)]
 
 
-def rate_held(p: lif.Params, v_held: float, v_th: float, tau_m: float) -> float:
+def rate_held(p: lif.Params, v_held: float, v_th: float, v_reset: float, tau_m: float) -> float:
     """A LIF's rate in Hz held at `v_held` by current: the time from reset to threshold."""
     if v_held <= v_th:
         return 0.0
-    return 1000.0 / (p.refractory + tau_m * np.log((v_held - p.v_reset) / (v_held - v_th)))
+    return 1000.0 / (p.refractory + tau_m * np.log((v_held - v_reset) / (v_held - v_th)))
 
 
 def calibration_table(c: connectome.Connectome, p: lif.Params) -> pd.DataFrame:
@@ -90,19 +90,20 @@ def calibration_table(c: connectome.Connectome, p: lif.Params) -> pd.DataFrame:
     rules = lif.rules(c, p)
     rows = []
     for name, idx in kcs(c).items():
-        v_th, tau_m = (
+        v_th, v_reset, tau_m = (
             float(np.median(rules["v_th"][idx])),
+            float(np.median(rules["v_reset"][idx])),
             float(np.median(p.dt / rules["dt_tau"][idx])),
         )
         rows.append((name, "r_in_gohm", float(np.median(rules["r"][idx]))))
         rows.append((name, "v_th_mv", v_th))
         for held in HELD:
-            rows.append((name, f"rate_hz_at_{held:.0f}", rate_held(p, held, v_th, tau_m)))
+            rows.append((name, f"rate_hz_at_{held:.0f}", rate_held(p, held, v_th, v_reset, tau_m)))
     return pd.DataFrame(rows, columns=["kc_class", "observable", "predicted"])
 
 
-def depolarisation(s: lif.Spikes, t0: float, t1: float, rest: float) -> np.ndarray:
-    """Per probe, the mean voltage above rest over [t0, t1) ms."""
+def depolarisation(s: lif.Spikes, t0: float, t1: float, rest: np.ndarray) -> np.ndarray:
+    """Per probe, the mean voltage above its own rest over [t0, t1) ms."""
     a, b = round(t0 / 0.1), round(t1 / 0.1)
     return s.v[:, a:b].mean(1) - rest
 
@@ -111,11 +112,12 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
     """Every run the benchmark reads, in one batch; the tables per observable."""
     classes = kcs(c)
     duration = T0 + STEP_MS + OFFSET_MS + 200
-    jobs, plan = [], []
+    jobs, plan, probes = [], [], []
 
     def job(graph: connectome.Connectome, stimuli: list, probe: np.ndarray, key: tuple) -> None:
         jobs.append(lif.Job(graph, p, duration, stimuli, seed, probe))
         plan.append(key)
+        probes.append(probe)
 
     # Fig 1: one glomerulus's PNs, and two at once, probing KCs that receive both.
     glom = {g: side(c, [g]) for g in GLOMERULI}
@@ -172,59 +174,52 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
     got = dict(zip(plan, spikes, strict=True))
     return {
         "censored": pd.Series({k: s.censored for k, s in got.items()}),
-        **tables(c, p, got, seed),
+        **tables(c, p, got, dict(zip(plan, probes, strict=True))),
     }
 
 
 def tables(  # noqa: C901 - one block per figure
-    c: connectome.Connectome, p: lif.Params, got: dict[tuple, lif.Spikes], seed: int
+    c: connectome.Connectome, p: lif.Params, got: dict[tuple, lif.Spikes], which: dict[tuple, np.ndarray]
 ) -> dict[str, pd.DataFrame]:
-    """The observables per figure from the probed voltages; `seed` names the probed cells."""
+    """The observables per figure from the probed voltages, each cell against its own rest;
+    `which` names the probed cells per run."""
     classes = kcs(c)
     label = np.empty(c.n, object)
     for name, idx in classes.items():
         label[idx] = name
+    rest = lif.operating_point(c, p)[0]
     out = {}
     rows = []
     for g in GLOMERULI:
-        probe = None
         for hz in PN_HZ:
             s = got["single", g, hz]
-            probe = probe if probe is not None else s
-            peak = s.v[:, round(T0 / 0.1) : round((T0 + LIGHT_MS) / 0.1)].max(1) - p.v_rest
+            at = rest[which["single", g, hz]]
+            peak = s.v[:, round(T0 / 0.1) : round((T0 + LIGHT_MS) / 0.1)].max(1) - at
             rows += [(g, hz, float(v)) for v in peak]
     out["single"] = pd.DataFrame(rows, columns=["glomerulus", "pn_hz", "peak_mv"])
     a, b, ab = (
-        depolarisation(got["sum", k], T0, T0 + LIGHT_MS, p.v_rest) for k in ("A", "B", "AB")
+        depolarisation(got["sum", k], T0, T0 + LIGHT_MS, rest[which["sum", k]])
+        for k in ("A", "B", "AB")
     )
-    cls = label[np.concatenate([
-        sample(idx[(inputs_from(c, side(c, [GLOMERULI[0]]))[idx] > 0)
-                   & (inputs_from(c, side(c, [GLOMERULI[1]]))[idx] > 0)], PROBES, seed)
-        for idx in classes.values()
-    ])]  # fmt: skip
+    cls = label[which["sum", "A"]]
     out["sum"] = pd.DataFrame({"kc_class": cls, "single_sum": a + b, "both": ab})
     s = got["mz19", "intact"]
-    mz = side(c, MZ19)
-    onto_mz = inputs_from(c, mz)
-    probe = np.concatenate([
-        np.concatenate([sample(idx[onto_mz[idx] > 0], PROBES, seed),
-                        sample(idx[onto_mz[idx] == 0], PROBES, seed)])
-        for idx in classes.values()
-    ])  # fmt: skip
-    during = depolarisation(s, T0, T0 + MZ19_MS, p.v_rest)
+    onto_mz = inputs_from(c, side(c, MZ19))
+    probe = which["mz19", "intact"]
+    during = depolarisation(s, T0, T0 + MZ19_MS, rest[probe])
     after = depolarisation(
-        s, T0 + MZ19_MS + OFFSET_MS - 50, T0 + MZ19_MS + OFFSET_MS + 50, p.v_rest
+        s, T0 + MZ19_MS + OFFSET_MS - 50, T0 + MZ19_MS + OFFSET_MS + 50, rest[probe]
     )
     out["mz19"] = pd.DataFrame({
         "kc_class": label[probe], "connected": onto_mz[probe] > 0, "during_mv": during, "after_mv": after,
         "spikes": [s.count(np.array([i]), T0, T0 + MZ19_MS) for i in probe],
     })  # fmt: skip
-    forced = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
+    forced = which["offset", SPIKES[0]]
     rows = []
     for k in SPIKES:
         s = got["offset", k]
         after = depolarisation(
-            s, T0 + STEP_MS + OFFSET_MS - 50, T0 + STEP_MS + OFFSET_MS + 50, p.v_rest
+            s, T0 + STEP_MS + OFFSET_MS - 50, T0 + STEP_MS + OFFSET_MS + 50, rest[forced]
         )
         rows += [
             (label[i], k, s.count(np.array([i]), T0, T0 + STEP_MS), float(v))
@@ -234,7 +229,7 @@ def tables(  # noqa: C901 - one block per figure
     rows = []
     for key, s in got.items():
         if key[0] == "apl":
-            dip = depolarisation(s, T0 + STEP_MS - 100, T0 + STEP_MS, p.v_rest)
+            dip = depolarisation(s, T0 + STEP_MS - 100, T0 + STEP_MS, rest[which[key]])
             rows += [(key[1], key[2], label[i], float(v)) for i, v in zip(forced, dip, strict=True)]
     out["apl"] = pd.DataFrame(rows, columns=["condition", "apl_hz", "kc_class", "dip_mv"])
     return out

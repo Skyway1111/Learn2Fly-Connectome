@@ -8,25 +8,32 @@ constexpr int KMAX = 32;    // steps per block at most, so delay <= 3.2 ms at dt
 
 // Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables),
 // in lif.rules' order.
-constexpr int FIELDS = 7;
-enum Field { R = 0, V_TH = 1, AM = 2, DT_TAU = 3, RELEASE = 4, AD = 5, GRADED = 6 };
-constexpr int EV_MOD = 256;  // ev_k bit: the event comes from a MODULATORY sender, lands in m
+constexpr int FIELDS = 11;
+enum Field {
+    R = 0, V_TH = 1, AM = 2, DT_TAU = 3, RELEASE = 4, AD = 5, GRADED = 6, AGB = 7, PRESYN = 8,
+    V_REST = 9, V_RESET = 10
+};
+constexpr int EV_MOD = 256;   // ev_k bit: the event comes from a MODULATORY sender, lands in m
+constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, lands in gb
 
 template <typename T>
 struct Consts {
-    T v_rest, v_reset, ag, e_e, e_i, amod, inh;  // ag: exp(-dt / tau_s); amod: exp(-dt / TAU_MOD);
-                                                 // inh: inhibitory multiplier, 1 if none
-    float exc;                                   // float32(gain * G_SYN), as lif.simulate rounds it
+    T ag, e_e, e_i, amod, inh;  // ag: exp(-dt / tau_s); amod: exp(-dt / TAU_MOD); inh: the
+                                // inhibitory multiplier, 1 if none
+    T e_k, pre_half;            // lif.E_K, lif.PRE_HALF x gain
+    float exc;                  // float32(gain * G_SYN), as lif.simulate rounds it
     int ref_steps, accumulate, steps, step0;
+    int trial0;     // the run's trial start in steps: its own baseline (lif.baseline_ms)
     int table_col;  // this run's column of Batch::table
 };
 
 template <typename T>
 struct Batch {
-    // graph
+    // graph: the fast-route and slow-route weight per edge (lif.routed)
     const int64_t* ptr;
     const int* post;
     const float* weight;
+    const float* weight_slow;
     int n;
     // runs
     int B;
@@ -43,6 +50,7 @@ struct Batch {
     T* v;
     T* ge;
     T* gi;
+    T* gb;  // the slow GABA-B route's conductance
     T* m;
     T* x;  // release resource in 0-1
     short* ref;
@@ -63,10 +71,11 @@ struct Batch {
     T* ev_x;  // the event's factor, from ring_x
     int* ev_n;     // [2][B], each run's fill of its slice, alternating by block parity
     int ev_slice;  // events per run per block: run b owns [b * ev_slice, (b + 1) * ev_slice)
-    // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][B][T_max - trial0]
+    // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][B][t_out], t_out the
+    // longest trial in steps
     const int* probe_col;
     T* v_out;
-    int trial0;
+    int t_out;
     // output [B][cap_out]
     int* out_step;
     int* out_nrn;

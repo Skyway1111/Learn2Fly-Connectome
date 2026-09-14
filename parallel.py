@@ -34,11 +34,13 @@ class Block(NamedTuple):
 
 
 class Graph(NamedTuple):
-    """What `lif.run` reads of a Connectome; `blocks` keeps a worker's mappings alive."""
+    """What `lif.run` reads of a Connectome, the weights already routed (`lif.routed`);
+    `blocks` keeps a worker's mappings alive."""
 
     ptr: np.ndarray
     post: np.ndarray
-    weight: np.ndarray
+    weight: np.ndarray  # the fast route's
+    w_slow: np.ndarray
     in_synapses: np.ndarray
     modulatory: np.ndarray
     n: int
@@ -79,8 +81,8 @@ def _map(blocks: tuple[Block, ...], n: int) -> Graph:
 
 
 def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Spikes:
-    stimuli, total, seed = run  # the parent lists the forced stimuli; a worker has no neuron table
-    return lif.simulate(_map(blocks, n), p, stimuli, total, seed)
+    stimuli, total, baseline, seed = run  # the parent lists the forced stimuli; a worker has no table
+    return lif.simulate(_map(blocks, n), p, stimuli, total, baseline, seed)
 
 
 def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
@@ -94,8 +96,9 @@ def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
     futures = []
     for j in jobs:
         g = j.c
-        blocks = tuple(map(_block, (g.ptr, g.post, g.weight, g.in_synapses, g.modulatory)))
-        run = (*lif.forced(j.c, j.stimuli, j.duration_ms), j.seed)
+        blocks = tuple(map(_block, (g.ptr, g.post, *lif.routed(g), g.in_synapses, g.modulatory)))
+        baseline = lif.baseline_ms(j.p)
+        run = (*lif.forced(j.c, j.stimuli, j.duration_ms, baseline), baseline, j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
     return [f.result() for f in futures]
 
