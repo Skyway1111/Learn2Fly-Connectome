@@ -463,7 +463,10 @@ def iterate(  # noqa: PLR0913 - the start, the budget and the tag are the contro
         print(
             f"  iteration {k:2d}: largest interior step {interior:.3f}, {pinned} at a bound, "
             f"censored {censored}, "
-            + ", ".join(f"{name} {r[idx].mean():.2f}" for name, idx in fam.items()),
+            + ", ".join(
+                f"{name} {r[idx].mean():.2f} ({(r[idx] == 0).mean():.0%} silent)"
+                for name, idx in fam.items()
+            ),
             flush=True,
         )
         d = advance(d, r, goal, fixed)

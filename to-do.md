@@ -240,67 +240,61 @@ still under stimulation. The gate says that brain is one route away. The transfo
    `research/kenyon-cell-benchmark.md` "Results, 9a". Plan:
    `docs/plans/2026-09-13-self-regulation.md`. Reopened as three parts, each with its
    prediction committed before its rerun:
-   - 9e. **Instruments.** Seven named defects, each a fix and a test. No verdict moves until
-     all seven are in. (1) A censored trial is a flag. The controller reads each neuron's
-     rate from the record up to the censor time and reports the iteration as ignited, never
-     as 100 Hz. A step at a bound is not convergence. Solver failure, an alternation or a
-     bound, is reported apart from target infeasibility. (2) The leak per family is solved so
-     the rest under the spontaneous drive lands at the recording: the recorded rest minus the
-     steady synaptic depolarisation at the baseline's end, one pass per family. The PN's
-     baseline voltage then reads Gouwens and Wilson's -57.8 corrected within 1 mV. (3) The
-     GABA-B shares come from the recording's own protocol run through the model: Wilson and
-     Laurent's stimulus and picrotoxin subtraction over their window, the increment share
-     fitted so the model's voltage share matches at the recorded time course. Then 9b's
-     three mechanisms rerun at that share, the prediction first: the PN silencing under the
-     postsynaptic route goes. (4) The spike reset keeps `ge` and `gi`, the oracle changed
-     alongside and parity kept, the current convention's source in Shiu's code checked, and
-     the change reported on the lobe and the gate. (5) Presynaptic inhibition scales release
-     probability, so the resource depletes by what was released (Nagel 2015), with a chain
-     test. (6) The Bhandawat prediction on the recording's axes: the peak rate with the rest
-     inside it, and the forced ORN rate in place of the spontaneous one. The committed tables
-     are rescored with the correction stated. (7) Targets for the recorded families only.
-     The bulk keeps its static distance. Small fixes beside them: `by_family` applies rows
-     from superclass to class to type by construction, not by dict order; `print_static`'s
-     return column at a censored gain; the gate prints PN and LN rates by transmitter and the
-     unforced denominator; the propagation readout's censored bound is a flag, not infinity;
-     a driven central cell (an optogenetic stimulus) keeps its threshold while a terminal
-     never fires on its inputs, two semantics in `Stimulus`.
-   - 9f. **The route audit.** The loop table: recurrent excitatory loops ranked by
-     within-group excitatory synapses per cell times the rule's resistance, each row a route
-     question with the paper beside it, never a dynamics question first. The review's
-     ranking, to be rebuilt as the table: lLN1_bc 2,896 within-type excitatory synapses per
-     cell, FR1 483, PFNv 452, KCg-m 309, PEN 270 to 280, EPG 250; by class CX 0.81
-     within-class, cb_intrinsic 0.65, ALLN 985 self synapses per cell. First the eLN routes:
-     (eLN, PN) and (eLN, eLN) fast share 0 through `ROUTES`, (eLN, iLN) kept. The licence for
-     the PN limb is Yaksi and Wilson 2010. The eLN-eLN limb's licence is weaker, since Huang
-     2010 reports it reciprocal with the mechanism unstated, so that row is pinned from a
-     paired recording or tested at Huang's coupling. Huang also reports eLN-to-iLN contacts
-     rare where Yaksi and Wilson found them cholinergic, so the kept row carries both. The
-     eLN-to-PN electrical limb enters with the gap junctions of step 15, brought forward, its
-     coupling from Yaksi and Wilson's dual recordings. Sensory afferents (`superclass`
-     cb_sensory, ol_sensory, vnc_sensory) are terminals at their recorded spontaneous rate
-     where one exists, else silent, the forced mask apart from the rate. The lobe alone comes
-     first, as 9b, scored per PN and not on the mean, since the fly's every uniglomerular PN
-     rests at 1 to 5 Hz and the probe's mean is carried by a tenth of them. Then the static
-     read and the gate over the grid with 5/16 and 3/8 added and labelled exploratory. Then
-     the Bhandawat transform on 9e's axes as the withheld check. If the transform still
-     fails, its two named candidates, tested on the lobe alone with the transform withheld:
-     the ORN-to-PN route's own constant from Kazama and Wilson 2008's unitary EPSP, the one
-     synapse in the brain with a measured unitary conductance, since the PN wants the full
-     physiological gain where the rest of the brain rests at 3/8 of it; and the depression
-     constants against their train. Then the next rows: the central-complex columnar loop
-     (PFN, vDelta, PEN; Turner-Evans 2017's PEN activity and the resting bump of Seelig and
-     Jayaraman 2015 held by Delta7) and the optic lobe's C3, Mi13, Mi4 and Lawf2, which step
-     11's graded units may make moot. Beside the rows, `build_routes.py`: the receptor
-     complement per cell type from the single-cell atlases (Özel 2021 and Kurmangaliyev 2020
-     for the optic lobe, which resolve by type; Davie 2018, Croset 2018 and Li 2022 for the
-     central brain, which resolve by family) joined to the graph's postsynaptic side, a route
-     prior per family pair. A feasibility note comes first on which MaleCNS types the atlases
-     reach, and the MaleCNS synapse positions split compartments where expression alone
-     cannot (the KC calyx nicotinic against the axon's mAChR-B; APL). Success: `python
-     reflexes.py` green on six seeds at a grid gain with no fitted `Params` field beside
-     `gain`, the nulls red, and the loop table with a paper or an open question on every row
-     above 200 synapses per cell.
+   - 9e. Done - **Instruments.** Seven defects, each a fix and a test (`tests/test_lif.py`,
+     `tests/test_rules.py`), and 9b rerun on them before any verdict moved. (1) `operating.rates`
+     reads a censored trial to its censor time and counts the flag; `iterate` returns
+     `converged` (off the bounds only), `bound`, `alternation`, `ignited` or `budget`. (2) The
+     leak of the in vivo families (PN, LN, E-PG) is the recorded rest minus the forced drive's
+     mean-field depolarisation, per neuron (`lif.depolarisation`); the probed PN rests within
+     1 mV of -44.8 at every quiet gain, the leak comes out at -67.8 mV at the physiological
+     gain, 23 mV under the rest where Gouwens and Wilson's no-input rest sits 13 under, and
+     the physiological gain moves to 0.1130. (3) The GABA-B increment shares from the
+     recordings' protocols through the kernel's step (`build_receptors.increment_share`): PN
+     0.019 (was a 0.17 conversion), LN 5e-5, KC 6e-4. (4) The reset keeps `ge` and `gi` and
+     they decay through the refractory window on both kernels and in the Brian2 oracle; Shiu's
+     `model.py` zeroes `g` in its reset. (5) Presynaptic inhibition scales release probability.
+     (6) The transform on the recording's axes, a forced rate replacing the background
+     (`Stimulus.cut`, one masked draw). (7) Targets for the recorded families only. Beside
+     them: `by_family` by specificity with conjunction keys, the gate's rates by transmitter
+     and the unforced count, `print_static` without censored trials, the propagation readout's
+     censored flag, `Stimulus.driven`. The rerun (`data/operating-9e.log`,
+     `-local.log`): the reset change alone leaves 9b's wall where it was and lifts the
+     ignited rates by a third; with all seven the wall stays at the same absolute gains,
+     0.028 to 0.057, the lobe is dead below it (LN 0.00) and the postsynaptic route still
+     silences the PNs at the ignited gains, since the eLN loop drives the LNs to 125 to 163 Hz
+     and a 2% slow share at 563 ms holds a PN at -56 mV under that. The three mechanisms cannot
+     be told apart while the loop ignites, and the transform on the recording's axes fails
+     under every one. Findings: `research/inhibition-by-receptor.md` "After 9e". Plan:
+     `docs/plans/2026-09-14-step9-reopened.md`.
+   - 9f. Done, red on the success criterion - **The route audit.** `routes.py` ranks the
+     recurrent excitatory loops by within-group excitatory synapses per cell times the rule's
+     median resistance with a licence or open question on every row above 200 synapses per
+     cell and 4 cells: lLN1_bc 2,895 (the eLN row, twice any other), LgAG1 352, the KC types
+     207 to 309 (zeroed, 9a), WG4 216, the columnar PFN, PEN and EPG types 203 to 452 (open,
+     the resting bump), FR1 483 (open), the sensory types (terminals, moot). `lif.ROUTES`
+     zeroes `(ELN, ALPN)` on Yaksi and Wilson 2010 (electrical: Cd2+ and mecamylamine leave it,
+     shakB2 ends it, n 37) and `(ELN, ELN)` on Huang 2010 (reciprocal, mechanism unstated,
+     open for a paired recording); `(ELN, iLN)` stays. Every sensory superclass is a terminal
+     (`lif.terminals`), 15,896 cells, the unforced denominator 149,210. On the lobe alone the
+     eLN loop is the ignition on the repaired instruments as on the old: with its two limbs
+     zeroed the lobe never ignites up to the physiological gain, where it reads PN 1.45 and
+     LN 1.63 Hz with the PN median 0 and 10% of the PNs firing, so the per-PN score fails at
+     every fraction. The full graph at the class defaults: silent to 3/8, at 1/2 of the
+     physiological gain (0.0565) the gate passes 13 of 15 on six seeds with the nulls red, MN9
+     82 Hz under sugar and the brain at 0.003 Hz, the weak-sugar dose and one seed's bitter
+     margin the misses, and at 1 every trial censors. The transform on the recording's axes
+     rises and saturates at 20 to 50 Hz against the recorded 140 to 260 (r 0.57, RMS 138 at the
+     physiological gain); its two candidates fail on the lobe: the ORN-to-PN route at its own
+     constant lifts it to 30 to 75 Hz (r 0.55, RMS 129), and no single-resource depression pair
+     reaches the train's 0.34 (0.54 at best) or the transform. The named candidate is Nagel
+     2015's two-component ORN synapse, whose slow component barely depresses, a class change
+     for a later step. `build_routes.py` joins Davie 2018 (35 annotations to 51,872 neurons,
+     13.5% of the input synapses, families in the central brain) and Özel 2021 (62 named
+     clusters to 71,097 neurons, 19.1%, optic-lobe types) on the receptor genes: at half the
+     cells a KC carries nicotinic alpha5, alpha6 and beta1, Rdl, GABA-B-R1 and shakB and no
+     muscarinic receptor, so the KC axon's mAChR-B against the calyx's nicotinic receptors
+     needs synapse positions; no atlas annotates the antennal-lobe LNs. Findings:
+     `research/route-audit.md`.
    - 9g. **The controller on the recorded families.** Only once 9e and 9f leave a landscape
      that grades. Between 3/8 and 3/4 of the physiological gain the network with the eLNs
      silenced runs 0.04, 4.0, 17.9 and 25 Hz with PN 2 to 7 and LN 3 to 8

@@ -89,3 +89,19 @@ defaults (the ORN depression's 893 ms), against 1,000 ms at step 8. Commands:
 | `tests/test_gpu.py`, 9 tests | 602 s | 300 s before the baseline rule; the full-graph parity runs carry the longer baseline |
 | one controller iteration, 24 full-graph runs of 5.2 to 5.7 s | 60 to 110 s | the mixture over six seeds; a grid gain cycles in 9 to 19 iterations, the six-gain pass 1,975 s |
 | the antennal-lobe experiment, three mechanisms, six gains, three seeds, with the Bhandawat prediction | 564 s | 3,783 cells; the transform one glomerulus per launch so each run keeps the full record cap |
+
+Step 9 reopened, 2026-09-14, the kernel with the reset that keeps the conductances, the
+terminal mask, the leak rule and the masked background draw; the sensory afferents are
+terminals, so a gate trial at the class defaults rests near 0.003 Hz. Commands:
+`python -m pytest tests` (`data/tests-9e.log`), `python data/run_9e.py 3`
+(`data/operating-9e.log`), `python data/run_9f.py 6` (`data/operating-9f.log`),
+`python build_routes.py` (`data/build-routes.log`).
+
+| what | wall | notes |
+|---|---|---|
+| one candidate, 7 trials with the 4.5 s baseline, f32, the brain at rest | 0.71 to 0.78 s per simulated s | the gate at 1/2 of the physiological gain, six seeds, real and both nulls; a quiet brain against step 9's 0.77 to 0.87 with the LNs at 52 Hz |
+| `python reflexes.py`, 6 seeds with both nulls | 180 s | load 16 s |
+| `python -m pytest tests`, 52 tests | 660 s | the Brian2 oracle and the f64 parity runs are most of it |
+| the lobe alone, three mechanisms, six gains, three seeds | 128 to 143 s | 3,783 cells; the transform adds 90 s per mechanism and gain |
+| the static read, eight gains, three seeds | 160 s | the censored trials at the physiological gain run to their cap |
+| `python build_routes.py` | about 4 min | streams the 942 MB Matrix Market matrix in 5M-row chunks, CPU only |

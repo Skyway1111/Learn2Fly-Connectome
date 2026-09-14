@@ -574,3 +574,19 @@ iteration over its distance at the first; the fly's pattern is a ratio well unde
 over-activation and near 1 for silencing. The regulated nulls run beside it, each to its own
 fixed point.
 
+### 9g at ETA 0.5: the budget runs out, no trial censored
+
+`data/run_9g.py`, `data/operating-9g.log`, 1/2 of the physiological gain (0.0565), six
+seeds, 25 iterations. No trial censors at any iteration: the landscape the controller was
+asked for is there. The families do not settle. From the static point (PN 0.20 Hz, LN 0.16,
+KC 0.00, ring 0.00, DN 0.67) the first step takes the PNs to 15.8 Hz and the LNs to 30.9, and
+from then on the PN mean moves between 7 and 50 Hz around its 4.6 target and the LN mean
+between 11 and 64 around 3.45, while the KCs sit near their 0.1 (0.02 to 0.30) and the DNs at
+0. The largest interior step stays near 2, a factor of seven, at every iteration, and the
+cells pinned at a bound grow from 0 to 3,900 of the 7,600 moved. The two withheld rows read
+MBON-a3 0 and WL-L 0 to 4 Hz against 12 and 31. The outcome is `budget`: neither the
+whole-brain alternation 9d cycled in nor a bound with the interior settled, but per-cell
+overshoot, a silent cell's distance falling by 0.2 in one step and a firing cell's rising by
+3, on a family whose rate is a steep function of its distance. The plan's next setting,
+ETA 0.25, follows.
+

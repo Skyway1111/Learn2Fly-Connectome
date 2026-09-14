@@ -136,8 +136,41 @@ the recorded families sit under their targets at the greenest gain.
 
 The plan's success criterion for 9f, the gate green on six seeds at a grid gain with the
 nulls red, is not met: 13 of 15 at 1/2, the weak-sugar dose and one seed's bitter margin
-short. The nulls are red. Exploratory reads at 5/8 and 3/4 (`data/run_9g.py`) locate the
-window's top.
+short. The nulls are red. Two exploratory reads above 1/2 (`data/run_9g.py`,
+`data/operating-9g.log`, three seeds, no nulls) locate the window's top. At 5/8 (0.0706) the
+brain rests at 0.006 to 0.044 Hz and the weak dose passes on two seeds (MN9 34 to 43 Hz), but
+sugar ignites the network (5 Hz through the trial, 11 to 13 Hz above rest after it ends, MN9
+28 to 38 Hz a second later) and bitter fires MN9 at 41 to 47 Hz. At 3/4 (0.0847) the rest
+itself is ignited at 16 to 17 Hz, with the cholinergic PNs at 1.9 to 2.6 Hz and the GABA LNs
+at 0.5 to 0.6. The window with the brain at rest and MN9 firing is 1/2 to under 5/8 of the
+physiological gain, 0.057 to 0.07, and the weak dose and the bitter margin trade against the
+return inside it.
+
+## The transform's two candidates, on the lobe alone
+
+`data/run_9f_candidates.py`, `data/operating-9f-candidates.log`, three seeds, the transform
+withheld from both.
+
+- **A, the ORN-to-PN route's own constant.** Kazama and Wilson 2008's unitary EPSP fixes the
+  ORN-to-PN synapse at the physiological gain; with the network at 3/8, that route carries a
+  `ROUTES` share of 8/3. The lobe rests at PN 0.05 and LN 0.00 Hz; the transform lifts to 30
+  to 75 Hz at 100 Hz of ORN input and above, r 0.55 and RMS 129 Hz against the bars of 0.8
+  and 87: fails, though nearer than any run at a single gain.
+- **B, the depression constants against their train.** On the probe, Nagel 2015's (0.22, 893
+  ms) read the tenth over first at 0.61 where Kazama and Wilson's 10 Hz train gives 0.34; a
+  grid of five pairs reads 0.54 at best (0.50, 400 ms), with the 0.35 and 0.60 pairs above 1,
+  since a PN firing at 1 Hz under the probe puts spikes in the difference trace. At (0.50,
+  400) the transform falls to 10 to 25 Hz, r 0.52 and RMS 152: fails, and worse.
+
+What the two say together. At 100 Hz of ORN input one release resource with Nagel's
+constants settles at 5% of the synapse within 45 ms, so 40 ORNs at 100 Hz make 12 mV of steady
+drive against a threshold 18 mV above rest, and the PN's peak 100 ms rate is the onset burst
+alone. The recording's PN holds 150 to 250 Hz through that window. Nagel 2015's own model
+rejects the single resource for the same reason and carries the sustained drive on a second,
+curare-resistant component that barely depresses (r 0.0073, tau 33 s), beside presynaptic
+inhibition that slows the fast component's depression. That is the named candidate for the
+transform, a two-component ORN synapse with Nagel's constants, an addition to the class with a
+recording beside it and a prediction it was not built on, and it is not in step 9's scope.
 
 ## The atlases' receptor complement
 
