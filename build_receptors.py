@@ -228,7 +228,8 @@ def hyperpolarisation(family: str, g_fast: float, g_slow: float) -> float:
     r, (rest, _, _, tau_m) = lif.R_IN[name][1] / 1000, lif.FAMILIES[key]
     tau_m = tau_m or p.tau_m
     tau_gb = lif.GABA_B.get(FAMILY[family], lif.TAU_GB)
-    ag, am, agb = (np.exp(-p.dt / tau) for tau in (p.tau_s, tau_m, tau_gb))
+    tau_s = lif.TAU_S.get(key, p.tau_s)  # the family's fast decay, the PN's 9.3 ms
+    ag, am, agb = (np.exp(-p.dt / tau) for tau in (tau_s, tau_m, tau_gb))
     train = PROTOCOLS[family] == "train"
     steps = p.steps(KC_LIGHT_MS if train else 3 * tau_gb)
     events = set(range(0, steps, p.steps(p.delay))) if train else {0}

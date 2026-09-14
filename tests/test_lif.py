@@ -110,6 +110,28 @@ def test_single_impulse_follows_the_recurrence(weight: int, fan_in: Callable) ->
     assert len(crossings) == {100: 0, 400: 1, 1500: 3}[weight]
 
 
+def test_a_family_decays_its_fast_conductance_at_its_own_constant_and_the_probe_reads_it(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A TAU_S row is the cell's `ag`; `Spikes.g` carries ge, gi, gs and gb after the decay."""
+    monkeypatch.setattr(lif, "TAU_S", {("type", "b"): 9.3})
+    c = fan_in([400])
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = probe_after(c, P, 1, [force])
+    p93 = replace(P, tau_s=9.3)
+    ge0 = 400 * P.gain * lif.G_SYN
+    want, crossings = response(ge0, 0.0, p93, lif.resistance(c)[1], 300)
+    assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
+    assert steps_of(s, 1).tolist() == [DELIVERED + 1 + k for k in crossings]
+    assert crossings != response(ge0, 0.0, P, lif.resistance(c)[1], 300)[1]
+    assert s.g.shape == (1, 4, s.v.shape[1])
+    assert (s.g[0, :, : DELIVERED + 1] == 0).all()
+    decayed = ge0 * np.exp(-P.dt / 9.3) ** np.arange(1, 101)
+    assert np.allclose(s.g[0, 0, DELIVERED + 1 : DELIVERED + 101], decayed, rtol=1e-12)
+    assert (s.g[0, 1:] == 0).all()
+    assert lif.baseline_ms(c, P) == lif.BASELINE_MS  # 9.3 ms is not the slowest constant
+
+
 @pytest.mark.parametrize("inh_ratio", [0.5, 1.0, 4.0])
 def test_inh_ratio_scales_the_inhibitory_conductance_only(
     inh_ratio: float, fan_in: Callable
@@ -606,6 +628,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     pending_s : 1
     r : 1 (constant)
     tau_m : second (constant)
+    tau_s : second (constant)
     tau_gb : second (constant)
     tau_gs : second (constant)
     v_rest : volt (constant)
@@ -619,8 +642,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
         reset="v = v_reset",
         refractory="rfc", method="exponential_euler",
         namespace={
-            "e_e": lif.E_E * b2.mV, "e_i": lif.E_I * b2.mV, "e_k": lif.E_K * b2.mV,
-            "tau_s": SUB.tau_s * b2.ms, "stim": stim,
+            "e_e": lif.E_E * b2.mV, "e_i": lif.E_I * b2.mV, "e_k": lif.E_K * b2.mV, "stim": stim,
         },
     )  # fmt: skip
     group.v = rules["v_rest"] * b2.mV
@@ -628,6 +650,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     group.v_reset = rules["v_reset"] * b2.mV
     group.r = rules["r"]
     group.tau_m = SUB.dt / rules["dt_tau"] * b2.ms
+    group.tau_s = -SUB.dt / np.log(rules["ag"]) * b2.ms
     group.tau_gb = -SUB.dt / np.log(rules["agb"]) * b2.ms
     group.tau_gs = -SUB.dt / np.log(rules["ags"]) * b2.ms
     group.v_th = rules["v_th"] * b2.mV
@@ -680,9 +703,11 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
         (("nt", "acetylcholine"), ("nt", "acetylcholine")): (0.8, 0.2),
     })  # fmt: skip
     monkeypatch.setattr(lif, "GS", {("nt", "acetylcholine"): 120.0})
+    monkeypatch.setattr(lif, "TAU_S", {("nt", "gaba"): 9.3})  # a family's own fast decay
     duration = 300.0
     c = sub5k
     assert c.n <= 5000
+    assert 0 < lif.family(c, ("nt", "gaba")).sum() < c.n
     assert (lif.routed(c)[1] < 0).sum() > 1000
     assert (lif.routed(c)[1] > 0).sum() > 10_000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]

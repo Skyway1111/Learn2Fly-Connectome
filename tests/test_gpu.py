@@ -177,6 +177,9 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     assert pairs(got) == pairs(want)
     assert got.v.shape == (3, 3000)
     assert np.allclose(got.v, want.v, atol=1e-9)
+    assert got.g.shape == (3, 4, 3000)
+    assert np.allclose(got.g, want.g, atol=1e-12)
+    assert got.g[1, 0].max() > 0  # the KC's excitatory conductance under the PNs' rest
     assert got.count(np.array(probe[2:]), -baseline, 300) == 0  # APL never spikes
     orns = full.select(["ORN_DM6", "ORN_VM2", "ORN_DA1"])
     want_hz = lif.spontaneous(full)[orns].mean()  # the types' Dweck rates, 9.1 and 3.7 Hz

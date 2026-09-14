@@ -826,3 +826,80 @@ encoder pins pass. `python reflexes.py`, six seeds with both nulls, returns 1: 1
 checks pass on every seed. The failures are weak sugar, sugar-plus-bitter suppression on
 seed 2, late MN9 firing on seed 5, and the odour PN targets. Both nulls fail each complete
 reflex path on all six seeds. `data/reflexes-step1.log` carries the model identities and rows.
+
+## Step 2: the PN at rest, from one preparation
+
+Plan: `docs/plans/2026-09-14-pn-at-rest.md`. The model change, the instrument, the recording's
+numbers and the prediction, all committed before `python kazama.py` runs.
+
+**The model change.** `lif.TAU_S` puts the PN's fast synaptic decay at Nagel 2015's 9.3 ms,
+their tau_g, the faster exponential of the EPSC in IMI, on `ge` and `gi` alike, as the rule
+field `ag` on both kernels; every other family keeps `Params.tau_s`, 5 ms. The route is
+re-pinned under it: `ORN_PN_GAIN` 0.06754, 1.195 times the network gain (was 0.10883, 1.93
+times), the increments 0.9721 fast and 0.0279 slow (the slow charge share 0.198 on 9.3
+against 80 ms); the PN's GABA-B share 0.0284 (was 0.0184: the pulse's fast conductance is
+8.2 nS at 9.3 ms against 12 at 5), the LN's 7.4e-5. At the pinned peak the wider decay carries
+more resting charge: under the default rates the DM6 leak moves from -73.4 to -77.3 mV and
+DM1's from -107.7 to -116.5.
+
+**The instrument.** `Spikes.g` records `ge`, `gi`, `gs` and `gb` beside `v` on both kernels,
+f64 spike- and probe-identical on the gate trials; `kazama.clamp_current` reads them at
+Kazama's -65 mV; `operating.epsc_train` reads the probe instead of stepping the state.
+`kazama.detect` is the supplement's rule at the figure's resolution: one binomial pass at
+1 ms (their five at 10 kHz blur 0.16 ms), an event a falling run of the smoothed current
+steeper than 1 pA/ms somewhere, its amplitude the trough below the sample before the run,
+the floor 1.7 pA (Fig S3's mEPSC). The model's current is binned to 1 ms first.
+`kazama.preparation` puts DM4's ORNs at 4 Hz and VM2's at 7, every other ORN at the class
+mean 10.7, and solves the leak under that drive.
+
+**The recording** (`python build_kazama.py`; `data/kazama-2008/resting.parquet`,
+`traces.parquet`, the overlay `digitized.png`):
+
+| read | value | check |
+|---|---|---|
+| Fig 2C spontaneous, DM4, 209 ms | 9 events, 42.9/s (Poisson 14 to 71); 12.5 +- 4.3 pA, median 11.4 | the text's 10.6 +- 1.2, n 3 |
+| Fig 2C evoked at 4 Hz | 12.8 pA | the text's 10.7 +- 2.6 |
+| Fig 2A, VM2 | uEPSC 15.9 pA, charge 299 pA ms, decays 6 and 35 ms with 0.67 of the charge slow (one JPEG trace, an offset fit); uEPSP 6.23 mV, half-width 26 ms | Fig 4A's VM2 12.8 +- 2.3, Fig 4B's 5.3 +- 0.7 |
+| Fig 4A uEPSC, pA | DM6 13.0 +- 3.0, VM2 12.8 +- 2.3, DL5 36.9 +- 3.4, DM4 41.0 +- 4.0 (n 9, 10, 9, 10) | |
+| Fig 4B uEPSP, mV | 5.48 +- 0.81, 5.33 +- 0.69, 7.00 +- 0.79, 6.86 +- 1.25 (n 7, 5, 5, 6) | the 23-cell mean 6.14 against the text's 6.19 |
+| Fig S2 somatic input resistance, MOhm | 847 +- 72, 1006 +- 76, 358 +- 32, 259 +- 20 | Fig 4D's DM4 and DL5 control 301 +- 14 |
+| Gouwens Fig 7A whole-cell, 2 s | voltage SD 3.4 mV from the column bottoms | at zero holding current |
+
+Two reads to carry. Fig 2A's uEPSP half-width is 26 ms, not the "about 50 ms" Nagel 2015
+attributes to that figure; a half-decay of about 25 ms fits it. And the arrivals: the two DM4
+adPNs receive 32 and 30 cognate ORNs; cell 571 also carries 684 contacts from 20 DL2v ORNs,
+34 each, and cell 622 58 from 16 DM1 ORNs, 3.6 each, so 571 reads as a mixed cell and the
+table keeps the two apart.
+
+**The closed forms** (`data/probe_step2_predictions.py`) under the preparation, the recording
+in brackets:
+
+| glomerulus | ORNs at, Hz | leak, mV | tonic, mV | arrivals/s, cognate (all) | rested uEPSC, pA | uEPSP, mV | half-width, ms |
+|---|---|---|---|---|---|---|---|
+| DM1 | 10.7 | -97.5 | 52.7 | 760 (1,100) | | | |
+| DM6 | 10.7 | -79.6 | 34.8 | 567 (589) | 12.3 (13.0) | 6.4 (5.5) | 38 |
+| VM2 | 7 | -71.6 | 26.8 | 252 (295) | 17.6 (12.8) | 8.8 (5.3) | 38 (26) |
+| DL5 | 10.7 | -74.0 | 29.2 | 460 (471) | 35.6 (36.9) | 5.6 (7.0) | 38 |
+| DM4 | 4 | -61.3 | 16.5 | 128 (845) | 34.2 (41.0) | 4.7 (6.9) | 38 |
+
+**The prediction.**
+
+- Detected events on DM4: cell 622 about 130/s (the 120 cognate arrivals at 4 Hz plus DM1's
+  16 axons at 3.6 contacts, about 2.7 pA at their steady release, over the floor); cell 571
+  several hundred, the DL2v axons at 34 contacts and 10.7 Hz. Both outside the trace's 14 to
+  71.
+- Amplitude: a cognate event about 18 pA (34.2 times the fast resource 0.52); cell 622's mean
+  12 to 18 with the small DM1 events in, at or above the text's 8.2 to 13.0.
+- Rested uEPSC: three of four inside 2 SEM, VM2 out; uEPSP: DM6, DL5 and DM4 inside, VM2
+  out, the R x N rule's spread. Half-width 38 against 26, 1.5 times the trace's; charge 199
+  against 299.
+- Tonic: DM4 16.5 and DM1 52.7 mV against 5 to 10, both outside; DM1's leak -97.5 against
+  -57 to -47, outside (development check 1 fails).
+- Voltage SD: shot noise at 128 events/s of 2.4 mV peaks decaying over about 30 ms gives
+  about 3.3 mV on DM4, near the recording's 3.4; the mean holds at -44.8 by the leak solve.
+- PN rate: DM4 under 0.1 Hz, 17 mV under threshold at a 3.3 mV SD; the lobe's median 0 and the
+  LN mean 0.1 to 0.2 (checks 2 and 3 fail); the transform's r under 0.8 (check 4 fails).
+
+So the physiological pass is predicted to fail on the leak and the tonic rows while the SD row
+matches: finding 9's rate-and-variance structure in the table's own terms, the mean, rate and
+amplitude each two to three times the recording's and the fluctuation right.

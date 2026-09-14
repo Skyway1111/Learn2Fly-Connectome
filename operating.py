@@ -157,31 +157,42 @@ def synapses_per_orn(c: connectome.Connectome, glomerulus: str = GLOMERULUS) -> 
     return float(np.median(counts))
 
 
-def unitary_epsp(
+def unitary_waveform(
     c: connectome.Connectome, p: lif.Params, glomerulus: str = GLOMERULUS, *,
     orn_gain: float | None = None, leak: float | None = None,
-) -> float:  # fmt: skip
-    """The peak mV one ORN spike makes in a PN at its leak, both components, no network."""
+) -> tuple[np.ndarray, np.ndarray, float]:  # fmt: skip
+    """One ORN spike on a PN at its leak, no network: nS and mV per step, and the leak."""
     # The ORN synapse at `orn_gain` (the route's own gain, p.gain times its ROUTES share when
     # None) split between ge and gs by `lif.orn_shares`, with x = x2 = 1: Kazama's prep.
     pn = c.select([f"{glomerulus}_adPN"])[0]
     r = lif.resistance(c)[pn]
     rest, _, _, tau_m = (column[pn] for column in lif.operating_point(c, p))
     rest = rest if leak is None else leak
-    fast, slow = lif.orn_shares(p.tau_s)
+    tau_s = lif.by_family(c, lif.TAU_S, p.tau_s)[pn]
+    fast, slow = lif.orn_shares(tau_s)
     g = synapses_per_orn(c, glomerulus) * lif.G_SYN
     g *= p.gain * (fast + slow) if orn_gain is None else orn_gain
     ge, gs = g * fast / (fast + slow), g * slow / (fast + slow)
     tau_gs = lif.by_family(c, lif.GS, lif.TAU_GS)[pn]
-    ag, ags, am = np.exp(-p.dt / p.tau_s), np.exp(-p.dt / tau_gs), np.exp(-p.dt / tau_m)
-    v = peak = rest
-    for _ in range(p.steps(10 * max(tau_m, p.tau_s, tau_gs))):
+    ag, ags, am = (np.exp(-p.dt / tau) for tau in (tau_s, tau_gs, tau_m))
+    v, conductance, voltage = rest, [], []
+    for _ in range(p.steps(10 * max(tau_m, tau_s, tau_gs))):
         total = r * (ge + gs)
-        v_inf = (rest + r * (ge + gs) * lif.E_E) / (1 + total)
+        v_inf = (rest + total * lif.E_E) / (1 + total)
         v = v_inf + (v - v_inf) * am * np.exp(-p.dt / tau_m * total)
+        conductance.append(ge + gs)
+        voltage.append(v)
         ge, gs = ge * ag, gs * ags
-        peak = max(peak, v)
-    return peak - rest
+    return np.array(conductance), np.array(voltage), float(rest)
+
+
+def unitary_epsp(
+    c: connectome.Connectome, p: lif.Params, glomerulus: str = GLOMERULUS, *,
+    orn_gain: float | None = None, leak: float | None = None,
+) -> float:  # fmt: skip
+    """The peak mV one ORN spike makes in a PN at its leak, both components, no network."""
+    _, v, rest = unitary_waveform(c, p, glomerulus, orn_gain=orn_gain, leak=leak)
+    return float(v.max() - rest)
 
 
 def physiological_gain(c: connectome.Connectome, p: lif.Params | None = None) -> float:
@@ -190,7 +201,7 @@ def physiological_gain(c: connectome.Connectome, p: lif.Params | None = None) ->
     # two reads give it at any share; the network stays at p.gain, the ROUTES row carries the ratio.
     p = p or lif.Params(gain=lif.NETWORK_GAIN)
     pn = c.select([f"{GLOMERULUS}_adPN"])[0]
-    fast, slow = lif.orn_shares(p.tau_s)
+    fast, slow = lif.orn_shares(lif.by_family(c, lif.TAU_S, p.tau_s)[pn])
     at = []
     for share in (0.0, 1.0):  # the route off, and at the pinned gain p.gain (fast + slow)
         with routes(lif.ROUTES | {ORN_TO_PN: (share * fast, share * slow)}):
@@ -273,29 +284,18 @@ def epsc_train(c: connectome.Connectome, p: lif.Params) -> np.ndarray:
     model_identity.print_identity(graph, p)
     stimuli = pulses(src, p, T0_MS, CONDITION_HZ, CONDITION_MS)
     stimuli += pulses(src, p, T0_MS + CONDITION_MS, TRAIN_HZ, TRAIN_MS)
-    run = lif.prepare(graph, p, stimuli, T0_MS + CONDITION_MS + TRAIN_MS, 0)
-    # ge/gs do not depend on voltage on this isolated edge. Reading them at the command
-    # potential is the voltage clamp; both cells are terminals to prevent resets/input drops.
+    # The clamp reads the probed ge and gs at the command potential: they do not depend on the
+    # voltage on this isolated edge, and both cells are terminals, so no reset or drop touches them.
+    run = lif.prepare(graph, p, stimuli, T0_MS + CONDITION_MS + TRAIN_MS, 0, dst)
     run = run._replace(stimulated=np.ones(graph.n, bool))
-    first = run.trial0 + p.steps(T0_MS + CONDITION_MS)
-    pulse = first + np.arange(TRAIN_N) * p.steps(1000 / TRAIN_HZ)
+    g = lif.launch(graph, run)[0].g[0]
+    current = (g[0] + g[2]) * (lif.E_E - EPSC_HOLD_MV)
+    pulse = p.steps(T0_MS + CONDITION_MS) + np.arange(TRAIN_N) * p.steps(1000 / TRAIN_HZ)
     delay, average = p.steps(p.delay), max(1, p.steps(EPSC_PEAK_MS))
-    windows = [np.arange(t + delay + 1, t + 2 * delay + average + 2) for t in pulse]
-    ends = np.unique(np.concatenate([pulse, *windows]))
-    state, start, current = None, 0, {}
-    for end in ends:
-        ptr = run.force_ptr
-        part = run._replace(steps=int(end - start), trial0=0,
-                            force_ptr=ptr[start:end + 1] - ptr[start],
-                            force_nrn=run.force_nrn[ptr[start]:ptr[end]],
-                            drive_g=run.drive_g[:, start:end])
-        _, state = lif.launch(graph, part, state)
-        current[end] = float((state.ge[dst[0]] + state.gs[dst[0]]) * (lif.E_E - EPSC_HOLD_MV))
-        start = int(end)
     # Each baseline is immediately before its stimulus, including earlier events' tails.
-    return np.array([np.convolve([current[k] for k in window], np.ones(average) / average,
-                                 mode="valid").max() - current[t]
-                     for t, window in zip(pulse, windows, strict=True)])
+    return np.array([np.convolve(current[t + delay + 1 : t + 2 * delay + average + 2],
+                                 np.ones(average) / average, mode="valid").max() - current[t]
+                     for t in pulse])  # fmt: skip
 
 
 def resting_depression(c: connectome.Connectome, p: lif.Params, hz: float) -> tuple[float, float]:

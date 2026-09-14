@@ -76,6 +76,7 @@ class Session:
                 neuron=np.concatenate([s.neuron for s in run]),
                 censored=any(s.censored for s in run),
                 v=np.concatenate([s.v for s in run], 1) if probe.size else None,
+                g=np.concatenate([s.g for s in run], 2) if probe.size else None,
             )
             for first, run in ((run[0], run) for run in zip(*pieces, strict=True))
         ]  # fmt: skip

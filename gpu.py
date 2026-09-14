@@ -45,6 +45,7 @@ FIELDS = (
     "ags",
     "x0",
     "x20",
+    "ag",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
@@ -136,13 +137,13 @@ def _upload(a: np.ndarray) -> torch.Tensor:
 def _consts(runs: Sequence[Run], table_col: Sequence[int], *, f64: bool) -> torch.Tensor:
     """The per-run Consts struct, packed exactly as the kernel lays it out."""
     size = ext().consts_bytes(f64)
-    fmt = "<7dfiiiii" if f64 else "<7ffiiiii"
+    fmt = "<6dfiiiii" if f64 else "<6ffiiiii"
     rows = []
     for k, r in enumerate(runs):
         p = r.p
         exc = float(np.float32(p.gain * lif.G_SYN))  # lif.launch's float32 weight factor
         row = struct.pack(
-            fmt, np.exp(-p.dt / p.tau_s), lif.E_E, lif.E_I, np.exp(-p.dt / lif.TAU_MOD),
+            fmt, lif.E_E, lif.E_I, np.exp(-p.dt / lif.TAU_MOD),
             p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
             p.steps(p.refractory), p.refractory_input == "accumulate", r.steps, r.trial0,
             int(table_col[k]),
@@ -267,6 +268,7 @@ def launch(  # noqa: PLR0915 - one launch, one function
     probe_col = np.full(n, -1, np.int32)
     probe_col[probes] = np.arange(len(probes))
     v_out = torch.empty((len(probes), b, t_out), dtype=state.v.dtype, device="cuda")
+    g_out = torch.empty((len(probes), b, 4, t_out), dtype=state.v.dtype, device="cuda")
     cap_out = min(CAP_OUT, RECORD_BUDGET // b)
     i32 = lambda *shape: torch.empty(shape, dtype=torch.int32, device="cuda")  # noqa: E731 - a local alias
     out_step, out_nrn, ev_next, ev_k = (
@@ -289,24 +291,26 @@ def launch(  # noqa: PLR0915 - one launch, one function
         state.pending, state.pending_b, state.pending_s, state.x, state.x2, state.ref,
         frozen, force_ptr, force_nrn, state.ring, state.ring_x, state.ring_x2, state.ring_n, head,
         ev_next, ev_k, ev_w, ev_x, ev_n,
-        torch.from_numpy(probe_col).cuda(), v_out, out_step, out_nrn, out_n, overflow,
+        torch.from_numpy(probe_col).cuda(), v_out, g_out, out_step, out_nrn, out_n, overflow,
         torch.from_numpy(drive_col).cuda(), torch.from_numpy(drive_g).to(dtype).cuda(),
     )  # fmt: skip
     torch.cuda.synchronize()
     state.step = state.step + t_max if (lengths == t_max).all() else -1
     counts, flags = out_n.cpu().numpy(), overflow.cpu().numpy()
     v_all = v_out.cpu().numpy().astype(np.float64) if probes else None
+    g_all = g_out.cpu().numpy().astype(np.float64) if probes else None
     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
     for k, r in enumerate(runs):
         m = min(int(counts[k]), cap_out)  # a censored run stopped at its cap; the rest is ours
         steps = out_step[k, :m].cpu().numpy()
         nrn = out_nrn[k, :m].cpu().numpy()
         at = np.lexsort((nrn, steps))  # the kernel records in scatter order
-        v = None
+        v = g = None
         if r.probe.size:
             rows = probe_col[r.probe]
             v = v_all[rows, k, : lengths[k] - trial0[k]]
+            g = g_all[rows, k, :, : lengths[k] - trial0[k]]
         out[state.order[k]] = lif.Spikes(
-            (steps[at] - trial0[k]) * p0.dt, nrn[at], n, bool(flags[k]), v
+            (steps[at] - trial0[k]) * p0.dt, nrn[at], n, bool(flags[k]), v, g
         )
     return out, state
