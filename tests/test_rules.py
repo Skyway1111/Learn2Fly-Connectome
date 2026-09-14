@@ -48,6 +48,29 @@ def test_a_sensory_superclass_is_a_terminal_at_its_recorded_rate_or_silent(
     assert 150 < hz < 250  # at its recorded rate, and still never on the impulse
 
 
+def test_an_orn_type_rests_at_its_own_rate_or_the_class_mean(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dweck's ab1A row on DM1, the class mean on a type without a row, a per-cell override."""
+    hz = lif.spontaneous(full)
+    table = pd.read_parquet(lif.SPONTANEOUS_TABLE).set_index("type").hz
+    assert len(table) == 36
+    assert (hz[full.select(["ORN_DM1"])] == table["ORN_DM1"]).all()
+    assert 28 < table["ORN_DM1"] < 29  # the paper's highest bar, 2.7 times the class mean
+    orn = set(full.neurons.type[full.neurons["class"] == "olfactory"].dropna())
+    without = sorted(orn - set(table.index))
+    assert without, "every ORN type has a row: the fallback is untestable"
+    assert (hz[full.select(without[:1])] == lif.SPONTANEOUS[("class", "olfactory")]).all()
+    assert (hz[full.select(["MN9"])] == 0).all()
+    own = np.full(full.n, np.nan)
+    own[full.select(["ORN_DM1"])[0]] = 0.0
+    probe = replace(full, neurons=full.neurons.assign(spontaneous_hz=own))
+    assert lif.spontaneous(probe)[full.select(["ORN_DM1"])[0]] == 0.0
+    assert lif.terminals(probe)[full.select(["ORN_DM1"])[0]]  # still a sensory terminal
+    monkeypatch.setattr(lif, "_spontaneous_rows", {})
+    assert (lif.spontaneous(full)[full.select(["ORN_DM1"])] == 10.7).all()
+
+
 def test_the_leak_puts_an_in_vivo_family_at_its_recorded_rest(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

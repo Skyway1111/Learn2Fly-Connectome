@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import weakref
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
+import pandas as pd
 from numba import config, njit, prange, set_num_threads
 
 if TYPE_CHECKING:
@@ -42,10 +44,14 @@ BASELINE_MS = 1000.0
 # Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
 # recording (research/physiology-by-family.md "Baseline"); central neurons get no forced rate.
 SPONTANEOUS = {
-    ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, 32 ORN classes
+    ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
     ("type", "TRN_VP2"): 37.0,  # Budelli 2019, arista hot cells at 25 C
 }
+# The rate per ORN type, Dweck and Carlson 2023 Fig 2D's 32 classes onto their glomeruli with
+# Hallem and Carlson 2006's empty-neuron `sfr` for the four types Dweck lacks
+# (build_spontaneous.py); a type without a row keeps the class mean above.
+SPONTANEOUS_TABLE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/spontaneous.parquet"
 # Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2,
 # tau_rec2): the resource `x` a fast-route event carries and the resource `x2` a slow-route one
 # does; every other family takes `Params.release` and `tau_rec` with no second resource
@@ -286,9 +292,29 @@ def by_family(c: Connectome, table: dict[tuple, float], default: float) -> np.nd
     return out
 
 
+_spontaneous_rows: dict[tuple, float] | None = None
+
+
+def spontaneous_rows() -> dict[tuple, float]:
+    """SPONTANEOUS_TABLE's per-type rates as family rows, read once; none without the file."""
+    global _spontaneous_rows  # noqa: PLW0603 - one read per process
+    if _spontaneous_rows is None:
+        path = Path(SPONTANEOUS_TABLE)
+        table = pd.read_parquet(path) if path.exists() else pd.DataFrame({"type": [], "hz": []})
+        rows = zip(table.type, table.hz, strict=True)
+        _spontaneous_rows = {("type", t): float(hz) for t, hz in rows}
+    return _spontaneous_rows
+
+
 def spontaneous(c: Connectome) -> np.ndarray:
-    """Spontaneous rate in Hz per neuron from SPONTANEOUS, 0 for every central neuron."""
-    return by_family(c, SPONTANEOUS, 0.0)
+    """Spontaneous rate in Hz per neuron: its type's row, else its family's, 0 for a central one."""
+    # A `spontaneous_hz` column on the neurons table overrides a cell's rate where it is not
+    # nan: the EPSP probe's ORN, silent so its resources start full.
+    out = by_family(c, SPONTANEOUS | spontaneous_rows(), 0.0)
+    if "spontaneous_hz" in c.neurons:
+        own = c.neurons.spontaneous_hz.to_numpy(float)
+        out = np.where(np.isnan(own), out, own)
+    return out
 
 
 _terminal: dict[int, np.ndarray] = {}  # graph identity -> its terminal mask, built once
