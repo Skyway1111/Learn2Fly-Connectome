@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -306,10 +307,10 @@ def print_table(title: str, pred: pd.DataFrame, rec: pd.DataFrame | None) -> Non
         print(line)
 
 
-def main(seed: int) -> int:
+def main(seed: int, gain: float | None = None) -> int:
     c = connectome.load()
-    p = reflexes.PARAMS
-    print(f"PARAMS: {p}")
+    p = reflexes.PARAMS if gain is None else replace(reflexes.PARAMS, gain=gain)
+    print(f"{'PARAMS' if gain is None else 'PARAMS at gain'}: {p}")
     rec = targets()
     calibration = calibration_table(c, p)
     print_table("calibration, Fig 2A to 2C from the pinned reads (rate at a held potential is the "
@@ -338,4 +339,6 @@ def main(seed: int) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed", type=int, default=0)
-    sys.exit(main(ap.parse_args().seed))
+    ap.add_argument("--gain", type=float, help="PARAMS at this gain, the 9a rerun")
+    a = ap.parse_args()
+    sys.exit(main(a.seed, a.gain))

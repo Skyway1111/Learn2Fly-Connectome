@@ -69,12 +69,16 @@ def test_blocked_scales_exactly_each_transmitters_out_weights(sub: connectome.Co
     assert quiet.weight.dtype == sub.weight.dtype
 
 
-def test_in_synapses_is_anatomy_shared_by_silenced_and_recomputed_by_rewired(
-    sub: connectome.Connectome,
+def test_in_synapses_is_anatomy_kept_by_silenced_and_subgraph_and_recomputed_by_rewired(
+    full: connectome.Connectome, sub: connectome.Connectome
 ) -> None:
-    exc, inh = sub.in_strength()
-    assert (sub.in_synapses == exc + inh).all()
-    assert sub.in_synapses.dtype == np.float64
+    exc, inh = full.in_strength()
+    assert (full.in_synapses == exc + inh).all()
+    assert full.in_synapses.dtype == np.float64
+    idx = np.unique(np.random.default_rng(0).choice(full.n, 20_000, replace=False))  # sub's
+    assert (sub.in_synapses == full.in_synapses[idx]).all()  # the full graph's, not the induced
+    assert (sub.in_synapses > sum(sub.in_strength())).any()
+    assert (sub.modulatory == full.modulatory[idx]).all()
     quiet = sub.silenced(np.random.default_rng(2).choice(sub.n, 50, replace=False))
     assert quiet.in_synapses is sub.in_synapses
     null = sub.rewired(0)

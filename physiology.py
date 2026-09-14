@@ -21,13 +21,11 @@ HELDOUT_SEEDS = 3
 
 
 def print_resistance(c: connectome.Connectome) -> None:
-    """The input-resistance rule's read: the log-log exponent over R_IN, its R2, the verdict."""
-    power, r2, lines = lif.resistance_fit(c)
-    print(f"input resistance against input synapses, {len(lines)} recorded families "
-          f"(lif.R_IN): log-log exponent {power:.3f}, R2 {r2:.3f}; the rule needs "
-          f"{lif.R2_NEEDED} and runs at size_power {lif.SIZE_POWER} anchored at the GF's "
-          f"{lif.R_REF * 1000:.0f} MOhm" + ("" if r2 >= lif.R2_NEEDED else
-          ": the read FAILS, 7c's exponent stays"))  # fmt: skip
+    """The input-resistance rule's calibration: R x N per recorded family, its mean, the error."""
+    mean, rms, lines = lif.r_x_n(c)
+    print(f"input resistance: {len(lines)} recorded families (lif.R_IN) read their recording; "
+          f"every other cell R_X_N / input synapses at the geometric mean R x N {mean:.4f} "
+          f"GOhm.syn ({lif.R_X_N} pinned), RMS log10 error {rms:.3f}")  # fmt: skip
     print("\n".join(lines))
 
 

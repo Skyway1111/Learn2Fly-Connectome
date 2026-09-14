@@ -67,7 +67,7 @@ def test_direct_drive_is_the_epsp_train_of_the_expected_spikes(
     stimulus = lif.Stimulus(np.array([0]), 100.0, 10.0, 60.0)
     drive = encoders.direct_drive_mv(c, p, [stimulus], target=1)
     k = p.tau_s / (p.tau_m - p.tau_s)
-    unit = lif.G_SYN * lif.resistance(c, p)[1] * (lif.E_E - p.v_rest)  # mV per spike, linear
+    unit = lif.G_SYN * lif.resistance(c)[1] * (lif.E_E - p.v_rest)  # mV per spike, linear
     want = np.zeros(200)
     for t_spike in range(10, 60):  # 0.1 expected spikes per ms, each one `unit` of drive
         at = t_spike + round(p.delay)  # delivered 2 ms later

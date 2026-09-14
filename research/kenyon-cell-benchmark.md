@@ -175,3 +175,46 @@ population produces and one KC spike produces nothing; the graded unit's factor 
 declared scale, and this figure says it is 20 to 100 times too small, or APL's resistance is
 not the rule's. The PTX share reads 0.39 against 0.61 because the model has no GABA-B and
 its picrotoxin keeps 0.43 of each GABA weight; the difference is the small numbers' noise.
+
+## After 9a
+
+Step 9a's two data fixes, committed before this rerun (`docs/plans/2026-09-13-self-regulation.md`):
+the resistance rule is `R = R_X_N / N` with every recorded family at its recording, `lif.R_IN`
+now one KC row at 10 GOhm and APL at 120 MOhm, and `R_X_N` the geometric mean of R x N over
+the 12 rows, 4,294.6 GOhm.synapse, RMS log10 error 0.313, all calibration
+(`physiology.print_resistance`); and the KC-to-KC fast excitation is zero through
+`lif.ROUTES`, 642,933 edges and 1.15M synapses, with the graph and `in_synapses` untouched.
+What the rule changes: a KC from 2.2 GOhm to 10, APL from 12 MOhm to 120, a DM6 PN from 0.44
+GOhm to 1.8, the median cell from 2.6 to 12.3, so the brain is about 4.7 times more
+excitable per synapse and the ORN drive is unchanged.
+
+Predictions, written before any rerun. The gain grid for `reflexes.py --gain --no-null
+--seeds 3` is fixed here: 0.002, 0.005, 0.007, 0.01, 0.014, 0.02.
+
+- **Ignition.** The wall moves from gain 0.05 to about 0.01, the excitability ratio: quiet at
+  0.002 and 0.005 (unforced network under 0.5 Hz, PN under 5 Hz), the antennal lobe saturated
+  at 0.007 (PN and LN above 25 Hz, network under 1 Hz), the brain ignited at 0.01 (network above
+  1 Hz) and censored at 0.014 and 0.02. The first family is ALPN and ALLN, as in
+  `research/gain-wall.md`, since the KC-to-KC zero does not touch the antennal lobe.
+- **At `PARAMS` (gain 0.049) every Kenyon run is censored**, the brain past its cap from the
+  baseline on. The benchmark is therefore also rerun at gain 0.005, the largest quiet gain on
+  the grid, and each row below carries its prediction there. The scaling is linear in gain
+  times R_KC where APL is forced (0.005 / 0.049 x 10 / 2.2 = 0.464) and gains a further
+  10x on the KC-to-APL leg where a KC's spike drives APL (APL's own resistance, 12 to 120 MOhm).
+
+| row | 8d at PARAMS | predicted at gain 0.005 | why |
+|---|---|---|---|
+| single-glomerulus peak, mV | 8.0 | 3.7 | linear in gain x R_KC |
+| summation slope, all | 0.847 | 0.85 to 0.95 | a lower load, so nearer linear |
+| offset per KC spike, mV, a/b, a'/b', g | -0.000, -0.005, 0.000 | -0.00, -0.02, -0.00 | 0.464 x 10, still near zero |
+| unconnected KCs inhibited | 0% | 0% | APL's effect stays under 1 mV |
+| APL saturation, mV, all | -0.44 | -0.20, equal across classes | APL forced, so 0.464 |
+| APL share under PTX | 0.39 | 0.43 plus noise | no GABA-B yet, the blocked fraction |
+| APL share under PTX plus CGP | -0.09 | 0 plus noise | |
+| KC rest rate, Hz (new row) | 31.5 on the ignited seed | 0.00 at 0.005, above 1 at 0.01 | the KC loop is cut, PNs rest |
+| calibration R_in, GOhm | 2.19, 1.74, 1.57 | 10, 10, 10 | the recording |
+
+The KC-to-KC zero changes no Fig 1 or Fig 3 row on its own: at this load a probed KC's
+depolarisation comes from its PNs, and the offset row's forced KCs no longer excite the
+probed cell through the loop, which was already near zero. If the calyx figures (Fig 1D,
+1G) move the wrong way, the calyx split of KC-to-KC edges waits on the synapse-point file.

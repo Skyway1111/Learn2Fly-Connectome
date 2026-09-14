@@ -13,14 +13,16 @@ import pytest
 import connectome
 import lif
 import parallel
+from tests.conftest import TEST_R, TEST_SYNAPSES
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
-# size_power 0 puts every test cell at the GF's input resistance, so a chain's numbers are
-# readable; the rule itself is pinned by test_resistance_rule.
-P = lif.Params(gain=0.55, size_power=0.0)
+P = lif.Params(gain=0.55)  # the chain tests: an impulse of 400 synapses crosses threshold
+# The sugar subgraph keeps the full graph's input counts, so its cells sit at their real
+# resistances and 100 Hz sugar propagates from gain 0.01 without a cap.
+SUB = lif.Params(gain=0.01)
 FORCE_EVERY_STEP = 1000 / P.dt  # Hz at which the per-step forcing probability is exactly 1
 DELIVERED = 100 + P.steps(P.delay)  # an impulse forced at step 100 lands at this step
 
@@ -61,7 +63,7 @@ def test_single_impulse_follows_the_recurrence(weight: int, fan_in: Callable) ->
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)  # step 100 only
     s = probe_after(c, P, 1, [force])
     assert steps_of(s, 0).tolist() == [100]
-    r = lif.resistance(c, P)[1]
+    r = lif.resistance(c)[1]
     want, cross = response(weight * P.gain * lif.G_SYN, 0.0, P, r, 300)
     got = s.v[0]
     assert (got[: DELIVERED + 1] == P.v_rest).all()  # the increment integrates from the next step
@@ -76,11 +78,11 @@ def test_single_impulse_follows_the_recurrence(weight: int, fan_in: Callable) ->
 def test_inh_ratio_scales_the_inhibitory_conductance_only(
     inh_ratio: float, fan_in: Callable
 ) -> None:
-    p = lif.Params(gain=P.gain, size_power=0.0, inh_ratio=inh_ratio)
+    p = lif.Params(gain=P.gain, inh_ratio=inh_ratio)
     c = fan_in([600, -200])
     force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     s = probe_after(c, p, 2, [force])
-    r = lif.resistance(c, p)[2]
+    r = lif.resistance(c)[2]
     ge0, gi0 = 600 * p.gain * lif.G_SYN, 200 * inh_ratio * p.gain * lif.G_SYN
     want, cross = response(ge0, gi0, p, r, 300)
     assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
@@ -121,7 +123,7 @@ def test_refractory_sets_the_interspike_interval(fan_in: Callable) -> None:
 @pytest.mark.parametrize("refractory_input", ["drop", "accumulate"])
 def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in: Callable) -> None:
     """A second impulse lands mid-refractory: lost under drop, decayed-then-integrated otherwise."""
-    p = lif.Params(gain=P.gain, size_power=0.0, refractory_input=refractory_input)
+    p = lif.Params(gain=P.gain, refractory_input=refractory_input)
     first, second = (
         100,
         130,
@@ -140,43 +142,57 @@ def test_input_during_refractory_follows_the_rule(refractory_input: str, fan_in:
     else:
         # ge decays once per frozen step after delivery, then v starts from reset with that ge.
         g0 = 400 * p.gain * lif.G_SYN * np.exp(-p.dt / p.tau_s) ** (last_frozen - delivered)
-        want, cross = response(g0, 0.0, p, lif.resistance(fan_in([400]), p)[1], 300)
+        want, cross = response(g0, 0.0, p, lif.resistance(fan_in([400]))[1], 300)
         assert np.allclose(s.v[0][last_frozen + 1 : last_frozen + 1 + want.size], want, atol=1e-9)
         assert spikes.size == 2
         assert spikes[1] == last_frozen + 1 + cross
 
 
-@pytest.mark.parametrize("size_power", [0.0, 0.5, 1.0])
-def test_resistance_rule(size_power: float, fan_in: Callable) -> None:
-    """Neuron 2 has 800 input synapses: R_REF (SIZE_REF / 800) ** size_power; sources R_REF."""
+def test_resistance_is_the_recording_or_r_x_n_over_the_input_synapses(fan_in: Callable) -> None:
+    """A recorded family reads its recording; any other cell reads R_X_N over its anatomy."""
     c = fan_in([600, -200])
-    p = lif.Params(gain=P.gain, size_power=size_power)
-    r = lif.resistance(c, p)
-    assert r.tolist() == [
-        lif.R_REF,
-        lif.R_REF,
-        lif.R_REF * (lif.SIZE_REF / 800) ** size_power,
-    ]
+    assert lif.resistance(c).tolist() == [TEST_R] * 3
+    induced = replace(c, in_synapses=None)  # the chain's own 800 synapses onto neuron 2
+    assert lif.resistance(induced).tolist() == [lif.R_X_N, lif.R_X_N, lif.R_X_N / 800]
+    gf = replace(c, neurons=c.neurons.assign(type=["a", "b", "DNp01"]))
+    assert lif.resistance(gf)[2] == lif.R_IN["GF"][1] / 1000
     force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
-    s = probe_after(c, p, 2, [force])
-    want, _ = response(600 * p.gain * lif.G_SYN, 200 * p.gain * lif.G_SYN, p, r[2], 100)
-    assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
+    for graph in (c, induced):
+        s = probe_after(graph, P, 2, [force])
+        want, _ = response(
+            600 * P.gain * lif.G_SYN, 200 * P.gain * lif.G_SYN, P, lif.resistance(graph)[2], 100
+        )
+        assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
 
 
-def test_resistance_fit_reads_the_recorded_families(
-    full: connectome.Connectome,
-) -> None:
-    power, r2, lines = lif.resistance_fit(full)
+def test_r_x_n_is_pinned_from_the_recorded_families(full: connectome.Connectome) -> None:
+    mean, rms, lines = lif.r_x_n(full)
     assert len(lines) == len(lif.R_IN)
-    assert 0.5 < power < 1.5
-    assert 0.5 < r2 < 1.0
+    assert np.isclose(mean, lif.R_X_N, rtol=1e-4), f"R_X_N drifted: pin {mean:.4f}"
+    assert 0.2 < rms < 0.4  # 9 of 13 families within 2x of the mean, the GF and T4 at 3 to 4x
+    r = lif.resistance(full)
+    kc, mn9 = full.select(["KCab-m", "KCg-m"]), full.select(["MN9"])
+    assert (r[kc] == lif.R_IN["KC"][1] / 1000).all()
+    assert np.allclose(r[mn9], lif.R_X_N / full.in_synapses[mn9])
+    assert 0.5 < np.median(r) < 50  # GOhm: the median cell has about 350 input synapses
+
+
+def test_kc_to_kc_edges_carry_no_fast_conductance(full: connectome.Connectome) -> None:
+    fast, slow = lif.routed(full)
+    kc = (full.neurons["class"] == "Kenyon_Cell").to_numpy()
+    both = kc[full.pre] & kc[full.post]
+    assert both.sum() > 100_000
+    assert (fast[both] == 0).all()
+    assert (fast[~both] == full.weight[~both]).all()
+    assert not slow.any()
+    assert lif.routed(full)[0] is fast  # cached per graph, so the GPU upload key is stable
 
 
 @pytest.mark.parametrize("release", [0.1, 0.5])
 def test_release_depletes_the_spike_and_tau_rec_recovers_it(
     release: float, fan_in: Callable
 ) -> None:
-    p = lif.Params(gain=P.gain, size_power=0.0, release=release, tau_rec=500.0)
+    p = lif.Params(gain=P.gain, release=release, tau_rec=500.0)
     first, gap = (
         100,
         2000,
@@ -189,7 +205,7 @@ def test_release_depletes_the_spike_and_tau_rec_recovers_it(
     s = lif.run(c, p, 400.0, stimuli=force, probe=[1])
     # The first spike carries x = 1; after it x = 1 - release, recovering `gap` steps.
     recovered = 1 - release * np.exp(-p.dt / p.tau_rec) ** gap
-    r = lif.resistance(c, p)[1]
+    r = lif.resistance(c)[1]
     for at, x in ((first, 1.0), (first + gap, recovered)):
         landed = at + p.steps(p.delay) + 1
         want, _ = response(200 * x * p.gain * lif.G_SYN, 0.0, p, r, 300, s.v[0][landed - 1])
@@ -218,10 +234,12 @@ def test_a_graded_cell_never_spikes_and_drives_its_targets_once_per_block() -> N
         np.array([1, 2], np.int32),
         np.array([2000, 1]),
     )
-    c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
+    anatomy = np.full(3, TEST_SYNAPSES)  # APL reads its recorded 120 MOhm regardless
+    c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons, anatomy)
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 12.0)
     s = lif.run(c, P, 100.0, stimuli=[force], probe=[1, 2])
     apl, target = s.v
+    assert lif.resistance(c).tolist() == [TEST_R, lif.R_IN["APL"][1] / 1000, TEST_R]
     assert apl.max() > P.v_th
     assert steps_of(s, 1).size == 0
     assert steps_of(s, 2).size == 0
@@ -241,13 +259,13 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     # Modulatory senders make no synapse here: their events land in m, which nothing reads.
     b2.prefs.codegen.target = "numpy"
     b2.start_scope()
-    b2.defaultclock.dt = P.dt * b2.ms
-    steps = P.steps(duration_ms)
+    b2.defaultclock.dt = SUB.dt * b2.ms
+    steps = SUB.steps(duration_ms)
     col = np.zeros(c.n, int)
     col[stimulated] = np.arange(1, stimulated.sum() + 1)
     raster = np.zeros((steps, stimulated.sum() + 1))
     raster[np.repeat(np.arange(steps), np.diff(force_ptr)), col[force_nrn]] = 1.0
-    stim = b2.TimedArray(raster, dt=P.dt * b2.ms)
+    stim = b2.TimedArray(raster, dt=SUB.dt * b2.ms)
     eqs = """
     dv/dt = (v_rest - v + r * (ge * (e_e - v) + gi * (e_i - v))) / tau_m : volt (unless refractory)
     dge/dt = -ge / tau_s : 1 (unless refractory)
@@ -259,31 +277,32 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     sidx : integer (constant)
     """
     group = b2.NeuronGroup(
-        c.n, eqs, threshold="v > v_th or stim(t, sidx) > 0.5", reset="v = v_reset; ge = 0; gi = 0",
+        c.n, eqs, threshold="(v > v_th and rfc > 0 * second) or stim(t, sidx) > 0.5",
+        reset="v = v_reset; ge = 0; gi = 0",
         refractory="rfc", method="exponential_euler",
         namespace={
-            "v_rest": P.v_rest * b2.mV, "v_reset": P.v_reset * b2.mV, "e_e": lif.E_E * b2.mV,
-            "e_i": lif.E_I * b2.mV, "tau_s": P.tau_s * b2.ms, "stim": stim,
+            "v_rest": SUB.v_rest * b2.mV, "v_reset": SUB.v_reset * b2.mV, "e_e": lif.E_E * b2.mV,
+            "e_i": lif.E_I * b2.mV, "tau_s": SUB.tau_s * b2.ms, "stim": stim,
         },
     )  # fmt: skip
-    group.v = P.v_rest * b2.mV
+    group.v = SUB.v_rest * b2.mV
     group.r = rules["r"]
-    group.tau_m = P.dt / rules["dt_tau"] * b2.ms
+    group.tau_m = SUB.dt / rules["dt_tau"] * b2.ms
     group.v_th = rules["v_th"] * b2.mV
-    group.rfc = np.where(stimulated, 0.0, P.refractory) * b2.ms
+    group.rfc = np.where(stimulated, 0.0, SUB.refractory) * b2.ms
     group.sidx = col
-    pre, g = c.pre, lif.conductances(c, P)
+    pre, g = c.pre, lif.conductances(c, SUB)[0]
     keep = ~c.modulatory[pre]
     exc, inh = keep & (g > 0), keep & (g < 0)
-    s_e = b2.Synapses(group, group, "w : 1", on_pre="ge += w", delay=P.delay * b2.ms)
+    s_e = b2.Synapses(group, group, "w : 1", on_pre="ge += w", delay=SUB.delay * b2.ms)
     s_e.connect(i=pre[exc], j=c.post[exc])
     s_e.w = g[exc]
-    s_i = b2.Synapses(group, group, "w : 1", on_pre="gi += w", delay=P.delay * b2.ms)
+    s_i = b2.Synapses(group, group, "w : 1", on_pre="gi += w", delay=SUB.delay * b2.ms)
     s_i.connect(i=pre[inh], j=c.post[inh])
     s_i.w = -g[inh]
     mon = b2.SpikeMonitor(group)
     b2.run(duration_ms * b2.ms)
-    return np.asarray(mon.i), np.rint(np.asarray(mon.t / b2.ms) / P.dt).astype(int)
+    return np.asarray(mon.i), np.rint(np.asarray(mon.t / b2.ms) / SUB.dt).astype(int)
 
 
 def test_kernel_matches_brian2_on_sugar_subgraph(
@@ -297,11 +316,11 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     c = sub5k
     assert c.n <= 5000
     stimuli = [lif.Stimulus(c.select(SUGAR), 100.0, 20.0, duration)]
-    ours = lif.run(c, P, duration, stimuli=stimuli, seed=1)
+    ours = lif.run(c, SUB, duration, stimuli=stimuli, seed=1)
     forced, total = lif.forced(c, stimuli, duration)
-    raster = lif._raster(c.n, forced, P.steps(total), P.dt, seed=1)
-    ref_i, ref_step = brian2_steps(c, total, *raster, lif.rules(c, P))
-    our_step = np.rint((ours.t_ms + lif.BASELINE_MS) / P.dt).astype(int)
+    raster = lif._raster(c.n, forced, SUB.steps(total), SUB.dt, seed=1)
+    ref_i, ref_step = brian2_steps(c, total, *raster, lif.rules(c, SUB))
+    our_step = np.rint((ours.t_ms + lif.BASELINE_MS) / SUB.dt).astype(int)
     assert (ours.t_ms < 0).sum() > 50, "the baseline forces the GRNs at their spontaneous rate"
     assert ours.neuron.size > 2000, "the subgraph must actually propagate activity"
     assert (
@@ -323,14 +342,14 @@ def test_run_many_matches_sequential_runs_spike_for_spike(
     sugar = c.select(SUGAR)
     quiet = c.silenced(sugar[:10])  # shares ptr and post with c, so two graphs share two blocks
     sweet = lif.Stimulus(sugar, 100.0, 20.0, 200.0)
-    busy = int(np.argsort(-np.bincount(lif.run(c, P, 200.0, stimuli=[sweet], seed=1).neuron))[0])
+    busy = int(np.argsort(-np.bincount(lif.run(c, SUB, 200.0, stimuli=[sweet], seed=1).neuron))[0])
     jobs = [
-        lif.Job(c, P, 200.0, [sweet], 1, probe=[busy]),
-        lif.Job(quiet, P, 200.0, [sweet], 1),
-        lif.Job(c, P, 100.0, [], 0),
-        lif.Job(c, replace(P, gain=0.05, refractory_input="accumulate"), 200.0, [sweet], 2),
-        lif.Job(quiet, P, 150.0, [sweet], 3, probe=[busy, int(sugar[0])]),
-        lif.Job(c, P, 200.0, [sweet], 4),
+        lif.Job(c, SUB, 200.0, [sweet], 1, probe=[busy]),
+        lif.Job(quiet, SUB, 200.0, [sweet], 1),
+        lif.Job(c, SUB, 100.0, [], 0),
+        lif.Job(c, replace(SUB, gain=0.02, refractory_input="accumulate"), 200.0, [sweet], 2),
+        lif.Job(quiet, SUB, 150.0, [sweet], 3, probe=[busy, int(sugar[0])]),
+        lif.Job(c, SUB, 200.0, [sweet], 4),
     ]
     pooled = parallel.run_many(jobs)
     for job, got in zip(jobs, pooled, strict=True):

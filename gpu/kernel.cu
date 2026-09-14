@@ -186,7 +186,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     v = v_inf + (v - v_inf) * am * exp(-dt_tau * total);
                     ge *= ag;
                     gi *= ag;
-                    crossed = v > v_th && !graded;
+                    crossed = v > v_th && !graded && p.frozen[idx] != 0;  // a forced cell never
                 }
                 if (probe >= 0 && t >= p.trial0) p.v_out[(probe * p.B + b) * t_out + t - p.trial0] = v;
                 if (accumulate || r == 0) {

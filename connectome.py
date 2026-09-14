@@ -24,8 +24,8 @@ class Connectome:
     post: np.ndarray  # int32 [m], postsynaptic index per edge
     weight: np.ndarray  # float32 [m], synapse count signed by the presynaptic transmitter
     neurons: pd.DataFrame  # one row per index: bodyId, type, instance, ..., consensus_nt, nt
-    # Derived once per graph, read by both kernels. `in_synapses` is anatomy: `silenced` keeps
-    # its parent's, `rewired` and `subgraph` compute their own.
+    # Derived once per graph, read by both kernels. `in_synapses` is anatomy from the full
+    # graph: `silenced` and `subgraph` keep their parent's, `rewired` computes its own.
     in_synapses: np.ndarray = field(default=None, repr=False)  # float64 [n], sum |weight| onto j
     modulatory: np.ndarray = field(default=None, repr=False)  # bool [n], nt in MODULATORY
 
@@ -112,7 +112,7 @@ class Connectome:
         return float((mine[at] == theirs).mean())
 
     def subgraph(self, idx: np.ndarray) -> Connectome:
-        """Induced subgraph on `idx`, reindexed in ascending order of `idx`."""
+        """Induced subgraph on `idx`, reindexed in ascending order of `idx`; anatomy kept."""
         idx = np.unique(idx)
         new = np.full(self.n, -1, np.int64)
         new[idx] = np.arange(idx.size)
@@ -125,6 +125,8 @@ class Connectome:
             new[self.post[keep]].astype(np.int32),
             self.weight[keep],
             self.neurons.iloc[idx].reset_index(drop=True),
+            self.in_synapses[idx],
+            self.modulatory[idx],
         )
 
 

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import weakref
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -16,9 +17,6 @@ if TYPE_CHECKING:
     from connectome import Connectome
 
 SPIKE_CAP = 20_000_000
-# Input synapses of the ipsilateral GF (16,051), the cell the input-resistance rule is
-# anchored at: R_i = R_REF (SIZE_REF / in_synapses_i) ** size_power.
-SIZE_REF = 16_000.0
 # parallel integration writes spikers into disjoint per-chunk scratch ranges
 CHUNKS = 256
 # The integration pass barriers every 0.1 ms step, so a thread sharing a core with anything
@@ -29,7 +27,10 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 # reasons for it are in research/physiology-by-family.md "Conductances".
 E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
 G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
-R_REF = 0.075  # GOhm, the GF's input resistance (Lehnert 2013), the rule's anchor
+# Input resistance is R_X_N / in_synapses for every family R_IN does not record: R x N is the
+# near-invariant over the recorded families (research/gain-wall.md), and R_X_N its geometric
+# mean, in GOhm x synapses, pinned from the full graph by `r_x_n` (tests/test_lif.py).
+R_X_N = 4294.63
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 10
 # mV of a graded cell's rectified drive per block event, a declared unit
 V_GRADED = 10.0
@@ -77,14 +78,16 @@ TAU_M = {
 }  # fmt: skip
 # Graded cells: no threshold, one factor event per delay block.
 GRADED = {("type", "APL"): 1.0}
-# Recorded somatic input resistance in MOhm per family, and the family's MaleCNS selector,
-# the read behind `size_power` (`resistance_fit`); the GF is the anchor at R_REF.
+# Recorded somatic input resistance in MOhm per family and the family's MaleCNS selector: a
+# recorded family reads its recording, and R_X_N is the geometric mean of R x N over these
+# rows, all calibration (research/gain-wall.md "The resistance rule's anchor").
 R_IN = {
     "GF": (("type", "DNp01"), 75.0),  # Lehnert 2013, 50 to 100, no n
     "PN DM1": (("type", "DM1_lPN"), 598.0),  # Gouwens and Wilson 2009, n 14
-    "KC a/b": (("type", "KCab-m"), 10900.0),  # Inada 2017 Fig 2A, n 24, digitized
-    "KC a'/b'": (("type", "KCa'b'-m"), 11500.0),  # Inada 2017 Fig 2A, n 19
-    "KC g": (("type", "KCg-m"), 9400.0),  # Inada 2017 Fig 2A, n 33
+    # Inada 2017 Fig 2A: 10.9, 11.5 and 9.4 GOhm over a/b, a'/b' and g, no class difference
+    # (p 0.30, n 24, 19, 33); Turner 2008 about 10 GOhm. One number for the class.
+    "KC": (("class", "Kenyon_Cell"), 10000.0),
+    "APL": (("type", "APL"), 120.0),  # Chen 2026 Fig S2B, the first whole-cell recording
     "T4": (("type", "T4a"), 5280.0),  # Groschner 2022, +- 0.12 GOhm
     "HS": (("type", "HSE"), 205.0),  # Cuntz 2013 Table 3, n 14
     "E-PG": (("type", "EPG"), 2300.0),  # Currier 2020 Table 1, n 4
@@ -94,9 +97,12 @@ R_IN = {
     "DNp03": (("type", "DNp03"), 281.0),  # Croke 2026, n 3
     "LN": (("class", "ALLN"), 2000.0),  # Wilson and Laurent 2005, 1 to 4 GOhm, n 7
 }
-R2_NEEDED = 0.9  # the log-log fit's R2 below which `size_power` stays at SIZE_POWER
-# step 7c's exponent, the fallback; `resistance_fit` reports the read one
-SIZE_POWER = 0.93
+# Effective transmission per (pre family, post family): the fraction of an edge's conductance
+# on the fast route, its transmitter's reversal, and on the slow GABA-B route; every other
+# edge is (1, 0), and a null reads the table on its own edges. KC-to-KC synapses are 63% of
+# a KC's excitatory input here and muscarinic in the fly, KC axons carrying no nicotinic
+# receptor (Manoim 2022), so their fast excitation is zero; the graph and `in_synapses` stay.
+ROUTES = {(("class", "Kenyon_Cell"), ("class", "Kenyon_Cell")): (0.0, 0.0)}
 
 
 @dataclass(frozen=True)
@@ -114,9 +120,7 @@ class Params:
     # Refractory neurons: "drop" input with g frozen (Brian2, so Shiu), or "accumulate" it with
     # g decaying and only v held. Step-8 search dimension; windows in research/shiu-on-malecns.md.
     refractory_input: str = "drop"
-    # The input-resistance rule's exponent (`resistance`) and the release resource a spike
-    # carries, x_i, for the families DEPRESSION does not name.
-    size_power: float = SIZE_POWER
+    # The release resource a spike carries, x_i, for the families DEPRESSION does not name.
     release: float = 0.0
     tau_rec: float = 1000.0  # ms
 
@@ -211,33 +215,28 @@ def depression(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
     return release, tau_rec
 
 
-def resistance(c: Connectome, p: Params) -> np.ndarray:
-    """Input resistance in GOhm per neuron, R_REF (SIZE_REF / in_synapses) ** size_power."""
-    out = np.full(c.n, R_REF)
-    has = c.in_synapses > 0
-    out[has] = R_REF * (SIZE_REF / c.in_synapses[has]) ** p.size_power
+def resistance(c: Connectome) -> np.ndarray:
+    """Input resistance in GOhm per neuron: R_IN's recording for its families, else R_X_N / N."""
+    out = by_family(c, {key: mohm / 1000 for key, mohm in R_IN.values()}, np.nan)
+    rule = np.isnan(out)
+    out[rule] = R_X_N / np.maximum(c.in_synapses[rule], 1.0)  # a cell without inputs never matters
     return out
 
 
-def resistance_fit(c: Connectome) -> tuple[float, float, list[str]]:
-    """The log-log exponent of R_IN against input synapses, its R2, and a line per family."""
-    names, r_in, syn = [], [], []
+def r_x_n(c: Connectome) -> tuple[float, float, list[str]]:
+    """The geometric mean of R x N over R_IN's families in `c`, its RMS log10 error, a line each."""
+    names, product, lines = [], [], []
     for name, (key, mohm) in R_IN.items():
         idx = np.flatnonzero(by_family(c, {key: 1.0}, 0.0))
         if idx.size:
+            n_syn = float(np.median(c.in_synapses[idx]))
             names.append(name)
-            r_in.append(mohm)
-            syn.append(float(np.median(c.in_synapses[idx])))
-    x, y = np.log(SIZE_REF / np.array(syn)), np.log(np.array(r_in) / (R_REF * 1000))
-    power, offset = np.polyfit(x, y, 1)
-    fit = power * x + offset
-    r2 = 1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum()
-    lines = [
-        f"  {name:9s} {mohm:8.0f} MOhm at {s:7.0f} input synapses; the rule at {SIZE_POWER}: "
-        f"{R_REF * 1000 * (SIZE_REF / s) ** SIZE_POWER:8.0f}"
-        for name, mohm, s in zip(names, r_in, syn, strict=True)
-    ]
-    return float(power), float(r2), lines
+            product.append(mohm / 1000 * n_syn)
+            lines.append(f"  {name:8s} {mohm:8.0f} MOhm at {n_syn:8.0f} input synapses, R x N "
+                         f"{product[-1]:5.2f} GOhm.syn")  # fmt: skip
+    log10 = np.log10(product)
+    mean = float(10 ** log10.mean())
+    return mean, float(np.sqrt(((log10 - np.log10(mean)) ** 2).mean())), lines
 
 
 def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
@@ -245,7 +244,7 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
     release, tau_rec = depression(c, p)
     tau_m = by_family(c, TAU_M, p.tau_m)
     return {
-        "r": resistance(c, p),
+        "r": resistance(c),
         "v_th": by_family(c, V_TH, p.v_th),
         "am": np.exp(-p.dt / tau_m),
         "dt_tau": p.dt / tau_m,
@@ -312,9 +311,28 @@ def _raster(
     return ptr.astype(np.int64), nrn, stimulated
 
 
-def conductances(c: Connectome, p: Params) -> np.ndarray:
-    """Per edge, the nS a spike adds, signed: weight x gain x G_SYN, x inh_ratio if inhibitory."""
-    return c.weight * (p.gain * G_SYN) * np.where(c.weight < 0, p.inh_ratio, 1.0)
+_routed: dict[int, tuple[np.ndarray, np.ndarray]] = {}  # graph identity -> its routed weights
+
+
+def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
+    """Per edge, the graph's weight on the fast route and on the slow one (ROUTES), float32."""
+    # Cached per graph: the arrays are the GPU's upload keys, and a rewired null gets its own.
+    if id(c) not in _routed:
+        fast, slow = np.ones(c.post.size, np.float32), np.zeros(c.post.size, np.float32)
+        pre = c.pre
+        for (src, dst), (on_fast, on_slow) in ROUTES.items():
+            hit = (by_family(c, {src: 1.0}, 0.0)[pre] * by_family(c, {dst: 1.0}, 0.0)[c.post]) > 0
+            fast[hit], slow[hit] = on_fast, on_slow
+        _routed[id(c)] = c.weight * fast, c.weight * slow
+        weakref.finalize(c, _routed.pop, id(c), None)
+    return _routed[id(c)]
+
+
+def conductances(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
+    """Per edge and route, the signed nS a spike adds: weight x gain x G_SYN, x inh_ratio if inh."""
+    fast, slow = routed(c)
+    inh = np.where(c.weight < 0, p.inh_ratio, 1.0)
+    return fast * (p.gain * G_SYN) * inh, slow * (p.gain * G_SYN) * inh
 
 
 def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record
@@ -351,8 +369,9 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
     probe = np.asarray(probe, np.int32)
     trial0 = p.steps(BASELINE_MS)
     v_out = np.empty((probe.size, steps - trial0))
+    fast, _ = conductances(c, p)  # the slow route lands in 9b
     nsp = _kernel(
-        c.ptr, c.post, conductances(c, p), c.modulatory, consts, table, frozen, p.steps(p.delay),
+        c.ptr, c.post, fast, c.modulatory, consts, table, frozen, p.steps(p.delay),
         p.refractory_input == "accumulate", force_ptr, force_nrn, steps, out_step, out_nrn,
         probe, trial0, v_out,
     )  # fmt: skip
@@ -372,9 +391,11 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
 
 @njit(parallel=True, cache=True)
 def _integrate(  # noqa: PLR0913 - numba takes flat arrays
-    v, ge, gi, m, x, ref, consts, table, accumulate, scratch, cnt, spk
+    v, ge, gi, m, x, ref, frozen, consts, table, accumulate, scratch, cnt, spk
 ):  # fmt: skip
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
+    # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
+    # voltage, and nothing else, so a 49 GOhm ORN terminal cannot fire on a cholinergic LN.
     v_rest, _, ag, e_e, e_i, amod = consts
     n = v.size
     chunk = (n + CHUNKS - 1) // CHUNKS
@@ -398,7 +419,7 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             ge[i] *= ag
             gi[i] *= ag
             v[i] = vi
-            if vi > table[i, 1] and table[i, 6] == 0.0:
+            if vi > table[i, 1] and table[i, 6] == 0.0 and frozen[i] > 0:
                 scratch[lo + k] = i
                 k += 1
         cnt[ci] = k
@@ -455,12 +476,10 @@ def _kernel(  # noqa: PLR0913 - numba takes flat arrays
     for t in range(steps):
         if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
-        ns = _integrate(v, ge, gi, m, x, ref, consts, table, accumulate, scratch, cnt, spk)
+        ns = _integrate(v, ge, gi, m, x, ref, frozen, consts, table, accumulate, scratch, cnt, spk)
         for q in range(force_ptr[t], force_ptr[t + 1]):
-            i = force_nrn[q]
-            if not v[i] > table[i, 1]:  # a forced neuron that also crossed threshold spikes once
-                spk[ns] = i
-                ns += 1
+            spk[ns] = force_nrn[q]
+            ns += 1
         if t >= trial0:
             for q in range(probe.size):
                 v_out[q, t - trial0] = v[probe[q]]

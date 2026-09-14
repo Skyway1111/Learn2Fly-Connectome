@@ -81,6 +81,7 @@ def components(loom: Loom, t_ms: np.ndarray) -> dict[str, np.ndarray]:
 
 
 GF_TAU_M = lif.TAU_M[("type", "DNp01")]  # the GF's own membrane constant, ms
+R_GF = lif.R_IN["GF"][1] / 1000  # GOhm, the GF's recorded input resistance
 
 
 def epsp(p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndarray:
@@ -100,8 +101,8 @@ def deconvolve(v: np.ndarray, p: lif.Params, tau_m: float = GF_TAU_M) -> np.ndar
 
 
 def per_synapse_mv(p: lif.Params) -> float:
-    """Linear mV per synapse per spike into the GF: conductance x R_REF x driving force."""
-    return p.gain * lif.G_SYN * lif.R_REF * (lif.E_E - p.v_rest)
+    """Linear mV per synapse per spike into the GF: conductance x R_GF x driving force."""
+    return p.gain * lif.G_SYN * R_GF * (lif.E_E - p.v_rest)
 
 
 def rates(loom: Loom, p: lif.Params) -> dict[str, np.ndarray]:
@@ -171,7 +172,7 @@ def direct_drive_mv(
         e = slice(c.ptr[i], c.ptr[i + 1])
         onto[i] = c.weight[e][c.post[e] == target].sum()
     force = np.where(onto < 0, p.inh_ratio * (lif.E_I - p.v_rest), lif.E_E - p.v_rest)
-    w = np.abs(onto) * (p.gain * lif.G_SYN) * lif.resistance(c, p)[target] * force
+    w = np.abs(onto) * (p.gain * lif.G_SYN) * lif.resistance(c)[target] * force
     w[c.modulatory] = 0.0
     tau_m = lif.by_family(c, lif.TAU_M, p.tau_m)[target]
     inc = np.zeros(int(np.ceil(max(s.t1_ms for s in stimuli))))  # expected g increment per ms

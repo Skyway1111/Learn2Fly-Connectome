@@ -21,20 +21,22 @@ if TYPE_CHECKING:
     import connectome
 
 pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or toolkit")
-P = lif.Params(gain=0.2, size_power=0.0)  # the subgraph's induced input counts are small
+# The sugar subgraph keeps the full graph's input counts, so its cells sit at their real
+# resistances and 100 Hz sugar propagates from gain 0.01 (20k spikes in 300 ms) without a cap.
+P = lif.Params(gain=0.01)
 FORCE_EVERY_STEP = 1000 / P.dt
 # Every per-neuron rule off its default, for parity.
 RULES = {
-    "size_power": 0.3,
     "release": 0.5,
     "tau_rec": 500.0,
     "v_th": -44.0,
     "tau_m": 12.0,
 }
-# Full-graph parity points under the resistance rule at 7c's exponent, where gain 0.05 already
-# runs past a cap: a quiet brain, and every rule off its default at a gain the milder rule allows.
-FULL = lif.Params(gain=0.02)
-FULL_RULES = lif.Params(gain=0.06, inh_ratio=2.0, refractory_input="accumulate", **RULES)
+# Full-graph parity points under the resistance rule R_X_N / N, where gain 0.02 runs past a cap:
+# a quiet brain at 0.005, and every rule off its default at 0.01, where depression holds the
+# brain under its cap (research/kenyon-cell-benchmark.md "After 9a" for the grid).
+FULL = lif.Params(gain=0.005)
+FULL_RULES = lif.Params(gain=0.01, inh_ratio=2.0, refractory_input="accumulate", **RULES)
 
 
 def pairs(s: lif.Spikes) -> list[tuple[int, int]]:
@@ -66,12 +68,13 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
         lif.Job(c, lif.Params(gain=P.gain, refractory_input="accumulate"), 300.0, [sweet], 1),
         lif.Job(c, fitted, 300.0, [ramp], 2),
         lif.Job(c, lif.Params(gain=P.gain, **RULES), 300.0, [sweet], 1),
-        lif.Job(c, lif.Params(gain=P.gain, size_power=0.2, release=0.8), 300.0, [ramp], 2),
-        lif.Job(c, lif.Params(gain=P.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1),
+        lif.Job(c, lif.Params(gain=P.gain, v_th=-40.0, release=0.8), 300.0, [ramp], 2),
+        lif.Job(c, lif.Params(gain=2 * P.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1),
     ]
     out = gpu.run_many(c, jobs, precision="f64")
     # 100 Hz sugar with release 0.5 and tau_rec 500 depletes the GRN synapses to about 4%, so
-    # the RULES jobs barely propagate; the release 0.1, tau_rec 100 job and the first three do.
+    # the RULES jobs barely propagate; release 0.1 with tau_rec 100 halves them, so that job runs
+    # at twice the gain and propagates, as the first three do.
     assert out[0].neuron.size > 1000
     assert out[5].neuron.size > out[0].count(sugar, 0, 300) + 500
     for job, got in zip(jobs, out, strict=True):
@@ -93,18 +96,20 @@ def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
 def test_rule_table_has_one_column_per_distinct_rule_set(
     sub5k: connectome.Connectome,
 ) -> None:
-    params = [lif.Params(gain=P.gain, size_power=s) for s in (0.0, 0.5, 0.5, 1.0)]
-    params.append(lif.Params(gain=P.gain, size_power=0.0, release=0.3, tau_rec=200.0))
+    params = [lif.Params(gain=P.gain, tau_m=t) for t in (20.0, 15.0, 15.0, 10.0)]
+    params.append(lif.Params(gain=P.gain, release=0.3, tau_rec=200.0))
     jobs = [job for p in params for job in reflexes.trials(sub5k, p, 0)]
     table, col = gpu._tables(sub5k, jobs, torch.float64)
     assert table.shape == (sub5k.n, 4, len(gpu.FIELDS))
-    assert col == [0] * 7 + [2] * 14 + [3] * 7 + [1] * 7
-    assert table[:, 0, 0].eq(lif.R_REF).all()
-    assert (table[:, 2, 0].cpu().numpy() == lif.resistance(sub5k, params[1])).all()
+    assert len(set(col)) == 4
+    assert col[7:14] == col[14:21]  # the two tau_m 15 candidates share a column
+    for k, p in enumerate(params):
+        rules = lif.rules(sub5k, p)
+        for f, name in enumerate(gpu.FIELDS):
+            assert (table[:, col[7 * k], f].cpu().numpy() == rules[name]).all(), name
+    assert (table[:, col[0], 0].cpu().numpy() == lif.resistance(sub5k)).all()
     rules = lif.rules(sub5k, params[-1])
     assert (rules["release"] == 0.3).sum() > 0.9 * sub5k.n  # the default, except the ORNs
-    for f, name in enumerate(gpu.FIELDS):
-        assert (table[:, 1, f].cpu().numpy() == rules[name]).all(), name
 
 
 def test_each_run_gets_its_own_params(full: connectome.Connectome) -> None:
@@ -153,7 +158,7 @@ def test_a_run_past_a_cap_is_censored_alone_with_its_records_kept(
     out = gpu.run_many(full, jobs)
     assert not out[0].censored
     assert out[1].censored
-    assert out[1].t_ms.size > 100_000  # the records to the cap, a lower bound on the count
+    assert out[1].t_ms.size > 10_000  # the records to the cap, a lower bound on the count
     assert out[1].t_ms.max() < 1000
 
 

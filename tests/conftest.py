@@ -7,11 +7,14 @@ import pandas as pd
 import pytest
 
 import connectome
+import lif
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
+TEST_R = 0.075  # GOhm, a test cell's resistance under the rule at the declared anatomy
+TEST_SYNAPSES = lif.R_X_N / TEST_R
 
 
 @pytest.fixture(scope="session")
@@ -44,7 +47,10 @@ def _fan_in(weights: list[float], nt: list[str] | None = None) -> connectome.Con
     nt = nt or ["gaba" if w < 0 else "acetylcholine" for w in weights] + ["acetylcholine"]
     neurons = pd.DataFrame({"bodyId": range(k + 1), "type": list("abcdef")[: k + 1], "nt": nt})
     ptr, post, weight = np.arange(k + 2).clip(max=k), np.full(k, k, np.int32), np.array(weights)
-    return connectome.Connectome(ptr, post, weight.astype(np.float32), neurons)
+    # Every cell declares TEST_SYNAPSES of anatomy, so the rule puts it at 75 MOhm with no family
+    # rule attached and a chain's numbers stay readable; the sources are forced anyway.
+    anatomy = np.full(k + 1, TEST_SYNAPSES)
+    return connectome.Connectome(ptr, post, weight.astype(np.float32), neurons, anatomy)
 
 
 @pytest.fixture

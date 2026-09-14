@@ -61,7 +61,7 @@ class Model:
             .to_sparse_csr()
             .cuda()
         )
-        self.r = torch.from_numpy(lif.resistance(c, p)).float().cuda()
+        self.r = torch.from_numpy(lif.resistance(c)).float().cuda()
         self.photo = torch.from_numpy(np.isin(c.neurons.type, polarity.PHOTORECEPTORS)).cuda()
 
     def run(self, luminance: np.ndarray, tau: float, v0: float, gain: float) -> torch.Tensor:

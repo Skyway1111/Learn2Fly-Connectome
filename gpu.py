@@ -131,7 +131,7 @@ def _steps(j: Job) -> int:
 
 def _rule_key(p: lif.Params) -> tuple[float, ...]:
     """The Params fields `lif.rules` reads."""
-    return p.size_power, p.v_th, p.tau_m, p.release, p.tau_rec, p.dt
+    return p.v_th, p.tau_m, p.release, p.tau_rec, p.dt
 
 
 def _tables(
@@ -229,7 +229,8 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
     ev_x = torch.empty(EV_CAP, dtype=state.v.dtype, device="cuda")
     ev_n = torch.zeros((2, b), dtype=torch.int32, device="cuda")
     ext().run(
-        _upload(c.ptr), _upload(c.post), _upload(c.weight), consts, torch.from_numpy(live).cuda(),
+        _upload(c.ptr), _upload(c.post), _upload(lif.routed(c)[0]), consts,
+        torch.from_numpy(live).cuda(),
         p0.steps(p0.delay), t_max, trial0, lif.V_GRADED, table, _upload(c.modulatory), state.v,
         state.ge, state.gi, state.m, state.x, state.ref, frozen, force_ptr, force_nrn, state.ring,
         state.ring_x, state.ring_n, head, ev_next, ev_k, ev_w, ev_x, ev_n,
