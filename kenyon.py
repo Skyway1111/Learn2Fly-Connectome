@@ -1,6 +1,7 @@
 """The Kenyon-cell benchmark: Inada 2017's calibration figures at PARAMS, then the withheld ones."""
 
 # ruff: noqa: T201 - the printed tables are the report
+# file-length-ok: the Inada figures and the circuit they run on (10a) share one home
 
 from __future__ import annotations
 
@@ -12,14 +13,39 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import build_mb_synapses
 import connectome
 import lif
+import operating
 import parallel
 import propagation
 import reflexes
 from lif import Stimulus
 
 TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/inada-2017/kenyon.parquet"
+# 10a: the circuit alone. Its boundary's uniglomerular PNs rest at Turner 2008 Fig 3F's 4.6 Hz
+# and follow Olsen, Bhandawat and Wilson 2010 Eq 1 under an odour, PN = Rmax ORN^1.5 /
+# (ORN^1.5 + sigma^1.5) with Rmax 165 and sigma 12 spikes/s; every other boundary cell is silent.
+PN_REST_HZ = 4.6
+OLSEN = (165.0, 12.0, 1.5)
+# Turner 2008's and Chen 2026's odours under DoOR's names; an ORN's rate is DoOR's merged
+# response back-transformed to Hallem 2006's scale (`door_rates`), a receptor DoOR lacks for
+# the odour reads 0, and a mixture is the proportion-weighted sum clipped at the scale's top.
+ODOURS = {"OCT": "3-octanol", "MCH": "4-methylcyclohexanol", "PA": "pentyl acetate"}
+MIXTURES = {"4O:1M": {"OCT": 0.8, "MCH": 0.2}, "1O:4M": {"OCT": 0.2, "MCH": 0.8}}
+DOOR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/hallem-2006/"
+DOOR_SCALE = (-24.0, 294.0)  # door_response_range.csv, Hallem.2006.EN
+ODOUR_MS = 500.0  # Turner 2008: the valve open 500 ms
+RESPONSE_MS = 2000.0  # Turner 2008: a response is read 0 to 2 s after odour onset
+# Withheld, committed in research/kenyon-cell-benchmark.md "10a" before the run: Turner 2008,
+# a given odour evokes spikes in 6 +- 5% of KCs; Chen 2026 Fig 2D to 2F under normal sleep,
+# population sparseness 0.94 and the correlation (Fisher z) 0.52 between the similar pair and
+# 0.42 between the dissimilar one.
+TURNER_RECRUITMENT = (0.06, 0.05)
+CHEN = {"sparseness": 0.94, "similar_z": 0.52, "dissimilar_z": 0.42}
+SIMILAR, DISSIMILAR = ("4O:1M", "1O:4M"), ("4O:1M", "PA")
+# 15c: APL split into one graded node per neuropil the synapse file resolves, the rest pooled
+MB_NEUROPILS = ("CA", "PED", "aL", "a'L", "bL", "b'L", "gL")
 CLASSES = {
     "a/b": ["KCab-c", "KCab-m", "KCab-p", "KCab-s"],
     "a'/b'": ["KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m"],
@@ -78,6 +104,154 @@ def side(c: connectome.Connectome, types: list[str]) -> np.ndarray:
     return idx[(c.neurons.somaSide.to_numpy()[idx] == SIDE)]
 
 
+def glomeruli(c: connectome.Connectome) -> set[str]:
+    """The glomeruli with ORNs in `c`, by type name."""
+    return {t[4:] for t in c.neurons.type.dropna() if t.startswith("ORN_")}
+
+
+def uniglomerular(c: connectome.Connectome, named: set[str]) -> np.ndarray:
+    """Bool per neuron: a cholinergic PN whose type names one glomerulus of `named`."""
+    types = c.neurons.type.fillna("")
+    one = types.str.split("_").str[0].isin(named).to_numpy() & types.str.endswith("PN").to_numpy()
+    return one & lif.family(c, operating.EPN)
+
+
+def mushroom_body(c: connectome.Connectome) -> tuple[connectome.Connectome, np.ndarray, float]:
+    """The circuit with a silent boundary whose uniglomerular PNs rest at PN_REST_HZ."""
+    sub, rows, share = operating.bounded(c, build_mb_synapses.mushroom_body_mask(c))
+    own = np.full(sub.n, np.nan)
+    own[rows] = 0.0
+    own[rows[uniglomerular(sub, glomeruli(c))[rows]]] = PN_REST_HZ
+    return replace(sub, neurons=sub.neurons.assign(spontaneous_hz=own)), rows, share
+
+
+def door_rates(name: str) -> pd.Series:
+    """An odour's ORN rate in Hz per glomerulus from DoOR's merged matrix on Hallem's scale."""
+    keys = {}
+    for path in Path(DOOR).glob("Or*.csv"):
+        d = pd.read_csv(path, sep=";")
+        for odour, key in zip(d.Name.astype(str), d.InChIKey.astype(str), strict=True):
+            keys.setdefault(odour.lower(), key)
+    matrix = pd.read_csv(DOOR + "door_response_matrix.csv", sep=";", index_col=0)
+    lo, hi = DOOR_SCALE
+    hz = (matrix.loc[keys[name.lower()]] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
+    mapping = pd.read_csv(DOOR + "door_mappings.csv", sep=";").dropna(subset=["glomerulus"])
+    mapping = mapping[mapping.receptor.isin(hz.index) & ~mapping.glomerulus.str.contains(r"\+")]
+    return hz[mapping.receptor].groupby(mapping.glomerulus.to_numpy()).max()
+
+
+def odour_rates(label: str) -> pd.Series:
+    """Per glomerulus, the ORN rate of an odour or a mixture of ODOURS."""
+    if label in ODOURS:
+        return door_rates(ODOURS[label])
+    total = sum(share * door_rates(ODOURS[part]) for part, share in MIXTURES[label].items())
+    return total.clip(upper=DOOR_SCALE[1])
+
+
+def pn_rate(orn_hz: np.ndarray) -> np.ndarray:
+    """Olsen 2010 Eq 1, the PN's rate under its ORNs' without lateral input."""
+    r_max, sigma, k = OLSEN
+    x = np.asarray(orn_hz, float) ** k
+    return r_max * x / (x + sigma**k)
+
+
+def odour_stimulus(sub: connectome.Connectome, named: set[str], label: str, t0: float) -> Stimulus:
+    """The circuit's uniglomerular PNs at Olsen's rate for `label`'s ORN rates, ODOUR_MS from t0."""
+    idx = np.flatnonzero(uniglomerular(sub, named))
+    hz = odour_rates(label)
+    orn = sub.neurons.type.to_numpy()[idx]
+    orn = np.array([hz.get(t.split("_")[0], 0.0) for t in orn])
+    return Stimulus(idx.astype(np.int32), 1.0, t0, t0 + ODOUR_MS, pn_rate(orn))
+
+
+def population(
+    c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params, seed: int
+) -> pd.DataFrame:
+    """Per odour, the KCs recruited over RESPONSE_MS, Chen's population sparseness, the counts."""
+    named = glomeruli(c)
+    labels = [*ODOURS, *MIXTURES]
+    jobs = [
+        lif.Job(sub, p, T0 + RESPONSE_MS + 200, [odour_stimulus(sub, named, label, T0)], seed)
+        for label in labels
+    ]
+    got = parallel.run_many(jobs)
+    kc = np.concatenate(list(kcs(sub).values()))
+    rows, counts = [], {}
+    for label, s in zip(labels, got, strict=True):
+        window = (s.t_ms >= T0) & (s.t_ms < T0 + RESPONSE_MS)
+        r = np.bincount(s.neuron[window], minlength=sub.n)[kc].astype(float)
+        counts[label] = r
+        n = r.size  # Chen 2026's S_p, Treves and Rolls' form corrected for the population size
+        sparse = (1 - (r.mean() ** 2) / (r**2).mean()) / (1 - 1 / n) if r.any() else np.nan
+        rows.append((label, float((r > 0).mean()), sparse, float(r.mean()), s.censored))
+    df = pd.DataFrame(rows, columns=["odour", "recruited", "sparseness", "kc_hz", "censored"])
+    df["kc_hz"] /= RESPONSE_MS / 1000
+    return df, counts
+
+
+def overlap(counts: dict[str, np.ndarray], pair: tuple[str, str]) -> float:
+    """The Fisher z of the Pearson correlation between two odours' KC count vectors."""
+    a, b = counts[pair[0]], counts[pair[1]]
+    if a.std() == 0 or b.std() == 0:
+        return np.nan
+    r = float(np.corrcoef(a, b)[0, 1])
+    return float(np.arctanh(np.clip(r, -0.999999, 0.999999)))
+
+
+def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> connectome.Connectome:
+    """`sub` with each APL as one graded node per MB_NEUROPILS holding that neuropil's contacts."""
+    # Amin 2020: APL's activity attenuates to nothing across the neuron, so the nodes are
+    # independent; each keeps type APL, so it reads R_IN's 120 MOhm and GRADED, with the
+    # contacts the synapse file (build_mb_synapses.py) places in its neuropil, the rest pooled.
+    syn = pd.read_parquet(build_mb_synapses.OUT)
+    body = pd.Index(sub.neurons.bodyId)
+    full = c.neurons.bodyId.to_numpy()
+    pre, post = body.get_indexer(full[syn.pre]), body.get_indexer(full[syn.post])
+    apl = sub.select(["APL"])
+    is_apl = np.zeros(sub.n, bool)
+    is_apl[apl] = True
+    keep = (pre >= 0) & (post >= 0) & (is_apl[pre] | is_apl[post])
+    pre, post = pre[keep], post[keep]
+    roi = syn.neuropil.astype(str).to_numpy()[keep]
+    names = [*MB_NEUROPILS, "other"]
+    slot = np.array([names.index(r) if r in MB_NEUROPILS else len(MB_NEUROPILS) for r in roi])
+    node = {
+        (int(a), k): sub.n + i * len(names) + k
+        for i, a in enumerate(apl)
+        for k in range(len(names))
+    }
+    new_pre = np.array([node[(i, k)] if is_apl[i] else i for i, k in zip(pre, slot, strict=True)])
+    new_post = np.array([node[(j, k)] if is_apl[j] else j for j, k in zip(post, slot, strict=True)])
+    sign = np.sign(sub.weight)
+    edge_sign = {}
+    old_pre = sub.pre
+    for e in np.flatnonzero(is_apl[old_pre] | is_apl[sub.post]):
+        edge_sign[(int(old_pre[e]), int(sub.post[e]))] = float(sign[e])
+    split = pd.DataFrame({"pre": new_pre, "post": new_post, "src": pre, "dst": post})
+    split = split.groupby(["pre", "post", "src", "dst"]).size().reset_index(name="w")
+    pairs = zip(split.src, split.dst, strict=True)
+    split["w"] *= [edge_sign.get((int(s), int(d)), 1.0) for s, d in pairs]
+    untouched = ~(is_apl[old_pre] | is_apl[sub.post])
+    pre_all = np.concatenate((old_pre[untouched], split.pre.to_numpy()))
+    post_all = np.concatenate((sub.post[untouched], split.post.to_numpy()))
+    w_all = np.concatenate((sub.weight[untouched], split.w.to_numpy(np.float32)))
+    n = sub.n + len(apl) * len(names)
+    order = np.lexsort((post_all, pre_all))
+    ptr = np.concatenate(([0], np.cumsum(np.bincount(pre_all[order], minlength=n))))
+    rows = sub.neurons.iloc[np.repeat(apl, len(names))].copy()
+    rows["instance"] = [f"APL_{k}" for _ in apl for k in names]
+    rows["bodyId"] = -np.arange(1, len(rows) + 1)  # placeholders, never a real body
+    neurons = sub.neurons.copy()
+    neurons.loc[apl, "type"] = "APL_whole"  # contactless from here: not the APL the rules read
+    neurons = pd.concat([neurons, rows], ignore_index=True)
+    in_syn = np.concatenate((sub.in_synapses, np.bincount(post_all, np.abs(w_all), n)[sub.n :]))
+    modulatory = np.concatenate((sub.modulatory, np.zeros(len(rows), bool)))
+    return connectome.Connectome(
+        ptr, post_all[order].astype(np.int32), w_all[order].astype(np.float32), neurons, in_syn,
+        modulatory,
+    )
+
+
 def rate_held(p: lif.Params, v_held: float, v_th: float, v_reset: float, tau_m: float) -> float:
     """A LIF's rate in Hz held at `v_held` by current: the time from reset to threshold."""
     if v_held <= v_th:
@@ -108,8 +282,11 @@ def depolarisation(s: lif.Spikes, t0: float, t1: float, rest: np.ndarray) -> np.
     return s.v[:, a:b].mean(1) - rest
 
 
-def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, pd.DataFrame]:
+def responses(
+    c: connectome.Connectome, p: lif.Params, seed: int, *, single: bool = False
+) -> dict[str, pd.DataFrame]:
     """Every run the benchmark reads, in one batch; the tables per observable."""
+    # `single`: Fig 4C forces one KC per run, as the recording did (10a, the circuit).
     classes = kcs(c)
     duration = T0 + STEP_MS + OFFSET_MS + 200
     jobs, plan, probes = [], [], []
@@ -152,12 +329,13 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
     # Fig 4C: a KC forced to spike k times over STEP_MS, its offset after.
     forced = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
     for k in SPIKES:
-        job(
-            c,
-            [Stimulus(forced, k / STEP_MS * 1000, T0, T0 + STEP_MS, driven=True)],
-            forced,
-            ("offset", k),
-        )
+        for cells in forced[:, None] if single else [forced]:
+            job(
+                c,
+                [Stimulus(cells, k / STEP_MS * 1000, T0, T0 + STEP_MS, driven=True)],
+                cells,
+                ("offset", k, *(cells.tolist() if single else ())),
+            )
     # Fig 5C and 5D: APL driven at rising rates, intact, under picrotoxin and under both drugs.
     apl = c.select(["APL"])
     for hz in APL_HZ:
@@ -218,10 +396,11 @@ def tables(  # noqa: C901 - one block per figure
         "kc_class": label[probe], "connected": onto_mz[probe] > 0, "during_mv": during, "after_mv": after,
         "spikes": [s.count(np.array([i]), T0, T0 + MZ19_MS) for i in probe],
     })  # fmt: skip
-    forced = which["offset", SPIKES[0]]
     rows = []
-    for k in SPIKES:
-        s = got["offset", k]
+    for key, s in got.items():
+        if key[0] != "offset":
+            continue
+        k, forced = key[1], which[key]
         after = depolarisation(
             s, T0 + STEP_MS + OFFSET_MS - 50, T0 + STEP_MS + OFFSET_MS + 50, rest[forced]
         )
@@ -233,7 +412,8 @@ def tables(  # noqa: C901 - one block per figure
     rows = []
     for key, s in got.items():
         if key[0] == "apl":
-            dip = depolarisation(s, T0 + STEP_MS - 100, T0 + STEP_MS, rest[which[key]])
+            forced = which[key]
+            dip = depolarisation(s, T0 + STEP_MS - 100, T0 + STEP_MS, rest[forced])
             rows += [(key[1], key[2], label[i], float(v)) for i, v in zip(forced, dip, strict=True)]
     out["apl"] = pd.DataFrame(rows, columns=["condition", "apl_hz", "kc_class", "dip_mv"])
     return out
@@ -306,15 +486,43 @@ def print_table(title: str, pred: pd.DataFrame, rec: pd.DataFrame | None) -> Non
         print(line)
 
 
-def main(seed: int, gain: float | None = None) -> int:
+def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,
+                     seed: int) -> None:  # fmt: skip
+    """The 10a rows: KCs recruited and sparseness per odour, the two pairs' overlap, the bars."""
+    df, counts = population(c, sub, p, seed)
+    print(f"\n  10a, the circuit under Turner 2008's and Chen 2026's odours, {RESPONSE_MS:.0f} ms "
+          f"windows: recruited against Turner's {TURNER_RECRUITMENT[0]:.0%} +- "
+          f"{TURNER_RECRUITMENT[1]:.0%}, sparseness against Chen's {CHEN['sparseness']}")  # fmt: skip
+    print("  " + df.round(3).to_string(index=False).replace("\n", "\n  "))
+    similar, dissimilar = overlap(counts, SIMILAR), overlap(counts, DISSIMILAR)
+    print(f"  overlap, Fisher z: {SIMILAR[0]} against {SIMILAR[1]} {similar:.3f} (Chen "
+          f"{CHEN['similar_z']}), {DISSIMILAR[0]} against {DISSIMILAR[1]} {dissimilar:.3f} "
+          f"(Chen {CHEN['dissimilar_z']}); similar above dissimilar: {similar > dissimilar}")  # fmt: skip
+
+
+def main(  # noqa: PLR0913 - the benchmark's four settings
+    seed: int, gain: float | None = None, *, circuit: bool = False, compartments: bool = False,
+    odours: bool = False,
+) -> int:  # fmt: skip
     c = connectome.load()
     p = reflexes.PARAMS if gain is None else replace(reflexes.PARAMS, gain=gain)
     print(f"{'PARAMS' if gain is None else 'PARAMS at gain'}: {p}")
+    graph = c
+    if circuit or compartments or odours:
+        graph, rows, share = mushroom_body(c)
+        print(f"the mushroom body alone: {graph.n - rows.size:,} cells with {rows.size:,} boundary "
+              f"cells supplying {share:.1%} of their input synapses, "
+              f"{(lif.spontaneous(graph)[rows] > 0).sum()} uniglomerular PNs at {PN_REST_HZ} Hz")  # fmt: skip
+    if compartments:
+        graph = apl_compartments(graph, c)
+        print(f"APL as {graph.select(['APL']).size} graded nodes, one per neuropil and one for the rest")
+    if odours:
+        print_population(c, graph, p, seed)
     rec = targets()
-    calibration = calibration_table(c, p)
+    calibration = calibration_table(graph, p)
     print_table("calibration, Fig 2A to 2C from the pinned reads (rate at a held potential is the "
                 "LIF's closed form)", calibration, rec)  # fmt: skip
-    t = responses(c, p, seed)
+    t = responses(graph, p, seed, single=circuit or compartments)
     censored = t.pop("censored")
     if censored.any():
         print(f"\n  censored runs: {[k for k, v in censored.items() if v]}")
@@ -339,5 +547,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--gain", type=float, help="PARAMS at this gain, the 9a rerun")
+    ap.add_argument("--circuit", action="store_true", help="the mushroom body alone (10a)")
+    ap.add_argument("--compartments", action="store_true", help="the circuit with APL split (15c)")
+    ap.add_argument("--odours", action="store_true", help="the recruitment and overlap rows")
     a = ap.parse_args()
-    sys.exit(main(a.seed, a.gain))
+    sys.exit(main(a.seed, a.gain, circuit=a.circuit, compartments=a.compartments, odours=a.odours))

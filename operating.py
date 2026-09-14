@@ -102,27 +102,35 @@ def routes(table: dict) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def setting(name: str, tau_m: float | None) -> Iterator[None]:
-    """The ORN row of DEPRESSION at `lif.ORN_SYNAPSE[name]` and the PN's tau_m, for the block."""
-    kept = lif.DEPRESSION, lif.FAMILIES
+def setting(c: connectome.Connectome, name: str, tau_m: float | None) -> Iterator[None]:
+    """DEPRESSION's ORN row at `lif.ORN_SYNAPSE[name]` and the PN's tau_m, for the block."""
+    # The route's gain is derived under the setting, since a narrower membrane needs less
+    # conductance for the same 6.19 mV peak; the pinned ORN_PN_GAIN is the default setting's.
+    kept = lif.DEPRESSION, lif.FAMILIES, lif.ROUTES, lif.ORN_PN_GAIN
     lif.DEPRESSION = lif.DEPRESSION | {ORN: lif.ORN_SYNAPSE[name]}
     if tau_m is not None:
         row = lif.FAMILIES[("class", "ALPN")]
         lif.FAMILIES = lif.FAMILIES | {("class", "ALPN"): (*row[:3], tau_m)}
     try:
+        if name != "A" or tau_m is not None:
+            lif.ORN_PN_GAIN = physiological_gain(c)
+            lif.ROUTES = lif.ROUTES | {ORN_TO_PN: lif.orn_shares()}
         yield
     finally:
-        lif.DEPRESSION, lif.FAMILIES = kept
+        lif.DEPRESSION, lif.FAMILIES, lif.ROUTES, lif.ORN_PN_GAIN = kept
 
 
-def antennal_lobe(c: connectome.Connectome) -> tuple[connectome.Connectome, np.ndarray, float]:
-    """The lobe with its presynaptic cells as a forced boundary: subgraph, boundary rows, share."""
-    lobe = c.neurons["class"].isin([*AL_CLASSES, ORN[1]]).to_numpy()
+def bounded(
+    c: connectome.Connectome, inside: np.ndarray
+) -> tuple[connectome.Connectome, np.ndarray, float]:
+    """`inside`'s cells with their presynaptic cells as a silent boundary: subgraph, rows, share."""
+    # The boundary keeps its synapses onto the circuit and loses its own inputs, so it fires
+    # only when forced; `share` is the fraction of the circuit's input synapses it supplies.
     pre = c.pre
-    onto = lobe[c.post]
-    outside = onto & ~lobe[pre]
+    onto = inside[c.post]
+    outside = onto & ~inside[pre]
     boundary = np.unique(pre[outside])
-    idx = np.union1d(np.flatnonzero(lobe), boundary)
+    idx = np.union1d(np.flatnonzero(inside), boundary)
     sub = c.subgraph(idx)
     rows = np.searchsorted(idx, boundary)
     quiet = np.zeros(sub.n, bool)
@@ -130,6 +138,11 @@ def antennal_lobe(c: connectome.Connectome) -> tuple[connectome.Connectome, np.n
     weight = np.where(quiet[sub.post], np.float32(0), sub.weight)
     share = float(np.abs(c.weight[outside]).sum() / np.abs(c.weight[onto]).sum())
     return replace(sub, weight=weight), rows, share
+
+
+def antennal_lobe(c: connectome.Connectome) -> tuple[connectome.Connectome, np.ndarray, float]:
+    """The lobe with its presynaptic cells as a forced boundary: subgraph, boundary rows, share."""
+    return bounded(c, c.neurons["class"].isin([*AL_CLASSES, ORN[1]]).to_numpy())
 
 
 def synapses_per_orn(c: connectome.Connectome, glomerulus: str = GLOMERULUS) -> float:
@@ -220,10 +233,11 @@ def pre_half(c: connectome.Connectome) -> float:
     return float(np.median(onto * lif.G_SYN * tau / 1000 * LN_REST_HZ))
 
 
-def probe_graph(c: connectome.Connectome, orn: int) -> connectome.Connectome:
-    """`c` with one ORN silent: no spontaneous spikes, so its resources start and stay full."""
-    own = np.full(c.n, np.nan)
-    own[orn] = 0.0
+def probe_graph(c: connectome.Connectome) -> connectome.Connectome:
+    """`c` with every ORN silent, Kazama and Wilson's prep: antennae removed, the nerve pulsed."""
+    # No spontaneous spike, so the pulsed ORN's resources start and stay full and the PN sits
+    # at its leak, the no-input rest the 6.19 mV EPSP was recorded from.
+    own = np.where(lif.family(c, ORN), 0.0, np.nan)
     return replace(c, neurons=c.neurons.assign(spontaneous_hz=own))
 
 
@@ -232,10 +246,10 @@ def pulses(orn: np.ndarray, p: lif.Params, t0: float, hz: float, ms: float) -> l
     return [Stimulus(orn, 1000 / p.dt, t, t + p.dt) for t in t0 + np.arange(0, ms, 1000 / hz)]
 
 
-def epsp_jobs(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
-    """Paired probed runs on one silent ORN: none, one spike at T0_MS, Kazama's two trains."""
-    pn, orn = c.select([f"{GLOMERULUS}_adPN"])[:1], c.select([f"ORN_{GLOMERULUS}"])[:1]
-    graph = probe_graph(c, int(orn[0]))
+def epsp_jobs(graph: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
+    """Paired probed runs on `probe_graph`: nothing, one nerve pulse, Kazama's two trains."""
+    # One probe graph serves every job, since a launch is per graph object (parallel.run_many).
+    pn, orn = graph.select([f"{GLOMERULUS}_adPN"])[:1], graph.select([f"ORN_{GLOMERULUS}"])[:1]
     one = pulses(orn, p, T0_MS, 1000 / p.dt, p.dt)
     train = pulses(orn, p, T0_MS, CONDITION_HZ, CONDITION_MS)
     train += pulses(orn, p, T0_MS + CONDITION_MS, TRAIN_HZ, TRAIN_MS)
@@ -276,6 +290,7 @@ def local(
 ) -> pd.DataFrame:  # fmt: skip
     """Per mechanism, gain and seed: PN rest per cell and per type, LN rest, the probe rows."""
     sub, _, _ = antennal_lobe(c)
+    probe = probe_graph(sub)
     pn, ln = lif.family(sub, EPN), (sub.neurons["class"] == "ALLN").to_numpy()
     types = sub.neurons.type.to_numpy()[pn]  # the per-glomerulus read, Turner's spread
     rows = []
@@ -286,7 +301,7 @@ def local(
                 p = lif.Params(gain=gain)
                 for seed in range(seeds):
                     plan.append((label, gain, seed))
-                    jobs += [rest_job(sub, p, seed), *epsp_jobs(sub, p, seed)]
+                    jobs += [rest_job(sub, p, seed), *epsp_jobs(probe, p, seed)]
             got = parallel.run_many(jobs)
         for k, (label, gain, seed) in enumerate(plan):
             rest, *paired = got[4 * k : 4 * k + 4]
@@ -751,7 +766,7 @@ def print_static(
               flush=True)  # fmt: skip
 
 
-def main(  # noqa: PLR0913, C901 - one flag per experiment
+def main(  # noqa: PLR0913 - one flag per experiment
     seeds: int,
     mechanism: list[str] | None,
     static: bool,  # noqa: FBT001 - a flag
@@ -761,13 +776,27 @@ def main(  # noqa: PLR0913, C901 - one flag per experiment
     grid: bool,  # noqa: FBT001 - a flag
     fractions: list[float],
     pins: bool = False,  # noqa: FBT001, FBT002 - a flag
+    synapse: str = "A",
+    tau_m: float | None = None,
 ) -> int:
     """Nonzero unless the ORN synapse's pins match their derivation (`print_pins`)."""
     t0 = time.perf_counter()
     c = connectome.load()
-    ok = print_pins(c)
-    if pins:
-        return 0 if ok else 1
+    with setting(c, synapse, tau_m):
+        print(f"ORN synapse setting {synapse}, the PN's tau_m "
+              f"{lif.FAMILIES[('class', 'ALPN')][3]} ms")  # fmt: skip
+        ok = print_pins(c)
+        if pins:
+            return 0 if ok else 1
+        return experiments(c, seeds, mechanism, static, controller, perturbation, nulls, grid,
+                           fractions, t0) and ok  # fmt: skip
+
+
+def experiments(  # noqa: PLR0913, C901 - one flag per experiment
+    c: connectome.Connectome, seeds: int, mechanism: list[str] | None, static: bool,  # noqa: FBT001 - flags
+    controller: bool, perturbation: bool, nulls: bool, grid: bool, fractions: list[float],  # noqa: FBT001 - flags
+    t0: float,
+) -> int:  # fmt: skip
     if not (mechanism or static or controller or perturbation or nulls or grid):
         print_local(c, seeds)
     phys = GRID_GAIN
@@ -794,7 +823,7 @@ def main(  # noqa: PLR0913, C901 - one flag per experiment
     if grid:
         print_grid(c, seeds)
     print(f"\n{time.perf_counter() - t0:.0f}s")
-    return 0 if ok else 1
+    return 0
 
 
 if __name__ == "__main__":
@@ -835,8 +864,5 @@ if __name__ == "__main__":
     ap.add_argument("--eta", type=float, default=ETA, help="the step exponent, 9d's dial")
     a = ap.parse_args()
     ETA = a.eta
-    with setting(a.setting, a.tau_m):
-        print(f"ORN synapse setting {a.setting}, the PN's tau_m "
-              f"{lif.FAMILIES[('class', 'ALPN')][3]} ms")  # fmt: skip
-        sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls, a.grid,
-                      a.fraction or [0.5], pins=a.pins))  # fmt: skip
+    sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls, a.grid,
+                  a.fraction or [0.5], pins=a.pins, synapse=a.setting, tau_m=a.tau_m))  # fmt: skip

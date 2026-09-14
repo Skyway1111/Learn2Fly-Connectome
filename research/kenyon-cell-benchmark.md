@@ -313,3 +313,46 @@ GABA-B share (no row in force on the KCs), and the calyx rows: the single-glomer
 now overshoots the recording by two and the summation slope has fallen under it, both the
 signature of KCs crossing threshold under one glomerulus at 150 Hz. The Kenyon benchmark
 moves to the mushroom-body circuit (10a) from here.
+
+## 10a: the circuit before the rule, the bars before the run
+
+`kenyon.mushroom_body(c)`: the 4,505 KC, MBON, DAN, APL and DPM cells with their 11,652
+presynaptic cells as a silent boundary supplying 22.5% of the circuit's input synapses; the
+383 cholinergic uniglomerular PNs on it rest at Turner 2008's 4.6 Hz as terminals and follow
+Olsen 2010's Eq 1 (Rmax 165, sigma 12, exponent 1.5) over DoOR's ORN rates under an odour,
+the 500 ms valve of Turner's protocol; the other PNs, the 661 central-complex cells and the
+10,494 unclassed inputs stay silent, the DANs with them (no tonic rate is pinned; Berry
+2012's is 10b's). The synapse file resolves the lobes, the peduncle and the calyx and no
+compartment (`build_mb_synapses.py`: gL 1.13M, CA 0.51M, aL 0.38M, b'L 0.36M, bL 0.32M,
+a'L 0.17M, PED 0.16M of the 3.92M synapses with an endpoint in the circuit), so 15c's APL
+nodes are those seven plus one for the rest, and 10b's compartments come from the MBON
+type (the DAN-to-MBON pairing checks: PAM08 and PAM07 onto MBON05 in gL, PAM06 onto MBON03
+in b'L, PAM10 onto MBON06 in bL, PAM11 onto MBON07 in aL). 9a's calyx split by-product:
+33,915 of the 1.15M KC-to-KC synapses sit in the calyx, 3%, against Li 2020's 12%.
+
+The withheld rows, committed before `python kenyon.py --circuit --odours` runs, read over
+0 to 2 s after odour onset (Turner's window) on the KCs of the circuit:
+
+| row | bar | source |
+|---|---|---|
+| KCs recruited per odour, a spike in the window | 6 +- 5% | Turner 2008, 25 odours, n 71 KCs; Chen's 3 s.d. criterion on calcium is the same count in a silent population |
+| population sparseness per odour | 0.94 +- 0.02 | Chen 2026 Fig 2D, normal sleep, n 18, on their S_p (Treves and Rolls, corrected for N) over spike counts |
+| the similar pair's overlap, 4O:1M against 1O:4M, Fisher z | 0.52 +- 0.1 | Chen 2026 Fig 2E, normal sleep |
+| the dissimilar pair's overlap, 4O:1M against PA | 0.42 +- 0.1 | Chen 2026 Fig 2F, normal sleep |
+| similar above dissimilar | z(similar) > z(dissimilar) | Chen 2026 Fig 2C's matrix |
+
+The odours' ORN rates come from DoOR's merged matrix (`door_response_matrix.csv`,
+`data/hallem-2006/`) back-transformed to Hallem 2006's scale, since Hallem's own screen has
+neither 3-octanol nor 4-methylcyclohexanol; DoOR covers 3-octanol on 40 of 52 receptors and
+4-methylcyclohexanol on 19, a receptor it lacks reading 0, and a 4:1 mixture is the
+proportion-weighted sum clipped at the scale's top, labelled as such.
+
+Predictions: at the frozen gain a glomerulus at 150 Hz fires the KCs it reaches (the Fig 1D
+row above), so an odour that drives ten glomeruli above 100 Hz recruits far more than 6% of
+KCs, likely 20 to 40%, with sparseness under 0.8; the whole-cell APL at 120 MOhm, which
+hyperpolarises every KC by 10 mV under its own 400 Hz drive, will not restore the fly's
+sparseness, since its inhibition is uniform and late; the similar pair's overlap reads above
+the dissimilar pair's, as the ORN vectors' overlap orders them, but both z values sit above
+Chen's because the population is dense. 15c's compartments (`--compartments`) then enter
+against the Inada rows the frozen model leaves (the class order, the offset, the unconnected
+KCs) and are read on these rows beside them; the sleep-loss intervention waits on a pass.

@@ -1,0 +1,54 @@
+"""The mushroom-body circuit and APL's compartments: the boundary, the rates, the transform."""
+
+from __future__ import annotations
+
+import numpy as np
+
+import kenyon
+import lif
+
+
+def test_the_circuit_keeps_its_anatomy_with_a_silent_boundary_and_resting_pns(full) -> None:
+    sub, rows, share = kenyon.mushroom_body(full)
+    assert sub.n == 16157
+    assert rows.size == 11652
+    assert 0.2 < share < 0.25
+    inside = np.ones(sub.n, bool)
+    inside[rows] = False
+    assert (sub.in_synapses[inside] == full.in_synapses[full.select(["KCab-m"])][:1]).any()
+    hz = lif.spontaneous(sub)
+    assert (hz[inside] == 0).all()
+    assert (hz[rows][hz[rows] > 0] == kenyon.PN_REST_HZ).all()
+    assert 200 < (hz[rows] > 0).sum() < 260  # the uniglomerular cholinergic PNs on the boundary
+    assert lif.terminals(sub).sum() == (hz > 0).sum()
+    weight_onto_boundary = np.abs(sub.weight[np.isin(sub.post, rows)]).sum()
+    assert weight_onto_boundary == 0
+
+
+def test_olsen_and_door_give_the_odour_its_pn_rates() -> None:
+    assert np.isclose(kenyon.pn_rate(12.0), kenyon.OLSEN[0] / 2)  # sigma is the half-maximum
+    assert kenyon.pn_rate(0.0) == 0.0
+    oct_hz = kenyon.odour_rates("OCT")
+    assert 40 < len(oct_hz) < 60
+    assert (oct_hz >= 0).all()
+    assert oct_hz.max() <= kenyon.DOOR_SCALE[1]
+    mix = kenyon.odour_rates("4O:1M")
+    parts = 0.8 * oct_hz + 0.2 * kenyon.odour_rates("MCH")
+    assert np.allclose(mix, parts.clip(upper=kenyon.DOOR_SCALE[1]))
+
+
+def test_apl_splits_into_graded_nodes_that_keep_every_contact(full) -> None:
+    sub, _, _ = kenyon.mushroom_body(full)
+    split = kenyon.apl_compartments(sub, full)
+    apl = split.select(["APL"])
+    assert apl.size == 2 * (len(kenyon.MB_NEUROPILS) + 1)
+    assert split.n == sub.n + apl.size  # the two whole cells keep their rows, contactless
+    assert split.select(["APL_whole"]).tolist() == sub.select(["APL"]).tolist()
+    assert np.isclose(np.abs(split.weight).sum(), np.abs(sub.weight).sum())
+    assert (lif.resistance(split)[apl] == lif.R_IN["APL"][1] / 1000).all()
+    assert (lif.by_family(split, lif.GRADED, 0.0)[apl] == 1.0).all()
+    old = sub.select(["APL"])
+    assert (split.ptr[old + 1] - split.ptr[old] == 0).all()  # the whole cells send nothing now
+    assert (split.in_synapses[apl] > 0).sum() >= apl.size - 2
+    kc = split.select(["KCg-m"])[0]
+    assert (split.post[split.ptr[kc] : split.ptr[kc + 1]] >= sub.n).any()  # a KC reaches a node

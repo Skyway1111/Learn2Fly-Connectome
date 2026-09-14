@@ -5,16 +5,19 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from dataclasses import dataclass
 from typing import NamedTuple
 
 import numpy as np
+import pandas as pd
 
 import connectome
 import encoders
 import lif
+import operating
 import parallel
 from lif import Stimulus
 
@@ -78,6 +81,34 @@ RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
 # The unforced network's mean rate above which the brain is ignited: twice the highest recorded
 # rest rate in `operating.TARGET_HZ`, in place of the silent-rest reads the class had before 9c.
 IGNITED_HZ = 10.0
+# The odour trial (15a): ethyl butyrate at Hallem's ORN rates (`operating.odour`), each
+# Bhandawat glomerulus's PN peak read against its digitized curve at that rate and passing
+# inside the digitized points' spread around the curve; the glomeruli both files carry.
+TRIALS = 8
+ODOUR_END_MS = operating.ODOUR_MS[1] + 300  # the network is read through 300 ms after the odour
+
+
+def odour_targets() -> dict[str, tuple[float, float, float]]:
+    """Per Bhandawat glomerulus with an ethyl butyrate rate: (ORN Hz, the curve there, spread)."""
+    paths = operating.ODOUR_TARGETS, operating.TRANSFORM_TARGETS
+    if not all(os.path.exists(p) for p in paths):  # noqa: PTH110 - one existence check
+        return {}
+    orn = pd.read_parquet(paths[0]).dropna(subset=["glomerulus"]).groupby("glomerulus")
+    orn = orn.response_hz.max().clip(lower=0)
+    digitized = pd.read_parquet(paths[1])
+    out = {}
+    for g, rows in digitized.groupby("glomerulus"):
+        if g not in orn.index or g not in operating.TRANSFORM_GLOMERULI:
+            continue
+        curve = rows[rows.kind == "curve"].sort_values("orn_hz")
+        points = rows[rows.kind == "point"]
+        residual = points.pn_hz - np.interp(points.orn_hz, curve.orn_hz, curve.pn_hz)
+        at = float(np.interp(orn[g], curve.orn_hz, curve.pn_hz))
+        out[g] = (float(orn[g]), at, float(np.sqrt((residual**2).mean())))
+    return out
+
+
+ODOUR_TARGETS = odour_targets()
 CHECKS = [
     ("rest_net_hz", "no stimulus: unforced network Hz", (-np.inf, IGNITED_HZ)),
     ("sugar_mn9", "sugar 100 Hz: MN9 Hz 250-800", (5, np.inf)),
@@ -95,6 +126,10 @@ CHECKS = [
     ("quiet_return_hz", "sugar 200-700 then nothing: unforced Hz 1700-2000 minus rest",
      (-RETURN_HZ, RETURN_HZ)),
     ("quiet_mn9", "sugar 200-700 then nothing: MN9 Hz 1700-2000", (-np.inf, 5)),
+    ("odour_pn_inside", f"odour: Bhandawat PN peaks inside the points' spread, of "
+     f"{len(ODOUR_TARGETS)}", (len(ODOUR_TARGETS), len(ODOUR_TARGETS))),
+    ("odour_net_hz", "odour: unforced network Hz during and 300 ms after",
+     (-np.inf, IGNITED_HZ)),
 ]  # fmt: skip
 # Printed, not gated: whether MN9 fired through the Shiu 2022 relays (TRAPS.md), and the PN
 # and LN rest rates against the recordings (research/physiology-by-family.md "Baseline").
@@ -111,6 +146,7 @@ MEASURED = [
     ("relay_exc_hz", "sugar 100 Hz: Clavicle, G2N-1, Zorro mean Hz"),
     ("relay_inh_hz", "sugar 100 Hz: Usnea, Phantom mean Hz"),
     ("loom_gf_contra", "loom: contralateral GF spikes over the trial"),
+    ("odour_pn_rms", "odour: RMS distance of the PN peaks from their curves, Hz"),
 ]
 RELAYS = {
     "relay_exc_hz": ["Clavicle", "G2N-1", "Zorro"],
@@ -148,7 +184,19 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
         job(1000, Stimulus(sugar, 20, 200, 800)),
         job(LOOM_MS, *encoders.stimuli(c, LOOM, p)),
         job(2000, Stimulus(sugar, 100, 200, 700)),
+        job(ODOUR_END_MS, operating.odour(c)),
     ]
+
+
+def odour_peaks(c: connectome.Connectome, s: lif.Spikes) -> dict[str, float]:
+    """Per Bhandawat glomerulus, its PNs' peak PEAK_MS rate inside the odour, as `transform` reads."""
+    t0, t1 = operating.ODOUR_MS
+    starts = np.arange(t0, t1 - operating.PEAK_MS + 1, 10)
+    out = {}
+    for g in ODOUR_TARGETS:
+        pn = c.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"])
+        out[g] = max(s.rate(pn, t, t + operating.PEAK_MS) for t in starts)
+    return out
 
 
 _relays: dict[int, dict[str, np.ndarray]] = {}  # graph identity -> RELAYS selectors, built once
@@ -172,11 +220,17 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
     unforced = np.flatnonzero(~lif.terminals(c))
     ipsi = np.array([encoders.gf(c)])
     contra = gf[gf != ipsi[0]]
-    rest, s, sb, b, weak, lo, q = spikes
+    rest, s, sb, b, weak, lo, q, od = spikes
     sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
     rest_net = rest.rate(unforced, 0, 500)
     drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
+    peaks = odour_peaks(c, od)
+    miss = np.array([peaks[g] - curve for g, (_, curve, _) in ODOUR_TARGETS.items()])
+    spread = np.array([spread for _, _, spread in ODOUR_TARGETS.values()])
     return {
+        "odour_pn_inside": int((np.abs(miss) <= spread).sum()),
+        "odour_pn_rms": float(np.sqrt(np.mean(miss**2))) if miss.size else np.nan,
+        "odour_net_hz": od.rate(unforced, operating.ODOUR_MS[0], ODOUR_END_MS),
         "unforced_n": unforced.size,
         "baseline_hz": rest.rate(unforced, -400, -200),  # the stationarity check
         "baseline_end_hz": rest.rate(unforced, -200, 0),
@@ -212,7 +266,7 @@ def measure_many(
     wall = (time.perf_counter() - t0) / (sum(j.duration_ms for j in jobs) / 1000)
     result: list[dict[str, float] | OverflowError] = []
     for k, p in enumerate(params):
-        spikes = out[7 * k : 7 * k + 7]
+        spikes = out[TRIALS * k : TRIALS * (k + 1)]
         if any(s.censored for s in spikes):  # a brain past a cap: the candidate fails whole
             result.append(OverflowError(f"candidate {k} at seed {seed}: a trial past a cap"))
         else:
