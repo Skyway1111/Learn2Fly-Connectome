@@ -218,3 +218,47 @@ The KC-to-KC zero changes no Fig 1 or Fig 3 row on its own: at this load a probe
 depolarisation comes from its PNs, and the offset row's forced KCs no longer excite the
 probed cell through the loop, which was already near zero. If the calyx figures (Fig 1D,
 1G) move the wrong way, the calyx split of KC-to-KC edges waits on the synapse-point file.
+
+### Results, 9a
+
+`python kenyon.py` and `python kenyon.py --gain 0.005`, seed 0, `data/kenyon-9a.log` and
+`data/kenyon-9a-gain0.005.log`; `python reflexes.py --gain g --no-null --seeds 3` over the
+grid, `data/reflexes-9a-gain*.log`; the KC rest rate and the first spikers from a probe on the
+rest trial at seed 0. Read on 2026-09-13 after the prediction above was committed (`2f57d87`).
+
+| row | predicted at gain 0.005 | rerun at 0.005 | error |
+|---|---|---|---|
+| every run at `PARAMS` censored | yes | 27 of 27 censored | none |
+| single-glomerulus peak, mV | 3.7 | 5.1 | +38% |
+| summation slope, all | 0.85 to 0.95 | 0.880 (a/b 0.83, a'/b' 0.93, g 0.89) | inside |
+| offset per KC spike, mV | -0.00, -0.02, -0.00 | -0.000, -0.000, -0.000 | inside |
+| unconnected KCs inhibited | 0% | 0% | none |
+| APL saturation, mV, all | -0.20, equal across classes | -0.28; a/b -0.19, a'/b' -0.32, g -0.33 | +40%, a/b half the others |
+| APL share under PTX | 0.43 | 0.438 | none |
+| APL share under PTX plus CGP | 0 | -0.000 | none |
+| KC rest rate, Hz | 0.00 at 0.005, above 1 at 0.01 | 0.000 at 0.005, 0.007, 0.01 | wrong at 0.01: the brain is quiet there |
+| calibration R_in, GOhm | 10 per class | 10 per class | none |
+
+| gain | predicted | gate at Shiu's constants, 3 seeds | PN, LN rest Hz | first 2,000 unforced spikers at rest |
+|---|---|---|---|---|
+| 0.002 | quiet | quiet, MN9 0, relays 20 Hz | 0.00, 0.00 | olfactory 1,806, gustatory 133, ALLN 38 |
+| 0.005 | quiet | quiet (net 0.001 Hz), MN9 0, relays 63 Hz | 0.10, 0.36 | olfactory, gustatory, ALLN 38 |
+| 0.007 | antennal lobe saturated | quiet (net 0.003), MN9 0, relays 79 Hz | 0.25, 0.60 | olfactory, gustatory, ALLN 57 |
+| 0.01 | ignited | quiet (net 0.006), MN9 0, relays 96 Hz | 0.64, 0.85 | olfactory, gustatory, ALLN 89, ALPN 54 |
+| 0.014 | censored | censored at rest | | olfactory 1,082, ALPN 314, cb_intrinsic 303, ALLN 193 |
+| 0.02 | censored | censored at rest | | |
+
+What moved as predicted: the Kenyon rows that scale with gain times R_KC, all within 40%, and
+the wall's position, 0.05 to between 0.01 and 0.014, the excitability ratio. What did not: the
+antennal lobe no longer saturates before the brain ignites. Under 8d's kernel a forced ORN
+terminal fired on its cholinergic LN input, 15.9 Hz against the 10.7 forced, and the rule's
+49 GOhm terminals made that the lobe's first instability; with forced cells as terminals
+(the commit above) the lobe rests at PN 0.1 to 0.6 Hz and LN 0.4 to 0.9 up to gain 0.01,
+under the fly's 1 to 5 and 2.3 to 4.6, and the first cells over the cap at 0.014 are PNs,
+central-brain intrinsics and LNs together. The taste relays fire at 63 to 96 Hz under sugar
+from gain 0.005 with MN9 silent at every quiet gain, so the wall is unchanged in kind: no
+gain rests the brain and feeds. The KC-to-KC zero changed no Kenyon row, as predicted; the
+calyx split is not needed on this evidence. The single-glomerulus peak reads 5.1 mV against
+the recorded 15 and the APL saturation 0.28 against 10: at a gain the brain tolerates a KC's
+synaptic gain is a third of the fly's and APL's effect a thirtieth, the 8d finding at the
+new resistances, and 9b's inhibition by receptor is what changes the APL rows next.
