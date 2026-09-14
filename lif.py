@@ -541,7 +541,7 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
 
 
 @njit(cache=True)
-def _kernel(  # noqa: PLR0913 - numba takes flat arrays
+def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one loop
     ptr, post, w, w_slow, modulatory, consts, table, frozen, delay, accumulate, force_ptr,
     force_nrn, steps, out_step, out_nrn, probe, trial0, v_out,
 ):  # fmt: skip
