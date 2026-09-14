@@ -1,6 +1,7 @@
 """Causal propagation: PARAMS stimulated as Franconville 2018 did, one CX type at a time."""
 
 # ruff: noqa: T201 - the printed tables are the report
+# file-length-ok: the design, the prediction, the drugs and the score share the Franconville mapping
 
 from __future__ import annotations
 
@@ -113,8 +114,9 @@ def train_end(n: int) -> float:
 
 def train(idx: np.ndarray, n: int, spikes_per_pulse: float) -> list[Stimulus]:
     """`n` full-field pulses on `idx`, each a PULSE_MS Poisson burst of `spikes_per_pulse`."""
+    # An optogenetic drive on central cells: they keep their threshold and refractory period.
     rate = spikes_per_pulse / PULSE_MS * 1000
-    return [Stimulus(idx, rate, t, t + PULSE_MS) for t in onsets(n)]
+    return [Stimulus(idx, rate, t, t + PULSE_MS, driven=True) for t in onsets(n)]
 
 
 def respond(spikes: lif.Spikes, idx: np.ndarray, n: int) -> float:
@@ -165,15 +167,12 @@ def ignited(pred: pd.DataFrame) -> pd.Series:
     return ((runs.net_hz > reflexes.IGNITED_HZ) | runs.censored).groupby(runs.pre).mean()
 
 
-def readout(
-    spikes: np.ndarray,
-    censored: np.ndarray | bool = False,
-    saturation: tuple = SATURATION,  # noqa: FBT001, FBT002 - a mask
-) -> np.ndarray:
-    """Predicted integNorm from spikes per cell, odd in the sign; censored reads above all."""
+def readout(spikes: np.ndarray, saturation: tuple = SATURATION) -> np.ndarray:
+    """Predicted integNorm from spikes per cell, odd in the sign."""
+    # A censored run's count is a lower bound: the caller carries the flag and prints `> x`.
     a, half = saturation
     s = np.asarray(spikes, float)
-    return np.where(censored, np.inf, a * s / (np.abs(s) + half))
+    return a * s / (np.abs(s) + half)
 
 
 def cell(value: float, censored: bool, width: int, decimals: int = 2) -> str:  # noqa: FBT001 - a flag
@@ -275,8 +274,7 @@ def fit(
     for spp in SWEEP:
         mat = matrix(predict(c, p, pres, PULSES, list(range(seeds)), spp))
         sat, r2, points = saturation_fit(mat, selves, rec)
-        value = readout(mat.loc[keyed(training), ("mean", SCORED)].to_numpy(),
-                        mat.loc[keyed(training), ("censored", SCORED)].to_numpy(), sat)  # fmt: skip
+        value = readout(mat.loc[keyed(training), ("mean", SCORED)].to_numpy(), sat)
         cut, ba = best_cut(value[keep], truth)
         rho = spearman(value[keep], truth_all.integNorm.to_numpy()[keep])
         print(f"  {spp:13.1f}{sat[0]:8.4f}{sat[1]:8.4f}{r2:7.3f}{points:7d}{cut:11.4f}{ba:7.3f}"
@@ -361,8 +359,7 @@ def evaluate(
     w = d[d.mapped & (d.split == "withheld") & keyed(d).isin(at.index)]
     truth = at.loc[keyed(w)]
     keep = excitatory_or_none(truth)
-    value = readout(mat.loc[keyed(w), ("mean", SCORED)].to_numpy(),
-                    mat.loc[keyed(w), ("censored", SCORED)].to_numpy())  # fmt: skip
+    value = readout(mat.loc[keyed(w), ("mean", SCORED)].to_numpy())
     call, sig = value[keep] > THRESHOLD, truth.signif1.to_numpy()[keep]
     is_p = (w.pre == "IS-P").to_numpy()[keep]
     picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, pres, (DRUG_PULSES,),
@@ -389,9 +386,10 @@ def print_score(
     w = d[d.split == "withheld"]
     truth = at.loc[keyed(w)]
     keep = excitatory_or_none(truth)
-    predicted = lambda m: readout(m.loc[keyed(w), ("mean", SCORED)].to_numpy(),  # noqa: E731 - a local alias
-                                  m.loc[keyed(w), ("censored", SCORED)].to_numpy())  # fmt: skip
+    predicted = lambda m: readout(m.loc[keyed(w), ("mean", SCORED)].to_numpy())  # noqa: E731 - a local alias
+    flagged = lambda m: m.loc[keyed(w), ("censored", SCORED)].to_numpy()  # noqa: E731 - a local alias
     models = {"LIF": predicted(mat)} | {name: predicted(m) for name, m in nulls.items()}
+    flags = {"LIF": flagged(mat)} | {name: flagged(m) for name, m in nulls.items()}
     # The synapse-count model's cut is fit on the non-self training pairs like THRESHOLD.
     tr = d[d.split == "training"]
     tr_truth = at.loc[keyed(tr)]
@@ -408,7 +406,6 @@ def print_score(
           f"{syn_ba:.2f})")  # fmt: skip
     print(f"  {'pre':8s}{'post':8s}{'LIF +- SD':>16s}{'recorded':>10s}{'sig':>5s}{'call':>6s}"
           f"{'syn/cell':>10s}" + "".join(f"{n[:14]:>16s}" for n in nulls))  # fmt: skip
-    censored = mat.loc[keyed(w), ("censored", SCORED)].to_numpy()
     sd = readout(mat.loc[keyed(w), ("sd", SCORED)].to_numpy())
     yes = {True: "yes", False: "no"}
     for k, r in enumerate(w.itertuples()):
@@ -416,11 +413,11 @@ def print_score(
         call = models["LIF"][k] > THRESHOLD
         mark = "" if not keep[k] else ("ok" if call == t.signif1 else "MISS")
         lif_cell = f"{models['LIF'][k]:9.4f} +-{sd[k]:6.4f}"
-        if censored[k]:
-            lif_cell = "censored".rjust(16)
+        if flags["LIF"][k]:  # a censored run: the count to its cap, a lower bound
+            lif_cell = cell(models["LIF"][k], True, 16, 4)  # noqa: FBT003 - the flag
         print(f"  {r.pre:8s}{r.post:8s}{lif_cell}{t.integNorm:10.4f}"
               f"{yes[bool(t.signif1)]:>5s}{yes[bool(call)]:>6s}{models['synapses'][k]:10.2f}"
-              + "".join(cell(models[n][k], np.isinf(models[n][k]), 16, 4) for n in nulls)
+              + "".join(cell(models[n][k], flags[n][k], 16, 4) for n in nulls)
               + f"   {mark}")  # fmt: skip
     print(f"\n  {'model':22s}{'balanced accuracy':>19s}{'spearman':>10s}")
     ba = {}
@@ -448,7 +445,7 @@ def print_dose(w: pd.DataFrame, mat: pd.DataFrame, rec: pd.DataFrame) -> None:
     for r in w.itertuples():
         key = (r.pre, r.post)
         m, cen = mat.loc[key, "mean"], mat.loc[key, "censored"]
-        if not (sig[key] and readout(m[SCORED], cen[SCORED]) > THRESHOLD):
+        if not (sig[key] and readout(m[SCORED]) > THRESHOLD):
             continue
         line = f"  {r.pre:8s}{r.post:8s}"
         for n in DOSE:

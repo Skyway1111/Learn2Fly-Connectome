@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,9 @@ from PIL import Image
 from scipy import ndimage, optimize
 
 import lif
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 PAPERS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/papers/"
 TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/receptors/gabab.parquet"
@@ -207,10 +211,62 @@ def fits(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["family", "panel", "share_v", "tau_ms", "amp_mv", "rms_mv"])
 
 
-def conductance_share(share_v: float, v_rest: float) -> float:
-    """The slow route's conductance fraction giving `share_v` of the voltage at `v_rest`."""
-    b_over_a = (share_v / (v_rest - lif.E_K)) / ((1 - share_v) / (v_rest - lif.E_I))
-    return b_over_a / (1 + b_over_a)
+# Each family's protocol through the model's step (9e-3): PN and LN take Wilson and Laurent's
+# GABA pulse, one increment pair; the KC takes Inada's light, one pair per delay block.
+PROTOCOLS = {"PN": "pulse", "LN": "pulse", "KC": "train"}
+KC_LIGHT_MS, KC_DIP_MS = 500.0, 100.0
+# The cell each family's protocol runs on: R_IN's recording and FAMILIES' point; the KC at its
+# a/b rest, since at Inada's -60 mV holding potential E_I leaves GABA-A no driving force.
+CELLS = {"PN": ("PN DM1", ("class", "ALPN")), "LN": ("LN", ("class", "ALLN")),
+         "KC": ("KC", ("type", "KCab-m"))}  # fmt: skip
+
+
+def hyperpolarisation(family: str, g_fast: float, g_slow: float) -> float:
+    """The mV the protocol takes the cell below rest at these nS per event: peak or dip."""
+    p = lif.Params(gain=1.0)
+    name, key = CELLS[family]
+    r, (rest, _, _, tau_m) = lif.R_IN[name][1] / 1000, lif.FAMILIES[key]
+    tau_m = tau_m or p.tau_m
+    tau_gb = lif.GABA_B.get(FAMILY[family], lif.TAU_GB)
+    ag, am, agb = (np.exp(-p.dt / tau) for tau in (p.tau_s, tau_m, tau_gb))
+    train = PROTOCOLS[family] == "train"
+    steps = p.steps(KC_LIGHT_MS if train else 3 * tau_gb)
+    events = set(range(0, steps, p.steps(p.delay))) if train else {0}
+    v, gi, gb, below = rest, 0.0, 0.0, []
+    for t in range(steps):
+        if t in events:
+            gi, gb = gi + g_fast, gb + g_slow
+        total = r * (gi + gb)
+        v_inf = (rest + r * (gi * lif.E_I + gb * lif.E_K)) / (1 + total)
+        v = v_inf + (v - v_inf) * am * np.exp(-p.dt / tau_m * total)
+        gi, gb = gi * ag, gb * agb
+        below.append(rest - v)
+    return float(np.mean(below[-p.steps(KC_DIP_MS) :]) if train else max(below))
+
+
+def _bisect(f: Callable[[float], float], target: float) -> float:
+    lo, hi = 1e-5, 1e4
+    for _ in range(60):
+        mid = np.sqrt(lo * hi)
+        lo, hi = (mid, hi) if f(mid) < target else (lo, mid)
+    return float(np.sqrt(lo * hi))
+
+
+def increment_share(
+    family: str, slow_mv: float, both_mv: float, g_fast: float | None = None
+) -> tuple[float, float, float]:
+    """The nS per route making `slow_mv` alone and `both_mv` together, and the slow share."""
+    # With `g_fast` given, the slow route is solved for `slow_mv / both_mv` of the pair's peak.
+    if g_fast is None:
+        g_slow = _bisect(lambda g: hyperpolarisation(family, 0.0, g), slow_mv)
+        g_fast = _bisect(lambda g: hyperpolarisation(family, g, g_slow), both_mv)
+    else:
+        share = slow_mv / both_mv
+        g_slow = _bisect(
+            lambda g: hyperpolarisation(family, 0.0, g) / hyperpolarisation(family, g_fast, g),
+            share,
+        )
+    return g_fast, g_slow, g_slow / (g_fast + g_slow)
 
 
 def overlay(df: pd.DataFrame) -> None:
@@ -236,17 +292,20 @@ def overlay(df: pd.DataFrame) -> None:
     sheet.save(Path(TARGETS).with_name("digitized.png"))
 
 
-def pins(table: pd.DataFrame) -> dict[str, tuple[float, float]]:
-    """Per family, (conductance share, tau ms) from the traces and the papers' numbers."""
+def pins(df: pd.DataFrame, table: pd.DataFrame) -> dict[str, tuple[float, float, float, float]]:
+    """Per family, (fast nS, slow nS, the slow increment share, tau ms) from the protocols."""
     at = table.set_index("panel")
-    # Inada Fig 5C: picrotoxin leaves 0.61 and both antagonists 0.26, so the CGP54626-sensitive
-    # part is 0.35 of the 0.74 identified; the model's inhibition has only the two routes.
-    kc_share_v = (KC_PTX_LEFT - KC_PTX_CGP_LEFT) / (1 - KC_PTX_CGP_LEFT)
-    rest = lif.Params(gain=1.0).v_rest
+    # PN: the slow component's digitized peak, 1 - 0.46 of the pair's. LN: the PN's GABA-A at
+    # 1 - 0.98 slow (TRAPS.md). KC: 0.74 of the saline dip identified, 0.35 of it slow (Fig 5C).
+    pn_slow = -at.loc["wl_c3", "amp_mv"]
+    pn_both = pn_slow / WL_SHARE["PN"]
+    saline = -df[(df.panel == "inada_5b") & (df.condition == "saline")].value_mv.min()
+    kc_both, kc_slow = saline * (1 - KC_PTX_CGP_LEFT), saline * (KC_PTX_LEFT - KC_PTX_CGP_LEFT)
+    pn = increment_share("PN", pn_slow, pn_both)
     return {
-        "PN": (conductance_share(WL_SHARE["PN"], rest), at.loc["wl_c3", "tau_ms"]),
-        "LN": (conductance_share(WL_SHARE["LN"], rest), at.loc["wl_c3", "tau_ms"]),
-        "KC": (conductance_share(kc_share_v, rest), at.loc["inada_5b", "tau_ms"]),
+        "PN": (*pn, at.loc["wl_c3", "tau_ms"]),
+        "LN": (*increment_share("LN", WL_SHARE["LN"], 1.0, pn[0]), at.loc["wl_c3", "tau_ms"]),
+        "KC": (*increment_share("KC", kc_slow, kc_both), at.loc["inada_5b", "tau_ms"]),
     }
 
 
@@ -265,16 +324,17 @@ def main() -> int:
         print(
             f"  {r.family:7s}{r.panel:11s}{r.share_v:14.3f}{r.tau_ms:8.0f}{r.amp_mv:8.2f}{r.rms_mv:8.3f}"
         )
-    pinned = pins(table)
-    print("\n  the pins: the slow route's conductance share at the family's rest and its tau")
+    pinned = pins(df, table)
+    print("\n  the pins: the protocol's nS per event on each route, the slow increment's share of "
+          "the total, and its tau")  # fmt: skip
     ok = True
-    for fam, (share, tau) in pinned.items():
+    for fam, (fast, slow, share, tau) in pinned.items():
         key = (("nt", "gaba"), FAMILY[fam])
         have = lif.GABA_B_ROUTES.get(key, (1.0, 0.0))[1], lif.GABA_B.get(FAMILY[fam], lif.TAU_GB)
         ok &= bool(np.isclose(share, have[0], rtol=1e-3) and np.isclose(tau, have[1], rtol=1e-3))
-        print(
-            f"  {fam:3s} share {share:.4f} ({have[0]:.4f} pinned), tau {tau:.1f} ms ({have[1]:.1f} pinned)"
-        )
+        pinned_share, pinned_tau = f"({have[0]:.6g} pinned)", f"({have[1]:.1f} pinned)"
+        print(f"  {fam:3s} {PROTOCOLS[fam]:5s} fast {fast:8.3f} nS, slow {slow:8.4f} nS, share "
+              f"{share:.6g} {pinned_share}, tau {tau:.1f} ms {pinned_tau}")  # fmt: skip
     print("pinned GABA_B_ROUTES and GABA_B match" if ok else "PINNED DRIFT: paste the pins")
     return 0 if ok else 1
 

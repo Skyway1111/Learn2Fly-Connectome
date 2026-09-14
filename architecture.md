@@ -68,10 +68,12 @@ during the baseline. Per step, in Brian2's order:
    every neuron whose refractory counter is zero, in parallel over 256 chunks: `total = R_i
    (ge + gi + gb)`, `v_inf = (v_rest,i + R_i (ge E_E + gi E_I + gb E_K)) / (1 + total)`, `v =
    v_inf + (v - v_inf) am_i exp(-dt total / tau_m,i)`; then `ge` and `gi` decay by `tau_s`
-   and `gb` by its family's `GABA_B` constant, after the membrane update. A crossing of the
-   neuron's own `v_th_i` is a spike unless the cell is graded or forced: a forced cell is a
-   terminal, and its own inputs never fire it. The release resource recovers and `m` decays
-   every step, frozen or not.
+   and `gb` by its family's `GABA_B` constant, after the membrane update; a refractory cell
+   holds `v` while every conductance decays. A crossing of the neuron's own `v_th_i` is a
+   spike unless the cell is graded or a terminal: every sensory superclass (`lif.terminals`)
+   and every forced cell not marked `Stimulus.driven`, whose own inputs never fire it, where a
+   driven cell, an optogenetic drive on a central neuron, keeps its threshold and refractory
+   period. The release resource recovers and `m` decays every step, frozen or not.
 2. Forced spikes for this step are appended from the raster CSR; probed neurons' voltages
    are written.
 3. `_deliver`: for every event `delay` steps old, add the sender's fast-route conductance
@@ -80,10 +82,12 @@ during the baseline. Per step, in Brian2's order:
    input from a `MODULATORY` sender. Serial. Under `refractory_input="drop"` a refractory
    target ignores the fast input; the slow and modulatory inputs are never gated.
 4. At a block's first step (`t % delay == 0`) every graded cell pushes one event whose factor
-   is `(v - v_rest,i)+ / V_GRADED`. Reset spikers to `v_reset,i`, set their refractory counter,
-   push them into the delay ring with factor `x_i`, divided by `1 + gb_i / (PRE_HALF gain)` on a
-   `PRESYNAPTIC` terminal, deplete `x_i`, record. At a block's last step the pending modulatory
-   and slow inputs land in `m` and `gb`.
+   is `(v - v_rest,i)+ / V_GRADED`. Reset spikers to `v_reset,i`, leaving `ge` and `gi` (a
+   spike closes no receptor; Shiu's reset zeroes `g`, a current-synapse convention), set their
+   refractory counter, push them into the delay ring with factor `x_i f`, with `f = 1 / (1 +
+   gb_i / (PRE_HALF gain))` on a `PRESYNAPTIC` terminal and 1 elsewhere, deplete `x_i` by
+   `release_i f` (the factor scales release probability, Nagel 2015), record. At a block's
+   last step the pending modulatory and slow inputs land in `m` and `gb`.
 
 The ring buffer has `delay/dt + 1` slots of `n` int32 each with a factor beside each entry.
 Spike output is two preallocated int32 arrays of `SPIKE_CAP` entries; past the cap the run
@@ -95,16 +99,25 @@ in float32 order shared by both kernels, split between the fast route and the sl
 one home for 9a's KC-to-KC zero and 9b's GABA-B shares (`GABA_B_ROUTES`, in force only where
 a caller merges them in). Per-neuron constants come from one table (`lif.rules`): `R_i =
 R_X_N / in_synapses_i` (`resistance`; the recorded families in `R_IN` read their recording),
-rest, threshold, reset and `tau_m` from `FAMILIES` through `operating_point` with `Params` as
-the default, a recorded rest without a threshold sitting `THRESHOLD_ABOVE_REST` under it, or
-with `Params.operating` naming a controller's per-neuron distances in `lif.OPERATING`;
-`release` and `tau_rec` from `DEPRESSION`, `graded` from `GRADED`, the slow decay from
-`GABA_B`, the terminal flag from `PRESYNAPTIC`. `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`,
-`PRE_HALF`, `TAU_MOD` and `V_GRADED` are module constants with their sources. The stimulus is a raster drawn once by `_raster` with the seed,
-duplicates dropped, so the same raster can be handed to Brian2 in the test. A `Stimulus` rate
-is one number or one per ms from `t0_ms`, read by integer ms, with an optional `scale` per
-neuron. Stimulated neurons, the spontaneous ones included, get refractory counter zero, as
-Shiu's PoissonInput targets.
+the leak, threshold, reset and `tau_m` from `FAMILIES` through `operating_point` with `Params`
+as the default, a recorded rest without a threshold sitting `THRESHOLD_ABOVE_REST` under it,
+or with `Params.operating` naming a controller's per-neuron distances in `lif.OPERATING`. The
+leak is the recorded rest, except for `IN_VIVO` (PN, LN, E-PG), whose rest was recorded under
+the spontaneous sensory drive: there the leak is the rest minus `depolarisation`, the
+mean-field depolarisation the forced senders' rate, steady release and conductance make at
+the baseline's end, per neuron, while the threshold and the reset stay on the recorded rest.
+`release` and `tau_rec` come from `DEPRESSION`, `graded` from `GRADED`, the slow decay from
+`GABA_B`, the terminal flag from `PRESYNAPTIC`. A table row's key is a `(column, value)` pair
+or a tuple of them, a conjunction (`ELN`, the cholinergic antennal-lobe LNs), and `by_family`
+applies rows by `SPECIFICITY`, superclass, nt, class, type, so a type row wins over its class's
+whatever the table's order. `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`, `PRE_HALF`, `TAU_MOD` and
+`V_GRADED` are module constants with their sources. The stimulus is a raster drawn once by
+`_raster` with the seed, duplicates dropped, so the same raster can be handed to Brian2 in the
+test. A `Stimulus` rate is one number or one per ms from `t0_ms`, read by integer ms, with an
+optional `scale` per neuron. `background` turns `SPONTANEOUS` into constant-rate stimuli and
+cuts them out under any stimulus on the same cell, so a forced rate is the cell's rate.
+Terminals, the spontaneous ones included, get refractory counter zero, as Shiu's PoissonInput
+targets.
 
 `Job.probe` names neurons whose voltage is recorded every step of the trial (`Spikes.v`, from
 0 ms); the waveform benchmark probes the GF and the Kenyon benchmark its KCs. No replay: a
@@ -173,8 +186,10 @@ candidates through `parallel.run_many` and `measure` is the one-candidate case; 
 the dict into pass/fail against `CHECKS`; `objective` sums, over
 `CHECKS`, the distance outside each interval divided by the violated bound. One table is the
 gate and the fit objective, so nothing is fit that the gate does not print. Network rates and
-active fractions are over the unforced neurons: rest is the operating point a second into the
-spontaneous drive and quiescence is the return to within `RETURN_HZ` of it. The loom trial
+active fractions are over the unforced neurons, everyone but `lif.terminals`, whose count the
+gate prints: rest is the operating point a second into the spontaneous drive and quiescence
+is the return to within `RETURN_HZ` of it. `MEASURED` prints the antennal lobe's rest by class
+and transmitter (`REST_FAMILIES`). The loom trial
 runs `encoders.Loom()` from 200 ms and holds the disc at 90 degrees for 200 ms after
 expansion. The GF checks read the ipsilateral GF, `encoders.gf`: the encoder's direct drive
 in mV (`loom_gf_drive_mv`), at most one spike over the trial, and no spike outside
@@ -268,10 +283,11 @@ maps each Franconville 2018 driver population to its MaleCNS types with a confid
 training pairs (pre type Delta7 or P-EN1) and the withheld rest. `predict(c, p, pres, pulses,
 seeds)` runs one full-brain job per pre type, pulse count and seed: `train` forces every cell
 of the pre type with `PULSES` 2 ms Poisson bursts at 30 Hz from `T0_MS`, `SPIKES_PER_PULSE`
-spikes per cell each, and `respond` reads every mapped post type's spikes per cell from onset
-to `READ_MS` after the train, so one run serves every pair with that pre type. A run past a
-GPU cap comes back as infinity, a brain that never stops, and each run's network rate over
-its last 500 ms is kept so `ignited` can say how often a pre type lights the whole brain.
+spikes per cell each (`driven`, so the cells keep their threshold), and `respond` reads every
+mapped post type's spikes per cell from onset to `READ_MS` after the train, so one run serves
+every pair with that pre type. A run past a GPU cap comes back with its count to the cap and
+the censored flag, a lower bound printed as `> x`, never infinity, and each run's network rate
+over its last 500 ms is kept so `ignited` can say how often a pre type lights the whole brain.
 Jobs go to `parallel.run_many` in launches of `BATCH`, since the record budget is split per
 launch. The drugs are `connectome.blocked` graphs, mecamylamine the cholinergic out-edges
 and picrotoxin the GABA and glutamate ones, run at `SCORED` pulses; a drug pair's prediction
@@ -348,29 +364,55 @@ balanced over ON and OFF, against a label-permutation null.
 the ORNs as a `subgraph` with its anatomy kept and every presynaptic cell outside it forced
 at 0 Hz, the ORNs at `SPONTANEOUS`. A mechanism is a `ROUTES` setting (`MECHANISMS`) applied
 under the `routes` context manager; `physiological_gain` bisects the closed-form unitary
-ORN-to-PN EPSP (`unitary_epsp`) to `EPSP_MV`; `local` runs each mechanism over `GRID` with
-paired probed runs for the EPSP and the train (`epsp_jobs`, `read_epsps`); `transform` is
-the Bhandawat prediction. On the full graph, `print_static` is the gate's rest, sugar and
-quiet trials over the grid, and the controller is an outer loop, never kernel state:
-`iterate` runs the `mixture` (rest, sugar at `SUGAR_HZ`, the odour from
+ORN-to-PN EPSP (`unitary_epsp`, from the PN's leak) to `EPSP_MV`; `local` runs each mechanism
+over `GRID` (and `EXPLORATORY`, labelled) with paired probed runs for the EPSP, the train and
+the probed PN's rest voltage (`epsp_jobs`, `read_epsps`), scoring the cholinergic PNs per
+cell, their median against `REST_HZ`; `transform` is the Bhandawat prediction on the
+recording's axes, the peak rate with the rest inside it against the forced ORN rate. On the
+full graph, `print_static` is the gate's rest, sugar and quiet trials over the grid with
+censored trials left out of every mean, and the controller is an outer loop, never kernel
+state: `iterate` runs the `mixture` (rest, sugar at `SUGAR_HZ`, the odour from
 `data/hallem-2006/odour.parquet`) over the seeds, reads each neuron's rate over the
-unstimulated windows (`rates`, a censored trial at `CAP_HZ`), and moves its threshold
-distance one multiplicative `step` toward `targets` under `ETA`, `BOUNDS_MV` and
-`TOLERANCE`. The landed distances live in `lif.OPERATING[(tag, c.key)]`, cached by
-`fixed_point` at `data/operating/<tag>-<key>.npy`, and `Params.operating` names the tag so
+unstimulated windows to a censored trial's censor time (`rates`, the censored count a flag),
+and moves the recorded families' threshold distances (`targets`, nan elsewhere; `held`) one
+multiplicative `step` toward their targets under `ETA`, `BOUNDS_MV` and `TOLERANCE`
+(`advance`). It returns an outcome: `converged` with no moved cell on a bound, `bound`,
+`alternation` (the `CYCLE` rule on the ignited flag), `ignited` (no record) or `budget`. The
+landed distances live in `lif.OPERATING[(tag, c.key)]`, cached by `fixed_point` at
+`data/operating/<tag>-<key>.npy` only when converged, and `Params.operating` names the tag so
 every benchmark reads them through `rules`. `perturb` is the APL over-activation and
-silencing from the fixed point.
+silencing from the fixed point, through `rates` with the APL drive as an extra stimulus.
+
+## Route audit
+
+`routes.py` ranks the recurrent excitatory loops: per type and per class, the within-group
+excitatory synapses per cell, their share of the group's excitatory input, the rule's median
+resistance and their product, and prints every row above `MIN_SYNAPSES` with its licence, the
+paper and the `ROUTES` decision or the open question (`LICENCES`, `PREFIXES` for a family's
+types). `build_routes.py` joins the atlases to the graph: Davie 2018's annotated 57k-cell
+brain (GEO GSE107451, the Matrix Market matrix streamed for the receptor genes, the metadata's
+UMI totals for the log-normalisation) and Özel 2021's per-cluster adult averages (GSE142787,
+the clusters named by Nature's Supplementary Table 1), the `GENES` per route class, into
+`data/routes/receptors.parquet` (atlas, cluster, gene, mean, fraction, cells). Its report is
+the feasibility: which MaleCNS neurons and input synapses each atlas reaches through
+`ATLAS_TO_MALECNS` (a type regex or a family key), and per reached cluster the genes half its
+cells carry, the route prior a `ROUTES` row cites.
 
 ## Tests
 
 `tests/test_lif.py` has two kinds of pin. The step's own recurrence on two- and three-neuron
-chains fixes the exponential-Euler update, the delay, the refractory length, both
-`refractory_input` rules, `inh_ratio`, the resistance rule, depression, the modulatory state,
-the graded cell, the slow route on both readings, a terminal's division and a family's
-operating point, through probes, without any external oracle. The Brian2 run on a
-5,000-neuron sugar subgraph, exponential Euler with per-neuron `r`, `tau_m`, `v_th`, rest,
-reset and slow decay and the slow input landing per block, fixes the step order and the
-`drop` semantics spike for spike through the baseline. Brian2 is used nowhere else.
+chains (`response`, which carries the reset, the refractory hold and the input rule) fixes
+the exponential-Euler update, the delay, the refractory length, the kept conductance and the
+burst it makes, both `refractory_input` rules, `inh_ratio`, the resistance rule, depression,
+the modulatory state, the graded cell, the slow route on both readings, a terminal's division
+and a family's operating point, through probes, without any external oracle. The Brian2 run on
+a 5,000-neuron sugar subgraph, exponential Euler with per-neuron `r`, `tau_m`, `v_th`, rest,
+reset and slow decay, the reset of `v` alone, the fast write gated by `not_refractory` and the
+slow input landing per block, fixes the step order and the `drop` semantics spike for spike
+through the baseline. Brian2 is used nowhere else. `tests/test_rules.py` pins the per-neuron
+rules and the forced list: a terminal against a driven cell, the sensory superclasses, the
+leak from the recorded rest, `by_family`'s specificity and conjunctions, the background cut
+under a stimulus, and the release factor's depletion.
 `tests/test_connectome.py` pins the exact invariants of `rewired`, `silenced` and `subgraph` on a random
 20,000-neuron subgraph of the real graph. `tests/test_encoders.py` pins that the loom
 stimuli end with expansion plus the delay and recruit a few `SIDE` cells of the right type,

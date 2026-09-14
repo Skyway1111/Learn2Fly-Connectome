@@ -42,6 +42,7 @@ class Graph(NamedTuple):
     w_slow: np.ndarray
     in_synapses: np.ndarray
     modulatory: np.ndarray
+    terminal: np.ndarray  # lif.terminals
     n: int
     blocks: tuple[shared_memory.SharedMemory, ...] = ()
 
@@ -97,7 +98,8 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
     futures = []
     for j in jobs:
         g = j.c
-        blocks = tuple(map(_block, (g.ptr, g.post, *lif.routed(g), g.in_synapses, g.modulatory)))
+        arrays = (g.ptr, g.post, *lif.routed(g), g.in_synapses, g.modulatory, lif.terminals(g))
+        blocks = tuple(map(_block, arrays))
         baseline = lif.baseline_ms(j.p)
         run = (*lif.forced(j.c, j.stimuli, j.duration_ms, baseline), baseline, j.seed)
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))

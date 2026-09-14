@@ -127,7 +127,9 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
             sample(idx[onto[g][idx] > 0], PROBES, seed) for idx in classes.values()
         ])  # fmt: skip
         for hz in PN_HZ:
-            job(c, [Stimulus(glom[g], hz, T0, T0 + LIGHT_MS)], probe, ("single", g, hz))
+            job(
+                c, [Stimulus(glom[g], hz, T0, T0 + LIGHT_MS, driven=True)], probe, ("single", g, hz)
+            )
     a, b = GLOMERULI[:2]
     both = np.concatenate([
         sample(idx[(onto[a][idx] > 0) & (onto[b][idx] > 0)], PROBES, seed) for idx in classes.values()
@@ -137,7 +139,7 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
         ("B", glom[b]),
         ("AB", np.concatenate([glom[a], glom[b]])),
     ):
-        job(c, [Stimulus(src, PN_HZ[1], T0, T0 + LIGHT_MS)], both, ("sum", key))
+        job(c, [Stimulus(src, PN_HZ[1], T0, T0 + LIGHT_MS, driven=True)], both, ("sum", key))
     # Fig 3: the Mz19 PNs at 200 Hz, connected and unconnected KCs.
     mz = side(c, MZ19)
     onto_mz = inputs_from(c, mz)
@@ -146,24 +148,24 @@ def responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict[str, p
                         sample(idx[onto_mz[idx] == 0], PROBES, seed)])
         for idx in classes.values()
     ])  # fmt: skip
-    job(c, [Stimulus(mz, MZ19_HZ, T0, T0 + MZ19_MS)], probe, ("mz19", "intact"))
+    job(c, [Stimulus(mz, MZ19_HZ, T0, T0 + MZ19_MS, driven=True)], probe, ("mz19", "intact"))
     # Fig 4C: a KC forced to spike k times over STEP_MS, its offset after.
     forced = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
     for k in SPIKES:
         job(
             c,
-            [Stimulus(forced, k / STEP_MS * 1000, T0, T0 + STEP_MS)],
+            [Stimulus(forced, k / STEP_MS * 1000, T0, T0 + STEP_MS, driven=True)],
             forced,
             ("offset", k),
         )
     # Fig 5C and 5D: APL driven at rising rates, intact, under picrotoxin and under both drugs.
     apl = c.select(["APL"])
     for hz in APL_HZ:
-        job(c, [Stimulus(apl, hz, T0, T0 + STEP_MS)], forced, ("apl", "intact", hz))
+        job(c, [Stimulus(apl, hz, T0, T0 + STEP_MS, driven=True)], forced, ("apl", "intact", hz))
     for drug, graph in (("ptx", c.blocked(PTX)), ("ptx_cgp", c.blocked({"gaba": 0.0}))):
         job(
             graph,
-            [Stimulus(apl, APL_HZ[1], T0, T0 + STEP_MS)],
+            [Stimulus(apl, APL_HZ[1], T0, T0 + STEP_MS, driven=True)],
             forced,
             ("apl", drug, APL_HZ[1]),
         )

@@ -52,20 +52,27 @@ on the mushroom body with sequential learning as its first test (`to-do.md` "Nex
 - `lif.py`: the conductance LIF. Constants with sources: `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`
   (the R x N invariant, `r_x_n`), `PRE_HALF`, `TAU_MOD`, `V_GRADED`, `BASELINE_MS`,
   `THRESHOLD_ABOVE_REST`, `JUNCTION_MV`, `SPONTANEOUS`, `DEPRESSION`, `FAMILIES` (rest,
-  threshold, reset and tau_m per family, one study and frame each), `GRADED`, `R_IN` (the
-  recorded families, read as their own resistance), `ROUTES` (the fast and slow share per (pre
-  family, post family); `GABA_B_ROUTES` the 9b shares, in force only where merged in),
-  `GABA_B` and `TAU_GB` (the slow decay per family), `PRESYNAPTIC` (the terminals `gb` divides).
-  `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `by_family(c, table, default)`;
-  `operating_point(c, p)` (per neuron rest, threshold, reset, tau_m; `OPERATING[(tag, c.key)]`
-  when `p.operating` names a tag); `rules(c, p)`, every per-neuron array the kernels read;
-  `resistance`, `routed(c)` (the two route weights per edge, cached), `conductances(c, p)`,
-  `depression`, `spontaneous`; `baseline_ms(p)`, five times the slowest time constant;
-  `forced(c, stimuli, ms, baseline)`, the run's stimulus list with the baseline prepended;
-  `Stimulus`; `Job(c, p, ms, stimuli, seed, probe)`; `run(c, p, ms, stimuli, seed, probe) ->
-  Spikes` (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the kernel call.
-  Numba kernel with Brian2's step order, exponential Euler, graded and slow events per delay
-  block, the modulatory state `m`, the slow state `gb`, forced cells as terminals.
+  threshold, reset and tau_m per family, one study and frame each), `IN_VIVO` (the rows whose
+  rest is an output of the spontaneous drive: the leak is the rest minus `depolarisation`),
+  `GRADED`, `R_IN` (the recorded families, read as their own resistance), `ELN` (the
+  cholinergic antennal-lobe LNs, a conjunction key), `ROUTES` (the fast and slow share per (pre
+  family, post family): KC-to-KC, eLN-to-PN and eLN-to-eLN zero; `GABA_B_ROUTES` the slow
+  increment shares from the recordings' protocols, in force only where merged in), `GABA_B`
+  and `TAU_GB` (the slow decay per family), `PRESYNAPTIC` (the terminals whose release `gb`
+  scales). `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `family(c, key)` and
+  `by_family(c, table, default)` (rows by `SPECIFICITY`); `terminals(c)` (every sensory
+  superclass and every spontaneous cell); `operating_point(c, p)` (per neuron leak, threshold,
+  reset, tau_m; `OPERATING[(tag, c.key)]` when `p.operating` names a tag); `rules(c, p)`, every
+  per-neuron array the kernels read; `resistance`, `routed(c)` (the two route weights per
+  edge, cached), `conductances(c, p)`, `depression`, `spontaneous`; `baseline_ms(p)`, five
+  times the slowest time constant; `forced(c, stimuli, ms, baseline)`, the run's stimulus list
+  with the baseline prepended and `background` cut out under a stimulus; `Stimulus` (`driven`
+  for an optogenetic drive on a central cell, which keeps its threshold); `Job(c, p, ms,
+  stimuli, seed, probe)`; `run(c, p, ms, stimuli, seed, probe) -> Spikes` (`t_ms`
+  trial-relative, `censored`, `v` per probe); `simulate`, the kernel call. Numba kernel with
+  Brian2's step order, exponential Euler, the reset of `v` alone with the conductances decaying
+  through the refractory period, graded and slow events per delay block, the modulatory state
+  `m`, the slow state `gb`, terminals.
 - `parallel.py`: `run_many(jobs, batch) -> list[Spikes]`, the one entry point: the GPU kernel
   at `PRECISION` when present, `batch` runs per launch, else worker processes over
   shared-memory graph arrays.
@@ -112,17 +119,33 @@ on the mushroom body with sequential learning as its first test (`to-do.md` "Nex
   and panel reads with their n and role; `--gain` runs at a gain other than `PARAMS`'s.
 - `operating.py`: step 9's experiments. `antennal_lobe(c)` (the lobe with its anatomy kept and
   a forced boundary), `MECHANISMS` (three `ROUTES` settings under `routes`), `unitary_epsp`,
-  `physiological_gain(c)` (the closed-form EPSP at `EPSP_MV`), `GRID`, `local(c, gains, seeds)`
-  and `print_local` (rest rates, the probed EPSP and the train), `transform` and
-  `print_transform` (the Bhandawat 2007 prediction); on the full graph `print_static` (the
-  gate's rest, sugar and quiet trials over the grid), the controller `iterate(c, p, seeds)`
-  over the `mixture` (rest, sugar at `SUGAR_HZ`, the odour) toward `targets` with `ETA`,
-  `BOUNDS_MV`, `TOLERANCE`, `CAP_HZ`, a `CYCLE`-long alternation ending a run without a fixed
-  point; `fixed_point(c, p)` cached at `data/operating/<tag>-<key>-g<gain>.npy` and loaded by
-  `lif.operating_point` on first use; `print_grid` (9d: the controller at every grid gain,
-  each fixed point through the gate); `perturb`; `regulated_null` (one wiring per null, its
-  own fixed point); `score_transform` against `data/bhandawat-2007/transform.parquet`. Flags:
-  `--transform`, `--static`, `--controller`, `--grid`, `--perturb`, `--nulls`.
+  `physiological_gain(c)` (the closed-form EPSP at `EPSP_MV` from the PN's leak), `GRID` and
+  `EXPLORATORY` (5/16 and 3/8, labelled), `local(c, gains, seeds, mechanisms)` and
+  `print_local` (the cholinergic PNs' rest per cell, median and fraction inside `REST_HZ`, the
+  LN mean, the probed EPSP, the train and the probed PN's rest voltage), `transform` and
+  `print_transform` (the Bhandawat 2007 prediction on the recording's axes); on the full graph
+  `print_static` (the gate's rest, sugar and quiet trials over the grid, censored trials left
+  out), the controller `iterate(c, p, seeds) -> (d, history, outcome)` over the `mixture`
+  (rest, sugar at `SUGAR_HZ`, the odour) toward `targets` (the recorded families, nan
+  elsewhere; `held`) with `ETA`, `BOUNDS_MV`, `TOLERANCE` (`step`, `advance`; `rates` reads a
+  censored trial to its censor time), the outcomes `converged`, `bound`, `alternation`,
+  `ignited`, `budget`; `fixed_point(c, p)` cached at `data/operating/<tag>-<key>-g<gain>.npy`
+  and loaded by `lif.operating_point` on first use; `print_grid` (9d: the controller at every
+  grid gain, each fixed point through the gate); `perturb`; `regulated_null` (one wiring per
+  null, its own fixed point); `score_transform` against
+  `data/bhandawat-2007/transform.parquet`. Flags: `--transform`, `--static`, `--controller`,
+  `--grid`, `--perturb`, `--nulls`, `--fraction` (of the physiological gain, repeatable).
+- `routes.py`: the route audit. `loops(c, by)` (per type or class: cells, within-group
+  excitatory synapses per cell, their share, the rule's median resistance, the product),
+  `LICENCES` and `PREFIXES` (the paper and `ROUTES` decision or the open question per row),
+  `print_loops` above `MIN_SYNAPSES`.
+- `build_routes.py`: the atlases' receptor complement joined to the graph. `GENES` per route
+  class, `davie()` (GSE107451's 57k-cell matrix streamed for those genes, per annotation the
+  log-normalised mean and the fraction of cells with a count), `ozel()` (GSE142787's adult
+  cluster averages named by Nature's Supplementary Table 1), `ATLAS_TO_MALECNS` (a type regex
+  or a family key per annotation), `malecns_cells`, `print_feasibility` (the neurons and input
+  synapses each atlas reaches; per reached cluster the genes half its cells carry, `EXPRESSED`).
+  Writes `data/routes/receptors.parquet`.
 - `build_receptors.py`: digitizes the GABA-B panels (`PANELS`) into `data/receptors/gabab.parquet`
   and `digitized.png`, fits one exponential per family (`fits`), converts a voltage share to a
   conductance share at the family's rest (`conductance_share`), nonzero unless the pinned
@@ -143,11 +166,17 @@ on the mushroom body with sequential learning as its first test (`to-do.md` "Nex
   `FREQS_HZ`, photoreceptors forced at `PEAK_HZ` times luminance), `print_score` against
   `data/currier-2025/polarity.parquet`, which `build_polarity.py` writes from
   `ALL_RESPONSES.npy`: per type the centre filter's last lobe (`last_lobe`) and the flicker traces.
-- `tests/test_lif.py`: kernel vs Brian2 (exponential Euler, per-neuron constants) spike for
-  spike on a 5,000-neuron subgraph through the baseline; the step's recurrence on small
-  chains through probes: impulse, inhibition, refractory rules, resistance, depression, the
-  modulatory state, a graded cell, the slow route on both readings, a terminal, a family's
-  operating point, the routes table.
+- `tests/test_lif.py`: kernel vs Brian2 (exponential Euler, per-neuron constants, the reset of
+  `v` alone, the fast write gated by `not_refractory`) spike for spike on a 5,000-neuron
+  subgraph through the baseline; the step's recurrence on small chains through probes
+  (`response` carries the reset and the refractory hold): impulse and the kept conductance's
+  burst, inhibition, refractory rules, resistance, depression, the modulatory state, a graded
+  cell, the slow route on both readings, a terminal, a family's operating point, the routes
+  table with the eLN rows.
+- `tests/test_rules.py`: the per-neuron rules and the forced list: a terminal against a driven
+  cell, a sensory superclass at its rate or silent, the leak from the recorded rest,
+  `by_family`'s specificity and conjunctions, the background cut under a stimulus, the release
+  factor's depletion.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
   20,000-neuron subgraph.
 - `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
@@ -224,7 +253,9 @@ python propagation.py   # the causal propagation benchmark at PARAMS, six seeds,
 python physiology.py    # the resistance read and every benchmark on PARAMS in one table, ~1 h; reports, never gates
 python build_kenyon.py  # gates any change to the Inada targets; prints the row counts by role, ~1 s
 python kenyon.py        # the Kenyon-cell benchmark at PARAMS: calibration figures, then the withheld ones, ~5 min; reports, never gates
-python build_receptors.py # gates any change to the GABA-B digitizing; nonzero unless the pinned shares and time constants match, ~5 s
+python build_receptors.py # gates any change to the GABA-B digitizing or the protocol fit; nonzero unless the pinned increment shares and time constants match, ~1 min
+python routes.py        # the loop table by type and by class with a licence per row; reports, never gates, ~20 s
+python build_routes.py  # gates any change to the atlas join; streams the 942 MB Davie matrix, writes data/routes/receptors.parquet and prints the feasibility, ~4 min
 python build_odour.py   # gates any change to the odour mapping; prints the receptor and type counts, ~1 s
 python operating.py     # the antennal-lobe experiment: three mechanisms over the gain grid, ~5 min; --transform <mechanism> the Bhandawat prediction and its score, --static the full-graph grid, --controller the fixed point at the physiological gain, --grid the controller at every grid gain through the gate (9d, ~1 h), --perturb the APL arms, --nulls the regulated nulls
 python build_bhandawat.py # gates any change to the Bhandawat digitizing; nonzero unless every panel calibrates and gives a curve, ~5 s

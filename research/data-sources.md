@@ -193,3 +193,16 @@ mkdir -p data/hallem-2006 && cd data/hallem-2006
 for f in $(curl -s https://api.github.com/repos/ropensci/DoOR.data/git/trees/master?recursive=1 | python -c "import json,sys; print(' '.join(x['path'].split('/')[-1] for x in json.load(sys.stdin)['tree'] if x['path'].startswith('data/Or')))"); do curl -sLO https://raw.githubusercontent.com/ropensci/DoOR.data/master/data/$f; done
 curl -s https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4766438/fullTextXML -o munch-2016.xml
 ```
+
+## 6. The single-cell atlases for the route prior (`build_routes.py`)
+
+Fetched 2026-09-14 into `data/atlases/`. GEO's HTML sits behind a reCAPTCHA; the FTP mirror
+serves the supplementary files anonymously (`TRAPS.md`).
+
+| What | Where | Bytes | Local |
+|---|---|---|---|
+| Davie 2018, the annotated 57k-cell 10x brain: Matrix Market counts, genes, barcodes, annotation | `https://ftp.ncbi.nlm.nih.gov/geo/series/GSE107nnn/GSE107451/suppl/GSE107451_DGRP-551_w1118_WholeBrain_57k_0d_1d_3d_6d_9d_15d_30d_50d_10X_DGEM_MEX.mtx.tsv.tar.gz` | 219,256,938 | `GSE107451_57k_DGEM_MEX.tar.gz` |
+| Davie 2018's per-cell metadata, `annotation` (116 labels) and `nUMI` | same directory, `..._57k_Metadata.tsv.gz` | 4,642,833 | as named |
+| Özel 2021, log-normalised average expression per cluster and stage | `https://ftp.ncbi.nlm.nih.gov/geo/series/GSE142nnn/GSE142787/suppl/GSE142787_Log_normalized_average_expression.xlsx` | 145,820,714 | as named |
+| Özel 2021's cluster annotations, Supplementary Table 1 | `https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-020-2879-3/MediaObjects/41586_2020_2879_MOESM4_ESM.xlsx` | 35,904 | `ozel_MOESM4.xlsx` |
+| Not joined: Kurmangaliyev 2020 (GSE167266, one 1.46 GB rds), the Fly Cell Atlas head file (`cloud.flycellatlas.org`, loom and h5ad), Croset 2018 (PMC5927767, Drop-seq midbrain) | | | |

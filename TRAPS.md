@@ -484,5 +484,53 @@
   sensory cell's spikes come from its receptor: every sensory-superclass neuron is a terminal
   at its recorded rate or silent.
 - **`lif.SPONTANEOUS` rows land in dict order and later rows overwrite.** A superclass row
-  after the ORN class row rewrites the ORN rate. Put broad rows first until `by_family` orders
-  by specificity.
+  after the ORN class row rewrites the ORN rate. `by_family` now applies rows by `SPECIFICITY`
+  (superclass, nt, class, type) with a conjunction key as a tuple of pairs, so order is moot.
+- **A reset that keeps the conductance needs a refractory period that lets it decay.** With
+  `ge` kept at the spike and Brian2's `(unless refractory)` still freezing `g` for the R - 1
+  held steps, one strong impulse fires a chain cell every R steps for as long as the frozen
+  conductance lasts, a burst the zeroed reset had hidden. A receptor decays whatever the cell
+  does: both kernels and the oracle decay `g` through the refractory window, and
+  `refractory_input` gates the input alone. `tests/test_lif.py`'s reference carries the reset.
+- **The LN cannot be pinned by its own GABA pulse under `E_I` -60.** Wilson and Laurent's LN
+  rests at -57.5, so a GABA-A conductance of any size hyperpolarises it by under 2.5 mV and
+  the bisection for a 10.9 mV pulse runs to its bound. `build_receptors` gives the LN the PN's
+  fitted GABA-A conductance for the same pulse and solves its slow route from the 2% remainder.
+- **A voltage share in a pulse is not an increment share.** Run through the kernel's step,
+  Wilson and Laurent's PN pulse needs 12 nS on the fast route and 0.24 nS on the slow one for
+  its 46 / 54 split: a slow share of 0.019, not 0.17, because a 563 ms conductance makes its
+  peak from a tenth of the increment. Inada's sustained light gives the KC 0.0006. Pin a
+  share by the protocol, never by a ratio of amplitudes.
+- **The test's closed form must carry the previous event's residual conductance.** Two
+  EPSPs 30 ms apart on a 5 ms synapse leave 0.25% of the first inside the second, which a
+  reference started fresh at the second delivery reads as a 0.5% error in the release factor.
+  Model every event of a trace in one reference call.
+- **10x atlases read a few counts of most receptors in most neurons.** At a fifth of a
+  cluster's cells with a count, every reached Davie 2018 cluster carries every receptor
+  class, nicotinic, muscarinic, GABA-A, GABA-B, GluCl and shakB alike, so the class table
+  says nothing. Read per-gene fractions at half the cells, and expect the compartment
+  question (KC calyx against axon) to need synapse positions, not expression.
+- **GEO's HTML pages sit behind a reCAPTCHA; the FTP mirror does not.**
+  `ftp.ncbi.nlm.nih.gov/geo/series/GSE142nnn/GSE142787/suppl/` lists and serves the
+  supplementary files anonymously; Özel 2021's series is GSE142787, not the GSE142789 the
+  search engines return. Its clusters are numbers; the names are Nature's Supplementary Table
+  1 (`41586_2020_2879_MOESM4_ESM.xlsx`, `Annotation`), which static-content.springer.com
+  serves while the article page redirects to a login.
+- **pandas 3's `astype(str)` keeps a missing value missing.** A gene column with one NaN
+  yields a float in the iteration and `.lower()` fails; `fillna("")` first.
+- **Brian2 marks a spiking neuron refractory in the thresholds slot, before the synapses run.**
+  An input landing on the spike step is dropped under the gated write, which the zeroed reset
+  hid: once `ge` survives the reset, both kernels must apply the reset before that step's
+  delivery or the Brian2 count drifts by one spike in 20,000. `lif._kernel` and `kernel.cu`
+  reset, then deliver.
+- **A background cut that re-draws changes the raster; a paired probe then reads noise.** A
+  `background` split into pieces around the windows a stimulus covers draws a binomial per
+  piece, so the EPSP probe's paired runs (none, one spike, a train on the same ORN) share no
+  background and the tenth over first reads 2 where depression says 0.3. `Stimulus.cut` masks
+  the windows out of one draw, so a run with a stimulus keeps every background spike outside it.
+- **The GPU rule table is keyed by the `Params` fields `lif.rules` reads, and a new rule
+  widens that set.** The leak from `depolarisation` reads `gain`, `inh_ratio` and `tau_s`;
+  two jobs at different gains shared one table column and a PN fired four steps early on the
+  GPU. `gpu._rule_key` lists every field `rules` touches; a per-neuron rule that reads a new
+  `Params` field adds it there, or the f64 parity test on mixed batches is the only thing
+  that will tell.

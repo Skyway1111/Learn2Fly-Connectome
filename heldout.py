@@ -43,14 +43,14 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
     for row in load().itertuples():
         types, readout = c.select(list(row.types)), c.select(list(row.readout))
         if row.assay in ("screen", "grooming"):
-            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600))
+            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600, driven=True))
             plan.append((row, readout, k, None, None))
         elif row.assay == "required":
             k = job(c.silenced(types), 1000, Stimulus(sugar, 100, 200, 800))
             plan.append((row, readout, k, control[100], REQUIRED_BELOW))
         else:  # ir94e: the types fire on top of sugar at the condition's rate
             hz = 20 if "20 Hz" in row.condition else 100
-            drive = Stimulus(types, DRIVE_HZ["ir94e"], 200, 800)
+            drive = Stimulus(types, DRIVE_HZ["ir94e"], 200, 800, driven=True)
             k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
             plan.append((row, readout, k, control[hz], HALVED_BELOW))
     spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]

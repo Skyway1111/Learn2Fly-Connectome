@@ -184,11 +184,9 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 const T gb_now = gb;  // the slow route enters at the step's start, decays after
                 gb *= agb;
                 if (r > 0) --r;
-                if (r > 0) {  // frozen: v held, g held under drop, decays under accumulate
-                    if (accumulate) {
-                        ge *= ag;
-                        gi *= ag;
-                    }
+                if (r > 0) {  // refractory: v held, the conductances decay
+                    ge *= ag;
+                    gi *= ag;
                 } else {
                     const T total = rin * (ge + gi + gb_now);
                     const T v_inf = (v_rest + rin * (ge * e_e + gi * e_i + gb_now * e_k)) / ((T)1 + total);
@@ -199,18 +197,17 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 }
                 if (probe >= 0 && t >= s.trial0[b])
                     p.v_out[(probe * p.B + b) * p.t_out + t - s.trial0[b]] = v;
-                if (accumulate || r == 0) {
-                    ge += acc_e[k];
-                    gi += acc_i[k];
-                }
                 if (graded && k == 0) push(p, s, b, t, j, max(v - v_rest, (T)0) / p.v_graded);
+                // the reset precedes the step's inputs: a spiking cell is refractory to the
+                // input landing on its spike step (lif._kernel, Brian2's slot order)
                 if (crossed || (forced_at >> k) & 1u) {
-                    v = v_reset;
-                    ge = 0;
-                    gi = 0;
+                    v = v_reset;  // the reset leaves ge and gi: a spike closes no receptor
                     r = p.frozen[idx];
-                    push(p, s, b, t, j, presyn ? x / ((T)1 + gb / p.consts[b].pre_half) : x);
-                    x *= (T)1 - release;
+                    // a terminal's slow conductance scales its release probability: the spike
+                    // carries less and depletes less (lif._kernel)
+                    const T f = presyn ? (T)1 / ((T)1 + gb / p.consts[b].pre_half) : (T)1;
+                    push(p, s, b, t, j, x * f);
+                    x *= (T)1 - release * f;
                     const int o = atomicAdd(&p.out_n[b], 1);
                     if (o < p.cap_out) {
                         p.out_step[b * p.cap_out + o] = t;
@@ -218,6 +215,10 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     } else {
                         atomicOr(&p.overflow[b], 1);
                     }
+                }
+                if (accumulate || r == 0) {
+                    ge += acc_e[k];
+                    gi += acc_i[k];
                 }
             }
             m += acc_m;  // the block's modulatory and slow-route inputs land at its last step

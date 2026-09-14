@@ -141,8 +141,9 @@ def _trial0(j: Job) -> int:
 
 
 def _rule_key(p: lif.Params) -> tuple[float, ...]:
-    """The Params fields `lif.rules` reads."""
-    return p.v_rest, p.v_th, p.v_reset, p.tau_m, p.release, p.tau_rec, p.dt, p.operating or ""
+    """The Params fields `lif.rules` reads, the leak's gain, inh_ratio and tau_s among them."""
+    return (p.v_rest, p.v_th, p.v_reset, p.tau_m, p.release, p.tau_rec, p.dt, p.operating or "",
+            p.gain, p.inh_ratio, p.tau_s)  # fmt: skip
 
 
 def _tables(
@@ -163,13 +164,14 @@ def _rasters(
     dt = jobs[0].p.dt
     ptrs, nrns, stim = [], [], np.zeros((n, len(jobs)), bool)
     offset = 0
+    terminal = lif.terminals(jobs[0].c)
     for k, j in enumerate(jobs):
         stimuli, total = lif.forced(j.c, j.stimuli, j.duration_ms, lif.baseline_ms(j.p))
         ptr, nrn, stimulated = lif._raster(n, stimuli, j.p.steps(total), dt, j.seed)  # noqa: SLF001 - shared raster
         ptr = np.concatenate((ptr, np.full(t_max + 1 - ptr.size, ptr[-1])))
         ptrs.append(ptr + offset)
         nrns.append(nrn)
-        stim[:, k] = stimulated
+        stim[:, k] = stimulated | terminal
         offset += nrn.size
     force_ptr = torch.from_numpy(np.concatenate(ptrs).astype(np.int32)).cuda()
     force_nrn = torch.from_numpy(np.concatenate(nrns).astype(np.int32)).cuda()

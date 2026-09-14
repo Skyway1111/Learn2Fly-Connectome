@@ -102,10 +102,14 @@ CHECKS = [
 # and LN rest rates against the recordings (research/physiology-by-family.md "Baseline").
 MEASURED = [
     ("wall_s", "measure wall s per simulated s per candidate"),
+    ("unforced_n", "unforced neurons, every rate's denominator"),
     ("baseline_hz", "baseline: unforced Hz over -400 to -200 ms"),
     ("baseline_end_hz", "baseline: unforced Hz over -200 to 0 ms (stationary?)"),
-    ("rest_pn_hz", "no stimulus: antennal-lobe PN Hz (fly 1-5)"),
-    ("rest_ln_hz", "no stimulus: antennal-lobe LN Hz (fly 2.3-4.6)"),
+    ("rest_epn_hz", "no stimulus: cholinergic PN Hz (fly 1-5)"),
+    ("rest_ipn_hz", "no stimulus: GABAergic PN Hz"),
+    ("rest_eln_hz", "no stimulus: cholinergic LN Hz"),
+    ("rest_gln_hz", "no stimulus: GABAergic LN Hz (fly 2.3-4.6)"),
+    ("rest_gluln_hz", "no stimulus: glutamatergic LN Hz"),
     ("relay_exc_hz", "sugar 100 Hz: Clavicle, G2N-1, Zorro mean Hz"),
     ("relay_inh_hz", "sugar 100 Hz: Usnea, Phantom mean Hz"),
     ("loom_gf_contra", "loom: contralateral GF spikes over the trial"),
@@ -114,7 +118,13 @@ RELAYS = {
     "relay_exc_hz": ["Clavicle", "G2N-1", "Zorro"],
     "relay_inh_hz": ["Usnea", "Phantom"],
 }
-REST_FAMILIES = {"rest_pn_hz": "ALPN", "rest_ln_hz": "ALLN"}  # `class` values
+REST_FAMILIES = {  # the antennal lobe's rest by class and transmitter, `lif.family` keys
+    "rest_epn_hz": (("class", "ALPN"), ("nt", "acetylcholine")),
+    "rest_ipn_hz": (("class", "ALPN"), ("nt", "gaba")),
+    "rest_eln_hz": lif.ELN,
+    "rest_gln_hz": (("class", "ALLN"), ("nt", "gaba")),
+    "rest_gluln_hz": (("class", "ALLN"), ("nt", "glutamate")),
+}
 
 
 @dataclass(frozen=True)
@@ -161,15 +171,15 @@ def relays(c: connectome.Connectome) -> dict[str, np.ndarray]:
 def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -> dict[str, float]:
     """Every number the gate reads, from the seven trials' spikes in `trials` order."""
     mn9, gf = c.select(MN9), c.select(GF)
-    unforced = np.flatnonzero(lif.spontaneous(c) == 0)
+    unforced = np.flatnonzero(~lif.terminals(c))
     ipsi = np.array([encoders.gf(c)])
     contra = gf[gf != ipsi[0]]
     rest, s, sb, b, weak, lo, q = spikes
     sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
     rest_net = rest.rate(unforced, 0, 500)
     drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
-    families = c.neurons.get("class")  # a test graph may carry no class column
     return {
+        "unforced_n": unforced.size,
         "baseline_hz": rest.rate(unforced, -400, -200),  # the stationarity check
         "baseline_end_hz": rest.rate(unforced, -200, 0),
         "rest_net_hz": rest_net,
@@ -189,9 +199,8 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
         "quiet_return_hz": q.rate(unforced, 1700, 2000) - rest_net,
         "quiet_mn9": q.rate(mn9, 1700, 2000),
     } | {key: s.rate(sel, 250, 800) for key, sel in relays(c).items()} | {
-        key: rest.rate(np.flatnonzero((families == name).to_numpy()), 0, 500)
-        if families is not None else np.nan
-        for key, name in REST_FAMILIES.items()
+        key: rest.rate(np.flatnonzero(lif.family(c, family)), 0, 500)
+        for key, family in REST_FAMILIES.items()
     }  # fmt: skip
 
 
@@ -249,7 +258,8 @@ def print_table(title: str, rows: list[list[Check]]) -> None:
 def print_measured(ms: list[dict[str, float]]) -> None:
     print("\nmeasured, not gated")
     for key, label in MEASURED:
-        print(f"  {label:52s}" + "".join(f"{m[key]:10.3f}" for m in ms))
+        width = ".0f" if key.endswith("_n") else ".3f"
+        print(f"  {label:52s}" + "".join(f"{m[key]:10{width}}" for m in ms))
 
 
 def print_provenance(c: connectome.Connectome) -> None:
