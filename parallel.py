@@ -85,10 +85,11 @@ def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Sp
     return lif.simulate(_map(blocks, n), p, stimuli, total, baseline, seed)
 
 
-def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
-    """`lif.run` for every job, in job order; a run past a cap comes back censored."""
+def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]:
+    """`lif.run` for every job, in job order; a run past a cap comes back censored. `batch` is
+    the most runs per GPU launch, which share `gpu.RECORD_BUDGET`: fewer runs, a higher cap each."""
     if gpu.available():
-        return _run_gpu(jobs)
+        return _run_gpu(jobs, batch)
     global _pool  # noqa: PLW0603 - one pool per process, built on first use
     if _pool is None:
         _pool = ProcessPoolExecutor(WORKERS, initializer=lif.set_num_threads, initargs=(THREADS,))
@@ -103,17 +104,17 @@ def run_many(jobs: Sequence[Job]) -> list[lif.Spikes]:
     return [f.result() for f in futures]
 
 
-def _run_gpu(jobs: Sequence[Job]) -> list[lif.Spikes]:
-    """One batch per graph, at most `gpu.MAX_RUNS` jobs each, results back in job order."""
+def _run_gpu(jobs: Sequence[Job], batch: int) -> list[lif.Spikes]:
+    """One launch per graph and `batch` jobs, results back in job order."""
     out: list[lif.Spikes] = [None] * len(jobs)  # type: ignore[list-item]
     by_graph: dict[int, list[int]] = {}
     for k, j in enumerate(jobs):
         by_graph.setdefault(id(j.c), []).append(k)
     for group in by_graph.values():
-        for start in range(0, len(group), gpu.MAX_RUNS):
-            chunk = group[start : start + gpu.MAX_RUNS]
-            batch = [jobs[k] for k in chunk]
-            got = gpu.run_many(batch[0].c, batch, precision=PRECISION)
+        for start in range(0, len(group), batch):
+            chunk = group[start : start + batch]
+            runs = [jobs[k] for k in chunk]
+            got = gpu.run_many(runs[0].c, runs, precision=PRECISION)
             for k, g in zip(chunk, got, strict=True):
                 out[k] = g
     return out

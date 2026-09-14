@@ -46,18 +46,26 @@ with sequential learning as its first test (`to-do.md` "Next").
   `rewired(seed, within=None)` (strength-preserving null, `BLOCK`), `silenced(idx)`,
   `blocked(nts)` (a receptor blocker: `silenced` over a transmitter set), `in_strength()`,
   `edge_overlap(other)`, `null_report(c, null)`, `subgraph(idx)`.
-- `lif.py`: the conductance LIF. Constants with sources: `E_E`, `E_I`, `G_SYN`, `R_REF`,
-  `TAU_MOD`, `V_GRADED`, `BASELINE_MS`, `SPONTANEOUS`, `DEPRESSION`, `V_TH`, `TAU_M`, `GRADED`,
-  `R_IN` (the input-resistance read behind `SIZE_POWER`, `resistance_fit`). `Params(gain,
-  inh_ratio, ..., size_power, release, tau_rec)`; `by_family(c, table, default)`; `rules(c,
-  p)`, every per-neuron array the kernels read; `resistance`, `depression`, `spontaneous`;
-  `forced(c, stimuli, ms)`, the run's stimulus list with the baseline prepended; `Stimulus`;
-  `Job(c, p, ms, stimuli, seed, probe)`; `run(c, p, ms, stimuli, seed, probe) -> Spikes`
-  (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the kernel call. Numba
-  kernel with Brian2's step order, exponential Euler, graded events per delay block, the
-  modulatory state `m`.
-- `parallel.py`: `run_many(jobs) -> list[Spikes]`, the one entry point: the GPU kernel at
-  `PRECISION` when present, else worker processes over shared-memory graph arrays.
+- `lif.py`: the conductance LIF. Constants with sources: `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`
+  (the R x N invariant, `r_x_n`), `PRE_HALF`, `TAU_MOD`, `V_GRADED`, `BASELINE_MS`,
+  `THRESHOLD_ABOVE_REST`, `JUNCTION_MV`, `SPONTANEOUS`, `DEPRESSION`, `FAMILIES` (rest,
+  threshold, reset and tau_m per family, one study and frame each), `GRADED`, `R_IN` (the
+  recorded families, read as their own resistance), `ROUTES` (the fast and slow share per (pre
+  family, post family); `GABA_B_ROUTES` the 9b shares, in force only where merged in),
+  `GABA_B` and `TAU_GB` (the slow decay per family), `PRESYNAPTIC` (the terminals `gb` divides).
+  `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `by_family(c, table, default)`;
+  `operating_point(c, p)` (per neuron rest, threshold, reset, tau_m; `OPERATING[(tag, c.key)]`
+  when `p.operating` names a tag); `rules(c, p)`, every per-neuron array the kernels read;
+  `resistance`, `routed(c)` (the two route weights per edge, cached), `conductances(c, p)`,
+  `depression`, `spontaneous`; `baseline_ms(p)`, five times the slowest time constant;
+  `forced(c, stimuli, ms, baseline)`, the run's stimulus list with the baseline prepended;
+  `Stimulus`; `Job(c, p, ms, stimuli, seed, probe)`; `run(c, p, ms, stimuli, seed, probe) ->
+  Spikes` (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the kernel call.
+  Numba kernel with Brian2's step order, exponential Euler, graded and slow events per delay
+  block, the modulatory state `m`, the slow state `gb`, forced cells as terminals.
+- `parallel.py`: `run_many(jobs, batch) -> list[Spikes]`, the one entry point: the GPU kernel
+  at `PRECISION` when present, `batch` runs per launch, else worker processes over
+  shared-memory graph arrays.
 - `gpu.py` + `gpu/kernel.cu`, `batch.h`, `binding.cpp`: `run_many(c, jobs) -> list[Spikes]`,
   N brains in one cooperative CUDA launch, `delay` steps per block in registers, the rule
   table `(n, C, FIELDS)`; `precision="f64"` is spike-identical to `lif.run`, f32 is
@@ -90,13 +98,29 @@ with sequential learning as its first test (`to-do.md` "Next").
   `data/franconville-2018/propagation.parquet`, which `build_propagation.py` writes from the
   OSF tables. `DRUGS` are `connectome.blocked` fractions at `DRUG_PULSES`, `GABA_B_SHARE` from
   Inada 2017 Fig 5C; `DELETION` is the stress test.
-- `physiology.py`: `print_resistance` (the `R_IN` read) and `evaluate(c, p, seeds)`, the
+- `physiology.py`: `print_resistance` (the R x N read over `R_IN`) and `evaluate(c, p, seeds)`, the
   gate, held-out, the waveform and `propagation.evaluate` on `PARAMS` in one row.
 - `kenyon.py`: the Kenyon-cell benchmark on Inada 2017. `CLASSES`, `MZ19`, `GLOMERULI`,
   `calibration_table` (Fig 2A to 2C from the rules, `rate_held`), `responses(c, p, seed)`
   (one probed batch: Fig 1, 3, 4C, 5C and 5D), `predictions`, `print_table` over
   `data/inada-2017/kenyon.parquet`, which `build_kenyon.py` writes from the paper's numbers
-  and panel reads with their n and role.
+  and panel reads with their n and role; `--gain` runs at a gain other than `PARAMS`'s.
+- `operating.py`: step 9's experiments. `antennal_lobe(c)` (the lobe with its anatomy kept and
+  a forced boundary), `MECHANISMS` (three `ROUTES` settings under `routes`), `unitary_epsp`,
+  `physiological_gain(c)` (the closed-form EPSP at `EPSP_MV`), `GRID`, `local(c, gains, seeds)`
+  and `print_local` (rest rates, the probed EPSP and the train), `transform` and
+  `print_transform` (the Bhandawat 2007 prediction); on the full graph `print_static` (the
+  gate's rest, sugar and quiet trials over the grid), the controller `iterate(c, p, seeds)`
+  over the `mixture` (rest, sugar at `SUGAR_HZ`, the odour) toward `targets` with `ETA`,
+  `BOUNDS_MV`, `TOLERANCE`, `CAP_HZ`; `fixed_point(c, p)` cached at
+  `data/operating/<tag>-<key>.npy`; `perturb`. Flags: `--transform`, `--static`,
+  `--controller`, `--perturb`.
+- `build_receptors.py`: digitizes the GABA-B panels (`PANELS`) into `data/receptors/gabab.parquet`
+  and `digitized.png`, fits one exponential per family (`fits`), converts a voltage share to a
+  conductance share at the family's rest (`conductance_share`), nonzero unless the pinned
+  `GABA_B_ROUTES` and `GABA_B` match.
+- `build_odour.py`: ethyl butyrate's ORN rates from the DoOR CSVs and Munch and Galizia 2016
+  Table 1 (`receptor_to_glomerulus`) into `data/hallem-2006/odour.parquet`.
 - `graded.py`: the optic-lobe rate model in torch. `optic_lobe(c)`, `Model(c, p).run(luminance,
   tau, v0, gain)`, `fit` on `LAMINA` at `FIT_FREQS` over `TAU_MS`, `V0_MV`, `GAIN`, `predict`
   per type and frequency, `print_score` against `polarity.TARGETS` beside the wiring floor.
@@ -110,7 +134,8 @@ with sequential learning as its first test (`to-do.md` "Next").
 - `tests/test_lif.py`: kernel vs Brian2 (exponential Euler, per-neuron constants) spike for
   spike on a 5,000-neuron subgraph through the baseline; the step's recurrence on small
   chains through probes: impulse, inhibition, refractory rules, resistance, depression, the
-  modulatory state, a graded cell.
+  modulatory state, a graded cell, the slow route on both readings, a terminal, a family's
+  operating point, the routes table.
 - `tests/test_connectome.py`: exact invariants of `rewired`, `silenced` and `subgraph` on a
   20,000-neuron subgraph.
 - `tests/test_gpu.py`: the CUDA kernel against `lif.run`: f64 parity on the sugar subgraph and
@@ -187,6 +212,9 @@ python propagation.py   # the causal propagation benchmark at PARAMS, six seeds,
 python physiology.py    # the resistance read and every benchmark on PARAMS in one table, ~1 h; reports, never gates
 python build_kenyon.py  # gates any change to the Inada targets; prints the row counts by role, ~1 s
 python kenyon.py        # the Kenyon-cell benchmark at PARAMS: calibration figures, then the withheld ones, ~5 min; reports, never gates
+python build_receptors.py # gates any change to the GABA-B digitizing; nonzero unless the pinned shares and time constants match, ~5 s
+python build_odour.py   # gates any change to the odour mapping; prints the receptor and type counts, ~1 s
+python operating.py     # the antennal-lobe experiment: three mechanisms over the gain grid, ~5 min; --transform <mechanism> the Bhandawat prediction, --static the full-graph grid, --controller the fixed point, --perturb the APL arms
 python graded.py        # the graded optic lobe: the lamina fit over the grid, the medulla-on polarity beside the wiring floor, the flicker phase, ~20 min; reports, never gates
 python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min
 python polarity.py      # the optic-lobe polarity benchmark: the wiring's polarity per recorded type, the LIF flicker, the score with its permutation null, ~3 min

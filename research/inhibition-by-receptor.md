@@ -86,3 +86,189 @@ and it puts a PN 45 mV below E_E and 15 above E_I, where Shiu's -52 gave inhibit
 Currier's central-complex cells rest 30 mV above E_I in the uncorrected frame, which the
 paper's reviewers questioned and the authors kept as measured. The reversals stay: E_I -60
 from Wilson and Laurent's LN measurement, itself a bound, and E_K -97 by calculation.
+
+## Results: the local experiment
+
+`python operating.py --transform fast --transform postsynaptic --transform presynaptic`,
+`data/operating-9b-local-families.log`. The lobe: 3,783 cells (ALPN, ALLN, ALIN, ALON and
+the ORNs) with 12,426 boundary cells forced at 0 Hz supplying 8.5% of its input synapses,
+2,247,920 edges, at the `FAMILIES` point. The physiological gain by the closed form is 0.1767
+(28 synapses per DM6 ORN onto a 1,925 MOhm PN, 6.19 mV at `x` 1). Three seeds; every run
+carries the 4.5 s baseline the rule gives (`lif.baseline_ms`, five times the ORN
+depression's 893 ms). Rest inside the recorded spread means PN 1 to 5 Hz and LN 2.3 to 4.6.
+
+| mechanism | gain | PN Hz | LN Hz | probed EPSP mV | tenth over first | censored |
+|---|---|---|---|---|---|---|
+| fast | 0.0055 | 0.00 | 0.19 | 0.10 | 0.59 | 0% |
+| fast | 0.0110 | 0.02 | 0.68 | 0.20 | 0.60 | 0% |
+| fast | 0.0221 | 0.17 | 1.23 | 0.37 | 1.23 | 0% |
+| fast | 0.0442 | 47.63 | 108.35 | 0.38 | 3.46 | 0% |
+| fast | 0.0883 | 84.45 | 156.73 | 0.63 | 2.34 | 0% |
+| fast | 0.1767 (physiological) | 124.41 | 203.97 | 15.23 | 1.07 | 0% |
+| postsynaptic | 0.0055 | 0.00 | 0.18 | 0.11 | 0.59 | 0% |
+| postsynaptic | 0.0110 | 0.00 | 0.45 | 0.23 | 0.60 | 0% |
+| postsynaptic | 0.0221 | 0.01 | 0.82 | 0.49 | 0.58 | 0% |
+| postsynaptic | 0.0442 | 0.06 | 1.12 | 0.78 | 1.01 | 0% |
+| postsynaptic | 0.0883 | 0.00 | 77.28 | 0.40 | 4.13 | 0% |
+| postsynaptic | 0.1767 (physiological) | 0.00 | 96.66 | 0.69 | 4.62 | 0% |
+| presynaptic | 0.0055 | 0.00 | 0.04 | 0.08 | 0.60 | 0% |
+| presynaptic | 0.0110 | 0.02 | 0.14 | 0.11 | 0.61 | 0% |
+| presynaptic | 0.0221 | 0.17 | 0.36 | 0.12 | 0.63 | 0% |
+| presynaptic | 0.0442 | 43.71 | 104.30 | 0.00 | 0.62 | 0% |
+| presynaptic | 0.0883 | 77.89 | 151.13 | 0.00 | 0.63 | 0% |
+| presynaptic | 0.1767 (physiological) | 118.90 | 201.00 | 0.00 | 2661.09 | 0% |
+
+What the table says.
+
+- **The fast conductance alone** rests the lobe up to 1/8 of the physiological gain (PN 0.17,
+  LN 1.23 Hz at 0.0221, under the recorded rates) and ignites it from 1/4 (PN 48, LN 108),
+  reaching 124 and 204 Hz at the physiological gain. At Shiu's operating point
+  (`data/operating-9b-local.log`, physiological gain 0.150) the ignition began at 1/8 with PN
+  132 Hz, so the `FAMILIES` point moved the wall one grid step down in gain and halved the
+  ignited rates, without opening a window: if the recorded rates sit anywhere they sit
+  between the 1/8 and 1/4 rows, a factor of two in gain, and a window is not found by adding
+  gains.
+- **Postsynaptic GABA-B** silences the PNs at every gain (0.00 to 0.06 Hz) while the LNs
+  ignite from 1/2 (77 Hz) and run at 97 Hz at the physiological gain. LNs carry almost no
+  GABA-B (voltage share 0.02) and rest 2.5 mV above `E_I`, so nothing on this graph inhibits
+  an LN; the PN's slow potassium conductance under 100 Hz of LN drive holds it far below
+  threshold.
+- **Presynaptic GABA-B** ignites exactly as the fast route does (44 and 104 Hz at 1/4, 119 and
+  201 at the physiological gain): the loop that ignites is PN to LN to PN, which the terminal
+  route never touches, while the ORN drive it does touch is divided to nothing (the probed
+  EPSP reads 0.00 at the ignited gains; the terminal's `gb` under 200 Hz of LN firing is
+  hundreds of times `PRE_HALF`).
+- **The unitary EPSP probe** reads 0.10, 0.20 and 0.37 mV at the three quiet gains, 0.48 to
+  0.52 of the closed form at those gains: the ORN terminal sits depressed under its own 10.7
+  Hz (Nagel 2015's 0.22 and 893 ms leave `x` near a half), so the gain at which the network
+  probe would read 6.19 mV is near 0.35, twice the closed form's and further into ignition.
+  Either reading gives the same verdict. The train's tenth over first is 0.59 to 0.63 at the
+  quiet gains against Kazama and Wilson's 0.34: from the depressed resting state a 10 Hz
+  train depresses less than their recording, a discrepancy of the depression constants
+  recorded here, not tuned.
+
+**Verdict.** No mechanism passes at the physiological gain, nor at any grid gain, so by the
+plan's rule none enters the full model: `lif.ROUTES` keeps 9a's KC-to-KC zero only, and
+`GABA_B_ROUTES` stays a table a caller merges in. What the experiment identifies is the
+lever: the lobe ignites through LN excitability, which no receptor route on this graph
+regulates, since the LNs' only inhibition is a shunt at their own rest. 9c's controller moves
+each LN's threshold distance toward its recorded rate, and the three mechanisms are to be
+retested under that fixed point before any of them is dropped for good (`to-do.md`).
+
+## The Bhandawat 2007 prediction, committed before the figure is digitized
+
+Bhandawat 2007 Fig 6a is withheld: seven glomeruli's PN firing rate against ORN firing
+rate. The model's prediction is the PN peak 100 ms rate above its own rest when the
+glomerulus's ORNs are forced at 0 to 300 Hz for 500 ms, per mechanism at the physiological
+gain and at a quarter of it, as `operating.transform` computes it. The score, fixed now: over
+the 56 (glomerulus, ORN rate) points, the Pearson correlation between the predicted and the
+digitized PN rate, and the RMS error in Hz; a mechanism passes the withheld check with a
+correlation above 0.8 and an RMS error under a third of the digitized range. The prediction
+itself: under the fast and the presynaptic route the PN rest is already 120 Hz, so the
+increment is small and flat, and under the postsynaptic route the PNs are silent, so the
+increment is near zero. Every mechanism is expected to fail this check; the tables are the
+record.
+
+**Bhandawat transform under fast at the physiological gain, 0.1767.** PN peak 100 ms rate above its rest, Hz, seed mean.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz | ORN 300 Hz |
+|---|---|---|---|---|---|---|---|---|
+| DL1 | 1.7 | 4.2 | 5.8 | 7.5 | 8.3 | 9.2 | 7.5 | 7.5 |
+| DM1 | 5.0 | 6.7 | 6.7 | 6.7 | 8.3 | 6.7 | 5.0 | 5.0 |
+| DM2 | 7.5 | 15.0 | 19.2 | 20.8 | 21.7 | 20.0 | 21.7 | 21.7 |
+| DM3 | 9.2 | 10.0 | 9.2 | 10.0 | 9.2 | 9.2 | 10.8 | 10.8 |
+| DM4 | 5.8 | 8.3 | 8.3 | 10.8 | 8.3 | 6.7 | 9.2 | 9.2 |
+| VA2 | 18.3 | 46.7 | 60.0 | 66.7 | 66.7 | 65.0 | 55.0 | 55.0 |
+| VM2 | 3.3 | 21.1 | 37.8 | 47.8 | 54.4 | 53.3 | 48.9 | 46.7 |
+
+**Bhandawat transform under fast at a quarter of it, 0.0442.** PN peak 100 ms rate above its rest, Hz, seed mean.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz | ORN 300 Hz |
+|---|---|---|---|---|---|---|---|---|
+| DL1 | 4.2 | 10.0 | 13.3 | 15.8 | 15.8 | 16.7 | 16.7 | 15.0 |
+| DM1 | 1.7 | 5.0 | 6.7 | 11.7 | 11.7 | 10.0 | 8.3 | 10.0 |
+| DM2 | 6.7 | 22.5 | 30.8 | 35.8 | 35.0 | 33.3 | 33.3 | 28.3 |
+| DM3 | 4.2 | 10.0 | 12.5 | 13.3 | 13.3 | 14.2 | 13.3 | 12.5 |
+| DM4 | 3.3 | 5.0 | 7.5 | 5.8 | 6.7 | 8.3 | 7.5 | 7.5 |
+| VA2 | 3.3 | 16.7 | 31.7 | 36.7 | 38.3 | 35.0 | 36.7 | 33.3 |
+| VM2 | 3.3 | 5.6 | 13.3 | 25.6 | 27.8 | 27.8 | 27.8 | 26.7 |
+
+**Bhandawat transform under postsynaptic at the physiological gain, 0.1767.** PN peak 100 ms rate above its rest, Hz, seed mean.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz | ORN 300 Hz |
+|---|---|---|---|---|---|---|---|---|
+| DL1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM4 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| VA2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| VM2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+**Bhandawat transform under postsynaptic at a quarter of it, 0.0442.** PN peak 100 ms rate above its rest, Hz, seed mean.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz | ORN 300 Hz |
+|---|---|---|---|---|---|---|---|---|
+| DL1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| DM4 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| VA2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| VM2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+**Bhandawat transform under presynaptic at the physiological gain, 0.1767.** PN peak 100 ms rate above its rest, Hz, seed mean.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz | ORN 300 Hz |
+|---|---|---|---|---|---|---|---|---|
+| DL1 | 2.5 | 3.3 | 4.2 | 3.3 | 3.3 | 3.3 | 2.5 | 2.5 |
+| DM1 | 10.0 | 8.3 | 8.3 | 8.3 | 8.3 | 8.3 | 8.3 | 8.3 |
+| DM2 | 8.3 | 6.7 | 8.3 | 10.0 | 6.7 | 7.5 | 8.3 | 9.2 |
+| DM3 | 10.0 | 10.0 | 9.2 | 8.3 | 6.7 | 10.8 | 13.3 | 13.3 |
+| DM4 | 7.5 | 7.5 | 7.5 | 6.7 | 6.7 | 6.7 | 6.7 | 7.5 |
+| VA2 | 10.0 | 6.7 | 6.7 | 10.0 | 11.7 | 5.0 | 6.7 | 6.7 |
+| VM2 | 4.4 | 4.4 | 4.4 | 4.4 | 4.4 | 4.4 | 4.4 | 4.4 |
+
+**Bhandawat transform under presynaptic at a quarter of it, 0.0442.** PN peak 100 ms rate above its rest, Hz, seed mean.
+
+| glomerulus | ORN 0 Hz | ORN 25 Hz | ORN 50 Hz | ORN 100 Hz | ORN 150 Hz | ORN 200 Hz | ORN 250 Hz | ORN 300 Hz |
+|---|---|---|---|---|---|---|---|---|
+| DL1 | 8.3 | 7.5 | 5.8 | 6.7 | 6.7 | 7.5 | 6.7 | 5.8 |
+| DM1 | 10.0 | 10.0 | 8.3 | 10.0 | 8.3 | 8.3 | 6.7 | 6.7 |
+| DM2 | 10.8 | 10.8 | 10.0 | 13.3 | 10.8 | 15.0 | 11.7 | 9.2 |
+| DM3 | 5.8 | 4.2 | 6.7 | 5.8 | 5.8 | 5.0 | 6.7 | 5.8 |
+| DM4 | 5.8 | 5.0 | 5.8 | 5.0 | 4.2 | 5.0 | 4.2 | 4.2 |
+| VA2 | 6.7 | 8.3 | 8.3 | 8.3 | 6.7 | 6.7 | 8.3 | 8.3 |
+| VM2 | 4.4 | 3.3 | 3.3 | 3.3 | 4.4 | 3.3 | 3.3 | 3.3 |
+
+
+
+## 9c. The static read: the grid, fixed before the run
+
+The full-graph static read runs the gate's rest, sugar 100 Hz and quiet trials at the
+class defaults (`lif.Params(gain=...)`, no fitted dial) with 9a's fixes and `FAMILIES` in
+place, over `operating.GRID`: 1/32, 1/16, 1/8, 1/4, 1/2 and 1 of the physiological gain,
+0.1767, the same six gains the local experiment used. Three seeds. The window decision reads
+the antennal lobe's PN and LN rates against the recorded spread and MN9 under sugar against
+5 Hz; no gain is added after the run.
+
+`python operating.py --static`, `data/operating-9c-static.log`. Rates in Hz over the rest
+trial's first 500 ms, unforced neurons; MN9 over 250 to 800 ms of the sugar trial; the quiet
+return is the quiet trial's last 300 ms against rest; a censored run is one past its record cap.
+
+| gain | net Hz | PN | LN | KC | ring | DN | MN9 sugar | quiet return | censored of 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.0055 | 0.000 | 0.00 | 0.18 | 0.00 | 0.00 | 0.00 | 0.00 | 0.000 | 0 |
+| 0.0110 | 0.002 | 0.01 | 0.66 | 0.00 | 0.00 | 0.00 | 0.00 | -0.000 | 0 |
+| 0.0221 | 0.004 | 0.14 | 1.22 | 0.00 | 0.00 | 0.00 | 0.00 | -0.000 | 0 |
+| 0.0442 | 0.983 | 42.91 | 110.05 | 0.00 | 0.00 | 0.13 | 0.00 | -0.000 | 0 |
+| 0.0883 | 0.000 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.000 | 9 |
+| 0.1767 | 0.000 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.000 | 9 |
+
+**Decision: no window, the controller runs.** MN9 is silent under sugar at every uncensored
+gain, and the two top gains, 1/2 and 1 of the physiological, censor every run: the whole brain
+ignites there. At 1/4 the antennal lobe ignites on its own (PN 43, LN 110 Hz, against 48 and
+108 in the lobe alone) while the rest of the brain stays under 1 Hz, so the lobe's ignition is
+the lobe's, not the brain's, and the taste path does not reach MN9 at any gain that leaves the
+brain uncensored. The static operating point leaves the wall where 9a found it, one octave
+higher in gain. 9c continues with the threshold-distance controller.

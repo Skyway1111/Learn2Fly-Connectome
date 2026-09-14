@@ -58,40 +58,49 @@ its parent's while `rewired` and `subgraph` compute their own.
 
 ## Kernel
 
-`lif.run` prepends the baseline (`lif.forced`: `BASELINE_MS` under `SPONTANEOUS`, the trial's
-stimuli shifted after it), builds the forced-spike raster in numpy, and calls one numba kernel
+`lif.run` prepends the baseline (`lif.forced`: `baseline_ms(p)` under `SPONTANEOUS`, five times
+the slowest time constant the run reads and at least `BASELINE_MS`, the trial's stimuli shifted
+after it), builds the forced-spike raster in numpy, and calls one numba kernel
 (`lif.simulate`) that owns every per-step array. `Spikes.t_ms` is trial-relative, negative
 during the baseline. Per step, in Brian2's order:
 
 1. `_integrate`: exponential Euler of `v` with the conductances frozen within the step, for
    every neuron whose refractory counter is zero, in parallel over 256 chunks: `total = R_i
-   (ge + gi)`, `v_inf = (v_rest + R_i (ge E_E + gi E_I)) / (1 + total)`, `v = v_inf + (v -
-   v_inf) am_i exp(-dt total / tau_m,i)`; then `ge` and `gi` decay by `tau_s`. A crossing of
-   the neuron's own `v_th_i` is a spike unless the cell is graded. The release resource
-   recovers and `m` decays every step, frozen or not.
+   (ge + gi + gb)`, `v_inf = (v_rest,i + R_i (ge E_E + gi E_I + gb E_K)) / (1 + total)`, `v =
+   v_inf + (v - v_inf) am_i exp(-dt total / tau_m,i)`; then `ge` and `gi` decay by `tau_s`
+   and `gb` by its family's `GABA_B` constant, after the membrane update. A crossing of the
+   neuron's own `v_th_i` is a spike unless the cell is graded or forced: a forced cell is a
+   terminal, and its own inputs never fire it. The release resource recovers and `m` decays
+   every step, frozen or not.
 2. Forced spikes for this step are appended from the raster CSR; probed neurons' voltages
    are written.
-3. `_deliver`: for every event `delay` steps old, add the sender's conductances times the
-   event's factor to the targets' `ge` (excitatory) or `gi` (inhibitory), or to the pending
-   modulatory input from a `MODULATORY` sender. Serial. Under `refractory_input="drop"` a
-   refractory target ignores the input.
+3. `_deliver`: for every event `delay` steps old, add the sender's fast-route conductance
+   times the event's factor to the targets' `ge` (excitatory) or `gi` (inhibitory), its
+   slow-route conductance to the pending `gb` input, or the event to the pending modulatory
+   input from a `MODULATORY` sender. Serial. Under `refractory_input="drop"` a refractory
+   target ignores the fast input; the slow and modulatory inputs are never gated.
 4. At a block's first step (`t % delay == 0`) every graded cell pushes one event whose factor
-   is `(v - v_rest)+ / V_GRADED`. Reset spikers, set their refractory counter, push them into
-   the delay ring with factor `x_i`, deplete `x_i`, record. At a block's last step the pending
-   modulatory input lands in `m`.
+   is `(v - v_rest,i)+ / V_GRADED`. Reset spikers to `v_reset,i`, set their refractory counter,
+   push them into the delay ring with factor `x_i`, divided by `1 + gb_i / (PRE_HALF gain)` on a
+   `PRESYNAPTIC` terminal, deplete `x_i`, record. At a block's last step the pending modulatory
+   and slow inputs land in `m` and `gb`.
 
 The ring buffer has `delay/dt + 1` slots of `n` int32 each with a factor beside each entry.
 Spike output is two preallocated int32 arrays of `SPIKE_CAP` entries; past the cap the run
 stops and comes back `censored` with the records to that time, never an error.
 
 Every synapse is `G_SYN * gain` nS (`lif.conductances`), times `inh_ratio` when inhibitory,
-in float32 order shared by both kernels. Per-neuron constants come from one table
-(`lif.rules`): `R_i = R_REF (SIZE_REF / in_synapses_i) ** size_power` (`resistance`, the GF's
-75 MOhm at its own input count, the exponent a read of `R_IN` that failed its bar and stays at
-7c's 0.93), `v_th` and `tau_m` from `V_TH` and `TAU_M` through `by_family` with `Params` as
-the default for families without a recording, `release` and `tau_rec` from `DEPRESSION`, and
-`graded` from `GRADED`. `E_E`, `E_I`, `G_SYN`, `R_REF`, `TAU_MOD` and `V_GRADED` are module
-constants with their sources. The stimulus is a raster drawn once by `_raster` with the seed,
+in float32 order shared by both kernels, split between the fast route and the slow one by
+`ROUTES`, keyed by (pre family, post family) and read by `lif.routed` once per graph: the
+one home for 9a's KC-to-KC zero and 9b's GABA-B shares (`GABA_B_ROUTES`, in force only where
+a caller merges them in). Per-neuron constants come from one table (`lif.rules`): `R_i =
+R_X_N / in_synapses_i` (`resistance`; the recorded families in `R_IN` read their recording),
+rest, threshold, reset and `tau_m` from `FAMILIES` through `operating_point` with `Params` as
+the default, a recorded rest without a threshold sitting `THRESHOLD_ABOVE_REST` under it, or
+with `Params.operating` naming a controller's per-neuron distances in `lif.OPERATING`;
+`release` and `tau_rec` from `DEPRESSION`, `graded` from `GRADED`, the slow decay from
+`GABA_B`, the terminal flag from `PRESYNAPTIC`. `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`,
+`PRE_HALF`, `TAU_MOD` and `V_GRADED` are module constants with their sources. The stimulus is a raster drawn once by `_raster` with the seed,
 duplicates dropped, so the same raster can be handed to Brian2 in the test. A `Stimulus` rate
 is one number or one per ms from `t0_ms`, read by integer ms, with an optional `scale` per
 neuron. Stimulated neurons, the spontaneous ones included, get refractory counter zero, as
@@ -105,16 +114,21 @@ parity oracle; the GPU kernel below is what every benchmark runs on.
 ## GPU kernel
 
 `gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.run_many(c,
-jobs)`. Every run has its own `Params`, stimuli, duration and probes; the state (`v`, `ge`,
-`gi`, `m`, `x`, `ref`, the ring) is laid out (neuron, run) with runs contiguous, so a warp
+jobs)`. Every run has its own `Params`, stimuli, duration, baseline and probes; the state
+(`v`, `ge`, `gi`, `gb`, `m`, `x`, `ref`, the ring) is laid out (neuron, run) with runs
+contiguous, so a warp
 owns one neuron and its lanes stride the runs, and runs are sorted by length so a step
 touches only the runs still live. The per-run constants every step reads sit in shared memory
-as struct-of-arrays, and `v_reset` stays in global memory. Weights are multiplied by per-run
+as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline;
+`v_out` rows are the longest trial wide). Each edge carries its fast and its slow weight
+(`lif.routed`) and phase E pushes one event per nonzero route, `EV_SLOW` marking the slow
+one. Weights are multiplied by per-run
 and per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph, and the
 per-neuron rules are a `(n, C, FIELDS)` table (`gpu._tables`, `lif.rules`' fields) with one
 column per distinct rule set in the batch and a column index per run, so a fit batch uploads
 32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
-into `m` at the block's end; graded cells push at `k == 0`; probes write `v_out` per step.
+into `m` at the block's end, slow-route events sum into `gb` the same way; graded cells push
+at `k == 0`; probes write `v_out` per step.
 
 The loop advances `K = delay` steps per block. Every input that lands inside a block comes from
 a spike at least `delay` steps old, so it already sits in the ring when the block starts.
@@ -135,17 +149,20 @@ The depression resource `x` is one more register per neuron in phase I, recovere
 and released at spike time. The ring holds the factor beside each sender, phase E copies it
 onto every event, and phase I multiplies it in last, in `lif.simulate`'s float order. A run
 past its spike cap, ring cap or event pool comes back censored in its slot, its records to
-that time kept, and the rest of the batch completes.
+that time kept, and the rest of the batch completes. The spike cap per run is `RECORD_BUDGET`
+over the launch's runs, so a caller whose runs fire millions of spikes launches fewer at a
+time (`parallel.run_many`'s `batch`).
 
 ## Backends
 
-`parallel.run_many(jobs)` is the one entry point: the GPU when `gpu.available()`, batched per
-graph in chunks of `gpu.MAX_RUNS` at `parallel.PRECISION`, else a `ProcessPoolExecutor` of
+`parallel.run_many(jobs, batch)` is the one entry point: the GPU when `gpu.available()`,
+launched per graph in chunks of `batch` runs (`gpu.MAX_RUNS` by default) at
+`parallel.PRECISION`, else a `ProcessPoolExecutor` of
 `WORKERS` processes at `THREADS` numba threads over shared-memory copies of the graph arrays,
 the forced list built by the parent since a worker has no neuron table. Either way the results
 come back in job order with a run past a cap censored. `reflexes.measure_many`,
-`heldout.score`, `waveform.predict`, `propagation.predict`, `polarity.flicker` and
-`kenyon.responses` go through it; nothing else calls a backend.
+`heldout.score`, `waveform.predict`, `propagation.predict`, `polarity.flicker`,
+`kenyon.responses` and `operating.py`'s experiments go through it; nothing else calls a backend.
 
 ## Gate
 
@@ -278,8 +295,8 @@ minutes before, median over flies.
 
 ## Physiology by cell family
 
-`physiology.py` prints the input-resistance read (`lif.resistance_fit`, its exponent and R2
-against `R2_NEEDED`) and runs `PARAMS` through every benchmark in one table: `evaluate` runs
+`physiology.py` prints the input-resistance read (`lif.r_x_n`: the R x N invariant's geometric
+mean over `R_IN` and its RMS log10 error) and runs `PARAMS` through every benchmark in one table: `evaluate` runs
 the gate, `heldout.score`, `waveform.score` and `propagation.evaluate` on the real wiring, a
 run past a cap counting as failed or nan. The per-family rules it once switched on as
 variants are pinned reads in `lif.py` now.
@@ -325,15 +342,35 @@ ROI-mean centre filter, blue and UV, and the four flicker traces. `print_score` 
 wiring's sign with the blue last lobe over the types sampled `MIN_CELLS` or more times,
 balanced over ON and OFF, against a label-permutation null.
 
+## Antennal lobe and the operating point
+
+`operating.py` is step 9's experiment module. `antennal_lobe(c)` is the lobe's classes and
+the ORNs as a `subgraph` with its anatomy kept and every presynaptic cell outside it forced
+at 0 Hz, the ORNs at `SPONTANEOUS`. A mechanism is a `ROUTES` setting (`MECHANISMS`) applied
+under the `routes` context manager; `physiological_gain` bisects the closed-form unitary
+ORN-to-PN EPSP (`unitary_epsp`) to `EPSP_MV`; `local` runs each mechanism over `GRID` with
+paired probed runs for the EPSP and the train (`epsp_jobs`, `read_epsps`); `transform` is
+the Bhandawat prediction. On the full graph, `print_static` is the gate's rest, sugar and
+quiet trials over the grid, and the controller is an outer loop, never kernel state:
+`iterate` runs the `mixture` (rest, sugar at `SUGAR_HZ`, the odour from
+`data/hallem-2006/odour.parquet`) over the seeds, reads each neuron's rate over the
+unstimulated windows (`rates`, a censored trial at `CAP_HZ`), and moves its threshold
+distance one multiplicative `step` toward `targets` under `ETA`, `BOUNDS_MV` and
+`TOLERANCE`. The landed distances live in `lif.OPERATING[(tag, c.key)]`, cached by
+`fixed_point` at `data/operating/<tag>-<key>.npy`, and `Params.operating` names the tag so
+every benchmark reads them through `rules`. `perturb` is the APL over-activation and
+silencing from the fixed point.
+
 ## Tests
 
 `tests/test_lif.py` has two kinds of pin. The step's own recurrence on two- and three-neuron
 chains fixes the exponential-Euler update, the delay, the refractory length, both
-`refractory_input` rules, `inh_ratio`, the resistance rule, depression, the modulatory state
-and the graded cell, through probes, without any external oracle. The Brian2 run on a
-5,000-neuron sugar subgraph, exponential Euler with per-neuron `r`, `tau_m` and `v_th`,
-fixes the step order and the `drop` semantics spike for spike through the baseline. Brian2
-is used nowhere else.
+`refractory_input` rules, `inh_ratio`, the resistance rule, depression, the modulatory state,
+the graded cell, the slow route on both readings, a terminal's division and a family's
+operating point, through probes, without any external oracle. The Brian2 run on a
+5,000-neuron sugar subgraph, exponential Euler with per-neuron `r`, `tau_m`, `v_th`, rest,
+reset and slow decay and the slow input landing per block, fixes the step order and the
+`drop` semantics spike for spike through the baseline. Brian2 is used nowhere else.
 `tests/test_connectome.py` pins the exact invariants of `rewired`, `silenced` and `subgraph` on a random
 20,000-neuron subgraph of the real graph. `tests/test_encoders.py` pins that the loom
 stimuli end with expansion plus the delay and recruit a few `SIDE` cells of the right type,
@@ -342,10 +379,9 @@ graph once per session for every file.
 
 ## Where the next steps attach
 
-- Step 9's rule: the per-neuron threshold distance and inhibitory gain are fields of
-  `lif.rules` and `batch.h`'s `Field`, filled by an offline relaxation that reruns the baseline
-  and the appetitive stimuli through `parallel.run_many`; GABA-B is a state beside `gi` in
-  both kernels and `gpu.State`, with its own reversal and decay in the constants.
+- Step 9's second controller, the inhibitory scale `s_i`, is one more per-neuron field of
+  `lif.rules` and `batch.h`'s `Field` multiplying `gi` at delivery, run by `operating.iterate`
+  under its own tag, never beside `d_i`.
 - Step 11, second half: a camera-to-ommatidia mapping lands on the `hex1` and `hex2` columns
   `build_graph.py` carries and drives the optic-lobe intrinsic cells as graded units. The
   loom encoder then becomes a check on that pipeline, with LC4 and LPLC2 rates read out

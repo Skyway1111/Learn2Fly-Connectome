@@ -374,3 +374,55 @@
   `responses` samples with its supplied seed, while `tables` reconstructs IDs with seed
   zero. Fig 3 and offset spike counts can therefore belong to different cells from the
   voltage rows. Carry the actual probe IDs into the table before using these replicates.
+
+- **A forced cell at a recorded 49 GOhm fires on its own inputs.** With the resistance rule at
+  its 9a anchor, the ORN terminals forced at 10.7 Hz crossed threshold on cholinergic LN input
+  and ran at 15.9 Hz. A forced cell is a terminal on both kernels and in the Brian2 oracle: its
+  own inputs never fire it. Any new forcing goes through `_raster`'s stimulated mask.
+- **`gpu.run_many` sorts its jobs by length; the state rows are in sorted order.** Building the
+  state before the sort permuted every result silently once the jobs were re-sorted inside
+  `run_many`. `new_state` takes the order and the results go back through `state.order`.
+- **`gb` decayed before the membrane update is one spike off Brian2.** Brian2's exponential
+  Euler reads the block's slow conductance for the whole step; the decay applies after the
+  update, like `ge` and `gi`, and the test caught a 2-against-1 spike count at one neuron.
+- **Delay blocks run on kernel time, not trial time.** A slow or modulatory input lands at
+  the end of the block that holds it, and the block boundaries count from the run's first
+  step, baseline included, so a trial-relative step lands at `block_end(step)` in the tests.
+- **Anti-aliased grey traces bleed into black masks, and label leaders read as traces.** A
+  digitizer that follows a black run walks onto a grey trace's edge pixels, onto a leader line
+  and into text; the fixes in `build_receptors.py` are a windowed slope-extrapolated tracker,
+  connected-component cleaning, masking the text and label rows, and drawing the samples back
+  onto the panel before believing a fit.
+- **Europe PMC's render endpoint returns 404 for NIH author manuscripts.** Their figures are
+  the `nihmsNNNNNNfN.jpg` blobs under `pmc.ncbi.nlm.nih.gov/articles/PMCxxxx/figure/`; the
+  Inada 2017 and Bhandawat 2007 files came from there (`research/data-sources.md`).
+- **DoOR's RData holds the responses; the receptor-to-glomerulus map is Munch and Galizia
+  2016 Table 1.** The DoOR CSVs carry Or names only; the glomerulus per Or, and so the MaleCNS
+  ORN type, comes from the Table 1 XML (`build_odour.py`), not from the response files.
+- **Two labs' KC thresholds in one reference frame differ by 20 to 30 mV.** Chen 2026's a/b
+  threshold is -20 mV and Inada 2017's -39; gamma -8 against -36. A threshold is not a
+  cross-lab quantity; the distance from rest within one study is what `FAMILIES` carries.
+- **LN rest sits 2.5 mV above `E_I`, so GABA-A is a pure shunt on LNs.** Wilson and Laurent's
+  LNs rest at -57.5 against the -60 reversal: fast inhibition cannot stop LN ignition at any
+  gain, and the postsynaptic GABA-B route, which LNs lack (2% of their inhibition), silences
+  PNs while the LNs run at 100 Hz. Whatever regulates the lobe has to act on LN excitability.
+- **The GPU record cap per run is `RECORD_BUDGET` over the launch's runs.** A launch of 168
+  runs gives each 762k records; an ignited antennal lobe fires that within its baseline, so
+  every run came back censored by the budget, not by the model. Before reading `censored` as
+  ignition, check the launch size; `parallel.run_many(jobs, batch)` launches fewer at a time.
+- **The baseline rule makes every run 4.5 to 4.7 s long.** Five times the slowest time
+  constant is the ORN depression's 893 ms or `PARAMS`'s `tau_rec`, not the 563 ms GABA-B decay,
+  and the runs are three to five times longer than at step 8; the GPU test file takes ten
+  minutes. A per-run trial start on the GPU keeps a job's baseline its own within a launch.
+- **A `by_family` default lands on every unmatched neuron.** `operating_point`'s no-threshold
+  mask defaulted to 1.0 and moved every recorded threshold 20 mV above rest; one local run in
+  `data/operating-9b-local-families.log`'s first version was made at that wrong point. A mask
+  table defaults to 0.
+- **`Path.write_text` on Windows writes CRLF unless `newline=""`.** An edit script that rewrites
+  a file this way turns every line ending, git warns "CRLF will be replaced by LF", and the
+  diff looks total until `sed -i 's/\r$//'` puts it back.
+- **The network probe of the unitary EPSP reads half the closed form.** The ORN terminal sits
+  depressed at its spontaneous rate (Nagel 2015's 0.22 and 893 ms at 10.7 Hz leave `x` near
+  0.5), so the gain at which the probe would read Kazama and Wilson's 6.2 mV is about twice
+  `operating.physiological_gain`, which is the closed form at `x` 1. Both are stated in
+  `research/inhibition-by-receptor.md`; the lobe ignites at a quarter of the smaller one.

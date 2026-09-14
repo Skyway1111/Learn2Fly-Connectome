@@ -249,7 +249,9 @@ def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd
                 plan.append((g, hz, seed, pn))
                 stim = [Stimulus(orn, hz, T0_MS, T0_MS + TRANSFORM_MS)] if hz else []
                 jobs.append(lif.Job(sub, p, T0_MS + TRANSFORM_MS + 100, stim, seed))
-    got = parallel.run_many(jobs)
+    # One glomerulus per launch: an ignited lobe fires a million spikes in a run, so each run
+    # needs the full record cap, which a launch of 168 would divide eightfold.
+    got = parallel.run_many(jobs, batch=len(TRANSFORM_HZ) * seeds)
     rows = []
     for (g, hz, seed, pn), s in zip(plan, got, strict=True):
         before = s.rate(pn, 0, T0_MS)
