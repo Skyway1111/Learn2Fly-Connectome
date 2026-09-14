@@ -69,7 +69,9 @@ def predict(
     out = {}
     for name, r_v, lo, chosen, duration, k in plan:
         ms = np.arange(int(duration))
-        drive = encoders.direct_drive_mv(c, p, chosen, gf)[: ms.size]
+        drive = np.zeros(ms.size)  # the drive ends 20 time constants after the stimuli
+        linear = encoders.direct_drive_mv(c, p, chosen, gf)[: ms.size]
+        drive[: linear.size] = linear
         sim = np.empty((seeds, ms.size))
         for s in range(seeds):
             if spikes[k + s].censored:
