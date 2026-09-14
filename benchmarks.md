@@ -74,3 +74,18 @@ candidate. Command: the timing probe in the session log (`gpu.run_many` on
 | the same before the sparse raster | 54 s | `_raster` drew a uniform per cell per step, 577M for the spontaneous drive; a constant-rate stimulus now draws counts then distinct steps |
 | `fit.fit`, 32 candidates x 3 seeds | about 5 min | 3 launches of 224 runs, 3,136 simulated s each; 600 trials would be 2 h per wiring, so step 8's fit runs 200 |
 | `python reflexes.py --no-null`, 6 seeds | 54 s before the sparse raster | load 16 s |
+
+Step 9, 2026-09-13, the kernel with the slow state `gb`, the two route weights per edge and
+the baseline rule: every run carries five times its slowest time constant of spontaneous
+drive before its trial, 4,721 ms at `PARAMS` (its `tau_rec` 944 ms) and 4,465 ms at the class
+defaults (the ORN depression's 893 ms), against 1,000 ms at step 8. Commands:
+`python reflexes.py` (`data/reflexes-9c.log`), `python -m pytest tests/test_gpu.py`,
+`python operating.py --grid --seeds 6 --eta 0.1`.
+
+| what | wall | notes |
+|---|---|---|
+| one candidate, 7 trials with the 4.7 s baseline, f32 | 0.77 to 0.87 s per simulated s | measured with a second GPU process running; the step-8 figure was 0.34 at a 1 s baseline and a near-silent brain, this brain rests at 0.19 Hz with the antennal lobe's LNs at 52 Hz |
+| `python reflexes.py`, 6 seeds with both nulls | 200 s | load 16 s; the nulls rebuilt per seed |
+| `tests/test_gpu.py`, 9 tests | 602 s | 300 s before the baseline rule; the full-graph parity runs carry the longer baseline |
+| one controller iteration, 24 full-graph runs of 5.2 to 5.7 s | 60 to 110 s | the mixture over six seeds; a grid gain cycles in 9 to 19 iterations, the six-gain pass 1,975 s |
+| the antennal-lobe experiment, three mechanisms, six gains, three seeds, with the Bhandawat prediction | 564 s | 3,783 cells; the transform one glomerulus per launch so each run keeps the full record cap |

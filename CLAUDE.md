@@ -2,43 +2,45 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 8 and the loom half of step 11 done, step 8 with
-a red verdict and its cause found. Every run goes through a batched CUDA kernel,
+recordings, iterate. Current state: steps 1 to 9 and the loom half of step 11 done, step 9 with a red verdict
+and its cause found. Every run goes through a batched CUDA kernel,
 spike-identical to the CPU kernel in float64 (`benchmarks.md`). 
 
 This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
 
 The graph is signed by `neurons.nt`, MaleCNS's call or FlyWire's
 per-type call for 1,381 of the 3,602 neurons without one (`research/ignition-and-taste-path.md`).
-The model class since step 8 (`lif.py`): conductance synapses with recorded reversal
+The model class since step 9 (`lif.py`): conductance synapses with recorded reversal
 potentials, `G_SYN` per contact times `gain`, a per-neuron input resistance from the rule
-`R_REF (SIZE_REF / in_synapses) ** 0.93` anchored at the GF (the read of 13 recorded families
-fails its R2 bar, so 7c's exponent stays), per-family threshold and membrane constant from
-recordings (`V_TH`, `TAU_M`), depression per presynaptic family (`DEPRESSION`), modulation as
-a state `m` nothing reads yet, APL graded, every run beginning a second under the recorded
-spontaneous sensory rates (`SPONTANEOUS`), and probes in place of a voltage replay. The loom
-encoder's rates are Ache 2019's GF components deconvolved through the GF's own EPSP with a
-per-type latency, so the drive is the component by construction. The step-8 fit over the
-seven global dials found a wall at gain 0.05, not a window: `PARAMS` is its best trial and is
-red on seven gate checks with held-out at chance, because the resistance rule under-reads
-every small recorded cell fourfold to tenfold, so the taste path and the Kenyon cells have
-no common gain (`research/physiology-by-family.md` "Search space"). What each benchmark says
-at that point: the GF waveform's LPLC2 timing moved to the encoder and 7a's intact shape was
-the membrane's lag (`research/gf-waveform.md` "After 8a"); propagation is unchanged on the
-withheld pairs and picrotoxin at the GABA-B share still explodes the brain
-(`research/causal-propagation.md` "After 8a"); the recorded ORN rate saturates the antennal
-lobe under Shiu's cell at every gain ("Baseline"); the Kenyon benchmark holds on linear
-summation, 0.847 against Inada's 0.85, and fails on everything through APL by 20 to 100
-times (`research/kenyon-cell-benchmark.md`); the graded optic lobe, `graded.py`, with its
-operating point below rest reads the medulla-on types' polarity at 0.782 against the
-wiring's 0.717 on the same types, with unfit dynamics (`research/optic-lobe-polarity.md`
-"Graded"). Probes after the verdict found the wall is the class's lack of any feedback on a
-cell's own activity, plus two data errors, the resistance rule's GF anchor and the KC-to-KC
-sign (`research/gain-wall.md`; the review of that reading and the plan,
-`research/2026-09-13-project-review.md`). Next: those two fixes, inhibition by receptor tested
-on the antennal lobe, then the operating point, static first and one controller at a time,
-with the physiology it is not given withheld, and step 10 in parallel on the mushroom body
-with sequential learning as its first test (`to-do.md` "Next").
+`R_X_N / in_synapses` with the recorded families at their recordings, the operating point per
+family from one study in one frame (`FAMILIES`: rest, threshold, reset and tau_m, the default
+threshold 20 mV above rest), effective transmission per family pair (`ROUTES`: KC-to-KC fast
+excitation zero; the GABA-B rows `GABA_B_ROUTES` and the slow state `gb` on both kernels are
+available and not in force), depression per presynaptic family (`DEPRESSION`), modulation as
+a state `m` nothing reads yet, APL graded, forced cells as terminals, every run beginning
+five times its slowest time constant under the recorded spontaneous sensory rates
+(`baseline_ms`), and probes in place of a voltage replay. The loom encoder's rates are Ache
+2019's GF components deconvolved through the GF's own EPSP with a per-type latency, so the
+drive is the component by construction. Step 9 (`research/inhibition-by-receptor.md`): the
+two data fixes leave the Kenyon rows within 40% of their prediction at the quiet gain; on the
+antennal lobe alone no inhibition mechanism rests the lobe at the recorded rates at the
+physiological gain 0.1767 (the fast route ignites it from a quarter of that gain, postsynaptic
+GABA-B silences the PNs while the LNs run, presynaptic GABA-B never touches the PN-LN loop),
+and Bhandawat 2007's transform fails for every mechanism as predicted; the full-graph static
+read finds no window, MN9 silent under sugar at every uncensored gain; and the
+threshold-distance controller has no fixed point at any grid gain under two step sizes,
+because a uniform distance leaves the 158k unrecorded neurons either silent or ignited and
+their target lies in neither state. `PARAMS` keeps step 8's dials and is red on three gate
+checks, MN9 under sugar at 100 and 20 Hz and the loom drive, with the gate's silent-rest reads
+replaced by `IGNITED_HZ`. What the other benchmarks last said: the GF waveform's LPLC2
+timing moved to the encoder and 7a's intact shape was the membrane's lag
+(`research/gf-waveform.md` "After 8a"); propagation is unchanged on the withheld pairs and
+picrotoxin at the GABA-B share still explodes the brain (`research/causal-propagation.md`
+"After 8a"); the graded optic lobe, `graded.py`, reads the medulla-on types' polarity at
+0.782 against the wiring's 0.717 (`research/optic-lobe-polarity.md` "Graded"). Next: a
+source of graded rest activity for the unrecorded families, the controller with the recorded
+families moved first, step 15's gap junctions and APL compartments, and step 10 in parallel on
+the mushroom body with sequential learning as its first test (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -211,8 +213,8 @@ ruff check .            # gates any code change
 python build_graph.py   # gates any change to data loading or the sign; printed counts must match Invariants, ~10 s
 python build_heldout.py # gates any change to the held-out mapping; counts must match research/shiu-2024-predictions.md
 python encoders.py      # gates any change to the encoder, the receptive fields, the GF's constants or SIZE_REF; nonzero unless the pinned ONTO_GF and RESIDUAL match, ~20 s
-python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~5 min
-python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~2 min on the GPU; --gain reads Shiu's constants instead of PARAMS
+python -m pytest tests  # gates any change to lif.py, connectome.py, encoders.py, gpu/ or parallel.py; Brian2 and CUDA parity, ~15 min under the baseline rule
+python reflexes.py      # gates any change to the model, PARAMS or the null; six seeds, ~3.5 min on the GPU; --gain reads Shiu's constants instead of PARAMS
 python fit.py           # gates any change to PARAMS, SPACE, CHECKS or heldout.py; nonzero unless PARAMS is the real best; validation ~3 min, a fresh 600-trial fit ~10 min per wiring, resumes
 python build_waveform.py # gates any change to the digitizing; nonzero unless every trace calibrates against its bar and its pop-on, ~10 s
 python waveform.py      # the GF waveform benchmark at PARAMS, 24 seeds, ~2 min; --ensemble ranks the accepted candidates' spread; reports, never gates

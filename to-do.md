@@ -59,22 +59,19 @@ seeds are stimulus replicates, not animals. A per-neuron value is derived by a r
 constants, never fit per neuron, and the rule earns its place by predicting recorded
 physiology it was not given. A null runs under the same rule as the real wiring.
 
-**Next: step 9, the operating point as an output, with the physiology it is not given
-withheld.** Two data fixes first, each gated and each a prediction the Kenyon benchmark
-rescores: the resistance rule re-anchored at its free intercept with the KC classes at one
-input resistance, and the KC-to-KC synapses' fast excitation removed. Then inhibition by
-receptor, tested on the antennal lobe alone since it ignites first: presynaptic GABA-B on
-ORN release, a slow postsynaptic GABA-B at E_K and the fast conductance, one at a time
-against the recorded PN and LN rates. Then the operating point, static first with the 13
-families read in one reference frame, and, if the wall remains, one controller at a time,
-the per-neuron threshold distance relaxed to a family target rate under the baseline and
-natural appetitive stimuli, every per-neuron value derived, run to its fixed point and
-frozen, with the recorded thresholds, the unused rest rates, Chen 2026's current steps,
-held-out and propagation as the predictions and the regulated rewired wiring as the null. A
-fit, over the rule's constants only, comes after and only for a named failure. Step 10
-starts now in parallel on the mushroom-body subgraph with persistent learning state, and
-its first acceptance test is sequential: learn A then B and keep A. The encoders' second
-half, the body and everything after wait on a brain that holds still.
+**Next: a graded rest state for the class, then the controller again.** Step 9 found that
+the threshold-distance controller has no fixed point at any gain because a uniform distance
+leaves the 158k unrecorded neurons either silent or ignited: the model's rest activity is
+whatever the forced sensory rates propagate, with no intrinsic noise, spontaneous firing or
+adaptation of its own, so the recorded median rest rate lies in neither state. Two things
+come next, each with a recording beside it: a source of graded rest for the unrecorded
+families as a class property (spontaneous firing or adaptation), and the controller run with
+the recorded families moved first while the bulk holds its static distance (the probe in
+`research/inhibition-by-receptor.md`). Step 15's gap junctions and APL compartments come
+forward as the plan says. Step 10 starts now in parallel on the mushroom-body subgraph with
+persistent learning state, and its first acceptance test is sequential: learn A then B and
+keep A. The encoders' second half, the body and everything after wait on a brain that holds
+still.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -173,72 +170,27 @@ half, the body and everything after wait on a brain that holds still.
    `research/optic-lobe-polarity.md` "Graded". Plan: `docs/plans/2026-09-13-search-space.md`.
    The probes after the verdict, where the wall comes from and what opens it:
    `research/gain-wall.md`.
-9. **Self-regulation: the operating point as an output.** Four parts in order, each with its
-   own committed prediction; the falsification is stated before the rule is built.
-   - 9a. **Two data fixes.** The resistance rule anchored at its free intercept (the 8c
-     log-log fit's 266 MOhm at 16,000 synapses, exponent 1), the three KC entries of `R_IN`
-     as one 10 GOhm cell (Inada 2017 Fig 2A, p 0.30; Turner 2008) and APL at Chen 2026's
-     120 MOhm, all calibration, since the 13 families set the intercept, and labelled so.
-     The KC-to-KC synapses' fast excitation removed: KC axons carry no nicotinic receptors
-     (Manoim 2022), so those edges are zero, and the muscarinic effect Manoim measured on
-     calcium and cAMP is not a conductance and waits for step 15. Li 2020 puts 12% of a
-     KC's calyx input on KC-to-KC synapses, where nicotinic receptors do exist; a split by
-     neuropil needs the synapse-point file and is done if the calyx figures move the wrong
-     way. Gates: `python encoders.py` re-pins, `python -m pytest tests`, the Kenyon
-     calibration table. Prediction: what the Kenyon benchmark's APL rows and the ignition
-     trace change by, written before the rerun.
-   - 9b. **Inhibition by receptor, tested on the antennal lobe first.** The antennal lobe
-     ignites first, so it is the local experiment: the ORNs at their recorded rate into the
-     antennal-lobe subgraph with its anatomical input counts kept and its other inputs
-     supplied as boundary drive, PNs and LNs at one coherent operating point (Gouwens and
-     Wilson 2009's rest and threshold, Nagel 2015's membrane), and three mechanisms compared
-     one at a time against the recorded PN and LN rest rates, the unitary ORN to PN EPSP and
-     its depression under trains: presynaptic GABA-B inhibition of ORN release by LN
-     activity (Root 2008, Olsen and Wilson 2008, Nagel 2015's final model), a slow
-     postsynaptic GABA-B conductance at E_K (-97 mV, Gouwens and Wilson's calculation; no
-     fly measurement exists), and the fast conductance alone. Shares and time courses per
-     target family from recorded traces, never from an analysis window: Wilson and Laurent
-     2005's PN traces (picrotoxin leaves 54% of the hyperpolarisation in PNs and 2% in
-     LNs), Inada 2017 Fig 5C for KCs. What passes locally goes into both kernels with
-     Brian2 parity, one state beside `gi` per receptor route. Predictions: the propagation
-     picrotoxin ratios and the deletion row, Inada Fig 5D and the 2 to 3 s offset after a
-     KC's spikes.
-   - 9c. **The operating point, static first, then one controller at a time.** First the
-     static case: the 13 families' rest, threshold and reset read together in one reference
-     frame per study, the default threshold distance at the recorded 20 mV, 9a and 9b in
-     place, and the gate's rest and sugar trials at gains up to the physiological one
-     (unitary ORN to PN EPSP near Kazama and Wilson's 6 mV). If a window with MN9 in it
-     opens, no controller is needed for stability and the step ends at 9d. If the wall
-     remains, one controller at a time, never two under one rate target, since one rate
-     does not identify two parameters: first an intrinsic one, the per-neuron threshold
-     distance `d_i` moved toward a family target rate by a multiplicative update with one
-     time constant and bounds, the family thresholds unpinned so that Turner 2008's 21.5 mV
-     for KCs and Gouwens and Wilson's 20 mV for PNs are its predictions; then, separately,
-     an inhibitory gain `s_i`. The target is the recorded rate over the mixture the rule
-     runs under, the baseline and natural appetitive stimuli (rest, sugar at 100 and 20 Hz,
-     an odour at recorded ORN rates; no loom, no bitter, per `CLAUDE.md` "Model welfare"),
-     with the evoked share stated, so a family silent at rest is not driven to silence under
-     stimulation. Rule constants: the targets per family where recorded (PN 4.6, LN 2.3 to
-     4.6, KC 0.1, ring neurons 5, DNs 0 Hz) and one default, the update constant, the
-     bounds. Run offline to its fixed point, frozen, pinned as the class's candidate.
-     Development checks, labelled so: the recorded thresholds, the rest rates used as
-     targets, the Kenyon figures already opened. Withheld: the rest rates not used as
-     targets (MBON-a3 12 Hz, WL-L 31 Hz), Chen 2026's KC and APL current-step responses, the
-     held-out assays, the GF waveform at its withheld speeds, propagation, and the
-     controller's recovery after a perturbation it was not built on (Apostolopoulou and Lin
-     2020: KCs compensate for APL over-activation and little for its loss). The null is the
-     rewired wiring under the same rule, so the claim is that regulated real wiring predicts
-     the recordings where regulated random wiring does not. Falsification: if the regulated
-     brain at the physiological anchor cannot rest at the recorded rates with MN9 above
-     5 Hz under sugar, self-regulation is insufficient and step 15's gap junctions and APL
-     compartments come forward.
-   - 9d. **A fit over the rule's constants only**, if 9c leaves a named failure, with an
-     over-cap trial scored as a penalty rather than dropped. Never over seven global dials
-     again.
-   - Passing 9: the regulated real wiring rests at the recorded rates, feeds and escapes at
-     a gain near Tobin's 0.1 nS per contact, predicts the withheld physiology within its
-     experimental spread, and beats the regulated null on held-out and propagation.
-     Plan: `docs/plans/2026-09-13-self-regulation.md`.
+9. Done, red - **Self-regulation: the operating point as an output.** Four parts, each with
+   its prediction committed before its data. 9a: the resistance rule is `R_X_N / N` with the
+   recorded families at their recordings (R x N 4,295 GOhm-synapses, RMS log10 error 0.31),
+   KC-to-KC fast excitation zero through `ROUTES`, forced cells terminals; the Kenyon rows
+   within 40% of the prediction at the quiet gain 0.005, the wall between 0.01 and 0.014. 9b:
+   the slow route `gb` on both kernels with Brian2 and f64 parity, shares and time courses
+   digitized (PN 0.17 conductance share, 563 ms; KC 0.14, 280 ms; LN 0.004), the lobe alone
+   at the physiological gain 0.1767 rests under no mechanism (fast ignites from a quarter of
+   it, PN 124 and LN 204 Hz at it; postsynaptic GABA-B silences PNs at 0 Hz while LNs run at
+   97; presynaptic ignites as fast does), and Bhandawat 2007's transform, digitized after the
+   commit, fails for every mechanism (r 0.05 to 0.64, RMS 142 to 163 Hz). 9c: `FAMILIES` as
+   the operating point, the static read finds no window (MN9 silent under sugar at every
+   uncensored gain, the brain censored from half the physiological gain), and the controller
+   cycles between the censored and the silent brain at the physiological gain. 9d: over the
+   fixed gain grid at `ETA` 0.5 and 0.1, no fixed point at any gain; the perturbation, the
+   regulated nulls and the withheld checks have no point to run at; `PARAMS` keeps step 8's
+   dials and is red on three checks (MN9 under sugar at 100 and 20 Hz, the loom drive) with
+   the gate's silent-rest reads replaced by `IGNITED_HZ`. Verdict: the class has no graded rest
+   state for a rate controller to hold. Findings: `research/inhibition-by-receptor.md`,
+   `research/kenyon-cell-benchmark.md` "Results, 9a". Plan:
+   `docs/plans/2026-09-13-self-regulation.md`.
 10. **Local conditioning, in parallel from now, on the mushroom-body subgraph.** The
     gamma-4 circuit, appetitive first (`CLAUDE.md` "Model welfare"), with 9a's KC-to-KC
     edges zeroed, the subgraph keeping its anatomical input counts and its boundary inputs

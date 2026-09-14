@@ -379,9 +379,11 @@ graph once per session for every file.
 
 ## Where the next steps attach
 
-- Step 9's second controller, the inhibitory scale `s_i`, is one more per-neuron field of
-  `lif.rules` and `batch.h`'s `Field` multiplying `gi` at delivery, run by `operating.iterate`
-  under its own tag, never beside `d_i`.
+- After step 9's verdict, a graded rest for the unrecorded families attaches as a class
+  property: spontaneous firing as a per-neuron rate in `lif.rules` and `batch.h`'s `Field`
+  drawn in the kernels' step, or adaptation as one more state beside `m` on both kernels and
+  in `gpu.State`; the controller in `operating.iterate` then runs unchanged. The inhibitory
+  scale `s_i` would be one more field multiplying `gi` at delivery, under its own tag.
 - Step 11, second half: a camera-to-ommatidia mapping lands on the `hex1` and `hex2` columns
   `build_graph.py` carries and drives the optic-lobe intrinsic cells as graded units. The
   loom encoder then becomes a check on that pipeline, with LC4 and LPLC2 rates read out
