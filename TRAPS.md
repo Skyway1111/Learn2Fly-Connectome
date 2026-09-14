@@ -446,3 +446,9 @@
   cleanup pass over every touched file at the end; write the depth into the research note and
   point at it from a 2-line comment. `pyproject.toml` now carries the width and excludes
   `data/`.
+
+- **The antennal lobe's rest under the fast conductance is a step function of the LN
+  threshold.** With the rest of the brain held, a 2% move of the PN distance and 11% of the
+  LN's takes the lobe from PN 3.7 Hz and LN 10 to silence, and the next step back to PN 75 and
+  LN 98; no threshold distance rests it at the recorded 4.6 and 3.45 Hz, at any step size. A
+  rate controller on this lobe alternates; regulating it needs a graded LN rest first.

@@ -419,3 +419,18 @@ distance, which the probe below tests after the plan. The sugar path's silence a
 uncensored gain (the static read) is the same wall step 8 found, now with the resistance rule
 and the operating point read from recordings: the taste path needs a gain at which the antennal
 lobe ignites.
+
+## A probe after the plan: the recorded families alone, the bulk held
+
+`data/probe_bulk_zero.py`, `data/operating-9d-probe-bulk0.log` (`ETA` 0.1) and
+`-eta0.5.log`: the controller at an eighth of the physiological gain with the 157,541
+unrecorded neurons' target at 0, so that only the 7,581 neurons of the recorded families move
+and the bulk keeps its static 20 mV, an attempt to regulate the antennal lobe on its own. No
+trial is censored, and the lobe alternates on its own: at `ETA` 0.5 between PN 1.3 to 1.6 Hz
+and 129 to 139 on alternate iterations; at `ETA` 0.1 between PN 0.1 to 2 Hz with LN 0.5 and PN
+53 to 78 with LN 97 to 98, the one transit through PN 3.7 and LN 10 at the second iteration
+leaving on the next step, a 2% change of the PN distance and 11% of the LN's. The lobe's rest
+under the fast conductance is a step function of the LN threshold: silent on one side, 75 to
+100 Hz on the other, and the recorded 4.6 and 3.45 Hz on neither. This is 9b's verdict with
+the threshold as the lever in place of the gain, and it locates the class's missing state in the
+lobe itself: whatever gives the LNs a graded rest is the next candidate.
