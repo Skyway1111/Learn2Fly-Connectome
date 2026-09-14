@@ -426,3 +426,23 @@
   0.5), so the gain at which the probe would read Kazama and Wilson's 6.2 mV is about twice
   `operating.physiological_gain`, which is the closed form at `x` 1. Both are stated in
   `research/inhibition-by-receptor.md`; the lobe ignites at a quarter of the smaller one.
+
+- **A multiplicative rate controller with a censored-trial penalty cycles across the ignition
+  boundary.** A censored trial reads every neuron at the cap, so every distance takes the same
+  step up (x5 at `ETA` 0.5), and a silent brain reads every neuron at 0, so every distance takes
+  the same step down (x0.23): the brain alternates between the 80 mV bound and 4.6 mV, censored
+  and silent, at every grid gain, and carries no per-neuron information across an iteration.
+  The step must be small enough that the first active iteration lands in the partially active
+  regime (`--eta 0.1`: x1.39 and x0.75), which is where the read differs between neurons.
+- **A uniform threshold distance either ignites this brain or leaves it silent.** The model has
+  no intrinsic noise: rest activity is whatever the forced sensory rates propagate, so a rest of
+  3.45 Hz across 150k unrecorded neurons is a state at the edge of ignition, and a controller
+  that moves them together crosses it in one step. `operating.iterate` prints the family rates
+  per iteration; read them before reading a fixed point.
+- **The house comment standard is checked at the turn's end, not at the edit.** Comment blocks
+  span at most 2 lines, docstrings are one line or a summary plus sections, module docstrings
+  one line, and `ruff format` runs under the plugin's `lint/ruff.toml` (100 columns). Writing
+  prose docstrings and 5-line source comments the way the constants tables invite costs a
+  cleanup pass over every touched file at the end; write the depth into the research note and
+  point at it from a 2-line comment. `pyproject.toml` now carries the width and excludes
+  `data/`.
