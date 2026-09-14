@@ -324,3 +324,32 @@ model reproduces the fly's over-activation arm and fails the fly's asymmetry, co
 the loss the fly does not. The score is the KC rate's distance from target at the sixth
 iteration over its distance at the first, per arm; the fly's pattern would be a ratio well
 under 1 for over-activation and near 1 for silencing.
+
+## The controller at the physiological gain: a cycle, not a fixed point
+
+`python operating.py --controller --seeds 6`, `data/operating-9c-controller.log`. From the
+static distances at gain 0.1767 every trial of the mixture is censored at iteration 0, so
+every neuron reads the 100 Hz cap and every distance is multiplied by 5 to 8 and clipped at
+the 80 mV bound; at iteration 1 the brain is silent, every rate 0, and every distance comes
+down by the same factor 0.23 to 18.7 mV (PN 16.3, ring 15.7, KC 65, DN 80); at iteration 2 the
+brain is censored again. Six iterations alternate exactly (largest steps 2.08, 1.63, 1.52,
+1.63, 1.52, 1.63). The read is all-or-nothing: at this gain a uniform distance either ignites
+the brain or leaves it silent, and a censored trial reads every neuron alike, so the
+controller carries no per-neuron information across an iteration and cannot separate the
+families. This is the named failure 9d asks for.
+
+## 9d: the fit over the rule's constants, reduced to the fixed gain grid
+
+The plan's 9d fits `ETA`, the bounds, `PRE_HALF` and the gain. Two of those cannot act here
+and one is out of budget: `ETA` and the bounds cannot break a cycle whose cause is the
+all-or-nothing read at this gain (any multiplicative step on a step-shaped response
+alternates between its two sides); `PRE_HALF` is not in force, since no slow route entered
+the model. That leaves the gain, whose grid was fixed before 9b's run, and an optuna study
+whose every trial is a 25-iteration controller run is hours per handful of trials. So 9d is
+run as `python operating.py --grid --seeds 6`: the controller at each of the six grid gains,
+a run ending at convergence or after a `CYCLE`-long alternation, each converged fixed point
+cached by tag, wiring and gain and run through the gate's checks on three seeds, and the best
+gate objective the candidate for `PARAMS`. The physiological gain and its half are expected to
+cycle as above; whether the controller finds a fixed point at a quarter of it, where the static
+antennal lobe ignites alone, or only below, is the question, and MN9 under sugar at that fixed
+point is the falsification the plan states.

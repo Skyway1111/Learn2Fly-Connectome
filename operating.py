@@ -297,7 +297,7 @@ def print_transform(pred: pd.DataFrame) -> None:
 # 9c. The full graph: the static read over the gain grid, then one controller at a time, the
 # per-neuron threshold distance d_i moved one multiplicative step toward its family's target
 # rate over the mixture's unstimulated windows, run to its fixed point and frozen.
-TAG = "9c"  # the tag `Params.operating` names; the cache is per (tag, wiring key)
+TAG = "9c"  # the tag `Params.operating` names; the cache is per tag, wiring key and gain
 # Recorded rest rates in Hz per family, the controller's targets: PN 4.6 +- 4.2 (Turner 2008),
 # LN the mean of 2.3 (Wilson and Laurent 2005) and 4.6 (Nagel and Wilson 2016), KC 0.1 +- 0.4
 # (Turner 2008), ring neurons R1 4.5 and R3a 5.2 (Okubo 2020), DNp07 and DNp10 silent (Ache
@@ -313,6 +313,7 @@ FLOOR_HZ = 0.2  # the rate a silent cell and a silent target are read at, so a s
 BOUNDS_MV = (2.0, 80.0)  # d_i's range
 TOLERANCE = 0.03  # the largest |log step| under which the iteration has converged
 MAX_ITER = 25
+CYCLE = 4  # iterations alternating between every trial censored and none: no fixed point
 CAP_HZ = 100.0  # a censored trial counts every unforced neuron at this rate
 SUGAR_HZ = (100.0, 20.0)
 ODOUR_MS = (200.0, 700.0)
@@ -391,17 +392,18 @@ def step(d: np.ndarray, r: np.ndarray, target: np.ndarray) -> np.ndarray:
 def iterate(
     c: connectome.Connectome, p: lif.Params, seeds: int, d: np.ndarray | None = None,
     iterations: int = MAX_ITER, tag: str = "iterating",
-) -> tuple[np.ndarray, pd.DataFrame]:  # fmt: skip
-    """The controller from `d` (the static distances when None): the landed d_i and a row per
-    iteration with the largest step, the censored count and the family rates."""
+) -> tuple[np.ndarray, pd.DataFrame, bool]:  # fmt: skip
+    """The controller from `d` (the static distances when None): the landed d_i, a row per
+    iteration with the largest step, the censored count and the family rates, and whether the
+    largest step fell under TOLERANCE; a CYCLE-long alternation ends the run without."""
     d = distances(c, p) if d is None else d.copy()
     goal = targets(c)
     fam = families(c)
     held = (lif.spontaneous(c) > 0) | (lif.by_family(c, lif.GRADED, 0.0) > 0)
     p = replace(p, operating=tag)
-    rows = []
+    rows, converged = [], False
     for k in range(iterations):
-        lif.OPERATING[tag, c.key] = d
+        lif.OPERATING[lif.operating_name(c, p)] = d
         r, censored = rates(c, p, seeds)
         new = step(d, r, goal)
         new[held] = d[held]
@@ -412,9 +414,15 @@ def iterate(
               + ", ".join(f"{name} {r[idx].mean():.2f}" for name, idx in fam.items()), flush=True)
         d = new
         if largest < TOLERANCE:
+            converged = True
             break
-    lif.OPERATING[tag, c.key] = d
-    return d, pd.DataFrame(rows)
+        last = [row["censored"] for row in rows[-CYCLE:]]
+        evens, odds = set(last[::2]), set(last[1::2])
+        if len(last) == CYCLE and len(evens) == len(odds) == 1 and evens != odds and {0} in (evens, odds):
+            print("  a cycle between the ignited and the silent brain: no fixed point", flush=True)
+            break
+    lif.OPERATING[lif.operating_name(c, p)] = d
+    return d, pd.DataFrame(rows), converged
 
 
 def families(c: connectome.Connectome) -> dict[str, np.ndarray]:
@@ -431,20 +439,24 @@ def families(c: connectome.Connectome) -> dict[str, np.ndarray]:
     }
 
 
-def cache_path(c: connectome.Connectome, tag: str = TAG) -> Path:
-    return Path(lif.OPERATING_DIR) / f"{tag}-{c.key}.npy"
+def cache_path(c: connectome.Connectome, p: lif.Params) -> Path:
+    return Path(lif.OPERATING_DIR) / f"{lif.operating_name(c, replace(p, operating=TAG))}.npy"
 
 
 def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.ndarray:
-    """The controller's landed distances for this wiring, from the cache when it exists."""
-    path = cache_path(c)
+    """The controller's landed distances for this wiring at this gain, from the cache when it
+    exists; a run that does not converge leaves no fixed point and raises."""
+    path = cache_path(c, p)
     if path.exists():
         d = np.load(path)
     else:
-        d, _ = iterate(c, p, seeds)
+        d, history, converged = iterate(c, p, seeds)
+        if not converged:
+            msg = f"no fixed point at gain {p.gain:.4f} within {len(history)} iterations"
+            raise ValueError(msg)
         path.parent.mkdir(parents=True, exist_ok=True)
         np.save(path, d)
-    lif.OPERATING[TAG, c.key] = d
+    lif.OPERATING[lif.operating_name(c, replace(p, operating=TAG))] = d
     return d
 
 
@@ -461,6 +473,38 @@ def regulated_null(c: connectome.Connectome, name: str, p: lif.Params, seeds: in
     print(f"\n{name} null, wiring {null.key}: its own fixed point", flush=True)
     fixed_point(null, p, seeds)
     return null
+
+
+def print_grid(c: connectome.Connectome, seeds: int) -> None:
+    """9d's reduced fit: the controller at every grid gain, each converged fixed point summarised
+    and run through the gate's checks on three seeds; the best objective is the candidate."""
+    import reflexes  # noqa: PLC0415 - the gate owns the checks
+
+    phys = physiological_gain(c)
+    scores = {}
+    for f in GRID:
+        p = lif.Params(gain=f * phys)
+        print(f"\ngain {p.gain:.4f}, {f} of the physiological", flush=True)
+        try:
+            print_fixed_point(c, p, seeds)
+        except ValueError as e:
+            print(f"  {e}")
+            continue
+        p = replace(p, operating=TAG)
+        ms = []
+        for seed in range(3):
+            try:
+                ms.append(reflexes.measure(c, p, seed))
+            except OverflowError:
+                print(f"  seed {seed}: a gate trial censored")
+        if ms:
+            reflexes.print_table(f"gate at gain {p.gain:.4f}", [reflexes.checks(m) for m in ms])
+            reflexes.print_measured(ms)
+            scores[p.gain] = float(np.mean([reflexes.objective(m) for m in ms]))
+            print(f"  objective {scores[p.gain]:.3f} over {len(ms)} seeds", flush=True)
+    if scores:
+        best = min(scores, key=scores.get)
+        print(f"\nbest objective {scores[best]:.3f} at gain {best:.4f}: the candidate for PARAMS")
 
 
 def print_fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
@@ -494,7 +538,7 @@ def perturb(c: connectome.Connectome, p: lif.Params, seeds: int) -> pd.DataFrame
 
     def run(graph: connectome.Connectome, d: np.ndarray, label: str, extra: list) -> np.ndarray:
         for k in range(PERTURB_ITER):
-            lif.OPERATING["perturb", graph.key] = d
+            lif.OPERATING[lif.operating_name(graph, over)] = d
             trials = [(lif.Job(job.c, over, job.duration_ms, [*job.stimuli, *extra], job.seed), w)
                       for seed in range(seeds) for job, w in mixture(graph, over, seed)]  # fmt: skip
             got = parallel.run_many([job for job, _ in trials])
@@ -543,10 +587,10 @@ def print_static(c: connectome.Connectome, seeds: int) -> None:
               f"{hz['ring']:7.2f}{hz['DN']:7.2f}{mn9_hz:11.2f}{back:8.3f}{cen:9d}", flush=True)  # fmt: skip
 
 
-def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool, perturbation: bool, nulls: bool) -> int:  # noqa: FBT001 - flags
+def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool, perturbation: bool, nulls: bool, grid: bool) -> int:  # noqa: FBT001, PLR0913 - flags
     t0 = time.perf_counter()
     c = connectome.load()
-    if not (static or controller or perturbation or nulls):
+    if not (static or controller or perturbation or nulls or grid):
         print_local(c, seeds)
     phys = physiological_gain(c)
     for name in mechanism or ():
@@ -558,6 +602,8 @@ def main(seeds: int, mechanism: list[str] | None, static: bool, controller: bool
         print_static(c, seeds)
     if controller:
         print_fixed_point(c, lif.Params(gain=phys), seeds)
+    if grid:
+        print_grid(c, seeds)
     if perturbation:
         print(perturb(c, lif.Params(gain=phys), seeds).round(3).to_string(index=False))
     if nulls:
@@ -578,5 +624,6 @@ if __name__ == "__main__":
     ap.add_argument("--controller", action="store_true", help="run the controller to its fixed point")
     ap.add_argument("--perturb", action="store_true", help="the APL perturbation from the fixed point")
     ap.add_argument("--nulls", action="store_true", help="each of reflexes.NULLS regulated to its own fixed point")
+    ap.add_argument("--grid", action="store_true", help="the controller at every grid gain, each fixed point through the gate")
     a = ap.parse_args()
-    sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls))
+    sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls, a.grid))

@@ -176,10 +176,11 @@ class Params:
 
 
 # (tag, wiring key) -> the per-neuron threshold distance in mV a controller landed at
-# A controller's landed threshold distances per neuron, (tag, wiring key) -> mV above rest,
-# written by operating.fixed_point as OPERATING_DIR/<tag>-<key>.npy and loaded on first use.
+# A controller's landed threshold distances per neuron in mV above rest, named by its tag, the
+# wiring and the gain (`operating_name`), written by operating.fixed_point as
+# OPERATING_DIR/<name>.npy and loaded on first use.
 OPERATING_DIR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/operating/"
-OPERATING: dict[tuple[str, str], np.ndarray] = {}
+OPERATING: dict[str, np.ndarray] = {}
 
 
 @dataclass(frozen=True)
@@ -293,6 +294,11 @@ def r_x_n(c: Connectome) -> tuple[float, float, list[str]]:
     return mean, float(np.sqrt(((log10 - np.log10(mean)) ** 2).mean())), lines
 
 
+def operating_name(c: Connectome, p: Params) -> str:
+    """The fixed point `p.operating` names on this wiring at this gain."""
+    return f"{p.operating}-{c.key}-g{p.gain:.4f}"
+
+
 def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
     """Per neuron, rest, threshold, reset and membrane constant: FAMILIES' read or `p`'s."""
     columns = []
@@ -305,9 +311,10 @@ def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
     no_threshold = by_family(c, {key: 1.0 for key, row in FAMILIES.items() if row[1] is None}, 0.0)
     v_th = np.where((read > 0) & (no_threshold > 0), rest + THRESHOLD_ABOVE_REST, v_th)
     if p.operating is not None:  # the controller's distances replace every threshold
-        if (p.operating, c.key) not in OPERATING:  # no file: no fixed point for this wiring
-            OPERATING[p.operating, c.key] = np.load(f"{OPERATING_DIR}{p.operating}-{c.key}.npy")
-        v_th = rest + OPERATING[p.operating, c.key]
+        name = operating_name(c, p)
+        if name not in OPERATING:  # no file: no fixed point for this wiring at this gain
+            OPERATING[name] = np.load(f"{OPERATING_DIR}{name}.npy")
+        v_th = rest + OPERATING[name]
     return rest, v_th, reset, tau_m
 
 
