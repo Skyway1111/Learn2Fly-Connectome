@@ -528,6 +528,15 @@
   piece, so the EPSP probe's paired runs (none, one spike, a train on the same ORN) share no
   background and the tenth over first reads 2 where depression says 0.3. `Stimulus.cut` masks
   the windows out of one draw, so a run with a stimulus keeps every background spike outside it.
+- **A rate target on a family with no drive at rest walks its distance to the bound and
+  changes nothing.** The ring neurons' 5 Hz target at 1/2 of the physiological gain took them
+  to the 2 mV lower bound in four iterations, where 91% stayed silent: without a resting
+  input, no threshold distance fires a cell in this class, and the controller reports them as
+  cells at a bound with an error, infeasibility, not a solver failure. Give a family a target
+  only where the model has a drive to regulate against.
+- **A population mean hides a bimodal controller state.** At ETA 0.5 the PN mean bounced
+  between 7 and 50 Hz while most PNs were silent and a few fired at 100 Hz. `iterate` prints
+  the silent fraction beside each family's mean; read both before calling a run graded.
 - **The GPU rule table is keyed by the `Params` fields `lif.rules` reads, and a new rule
   widens that set.** The leak from `depolarisation` reads `gain`, `inh_ratio` and `tau_s`;
   two jobs at different gains shared one table column and a PN fired four steps early on the

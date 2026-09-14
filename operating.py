@@ -507,7 +507,9 @@ def fixed_point(c: connectome.Connectome, p: lif.Params, seeds: int = 6) -> np.n
         d = np.load(path)
     else:
         d, history, outcome = iterate(c, p, seeds)
-        if outcome != "converged":
+        if outcome != "converged":  # the landed distances stay beside the cache, for a resume
+            path.parent.mkdir(parents=True, exist_ok=True)
+            np.save(path.with_name(f"{path.stem}-{outcome}-eta{ETA:g}.npy"), d)
             msg = f"no fixed point at gain {p.gain:.4f}: {outcome} after {len(history)} iterations"
             raise ValueError(msg)
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -2,10 +2,14 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 9 and the loom half of step 11 done, step 9 red and reopened after
-two reviews: its instruments were wrong, and the antennal lobe's ignition is the cholinergic
-LNs' fast routes (`to-do.md` "What sets the order", seventh). Every run goes through a batched CUDA kernel,
-spike-identical to the CPU kernel in float64 (`benchmarks.md`). 
+recordings, iterate. Current state: steps 1 to 9 and the loom half of step 11 done, step 9
+closed as 9e to 9g (`to-do.md` "Next"): the seven instruments repaired, the eLN loop found to
+be the antennal lobe's ignition and its two cholinergic limbs zeroed through `ROUTES`, the
+brain at rest and feeding at 1/2 of the physiological gain (13 of 15 gate checks, the nulls
+red), the Bhandawat transform three to five times too weak with a two-component ORN synapse
+as the named candidate, and the controller on the recorded families running without
+ignition and without a fixed point in its budget. Every run goes through a batched CUDA
+kernel, spike-identical to the CPU kernel in float64 (`benchmarks.md`). 
 
 This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
 

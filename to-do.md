@@ -101,21 +101,26 @@ confirmatory test and does not forbid exploratory reads between its points, labe
 Mechanisms that coexist in the fly are not each asked to rescue a circuit alone. No family
 without a recording gets a target.
 
-**Next: step 9 reopened as 9e to 9g, step 10 now in parallel.** 9e repairs the seven
-instruments, each with a test, and reruns 9b's mechanisms and the Bhandawat check on them
-before any verdict moves. 9f is the route audit: recurrent excitatory loops ranked by
-within-group synapses per cell times the rule's resistance, each a route question with a
-paper beside it. The eLN routes come first, on the lobe alone as 9b ran it, then the static
-read and the gate. Sensory afferents become terminals at their recorded rate or silent. Then
-the central-complex columnar loop, and `build_routes.py` joining the atlases' receptor
-complement per cell type to the graph's postsynaptic side, so the table stops being filled
-paper by paper. 9g runs the controller on the recorded families only, on a landscape that
-grades, scored on the perturbation's recovery. Adaptation and noise enter only against a
-current-step recording, never as a hold on a loop. Step 15's gap junctions come forward with
-the antennal lobe as the first site, since the eLN-to-PN limb is shakB. Step 10 starts now on
-the mushroom-body subgraph with persistent learning state, sequential learning its first
+**Next: the transform's synapse, the controller's budget, step 15's gap junctions, step 10 in
+parallel.** 9e to 9g are done (`research/inhibition-by-receptor.md` "After 9e" and "9g",
+`research/route-audit.md`). What they leave. The eLN loop was the lobe's ignition; with its
+two cholinergic limbs zeroed and the leak solved, the brain rests at 1/2 of the physiological
+gain and feeds (13 of 15 gate checks on six seeds, the nulls red), and the window's top is
+under 5/8. The lobe there is quiet by a factor of ten (PN 0.2 Hz, LN 0.3), and the
+Bhandawat transform stays three to five times too weak at every gain, on both its named
+candidates too: a single release resource at 100 Hz keeps 5% of the ORN synapse, and Nagel
+2015's two-component synapse, whose slow component barely depresses, is the next class
+change, with a recording beside it and the transform as its withheld check. The controller
+on the recorded families runs without ignition and does not reach a fixed point in 25
+iterations at ETA 0.5 or 0.25; the next run resumes from the landed state with a longer
+budget, and the ring target waits on a central-complex resting drive. Step 15's gap junctions
+come forward with the antennal lobe as the first site, the eLN-to-PN limb being shakB. The
+atlas join reaches 13% and 19% of the graph's input synapses through Davie 2018 and Özel
+2021 and no antennal-lobe LN; the Fly Cell Atlas head file is the next source. Step 10 starts
+on the mushroom-body subgraph with persistent learning state, sequential learning its first
 test. The encoders' second half, the body and everything after wait on a brain that holds
-still under stimulation. The gate says that brain is one route away. The transform says it is not.
+still under stimulation. The gate says that brain is one synapse away. The transform says
+which.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49, reflexes
    pass with the rewired null failing. Gate: `reflexes.py`. Findings: `research/shiu-on-malecns.md`.
@@ -295,20 +300,23 @@ still under stimulation. The gate says that brain is one route away. The transfo
      muscarinic receptor, so the KC axon's mAChR-B against the calyx's nicotinic receptors
      needs synapse positions; no atlas annotates the antennal-lobe LNs. Findings:
      `research/route-audit.md`.
-   - 9g. **The controller on the recorded families.** Only once 9e and 9f leave a landscape
-     that grades. Between 3/8 and 3/4 of the physiological gain the network with the eLNs
-     silenced runs 0.04, 4.0, 17.9 and 25 Hz with PN 2 to 7 and LN 3 to 8
-     (`data/review-9-fable-gate_eln_terminals.log`), and the recorded families want different
-     gains, LN near 3/8, ring near 1/2, PN near 3/4, which is the per-cell regulation Kazama
-     and Wilson measured. `d_i` moves for PN, LN, KC, ring and DN toward their recordings and
-     the bulk holds. Convergence is declared only off the bounds. The comparison is a
-     physiological initialisation against bounded homeostasis, with the perturbation scored
-     on its recovery time course, Apostolopoulou and Lin 2020's asymmetry the withheld
-     pattern, and the regulated nulls beside it. Adaptation enters only against a
-     current-step recording and a named failure: Chen 2026 for KC and APL; Nagel and Wilson
-     2016 for the LNs' diversity, rebound and slow facilitating inhibition; the nonspiking LNs
-     of eNeuro 2023, spatially restricted with no spike broadcast, as the alternative to a
-     whole-cell threshold. Never as a hold on a loop.
+   - 9g. Done, no fixed point - **The controller on the recorded families.** At 1/2 of the
+     physiological gain, the greenest grid gain, `d_i` moves for PN, LN, KC, ring and DN alone
+     toward their recordings with the bulk held, convergence declared only off the bounds.
+     No trial censors at either step size: the landscape grades. At ETA 0.5 the families
+     bounce around their targets for 25 iterations (PN 7 to 50 Hz around 4.6, LN 11 to 64
+     around 3.45) with 3,900 cells at a bound, per-cell overshoot; at ETA 0.25 they move
+     (PNs from 93% silent at 0.2 Hz to 9% at 8.2, LNs to 28% silent at 9.6, KCs at 0.07 against
+     0.1, DNs at 0) and the largest interior step falls from 1.3 to 0.8, never near the
+     tolerance, with 1,100 cells at a bound, the ring neurons silent at 2 mV since nothing
+     drives them at rest. Outcome `budget` both times, the landed distances kept beside the
+     cache for a resume. The perturbation and the regulated nulls have no fixed point to run
+     at, so Apostolopoulou and Lin 2020's asymmetry stays withheld. Next: a longer budget from
+     the landed state at ETA 0.25 or 0.1, and the ring target set aside until the central
+     complex has a resting drive. Adaptation and noise enter only against a current-step
+     recording and a named failure (Chen 2026 for KC and APL; Nagel and Wilson 2016 for the
+     LNs; the nonspiking LNs of eNeuro 2023), never as a hold on a loop. Findings:
+     `research/inhibition-by-receptor.md` "9g".
 10. **Local conditioning, in parallel from now, on the mushroom-body subgraph.** The
     gamma-4 circuit, appetitive first (`CLAUDE.md` "Model welfare"), with 9a's KC-to-KC
     edges zeroed, the subgraph keeping its anatomical input counts and its boundary inputs

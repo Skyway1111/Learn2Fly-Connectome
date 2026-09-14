@@ -590,3 +590,26 @@ overshoot, a silent cell's distance falling by 0.2 in one step and a firing cell
 3, on a family whose rate is a steep function of its distance. The plan's next setting,
 ETA 0.25, follows.
 
+### 9g at ETA 0.25: the budget runs out again, the families moving
+
+`python operating.py --controller --perturb --nulls --fraction 0.5 --seeds 6 --eta 0.25`,
+`data/operating-9g-eta0.25.log`. No trial censors. The silent fraction per family, printed from
+this run on, shows what the means hid: the PNs go from 93% silent at 0.20 Hz to 9% silent at
+8.2 Hz over 25 iterations (target 4.6), the LNs from 91% silent at 0.16 to 28% at 9.6 (target
+3.45), the KCs from 100% silent to 79% at 0.07 (target 0.1), the DNs to 0 (target 0), and the
+ring neurons stay 91% silent at 0.24 Hz (target 5). The largest interior step falls from 1.3
+to 0.8, a factor of 2.2 per iteration for the cell that moves most, never near the 0.03 the
+tolerance asks; the cells at a bound rise to 1,100 of the 7,600 moved, the ring neurons among
+them at the 2 mV lower bound, silent, since no input reaches them at rest and the class has
+no intrinsic drive to make a distance matter. The outcome is `budget`. The landed distances
+are kept beside the cache (`data/operating/9c-<key>-g0.0565-budget-eta0.25.npy`) for a resume.
+
+**9g's verdict.** On the landscape 9f leaves, the controller on the recorded families runs
+without ignition at both step sizes, moves the PNs, LNs and KCs toward their recorded rates
+and does not reach a fixed point within the plan's budget: the PN and LN means settle two to
+three times above target with a tenth of the cells silent, and the ring neurons are
+infeasible within the bounds, a target with no drive behind it. The perturbation and the
+regulated nulls have no fixed point to run at, so Apostolopoulou and Lin's asymmetry stays
+withheld. The next run is a longer budget from the landed state at ETA 0.25 or 0.1, and the
+ring target set aside until the central complex has a resting drive (`routes.py`'s open row).
+

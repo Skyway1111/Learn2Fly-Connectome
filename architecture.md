@@ -421,11 +421,20 @@ graph once per session for every file.
 
 ## Where the next steps attach
 
-- After step 9's verdict, a graded rest for the unrecorded families attaches as a class
-  property: spontaneous firing as a per-neuron rate in `lif.rules` and `batch.h`'s `Field`
-  drawn in the kernels' step, or adaptation as one more state beside `m` on both kernels and
-  in `gpu.State`; the controller in `operating.iterate` then runs unchanged. The inhibitory
-  scale `s_i` would be one more field multiplying `gi` at delivery, under its own tag.
+- The transform's named candidate, Nagel 2015's two-component ORN synapse, attaches as a
+  second release resource beside `x` on both kernels and in `gpu.State`, with its own
+  `release` and `tau_rec` per presynaptic family in `DEPRESSION` and its own conductance
+  time constant, the fast and slow components summing into `ge`; the Bhandawat transform is
+  its withheld check and the train's tenth over first its calibration.
+- The controller resumes from a landed state: `operating.fixed_point` keeps a non-converged
+  run's distances beside its cache, and a `d` handed to `iterate` continues from them under a
+  longer budget. A family with no drive at rest (the ring neurons) needs a resting input
+  before a rate target means anything. The inhibitory scale `s_i` would be one more field
+  multiplying `gi` at delivery, under its own tag.
+- Step 15's gap junctions attach as a third per-edge weight beside the fast and slow routes,
+  a conductance between the two cells' voltages applied in the integration step, the
+  antennal lobe's eLN-to-PN limb first with its coupling from Yaksi and Wilson 2010's dual
+  recordings; `routes.py`'s open rows name the others.
 - Step 11, second half: a camera-to-ommatidia mapping lands on the `hex1` and `hex2` columns
   `build_graph.py` carries and drives the optic-lobe intrinsic cells as graded units. The
   loom encoder then becomes a check on that pipeline, with LC4 and LPLC2 rates read out
