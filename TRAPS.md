@@ -452,3 +452,37 @@
   LN's takes the lobe from PN 3.7 Hz and LN 10 to silence, and the next step back to PN 75 and
   LN 98; no threshold distance rests it at the recorded 4.6 and 3.45 Hz, at any step size. A
   rate controller on this lobe alternates; regulating it needs a graded LN rest first.
+
+- **A censored trial read as a rate is a fictitious brain.** `operating.rates` counted every
+  neuron at `CAP_HZ` when a trial censored and at 0 when the brain was silent, so the
+  controller's alternation carried no per-neuron information in either state, and a distance
+  clipped at its bound gives a zero step the tolerance would call converged. A censored trial
+  is a flag: read the record up to the censor time or drop the iteration, and never declare
+  convergence at a bound (`docs/handoffs/2026-09-13-step9-Astra-Review.md`).
+- **A voltage share converted at rest is not the slow route's increment share.** With the PN's
+  fast decay at 5 ms and the slow at 563, a 0.17 increment share puts 96% of the
+  conductance-time on the slow route, 23 to 1 in area. That, not the receptor, held the PNs at
+  0 Hz under 9b's postsynaptic mechanism. Pin a share by running the recording's protocol
+  through the model and matching the voltage share at its time course.
+- **A recorded rest is an output, not the leak.** `FAMILIES`' PN rest is Gouwens and Wilson's
+  rest under ORN input, and the model adds that input again. Solve the leak so the network's
+  rest under the spontaneous drive lands at the recording.
+- **The antennal lobe ignites through its cholinergic LNs' fast routes, not through the
+  class.** 150 of the 420 ALLNs are cholinergic on this wiring. Their eLN-to-eLN route (7,297
+  edges, 250k synapses) ignites on its own and the eLN-to-PN route (23,380 edges, 223k) drags
+  the PNs. With both zeroed and nothing else changed the lobe rests graded across an eightfold
+  gain range, and the full graph passes 14 of 15 gate checks at 5/16 and 3/8 of the
+  physiological gain with the sensory afferents as terminals (`data/review-9-routes.log`,
+  `data/review-9-fable-*.log`). Yaksi and Wilson 2010 put the eLN-to-PN limb on gap junctions.
+  A rest that is a step function of one family's threshold is a loop, and a loop is a route
+  question before it is a dynamics question. The entry above, "GABA-A is a pure shunt on LNs",
+  over-reads: at threshold the driving force is 21 mV and a shunt opposes it. The lobe ignited
+  because the loop's excitation outran the inhibition, and `E_I` at -70 did not rest it.
+- **Unforced sensory afferents fire on central input.** 3,400 mechanosensory and
+  unknown-sensory cells sit at 45 to 180 GOhm under the rule, fire at 70 to 190 Hz from central
+  input, and carry a quarter of a resting brain's spikes at 3/8 of the physiological gain. A
+  sensory cell's spikes come from its receptor: every sensory-superclass neuron is a terminal
+  at its recorded rate or silent.
+- **`lif.SPONTANEOUS` rows land in dict order and later rows overwrite.** A superclass row
+  after the ORN class row rewrites the ORN rate. Put broad rows first until `by_family` orders
+  by specificity.

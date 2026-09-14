@@ -2,8 +2,9 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 9 and the loom half of step 11 done, step 9 with a red verdict
-and its cause found. Every run goes through a batched CUDA kernel,
+recordings, iterate. Current state: steps 1 to 9 and the loom half of step 11 done, step 9 red and reopened after
+two reviews: its instruments were wrong, and the antennal lobe's ignition is the cholinergic
+LNs' fast routes (`to-do.md` "What sets the order", seventh). Every run goes through a batched CUDA kernel,
 spike-identical to the CPU kernel in float64 (`benchmarks.md`). 
 
 This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
@@ -37,10 +38,10 @@ timing moved to the encoder and 7a's intact shape was the membrane's lag
 (`research/gf-waveform.md` "After 8a"); propagation is unchanged on the withheld pairs and
 picrotoxin at the GABA-B share still explodes the brain (`research/causal-propagation.md`
 "After 8a"); the graded optic lobe, `graded.py`, reads the medulla-on types' polarity at
-0.782 against the wiring's 0.717 (`research/optic-lobe-polarity.md` "Graded"). Next: a
-source of graded rest activity for the unrecorded families, the controller with the recorded
-families moved first, step 15's gap junctions and APL compartments, and step 10 in parallel on
-the mushroom body with sequential learning as its first test (`to-do.md` "Next").
+0.782 against the wiring's 0.717 (`research/optic-lobe-polarity.md` "Graded"). Next: 9e's
+instruments, 9f's eLN routes and the route audit, 9g's controller on the recorded families,
+step 15's gap junctions brought forward with the antennal lobe first, and step 10 in parallel
+on the mushroom body with sequential learning as its first test (`to-do.md` "Next").
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
