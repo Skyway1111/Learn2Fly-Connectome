@@ -87,7 +87,7 @@ def test_the_leak_puts_an_in_vivo_family_at_its_recorded_rest(
     rest, v_th = lif.FAMILIES[("class", "ALPN")][:2]
     leak, threshold, reset, _ = lif.operating_point(c, P)
     assert (reset[k], threshold[k]) == (rest, v_th)  # the reset and the threshold sit on the rest
-    assert 2 < rest - leak[k] < 15
+    assert 2 < rest - leak[k] < 80  # 1,200 contacts at 200 Hz on the ORN route's two components
     assert lif.depolarisation(c, P)[:k].tolist() == [0.0] * k  # the ORNs are not IN_VIVO
     s = lif.run(c, P, 2000.0, probe=[k])
     assert s.count(np.array([k]), 0, 2000) == 0  # it fires in the baseline's undepressed start only
@@ -152,7 +152,7 @@ def test_presynaptic_inhibition_scales_the_depletion(monkeypatch: pytest.MonkeyP
     c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons, anatomy)
     p = replace(P, release=0.5, tau_rec=500.0)  # the ORN terminal reads DEPRESSION's own row
     release, tau_rec, release2, _ = (column[1] for column in lif.depression(c, p))
-    assert (release, tau_rec, release2) == (0.22, 893.0, 0.0)
+    assert (release, tau_rec, release2) == lif.ORN_SYNAPSE["A"][:3]
     at_ln, first, second = 100, 300, 600
     back = np.exp(-p.dt / tau_rec) ** (second - first)  # what the depletion keeps by the second
     orn = [

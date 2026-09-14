@@ -250,3 +250,13 @@ So after 8a the misses that were the model's are two: the LC4 decay at r/v 20 an
 decay at r/v 10 and 20 (z 6.1 at r/v 20). The rest moved to the encoder: an LPLC2 latency
 under 19 ms, a velocity term that saturates, and a component sum that does not peak where the
 intact GF does.
+
+## At the frozen model
+
+`python physiology.py` at `reflexes.PARAMS`, the class defaults at gain 0.0565 (15a's phase
+B), 24 seeds, `data/physiology-15a-B.log`: the intact R2 at r/v 40 reads 0.51 against 0.90
+at 7a's fitted `PARAMS`, and the LC4 decay at r/v 20 reads 9 ms against the recorded 9, the
+miss that was the model's closed. The GF's constants are unchanged (its 1.6 ms membrane, the
+75 MOhm); what moved is the gain, half of 8d's 0.049 times the class's `tau_s` 5 against the
+fit's 5.1 and no depression on the loom cells (`release` 0), so the drive check reads 2.58 mV
+where the fly's is 3.3 to 4.9 and the intact waveform sits under the trace.

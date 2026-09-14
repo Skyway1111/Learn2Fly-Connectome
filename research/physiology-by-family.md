@@ -338,3 +338,18 @@ R2 is 0.06 where 0.83 was the free fit's. Findings of Astra's that change the ne
   prediction, recorded input resistance as a constraint with preparation attached, then
   adaptation and homeostatic normalisation only once a matched perturbation identifies
   them, and the surface-area rule as a later prior against morphology, not voxel counts.
+
+## At the frozen model
+
+`python physiology.py` at `reflexes.PARAMS`, the class defaults at gain 0.0565 (15a's phase
+B) on the phase A kernel, `data/physiology-15a-B.log`, 375 s against about an hour under
+the 4.5 s baseline. The resistance read is unchanged (R x N 4,294.6 GOhm.syn, RMS log10
+error 0.313). One row, the baseline 15a and 10a move from:
+
+| gate checks failed, 6 seeds | held-out BA | GF R2 r/v 40 | LC4 decay ms r/v 20 (recorded 9) | propagation BA | Spearman | IS-P misses | picrotoxin censored | E-PG ignites | P-EN2 ignites |
+|---|---|---|---|---|---|---|---|---|---|
+| 6 (the weak-sugar dose on every seed) | 0.551 | 0.51 | 9 | 0.699 | 0.475 | 3 | 6 of 6 | 0% | 0% |
+
+Against 8d's `PARAMS` (24 failed, held-out 0.466, GF R2 nan, propagation 0.656, Spearman
+0.450, IS-P misses 5, E-PG and P-EN2 igniting 8%): every column moves the right way but the
+GF waveform's fit, and held-out sits at 0.55 above the 0.5 of chance it read at 8d.

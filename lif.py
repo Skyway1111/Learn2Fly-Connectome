@@ -56,18 +56,38 @@ SPONTANEOUS_TABLE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/spontaneo
 # tau_rec2): the resource `x` a fast-route event carries and the resource `x2` a slow-route one
 # does; every other family takes `Params.release` and `tau_rec` with no second resource
 # (research/physiology-by-family.md "Baseline").
-DEPRESSION = {
-    # Nagel, Hong and Wilson 2015 Fig 1c, ORN to PN, one component; 15a pins the second
-    ("class", "olfactory"): (0.22, 893.0, 0.0, 1000.0),
-}
+# The ORN-to-PN synapse's two nicotinic components, Nagel, Hong and Wilson 2015: the fast,
+# IMI-resistant one r 0.23 per spike recovering over 1,006 ms and the slow, curare-resistant
+# one r 0.09 over 629 ms under a 10 Hz train, Fig 2d (setting A, as measured); Supplementary
+# Fig 5's refit of the slow one to odour responses, r 0.0073 over 33,247 ms (setting B,
+# `operating.py --setting B`, a labelled alternative).
+ORN_SYNAPSE = {"A": (0.23, 1006.0, 0.09, 629.0), "B": (0.23, 1006.0, 0.0073, 33247.0)}
+DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["A"]}
 # The slow excitatory conductance `gs`'s decay in ms per postsynaptic family, fed by a positive
-# slow-route weight at E_E (the ORN synapse's curare-resistant component); TAU_GS elsewhere,
-# Nagel 2015's refit of that component, Supplementary Fig 5 (tau_g 80 ms), until 15a pins the row.
-GS: dict[tuple, float] = {}
+# slow-route weight at E_E: the ORN synapse's slow component on the PN, Nagel 2015's refit
+# tau_g 80 ms (Supplementary Fig 5), since the supplement states no single exponential for the
+# curare-resistant waveform of Fig 2 (Supplementary Fig 3); TAU_GS elsewhere, the same number.
+GS = {("class", "ALPN"): 80.0}
 TAU_GS = 80.0
 # The share of a first ORN spike's charge the slow, curare-resistant component carries, Nagel
-# 2015 Fig 2f's curare remainder (build_nagel.py); the ROUTES increment shares follow (15a).
+# 2015 Fig 2f's curare remainder (build_nagel.py); `orn_shares` turns it into increment shares.
 ORN_SLOW_CHARGE = 0.198
+# The gain the network runs at, reflexes.PARAMS, 1/2 of 9e's physiological 0.1130 (route-audit.md
+# "The full graph"), and the ORN-to-PN route's own: the gain at which the two-component
+# unitary EPSP in a DM6 PN, from its solved leak with both resources full, peaks at Kazama and
+# Wilson 2008's 6.19 mV (`operating.physiological_gain`; `python operating.py` checks the pin).
+NETWORK_GAIN = 0.0565
+ORN_PN_GAIN = 0.10883
+
+
+def orn_shares(tau_s: float = 5.0) -> tuple[float, float]:
+    """The ORN-to-PN row of ROUTES: the fast and slow shares that put the route at ORN_PN_GAIN."""
+    # A charge share is not an increment share: on decays tau_s and GS's the slow increment b
+    # carries b GS of charge against (1 - b) tau_s, solved for ORN_SLOW_CHARGE at Params' tau_s.
+    q, tau_gs = ORN_SLOW_CHARGE, GS[("class", "ALPN")]
+    b = q * tau_s / (q * tau_s + (1 - q) * tau_gs)
+    scale = ORN_PN_GAIN / NETWORK_GAIN
+    return scale * (1 - b), scale * b
 # The operating point per family from one study in one frame, junction potential uncorrected:
 # rest, threshold, reset (mV), tau_m (ms); None takes `Params`' (inhibition-by-receptor.md).
 JUNCTION_MV = 13.0  # mV, Gouwens and Wilson 2009's solutions; a corrected study shifts by it
@@ -84,8 +104,10 @@ FAMILIES = {  # sightline-ok: 26 - the three KC classes share one row each
     **{("type", t): _KC["a'/b'"] for t in ("KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m")},
     **{("type", t): _KC["g"] for t in ("KCg-d", "KCg-m", "KCg-s1", "KCg-s2", "KCg-s3", "KCg-s4")},
     # Gouwens and Wilson 2009, in vivo, corrected: the true rest under ORN input, -57.8 +- 1.5,
-    # n 12, and the threshold at the spike-initiation zone the paper assumes, -40; no constant.
-    ("class", "ALPN"): (-57.8 + JUNCTION_MV, -40.0 + JUNCTION_MV, -57.8 + JUNCTION_MV, None),
+    # n 12, the threshold at the spike-initiation zone the paper assumes, -40, and the membrane
+    # constant of their current-pulse fits, Table 1's R_m C_m, 21.6 ms the median of 16.6, 21.6
+    # and 30.6; Nagel 2015's 5 ms is a model prior (`operating.py --tau-m 5`).
+    ("class", "ALPN"): (-57.8 + JUNCTION_MV, -40.0 + JUNCTION_MV, -57.8 + JUNCTION_MV, 21.6),
     # Wilson and Laurent 2005, in vivo, uncorrected: held at -55 to -60 to match the
     # cell-attached rate, threshold -39 +- 1, n 10.
     ("class", "ALLN"): (-57.5, -39.0, -57.5, None),
@@ -131,14 +153,17 @@ ROUTES = {
     # it, n 37); eLN-to-eLN is Huang 2010's, mechanism unstated: zero, open in routes.py.
     (ELN, ("class", "ALPN")): (0.0, 0.0),
     (ELN, ELN): (0.0, 0.0),
+    # The ORN synapse at its own gain, the fast component on ge and the slow one on gs (15a);
+    # ORN-to-LN edges stay (1, 0): no EPSP pins them.
+    (("class", "olfactory"), ("class", "ALPN")): orn_shares(),
 }
 # The GABA-B rows a mechanism adds to ROUTES (operating.py, 9b): the slow route's share of a
 # spike's increment per postsynaptic family, the recording's protocol through the model (9e).
 GABA_B_ROUTES = {
     # Wilson and Laurent 2005's pulse: picrotoxin blocks 46 +- 5% of the peak, n 14; the slow
     # component's 5.9 mV needs 0.24 nS at 563 ms, the fast's 12 nS at 5 ms.
-    (("nt", "gaba"), ("class", "ALPN")): (1 - 0.0193237, 0.0193237),
-    (("nt", "gaba"), ("class", "ALLN")): (1 - 5.39261e-05, 5.39261e-05),  # 98 +- 3%, n 6
+    (("nt", "gaba"), ("class", "ALPN")): (1 - 0.0184035, 0.0184035),
+    (("nt", "gaba"), ("class", "ALLN")): (1 - 5.13467e-05, 5.13467e-05),  # 98 +- 3%, n 6
     # Inada 2017's light, Fig 5C: picrotoxin leaves 0.61 of APL's dip, both antagonists 0.26, n 10
     (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.000575921, 0.000575921),
     # A forced ORN terminal has no fast route to read (Root 2008): its LN input is all slow.

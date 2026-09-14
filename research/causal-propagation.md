@@ -390,3 +390,13 @@ run, so this is a score, not a committed prediction.
   stress test reads the baseline's instability, not the train's.
 - IS-P onto the PB columnar types is 0 to 0.02 spikes per cell, the same miss as 7b at a
   different gain; the E-PG train ignites 10% of runs, P-EN2 7%.
+
+## At the frozen model
+
+`python physiology.py` at `reflexes.PARAMS`, the class defaults at gain 0.0565 (15a's phase
+B), six seeds, `data/physiology-15a-B.log`: balanced accuracy 0.699 on the withheld pairs
+against 0.658 at 7b and 0.656 after 8d, Spearman 0.475, IS-P misses 3 of the columnar
+pairs, picrotoxin censored on 6 of 6 seeds (the GABA and glutamate edges removed still
+saturate the brain under any cholinergic train), and neither the E-PG nor the P-EN2 train
+ignites a run (0% against 8d's 10% and 7%): the brain at rest is quieter and the trains
+propagate further.

@@ -218,14 +218,23 @@ def test_kc_to_kc_and_the_eln_routes_carry_no_fast_conductance(full: connectome.
     fast, slow = lif.routed(full)
     kc = (full.neurons["class"] == "Kenyon_Cell").to_numpy()
     eln, pn = lif.family(full, lif.ELN), (full.neurons["class"] == "ALPN").to_numpy()
+    orn = (full.neurons["class"] == "olfactory").to_numpy()
     pre, post = full.pre, full.post
     zeroed = (kc[pre] & kc[post]) | (eln[pre] & (pn[post] | eln[post]))
+    synapse = orn[pre] & pn[post]  # the ORN-to-PN row: both components at the route's gain
     assert eln.sum() == 150
     assert (kc[pre] & kc[post]).sum() > 100_000
     assert 25_000 < (eln[pre] & (pn[post] | eln[post])).sum() < 35_000  # 23,380 + 7,297 edges
+    assert 30_000 < synapse.sum() < 40_000  # 33,821 edges
     assert (fast[zeroed] == 0).all()
-    assert (fast[~zeroed] == full.weight[~zeroed]).all()
-    assert not slow.any()
+    plain = ~zeroed & ~synapse
+    assert (fast[plain] == full.weight[plain]).all()
+    assert not slow[plain].any()
+    on_fast, on_slow = lif.orn_shares()
+    assert on_fast > 1 > on_slow > 0  # the route above the network gain, the slow share small
+    assert np.allclose(fast[synapse], full.weight[synapse] * np.float32(on_fast))
+    assert np.allclose(slow[synapse], full.weight[synapse] * np.float32(on_slow))
+    assert (slow[synapse] > 0).all()
     assert lif.routed(full)[0] is fast  # cached per graph, so the GPU upload key is stable
 
 

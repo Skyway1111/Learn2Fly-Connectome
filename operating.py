@@ -26,18 +26,36 @@ if TYPE_CHECKING:
 
 AL_CLASSES = ["ALPN", "ALLN", "ALIN", "ALON"]
 ORN = ("class", "olfactory")
-# The three ROUTES settings compared one at a time (the plan's 9b): the fast conductance alone,
-# fast plus the postsynaptic GABA-B rows, fast plus the presynaptic row on the ORN terminals.
+# The ROUTES settings compared (the plan's 9b, then 15a): the fast conductance alone, fast plus
+# the postsynaptic GABA-B rows, fast plus the presynaptic row on the ORN terminals, and all
+# three inhibition routes together, as the fly has them.
 MECHANISMS = {
     "fast": {},
     "postsynaptic": {k: v for k, v in lif.GABA_B_ROUTES.items() if k[1] != ORN},
     "presynaptic": {k: v for k, v in lif.GABA_B_ROUTES.items() if k[1] == ORN},
+    "all": dict(lif.GABA_B_ROUTES),
 }
 # Kazama and Wilson 2008: the unitary ORN-to-PN EPSP, 6.19 +- 0.45 mV, flat across glomeruli;
 # the physiological gain is the one at which a DM6 PN reads it (`physiological_gain`).
 EPSP_MV = 6.19
 EPSP_SEM = 0.45
 GLOMERULUS = "DM6"
+ORN_TO_PN = (ORN, ("class", "ALPN"))  # the ROUTES row the ORN synapse's share sits on
+# The grid stays on 9e's physiological gain, 0.1130, whose half is the network gain; the ORN
+# route carries its own gain through ROUTES at every grid point, so the grid is a labelled
+# scan of the network gain and 1/2 the confirmatory point (to-do.md, the standing rules).
+GRID_GAIN = 2 * lif.NETWORK_GAIN
+# Kazama and Wilson 2008 Fig 2C: spontaneous EPSCs in DM4 PNs with antennae intact, 10.6 pA,
+# over the recovered 29.0 at 0.033 Hz, at DM4's spontaneous 4 Hz; a calibration row.
+RESTING_DEPRESSION, RESTING_HZ = 10.6 / 29.0, 4.0
+# Gouwens and Wilson 2009: the PN's rest without ORN input, -65 mV corrected, -52 uncorrected,
+# with their in-vivo spread of 5 mV as the bar (inhibition-by-receptor.md "15a"); withheld.
+NO_INPUT_REST_MV, NO_INPUT_SPREAD_MV = -52.0, 5.0
+# Turner 2008 Fig 3F: the PN spontaneous rate, 4.6 +- 4.2 Hz, n 37; withheld.
+TURNER_HZ = (4.6, 4.2)
+# Nagel 2015's model PN, tau_m 5 ms for a 50 ms unitary EPSP half-width: the labelled
+# alternative to Gouwens and Wilson's fitted constant (--tau-m 5), never an acceptance value.
+TAU_M_NAGEL = 5.0
 GRID = (1 / 32, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1.0)  # fractions of the physiological gain, fixed
 # Two fractions between the grid's 1/4 and 1/2, where the reviewer's runs passed the gate: read
 # beside the grid and labelled exploratory, never confirmatory (to-do.md, the standing rules).
@@ -47,10 +65,12 @@ EXPLORATORY = (5 / 16, 3 / 8)
 REST_HZ = {"ALPN": (1.0, 5.0), "ALLN": (2.3, 4.6)}
 EPN = (("class", "ALPN"), ("nt", "acetylcholine"))  # the uniglomerular PNs' transmitter
 LN_REST_HZ = (2.3 + 4.6) / 2  # the mean of the two LN recordings, PRE_HALF's rate
-# Nagel 2015 Fig 1c under a 10 Hz train: the EPSC keeps 0.78 per spike and recovers over 893 ms
-# (lif.DEPRESSION), so the tenth EPSP is this fraction of the first; a calibration row.
-TRAIN_HZ, TRAIN_N = 10.0, 10
-TRAIN_TENTH = 0.34
+# Kazama and Wilson 2008 Fig 8D to 8F, a VM2 PN: nerve pulses at 7 Hz for 4 s mimicking the
+# spontaneous rate, then 20 Hz for 500 ms mimicking a weak odour; the tenth test EPSC over the
+# first read by eye from Fig 8F's 20 Hz curve at 450 ms, 0.35 +- 0.1; a calibration row.
+CONDITION_HZ, CONDITION_MS = 7.0, 4000.0
+TRAIN_HZ, TRAIN_MS, TRAIN_N = 20.0, 500.0, 10
+TRAIN_TENTH = 0.35
 REST_MS, T0_MS = 500.0, 100.0
 SEEDS = 3
 # Bhandawat 2007 Fig 6a: the PN's peak 100 ms rate against its ORNs' for seven glomeruli, the
@@ -79,6 +99,20 @@ def routes(table: dict) -> Iterator[None]:
         yield
     finally:
         lif.ROUTES = kept
+
+
+@contextlib.contextmanager
+def setting(name: str, tau_m: float | None) -> Iterator[None]:
+    """The ORN row of DEPRESSION at `lif.ORN_SYNAPSE[name]` and the PN's tau_m, for the block."""
+    kept = lif.DEPRESSION, lif.FAMILIES
+    lif.DEPRESSION = lif.DEPRESSION | {ORN: lif.ORN_SYNAPSE[name]}
+    if tau_m is not None:
+        row = lif.FAMILIES[("class", "ALPN")]
+        lif.FAMILIES = lif.FAMILIES | {("class", "ALPN"): (*row[:3], tau_m)}
+    try:
+        yield
+    finally:
+        lif.DEPRESSION, lif.FAMILIES = kept
 
 
 def antennal_lobe(c: connectome.Connectome) -> tuple[connectome.Connectome, np.ndarray, float]:
@@ -110,34 +144,69 @@ def synapses_per_orn(c: connectome.Connectome, glomerulus: str = GLOMERULUS) -> 
     return float(np.median(counts))
 
 
-def unitary_epsp(c: connectome.Connectome, p: lif.Params, glomerulus: str = GLOMERULUS) -> float:
-    """The peak mV one ORN spike makes in a resting PN, no network, through the kernel's step."""
+def unitary_epsp(
+    c: connectome.Connectome, p: lif.Params, glomerulus: str = GLOMERULUS, *,
+    orn_gain: float | None = None, leak: float | None = None,
+) -> float:  # fmt: skip
+    """The peak mV one ORN spike makes in a PN at its leak, both components, no network."""
+    # The ORN synapse at `orn_gain` (the route's own gain, p.gain times its ROUTES share when
+    # None) split between ge and gs by `lif.orn_shares`, with x = x2 = 1: Kazama's prep.
     pn = c.select([f"{glomerulus}_adPN"])[0]
     r = lif.resistance(c)[pn]
     rest, _, _, tau_m = (column[pn] for column in lif.operating_point(c, p))
-    ge, ag, am = (
-        synapses_per_orn(c, glomerulus) * p.gain * lif.G_SYN,
-        np.exp(-p.dt / p.tau_s),
-        np.exp(-p.dt / tau_m),
-    )
+    rest = rest if leak is None else leak
+    fast, slow = lif.orn_shares(p.tau_s)
+    g = synapses_per_orn(c, glomerulus) * lif.G_SYN
+    g *= p.gain * (fast + slow) if orn_gain is None else orn_gain
+    ge, gs = g * fast / (fast + slow), g * slow / (fast + slow)
+    tau_gs = lif.by_family(c, lif.GS, lif.TAU_GS)[pn]
+    ag, ags, am = np.exp(-p.dt / p.tau_s), np.exp(-p.dt / tau_gs), np.exp(-p.dt / tau_m)
     v = peak = rest
-    for _ in range(p.steps(10 * max(tau_m, p.tau_s))):
-        total = r * ge
-        v_inf = (rest + r * ge * lif.E_E) / (1 + total)
+    for _ in range(p.steps(10 * max(tau_m, p.tau_s, tau_gs))):
+        total = r * (ge + gs)
+        v_inf = (rest + r * (ge + gs) * lif.E_E) / (1 + total)
         v = v_inf + (v - v_inf) * am * np.exp(-p.dt / tau_m * total)
-        ge *= ag
+        ge, gs = ge * ag, gs * ags
         peak = max(peak, v)
     return peak - rest
 
 
 def physiological_gain(c: connectome.Connectome, p: lif.Params | None = None) -> float:
-    """The gain at which `unitary_epsp` reads EPSP_MV, by bisection."""
-    p = p or lif.Params(gain=1.0)
+    """The ORN synapse's gain at which `unitary_epsp` reads EPSP_MV, the leak solved under it."""
+    # The PN's leak is its recorded rest minus the drive the ORN route makes at that gain, so
+    # the leak is linear in the route's share and two reads give it at any share; the network
+    # stays at p.gain and the ORN-to-PN row carries the ratio.
+    p = p or lif.Params(gain=lif.NETWORK_GAIN)
+    pn = c.select([f"{GLOMERULUS}_adPN"])[0]
+    fast, slow = lif.orn_shares(p.tau_s)
+    at = []
+    for share in (0.0, 1.0):  # the route off, and at the pinned gain p.gain (fast + slow)
+        with routes(lif.ROUTES | {ORN_TO_PN: (share * fast, share * slow)}):
+            at.append(lif.operating_point(c, p)[0][pn])
+    pinned = p.gain * (fast + slow)
+    leak = lambda gain: at[0] + (at[1] - at[0]) * gain / pinned  # noqa: E731 - a local alias
     lo, hi = 1e-4, 10.0
     for _ in range(50):
         mid = np.sqrt(lo * hi)
-        lo, hi = (mid, hi) if unitary_epsp(c, replace(p, gain=mid)) < EPSP_MV else (lo, mid)
+        over = unitary_epsp(c, p, orn_gain=mid, leak=leak(mid)) > EPSP_MV
+        lo, hi = (lo, mid) if over else (mid, hi)
     return float(np.sqrt(lo * hi))
+
+
+def print_pins(c: connectome.Connectome) -> bool:
+    """The ORN synapse's pins against their derivation: ORN_PN_GAIN and the route's shares."""
+    gain = physiological_gain(c)
+    fast, slow = lif.orn_shares()
+    print(f"the ORN synapse: unitary EPSP {EPSP_MV} mV in a {GLOMERULUS} PN at the route gain "
+          f"{gain:.5f} (lif.ORN_PN_GAIN {lif.ORN_PN_GAIN}), {gain / lif.NETWORK_GAIN:.3f} times "
+          f"the network's {lif.NETWORK_GAIN}; the slow component's charge share "
+          f"{lif.ORN_SLOW_CHARGE} on {lif.GS[('class', 'ALPN')]:.0f} ms puts the increments at "
+          f"{fast / (fast + slow):.4f} fast and {slow / (fast + slow):.4f} slow, the ROUTES row "
+          f"({fast:.4f}, {slow:.4f}); PRE_HALF {lif.PRE_HALF} ({pre_half(c):.3f} from the median "
+          f"terminal)")  # fmt: skip
+    ok = abs(gain - lif.ORN_PN_GAIN) < 1e-3 * lif.ORN_PN_GAIN
+    print(f"  pins {'match' if ok else 'DRIFT: re-pin lif.ORN_PN_GAIN'}")
+    return ok
 
 
 def pre_half(c: connectome.Connectome) -> float:
@@ -151,33 +220,50 @@ def pre_half(c: connectome.Connectome) -> float:
     return float(np.median(onto * lif.G_SYN * tau / 1000 * LN_REST_HZ))
 
 
+def probe_graph(c: connectome.Connectome, orn: int) -> connectome.Connectome:
+    """`c` with one ORN silent: no spontaneous spikes, so its resources start and stay full."""
+    own = np.full(c.n, np.nan)
+    own[orn] = 0.0
+    return replace(c, neurons=c.neurons.assign(spontaneous_hz=own))
+
+
+def pulses(orn: np.ndarray, p: lif.Params, t0: float, hz: float, ms: float) -> list[Stimulus]:
+    """Regular nerve pulses on `orn` at `hz` for `ms` from `t0`, one forced spike each."""
+    return [Stimulus(orn, 1000 / p.dt, t, t + p.dt) for t in t0 + np.arange(0, ms, 1000 / hz)]
+
+
 def epsp_jobs(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
-    """Paired probed runs: none, one extra ORN spike at T0_MS, a TRAIN_N-spike train at TRAIN_HZ."""
+    """Paired probed runs on one silent ORN: none, one spike at T0_MS, Kazama's two trains."""
     pn, orn = c.select([f"{GLOMERULUS}_adPN"])[:1], c.select([f"ORN_{GLOMERULUS}"])[:1]
-    one = Stimulus(orn, 1000 / p.dt, T0_MS, T0_MS + p.dt)
-    train = [
-        Stimulus(orn, 1000 / p.dt, t, t + p.dt)
-        for t in T0_MS + np.arange(TRAIN_N) * 1000 / TRAIN_HZ
-    ]
-    ms = T0_MS + TRAIN_N * 1000 / TRAIN_HZ + 200
-    return [
-        lif.Job(c, p, ms, [], seed, pn),
-        lif.Job(c, p, ms, [one], seed, pn),
-        lif.Job(c, p, ms, train, seed, pn),
-    ]
+    graph = probe_graph(c, int(orn[0]))
+    one = pulses(orn, p, T0_MS, 1000 / p.dt, p.dt)
+    train = pulses(orn, p, T0_MS, CONDITION_HZ, CONDITION_MS)
+    train += pulses(orn, p, T0_MS + CONDITION_MS, TRAIN_HZ, TRAIN_MS)
+    ms = T0_MS + CONDITION_MS + TRAIN_MS + 200
+    return [lif.Job(graph, p, ms, stimuli, seed, pn) for stimuli in ([], one, train)]
 
 
 def read_epsps(spikes: list[lif.Spikes], p: lif.Params) -> tuple[float, float, float]:
-    """The unitary EPSP's peak mV, the tenth train EPSP over the first, the rest before it."""
+    """The unitary EPSP's peak mV, the tenth test EPSP over the first, the rest before both."""
     base, one, train = (s.v[0] for s in spikes)
     at = p.steps(T0_MS)
-    window = p.steps(60.0)  # the peak within this of the spike
+    window = p.steps(min(60.0, 1000 / TRAIN_HZ))  # the peak within this of the pulse
     unitary = float((one - base)[at : at + window].max())
-    step = p.steps(1000 / TRAIN_HZ)
+    step, first = p.steps(1000 / TRAIN_HZ), p.steps(T0_MS + CONDITION_MS)
     diff = train - base
-    peaks = [diff[at + k * step : at + k * step + window].max() for k in range(TRAIN_N)]
+    peaks = [diff[first + k * step : first + k * step + window].max() for k in range(TRAIN_N)]
     tenth = float(peaks[-1] / peaks[0]) if peaks[0] > 0 else np.nan
     return unitary, tenth, float(base[:at].mean())
+
+
+def resting_depression(c: connectome.Connectome, p: lif.Params, hz: float) -> tuple[float, float]:
+    """An ORN's steady release at `hz`, fast and charge-weighted: spontaneous over rested EPSC."""
+    release, tau_rec, release2, tau_rec2 = (column[c.select([f"ORN_{GLOMERULUS}"])[0]]
+                                            for column in lif.depression(c, p))  # fmt: skip
+    x = 1 / (1 + release * hz / 1000 * tau_rec)
+    x2 = 1 / (1 + release2 * hz / 1000 * tau_rec2)
+    q = lif.ORN_SLOW_CHARGE if lif.ROUTES.get(ORN_TO_PN, (1, 0))[1] else 0.0
+    return x, (1 - q) * x + q * x2
 
 
 def rest_job(c: connectome.Connectome, p: lif.Params, seed: int) -> lif.Job:
@@ -188,9 +274,10 @@ def local(
     c: connectome.Connectome, gains: dict[str, float], seeds: int = SEEDS,
     mechanisms: dict[str, dict] | None = None,
 ) -> pd.DataFrame:  # fmt: skip
-    """Per mechanism, gain and seed: PN rest per cell, LN rest, EPSP, tenth, rest mV, censored."""
+    """Per mechanism, gain and seed: PN rest per cell and per type, LN rest, the probe rows."""
     sub, _, _ = antennal_lobe(c)
     pn, ln = lif.family(sub, EPN), (sub.neurons["class"] == "ALLN").to_numpy()
+    types = sub.neurons.type.to_numpy()[pn]  # the per-glomerulus read, Turner's spread
     rows = []
     for mechanism, table in (mechanisms or MECHANISMS).items():
         with routes(lif.ROUTES | table):
@@ -206,15 +293,16 @@ def local(
             unitary, tenth, rest_mv = read_epsps(paired, lif.Params(gain=gain))
             window = (rest.t_ms >= 0) & (rest.t_ms < REST_MS)
             per = np.bincount(rest.neuron[window], minlength=sub.n) / (REST_MS / 1000)
+            by_type = pd.Series(per[pn]).groupby(types).mean()
             rows.append((
                 mechanism, label, gain, seed, per[pn].mean(), np.median(per[pn]),
                 ((per[pn] >= REST_HZ["ALPN"][0]) & (per[pn] <= REST_HZ["ALPN"][1])).mean(),
-                (per[pn] > 0).mean(), per[ln].mean(), unitary, tenth, rest_mv,
-                any(s.censored for s in (rest, *paired)),
+                (per[pn] > 0).mean(), by_type.mean(), by_type.std(), per[ln].mean(), unitary,
+                tenth, rest_mv, any(s.censored for s in (rest, *paired)),
             ))  # fmt: skip
     return pd.DataFrame(rows, columns=[
         "mechanism", "grid", "gain", "seed", "pn_hz", "pn_median", "pn_inside", "pn_active",
-        "ln_hz", "epsp_mv", "tenth", "rest_mv", "censored",
+        "type_hz", "type_sd", "ln_hz", "epsp_mv", "tenth", "rest_mv", "censored",
     ])  # fmt: skip
 
 
@@ -235,32 +323,51 @@ def print_local(
     print(f"antennal lobe: {sub.n - rows.size:,} cells of {AL_CLASSES} and ORNs, {rows.size:,} "
           f"boundary cells forced at 0 Hz supplying {share:.1%} of the lobe's input synapses; "
           f"{sub.post.size:,} edges")  # fmt: skip
-    phys = physiological_gain(c)
-    pn = c.select([f"{GLOMERULUS}_adPN"])[0]
-    leak = lif.operating_point(c, lif.Params(gain=phys))[0][pn]
-    print(f"unitary EPSP in a {GLOMERULUS} PN, {synapses_per_orn(c):.0f} synapses per ORN "
-          f"onto {lif.resistance(c)[pn] * 1000:.0f} MOhm from its leak {leak:.1f} mV: reads "
-          f"{EPSP_MV} mV at gain {phys:.4f}, the physiological gain; PRE_HALF {lif.PRE_HALF} "
-          f"nS per unit gain ({pre_half(c):.3f} from the median terminal)")  # fmt: skip
+    phys = GRID_GAIN
+    p = lif.Params(gain=lif.NETWORK_GAIN)
+    print_leaks(c, p)
+    x, weighted = resting_depression(c, p, RESTING_HZ)
+    print(f"resting depression at Kazama's {RESTING_HZ:.0f} Hz: the fast resource {x:.2f}, "
+          f"charge-weighted {weighted:.2f}, against their {RESTING_DEPRESSION:.2f}")  # fmt: skip
     gains = {f"{f:g}": f * phys for f in fractions}
     table = local(c, gains, seeds, mechanisms)
     rest = lif.FAMILIES[("class", "ALPN")][0]
     print(f"\n  {'mechanism':13}{'gain':>8}{'PN Hz':>7}{'median':>7}{'in 1-5':>7}{'active':>7}"
-          f"{'LN Hz':>7}{'EPSP':>7}{'10th':>6}{'PN mV':>7}{'cens':>5}  PN median in "
-          f"{REST_HZ['ALPN']}, LN mean in {REST_HZ['ALLN']}, EPSP {EPSP_MV} +- {EPSP_SEM}, tenth "
-          f"{TRAIN_TENTH}, the probed PN's rest {rest:.1f}")  # fmt: skip
+          f"{'type':>7}{'sd':>6}{'LN Hz':>7}{'EPSP':>7}{'10th':>6}{'PN mV':>7}{'cens':>5}  PN "
+          f"median in {REST_HZ['ALPN']}, per-type mean and sd against Turner's {TURNER_HZ}, LN "
+          f"mean in {REST_HZ['ALLN']}, EPSP {EPSP_MV} +- {EPSP_SEM}, tenth {TRAIN_TENTH}, the "
+          f"probed PN's rest {rest:.1f}")  # fmt: skip
     mean = table.groupby(["mechanism", "grid"], sort=False).mean(numeric_only=True)
     for (mechanism, label), r in mean.iterrows():
         ok = passes(r)
-        tail = "  <- physiological" if label == "1" else ""
+        tail = "  <- the network gain" if label == "0.5" else ""
         print(f"  {mechanism:13s}{r.gain:8.4f}{r.pn_hz:7.2f}{r.pn_median:7.2f}{r.pn_inside:7.2f}"
-              f"{r.pn_active:7.2f}{r.ln_hz:7.2f}{r.epsp_mv:7.2f}{r.tenth:6.2f}{r.rest_mv:7.1f}"
-              f"{r.censored:5.0%}  {'pass' if ok else ''}{tail}")  # fmt: skip
-    if "1" in gains:
-        verdict = {m: passes(mean.loc[(m, "1")]) for m in (mechanisms or MECHANISMS)}
-        print("\n  at the physiological gain: " + ", ".join(
+              f"{r.pn_active:7.2f}{r.type_hz:7.2f}{r.type_sd:6.2f}{r.ln_hz:7.2f}{r.epsp_mv:7.2f}"
+              f"{r.tenth:6.2f}{r.rest_mv:7.1f}{r.censored:5.0%}  {'pass' if ok else ''}"
+              f"{tail}")  # fmt: skip
+    if "0.5" in gains:
+        verdict = {m: passes(mean.loc[(m, "0.5")]) for m in (mechanisms or MECHANISMS)}
+        print("\n  at the network gain: " + ", ".join(
             f"{m} {'passes' if ok else 'fails'}" for m, ok in verdict.items()))  # fmt: skip
     return table
+
+
+def print_leaks(c: connectome.Connectome, p: lif.Params) -> None:
+    """The solved leak per recorded PN type, DM1's against Gouwens and Wilson's no-input rest."""
+    leak, _, _, tau_m = lif.operating_point(c, p)
+    dv, r = lif.depolarisation(c, p), lif.resistance(c)
+    for t in ("DM1_lPN", f"{GLOMERULUS}_adPN", "DM4_adPN", "VM2_adPN"):
+        idx = c.select([t])
+        hz = lif.spontaneous(c)[c.select([f"ORN_{t.split('_')[0]}"])].mean()
+        print(f"  {t:9s} {idx.size} cells at {np.median(r[idx]) * 1000:5.0f} MOhm, tau_m "
+              f"{np.median(tau_m[idx]):4.1f} ms, ORNs at {hz:4.1f} Hz: leak "
+              f"{np.median(leak[idx]):6.1f} mV, {np.median(dv[idx]):5.1f} mV of resting "
+              "drive")  # fmt: skip
+    dm1 = float(np.median(leak[c.select(["DM1_lPN"])]))
+    inside = abs(dm1 - NO_INPUT_REST_MV) <= NO_INPUT_SPREAD_MV
+    print(f"  DM1's leak {dm1:.1f} against the no-input rest {NO_INPUT_REST_MV:.0f} +- "
+          f"{NO_INPUT_SPREAD_MV:.0f} (withheld check 1): "
+          f"{'inside' if inside else 'outside'}")  # fmt: skip
 
 
 def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd.DataFrame:
@@ -538,7 +645,7 @@ def print_grid(c: connectome.Connectome, seeds: int) -> None:
     """9d's reduced fit: the controller at every grid gain, each fixed point through the gate."""
     import reflexes  # noqa: PLC0415 - the gate owns the checks
 
-    phys = physiological_gain(c)
+    phys = GRID_GAIN
     scores = {}
     for f in GRID:
         p = lif.Params(gain=f * phys)
@@ -616,7 +723,7 @@ def print_static(
     """The gate's rest and sugar trials over the grid at the static read: the window decision."""
     import reflexes  # noqa: PLC0415 - the gate owns the trials
 
-    phys = physiological_gain(c)
+    phys = GRID_GAIN
     fam = families(c)
     mn9 = c.select(reflexes.MN9)
     unforced = np.flatnonzero(~lif.terminals(c))
@@ -653,15 +760,20 @@ def main(  # noqa: PLR0913, C901 - one flag per experiment
     nulls: bool,  # noqa: FBT001 - a flag
     grid: bool,  # noqa: FBT001 - a flag
     fractions: list[float],
+    pins: bool = False,  # noqa: FBT001, FBT002 - a flag
 ) -> int:
+    """Nonzero unless the ORN synapse's pins match their derivation (`print_pins`)."""
     t0 = time.perf_counter()
     c = connectome.load()
-    if not (static or controller or perturbation or nulls or grid):
+    ok = print_pins(c)
+    if pins:
+        return 0 if ok else 1
+    if not (mechanism or static or controller or perturbation or nulls or grid):
         print_local(c, seeds)
-    phys = physiological_gain(c)
+    phys = GRID_GAIN
     for name in mechanism or ():
         for f in fractions:
-            print(f"\nBhandawat transform under {name} at {f:g} of the physiological gain, "
+            print(f"\nBhandawat transform under {name} at {f:g} of the grid's gain, "
                   f"{f * phys:.4f}")  # fmt: skip
             with routes(lif.ROUTES | MECHANISMS[name]):
                 print_transform(transform(c, lif.Params(gain=f * phys), seeds))
@@ -682,12 +794,16 @@ def main(  # noqa: PLR0913, C901 - one flag per experiment
     if grid:
         print_grid(c, seeds)
     print(f"\n{time.perf_counter() - t0:.0f}s")
-    return 0
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
+    ap.add_argument("--pins", action="store_true", help="the ORN synapse's pins alone")
+    ap.add_argument("--setting", choices=list(lif.ORN_SYNAPSE), default="A",
+                    help="the ORN synapse's slow component: A measured, B refit")  # fmt: skip
+    ap.add_argument("--tau-m", type=float, help="the PN's membrane constant, Nagel's 5 ms")
     ap.add_argument(
         "--transform",
         choices=list(MECHANISMS),
@@ -719,5 +835,8 @@ if __name__ == "__main__":
     ap.add_argument("--eta", type=float, default=ETA, help="the step exponent, 9d's dial")
     a = ap.parse_args()
     ETA = a.eta
-    sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls, a.grid,
-                  a.fraction or [1.0]))  # fmt: skip
+    with setting(a.setting, a.tau_m):
+        print(f"ORN synapse setting {a.setting}, the PN's tau_m "
+              f"{lif.FAMILIES[('class', 'ALPN')][3]} ms")  # fmt: skip
+        sys.exit(main(a.seeds, a.transform, a.static, a.controller, a.perturb, a.nulls, a.grid,
+                      a.fraction or [0.5], pins=a.pins))  # fmt: skip

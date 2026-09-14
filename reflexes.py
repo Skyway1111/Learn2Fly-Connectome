@@ -21,7 +21,7 @@ from lif import Stimulus
 # The frozen model: the class defaults with nothing fitted, at 1/2 of the physiological gain
 # 0.1130 (the DM6 PN's unitary EPSP at its recorded 6.19 mV, 9e), the grid point the gate is
 # greenest at, 13 of 15 on six seeds (research/route-audit.md "The full graph").
-PARAMS = lif.Params(gain=0.0565)
+PARAMS = lif.Params(gain=lif.NETWORK_GAIN)
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 BITTER = ["LB1a", "LB1b", "LB1c", "LB1d"]

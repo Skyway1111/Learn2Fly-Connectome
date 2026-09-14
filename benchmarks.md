@@ -120,3 +120,6 @@ spread (`data/reflexes-15a-A-gain0.0565.log` against `data/operating-9f.log`). C
 | `python reflexes.py --no-null`, 6 seeds | 39 s | load 12 s; 180 s with both nulls before |
 | `python -m pytest tests/test_gpu.py`, 11 tests | 489 s | the f64 parity runs with both slow routes and the session split |
 | the CPU files, 46 tests with the Brian2 oracle | 39 s | 660 s for the whole suite before: the oracle's run is 1.3 s simulated instead of 4.8 |
+| `python physiology.py` at the frozen model, 6 seeds | 375 s | about an hour before phase A (`data/physiology-15a-B.log`) |
+| `python reflexes.py`, 6 seeds with both nulls | 140 s | 180 s before |
+| `python kenyon.py` | about 4 min | the 27 probed runs in one launch |
