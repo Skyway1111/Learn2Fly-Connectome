@@ -2,17 +2,19 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 9, 10a, 15a and the loom half of step 11
-done (`to-do.md` "Next"). `PARAMS` is the class defaults at the network gain 0.0565, the
-brain at rest and feeding there (14 of 15 gate checks at the frozen model, 13 of 17 with the
-odour trial at 15a's model, the nulls red). 15a's two-component ORN synapse at its own gain
-and the PN's recorded membrane leave the lobe twenty times too quiet and the leak 20 to 55
-mV under the no-input rest: the resting ORN drive at the pinned EPSP is the named failure,
-the PN's input side the next candidate. 10a's mushroom-body circuit with APL as one graded
-node per neuropil recruits the fly's KC fraction under an odour where the whole-cell APL
-recruits none. Every run goes through a batched CUDA kernel, spike-identical to the CPU
-kernel in float64 (`benchmarks.md`), with a 1 s baseline and sessions that carry state
-across launches. 
+recordings, iterate. Current state: the `to-do.md` "Done" table (steps 1 to 9, 10a, 15a and
+the loom half of 11 under their old labels); the numbered list there is the execution order,
+one number per session, and 1 is next. `PARAMS` is the class defaults at the network gain
+0.0565, the brain at rest and feeding there (14 of 15 gate checks at the frozen model, 13 of
+17 with the odour trial at 15a's model, the nulls red). The lobe rests twenty times too quiet
+and its leak 20 to 55 mV under the no-input rest because the model feeds a PN 291 resting
+events per second where Kazama's trace shows about 45, a rate-and-variance failure no scalar
+on the EPSP moves (`to-do.md` finding 9). 10a's compartment APL recruits the fly's KC
+fraction, and so does a whole-cell APL at an eighth of the resistance: the rescue is loading,
+and the KC layer does not separate odours whatever APL does (finding 10). Every run goes
+through a batched CUDA kernel, spike-identical to the CPU kernel in float64
+(`benchmarks.md`), with a 1 s baseline and sessions that carry state across launches, except
+a partial block's pending slow and modulatory inputs, which 1 fixes.
 
 This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
 
@@ -38,10 +40,11 @@ model"): held-out 0.55, propagation 0.70 with picrotoxin still exploding the bra
 LC4 decay at the recorded 9 ms with the intact R2 0.51, the Kenyon APL saturation on the
 recording with the class order and the offset rows red, the wiring's polarity 0.741. 15a
 (`research/inhibition-by-receptor.md` "15a") and 10a (`research/kenyon-cell-benchmark.md`
-"10a") are the ninth finding in `to-do.md`. Next (`to-do.md` "Next"): the PN's input side,
-the dendritic attenuation Gouwens and Wilson modelled, against the leak's distance from the
-no-input rest; the APL nodes' coupling against the Inada offset and unconnected rows; 10b's
-plan.
+"10a") are findings 9 and 10 in `to-do.md`, read with `research/2026-09-14-project-review.md`.
+Next (`to-do.md` 1 to 4): the instruments (an intervention keeps the cell's leak, sessions
+carry pending inputs, APL driven graded, the model's identity on every print), then the PN's
+resting input from Kazama's prep, then what fires the PN, then the KC's per-claw drive against
+the odour overlap, with 10b in parallel from 5.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -252,6 +255,9 @@ plan.
 - **The review of that reading and of steps 9 and 10: receptor-specific meaning, calibration
   against withheld, one controller at a time, sequential learning first:**
   `research/2026-09-13-project-review.md`
+- **The review of 9e to 9g, 15a and 10a: the probe's leak, the session's pending inputs,
+  the compartment loading, the MBON target, the reuse measurement, the probabilities:**
+  `research/2026-09-14-project-review.md`
 - **What LC4 and LPLC2 tell the GF, the recorded components, the stimulus, retinotopy from
   the wiring:** `research/loom-encoder.md`
 - **Step plans:** `docs/plans/`. Step 1: `docs/plans/2026-09-11-baseline-spiking-brain.md`.
