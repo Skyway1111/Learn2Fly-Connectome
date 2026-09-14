@@ -108,7 +108,11 @@ if it converges. (5) `routes.py`'s open rows get their paper in the order the tr
 through them, the central-complex columnar loop first. (6) 15b's gap junctions after 15a,
 against a failure 15a leaves. (7) The Fly Cell Atlas head file for the antennal-lobe LN row
 the two joined atlases lack. The encoders' second half, the body and everything after wait on
-a brain that holds still under an odour with its PNs at the recorded rates.
+a brain that holds still under an odour with its PNs at the recorded rates. Plan for (1) to
+(3): `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`. It puts the kernel additions
+(the second release resource, a slow excitatory conductance, the resources started at their
+steady state, sessions) before (1), since they are inert at the frozen model and cut every
+run's baseline from 4.5 s to 1 s, so the benchmarks rerun once.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49,
    reflexes pass with the rewired null failing. Gate: `reflexes.py`. Findings:
@@ -240,7 +244,7 @@ a brain that holds still under an odour with its PNs at the recorded rates.
       the first run: the odour's duration, the reinforcement pulses and the experience
       permitted after. A compartment is an MBON type's KC contacts, and a DAN's `m` lands on
       the contacts of the compartment its type names (Aso 2014), so `m` per compartment needs
-      no synapse coordinates.
+      no synapse coordinates. Plan: `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`.
     - 10b. **The rule.** A reduction of Handler 2019, per KC-to-MBON connection in the MBON's
       compartment: two traces, a coincidence trace (DopR1, cAMP) and an order-sensitive trace
       (DopR2, ER calcium, DAN before KC), plasticity their difference, window about 1.2 s and
@@ -310,11 +314,13 @@ a brain that holds still under an odour with its PNs at the recorded rates.
       components on the ORN terminals, a second release resource beside `x` on both kernels
       with Fig 2d's depression per component and Fig 2f's charge split, the Supplementary Fig
       5 refit as a second, labelled setting. The PN's membrane time constant from Gouwens and
-      Wilson 2009's current-pulse fits, Nagel's 5 ms a model prior and never an acceptance
-      value. The PN class at Gouwens and Wilson's 598 MOhm (n 14, antennae removed), where
-      today one type reads it and the DM6 PN the physiological gain is computed on sits at
-      the rule's 1,925. Hallem and Carlson 2006's spontaneous rate per Or
-      (`data/hallem-2006/`, the `sfr` row) in place of one 10.7 Hz over every ORN. The
+      Wilson 2009's current-pulse fits (Table 1's R_m x C_m, 16.6 to 30.6 ms, the median
+      21.6), Nagel's 5 ms a model prior and never an acceptance value. The PN class at
+      Gouwens and Wilson's 598 MOhm (n 14, antennae removed), where today one type reads it
+      and the DM6 PN the physiological gain is computed on sits at the rule's 1,925. Dweck and
+      Carlson 2023 Fig 2D's native spontaneous rate per ORN class, Hallem and Carlson 2006's
+      empty-neuron `sfr` (`data/hallem-2006/`) where a class is missing, in place of one
+      10.7 Hz over every ORN; Kazama and Wilson's DM4 4 Hz and VM2 7 Hz the check. The
       ORN-to-PN route at the gain Kazama and Wilson's EPSP wants through `ROUTES`, the
       network at the grid gain. Calibration: the unitary EPSP 6.19 mV, the 10 Hz train's tenth
       over first 0.34, the probed rest -44.8. Withheld, committed before the rerun: the solved
@@ -331,7 +337,7 @@ a brain that holds still under an odour with its PNs at the recorded rates.
       `routes.py`'s open rows get their paper in the order the trials ignite through them,
       the central-complex columnar loop first (Turner-Evans 2017, Seelig and Jayaraman 2015,
       Delta7). Not a candidate here: the weak-sugar dose, whose relays have no recording. It
-      stays red until one exists.
+      stays red until one exists. Plan: `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`.
     - 15b. **Gap junctions**, the antennal lobe first: the eLN-to-PN limb is shakB (Yaksi and
       Wilson 2010, its coupling from their dual recordings), a third per-edge weight applied in
       the integration step, the GF output side after. Enters only against a failure 15a leaves

@@ -219,7 +219,10 @@ aside with one background resume.
   Loom encoder, step 11 first half: `docs/plans/2026-09-13-loom-encoder.md`
   GF waveform, step 7a: `docs/plans/2026-09-13-gf-waveform.md`
   Search space, step 8: `docs/plans/2026-09-13-search-space.md`
-  Self-regulation, step 9: `docs/plans/2026-09-13-self-regulation.md`
+  Self-regulation, step 9: `docs/plans/2026-09-13-self-regulation.md`,
+  `docs/plans/2026-09-14-step9-reopened.md`
+  The ORN synapse, step 15a, and the mushroom-body circuit, step 10a:
+  `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
   ensemble ranking:** `research/gf-waveform.md`
 - **Inada 2017: the KC recordings figure by figure, the MaleCNS mapping, calibration against
