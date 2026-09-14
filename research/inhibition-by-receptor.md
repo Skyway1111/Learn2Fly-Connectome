@@ -375,3 +375,47 @@ and from a censored read rises by 1.39, so the approach to the boundary is gradu
 first active iteration lands in the partial regime, where the read differs between neurons.
 Whether the controller then converges at any grid gain, and what MN9 does under sugar at that
 fixed point, is the second pass's question; `ETA` 0.25 follows if 0.1 converges too slowly.
+
+## 9d, second pass: no fixed point at any gain at ETA 0.1
+
+`data/operating-9d-grid-eta0.1.log`, 1,975 s. Every grid gain ends in the cycle, after 12, 12,
+16, 10, 19 and 9 iterations from the lowest gain up. The smaller step changes the amplitude,
+not the alternation: on a silent iteration every unrecorded neuron reads 0 and steps down by
+0.75, on the next the brain is partly or wholly censored (7 to 24 of the 24 trials) and every
+neuron reads 30 to 100 Hz and steps up by 1.3 to 1.4, and the two states alternate to the
+budget. At an eighth of the physiological gain the second iteration held the antennal lobe near
+its rates (PN 5.5 Hz, LN 13) with the rest of the brain silent, the one informative state seen
+in either pass, and the bulk's next step down ignited the brain.
+
+| gain | fraction | ETA 0.5 | ETA 0.1 |
+|---|---|---|---|
+| 0.0055 | 1/32 | cycle after 8 | cycle after 12 |
+| 0.0110 | 1/16 | cycle after 4 | cycle after 12 |
+| 0.0221 | 1/8 | cycle after 4 | cycle after 16 |
+| 0.0442 | 1/4 | not run (censored at the static point) | cycle after 10 |
+| 0.0883 | 1/2 | not run (censored at the static point) | cycle after 19 |
+| 0.1767 | 1 | cycle after 6 (`--controller`) | cycle after 9 |
+
+## The step-9 verdict
+
+The plan's falsification reads: if the regulated brain at the physiological anchor cannot rest
+at the recorded rates with MN9 above 5 Hz under sugar, self-regulation is insufficient. It
+cannot, and not only at the anchor: the threshold-distance controller has no fixed point at
+any grid gain under either step size, so there is no regulated point to run the perturbation,
+the regulated nulls or the withheld checks at, and `reflexes.PARAMS` keeps step 8's dials. What
+the two passes identify is why. The rest activity of this class is what the forced sensory rates
+propagate; the model has no intrinsic noise, adaptation or spontaneous firing of its own, so
+for the 158k neurons without a recorded rate a uniform threshold distance leaves the brain
+either silent or ignited, and their target, the recorded median of 3.45 Hz, lies in neither
+state. A rate controller needs a graded response to regulate against, and the antennal lobe
+alone showed one, briefly, at an eighth of the gain. The controller is not the wrong tool; the
+class has no state for it to hold.
+
+What comes forward, in the plan's words, is step 15's gap junctions and APL compartments; on
+this reading the nearer candidates are a source of graded rest activity for the unrecorded
+families, spontaneous firing or adaptation as a class property with a recording beside it, and a
+controller that moves the recorded families first while the unrecorded bulk holds its static
+distance, which the probe below tests after the plan. The sugar path's silence at MN9 at every
+uncensored gain (the static read) is the same wall step 8 found, now with the resistance rule
+and the operating point read from recordings: the taste path needs a gain at which the antennal
+lobe ignites.
