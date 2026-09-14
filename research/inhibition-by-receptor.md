@@ -434,3 +434,15 @@ under the fast conductance is a step function of the LN threshold: silent on one
 100 Hz on the other, and the recorded 4.6 and 3.45 Hz on neither. This is 9b's verdict with
 the threshold as the lever in place of the gain, and it locates the class's missing state in the
 lobe itself: whatever gives the LNs a graded rest is the next candidate.
+
+## The closing gates
+
+`python -m pytest tests`: 45 passed in 606 s (`data/tests-9-final.log`), Brian2 and f64 GPU
+parity with the slow route, the per-neuron operating point, the baseline rule and the per-run
+trial start. `python reflexes.py` at `PARAMS`: red on three checks on six seeds, MN9 under
+sugar at 100 and 20 Hz and the loom drive, the unforced network at 0.19 Hz and the antennal
+lobe's LNs at 52 Hz at rest (`data/reflexes-9c.log`, 200 s). `python graded.py` under the kept
+input counts: the medulla-on polarity agreement 0.782 against the wiring's 0.717, unchanged
+from step 8 (`data/graded-9.log`, 1,361 s). `python encoders.py`, `build_receptors.py`,
+`build_odour.py` and `build_bhandawat.py` exit zero.
+
