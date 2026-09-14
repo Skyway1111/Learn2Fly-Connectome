@@ -18,9 +18,8 @@ FIGURE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/papers/nagel-2015/ni
 OUT = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/nagel-2015/charge.parquet"
 PANEL = (300, 150, 426, 330)  # Fig 2f's box in the PMC blob, x0, y0, x1, y1
 CONDITIONS = ("first spike", "10 Hz", "50 Hz")  # the panel's x positions, left to right
-# The panel's ink: curare (leaves the slow, curare-resistant component) in blue, IMI (leaves
-# the fast one) in magenta, read as a channel's lead over the others; the axis and the 100%
-# dashed line in black or grey. The drug labels sit in the panel's top LABEL_PX rows.
+# The panel's ink: curare (the slow component remains) in blue, IMI (the fast one) in magenta,
+# each a channel's lead over the others; the axis and the 100% line black, the labels on top.
 BLUE, MAGENTA = 60, 80  # b over r, and r over g, in the dots' anti-aliased ink
 INK = 120  # every channel below: the axis, its ticks, the dashed line
 LABEL_PX = 15

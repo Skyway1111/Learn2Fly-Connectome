@@ -686,3 +686,68 @@ The predictions, from the closed forms of the pinned constants, committed here:
   test EPSP over the first reads about 0.45 against their Fig 8F's 0.35 +- 0.1 (the plan's
   "10 Hz" is Fig 8D's 20 Hz); the probed PN's rest -44.8 by the leak solve.
 
+### The rate alone, commit 1
+
+`data/read_15a_rates.py`, `data/operating-15a-rates.log`, three seeds, the single-resource
+synapse and the 20 ms membrane with the per-type rates in. DM1's ORNs at 28.4 Hz put 22.3 mV
+of resting drive on their PN against 17.9 under the class mean, 25% more where the prediction
+said 9%, since the prediction used setting A's constants and commit 1 kept Nagel's single
+resource (0.22, 893 ms), whose steady release saturates later; the DM1 leak moves from -62.7
+to -67.1, 15 mV outside check 1's bar. DM6's drive falls 6% (11.1 mV) and the physiological
+gain moves 1.4%, as predicted. The lobe's rest is unchanged: cholinergic PNs 0.07 to 0.37 Hz,
+median 0, 2 to 7% active, LNs 0.05 to 0.28. The per-type table shows what the mean hides:
+the 10% of PN types that fire are the VP2 thermosensory PNs (4 to 11 Hz, driven by the
+arista's hot cells at 37 Hz); every olfactory uniglomerular PN is silent.
+
+### The two components, commit 2, the ORN route at its own gain
+
+`python operating.py --seeds 3` (`data/operating-15a-A.log`, setting A on the 21.6 ms
+membrane) and the labelled alternatives (`--tau-m 5`, `--setting B`, both, the logs
+`data/operating-15a-*.log`), each with its route gain derived under its own setting. The
+pins at the default: the route gain 0.10883, 1.93 times the network's, the increments 0.985
+on the 5 ms decay and 0.015 on the 80 ms one; PRE_HALF unchanged at 9.712; the GABA-B shares
+re-pinned under the new leak and membrane, the PN's 0.0193 to 0.0184 and the LN's 5.39e-5
+to 5.13e-5 (`build_receptors.py`).
+
+| setting, membrane | route gain over the network's | DM1 leak, mV (bar -52 +- 5) | DM6 leak | DM1 drive, mV | PN rest Hz, median, active (fast route; all routes) | per-type mean +- sd (Turner 4.6 +- 4.2) | LN Hz (fast; all) | EPSP probe, mV | tenth over first (0.35) |
+|---|---|---|---|---|---|---|---|---|---|
+| A, 21.6 ms | 1.93 | -107.7 | -73.4 | 62.9 | 0.20, 0, 4%; 0.14, 0, 4% | 0.25 +- 1.2 | 0.16; 0.10 | 5.32 | 0.72 |
+| A, 5 ms | 0.99 | -77.2 | -59.5 | 32.4 | 7.51, 0, 14%; 1.41, 0, 10% | 6.6 +- 21; 1.27 +- 4.4 | 3.81; 0.51 | 6.49 | 0.95 |
+| B, 21.6 ms | 2.03 | -92.8 | -69.6 | 48.0 | 0.20, 0, 4%; 0.14, 0, 4% | 0.25 +- 1.2 | 0.16; 0.10 | 5.60 | 0.79 |
+| B, 5 ms | 1.03 | -69.1 | -57.4 | 24.3 | 7.01, 0, 14%; 1.42, 0, 11% | 6.2 +- 19; 1.28 +- 4.4 | 3.56; 0.52 | 6.72 | 0.96 |
+
+Check 1 fails under every setting: the nearest, setting B on Nagel's 5 ms membrane, lands
+DM1 at -69 against the bar's -57, where the prediction had it inside; on the 21.6 ms membrane
+the route needs twice the network gain for the pinned peak and DM1's leak sits 40 to 55 mV
+under the recording. The membrane setting decides the lobe's rest as much as the synapse:
+on 5 ms the route gain is the network's, the fast EPSP is narrow, and 14% of the PNs fire
+at 7 Hz with the LNs at 3.6 to 3.8, a bimodal lobe whose median PN is still silent; on
+21.6 ms the lobe is quiet by twentyfold. With all three inhibition routes the 5 ms lobe's
+per-type mean, 1.3 +- 4.4 Hz, is the only read near Turner's 4.6 +- 4.2, and its median is 0.
+No setting passes check 1 or 2, so none is adopted; the note's reason stands as the read: a
+solved leak 20 to 55 mV under the no-input rest says the resting ORN drive on the PN is
+two to four times the fly's at the pinned EPSP, whichever membrane carries it.
+
+The resting depression at Kazama's 4 Hz reads the fast resource at 0.52 and the
+charge-weighted 0.58 against their 0.37, as predicted. Against the predictions: the two
+components on Gouwens' membrane put DM1 three times further outside check 1 than predicted
+(-108 against -79), because the slow component's steady release at 28 Hz sits at 0.38 of full
+against the fast one's 0.13, so at rest it carries 0.7 of the fast drive and the route at
+1.9 times the network gain carries the rest; DM6 lands at -73 against the predicted -61. The
+rest rate stays where predicted: the median 0, the mean 0.2 Hz, the LNs 0.16, ten to twenty
+times under the recordings; check 2 fails. The EPSP probe, with every ORN silent, reads 5.32
+mV where the closed form pins 6.19 on the median ORN, the probed pair's synapse count being
+under the median; the tenth over first under Kazama's protocol reads 0.72 against 0.35, the
+fast component's 7 Hz conditioning depleting less than Kazama's synapse did.
+
+The transform (`data/operating-15a-transform.log`, the lobe at the network gain, three seeds):
+under the fast route r 0.60 and RMS 110 Hz, under all three inhibition routes r 0.56 and RMS
+117, against the bars 0.8 and 87. Check 3 fails, r up from 9f's 0.55 and RMS down from 129,
+the prediction that setting A lifts r past 0.8 wrong: the PN peaks rise with the ORN rate
+from 25 Hz on, as predicted, but saturate at 60 to 150 Hz where the recording reaches 150 to
+250, and DM1 reads under 30 Hz at every rate, its ORNs' 28 Hz spontaneous rate leaving both
+resources depleted when the odour arrives. Setting B reads the same, r 0.56 and RMS 111 under
+the fast route, 0.52 and 120 under all three: its 33 s recovery adds nothing on a 500 ms
+window, since the fast component carries the peak in both settings. Check 4, the lateral
+inhibition, waits on a lobe that rests, and this one does not.
+

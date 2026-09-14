@@ -240,7 +240,7 @@ What changed, and what each change says.
   reads 20; the deconvolved rate at that speed is a burst then nothing, so the mean of 24
   trials of a few unitary EPSPs is sharper than the expected drive, and the number is not
   read as the membrane's.
-- **The intact amplitude no longer depends on gain.** The drive is the component at any gain,
+- **The intact amplitude does not depend on gain.** The drive is the component at any gain,
   2.6 mV at r/v 40 against the trace's 3.0 and Fig 2E's 3.9 (z -2.0); the gap is the
   components' sum against the intact recording, Ache's own R2 0.83 at this speed, not the
   taste path's gain. The `--ensemble` spread on the drive is zero now by construction and is

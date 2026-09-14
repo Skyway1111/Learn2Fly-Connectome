@@ -203,8 +203,13 @@ process, and `snapshot` copies either. `reflexes.measure_many`,
 
 ## Gate
 
-`reflexes.py` owns the experiment: population selectors as type lists, the seven trials per
-seed (`trials`), the check table with its thresholds, the provenance tables, and `PARAMS`.
+`reflexes.py` owns the experiment: population selectors as type lists, the eight trials per
+seed (`trials`: rest, the four sugar and bitter trials, the loom, the quiet trial, and since
+15a the odour trial, ethyl butyrate at Hallem's ORN rates from `operating.odour`, whose two
+checks read each Bhandawat glomerulus's PN peak against its digitized curve at that rate
+inside the points' spread, `odour_targets`, and the network under `IGNITED_HZ` through 300
+ms after), the check table with its thresholds, the provenance tables, and `PARAMS`, the
+class defaults at `lif.NETWORK_GAIN`.
 `numbers` turns the seven spike trains into a flat dict; `measure_many` runs a batch of
 candidates through `parallel.run_many` and `measure` is the one-candidate case; `checks` turns
 the dict into pass/fail against `CHECKS`; `objective` sums, over
@@ -384,15 +389,24 @@ balanced over ON and OFF, against a label-permutation null.
 
 ## Antennal lobe and the operating point
 
-`operating.py` is step 9's experiment module. `antennal_lobe(c)` is the lobe's classes and
-the ORNs as a `subgraph` with its anatomy kept and every presynaptic cell outside it forced
-at 0 Hz, the ORNs at `SPONTANEOUS`. A mechanism is a `ROUTES` setting (`MECHANISMS`) applied
-under the `routes` context manager; `physiological_gain` bisects the closed-form unitary
-ORN-to-PN EPSP (`unitary_epsp`, from the PN's leak) to `EPSP_MV`; `local` runs each mechanism
-over `GRID` (and `EXPLORATORY`, labelled) with paired probed runs for the EPSP, the train and
-the probed PN's rest voltage (`epsp_jobs`, `read_epsps`), scoring the cholinergic PNs per
-cell, their median against `REST_HZ`; `transform` is the Bhandawat prediction on the
-recording's axes, the peak rate with the rest inside it against the forced ORN rate. On the
+`operating.py` is step 9's and 15a's experiment module. `bounded(c, inside)` is a circuit as
+a `subgraph` with its anatomy kept and every presynaptic cell outside it as a silent
+boundary, its own inputs zeroed so it fires only when forced; `antennal_lobe(c)` is the
+lobe's classes and the ORNs on it, the ORNs at their `SPONTANEOUS` rates. A mechanism is a
+`ROUTES` setting (`MECHANISMS`: fast, postsynaptic, presynaptic, all) applied under the
+`routes` context manager, and `setting(c, name, tau_m)` swaps the ORN synapse's
+`lif.ORN_SYNAPSE` row and the PN's membrane constant for a block, deriving the ORN route's
+gain under them. `physiological_gain` bisects the closed-form two-component unitary
+ORN-to-PN EPSP (`unitary_epsp`, from the PN's leak, which is linear in the route's share and
+read at two shares) to `EPSP_MV`; `print_pins` checks `lif.ORN_PN_GAIN` and the route's
+increment shares against it. `local` runs each mechanism over `GRID` on `GRID_GAIN` (and
+`EXPLORATORY`, labelled) with paired probed runs on `probe_graph`, every ORN silent as in
+Kazama and Wilson's prep, for the EPSP, Kazama's 7 Hz then 20 Hz protocol and the probed
+PN's rest voltage (`epsp_jobs`, `read_epsps`), scoring the cholinergic PNs per cell and per
+type, their median against `REST_HZ` and their type means against `TURNER_HZ`;
+`print_leaks` reads the solved leak per recorded PN type against Gouwens and Wilson's
+no-input rest; `transform` is the Bhandawat prediction on the recording's axes, the peak
+rate with the rest inside it against the forced ORN rate. On the
 full graph, `print_static` is the gate's rest, sugar and quiet trials over the grid with
 censored trials left out of every mean, and the controller is an outer loop, never kernel
 state: `iterate` runs the `mixture` (rest, sugar at `SUGAR_HZ`, the odour from
@@ -406,6 +420,29 @@ landed distances live in `lif.OPERATING[(tag, c.key)]`, cached by `fixed_point` 
 `data/operating/<tag>-<key>.npy` only when converged, and `Params.operating` names the tag so
 every benchmark reads them through `rules`. `perturb` is the APL over-activation and
 silencing from the fixed point, through `rates` with the APL drive as an extra stimulus.
+
+## Mushroom body
+
+`kenyon.mushroom_body(c)` is 10a's circuit: the KC, MBON, DAN, APL and DPM cells on
+`operating.bounded`, with the boundary's uniglomerular PNs (a cholinergic PN whose type
+names a glomerulus with ORNs, `uniglomerular`) resting at `PN_REST_HZ` through the
+`spontaneous_hz` column and every other boundary cell silent. Under an odour
+(`odour_stimulus`) those PNs follow Olsen 2010's Eq 1 (`pn_rate`, `OLSEN`) over the odour's
+ORN rate per glomerulus, which `door_rates` reads from DoOR's merged matrix
+(`data/hallem-2006/door_response_matrix.csv`, InChIKey rows, receptors mapped to glomeruli by
+`door_mappings.csv`) back-transformed to Hallem 2006's scale, a mixture the proportion-weighted
+sum clipped at the scale's top (`ODOURS`, `MIXTURES`). `population` runs the odours and reads
+the KCs recruited over `RESPONSE_MS`, Chen 2026's population sparseness and the count vectors
+whose pairwise Fisher z `overlap` gives, against the bars in `research/kenyon-cell-benchmark.md`
+"10a". `apl_compartments(sub, c)` is 15c's graph transform: each APL becomes one graded node
+per neuropil of `MB_NEUROPILS` and one for the rest, with the contacts
+`data/malecns-v1.0/mb-synapses.parquet` places in that neuropil (both directions, the
+synapse counts preserved), each node keeping type APL so it reads `R_IN`'s 120 MOhm and
+`GRADED`, the whole cells left contactless as `APL_whole`; the nodes are independent, Amin
+2020's reading. `build_mb_synapses.py` writes the parquet from the traced-only synapse
+feather, whose `primary_post` resolves the lobes, the peduncle and the calyx and no
+compartment. The Inada benchmark runs on the circuit with `--circuit` (one KC per Fig 4C run)
+and on the split APL with `--compartments`.
 
 ## Route audit
 

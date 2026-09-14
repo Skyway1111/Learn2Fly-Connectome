@@ -35,19 +35,16 @@ CLASSES = [
     "ai1A", "ai1B", "ai2A", "ai2B", "ai2C", "at1", "pb1A", "pb1B", "pb3A", "pb3B",
 ]  # fmt: skip
 N = 5
-# The paper's own summary of the 32 classes (research/physiology-by-family.md "Baseline"): the
-# digitizing must reproduce it before a row is trusted. Its lowest bar, ab5B, is one pixel
-# tall on the blob, the height of a dash of the box around the bars, so it is read from the
-# text's range instead.
+# The paper's own summary of the 32 classes, which the digitizing must reproduce; the lowest
+# bar, ab5B, is one pixel on the blob (a dash's height) and reads the text's range (TRAPS.md).
 MEAN_HZ, RANGE_HZ = 10.7, (0.4, 28.7)
 TEXT = {"ab5B": RANGE_HZ[0]}
 TOLERANCE_HZ = 0.4
 # The check on the table, never a fit: Kazama and Wilson 2008's DM4 ORNs at 4 Hz, VM2's at 7.
 KAZAMA = {"DM4": 4.0, "VM2": 7.0}
 OSN = re.compile(r"^(ab|ai|at|pb|ac|sac)\d+[A-D]?$")
-# The classes Munch and Galizia's table names otherwise: ab9 (Couto 2005, Or69a to D and Or67b
-# to VA3) and the intermediate sensilla, the table's at2 and at3 rows, which Lin and Potter
-# 2015 reclassified as intermediate and Dweck labels ai1 and ai2 in that order.
+# The classes Munch's table names otherwise: ab9 (Couto 2005) and the intermediate sensilla,
+# its at2 and at3 rows, ai1 and ai2 in Dweck's labels after Lin and Potter 2015.
 RENAMED = {
     "ab9A": "D", "ab9B": "VA3", "at1": "DA1",
     "ai1A": "DC3", "ai1B": "DA3", "ai2A": "DC1", "ai2B": "DA4m", "ai2C": "DA4l",
@@ -77,9 +74,8 @@ def digitize() -> pd.DataFrame:
     r, g, b = im[..., 0], im[..., 1], im[..., 2]
     slate = (r < SLATE[0]) & (g < SLATE[1]) & (b < SLATE[2]) & (b > r + BLUE)
     axis = (r < BLACK) & (g < BLACK) & (b < BLACK)
-    # The y axis is the tallest black column; its ticks are the short black runs just left of
-    # it, TICK_HZ apart from TOP_HZ down, some too faint to find: each found one takes the
-    # value its spacing from the top tick says, and a line through them is the calibration.
+    # The y axis is the tallest black column and its ticks the short runs left of it, TICK_HZ
+    # apart from TOP_HZ down; a found tick takes the value its spacing says, a line fits them.
     x_axis = int(np.argmax(axis.sum(0)))
     on_axis = np.flatnonzero(axis[:, x_axis])
     tick_rows = np.flatnonzero(axis[: on_axis[-1], x_axis - 2 : x_axis].all(1))

@@ -107,11 +107,15 @@ aside with one background resume.
   `neurons.rf_*`; `stimuli(c, loom, p)`; `gf(c)`, the ipsilateral GF; `direct_drive_mv(c, p,
   stimuli, target)`, the linear drive; `residual(loom, p)`, the pinned `RESIDUAL`. `python
   encoders.py` re-pins `ONTO_GF` and `RESIDUAL`.
-- `reflexes.py`: the gate. Owns the populations, `trials`, `numbers`, `measure_many`, `CHECKS`
-  (also the fit objective, `objective`; `IGNITED_HZ`, the network rate above which the brain
-  is ignited, in place of the silent-rest reads), `PARAMS`, `LOOM` and `GF_WINDOW`, the nulls
-  (`NULLS`; under a controller one wiring per null at its own fixed point) and the reflex
-  paths (`PATHS`). Six seeds by default; `--gain` reads Shiu's constants.
+- `reflexes.py`: the gate. Owns the populations, `trials` (`TRIALS` of them, the odour trial
+  last: ethyl butyrate at Hallem's rates from `operating.odour`, checked against the Bhandawat
+  curves at that rate inside the points' spread, `odour_targets`, `odour_peaks`, and the
+  network under `IGNITED_HZ` through 300 ms after), `numbers`, `measure_many`, `CHECKS` (also
+  the fit objective, `objective`; `IGNITED_HZ`, the network rate above which the brain is
+  ignited, in place of the silent-rest reads), `PARAMS` (`lif.Params(gain=lif.NETWORK_GAIN)`,
+  the class defaults), `LOOM` and `GF_WINDOW`, the nulls (`NULLS`; under a controller one
+  wiring per null at its own fixed point) and the reflex paths (`PATHS`). Six seeds by
+  default; `--gain` reads Shiu's constants.
 - `fit.py`: `SPACE`, `FIT_SEEDS`, `WIDTH`, `fit(c, name, trials)` (one optuna study per wiring
   in `data/fit.db`, asked `WIDTH` candidates at a time, a trial the mean objective over
   `FIT_SEEDS`), `near_bounds`, `print_ablation`, `anatomical_gain`. Pins `PARAMS`.
@@ -133,17 +137,47 @@ aside with one background resume.
 - `physiology.py`: `print_resistance` (the R x N read over `R_IN`) and `evaluate(c, p, seeds)`, the
   gate, held-out, the waveform and `propagation.evaluate` on `PARAMS` in one row.
 - `kenyon.py`: the Kenyon-cell benchmark on Inada 2017. `CLASSES`, `MZ19`, `GLOMERULI`,
-  `calibration_table` (Fig 2A to 2C from the rules, `rate_held`), `responses(c, p, seed)`
-  (one probed batch: Fig 1, 3, 4C, 5C and 5D), `predictions`, `print_table` over
-  `data/inada-2017/kenyon.parquet`, which `build_kenyon.py` writes from the paper's numbers
-  and panel reads with their n and role; `--gain` runs at a gain other than `PARAMS`'s.
-- `operating.py`: step 9's experiments. `antennal_lobe(c)` (the lobe with its anatomy kept and
-  a forced boundary), `MECHANISMS` (three `ROUTES` settings under `routes`), `unitary_epsp`,
-  `physiological_gain(c)` (the closed-form EPSP at `EPSP_MV` from the PN's leak), `GRID` and
-  `EXPLORATORY` (5/16 and 3/8, labelled), `local(c, gains, seeds, mechanisms)` and
-  `print_local` (the cholinergic PNs' rest per cell, median and fraction inside `REST_HZ`, the
-  LN mean, the probed EPSP, the train and the probed PN's rest voltage), `transform` and
-  `print_transform` (the Bhandawat 2007 prediction on the recording's axes); on the full graph
+  `calibration_table` (Fig 2A to 2C from the rules, `rate_held`), `responses(c, p, seed,
+  single)` (one probed batch: Fig 1, 3, 4C, 5C and 5D; `single` forces one KC per Fig 4C
+  run), `predictions`, `print_table` over `data/inada-2017/kenyon.parquet`, which
+  `build_kenyon.py` writes from the paper's numbers and panel reads with their n and role;
+  `--gain` runs at a gain other than `PARAMS`'s. 10a: `mushroom_body(c)` (the KC, MBON, DAN,
+  APL and DPM cells on `operating.bounded`, the boundary's uniglomerular PNs at `PN_REST_HZ`
+  through the `spontaneous_hz` column), `door_rates` and `odour_rates` (an odour's or a
+  mixture's ORN rate per glomerulus from DoOR's merged matrix on Hallem's scale, `ODOURS`,
+  `MIXTURES`, `DOOR_SCALE`), `pn_rate` (Olsen 2010 Eq 1, `OLSEN`), `odour_stimulus`,
+  `population` (KCs recruited and Chen's sparseness per odour over `RESPONSE_MS`), `overlap`
+  (a pair's Fisher z), `apl_compartments(sub, c)` (15c: each APL as one graded node per
+  `MB_NEUROPILS` and one for the rest, the contacts placed by `data/malecns-v1.0/mb-synapses.parquet`,
+  the whole cells left as `APL_whole`), the bars `TURNER_RECRUITMENT`, `CHEN`, `SIMILAR`,
+  `DISSIMILAR`; `--circuit`, `--compartments`, `--odours`.
+- `build_mb_synapses.py`: streams the traced-only synapse feather (`research/data-sources.md`)
+  and keeps every synapse with an endpoint in the mushroom body as (pre, post, neuropil) in
+  `data/malecns-v1.0/mb-synapses.parquet`; prints the neuropil counts, 9a's calyx split of the
+  KC-to-KC synapses, the KC-APL contacts per neuropil and the DAN-to-MBON pairing; nonzero
+  unless the count matches `ROWS` and every `NEUROPILS` name resolves.
+- `build_spontaneous.py`: digitizes Dweck and Carlson 2023 Fig 2D (the 32 ORN classes' rates,
+  `CLASSES`, ab5B from the text's range) onto MaleCNS's ORN types through Munch and Galizia's
+  table and `RENAMED`, with Hallem's `sfr` for the types Dweck lacks, into
+  `data/spontaneous.parquet`; nonzero unless the bars reproduce the paper's mean and range.
+- `build_nagel.py`: digitizes Nagel 2015 Fig 2f (the charge remaining in curare and IMI at
+  the first spike, 10 and 50 Hz) into `data/nagel-2015/charge.parquet`; nonzero unless the
+  curare remainder at the first spike matches `lif.ORN_SLOW_CHARGE`.
+- `operating.py`: step 9's and 15a's experiments. `bounded(c, inside)` (a circuit with its
+  presynaptic cells as a silent boundary), `antennal_lobe(c)`, `MECHANISMS` (four `ROUTES`
+  settings under `routes`: fast, postsynaptic, presynaptic, all), `setting(c, name, tau_m)`
+  (the ORN synapse's `lif.ORN_SYNAPSE` row and the PN's membrane constant for a block, the
+  route gain re-derived under them), `unitary_epsp` (both components from the leak),
+  `physiological_gain(c)` (the route gain at which it reads `EPSP_MV`, the leak solved under
+  the same route), `print_pins` (against `lif.ORN_PN_GAIN`, `--pins`), `GRID_GAIN` (9e's
+  0.1130, the grid's anchor) with `GRID` and `EXPLORATORY` (5/16 and 3/8, labelled),
+  `probe_graph` (every ORN silent, Kazama and Wilson's prep), `epsp_jobs` (one nerve pulse,
+  then `CONDITION_HZ` for `CONDITION_MS` and `TRAIN_HZ` for `TRAIN_MS`), `read_epsps`,
+  `resting_depression`, `print_leaks` (the solved leak per recorded PN type, DM1's against
+  `NO_INPUT_REST_MV`), `local(c, gains, seeds, mechanisms)` and `print_local` (the cholinergic
+  PNs' rest per cell and per type against `TURNER_HZ`, the LN mean, the probe rows),
+  `transform` and `print_transform` (the Bhandawat 2007 prediction on the recording's axes);
+  on the full graph
   `print_static` (the gate's rest, sugar and quiet trials over the grid, censored trials left
   out), the controller `iterate(c, p, seeds) -> (d, history, outcome)` over the `mixture`
   (rest, sugar at `SUGAR_HZ`, the odour) toward `targets` (the recorded families, nan
@@ -154,7 +188,8 @@ aside with one background resume.
   grid gain, each fixed point through the gate); `perturb`; `regulated_null` (one wiring per
   null, its own fixed point); `score_transform` against
   `data/bhandawat-2007/transform.parquet`. Flags: `--transform`, `--static`, `--controller`,
-  `--grid`, `--perturb`, `--nulls`, `--fraction` (of the physiological gain, repeatable).
+  `--grid`, `--perturb`, `--nulls`, `--fraction` (of `GRID_GAIN`, repeatable, default 1/2),
+  `--setting A|B`, `--tau-m`, `--pins`.
 - `routes.py`: the route audit. `loops(c, by)` (per type or class: cells, within-group
   excitatory synapses per cell, their share, the rule's median resistance, the product),
   `LICENCES` and `PREFIXES` (the paper and `ROUTES` decision or the open question per row),
@@ -278,12 +313,15 @@ python build_propagation.py # gates any change to the Franconville mapping or th
 python propagation.py   # the causal propagation benchmark at PARAMS, six seeds, ~20 min with the nulls, drugs and the deletion; --fit refits SATURATION and THRESHOLD, nonzero on drift, ~5 min
 python physiology.py    # the resistance read and every benchmark on PARAMS in one table, ~1 h; reports, never gates
 python build_kenyon.py  # gates any change to the Inada targets; prints the row counts by role, ~1 s
-python kenyon.py        # the Kenyon-cell benchmark at PARAMS: calibration figures, then the withheld ones, ~5 min; reports, never gates
+python kenyon.py        # the Kenyon-cell benchmark at PARAMS: calibration figures, then the withheld ones, ~5 min; --circuit the mushroom body alone with one KC per Fig 4C run, --compartments APL split by neuropil, --odours the recruitment, sparseness and overlap rows; reports, never gates
+python build_mb_synapses.py # gates any change to the mushroom-body cut or the neuropil read; streams the 2.97 GB synapse feather, nonzero unless the kept count and the neuropil names match, ~35 s
+python build_spontaneous.py # gates any change to the ORN rate table or the class mapping; nonzero unless the digitized bars reproduce Dweck's mean and range, ~20 s
+python build_nagel.py   # gates any change to the charge-split digitizing; nonzero unless the curare remainder matches lif.ORN_SLOW_CHARGE, ~1 s
 python build_receptors.py # gates any change to the GABA-B digitizing or the protocol fit; nonzero unless the pinned increment shares and time constants match, ~1 min
 python routes.py        # the loop table by type and by class with a licence per row; reports, never gates, ~20 s
 python build_routes.py  # gates any change to the atlas join; streams the 942 MB Davie matrix, writes data/routes/receptors.parquet and prints the feasibility, ~4 min
 python build_odour.py   # gates any change to the odour mapping; prints the receptor and type counts, ~1 s
-python operating.py     # the antennal-lobe experiment: three mechanisms over the gain grid, ~5 min; --transform <mechanism> the Bhandawat prediction and its score, --static the full-graph grid, --controller the fixed point at the physiological gain, --grid the controller at every grid gain through the gate (9d, ~1 h), --perturb the APL arms, --nulls the regulated nulls
+python operating.py     # gates any change to the ORN synapse's constants (nonzero unless the pins match, --pins alone ~30 s); the antennal-lobe experiment: the leaks against the no-input rest, then four mechanisms over the gain grid with the probe rows, ~2 min; --setting B and --tau-m 5 the labelled alternatives, --transform <mechanism> the Bhandawat prediction and its score, --static the full-graph grid, --controller the fixed point, --grid the controller at every grid gain through the gate (9d, ~1 h), --perturb the APL arms, --nulls the regulated nulls
 python build_bhandawat.py # gates any change to the Bhandawat digitizing; nonzero unless every panel calibrates and gives a curve, ~5 s
 python graded.py        # the graded optic lobe: the lamina fit over the grid, the medulla-on polarity beside the wiring floor, the flicker phase, ~20 min; reports, never gates
 python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min

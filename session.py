@@ -18,9 +18,7 @@ if TYPE_CHECKING:
 
 
 def experience_seed(seed: int, k: int) -> int:
-    """The raster seed of a replicate's k-th experience: the replicate's own for the first."""
-    # The first experience draws with the replicate's seed, so a session's first launch is
-    # `lif.run`; later ones derive theirs, so no random state crosses a launch.
+    """A replicate's k-th experience seed: its own for the first, so that launch is `lif.run`."""
     return seed if k == 0 else int(np.random.SeedSequence([seed, k]).generate_state(1)[0])
 
 
@@ -60,10 +58,14 @@ class Session:
             ]  # fmt: skip
             got, self.state = parallel.launch(c, runs, self.state)
             offset = a + runs[0].trial0 - trial0  # launch step to trial step
-            pieces.append([  # one product from the step, as `lif.launch` makes it
-                replace(s, t_ms=(np.rint(s.t_ms / p.dt).astype(int) + offset) * p.dt + self.t_ms)
-                for s in got
-            ])
+            pieces.append(
+                [  # one product from the step, as `lif.launch` makes it
+                    replace(
+                        s, t_ms=(np.rint(s.t_ms / p.dt).astype(int) + offset) * p.dt + self.t_ms
+                    )
+                    for s in got
+                ]
+            )
         self.t_ms += ms
         self.experiences += 1
         return [

@@ -26,9 +26,8 @@ if TYPE_CHECKING:
 
 AL_CLASSES = ["ALPN", "ALLN", "ALIN", "ALON"]
 ORN = ("class", "olfactory")
-# The ROUTES settings compared (the plan's 9b, then 15a): the fast conductance alone, fast plus
-# the postsynaptic GABA-B rows, fast plus the presynaptic row on the ORN terminals, and all
-# three inhibition routes together, as the fly has them.
+# The ROUTES settings compared (9b, then 15a): the fast conductance alone, with the postsynaptic
+# GABA-B rows, with the presynaptic row on the ORN terminals, and with all of them, as the fly.
 MECHANISMS = {
     "fast": {},
     "postsynaptic": {k: v for k, v in lif.GABA_B_ROUTES.items() if k[1] != ORN},
@@ -41,9 +40,8 @@ EPSP_MV = 6.19
 EPSP_SEM = 0.45
 GLOMERULUS = "DM6"
 ORN_TO_PN = (ORN, ("class", "ALPN"))  # the ROUTES row the ORN synapse's share sits on
-# The grid stays on 9e's physiological gain, 0.1130, whose half is the network gain; the ORN
-# route carries its own gain through ROUTES at every grid point, so the grid is a labelled
-# scan of the network gain and 1/2 the confirmatory point (to-do.md, the standing rules).
+# The grid stays on 9e's physiological gain, whose half is the network gain, 1/2 the
+# confirmatory point and the rest a labelled scan; the ORN route rides ROUTES at every point.
 GRID_GAIN = 2 * lif.NETWORK_GAIN
 # Kazama and Wilson 2008 Fig 2C: spontaneous EPSCs in DM4 PNs with antennae intact, 10.6 pA,
 # over the recovered 29.0 at 0.033 Hz, at DM4's spontaneous 4 Hz; a calibration row.
@@ -65,9 +63,8 @@ EXPLORATORY = (5 / 16, 3 / 8)
 REST_HZ = {"ALPN": (1.0, 5.0), "ALLN": (2.3, 4.6)}
 EPN = (("class", "ALPN"), ("nt", "acetylcholine"))  # the uniglomerular PNs' transmitter
 LN_REST_HZ = (2.3 + 4.6) / 2  # the mean of the two LN recordings, PRE_HALF's rate
-# Kazama and Wilson 2008 Fig 8D to 8F, a VM2 PN: nerve pulses at 7 Hz for 4 s mimicking the
-# spontaneous rate, then 20 Hz for 500 ms mimicking a weak odour; the tenth test EPSC over the
-# first read by eye from Fig 8F's 20 Hz curve at 450 ms, 0.35 +- 0.1; a calibration row.
+# Kazama and Wilson 2008 Fig 8D to 8F: nerve pulses at 7 Hz for 4 s, then 20 Hz for 500 ms; the
+# tenth test EPSC over the first, 0.35 +- 0.1 by eye from Fig 8F's 20 Hz curve; a calibration row.
 CONDITION_HZ, CONDITION_MS = 7.0, 4000.0
 TRAIN_HZ, TRAIN_MS, TRAIN_N = 20.0, 500.0, 10
 TRAIN_TENTH = 0.35
@@ -186,9 +183,8 @@ def unitary_epsp(
 
 def physiological_gain(c: connectome.Connectome, p: lif.Params | None = None) -> float:
     """The ORN synapse's gain at which `unitary_epsp` reads EPSP_MV, the leak solved under it."""
-    # The PN's leak is its recorded rest minus the drive the ORN route makes at that gain, so
-    # the leak is linear in the route's share and two reads give it at any share; the network
-    # stays at p.gain and the ORN-to-PN row carries the ratio.
+    # The leak is the recorded rest minus the ORN route's drive, linear in the route's share, so
+    # two reads give it at any share; the network stays at p.gain, the ROUTES row carries the ratio.
     p = p or lif.Params(gain=lif.NETWORK_GAIN)
     pn = c.select([f"{GLOMERULUS}_adPN"])[0]
     fast, slow = lif.orn_shares(p.tau_s)
@@ -235,8 +231,7 @@ def pre_half(c: connectome.Connectome) -> float:
 
 def probe_graph(c: connectome.Connectome) -> connectome.Connectome:
     """`c` with every ORN silent, Kazama and Wilson's prep: antennae removed, the nerve pulsed."""
-    # No spontaneous spike, so the pulsed ORN's resources start and stay full and the PN sits
-    # at its leak, the no-input rest the 6.19 mV EPSP was recorded from.
+    # The pulsed ORN's resources stay full and the PN sits at its leak, the no-input rest.
     own = np.where(lif.family(c, ORN), 0.0, np.nan)
     return replace(c, neurons=c.neurons.assign(spontaneous_hz=own))
 

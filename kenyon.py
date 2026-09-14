@@ -23,24 +23,20 @@ import reflexes
 from lif import Stimulus
 
 TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/inada-2017/kenyon.parquet"
-# 10a: the circuit alone. Its boundary's uniglomerular PNs rest at Turner 2008 Fig 3F's 4.6 Hz
-# and follow Olsen, Bhandawat and Wilson 2010 Eq 1 under an odour, PN = Rmax ORN^1.5 /
-# (ORN^1.5 + sigma^1.5) with Rmax 165 and sigma 12 spikes/s; every other boundary cell is silent.
+# 10a: the circuit alone, its boundary's uniglomerular PNs at Turner 2008 Fig 3F's rest and
+# Olsen 2010 Eq 1 under an odour, Rmax, sigma and the exponent (kenyon-cell-benchmark.md "10a").
 PN_REST_HZ = 4.6
 OLSEN = (165.0, 12.0, 1.5)
-# Turner 2008's and Chen 2026's odours under DoOR's names; an ORN's rate is DoOR's merged
-# response back-transformed to Hallem 2006's scale (`door_rates`), a receptor DoOR lacks for
-# the odour reads 0, and a mixture is the proportion-weighted sum clipped at the scale's top.
+# Turner 2008's and Chen 2026's odours under DoOR's names, their ORN rates from DoOR's merged
+# matrix on Hallem 2006's scale (`door_rates`); a mixture the weighted sum, clipped at the top.
 ODOURS = {"OCT": "3-octanol", "MCH": "4-methylcyclohexanol", "PA": "pentyl acetate"}
 MIXTURES = {"4O:1M": {"OCT": 0.8, "MCH": 0.2}, "1O:4M": {"OCT": 0.2, "MCH": 0.8}}
 DOOR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/hallem-2006/"
 DOOR_SCALE = (-24.0, 294.0)  # door_response_range.csv, Hallem.2006.EN
 ODOUR_MS = 500.0  # Turner 2008: the valve open 500 ms
 RESPONSE_MS = 2000.0  # Turner 2008: a response is read 0 to 2 s after odour onset
-# Withheld, committed in research/kenyon-cell-benchmark.md "10a" before the run: Turner 2008,
-# a given odour evokes spikes in 6 +- 5% of KCs; Chen 2026 Fig 2D to 2F under normal sleep,
-# population sparseness 0.94 and the correlation (Fisher z) 0.52 between the similar pair and
-# 0.42 between the dissimilar one.
+# Withheld, committed in kenyon-cell-benchmark.md "10a" before the run: Turner 2008's KCs
+# recruited per odour; Chen 2026 Fig 2D to 2F's sparseness and pair correlations (Fisher z).
 TURNER_RECRUITMENT = (0.06, 0.05)
 CHEN = {"sparseness": 0.94, "similar_z": 0.52, "dissimilar_z": 0.42}
 SIMILAR, DISSIMILAR = ("4O:1M", "1O:4M"), ("4O:1M", "PA")
@@ -200,9 +196,8 @@ def overlap(counts: dict[str, np.ndarray], pair: tuple[str, str]) -> float:
 
 def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> connectome.Connectome:
     """`sub` with each APL as one graded node per MB_NEUROPILS holding that neuropil's contacts."""
-    # Amin 2020: APL's activity attenuates to nothing across the neuron, so the nodes are
-    # independent; each keeps type APL, so it reads R_IN's 120 MOhm and GRADED, with the
-    # contacts the synapse file (build_mb_synapses.py) places in its neuropil, the rest pooled.
+    # Independent nodes (Amin 2020), each of type APL so it reads R_IN and GRADED, the contacts
+    # placed by build_mb_synapses.py's parquet and the other neuropils pooled: architecture.md.
     syn = pd.read_parquet(build_mb_synapses.OUT)
     body = pd.Index(sub.neurons.bodyId)
     full = c.neurons.bodyId.to_numpy()
@@ -247,7 +242,11 @@ def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> co
     in_syn = np.concatenate((sub.in_synapses, np.bincount(post_all, np.abs(w_all), n)[sub.n :]))
     modulatory = np.concatenate((sub.modulatory, np.zeros(len(rows), bool)))
     return connectome.Connectome(
-        ptr, post_all[order].astype(np.int32), w_all[order].astype(np.float32), neurons, in_syn,
+        ptr,
+        post_all[order].astype(np.int32),
+        w_all[order].astype(np.float32),
+        neurons,
+        in_syn,
         modulatory,
     )
 
@@ -488,12 +487,13 @@ def print_table(title: str, pred: pd.DataFrame, rec: pd.DataFrame | None) -> Non
 
 def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,
                      seed: int) -> None:  # fmt: skip
-    """The 10a rows: KCs recruited and sparseness per odour, the two pairs' overlap, the bars."""
+    """The 10a rows: KCs recruited and sparseness per odour, the pairs' overlap, the bars."""
     df, counts = population(c, sub, p, seed)
     print(f"\n  10a, the circuit under Turner 2008's and Chen 2026's odours, {RESPONSE_MS:.0f} ms "
           f"windows: recruited against Turner's {TURNER_RECRUITMENT[0]:.0%} +- "
           f"{TURNER_RECRUITMENT[1]:.0%}, sparseness against Chen's {CHEN['sparseness']}")  # fmt: skip
-    print("  " + df.round(3).to_string(index=False).replace("\n", "\n  "))
+    table = df.round(3).to_string(index=False)
+    print("  " + table.replace("\n", "\n  "))
     similar, dissimilar = overlap(counts, SIMILAR), overlap(counts, DISSIMILAR)
     print(f"  overlap, Fisher z: {SIMILAR[0]} against {SIMILAR[1]} {similar:.3f} (Chen "
           f"{CHEN['similar_z']}), {DISSIMILAR[0]} against {DISSIMILAR[1]} {dissimilar:.3f} "
@@ -510,12 +510,15 @@ def main(  # noqa: PLR0913 - the benchmark's four settings
     graph = c
     if circuit or compartments or odours:
         graph, rows, share = mushroom_body(c)
-        print(f"the mushroom body alone: {graph.n - rows.size:,} cells with {rows.size:,} boundary "
-              f"cells supplying {share:.1%} of their input synapses, "
-              f"{(lif.spontaneous(graph)[rows] > 0).sum()} uniglomerular PNs at {PN_REST_HZ} Hz")  # fmt: skip
+        resting = (lif.spontaneous(graph)[rows] > 0).sum()
+        print(f"the mushroom body alone: {graph.n - rows.size:,} cells with {rows.size:,} boundary"
+              f" cells supplying {share:.1%} of their input synapses, {resting} uniglomerular "
+              f"PNs at {PN_REST_HZ} Hz")  # fmt: skip
     if compartments:
         graph = apl_compartments(graph, c)
-        print(f"APL as {graph.select(['APL']).size} graded nodes, one per neuropil and one for the rest")
+        print(
+            f"APL as {graph.select(['APL']).size} graded nodes, one per neuropil and one for the rest"
+        )
     if odours:
         print_population(c, graph, p, seed)
     rec = targets()

@@ -215,7 +215,7 @@ Predictions, written before any rerun. The gain grid for `reflexes.py --gain --n
 | calibration R_in, GOhm | 2.19, 1.74, 1.57 | 10, 10, 10 | the recording |
 
 The KC-to-KC zero changes no Fig 1 or Fig 3 row on its own: at this load a probed KC's
-depolarisation comes from its PNs, and the offset row's forced KCs no longer excite the
+depolarisation comes from its PNs, and the offset row's forced KCs do not excite the
 probed cell through the loop, which was already near zero. If the calyx figures (Fig 1D,
 1G) move the wrong way, the calyx split of KC-to-KC edges waits on the synapse-point file.
 
@@ -250,7 +250,7 @@ rest trial at seed 0. Read on 2026-09-13 after the prediction above was committe
 
 What moved as predicted: the Kenyon rows that scale with gain times R_KC, all within 40%, and
 the wall's position, 0.05 to between 0.01 and 0.014, the excitability ratio. What did not: the
-antennal lobe no longer saturates before the brain ignites. Under 8d's kernel a forced ORN
+antennal lobe does not saturate before the brain ignites. Under 8d's kernel a forced ORN
 terminal fired on its cholinergic LN input, 15.9 Hz against the 10.7 forced, and the rule's
 49 GOhm terminals made that the lobe's first instability; with forced cells as terminals
 (the commit above) the lobe rests at PN 0.1 to 0.6 Hz and LN 0.4 to 0.9 up to gain 0.01,
@@ -306,7 +306,7 @@ APL cannot make at any gain.
 The APL saturation lands on the recording, 3.4 times the linear prediction: APL's drive
 onto a KC is not linear in gain at 120 MOhm, since the graded factor `(v - rest)+ /
 V_GRADED` grows with APL's own depolarisation under its forced drive, and the KC's
-conductance load at this gain is no longer small. What the frozen model leaves for 15c is
+conductance load at this gain is not small. What the frozen model leaves for 15c is
 the class order (a'/b' 2.5 times a/b where the fly reads them equal), the offset after a
 KC's own spikes (5 to 30 times too small), the unconnected KCs (none inhibited), the
 GABA-B share (no row in force on the KCs), and the calyx rows: the single-glomerulus peak

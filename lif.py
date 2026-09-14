@@ -48,34 +48,24 @@ SPONTANEOUS = {
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
     ("type", "TRN_VP2"): 37.0,  # Budelli 2019, arista hot cells at 25 C
 }
-# The rate per ORN type, Dweck and Carlson 2023 Fig 2D's 32 classes onto their glomeruli with
-# Hallem and Carlson 2006's empty-neuron `sfr` for the four types Dweck lacks
-# (build_spontaneous.py); a type without a row keeps the class mean above.
+# The rate per ORN type, Dweck and Carlson 2023 Fig 2D with Hallem's `sfr` for the four types it
+# lacks (build_spontaneous.py); a type without a row keeps the class mean above.
 SPONTANEOUS_TABLE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/spontaneous.parquet"
-# Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2,
-# tau_rec2): the resource `x` a fast-route event carries and the resource `x2` a slow-route one
-# does; every other family takes `Params.release` and `tau_rec` with no second resource
-# (research/physiology-by-family.md "Baseline").
-# The ORN-to-PN synapse's two nicotinic components, Nagel, Hong and Wilson 2015: the fast,
-# IMI-resistant one r 0.23 per spike recovering over 1,006 ms and the slow, curare-resistant
-# one r 0.09 over 629 ms under a 10 Hz train, Fig 2d (setting A, as measured); Supplementary
-# Fig 5's refit of the slow one to odour responses, r 0.0073 over 33,247 ms (setting B,
-# `operating.py --setting B`, a labelled alternative).
+# Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2, tau_rec2),
+# `x` riding the fast route and `x2` the slow one; other families take Params' with no `x2`.
+# Nagel 2015's two ORN components, Fig 2d as measured (A) and Supp Fig 5's refit of the slow
+# one (B, `operating.py --setting B`): research/inhibition-by-receptor.md "15a".
 ORN_SYNAPSE = {"A": (0.23, 1006.0, 0.09, 629.0), "B": (0.23, 1006.0, 0.0073, 33247.0)}
 DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["A"]}
 # The slow excitatory conductance `gs`'s decay in ms per postsynaptic family, fed by a positive
-# slow-route weight at E_E: the ORN synapse's slow component on the PN, Nagel 2015's refit
-# tau_g 80 ms (Supplementary Fig 5), since the supplement states no single exponential for the
-# curare-resistant waveform of Fig 2 (Supplementary Fig 3); TAU_GS elsewhere, the same number.
+# slow-route weight at E_E: Nagel 2015's refit tau_g for the PN (inhibition-by-receptor.md "15a").
 GS = {("class", "ALPN"): 80.0}
 TAU_GS = 80.0
 # The share of a first ORN spike's charge the slow, curare-resistant component carries, Nagel
 # 2015 Fig 2f's curare remainder (build_nagel.py); `orn_shares` turns it into increment shares.
 ORN_SLOW_CHARGE = 0.198
-# The gain the network runs at, reflexes.PARAMS, 1/2 of 9e's physiological 0.1130 (route-audit.md
-# "The full graph"), and the ORN-to-PN route's own: the gain at which the two-component
-# unitary EPSP in a DM6 PN, from its solved leak with both resources full, peaks at Kazama and
-# Wilson 2008's 6.19 mV (`operating.physiological_gain`; `python operating.py` checks the pin).
+# The gain the network runs at (reflexes.PARAMS, 1/2 of 9e's physiological 0.1130) and the
+# ORN-to-PN route's own, the two-component EPSP at Kazama's 6.19 mV (`operating.print_pins`).
 NETWORK_GAIN = 0.0565
 ORN_PN_GAIN = 0.10883
 
@@ -88,6 +78,8 @@ def orn_shares(tau_s: float = 5.0) -> tuple[float, float]:
     b = q * tau_s / (q * tau_s + (1 - q) * tau_gs)
     scale = ORN_PN_GAIN / NETWORK_GAIN
     return scale * (1 - b), scale * b
+
+
 # The operating point per family from one study in one frame, junction potential uncorrected:
 # rest, threshold, reset (mV), tau_m (ms); None takes `Params`' (inhibition-by-receptor.md).
 JUNCTION_MV = 13.0  # mV, Gouwens and Wilson 2009's solutions; a corrected study shifts by it
@@ -103,10 +95,8 @@ FAMILIES = {  # sightline-ok: 26 - the three KC classes share one row each
     **{("type", t): _KC["a/b"] for t in ("KCab-c", "KCab-m", "KCab-p", "KCab-s")},
     **{("type", t): _KC["a'/b'"] for t in ("KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m")},
     **{("type", t): _KC["g"] for t in ("KCg-d", "KCg-m", "KCg-s1", "KCg-s2", "KCg-s3", "KCg-s4")},
-    # Gouwens and Wilson 2009, in vivo, corrected: the true rest under ORN input, -57.8 +- 1.5,
-    # n 12, the threshold at the spike-initiation zone the paper assumes, -40, and the membrane
-    # constant of their current-pulse fits, Table 1's R_m C_m, 21.6 ms the median of 16.6, 21.6
-    # and 30.6; Nagel 2015's 5 ms is a model prior (`operating.py --tau-m 5`).
+    # Gouwens and Wilson 2009, in vivo, corrected: rest under ORN input -57.8 +- 1.5 (n 12), the
+    # assumed threshold -40, Table 1's median R_m C_m 21.6 ms (inhibition-by-receptor.md "15a").
     ("class", "ALPN"): (-57.8 + JUNCTION_MV, -40.0 + JUNCTION_MV, -57.8 + JUNCTION_MV, 21.6),
     # Wilson and Laurent 2005, in vivo, uncorrected: held at -55 to -60 to match the
     # cell-attached rate, threshold -39 +- 1, n 10.
@@ -653,7 +643,8 @@ def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record
     seed: int = 0, probe: Sequence[int] = (),
 ) -> Spikes:  # fmt: skip
     """`duration_ms` of `stimuli` after the baseline, on this process's kernel."""
-    return launch(c, prepare(c, p, stimuli, duration_ms, seed, probe))[0]
+    spikes, _ = launch(c, prepare(c, p, stimuli, duration_ms, seed, probe))
+    return spikes
 
 
 def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what to record
@@ -805,10 +796,9 @@ def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one l
     force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, v, ge, gi, gs, gb, m, x, x2, ref,
     queue, queue_x, queue_x2, qn, step0,
 ):  # fmt: skip
-    """Brian2's step order: integrate, threshold, deliver delayed events, reset."""
+    """Brian2's step order on kernel time step0 + t: integrate, threshold, deliver, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt) with g decaying; without
     # accumulate the input landing then is dropped, Brian2's `unless refractory` on the write.
-    # Kernel time is step0 + t: the ring's slots and the delay blocks continue across launches.
     pre_half = consts[5]
     n = frozen.size
     pending, pending_b, pending_s = np.zeros(n), np.zeros(n), np.zeros(n)

@@ -575,3 +575,22 @@
   render. journals.physiology.org passes a top-level `page.goto` per asset where `fetch` 403s.
 - **Nagel 2015's `supplement-2.pdf` is the reporting checklist.** The Supplementary Figures are
   the `.doc`, whose legends carry no constants: every number is in the main text's Methods.
+- **A launch is per graph object, so a graph built per job runs one launch per job.** The
+  EPSP probe made a `replace(c, neurons=...)` per gain and seed, 216 graphs, and the lobe
+  experiment that takes 75 s ran for an hour at 0% GPU. Build one probe graph per subgraph and
+  hand it to every job; `parallel.run_many` groups by `id(j.c)`.
+- **`reflexes.Path` is the reflex path, not `pathlib.Path`.** Importing pathlib's into
+  reflexes.py shadowed the NamedTuple and every `PATHS` row broke; the file uses `os.path`.
+- **A labelled setting re-derives the pin it changes.** `--tau-m 5` on the ORN route pinned
+  at 21.6 ms read an 11.5 mV EPSP and a lobe four times livelier, the wider membrane's
+  conductance on the narrower one; `operating.setting` derives the route gain under the
+  membrane and the synapse it runs, and the pinned constant belongs to the default alone.
+- **DoOR's merged matrix is indexed by InChIKey and scaled per receptor.** The odour names sit
+  in the per-receptor CSVs (`Name`, `InChIKey`); the matrix's 0 to 1 values back-transform to a
+  study's spikes/s with `door_response_range.csv` (Hallem.2006.EN: -24 to 294). Hallem's own
+  screen has neither 3-octanol nor 4-methylcyclohexanol, Turner's and Chen's odours, and
+  DoOR covers the second on 19 of 52 receptors.
+- **The digitized bar chart's tallest bar is not the first label.** A dash of the box around
+  Dweck's bars is tinted like a bar on the PMC blob and its shortest bar is one pixel, so a
+  column-order read shifted every class by one; the count check (32 bars) passed by accident.
+  Read a bar chart against the paper's stated mean and range before trusting its order.

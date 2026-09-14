@@ -21,9 +21,8 @@ import operating
 import parallel
 from lif import Stimulus
 
-# The frozen model: the class defaults with nothing fitted, at 1/2 of the physiological gain
-# 0.1130 (the DM6 PN's unitary EPSP at its recorded 6.19 mV, 9e), the grid point the gate is
-# greenest at, 13 of 15 on six seeds (research/route-audit.md "The full graph").
+# The frozen model: the class defaults with nothing fitted at the network gain, the grid point
+# the gate is greenest at (research/route-audit.md "The full graph", "At the frozen model").
 PARAMS = lif.Params(gain=lif.NETWORK_GAIN)
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
@@ -81,9 +80,8 @@ RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
 # The unforced network's mean rate above which the brain is ignited: twice the highest recorded
 # rest rate in `operating.TARGET_HZ`, in place of the silent-rest reads the class had before 9c.
 IGNITED_HZ = 10.0
-# The odour trial (15a): ethyl butyrate at Hallem's ORN rates (`operating.odour`), each
-# Bhandawat glomerulus's PN peak read against its digitized curve at that rate and passing
-# inside the digitized points' spread around the curve; the glomeruli both files carry.
+# The odour trial (15a): ethyl butyrate at Hallem's rates (`operating.odour`), each Bhandawat
+# glomerulus's PN peak against its digitized curve at that rate, inside the points' spread.
 TRIALS = 8
 ODOUR_END_MS = operating.ODOUR_MS[1] + 300  # the network is read through 300 ms after the odour
 
@@ -189,7 +187,7 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
 
 
 def odour_peaks(c: connectome.Connectome, s: lif.Spikes) -> dict[str, float]:
-    """Per Bhandawat glomerulus, its PNs' peak PEAK_MS rate inside the odour, as `transform` reads."""
+    """Per Bhandawat glomerulus, its PNs' peak PEAK_MS rate inside the odour, `transform`'s read."""
     t0, t1 = operating.ODOUR_MS
     starts = np.arange(t0, t1 - operating.PEAK_MS + 1, 10)
     out = {}

@@ -366,8 +366,9 @@ def test_the_resources_start_at_their_steady_state_under_the_spontaneous_rate(
     fast, _ = response(g * x, 0.0, P, TEST_R, block_end(c, DELIVERED) - DELIVERED)
     assert np.allclose(s.v[0][DELIVERED + 1 : block_end(c, DELIVERED) + 1], fast, atol=1e-9)
     # from the slow landing on, both conductances: the fast one's residual and gs at x2
-    v0, ge0 = s.v[0][block_end(c, DELIVERED)], g * x * np.exp(-P.dt / P.tau_s) ** (
-        block_end(c, DELIVERED) - DELIVERED
+    v0, ge0 = (
+        s.v[0][block_end(c, DELIVERED)],
+        g * x * np.exp(-P.dt / P.tau_s) ** (block_end(c, DELIVERED) - DELIVERED),
     )
     v, ge, gs, ags, ag = v0, ge0, g * x2, np.exp(-P.dt / lif.TAU_GS), np.exp(-P.dt / P.tau_s)
     want = []
@@ -383,7 +384,7 @@ def test_baseline_is_the_slowest_postsynaptic_constant_in_force(
     full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     p, base = lif.Params(gain=0.0565), lif.ROUTES
-    assert lif.baseline_ms(full, p) == lif.BASELINE_MS  # the ORN resource's 893 ms no longer counts
+    assert lif.baseline_ms(full, p) == lif.BASELINE_MS  # the ORN resource's recovery does not count
     monkeypatch.setattr(lif, "ROUTES", base | lif.GABA_B_ROUTES)
     assert lif.baseline_ms(full, p) == 5 * lif.TAU_GB
     monkeypatch.setattr(lif, "ROUTES", base | {
