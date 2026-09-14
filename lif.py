@@ -59,6 +59,9 @@ DEPRESSION = {
 # Nagel 2015's refit of that component, Supplementary Fig 5 (tau_g 80 ms), until 15a pins the row.
 GS: dict[tuple, float] = {}
 TAU_GS = 80.0
+# The share of a first ORN spike's charge the slow, curare-resistant component carries, Nagel
+# 2015 Fig 2f's curare remainder (build_nagel.py); the ROUTES increment shares follow (15a).
+ORN_SLOW_CHARGE = 0.198
 # The operating point per family from one study in one frame, junction potential uncorrected:
 # rest, threshold, reset (mV), tau_m (ms); None takes `Params`' (inhibition-by-receptor.md).
 JUNCTION_MV = 13.0  # mV, Gouwens and Wilson 2009's solutions; a corrected study shifts by it

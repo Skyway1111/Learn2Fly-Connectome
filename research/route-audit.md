@@ -146,6 +146,19 @@ at 0.5 to 0.6. The window with the brain at rest and MN9 firing is 1/2 to under 
 physiological gain, 0.057 to 0.07, and the weak dose and the bitter margin trade against the
 return inside it.
 
+### At the frozen model
+
+`reflexes.PARAMS` is the class defaults at gain 0.0565 since 15a's phase B, on the phase A
+kernel with its 1 s baseline. `python reflexes.py`, six seeds, both nulls,
+`data/reflexes-15a-B.log`, 140 s: the real wiring passes 14 of 15, the weak-sugar dose the
+one miss (MN9 0 Hz on every seed); the bitter margin now passes on all six (6 to 20 Hz), so
+9f's one red seed was seed spread. Rest 0.001 to 0.003 Hz, MN9 81 to 89 Hz under sugar, 0
+under bitter, the GF drive 2.58 mV with no spike, the return within 0.25 Hz, the cholinergic
+PNs 0.07 to 0.29 Hz and the GABA LNs 0 to 0.42 at rest. The mixed null fails every MN9 and
+GF check on every seed; the within-type null feeds (the MN9 drive on six seeds) and fails
+the rest. `python polarity.py` (`data/polarity-15a-B.log`) reads the wiring's 0.741 against
+the permutation null's 0.499, p 0.002, unchanged: it runs no kernel.
+
 ## The transform's two candidates, on the lobe alone
 
 `data/run_9f_candidates.py`, `data/operating-9f-candidates.log`, three seeds, the transform

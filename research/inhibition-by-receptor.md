@@ -613,3 +613,76 @@ regulated nulls have no fixed point to run at, so Apostolopoulou and Lin's asymm
 withheld. The next run is a longer budget from the landed state at ETA 0.25 or 0.1, and the
 ring target set aside until the central complex has a resting drive (`routes.py`'s open row).
 
+## 15a: the ORN synapse and the PN, the bars and the predictions before the runs
+
+Plan: `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md` C. The model changes in two
+commits, each read before the next: the spontaneous rate per ORN type
+(`data/spontaneous.parquet`, Dweck and Carlson 2023 Fig 2D digitized by
+`build_spontaneous.py`, its mean 10.43 and range 0.4 to 28.4 against the paper's 10.7 and
+0.4 to 28.7, Hallem's `sfr` for the four types Dweck lacks), then the two-component synapse
+(`DEPRESSION`'s ORN row, fast 0.23 per spike at 1,006 ms and slow 0.09 at 629, Fig 2d; the
+slow component's charge share 0.198 of a first spike from Fig 2f's curare remainder,
+`build_nagel.py`, so the increment shares on the 5 ms and 80 ms decays are 0.985 and 0.015;
+`GS[ALPN]` 80 ms, Nagel's refit, since the supplement states no single exponential for the
+curare waveform) with the PN's membrane constant 21.6 ms (Gouwens and Wilson Table 1's R_m
+C_m, 16.6 to 30.6) and Nagel's 5 ms as the labelled alternative.
+
+**One deviation from the plan.** The PN class stays under the resistance rule with `DM1_lPN`
+at its 598 MOhm; the plan's class-wide 598 is not adopted. Kazama and Wilson 2008's finding
+is that the unitary EPSC scales with the glomerulus while the unitary EPSP does not, because
+a large PN's input resistance is lower (their Fig S2): R times the synapse count is the
+invariant. That is the rule `R_X_N / N`, and under it the closed-form unitary EPSP at one
+gain reads 7.2, 6.2, 5.2, 9.2 and 5.6 mV in DM1, DM6, DM4, VM2 and DL5 (88, 28, 78, 40 and
+81 synapses per ORN onto 598, 1,925, 631, 2,080 and 628 MOhm), Kazama's flat 6.19 within the
+per-cell spread. A class-wide 598 MOhm would read DM6 at 1.9 mV and DM1 at 7.2, and the
+anchor would depend on the glomerulus it was computed on.
+
+The withheld checks, in order, with their bars:
+
+1. The DM1 PN's solved leak against Gouwens and Wilson's no-input rest: -52 mV uncorrected,
+   the bar their in-vivo spread of 5 mV, so -57 to -47. At the frozen model the leak is
+   -62.7 mV, 17.9 mV of resting depolarisation, 5.7 mV outside.
+2. The cholinergic PNs' rest across glomeruli at the frozen gain: the per-type means'
+   average inside Turner 2008's 4.6 +- 4.2 Hz and the median PN inside 1 to 5 Hz (Kazama and
+   Wilson 2009). At the frozen model the class mean is 0.07 to 0.29 Hz with the median 0.
+3. The Bhandawat transform: r above 0.8 and RMS under 87 Hz, `operating.score_transform`,
+   never fitted on. 9f's best was r 0.55, RMS 129.
+4. Olsen and Wilson 2008 Fig 1d and Olsen 2010 Fig 3H, digitized by `build_lateral.py`
+   once the lobe rests, the bars fixed then with the digitized spread.
+
+The predictions, from the closed forms of the pinned constants, committed here:
+
+- **The rate alone changes little.** The steady release under Nagel's constants saturates at
+  1 / (release tau_rec), 4.3 spikes per second: DM1's ORNs at 28.4 Hz (2.7 times the class
+  mean, the paper's highest bar) put 3.75 against 3.45 effective spikes per second into their
+  PN, 9% more, and DM6's at 9.1 Hz 15% less. The DM1 leak moves to about -64 mV and fails
+  check 1 by the same margin; the physiological gain, read on DM6, moves under 5%; the PN
+  rest spread widens across glomeruli by the steady release's 1.9-fold range (VM2's ORNs at
+  3.7 Hz to DM1's), and the class mean stays under 0.5 Hz.
+- **The two components at the pinned peak.** The slow component carries 0.25 of the fast
+  one's charge per spike and depresses less, so at rest it adds 0.5 of the fast drive at
+  10 Hz and 0.7 at 28 Hz. On the 21.6 ms membrane the fast conductance for a 6.19 mV peak is
+  1.05 times today's: the DM6 resting drive rises to about 16 mV (leak -61) and DM1's to
+  about 34 (leak -79), check 1 failing by 27 mV. On Nagel's 5 ms membrane the same peak
+  needs 0.5 of the conductance: DM6 about 7.6 mV (leak -52) and DM1 about 16 (leak -61),
+  failing by 9. Setting B's slow component (0.0073 at 33 s) sits three times lower at 28 Hz,
+  so on the 5 ms membrane DM1 lands near -57, inside the bar; on the 21.6 ms one near -69,
+  outside. No setting passes check 1 on Gouwens' membrane.
+- **The rest rate stays quiet.** The leak is solved, so the rest voltage lands at -44.8
+  whatever the drive; the rate is the fast EPSPs' coincidences 18 mV under threshold, and
+  the slow component adds a smooth pedestal, not fluctuation. The PN median stays 0 and the
+  mean under 0.5 Hz on the 21.6 ms membrane under both settings, and falls further on the
+  5 ms one, whose EPSP is a fifth as wide. Check 2 fails, and check 4 waits.
+- **The transform.** Setting A lifts r past 0.8: the slow component holds the PN through
+  the 100 ms window at 100 Hz of ORN input and above, where the single resource fell to 5%
+  within 45 ms, so the PN's peak rate rises with the ORN rate instead of stepping. Its RMS
+  stays over 87 Hz, since the peak conductance is pinned and the recording's 150 to 250 Hz
+  at high input is out of reach. Setting B passes both bars only if the 33 s recovery is
+  real, which the sustained drive at 200 Hz would then show as a PN that never adapts.
+- **The calibration rows** (development checks): the unitary EPSP 6.19 by construction; the
+  resting depression at Kazama's 4 Hz reads the fast resource at 0.52 and the charge-weighted
+  0.58 against their 0.37, since Nagel's 10 Hz constants depress less at 4 Hz than Kazama's
+  cell did; under Kazama's protocol (7 Hz for 4 s, then 20 Hz for 500 ms, in VM2) the tenth
+  test EPSP over the first reads about 0.45 against their Fig 8F's 0.35 +- 0.1 (the plan's
+  "10 Hz" is Fig 8D's 20 Hz); the probed PN's rest -44.8 by the leak solve.
+

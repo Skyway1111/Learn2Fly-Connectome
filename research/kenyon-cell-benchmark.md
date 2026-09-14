@@ -287,3 +287,29 @@ the brain rests. Committed before `python kenyon.py` runs on it:
 That is the failure 15c's compartments enter against: a factor of three on Fig 5D, and
 Fig 4C's offset after a KC's own spikes and Fig 3D's unconnected KCs, which a whole-cell
 APL cannot make at any gain.
+
+### Results at the frozen model
+
+`python kenyon.py`, seed 0, `data/kenyon-15a-B.log`, no run censored.
+
+| row | predicted | read | recorded |
+|---|---|---|---|
+| APL saturation, mV, all | about -3 | -10.7 | -10 |
+| APL saturation by class, a'/b', a/b, g | a/b half the others | -15.7, -6.2, -10.3 | equal across classes |
+| single-glomerulus peak, mV | above the a/b threshold | 28.9 (the max; means 5 to 12) | 15 |
+| summation slope, all | near 0.85, lower where probes cross | 0.645 (a/b 0.59, a'/b' 0.81, g 0.63) | 0.85 |
+| offset per KC spike, mV, a/b, a'/b', g | near 0 | -0.016, -0.038, -0.004 | -0.2, -1.1, -0.1 |
+| unconnected KCs inhibited | 0% | 0% | about 50% |
+| APL share under PTX | 0.43 plus noise | 0.645 | 0.61 |
+| APL share under PTX plus CGP | 0 | -0.007 | 0.26 |
+
+The APL saturation lands on the recording, 3.4 times the linear prediction: APL's drive
+onto a KC is not linear in gain at 120 MOhm, since the graded factor `(v - rest)+ /
+V_GRADED` grows with APL's own depolarisation under its forced drive, and the KC's
+conductance load at this gain is no longer small. What the frozen model leaves for 15c is
+the class order (a'/b' 2.5 times a/b where the fly reads them equal), the offset after a
+KC's own spikes (5 to 30 times too small), the unconnected KCs (none inhibited), the
+GABA-B share (no row in force on the KCs), and the calyx rows: the single-glomerulus peak
+now overshoots the recording by two and the summation slope has fallen under it, both the
+signature of KCs crossing threshold under one glomerulus at 150 Hz. The Kenyon benchmark
+moves to the mushroom-body circuit (10a) from here.
