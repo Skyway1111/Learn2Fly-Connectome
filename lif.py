@@ -51,11 +51,11 @@ SPONTANEOUS = {
 # The rate per ORN type, Dweck and Carlson 2023 Fig 2D with Hallem's `sfr` for the four types it
 # lacks (build_spontaneous.py); a type without a row keeps the class mean above.
 SPONTANEOUS_TABLE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/spontaneous.parquet"
-# Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2, tau_rec2),
-# `x` riding the fast route and `x2` the slow one; other families take Params' with no `x2`.
 # Nagel 2015's two ORN components, Fig 2d as measured (A) and Supp Fig 5's refit of the slow
 # one (B, `operating.py --setting B`): research/inhibition-by-receptor.md "15a".
 ORN_SYNAPSE = {"A": (0.23, 1006.0, 0.09, 629.0), "B": (0.23, 1006.0, 0.0073, 33247.0)}
+# Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2, tau_rec2),
+# `x` riding the fast route and `x2` the slow one; other families take Params' with no `x2`.
 DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["A"]}
 # The slow excitatory conductance `gs`'s decay in ms per postsynaptic family, fed by a positive
 # slow-route weight at E_E: Nagel 2015's refit tau_g for the PN (inhibition-by-receptor.md "15a").

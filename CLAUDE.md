@@ -2,14 +2,17 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: steps 1 to 9 and the loom half of step 11 done, step 9
-closed as 9e to 9g (`to-do.md` "Next"): the seven instruments repaired, the eLN loop found to
-be the antennal lobe's ignition and its two cholinergic limbs zeroed through `ROUTES`, the
-brain at rest and feeding at 1/2 of the physiological gain (13 of 15 gate checks, the nulls
-red), the Bhandawat transform three to five times too weak with a two-component ORN synapse
-as the named candidate, and the controller on the recorded families running without
-ignition and without a fixed point in its budget. Every run goes through a batched CUDA
-kernel, spike-identical to the CPU kernel in float64 (`benchmarks.md`). 
+recordings, iterate. Current state: steps 1 to 9, 10a, 15a and the loom half of step 11
+done (`to-do.md` "Next"). `PARAMS` is the class defaults at the network gain 0.0565, the
+brain at rest and feeding there (14 of 15 gate checks at the frozen model, 13 of 17 with the
+odour trial at 15a's model, the nulls red). 15a's two-component ORN synapse at its own gain
+and the PN's recorded membrane leave the lobe twenty times too quiet and the leak 20 to 55
+mV under the no-input rest: the resting ORN drive at the pinned EPSP is the named failure,
+the PN's input side the next candidate. 10a's mushroom-body circuit with APL as one graded
+node per neuropil recruits the fly's KC fraction under an odour where the whole-cell APL
+recruits none. Every run goes through a batched CUDA kernel, spike-identical to the CPU
+kernel in float64 (`benchmarks.md`), with a 1 s baseline and sessions that carry state
+across launches. 
 
 This repo involves lots of areas, experiments, and unkown unknowns. To that end, be independent, creative, and flexible. If while implementing a plan or following up on the users request you see something that is interesting, looks promising, or seems important then be flexible and investigate. Don't explode the scope but do enough to where you can either cross it off as not important or judge it as warranting more investigation (Added to the to-do.md doc). 
 
@@ -20,35 +23,25 @@ potentials, `G_SYN` per contact times `gain`, a per-neuron input resistance from
 `R_X_N / in_synapses` with the recorded families at their recordings, the operating point per
 family from one study in one frame (`FAMILIES`: rest, threshold, reset and tau_m, the default
 threshold 20 mV above rest), effective transmission per family pair (`ROUTES`: KC-to-KC fast
-excitation zero; the GABA-B rows `GABA_B_ROUTES` and the slow state `gb` on both kernels are
-available and not in force), depression per presynaptic family (`DEPRESSION`), modulation as
-a state `m` nothing reads yet, APL graded, forced cells as terminals, every run beginning
-five times its slowest time constant under the recorded spontaneous sensory rates
-(`baseline_ms`), and probes in place of a voltage replay. The loom encoder's rates are Ache
-2019's GF components deconvolved through the GF's own EPSP with a per-type latency, so the
-drive is the component by construction. Step 9 (`research/inhibition-by-receptor.md`): the
-two data fixes leave the Kenyon rows within 40% of their prediction at the quiet gain; on the
-antennal lobe alone no inhibition mechanism rests the lobe at the recorded rates at the
-physiological gain 0.1767 (the fast route ignites it from a quarter of that gain, postsynaptic
-GABA-B silences the PNs while the LNs run, presynaptic GABA-B never touches the PN-LN loop),
-and Bhandawat 2007's transform fails for every mechanism as predicted; the full-graph static
-read finds no window, MN9 silent under sugar at every uncensored gain; and the
-threshold-distance controller has no fixed point at any grid gain under two step sizes,
-because a uniform distance leaves the 158k unrecorded neurons either silent or ignited and
-their target lies in neither state. `PARAMS` keeps step 8's dials and is red on three gate
-checks, MN9 under sugar at 100 and 20 Hz and the loom drive, with the gate's silent-rest reads
-replaced by `IGNITED_HZ`. What the other benchmarks last said: the GF waveform's LPLC2
-timing moved to the encoder and 7a's intact shape was the membrane's lag
-(`research/gf-waveform.md` "After 8a"); propagation is unchanged on the withheld pairs and
-picrotoxin at the GABA-B share still explodes the brain (`research/causal-propagation.md`
-"After 8a"); the graded optic lobe, `graded.py`, reads the medulla-on types' polarity at
-0.782 against the wiring's 0.717 (`research/optic-lobe-polarity.md` "Graded"). Next
-(`to-do.md` "Next"): `PARAMS` to the class defaults at 1/2 of the physiological gain with
-every benchmark rerun on it; 15a, Nagel 2015's two-component ORN synapse and the PN's
-membrane constant on the lobe alone with the no-input rest, the transform and Olsen and
-Wilson 2008's lateral inhibition withheld; 10a in parallel, the mushroom-body circuit at a
-fixed operating point with persistent sessions and APL compartments; the controller set
-aside with one background resume.
+excitation zero, the eLN limbs zero, the ORN-to-PN route at its own gain `ORN_PN_GAIN` split
+between the fast state `ge` and the slow excitatory state `gs`; the GABA-B rows
+`GABA_B_ROUTES` and the slow state `gb` on both kernels are available and not in force),
+depression per presynaptic family with two release resources (`DEPRESSION`, Nagel 2015's two
+ORN components), the spontaneous rate per ORN type (`data/spontaneous.parquet`), modulation
+as a state `m` nothing reads yet, APL graded, forced cells as terminals, every run beginning
+at the resources' steady state and five times the slowest postsynaptic time constant under
+the recorded spontaneous sensory rates (`baseline_ms`), and probes in place of a voltage
+replay. The loom encoder's rates are Ache 2019's GF components deconvolved through the GF's
+own EPSP with a per-type latency, so the drive is the component by construction. What the
+benchmarks say at the frozen model (`research/physiology-by-family.md` "At the frozen
+model"): held-out 0.55, propagation 0.70 with picrotoxin still exploding the brain, the GF's
+LC4 decay at the recorded 9 ms with the intact R2 0.51, the Kenyon APL saturation on the
+recording with the class order and the offset rows red, the wiring's polarity 0.741. 15a
+(`research/inhibition-by-receptor.md` "15a") and 10a (`research/kenyon-cell-benchmark.md`
+"10a") are the ninth finding in `to-do.md`. Next (`to-do.md` "Next"): the PN's input side,
+the dendritic attenuation Gouwens and Wilson modelled, against the leak's distance from the
+no-input rest; the APL nodes' coupling against the Inada offset and unconnected rows; 10b's
+plan.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`

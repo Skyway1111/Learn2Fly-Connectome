@@ -590,6 +590,12 @@
   study's spikes/s with `door_response_range.csv` (Hallem.2006.EN: -24 to 294). Hallem's own
   screen has neither 3-octanol nor 4-methylcyclohexanol, Turner's and Chen's odours, and
   DoOR covers the second on 19 of 52 receptors.
+- **A whole-cell graded APL that reads Inada's saturation shuts the circuit under an odour.**
+  On the mushroom body alone the whole-cell APL lands Fig 5D's -10 mV under its own forced
+  drive and recruits 0% of the KCs under any odour (42% with APL silenced), because one node
+  at 120 MOhm rises 20 mV under the odour and shunts every KC at once; the same cell split
+  into a graded node per neuropil, every contact kept, recruits the fly's 3 to 7%. A forced
+  saturation row does not read a feedback cell's strength in the loop.
 - **The digitized bar chart's tallest bar is not the first label.** A dash of the box around
   Dweck's bars is tinted like a bar on the PMC blob and its shortest bar is one pixel, so a
   column-order read shifted every class by one; the count check (32 bars) passed by accident.

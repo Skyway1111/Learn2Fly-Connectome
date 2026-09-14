@@ -123,3 +123,17 @@ spread (`data/reflexes-15a-A-gain0.0565.log` against `data/operating-9f.log`). C
 | `python physiology.py` at the frozen model, 6 seeds | 375 s | about an hour before phase A (`data/physiology-15a-B.log`) |
 | `python reflexes.py`, 6 seeds with both nulls | 140 s | 180 s before |
 | `python kenyon.py` | about 4 min | the 27 probed runs in one launch |
+
+15a and 10a, 2026-09-14, the model with the two-component ORN synapse at its own gain and the
+gate with the odour trial (`data/reflexes-15a-C.log`, `data/operating-15a-*.log`,
+`data/kenyon-10a-*.log`).
+
+| what | wall | notes |
+|---|---|---|
+| `python reflexes.py`, 8 trials, 6 seeds, both nulls | 153 s | 0.43 s per simulated s per candidate |
+| `python operating.py --static --seeds 3` | 97 s | eight gains, no trial censored |
+| `python operating.py --seeds 3`, four mechanisms over six gains with Kazama's 4.5 s probe | 75 s | one probe graph per subgraph; a graph per job ran an hour (TRAPS.md) |
+| `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 98 s | |
+| `python kenyon.py --circuit --odours` | 33 s | 16,157 cells, 300 one-KC runs and 5 odours in three launches |
+| `python kenyon.py --compartments --odours` | 35 s | 16 APL nodes |
+| `python build_mb_synapses.py` | 32 s | streams the 2.97 GB feather in 1,893 batches |

@@ -489,15 +489,17 @@ def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: li
                      seed: int) -> None:  # fmt: skip
     """The 10a rows: KCs recruited and sparseness per odour, the pairs' overlap, the bars."""
     df, counts = population(c, sub, p, seed)
-    print(f"\n  10a, the circuit under Turner 2008's and Chen 2026's odours, {RESPONSE_MS:.0f} ms "
-          f"windows: recruited against Turner's {TURNER_RECRUITMENT[0]:.0%} +- "
-          f"{TURNER_RECRUITMENT[1]:.0%}, sparseness against Chen's {CHEN['sparseness']}")  # fmt: skip
+    print(f"\n  10a, the circuit under Turner 2008's and Chen 2026's odours, {RESPONSE_MS:.0f} ms"
+          f" windows: recruited against Turner's {TURNER_RECRUITMENT[0]:.0%} +- "
+          f"{TURNER_RECRUITMENT[1]:.0%}, sparseness against Chen's "
+          f"{CHEN['sparseness']}")  # fmt: skip
     table = df.round(3).to_string(index=False)
     print("  " + table.replace("\n", "\n  "))
     similar, dissimilar = overlap(counts, SIMILAR), overlap(counts, DISSIMILAR)
     print(f"  overlap, Fisher z: {SIMILAR[0]} against {SIMILAR[1]} {similar:.3f} (Chen "
           f"{CHEN['similar_z']}), {DISSIMILAR[0]} against {DISSIMILAR[1]} {dissimilar:.3f} "
-          f"(Chen {CHEN['dissimilar_z']}); similar above dissimilar: {similar > dissimilar}")  # fmt: skip
+          f"(Chen {CHEN['dissimilar_z']}); similar above dissimilar: "
+          f"{similar > dissimilar}")  # fmt: skip
 
 
 def main(  # noqa: PLR0913 - the benchmark's four settings
@@ -516,9 +518,7 @@ def main(  # noqa: PLR0913 - the benchmark's four settings
               f"PNs at {PN_REST_HZ} Hz")  # fmt: skip
     if compartments:
         graph = apl_compartments(graph, c)
-        print(
-            f"APL as {graph.select(['APL']).size} graded nodes, one per neuropil and one for the rest"
-        )
+        print(f"APL as {graph.select(['APL']).size} graded nodes, one per neuropil and one more")
     if odours:
         print_population(c, graph, p, seed)
     rec = targets()

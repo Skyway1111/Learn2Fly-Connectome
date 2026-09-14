@@ -138,11 +138,12 @@ def test_rule_table_has_one_column_per_distinct_rule_set(
     table, col = gpu._tables(sub5k, jobs, torch.float64)
     assert table.shape == (sub5k.n, 4, len(gpu.FIELDS))
     assert len(set(col)) == 4
-    assert col[7:14] == col[14:21]  # the two tau_m 15 candidates share a column
+    n = reflexes.TRIALS
+    assert col[n : 2 * n] == col[2 * n : 3 * n]  # the two tau_m 15 candidates share a column
     for k, p in enumerate(params):
         rules = lif.rules(sub5k, p)
         for f, name in enumerate(gpu.FIELDS):
-            assert (table[:, col[7 * k], f].cpu().numpy() == rules[name]).all(), name
+            assert (table[:, col[n * k], f].cpu().numpy() == rules[name]).all(), name
     assert (table[:, col[0], 0].cpu().numpy() == lif.resistance(sub5k)).all()
     rules = lif.rules(sub5k, params[-1])
     assert (rules["release"] == 0.3).sum() > 0.9 * sub5k.n  # the default, except the ORNs
@@ -178,9 +179,9 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     assert np.allclose(got.v, want.v, atol=1e-9)
     assert got.count(np.array(probe[2:]), -baseline, 300) == 0  # APL never spikes
     orns = full.select(["ORN_DM6", "ORN_VM2", "ORN_DA1"])
-    hz = got.rate(orns, -baseline, 0)
-    assert 9 < hz < 12.5  # lif.SPONTANEOUS's 10.7 Hz over the baseline
-    assert got.rate(orns, 0, 300) > 9
+    want_hz = lif.spontaneous(full)[orns].mean()  # the types' Dweck rates, 9.1 and 3.7 Hz
+    assert abs(got.rate(orns, -baseline, 0) - want_hz) < 0.1 * want_hz
+    assert got.rate(orns, 0, 300) > 0.8 * want_hz
     central = np.flatnonzero(lif.spontaneous(full) == 0)
     assert got.count(central, -baseline, 0) > 0  # the baseline is not silent
     assert got.t_ms.min() >= -baseline

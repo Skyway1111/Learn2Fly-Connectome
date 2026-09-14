@@ -788,10 +788,17 @@ def main(  # noqa: PLR0913 - one flag per experiment
 
 
 def experiments(  # noqa: PLR0913, C901 - one flag per experiment
-    c: connectome.Connectome, seeds: int, mechanism: list[str] | None, static: bool,  # noqa: FBT001 - flags
-    controller: bool, perturbation: bool, nulls: bool, grid: bool, fractions: list[float],  # noqa: FBT001 - flags
+    c: connectome.Connectome,
+    seeds: int,
+    mechanism: list[str] | None,
+    static: bool,  # noqa: FBT001 - a flag
+    controller: bool,  # noqa: FBT001 - a flag
+    perturbation: bool,  # noqa: FBT001 - a flag
+    nulls: bool,  # noqa: FBT001 - a flag
+    grid: bool,  # noqa: FBT001 - a flag
+    fractions: list[float],
     t0: float,
-) -> int:  # fmt: skip
+) -> int:
     if not (mechanism or static or controller or perturbation or nulls or grid):
         print_local(c, seeds)
     phys = GRID_GAIN

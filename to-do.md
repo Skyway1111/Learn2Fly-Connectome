@@ -91,28 +91,39 @@ ignited lobe. The gain the network rests at and the gain a family's synapse want
 different numbers. `ROUTES` records the difference per family pair from its recording, never
 as a second global gain.
 
-**Next: one frozen model at the grid gain, then the ORN synapse on the lobe (15a), step 10 on
-the mushroom body in parallel.** In order. (1) `PARAMS` becomes the class defaults at 1/2 of
-the physiological gain, 0.0565, the model the gate is greenest at with nothing fitted.
-`physiology.py` and `kenyon.py` rerun every benchmark on it, so 15a and 10a have a baseline
-to move from, and `fit.py` retires as a gate until `SPACE` holds a constant no recording
-pins. (2) 15a on the lobe alone: Nagel 2015's two-component ORN synapse, the PN's membrane
-constant and the per-Or spontaneous rates, with the no-input rest, the transform, the PN
-rest spread and Olsen and Wilson 2008's lateral inhibition withheld. Then the three inhibition
-routes together on a lobe that rests. Then the full graph with an odour trial beside the sugar
-trials. (3) 10a in parallel: the mushroom-body circuit at a fixed operating point with
-persistent sessions, APL compartments (15c) against the rows 20 to 100 times too small, before
-any rule. (4) 9g's controller gets one background resume from its landed state at ETA 0.1 to
-separate the solver from the landscape. Nothing builds on it, and the perturbation runs only
-if it converges. (5) `routes.py`'s open rows get their paper in the order the trials ignite
-through them, the central-complex columnar loop first. (6) 15b's gap junctions after 15a,
-against a failure 15a leaves. (7) The Fly Cell Atlas head file for the antennal-lobe LN row
-the two joined atlases lack. The encoders' second half, the body and everything after wait on
-a brain that holds still under an odour with its PNs at the recorded rates. Plan for (1) to
-(3): `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`. It puts the kernel additions
-(the second release resource, a slow excitatory conductance, the resources started at their
-steady state, sessions) before (1), since they are inert at the frozen model and cut every
-run's baseline from 4.5 s to 1 s, so the benchmarks rerun once.
+- 15a and 10a (`docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`) gave the ninth
+  finding, in two halves. The two-component ORN synapse at its own gain, the PN's recorded
+  membrane constant and the rate per ORN type change nothing the lobe is judged on: the PNs
+  rest twenty times too quiet on the 21.6 ms membrane and bimodally on the 5 ms one (14%
+  firing, the median silent), the transform's r stays at 0.6, and the leak solved under the
+  spontaneous drive sits 20 to 55 mV under Gouwens and Wilson's no-input rest under every
+  setting, so the resting ORN drive on the PN at the pinned 6.19 mV EPSP is two to four
+  times the fly's whichever membrane carries it. That is the PN's input side, not its
+  synapse: Gouwens' cable attenuates 25 dendritic events of 15 mV to 6 at the spike-initiation
+  zone, and a point neuron pinned to the somatic EPSP takes the whole drive at rest. On the
+  mushroom body, the whole-cell graded APL shuts every KC under an odour (0% recruited, the
+  Turner target 6 +- 5%), and split into one graded node per neuropil with no other change it
+  recruits 3 to 7% per odour, sparseness 0.97 to 0.99 against Chen's 0.94, the similar
+  odour pair more overlapping than the dissimilar one: the first mechanism entered against a
+  named failure that predicts withheld rows it was not built on
+  (`research/inhibition-by-receptor.md` "15a", `research/kenyon-cell-benchmark.md` "10a").
+
+**Next: the PN's input side on the lobe, the compartments' coupling on the mushroom body,
+then 10b.** In order. (1) 15a's remainder: the resting drive at the pinned EPSP is the
+named failure, and the candidate with a recording is the dendritic attenuation Gouwens and
+Wilson 2009 modelled, a per-family scale on the somatic EPSP read at the spike-initiation
+zone; it enters only with their model's attenuation as the constant and the no-input rest as
+the withheld check. Olsen and Wilson 2008's lateral inhibition (`build_lateral.py`) waits on
+a lobe that rests. (2) 15c's coupling: the APL nodes' coupling by Amin 2020's exp(-d / 50 um)
+through 15b's per-edge electrical weight, against the Inada rows the independent nodes leave
+(a KC's own spikes leave no offset, 13% of unconnected KCs inhibited against 50%); Chen's
+sleep-loss intervention runs when those pass. (3) 10b's plan when 10a closes, its odour rows
+on more seeds first. (4) 9g's controller gets one background resume from its landed state at
+ETA 0.1. (5) `routes.py`'s open rows get their paper in the order the trials ignite through
+them, the central-complex columnar loop first; at the physiological gain the brain now
+ignites without censoring, so the static read names the loop. (6) The Fly Cell Atlas head
+file for the antennal-lobe LN row. The encoders' second half, the body and everything after
+wait on a brain that holds still under an odour with its PNs at the recorded rates.
 
 1. Done - **Baseline spiking brain.** Shiu 2024 LIF on `graph.parquet`, gain refit to 0.49,
    reflexes pass with the rewired null failing. Gate: `reflexes.py`. Findings:
@@ -228,23 +239,22 @@ run's baseline from 4.5 s to 1 s, so the benchmarks rerun once.
     the subgraph keeping its anatomical input counts and its boundary inputs supplied (PNs at
     recorded rates, DANs, the MBON feedback that crosses the cut). Learning is established on a
     fixed code, and slow regulation is tested afterwards for whether it preserves the memory.
-    - 10a. Next - **The circuit before the rule.** A fixed operating point from Turner 2008,
-      Inada 2017 and Chen 2026, no controller. The named failure: every KC-to-APL-to-KC number
-      is 20 to 100 times too small (APL saturation 0.28 mV against 10, no unconnected KC
-      inhibited, no offset after a KC's own spikes, `research/kenyon-cell-benchmark.md`).
-      15c's APL compartments are the candidate, Chen 2026's control physiology the
-      calibration and its sleep-loss and SK interventions the withheld check. Targets: KC
-      recruitment, sparsity and KC-to-MBON transmission against Turner 2008, Inada 2017 and
-      Chen 2026. `kenyon.py` reruns at the frozen `PARAMS` first, with the probe identities
-      carried into its table and single KCs stimulated where the recording did. Plastic state
-      persists across trials: a session with resumable state on both kernels carrying
-      delayed events, the release resources, the plasticity traces and the random state, a
-      check that splitting one experience in two preserves its outcome, and identical
-      snapshots for probes that could themselves change memory. One shot is defined before
-      the first run: the odour's duration, the reinforcement pulses and the experience
-      permitted after. A compartment is an MBON type's KC contacts, and a DAN's `m` lands on
-      the contacts of the compartment its type names (Aso 2014), so `m` per compartment needs
-      no synapse coordinates. Plan: `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`.
+    - 10a. Done - **The circuit before the rule.** `kenyon.mushroom_body`: the 4,505 KC,
+      MBON, DAN, APL and DPM cells with 11,652 presynaptic cells as a silent boundary, the
+      uniglomerular PNs at Turner's 4.6 Hz and Olsen 2010's transform under an odour from
+      DoOR's rates, the DANs silent, no controller. At the frozen model the whole-cell APL
+      reads Inada's saturation at -9.6 mV (recorded -10) and shuts every KC under an odour:
+      0% recruited against Turner's 6 +- 5%, 42% with APL silenced. `apl_compartments`
+      (15c) recruits 3 to 7% per odour with sparseness 0.97 to 0.99 (Chen 0.94) and the
+      similar pair above the dissimilar one (z 1.40 over 0.59, Chen 0.52 over 0.42); what it
+      leaves is the offset after a KC's own spikes (0 against -0.2 to -1.1 mV) and the
+      unconnected KCs under Mz19 (13% against 50%), so Chen's sleep-loss intervention waits.
+      Sessions carry the state across launches on both kernels, a split experience
+      spike-identical to the whole one (`session.py`); no plastic state yet. The synapse file
+      resolves the lobes, the peduncle and the calyx and no compartment
+      (`build_mb_synapses.py`), so a DAN's `m` lands by its MBON type (Aso 2014). Findings:
+      `research/kenyon-cell-benchmark.md` "10a". Plan:
+      `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`.
     - 10b. **The rule.** A reduction of Handler 2019, per KC-to-MBON connection in the MBON's
       compartment: two traces, a coincidence trace (DopR1, cAMP) and an order-sensitive trace
       (DopR2, ER calcium, DAN before KC), plasticity their difference, window about 1.2 s and
@@ -308,42 +318,32 @@ run's baseline from 4.5 s to 1 s, so the benchmarks rerun once.
     a named failure and a new prediction without a refit.** Begins now, brought forward by
     both step-9 reviews. The antennal lobe is the first site, `operating.local` and
     `transform` its instruments.
-    - 15a. Next - **The ORN synapse and the PN's membrane.** The named failure: the transform
-      three to five times too weak and the resting drive three times too strong (the eighth
-      finding). The constants, each from its paper before any run: Nagel 2015's two nicotinic
-      components on the ORN terminals, a second release resource beside `x` on both kernels
-      with Fig 2d's depression per component and Fig 2f's charge split, the Supplementary Fig
-      5 refit as a second, labelled setting. The PN's membrane time constant from Gouwens and
-      Wilson 2009's current-pulse fits (Table 1's R_m x C_m, 16.6 to 30.6 ms, the median
-      21.6), Nagel's 5 ms a model prior and never an acceptance value. The PN class at
-      Gouwens and Wilson's 598 MOhm (n 14, antennae removed), where today one type reads it
-      and the DM6 PN the physiological gain is computed on sits at the rule's 1,925. Dweck and
-      Carlson 2023 Fig 2D's native spontaneous rate per ORN class, Hallem and Carlson 2006's
-      empty-neuron `sfr` (`data/hallem-2006/`) where a class is missing, in place of one
-      10.7 Hz over every ORN; Kazama and Wilson's DM4 4 Hz and VM2 7 Hz the check. The
-      ORN-to-PN route at the gain Kazama and Wilson's EPSP wants through `ROUTES`, the
-      network at the grid gain. Calibration: the unitary EPSP 6.19 mV, the 10 Hz train's tenth
-      over first 0.34, the probed rest -44.8. Withheld, committed before the rerun: the solved
-      leak against the no-input rest, -65 corrected and -52 uncorrected, the factor of three
-      closed if the leak lands within their spread; the Bhandawat transform, opened but never
-      fitted on, r above 0.8 and RMS under 87 Hz; the PN rest-rate spread across glomeruli
-      against Turner 2008's 4.6 +- 4.2, now that each glomerulus has its own ORN rate; and,
-      once the lobe rests, Olsen and Wilson 2008's lateral presynaptic inhibition and Olsen
-      2010's divisive normalisation, digitized after the commit, the check that tells the
-      three inhibition routes apart, which the transform cannot. The three routes run together
-      first, as the fly has them, then one dropped at a time. Then the full graph: the static
-      read and the gate over the grid with the odour trial from `operating.mixture` beside
-      the sugar trials (PNs at Bhandawat's rates, the network under `IGNITED_HZ`), and
-      `routes.py`'s open rows get their paper in the order the trials ignite through them,
-      the central-complex columnar loop first (Turner-Evans 2017, Seelig and Jayaraman 2015,
-      Delta7). Not a candidate here: the weak-sugar dose, whose relays have no recording. It
-      stays red until one exists. Plan: `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`.
+    - 15a. Done, verdict red - **The ORN synapse and the PN's membrane.** The kernel carries
+      Nagel 2015's two components (a second release resource and a slow excitatory conductance
+      on both kernels, the resources started at their steady state so the baseline is 1 s),
+      the ORN-to-PN route at its own gain through `ROUTES` (the two-component EPSP at Kazama's
+      6.19 mV, 1.93 times the network gain), the PN's membrane constant from Gouwens and
+      Wilson's fits (21.6 ms; Nagel's 5 ms the labelled alternative) and the rate per ORN
+      type from Dweck and Carlson 2023 (`data/spontaneous.parquet`, DM1's ORNs at 28 Hz);
+      the PN class stays under the resistance rule, which is Kazama's size matching. Against
+      the withheld bars: the DM1 leak sits at -108 mV on the 21.6 ms membrane and -69 on the
+      5 ms one with setting B against the no-input rest -52 +- 5; the PN rest median stays 0
+      under every setting, the per-type mean 0.25 Hz on 21.6 ms and 1.3 +- 4.4 on 5 ms with
+      all three inhibition routes against Turner's 4.6 +- 4.2; the transform r 0.60 and RMS
+      110 Hz at best against 0.8 and 87. The odour trial is in the gate with two checks, the
+      PN peaks against the Bhandawat curves red and the network under `IGNITED_HZ` green; the
+      full-graph gate at the 15a model passes 13 of 17, the frozen model's 14 of 15 losing
+      the bitter margin on a seed and MN9 after sugar on two. The lateral inhibition check
+      waits on a lobe that rests. Findings: `research/inhibition-by-receptor.md` "15a".
+      Plan: `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`.
     - 15b. **Gap junctions**, the antennal lobe first: the eLN-to-PN limb is shakB (Yaksi and
       Wilson 2010, its coupling from their dual recordings), a third per-edge weight applied in
-      the integration step, the GF output side after. Enters only against a failure 15a leaves
-      in the resting lobe, named first. A zeroed known route is a placeholder, not a licence.
-    - 15c. **APL as compartments** (Amin 2020, length constant 50 um; Chen 2026's 120 MOhm,
-      non-spiking), inside 10a, against the KC-to-APL-to-KC rows 20 to 100 times too small.
+      the integration step, the GF output side after, and the APL nodes' coupling (15c) as
+      its second user. Enters only against a failure named first. A zeroed known route is a
+      placeholder, not a licence.
+    - 15c. Half done - **APL as compartments** (Amin 2020, length constant 50 um; Chen 2026's
+      120 MOhm, non-spiking): the independent nodes recruit the fly's KC fraction (10a); the
+      coupling between nodes enters against the offset and unconnected-KC rows they leave.
     - 15d. **Neuromodulators and neuropeptides** as a third factor and a state, per
       compartment, inside 10b.
     - 15e. Held: dendritic nonlinearity. Adaptation and intrinsic noise enter only against a

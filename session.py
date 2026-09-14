@@ -42,8 +42,9 @@ class Session:
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
         forced, total = lif.forced(c, stimuli, ms, baseline)
         steps, trial0 = p.steps(total), p.steps(baseline)
+        draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
         rasters = [
-            lif._raster(c.n, forced, steps, p.dt, experience_seed(seed, self.experiences))  # noqa: SLF001 - the session draws
+            draw(c.n, forced, steps, p.dt, experience_seed(seed, self.experiences))
             for seed in self.seeds
         ]
         probe = np.asarray(probe, np.int32)

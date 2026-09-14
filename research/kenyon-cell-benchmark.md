@@ -356,3 +356,64 @@ the dissimilar pair's, as the ORN vectors' overlap orders them, but both z value
 Chen's because the population is dense. 15c's compartments (`--compartments`) then enter
 against the Inada rows the frozen model leaves (the class order, the offset, the unconnected
 KCs) and are read on these rows beside them; the sleep-loss intervention waits on a pass.
+
+### Results: the circuit with the whole-cell APL
+
+`python kenyon.py --circuit --odours`, seed 0, `data/kenyon-10a-circuit.log`, no run
+censored; the probe `data/probe_10a_odour.py`.
+
+| row | bar | read |
+|---|---|---|
+| KCs recruited per odour | 6 +- 5% | 0% under every odour and both mixtures |
+| population sparseness | 0.94 | 1 (nan where no KC fires) |
+| the pairs' overlap | z 0.52, 0.42, similar above dissimilar | nan, nan |
+
+The prediction was wrong in the other direction: not a dense population but a silent one.
+The PNs fire as forced (7,198 spikes in the 500 ms odour against 7,469 expected), the
+best-driven gamma KCs, 156 to 159 PN synapses from PNs above 100 Hz, peak at -29 to -33 mV
+against their -8 mV threshold, and no KC of any class crosses. With APL silenced 42% of the
+KCs fire (12,416 spikes over 2 s; a/b peaks -20, a'/b' -32, g -9 to -13 mV), inside the
+prediction's 20 to 40%. APL itself rises from -50 to -32 mV under the odour, a graded factor
+near two per block onto every KC at once, and that whole-cell shunt is what the fly's 6%
+sits between: the model's APL is uniform and, on the circuit, too strong, where the frozen
+model on the whole brain read it as too weak.
+
+The Inada rows on the circuit (one KC per Fig 4C run, the boundary silent, the uniglomerular
+PNs at 4.6 Hz): single-glomerulus peak 24.6 mV (recorded 15), summation slope 0.61 (0.85;
+a'/b' 0.67, a/b 0.66, g 0.70), the offset per KC's own spike 0.000 in every class (-0.2,
+-1.1, -0.1: one KC's spikes move the whole-cell APL not at all), unconnected KCs inhibited
+under Mz19 78% (about 50%, the row the full graph read at 0%: with the circuit's PNs at
+their rest APL sits high enough to reach every KC), APL saturation -9.6 mV (a'/b' -15.0,
+a/b -4.6, g -9.1 against -10 equal across classes), the PTX share 0.42 (0.61) and the
+PTX-plus-CGP share -0.72 (0.26; every GABA weight gone, the KC depolarises under the light).
+
+### Results: APL as compartments, 15c
+
+`python kenyon.py --compartments --odours`, seed 0, `data/kenyon-10a-compartments.log`: the
+same circuit with each APL split into eight graded nodes, one per neuropil the synapse file
+resolves and one for the rest, every contact kept, no other change.
+
+| row | bar | whole-cell APL | APL as compartments |
+|---|---|---|---|
+| KCs recruited per odour, OCT, MCH, PA, 4O:1M, 1O:4M | 6 +- 5% | 0, 0, 0, 0, 0 | 5.4, 2.9, 7.1, 5.3, 4.6% |
+| population sparseness | 0.94 +- 0.02 | 1 | 0.976, 0.988, 0.967, 0.976, 0.980 |
+| the similar pair's overlap, z | 0.52 +- 0.1 | nan | 1.40 |
+| the dissimilar pair's overlap, z | 0.42 +- 0.1 | nan | 0.59 |
+| similar above dissimilar | yes | no read | yes |
+| offset per own spike, a/b, a'/b', g | -0.2, -1.1, -0.1 | 0, 0, 0 | -0.006, -0.001, 0 |
+| unconnected KCs inhibited under Mz19 | about 50% | 78% | 13% |
+| APL saturation, all | -10 | -9.6 | -9.6 |
+| single-glomerulus peak, summation slope | 15, 0.85 | 24.6, 0.61 | 31.2, 0.71 |
+
+The compartments turn a silent population into one recruited at the fly's fraction: every
+odour and both mixtures inside Turner's 6 +- 5%, the sparseness within 0.05 of Chen's, and
+the similar pair more overlapping than the dissimilar one, as Chen's matrix orders them,
+though both z values sit two to three times above Chen's on spike counts from a single
+seed. The mechanism entered against a named failure (0% recruited, a whole-cell shunt) and
+predicts the withheld rows it was not built on. What it does not fix: a KC's own spikes
+still leave no offset (the calyx node a KC reaches gets one cell's spikes among 4,000), the
+unconnected KCs under Mz19 fall from 78% to 13% inhibited where the fly reads about 50%,
+the class order of the APL saturation stays (a'/b' three times a/b), and the calyx rows
+overshoot further. The sleep-loss intervention waits on the Inada offset and unconnected
+rows, which the compartments alone do not pass; the coupling between nodes (Amin's
+exp(-d / 50 um)) is the next candidate for those two, 15b's electrical weight its vehicle.

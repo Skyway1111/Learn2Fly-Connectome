@@ -748,6 +748,32 @@ from 25 Hz on, as predicted, but saturate at 60 to 150 Hz where the recording re
 250, and DM1 reads under 30 Hz at every rate, its ORNs' 28 Hz spontaneous rate leaving both
 resources depleted when the odour arrives. Setting B reads the same, r 0.56 and RMS 111 under
 the fast route, 0.52 and 120 under all three: its 33 s recovery adds nothing on a 500 ms
-window, since the fast component carries the peak in both settings. Check 4, the lateral
+window, since the fast component carries the peak in both settings. On Nagel's 5 ms membrane
+(setting A, the route at the network gain) r falls to 0.45 with RMS 122: the narrower EPSP
+sums less, and the PNs that fire at rest fire under the odour no faster. Check 4, the lateral
 inhibition, waits on a lobe that rests, and this one does not.
+
+### The full graph with the odour trial
+
+`python reflexes.py`, six seeds, both nulls, `data/reflexes-15a-C.log`, 153 s: the gate now
+carries the odour trial (ethyl butyrate at Hallem's rates, `reflexes.TRIALS` 8) with two
+checks, and at the 15a model (setting A, the 21.6 ms membrane, the route at 1.93 times the
+network gain) the real wiring passes 13 of 17. The odour's PN peaks land inside the
+digitized points' spread of their curve on 0 of the 5 Bhandawat glomeruli Hallem's screen
+carries (RMS 117 Hz, the lobe's read again on the whole brain), while the unforced network
+stays at 0.036 Hz through the odour and 300 ms after. The weak-sugar dose stays red; two
+checks that the frozen model passed go red on a seed or two: the sugar-plus-bitter margin
+on seed 2 (-1.8 Hz) and MN9 after sugar ends on seeds 2 and 5 (3.3 and 23.3 Hz against the
+bar's 5), the ORN route at twice the network gain feeding the taste path's second-order
+cells for longer. Rest 0.001 to 0.003 Hz, MN9 79 to 94 Hz under sugar, the cholinergic PNs
+0.07 to 0.29 Hz and the GABA LNs 0.16 to 0.28 at rest, the lobe as quiet on the whole brain
+as alone. The mixed null fails every reflex; the within-type null feeds and fails the rest,
+and its odour peaks sit 160 Hz from the curves against the real wiring's 117.
+
+`python operating.py --static --seeds 3` (`data/operating-15a-static.log`, 97 s): over the
+grid on 9e's 0.1130 the brain rests to 1/2 (net 0.002 Hz, PN 0.14, LN 0.12, MN9 83 Hz under
+sugar, the return 0.25) and is silent under sugar below it (MN9 0 at 3/8 and under); at 1
+it ignites without censoring now (net 25 Hz, ring 19, DN 54, the return -1.2). The window
+with the brain at rest and MN9 firing is the one grid point, as 9f found, and the ORN route
+at its own gain does not widen it.
 
