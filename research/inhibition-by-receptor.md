@@ -426,8 +426,8 @@ lobe ignites.
 `-eta0.5.log`: the controller at an eighth of the physiological gain with the 157,541
 unrecorded neurons' target at 0, so that only the 7,581 neurons of the recorded families move
 and the bulk keeps its static 20 mV, an attempt to regulate the antennal lobe on its own. No
-trial is censored, and the lobe alternates on its own: at `ETA` 0.5 between PN 1.3 to 1.6 Hz
-and 129 to 139 on alternate iterations; at `ETA` 0.1 between PN 0.1 to 2 Hz with LN 0.5 and PN
+trial is censored, and the lobe alternates on its own: at `ETA` 0.5 between PN 1.2 to 1.6 Hz
+and 123 to 160 on alternate iterations; at `ETA` 0.1 between PN 0.1 to 2 Hz with LN 0.5 and PN
 53 to 78 with LN 97 to 98, the one transit through PN 3.7 and LN 10 at the second iteration
 leaving on the next step, a 2% change of the PN distance and 11% of the LN's. The lobe's rest
 under the fast conductance is a step function of the LN threshold: silent on one side, 75 to
