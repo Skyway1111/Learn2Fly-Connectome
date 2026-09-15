@@ -42,7 +42,7 @@ V_GRADED = 10.0
 # begins at the network's operating point; `Spikes.t_ms` is negative during it.
 BASELINE_MS = 1000.0
 # Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
-# recording (research/olfaction/physiology-sources.md "Baseline"); central neurons get no forced rate.
+# recording (physiology-sources.md "Baseline"); a central neuron gets no forced rate.
 SPONTANEOUS = {
     ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
@@ -205,6 +205,10 @@ class Params:
 
     def steps(self, ms: float) -> int:
         return round(ms / self.dt)
+
+    def force_rate(self) -> float:
+        """The Hz at which a step's forcing probability is exactly 1: one spike per step."""
+        return 1000 / self.dt
 
 
 # A controller's landed threshold distances in mV above rest per neuron, named by tag, wiring
@@ -759,8 +763,10 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     consts = (E_E, E_I, np.exp(-p.dt / TAU_MOD), E_K, PRE_HALF * p.gain)
     table = np.stack(list(rules(c, p).values()), 1)
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
-    v_out = np.empty((run.probe.size, run.steps - run.trial0))
-    g_out = np.empty((run.probe.size, 4, run.steps - run.trial0))
+    # nan, not empty: a censored run stops before its last step, so every sample it never
+    # wrote must read as absent rather than as whatever the allocation held.
+    v_out = np.full((run.probe.size, run.steps - run.trial0), np.nan)
+    g_out = np.full((run.probe.size, 4, run.steps - run.trial0), np.nan)
     fast, slow = conductances(c, p)
     drive_col = np.full(c.n, -1, np.int32)
     if run.drive_idx is not None:

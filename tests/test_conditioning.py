@@ -77,6 +77,32 @@ def test_pulses_force_one_spike_per_dan_at_the_commanded_steps_and_light_none(
     assert g.max() == 4.0
 
 
+def test_a_trial_splits_into_segments_that_keep_every_pulse_and_count_it_once(
+    fan_in: Callable,
+) -> None:
+    """`within` moves each pulse to the segment that holds it whole; `dan` sums the pieces."""
+    cue, head = conditioning.CUE_AT_MS, conditioning.duration()
+    cells = np.array([0, 1], np.int32)
+    stimuli = [conditioning.commanded(cells, 20.0, cue),
+               *conditioning.pulses(cells, cue + conditioning.FORWARD_MS, P),
+               *conditioning.pulses(cells, cue + 13000.0, P)]  # fmt: skip
+    first, second = conditioning.within(stimuli, 0.0, head), conditioning.within(stimuli, head, 1e5)
+    assert len(first) + len(second) == len(stimuli)  # no pulse is lost between the segments
+    assert len(first) == 1 + conditioning.PULSES  # the cue and the whole forward train
+    assert min(s.t0_ms for s in first) == cue
+    assert min(s.t0_ms for s in second) == 13000.0 - head + conditioning.CUE_AT_MS
+    with pytest.raises(ValueError, match="crosses the segment boundary"):
+        conditioning.within([conditioning.commanded(cells, 20.0, cue)], 0.0, cue + 1.0)
+    # Two records of one trial: every pulse counted once, and never more than the window holds.
+    c = fan_in([1, 1])
+    force = [lif.Stimulus(cells, P.force_rate(), t, t + P.dt) for t in (cue + 200.0, cue + 700.0)]
+    s = lif.run(c, P, cue + conditioning.WINDOW_MS, stimuli=force, seed=0)
+    got = conditioning.dan([s, s], cells, cue + conditioning.FORWARD_MS, cue)
+    assert got["pulse1"] == got["pulse2"] == 2.0  # one spike per cell, summed over two records
+    assert got["pulse3"] == got["pulse4"] == 0.0
+    assert got["dan_outside"] == 0  # every counted spike sits inside a pulse window
+
+
 def test_charge_on_a_fan_in_cell_equals_the_closed_form(fan_in: Callable) -> None:
     c = fan_in([400])
     force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)

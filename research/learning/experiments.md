@@ -42,7 +42,7 @@ The circuit configuration freezes before learning experiments.
 Naturalistic odor transfer occurs after the rule freezes and carries its representation limits beside the result.
 
 No commanded KC pattern makes MBON05 spike, so excitatory charge is the frozen primary readout.
-An APL shunt of 26.6 nS against 12.7 nS of excitation is what holds MBON05 below threshold.
+An APL shunt of 26.6 nS against 6.9 nS of mean excitation holds MBON05 below threshold.
 Step 2 therefore transfers Hige's relative reductions, not his absolute currents.
 
 ## One-shot definition
@@ -76,7 +76,7 @@ Receptor perturbations remove their modeled branch without retuning the rest.
 The reserved tests include held-out timing, DopR1 and DopR2 effects, and cAMP or ER-calcium intermediates.
 Hige transfer compares MBON charge and spikes and does not require postsynaptic MBON spikes for LTD.
 The gamma-1pedc and alpha2sc induction difference is a separate compartment test.
-A new condition after freezing is the confirmatory test. Data used to select a mechanism are development data.
+A new condition after freezing is the confirmatory test. Data that select a mechanism are development data.
 
 ## Specificity before retention
 

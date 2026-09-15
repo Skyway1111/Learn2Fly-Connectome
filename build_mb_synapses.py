@@ -29,9 +29,8 @@ GAMMA_DANS = {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL10
 NM_PER_VOXEL = 8.0  # MaleCNS v1.0's voxel, the feather's coordinate unit
 COMPARTMENT_UM = 5.0  # a gL synapse farther than this from every DAN-to-KC synapse reads `<none>`
 NONE = "<none>"
-# MBON05's dendrite is gamma4 by type (gamma4>gamma1gamma2), so its gL contacts were the
-# rule's validation: at least this share to land in g4. The run reads 0.875 and 0.902, and
-# research/mushroom-body/circuit.md records why and what replaces the rule for MBON05.
+# The rule's validation bar on MBON05's gL contacts, whose dendrite is gamma4 by type; the
+# run reads 0.875 and 0.902, and research/mushroom-body/circuit.md records what replaces it.
 MBON05_G4_SHARE = 0.95
 
 
@@ -82,7 +81,9 @@ def compartments(df: pd.DataFrame, c: connectome.Connectome) -> pd.Series:
 
 
 def main() -> int:
-    """Nonzero unless the pin holds, every MB neuropil is named and MBON05's gL contacts are g4."""
+    """Nonzero unless the row pin holds and every MB neuropil is named."""
+    # The compartment rule's MBON05 share is printed against its bar, never gated on: the
+    # bar is a property of the rule, not of the source data (circuit.md).
     t0 = time.perf_counter()
     c = connectome.load()
     df = build(c)

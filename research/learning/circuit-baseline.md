@@ -8,10 +8,12 @@ no run censored. [Learning experiments](experiments.md) holds the experiment con
 ## The frozen configuration
 
 `conditioning.FROZEN` is the protocol dictionary, and every run in the log prints its
-identity beside it. The frozen row is revision `7d0b67f+dirty`, code `1dd6bc576d36130c`,
+identity beside it. The frozen row is revision `e62e7fb+dirty`, code `4a0fc893834a3ea2`,
 graph `27e368cac915e7ba`, rules `be682e39761d9f37`. Step 2 reproduces those hashes before a
 rule enters. The graph is `kenyon.mushroom_body`, 16,157 cells. The parameters are
-`reflexes.PARAMS`, gain 0.0565, with nothing refitted for this circuit.
+`reflexes.PARAMS`, gain 0.0565, with nothing refitted for this circuit. The code hash
+digests the bytes of every source file, so a comment changes it; only the graph and rule
+hashes carry scientific meaning.
 
 | Field | Value |
 |---|---|
@@ -22,8 +24,20 @@ rule enters. The graph is `kenyon.mushroom_body`, 16,157 cells. The parameters a
 | Arms | Paired puts the pulses 200 ms after cue onset, unpaired 10 s after cue offset |
 | Replicates | Six seeds in lockstep |
 
-Hige 2015's aversive gamma-1pedc protocol supplies the timings. The appetitive gamma-4 run
-here is a new prediction, not a replication.
+Hige 2015's aversive gamma-1pedc protocol supplies the timings: a 1 s odour, four 1 ms
+pulses at 2 Hz from 0.2 s after odour onset, backward pairing starting the odour 0.5 s
+after the last pulse, pre-pairing trials 25 s apart and typically five of them, and spikes
+and excitatory charge read over 0 to 1.4 s from odour onset with the spontaneous rate
+subtracted at a -70 or -60 mV clamp. `conditioning.py`'s constants are those numbers.
+
+The appetitive gamma-4 run here is a new prediction, not a replication. The reinforcement
+is the appetitive PAM dopaminergic cells, which satisfies the project's welfare policy, and
+the log records every pulse.
+
+Each trial runs as two experiences on one session: a probed head that holds the cue and the
+read window, then the rest of the 25 s interval unprobed, which is where the unpaired arm's
+pulses land. The split cuts the probe traffic sevenfold and changes no readout, because the
+window sits entirely inside the head.
 
 ## The circuit by synaptic partner
 
@@ -39,8 +53,8 @@ has its soma on the left. Every selection below is by synaptic partner.
 | PAM08 and PAM07 | 25 and 6 cells, all soma R | | |
 
 MBON05 and MBON21 give a clean untrained-hemisphere control. MBON29 does not: its control
-cell receives 501 synapses from the pattern side against its own 1,951 from the other, so
-its two cells are not independent hemispheres.
+cell receives 501 synapses from the pattern side against 1,941 from the other hemisphere's
+gamma Kenyon cells, so its two cells are not independent hemispheres.
 
 Selection by partner keeps 31 of the 32 gamma-4 dopaminergic cells with a right soma. The
 one it drops is a PAM07 that puts 146 synapses on the right gamma Kenyon cells against 159
@@ -95,10 +109,10 @@ synapses give.
 ## The APL shunt is what keeps MBON05 silent
 
 At 20% of the Kenyon cells at 100 Hz the reference APL puts a mean 26.6 nS of inhibition on
-MBON05, against its own 12.7 nS of excitation on a 0.21 GOhm cell. The cell peaks at
--38.5 mV against its -32 mV threshold and never fires. Silencing APL drops the inhibition
-to 0.4 nS and the cell fires 100.8 spikes. The 15 MOhm loading-matched whole cell sits
-between, at 10.2 nS and 1.0 spike.
+MBON05, against a mean 6.9 nS of excitation over the same window, 12.7 nS at its peak, on a
+0.21 GOhm cell. The cell peaks at -38.5 mV against its -32 mV threshold and never fires.
+Silencing APL drops the inhibition to 0.4 nS and the cell fires 100.8 spikes. The 15 MOhm
+loading-matched whole cell sits between, at 10.2 nS and 1.0 spike.
 
 | Pattern | Arm | MBON05 spikes | Charge, pC | Peak, mV | Mean inhibition, nS |
 |---|---|---:|---:|---:|---:|
@@ -112,7 +126,7 @@ between, at 10.2 nS and 1.0 spike.
 MBON21 and MBON29 receive almost no APL inhibition, 0.64 and 0.26 nS at the same pattern,
 and fire in every arm. The APL shunt is specific to MBON05 among the three outputs.
 
-Charge does not move with the APL at the frozen pattern, within 0.1%, for two reasons. The
+Charge does not move with the APL at the frozen pattern, within 0.12%, for two reasons. The
 readout holds at the model's inhibitory reversal, which nulls the GABA term, and the
 pattern cells are commanded terminals, whose rate no inhibition can change. At 20% and
 100 Hz charge falls 22% when APL is silenced, through the other Kenyon cells that APL also
@@ -132,8 +146,11 @@ level is separated from 1.0 far beyond the trial spread.
 | 0.2 | 5.88 +- 0.28 | 1.43 | 0.70 |
 | 0.1 | 2.94 +- 0.14 | 0.71 | 0.35 |
 
-Against Hige's 200 pA the model reaches that peak near 5% of the Kenyon cells at 100 Hz or
-10% at 50 Hz, about twice as sensitive as the plan predicted.
+The step's plan reads Hige 2015's baseline as EPSCs sustained above 200 pA and predicts the
+model reaching that peak near 20% of the Kenyon cells at 50 Hz or 10% at 100 Hz. The model
+reaches it at 10% and 50 Hz or 5% and 100 Hz, one grid step more sensitive. The 200 pA is
+the plan's reading of the paper, not a number this project digitized, and nothing here
+depends on it.
 
 The readout resolves an 80% loss at 16.5 standard deviations of the efficacy-1 seed spread.
 The row stands in for step 2's depression endpoint.

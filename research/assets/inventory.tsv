@@ -136,6 +136,8 @@ olfaction-synapses	data/kazama-step2.log	historical run record	4981
 olfaction-synapses	data/kazama-step3.log	historical run record	4980	
 mushroom-body	data/build-mb-synapses.log	run record	4181	
 mushroom-body	data/conditioning-step1.log	run record	23167	
+mushroom-body	data/probe-compartment-k.log	run record	2756	
+mushroom-body	data/probe_compartment_k.py	experiment script	2107	576f181d4702f2f081294d1d85ee4be74bec3ba357a272b72f307bd9c8f12e0f
 mushroom-body	data/kenyon-10a-circuit.log	historical run record	4536	
 mushroom-body	data/kenyon-10a-compartments.log	historical run record	4608	
 mushroom-body	data/kenyon-15a-B.log	historical run record	3850	
@@ -693,8 +695,8 @@ validation	build_heldout.py	maintained builder/digitizer	5222	0f2a1c0fdf6f07c315
 vision	build_waveform.py	maintained builder/digitizer	8655	23f15f672c99ae6d30469fc4701950168746f1e96f33840a8628ab87b349950c
 validation	build_propagation.py	maintained builder/digitizer	4496	b2c149d362066153b2c21784ba5a66270af6c7811d00736e0ec47a8de0c58f7c
 mushroom-body	build_kenyon.py	maintained builder/digitizer	4567	3c1a23094cbc4d5605ccd12a7580ac064080a641f3fe2fdc5788f9b8bd9eaa0f
-mushroom-body	build_mb_synapses.py	maintained builder/digitizer	7494	d0d74c518d77c333d28fb3ab19a8bef291c512d9a3cd262158319cabef2c681f
-mushroom-body	conditioning.py	maintained experiment	25868	96c04a2c61985f21821ed70ed9eb4d7cb5409f06f501b255ec799da0ca3e1054
+mushroom-body	build_mb_synapses.py	maintained builder/digitizer	7550	a8f7d531027dae4ecbf88b7ccb7da356e4178fd87bae9e7dc6e123274f943ad7
+mushroom-body	conditioning.py	maintained experiment	26616	2baf78b623ca7b39c07b5a408d95ea0dfc0fadbeec8b9cf709d650b1495cfe90
 olfaction	build_spontaneous.py	maintained builder/digitizer	8186	e928a2cd30f8954e8cb2581d09e4cd97129665ac08da3ccfbb244c904d2b9b92
 olfaction	build_nagel.py	maintained builder/digitizer	3794	565e9860e59e1feef596f4001fe97c3a0b06420c63eedcda805b3cb672acd83b
 olfaction	build_receptors.py	maintained builder/digitizer	17455	4a2d6e97b5bf4bf8a674c57422c9223c5cbbeaf2a8ae436cae713d1933d2418e

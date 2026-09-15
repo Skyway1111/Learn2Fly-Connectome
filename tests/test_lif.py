@@ -26,7 +26,7 @@ P = lif.Params(gain=0.55, v_th=-45.0)
 # The sugar subgraph keeps the full graph's input counts, so its cells sit at their real
 # resistances and 100 Hz sugar propagates from gain 0.01 without a cap.
 SUB = lif.Params(gain=0.01)
-FORCE_EVERY_STEP = 1000 / P.dt  # Hz at which the per-step forcing probability is exactly 1
+FORCE_EVERY_STEP = P.force_rate()
 DELIVERED = 100 + P.steps(P.delay)  # an impulse forced at step 100 lands at this step
 
 
@@ -548,10 +548,15 @@ def test_a_censored_launch_ends_the_session_until_a_snapshot_is_restored(
     fresh.run(10.0)
     snap = brain.snapshot()
     burst = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 50.0)  # 500 records past the cap
-    t0 = brain.t_ms
+    t0, experiences = brain.t_ms, brain.experiences
     got = brain.run(50.0, [burst], probe=[1], launch_ms=35.0)
-    assert all(s.censored for s in got)
+    assert all(s.censored for s in got)  # every replicate's record is short, so every one says so
     assert got[0].t_ms.max() < t0 + 35.0  # the second launch never ran
+    assert (brain.t_ms, brain.experiences) == (t0, experiences)  # the clock stays where it stopped
+    # The probe's unwritten tail reads absent, never the allocation's contents.
+    assert np.isnan(got[0].v[0]).any()
+    assert np.isnan(got[0].g[0]).any()
+    assert not np.isnan(got[0].v[0][:100]).any()  # the samples before the cap are real
     with pytest.raises(ValueError, match="censored"):
         brain.run(10.0)
     with pytest.raises(ValueError, match="censored"):

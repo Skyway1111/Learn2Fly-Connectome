@@ -270,8 +270,10 @@ def launch(  # noqa: PLR0915 - one launch, one function
     probes = sorted({int(i) for r in runs for i in r.probe})
     probe_col = np.full(n, -1, np.int32)
     probe_col[probes] = np.arange(len(probes))
-    v_out = torch.empty((len(probes), b, t_out), dtype=state.v.dtype, device="cuda")
-    g_out = torch.empty((len(probes), b, 4, t_out), dtype=state.v.dtype, device="cuda")
+    # nan, not empty: a run the kernel stops early never writes the rest of its trace, and
+    # an absent sample must read as absent rather than as whatever the allocation held.
+    nan = lambda *shape: torch.full(shape, np.nan, dtype=state.v.dtype, device="cuda")  # noqa: E731 - a local alias
+    v_out, g_out = nan(len(probes), b, t_out), nan(len(probes), b, 4, t_out)
     cap_out = min(CAP_OUT, RECORD_BUDGET // b)
     i32 = lambda *shape: torch.empty(shape, dtype=torch.int32, device="cuda")  # noqa: E731 - a local alias
     out_step, out_nrn, ev_next, ev_k = (

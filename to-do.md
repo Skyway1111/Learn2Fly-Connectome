@@ -23,10 +23,10 @@ Recorded in [circuit baseline](research/learning/circuit-baseline.md),
 `data/conditioning-step1.log`. Both kernels make one event of a driven cell's forced spike
 on its own crossing step, a censored launch leaves `State.step` -1, and a session refuses
 to continue past one. The gamma-4 circuit is frozen as `conditioning.FROZEN`, code
-`1dd6bc576d36130c`, graph `27e368cac915e7ba`, rules `be682e39761d9f37`.
+`4a0fc893834a3ea2`, graph `27e368cac915e7ba`, rules `be682e39761d9f37`.
 
 Excitatory charge is the primary readout, because no commanded pattern makes MBON05 spike:
-an APL shunt of 26.6 nS against 12.7 nS of excitation holds it below threshold, and
+an APL shunt of 26.6 nS against 6.9 nS of mean excitation holds it below threshold, and
 silencing APL gives it 100 spikes. Charge is linear in the drive, the trial coefficient of
 variation is 0.011, the readout resolves an 80% efficacy loss at 16.5 standard deviations,
 and paired equals unpaired at efficacy 1. Two findings stay open for step 2: the

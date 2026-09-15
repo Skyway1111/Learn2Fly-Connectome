@@ -36,10 +36,8 @@ class Session:
         launch_ms: float | None = None,
     ) -> list[Spikes]:  # fmt: skip
         """`ms` of `stimuli` on the session's clock, one Spikes per replicate on session time."""
-        # One raster per replicate for the whole experience, sliced per launch of `launch_ms`
-        # (the whole when None), so a split experience is the unsplit one spike for spike. A
-        # launch past a cap ends the experience there, its pieces flagged censored, and the
-        # session refuses `run` and `snapshot` until `restore`.
+        # One raster per replicate, sliced per launch of `launch_ms`; a launch past a cap
+        # ends the experience (docs/simulation/state-and-integration.md).
         self._check_continuable()
         c, p = self.c, self.p
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
@@ -73,13 +71,17 @@ class Session:
             )
             if any(s.censored for s in got):
                 break
-        self.t_ms += ms
-        self.experiences += 1
+        # One launch censoring cuts the experience short for every replicate, so every
+        # returned record is partial and says so; the clock stays where the runs stopped.
+        censored = any(s.censored for piece in pieces for s in piece)
+        if not censored:
+            self.t_ms += ms
+            self.experiences += 1
         return [
             replace(
                 first, t_ms=np.concatenate([s.t_ms for s in run]),
                 neuron=np.concatenate([s.neuron for s in run]),
-                censored=any(s.censored for s in run),
+                censored=censored,
                 v=np.concatenate([s.v for s in run], 1) if probe.size else None,
                 g=np.concatenate([s.g for s in run], 2) if probe.size else None,
             )

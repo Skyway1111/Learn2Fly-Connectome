@@ -1,5 +1,8 @@
 """Step 1: the learning circuit before the rule, the gamma-4 outputs under a commanded KC cue."""
 
+# Every constant, readout and arm below is recorded in research/learning/circuit-baseline.md,
+# which also carries Hige 2015's protocol, the source of the timings.
+
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the protocol's constants, the circuit, the instruments and the runs share one home
 
@@ -29,12 +32,7 @@ from lif import Stimulus
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-# Hige 2015, in vivo MBON-gamma1pedc under aversive PPL1 pairing (the appetitive gamma-4 analogue
-# here is a new prediction, not a replication): a 1 s odour; four 1 ms pulses at 2 Hz from 0.2 s
-# after odour onset; backward pairing starts the odour 0.5 s after the last pulse; pre-pairing
-# trials 25 s apart, typically five; spikes and EPSC charge read over 0 to 1.4 s from odour
-# onset with the spontaneous rate subtracted, the clamp at -70 or -60 mV.
-CUE_MS = 1000.0
+CUE_MS = 1000.0  # every constant below is Hige 2015's, per the module docstring
 WINDOW_MS = 1400.0
 ITI_MS = 25000.0
 TRIALS = 5
@@ -65,9 +63,8 @@ PULSE_WINDOW_MS = 5.0  # a DAN spike this long after a pulse's onset is the puls
 USABLE_SPIKES = 10.0
 CANDIDATES = (0.1, 50.0)  # the largest pattern (fraction, Hz) a spike primary may come from
 APL_LOADED_MOHM = 15.0  # the whole-cell loading control (apl-controls.md)
-# The frozen protocol: the commanded modality on the fallback pattern with charge primary and
-# every constant above; `model_identity.print_identity(sub, p, settings=FROZEN)` names it, and
-# `main` reports DRIFT when the range scan would choose another pattern (decision 9).
+# The frozen protocol, named by `model_identity.print_identity(sub, p, settings=FROZEN)`;
+# `main` reports DRIFT when the range scan would choose another pattern.
 FROZEN = {
     "cue": {"cells": f"the {SIDE} gamma KCs' first 5% in PATTERN_SEED order", "fraction": 0.05,
             "hz": 20.0, "ms": CUE_MS, "modality": "commanded"},
@@ -145,9 +142,14 @@ def pattern(circ: Circuit, fraction: float) -> np.ndarray:
     return circ.kcs[: round(fraction * circ.kcs.size)]
 
 
+def probed(circ: Circuit) -> list[tuple[str, str, int]]:
+    """The probe rows in order: every output by type, then every control. `mbon` indexes it."""
+    return ([(t, "output", i) for t, i in circ.outputs.items()]
+            + [(t, "control", i) for t, i in circ.controls.items()])  # fmt: skip
+
+
 def probe(circ: Circuit) -> list[int]:
-    """The probed cells: the outputs, then the controls, in OUTPUTS order."""
-    return [*circ.outputs.values(), *circ.controls.values()]
+    return [i for _, _, i in probed(circ)]
 
 
 def commanded(cells: np.ndarray, hz: float, t0: float, ms: float = CUE_MS) -> Stimulus:
@@ -162,7 +164,7 @@ def pulse_times(first: float) -> np.ndarray:
 
 def pulses(dans: np.ndarray, first: float, p: lif.Params) -> list[Stimulus]:
     """Commanded: one forced spike per DAN at each pulse's first step, over its own activity."""
-    return [Stimulus(dans, 1000 / p.dt, t, t + p.dt, driven=True) for t in pulse_times(first)]
+    return [Stimulus(dans, p.force_rate(), t, t + p.dt, driven=True) for t in pulse_times(first)]
 
 
 def optical(dans: np.ndarray, first: float, ns: float) -> list[Stimulus]:
@@ -174,8 +176,7 @@ def mbon(  # noqa: PLR0913 - the record, the probe row, the cell, the window, th
     s: lif.Spikes, k: int, cell: int, t0: float, origin: float, p: lif.Params
 ) -> dict[str, float]:
     """Spikes over the window less the pre-window's; the charge at HOLD_MV; the mixed read."""
-    # Charge is (ge + gs) times the driving force integrated over the window, in pC; the mixed
-    # clamp read (`lif.clamp_current`) and its inward peak stand beside it. The probe's
+    # Charge is (ge + gs) times the driving force over the window in pC; the probe's
     # conductances ignore the cell's own spikes, so one run gives spikes and charge.
     a, width = p.steps(t0 - origin), p.steps(WINDOW_MS)
     if a < 0 or a + width > s.g.shape[2]:  # a truncated window reads a silently smaller charge
@@ -199,13 +200,15 @@ def dan(
     records: Sequence[lif.Spikes], dans: np.ndarray, first: float | None, cue: float
 ) -> dict[str, float]:
     """Per pulse, the set's spikes per cell within PULSE_WINDOW_MS; its others in the window."""
+
     # The windows are disjoint on session time, so a trial split across launches sums its pieces.
     def count(t0: float, t1: float) -> int:
         return sum(s.count(dans, t0, t1) for s in records)
 
     starts = pulse_times(first) if first is not None else np.empty(0)
     per = [count(t, t + PULSE_WINDOW_MS) / dans.size for t in starts]
-    inside = sum(count(t, t + PULSE_WINDOW_MS) for t in starts if cue <= t < cue + WINDOW_MS)
+    end = cue + WINDOW_MS  # a pulse window is clipped to the read window, so the rest is >= 0
+    inside = sum(count(t, min(t + PULSE_WINDOW_MS, end)) for t in starts if cue <= t < end)
     return {**{f"pulse{k + 1}": v for k, v in enumerate(per)},
             "dan_outside": count(cue, cue + WINDOW_MS) - inside}  # fmt: skip
 
@@ -215,15 +218,17 @@ def delivered(s: lif.Spikes, cells: np.ndarray, cue: float) -> float:
     return s.rate(cells, cue, cue + CUE_MS)
 
 
-def read(
-    circ: Circuit, s: lif.Spikes, cue: float, origin: float, p: lif.Params, **key: object
-) -> list[dict]:
+def read(  # noqa: PLR0913 - the record, its window, and the labels the caller hangs on it
+    circ: Circuit, s: lif.Spikes, cue: float, origin: float, p: lif.Params, *,
+    censored: bool | None = None, **key: object,
+) -> list[dict]:  # fmt: skip
     """One row per output and control: `key`'s labels, the readouts, the censor flag."""
-    cells = [(t, "output", i) for t, i in circ.outputs.items()]
-    cells += [(t, "control", i) for t, i in circ.controls.items()]  # `probe`'s order
+    # `censored` overrides the record's flag where the caller knows more: the protocol's
+    # trial spans two launches, and either one censoring makes the whole trial partial.
+    flag = s.censored if censored is None else censored
     return [
-        {**key, "output": t, "role": role, **mbon(s, k, i, cue, origin, p), "censored": s.censored}
-        for k, (t, role, i) in enumerate(cells)
+        {**key, "output": t, "role": role, **mbon(s, k, i, cue, origin, p), "censored": flag}
+        for k, (t, role, i) in enumerate(probed(circ))
     ]
 
 
@@ -335,20 +340,22 @@ def apl_rows(
 def within(stimuli: Sequence[Stimulus], t0: float, t1: float) -> list[Stimulus]:
     """Those of `stimuli` starting inside [t0, t1), on that segment's clock."""
     inside = [s for s in stimuli if t0 <= s.t0_ms < t1]
+    if any(s.t1_ms > t1 for s in inside):  # a straddling window loses its tail in both segments
+        msg = f"a stimulus crosses the segment boundary at {t1:g} ms"
+        raise ValueError(msg)
     return [replace(s, t0_ms=s.t0_ms - t0, t1_ms=s.t1_ms - t0) for s in inside]
 
 
 def protocol(circ: Circuit, p: lif.Params, seeds: int, f: float, hz: float) -> pd.DataFrame:
-    """TRIALS cue-only trials, a snapshot, then the paired and the unpaired arm as its branches."""
-    # Paired and unpaired share the KC raster: the cue precedes the pulses in the stimulus
-    # list, so the draw is the same up to it. A censored arm is a flag; the snapshot restores.
-    # Each trial is two experiences: the probed head that holds the window, then the rest of
-    # the interval unprobed, which is where the unpaired arm's pulses land.
+    """TRIALS cue-only trials, a snapshot, then the paired and the unpaired arm as branches."""
+    # The arms share the Kenyon-cell raster, and each trial runs as a probed head then the
+    # rest of the interval unprobed (research/learning/circuit-baseline.md).
     brain = session.Session(circ.sub, p, range(seeds))
     cells, cue, head = pattern(circ, f), CUE_AT_MS, duration()
     rows = []
 
     def trial(arm: str, k: int, first: float | None) -> bool:
+        """The trial's rows; True when a launch censored, which leaves the session dead."""
         origin = brain.t_ms
         stimuli = [commanded(cells, hz, cue)]
         if first is not None:
@@ -356,21 +363,27 @@ def protocol(circ: Circuit, p: lif.Params, seeds: int, f: float, hz: float) -> p
             steps = ", ".join(str(p.steps(t - cue)) for t in pulse_times(first))
             print(f"  {arm}: {circ.dans.size} DANs forced once at steps {steps} after cue onset")
         got = brain.run(head, within(stimuli, 0.0, head), probe=probe(circ))
-        rest = brain.run(ITI_MS - head, within(stimuli, head, ITI_MS))
+        # The head's censor kills the session, so the interval cannot run and its pulses,
+        # the unpaired arm's among them, never land; the arm is recorded censored instead.
+        interval = within(stimuli, head, ITI_MS)
+        rest = [None] * seeds if got[0].censored else brain.run(ITI_MS - head, interval)
         for seed, (s, tail) in enumerate(zip(got, rest, strict=True)):
-            timing = dan([s, tail], circ.dans, None if first is None else origin + first,
+            records = [s] if tail is None else [s, tail]
+            timing = dan(records, circ.dans, None if first is None else origin + first,
                          origin + cue)  # fmt: skip
             rows.extend(read(circ, s, origin + cue, origin, p, modality="commanded", arm=arm,
-                             trial=k, seed=seed, delivered_hz=delivered(s, cells, origin + cue),
-                             **timing))  # fmt: skip
-        return any(s.censored for s in (*got, *rest))
+                             trial=k, seed=seed, censored=any(r.censored for r in records),
+                             delivered_hz=delivered(s, cells, origin + cue), **timing))  # fmt: skip
+        return got[0].censored or any(s.censored for s in rest if s is not None)
 
     for k in range(TRIALS):
         if trial("cue", k, None):  # the session is dead, and no snapshot precedes the censor
+            print(f"  cue trial {k} censored: no snapshot precedes it, so the protocol stops")
             return pd.DataFrame(rows)
     snap = brain.snapshot()
     for arm, first in (("paired", cue + FORWARD_MS), ("unpaired", cue + CUE_MS + UNPAIRED_MS)):
-        trial(arm, TRIALS, first)
+        if trial(arm, TRIALS, first):
+            print(f"  {arm} censored: the arm's rows carry the flag and the snapshot restores")
         brain.restore(snap)
     return pd.DataFrame(rows)
 

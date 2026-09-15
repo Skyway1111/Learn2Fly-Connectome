@@ -14,7 +14,7 @@ The pooled modulatory state has no learning rule. Session-owned plastic weights 
 The full PN cable, reduced alternatives, and graded optic-lobe model remain separate probes.
 
 The learning circuit is frozen at that same model: `conditioning.FROZEN` on
-`kenyon.mushroom_body`, code `1dd6bc576d36130c`, graph `27e368cac915e7ba`, rules
+`kenyon.mushroom_body`, code `4a0fc893834a3ea2`, graph `27e368cac915e7ba`, rules
 `be682e39761d9f37`. [Circuit baseline](../learning/circuit-baseline.md) records its census,
 range, and limits. Step 2 reproduces those hashes before a rule enters.
 
@@ -57,7 +57,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - The simulator implements durable electrical and short-term resource state.
   It has no demonstrated learned memory or continual-learning result.
 - The gamma-4 outputs give a reproducible, linear charge readout under a commanded KC cue.
-  No pattern makes MBON05 spike, because an APL shunt of 26.6 nS holds it below threshold.
+  No pattern makes MBON05 spike: an APL shunt of 26.6 nS against 6.9 nS of mean excitation holds it below threshold.
 
 ## Open correctness and identification issues
 

@@ -56,9 +56,11 @@ with a seed derived from the replicate's (`experience_seed`, the replicate's own
 so the first launch is `lif.run`) and sliced per launch of `launch_ms`, so a split experience
 reproduces the unsplit one spike for spike. `snapshot` and `restore` copy the state for a
 probe that could itself change memory. `run` stops at the first censored launch and returns
-the pieces so far, each one flagged censored. `run` and `snapshot` then raise until a
-`restore` revives the session. A GPU batch is one state object, so one censored replicate
-stops every replicate.
+the pieces so far, every replicate's flagged censored because the experience ended short for
+all of them, and the session clock stays where the runs stopped. `run` and `snapshot` then
+raise until a `restore` revives the session. A GPU batch is one state object, so one
+censored replicate stops every replicate. Probe buffers are nan-filled, so the samples a
+censored run never wrote read as absent rather than as the allocation's contents.
 
 Every synapse is `G_SYN * gain` nS (`lif.conductances`), times `inh_ratio` when inhibitory,
 in float32 order shared by both kernels, split between the fast route and the slow one by

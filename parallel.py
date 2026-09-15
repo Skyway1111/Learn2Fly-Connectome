@@ -135,7 +135,8 @@ def continuable(state: object) -> bool:
     """Whether a launch may continue `state`: not after one censored (`step` -1, either backend)."""
     if state is None:
         return True
-    return min([state.step] if isinstance(state, gpu.State) else [s.step for s in state]) >= 0
+    steps = [state.step] if isinstance(state, gpu.State) else [s.step for s in state]
+    return all(step >= 0 for step in steps)
 
 
 def _run_gpu(jobs: Sequence[Job], batch: int) -> list[lif.Spikes]:

@@ -134,8 +134,8 @@ PAM08 and PAM07 give gamma4, PAM01 gamma5, PAM12 gamma3, PPL103 gamma2, and PPL1
 The 90,069 DAN-to-KC synapses of those six types are the references. The two gamma lobes
 together span 234 by 56 by 79 um, and 29,347 of their 1.13M synapses have no reference
 within 5 um. The 8 nm voxel is confirmed against anatomy: the two APL cells' synapse
-centroids lie 136 um apart, the separation of the two mushroom bodies, and the whole
-mushroom body spans 398 by 272 by 210 um.
+centroids lie 136 um apart, the separation of the two mushroom bodies, and the seven
+mushroom-body neuropils together span 236 by 128 by 198 um.
 
 The method reproduces each output's declared compartment span but misses the 95% bar
 committed for MBON05 before the run.
@@ -153,8 +153,10 @@ not separate. On cell 14675 the gamma1gamma2 axon collects 1,048 Kenyon-cell syn
 of its gamma-lobe contacts, which are real and cannot land in gamma4. Adjacent-compartment
 confusion at the gamma3 and gamma5 borders accounts for a further 5.0%. Of the contacts in
 the three dendritic compartments, 94.6% land in gamma4 on both MBON05 cells, still under
-the bar. A majority vote over the 31 nearest references moves that to 96.1% and is not
-adopted, because tuning the neighbour count to clear a bar is a rebaseline.
+the bar. A majority vote over the 5, 15, and 31 nearest references moves that to at most
+96.3% and never lifts the all-gamma-lobe share above 91.3%, so no neighbour count clears
+the bar as written (`data/probe_compartment_k.py`, `data/probe-compartment-k.log`). The
+vote is not adopted: tuning the neighbour count to clear a bar is a rebaseline.
 
 The fallback stands: the gamma-lobe set is the plastic set for MBON05, and the gamma4 and
 gamma5 split for MBON21 and MBON29 is unresolved between anatomy and border error.

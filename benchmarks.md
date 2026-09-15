@@ -194,4 +194,4 @@ gamma-4 circuit on `kenyon.mushroom_body`, 16,157 cells.
 |---|---|---|
 | `python conditioning.py`, six seeds | 69 s | `data/conditioning-step1.log`; the census, 5 light levels and the commanded arm, 12 range-scan patterns, 4 efficacy levels, 6 APL arms, and 7 protocol trials of 25 s |
 | `python build_mb_synapses.py` with positions and compartments | 28 s | `data/build-mb-synapses.log`; 32 s before, one cKDTree query over 1.13M gamma-lobe synapses |
-| `python -m pytest tests`, 89 tests | 609 s | `data/tests-step1-learning.log`: all passed; the f64 GPU parity runs and the Brian2 oracle are most of it |
+| `python -m pytest tests`, 90 tests | 590 s | `data/tests-step1-learning.log`: all passed; the f64 GPU parity runs and the Brian2 oracle are most of it |

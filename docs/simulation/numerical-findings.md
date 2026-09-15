@@ -158,19 +158,27 @@ of the recorded environment, not permanent properties of external services.
   is declared, and each drug response subtracts its own pre-light voltage.
 
 - **A censored launch leaves a state that is not the state at that duration.** The kernel
-  returns at the first step past the cap, and both launchers used to advance the step count
-  by the full duration anyway, so the next experience resumed from a state short of its own
-  clock. Both backends now set `State.step` to -1, both launchers refuse a negative step,
-  and `session.Session` stops at the first censored launch and refuses `run` and `snapshot`
-  until a `restore`. A GPU batch is one state object, so one censored replicate stops them
-  all.
+  returns at the first step past the cap, so a launcher that advances the step count by the
+  full duration hands the next experience a state short of its own clock. Both backends set
+  `State.step` to -1 instead, both launchers refuse a negative step, and `session.Session`
+  stops at the first censored launch and refuses `run` and `snapshot` until a `restore`. A
+  GPU batch is one state object, so one censored replicate stops them all.
 
 - **A forced spike on a cell's own crossing step was two events on the CPU.** `lif._kernel`
   appended the raster's forced spikes to the step's threshold crossings without a
   membership test, so a driven central cell reset twice, pushed two ring events, depleted
   twice, and recorded twice. `kernel.cu` tested `crossed || forced` and made one. With
   release 0.2 the CPU left the resource at 0.64 against CUDA's 0.8. The CPU now skips a
-  forced cell that already crossed, and the f64 parity test covers the collision.
+  forced cell that already crossed, and the f64 parity test covers the collision. The same
+  test bounds the spiker scratch: `spk` holds `n` entries, and crossings plus distinct
+  forced cells could exceed `n` before the membership test, which numba does not catch.
+
+- **An unwritten probe sample must read as absent, not as the allocation's contents.** A
+  censored run stops before its last step and never fills the rest of `v_out` and `g_out`.
+  Allocated with `np.empty` and `torch.empty` those tails carry whatever the memory held,
+  and a reader that integrates the window turns them into a number: a two-cell probe
+  produced 623,691 pC in a column whose real values run 12 to 578. Both backends fill the
+  probe buffers with nan, so an absent sample propagates as nan through any readout.
 
 - **The soma side is not the dendrite side.** The MBON05 whose soma sits on the right
   receives no synapse from the right gamma Kenyon cells; the cell that receives all 16,448

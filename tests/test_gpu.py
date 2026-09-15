@@ -24,7 +24,7 @@ pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or t
 # The sugar subgraph keeps the full graph's input counts, so its cells sit at their real
 # resistances and 100 Hz sugar propagates from gain 0.01 (20k spikes in 300 ms) without a cap.
 P = lif.Params(gain=0.01)
-FORCE_EVERY_STEP = 1000 / P.dt
+FORCE_EVERY_STEP = P.force_rate()
 # Every per-neuron rule off its default, for parity.
 RULES = {
     "release": 0.5,
@@ -226,6 +226,9 @@ def test_small_graph_closed_forms_hold_in_both_precisions(fan_in: Callable) -> N
     g = hot.gain * lif.G_SYN
     _, crossings = response(600 * g, 200 * g, hot, lif.resistance(c)[2], 300)
     at = DELIVERED + 1 + crossings[0]
+    hot_force = Stimulus(np.array([0, 1]), CHAIN.force_rate(), 10.0, 10.0 + CHAIN.dt)
+    unaided = cpu(lif.Job(c, hot, 100.0, [hot_force], 0))
+    assert (at, 2) in pairs(unaided), "the cell must cross unaided, or nothing collides"
     own = Stimulus(np.array([2]), FORCE_EVERY_STEP, at * P.dt, (at + 1) * P.dt, driven=True)
     jobs.append(lif.Job(c, hot, 100.0, [force, own], 0))
     for precision in ("f64", "f32"):
