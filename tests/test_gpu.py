@@ -288,9 +288,11 @@ def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
     monkeypatch.setattr(parallel, "PRECISION", "f64")
     table_calls = []
     resolve = gpu.rule_tables
+
     def counted(*args, **kwargs):
         table_calls.append(1)
         return resolve(*args, **kwargs)
+
     monkeypatch.setattr(gpu, "rule_tables", counted)
     brain = session.Session(c, p, [0])
     got = brain.run(60, lights[1:], probe=[0, 1], launch_ms=1003.7)[0]
@@ -298,3 +300,56 @@ def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
     assert len(table_calls) == 1  # intrinsic tables are invariant within one experience
     brain.run(1.0)
     assert len(table_calls) == 2  # the next experience resolves any intervening rule changes
+
+
+def test_a_context_launched_in_windows_matches_one_launch_and_scatters_efficacy(
+    sub5k: connectome.Connectome,
+) -> None:
+    """The experience resident once, its launches windows of it; the efficacy updated in place."""
+    c = sub5k
+    sugar = c.select(reflexes.SUGAR)
+    p = lif.Params(gain=P.gain, release=0.1, tau_rec=100.0)
+    sweet = Stimulus(sugar, 100.0, 20.0, 300.0)
+    busy = int(np.argsort(-np.bincount(cpu(lif.Job(c, p, 300.0, [sweet], 1)).neuron))[0])
+    run = lif.prepare(c, p, [sweet], 300.0, 1, [busy])
+    edges = np.concatenate([np.arange(c.ptr[i], c.ptr[i + 1]) for i in sugar])  # the GRNs' edges
+    factor = np.random.default_rng(0).uniform(0.02, 4.0, edges.size).astype(np.float32)
+    runs = [run._replace(plastic=(edges, np.ones_like(factor))),
+            run._replace(plastic=(edges, factor))]  # fmt: skip
+    whole, _ = gpu.launch(c, runs, precision="f64")
+    ctx = gpu.prepare(c, runs, precision="f64")
+    assert ctx.force_ptr.shape == (2, run.steps + 1) and ctx.t_max == run.steps
+    cuts = (0, 6137, 6138, run.steps)  # a window boundary inside the baseline, off a block
+    pieces = [gpu.launch(c, runs, precision="f64", context=ctx, window=(a, b))[0]
+              for a, b in zip(cuts[:-1], cuts[1:], strict=True)]  # fmt: skip
+    assert ctx.launches == 3 and ctx.state.step == run.steps
+    for k, want in enumerate(whole):
+        got = []
+        for a, piece in zip(cuts[:-1], pieces, strict=True):
+            trial0 = int(np.clip(run.trial0 - a, 0, None))  # the window's own trial start
+            got += [(int(t), int(i)) for t, i in zip(
+                np.rint(piece[k].t_ms / P.dt).astype(int) + trial0 + a - run.trial0,
+                piece[k].neuron, strict=True,
+            )]  # fmt: skip
+        assert sorted(got) == pairs(want)
+        assert (np.concatenate([piece[k].v for piece in pieces], 1) == want.v).all()
+        assert (np.concatenate([piece[k].g for piece in pieces], 2) == want.g).all()
+    assert pairs(whole[0]) != pairs(whole[1])
+    with pytest.raises(ValueError, match="window"):
+        gpu.launch(c, runs, precision="f64", context=ctx, window=(0, run.steps + 1))
+    # the scatter: the unit run given the random factor on every other edge equals a fresh
+    # launch carrying that factor, and given it everywhere equals the second run
+    half = np.where(np.arange(edges.size) % 2 == 0, factor, np.float32(1.0))
+    fresh, _ = gpu.launch(c, [run._replace(plastic=(edges, half))], precision="f64")
+    ctx = gpu.prepare(c, runs[:1], precision="f64")
+    cols = np.arange(0, edges.size, 2)
+    got, _ = gpu.launch(c, runs[:1], precision="f64", context=ctx, window=(0, run.steps),
+                        eff_updates=[(cols, factor[cols])])  # fmt: skip
+    assert pairs(got[0]) == pairs(fresh[0])
+    assert (got[0].v == fresh[0].v).all()
+    assert (ctx.eff[:, 0].cpu().numpy() == half).all()
+    ctx = gpu.prepare(c, runs[:1], precision="f64")
+    got, _ = gpu.launch(c, runs[:1], precision="f64", context=ctx, window=(0, run.steps),
+                        eff_updates=[(np.arange(edges.size), factor)])  # fmt: skip
+    assert pairs(got[0]) == pairs(whole[1])
+    assert (got[0].v == whole[1].v).all()

@@ -210,7 +210,7 @@ def _read(d: float, n: float, k: float) -> float:
 
 @njit(cache=True)
 def _transduced(  # noqa: PLR0913 - numba takes flat arrays
-    i, c, dt, k0, d0, g0, dop, g, ip3, camp, er, alpha, beta, consts, camp_on, ip3_on
+    i, c, dt, k0, d0, g0, dop, g, ip3, camp, er, alpha, beta, consts, camp_on, ip3_on, coin
 ):  # fmt: skip
     """(i, c) over dt with D exact at every node and the drives by composite Gauss-Legendre."""
     # The coincidence integral, the cascade and cAMP are linear functionals of the read
@@ -241,6 +241,7 @@ def _transduced(  # noqa: PLR0913 - numba takes flat arrays
         d = _cleared(d, hh, km, vmax) if km > 0.0 else d * np.exp(-hh / tau_d)
         a = b
     a_i = np.exp(-dt * r)
+    coin[i, c] += acc
     f = np.exp(-eta_a * acc)
     alpha[i, c] *= f
     beta[i, c] *= f
@@ -255,7 +256,8 @@ def _transduced(  # noqa: PLR0913 - numba takes flat arrays
 
 @njit(cache=True)
 def _advance(  # noqa: PLR0913 - numba takes flat arrays
-    i, c, t, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on
+    i, c, t, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on, touched,
+    coin,
 ):  # fmt: skip
     """(i, c) from its stamp to t in closed form: the drives and the observables accrue."""
     tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = consts[:7]
@@ -266,16 +268,19 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     d0, g0 = dop[i, c], g[i, c]
     if d0 == 0.0 and g0 == 0.0 and ip3[i, c] == 0.0 and camp[i, c] == 0.0 and er[i, c] == 0.0:
         return  # nothing to decay and nothing to accrue
+    touched[i, c] = True  # the map moves below, so `apply` composes this pair
     k0 = k[i] * np.exp(-(ts[i, c] - dt - tk[i]) / tau_k)  # the KC trace at the interval's start
     if consts[9] > 0.0 or consts[11] > 0.0:  # the transduction: no closed form while D lasts
         if d0 > FLUSH:
             _transduced(i, c, dt, k0, d0, g0, dop, g, ip3, camp, er, alpha, beta, consts,
-                        camp_on, ip3_on)  # fmt: skip
+                        camp_on, ip3_on, coin)  # fmt: skip
             return
         d0 = 0.0  # spent: the forms below decay the cascade and the observables alone
     d, r, kd = 1.0 / tau_d, 1.0 / tau_i, 1.0 / tau_k + 1.0 / tau_d
     a_d, a_i = np.exp(-dt * d), np.exp(-dt * r)
-    f = np.exp(-eta_a * k0 * d0 * -np.expm1(-dt * kd) / kd)
+    acc = k0 * d0 * -np.expm1(-dt * kd) / kd  # the coincidence integral over the interval
+    coin[i, c] += acc
+    f = np.exp(-eta_a * acc)
     alpha[i, c] *= f
     beta[i, c] *= f
     if camp_on:  # cAMP: fed by the coincidence k D and the DAN-alone term beta D
@@ -297,10 +302,13 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
 @njit(cache=True)
 def _observe(  # noqa: PLR0913 - numba takes flat arrays
     t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label, dose,
-    consts, camp_on, ip3_on, sweep,
+    consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads,
 ):  # fmt: skip
     """The launch's KC (kind 0) and DAN (kind 1) spikes in time order, then every pair to t1."""
+    # `reads` logs each KC spike's IP3 read as (pair, IP3, the pair's coincidence integral so
+    # far) when it has room: the stored replay `learning.Replay` solves the gains on.
     n, ncomp = dop.shape
+    log = reads.shape[0] > 0
     for q in range(t.size):
         if kind[q] == 0:  # a KC spike reads the IP3 each compartment holds, then its trace jumps
             i = row[q]
@@ -322,11 +330,21 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                     consts,
                     camp_on,
                     ip3_on,
+                    touched,
+                    coin,
                 )
+                if log:
+                    m = n_reads[0]
+                    n_reads[0] = m + 1
+                    if m < reads.shape[0]:
+                        reads[m, 0] = i * ncomp + c
+                        reads[m, 1] = ip3[i, c]
+                        reads[m, 2] = coin[i, c]  # the coincidence integral so far
                 f = np.exp(-consts[7] * ip3[i, c])
                 alpha[i, c] *= f
                 beta[i, c] = beta[i, c] * f + consts[8] * -np.expm1(-consts[7] * ip3[i, c])
                 er[i, c] += ip3[i, c]
+                touched[i, c] = True
             k[i] = k[i] * np.exp(-(t[q] - tk[i]) / consts[0]) + 1.0
             tk[i] = t[q]
         else:  # a DAN spike doses each of its targets
@@ -350,6 +368,8 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                     consts,
                     camp_on,
                     ip3_on,
+                    touched,
+                    coin,
                 )
                 dop[i, c] += dose[e]
     if not sweep:
@@ -357,14 +377,15 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
     for i in range(n):
         for c in range(ncomp):
             _advance(
-                i, c, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on
-            )
+                i, c, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on,
+                touched, coin,
+            )  # fmt: skip
 
 
 @njit(cache=True, parallel=True)
 def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
     ptr_b, t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label,
-    dose, consts, camp_on, ip3_on, sweep,
+    dose, consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads,
 ):  # fmt: skip
     """Every replicate's record, `ptr_b` its slice of the concatenated events, in parallel."""
     for b in prange(ptr_b.size - 1):
@@ -372,7 +393,7 @@ def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
         _observe(
             t[lo:hi], kind[lo:hi], row[lo:hi], t1, k[b], tk[b], dop[b], g[b], ip3[b], camp[b],
             er[b], alpha[b], beta[b], ts[b], ptr, target, label, dose, consts, camp_on, ip3_on,
-            sweep,
+            sweep, touched[b], coin[b], reads[b], n_reads[b],
         )  # fmt: skip
 
 
@@ -394,9 +415,20 @@ class Rule:
     camp: np.ndarray  # (B, N, C) the observables beside them: cAMP and ER calcium release
     er: np.ndarray
     ts: np.ndarray
+    # (B, N, C) pairs whose map moved since `apply`, the only ones it composes; (B, N, C) the
+    # coincidence integral accrued since `reset_reads`, the stored replay's depression; (B, E)
+    # each edge's efficacy, `factor`, kept current by `apply` and `refresh`; (B, E) the edges
+    # whose efficacy changed since `updates` handed them to the kernel
+    touched: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), bool))
+    coin: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0)))
+    factors: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), np.float32))
+    dirty: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), bool))
     watch: tuple[np.ndarray, int] | None = None  # (KC rows, compartment column) sampled per launch
     samples: list = field(default_factory=list)  # (t1, mean cAMP, mean ER) per replicate per launch
     swept: float = T_START  # session time of the last sweep of every pair to a launch's end
+    # per replicate, `observe(reads=True)`'s log: (pair, IP3 read, coincidence so far) per KC spike
+    reads: list = field(default_factory=list)
+    _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
 
     @classmethod
     def new(
@@ -412,12 +444,14 @@ class Rule:
         eta = (0.0 if arm == "dopr1" else float(rule["eta_a"]), float(rule["eta_e"]))
         consts += (*eta, float(rule["w_max"]))
         consts += tuple(float(rule.get(key, 0.0)) for key in TRANSDUCTION)
-        n, c = comp.kcs.size, len(COMPARTMENTS)
+        n, c, e = comp.kcs.size, len(COMPARTMENTS), comp.edges.size
         zeros = lambda *shape: np.zeros((replicates, *shape))  # noqa: E731 - a local alias
         return cls(
-            comp, arm, consts, np.ones((replicates, comp.edges.size, c)), zeros(n),
+            comp, arm, consts, np.ones((replicates, e, c)), zeros(n),
             np.full((replicates, n), T_START), zeros(n, c), zeros(n, c), zeros(n, c), np.ones((replicates, n, c)),
             zeros(n, c), zeros(n, c), zeros(n, c), np.full((replicates, n, c), T_START),
+            np.zeros((replicates, n, c), bool), zeros(n, c), np.ones((replicates, e), np.float32),
+            np.ones((replicates, e), bool),
         )  # fmt: skip
 
     @property
@@ -427,13 +461,29 @@ class Rule:
         return n + 3 * n * c + int(np.count_nonzero(self.comp.share))
 
     def factor(self, b: int) -> np.ndarray:
-        """Replicate b's efficacy per plastic edge, float32, the kernels' factor."""
-        return (1 + (self.comp.share * (self.w[b] - 1)).sum(-1)).astype(np.float32)
+        """Replicate b's efficacy per plastic edge, float32, the kernels' factor: read-only."""
+        # Kept current by `apply`; a direct write to `w` is followed by `refresh`.
+        out = self.factors[b].view()
+        out.flags.writeable = False
+        return out
 
-    def observe(self, spikes: Sequence[lif.Spikes], t1: float, *, sweep: bool = True) -> None:
+    def refresh(self) -> None:
+        """Every replicate's efficacy from `w` in full, after a direct write to the strengths."""
+        self.factors[:] = (1 + (self.comp.share * (self.w - 1)).sum(-1)).astype(np.float32)
+        self.dirty[:] = True
+
+    def updates(self, b: int) -> tuple[np.ndarray, np.ndarray]:
+        """Replicate b's plastic columns whose efficacy changed since the last call, and it."""
+        cols = np.flatnonzero(self.dirty[b])
+        self.dirty[b, cols] = False
+        return cols, self.factors[b, cols]
+
+    def observe(
+        self, spikes: Sequence[lif.Spikes], t1: float, *, sweep: bool = True, reads: bool = False
+    ) -> None:  # fmt: skip
         """The launch's spikes through the event loop; `sweep` advances every pair to t1."""
         # Without `sweep` the pairs without events wait, unless SWEEP_MS has passed since the
-        # last sweep or the observables are watched.
+        # last sweep or the observables are watched. `reads` logs every KC spike's read.
         comp = self.comp
         on = (self.arm != "dopr1", self.arm not in ("dopr2", "gq"))
         sweep = sweep or self.watch is not None or t1 - self.swept >= SWEEP_MS
@@ -447,11 +497,16 @@ class Rule:
                            np.where(is_dan, dan[keep], kc[keep]).astype(np.int64)))  # fmt: skip
         ptr_b = np.cumsum([0, *(p[0].size for p in pieces)]).astype(np.int64)
         t, kind, row = (np.concatenate([p[q] for p in pieces]) for q in range(3))
+        cap = max(int((p[1] == 0).sum()) for p in pieces) * self.dop.shape[2] if reads else 0
+        log = np.empty((len(pieces), cap, 3))
+        n_reads = np.zeros((len(pieces), 1), np.int64)
         _observe_all(
             ptr_b, t, kind, row, float(t1), self.k, self.tk, self.dop, self.g, self.ip3,
             self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
-            comp.label, comp.dose, self.consts, *on, sweep,
+            comp.label, comp.dose, self.consts, *on, sweep, self.touched, self.coin, log, n_reads,
         )  # fmt: skip
+        if reads:
+            self.reads += [log[b, : n_reads[b, 0]].copy() for b in range(len(pieces))]
         if sweep:
             self.swept = float(t1)
         if self.watch is not None:
@@ -464,15 +519,41 @@ class Rule:
     def ceiling(self) -> float:
         return self.consts[8]
 
+    def edges_of(self) -> tuple[np.ndarray, np.ndarray]:
+        """CSR from KC row to its plastic edges: `idx[ptr[i]:ptr[i + 1]]`."""
+        if self._csr is None:
+            rows = self.comp.kc_row
+            order = np.argsort(rows, kind="stable")
+            ptr = np.searchsorted(rows[order], np.arange(self.comp.kcs.size + 1))
+            self._csr = (ptr.astype(np.int64), order.astype(np.int64))
+        return self._csr
+
     def apply(self) -> None:
-        """Compose the event-ordered map on labelled strengths, then reset the map."""
-        rows = self.comp.kc_row
-        self.w[:] = np.where(
-            self.comp.share > 0, self.alpha[:, rows] * self.w + self.beta[:, rows], 1.0
-        )
-        np.clip(self.w, 0.0, self.ceiling, out=self.w)  # bound the last rounding bit too
-        self.alpha[:] = 1.0
-        self.beta[:] = 0.0
+        """Compose the event-ordered map on the touched pairs' labelled strengths, then reset it."""
+        # An untouched pair holds alpha 1 and beta 0, so composing it is the identity: only
+        # the touched pairs are composed and clipped, and only their edges' factors refreshed,
+        # which equals the dense composition bit for bit (tests/test_plasticity.py).
+        b, i, c = np.nonzero(self.touched)
+        if b.size == 0:
+            return
+        ptr, idx = self.edges_of()
+        share, n_edges = self.comp.share, self.w.shape[1]
+        count = ptr[i + 1] - ptr[i]
+        ramp = np.arange(int(count.sum())) - np.repeat(np.cumsum(count) - count, count)
+        e = idx[np.repeat(ptr[i], count) + ramp]
+        bb, ii, cc = (np.repeat(x, count) for x in (b, i, c))
+        keep = share[e, cc] > 0
+        bb, ii, cc, e = bb[keep], ii[keep], cc[keep], e[keep]
+        self.w[bb, e, cc] = np.clip(
+            self.alpha[bb, ii, cc] * self.w[bb, e, cc] + self.beta[bb, ii, cc], 0.0, self.ceiling
+        )  # bound the last rounding bit too
+        self.alpha[b, i, c] = 1.0
+        self.beta[b, i, c] = 0.0
+        self.touched[b, i, c] = False
+        pair = np.unique(bb * n_edges + e)
+        bb, e = pair // n_edges, pair % n_edges
+        self.factors[bb, e] = (1 + (share[e] * (self.w[bb, e] - 1)).sum(-1)).astype(np.float32)
+        self.dirty[bb, e] = True
 
     def saturated(self) -> int:
         """Labelled strengths within 1% of either bound, summed over replicates."""
@@ -485,7 +566,7 @@ class Rule:
 
     def copy(self) -> Rule:
         arrays = {k: v.copy() for k, v in vars(self).items() if isinstance(v, np.ndarray)}
-        return replace(self, samples=list(self.samples), **arrays)
+        return replace(self, samples=list(self.samples), reads=list(self.reads), **arrays)
 
 
 def rule_hash(rule: dict | None = None) -> str:

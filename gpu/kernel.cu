@@ -11,6 +11,8 @@
 #include <cooperative_groups.h>
 #include <cuda_runtime.h>
 
+#include <cstdlib>
+
 #include "batch.h"
 
 namespace cg = cooperative_groups;
@@ -305,7 +307,15 @@ static int launch(const Batch<T>& p, cudaStream_t stream, const char** what) {
         *what = "step_loop does not fit on this device";
         return 1;
     }
-    const dim3 grid(sms * per_sm), block(BLOCK);
+    // L2F_GRID, when set, caps the grid below every SM's full occupancy: the grid.sync
+    // scan of gpu-design.md's milestone 2 (gpu_probe.py --grid); a cooperative launch
+    // needs every block resident, so the cap never rises above that.
+    int blocks = sms * per_sm;
+    if (const char* env = std::getenv("L2F_GRID")) {
+        const int want = std::atoi(env);
+        if (want > 0 && want < blocks) blocks = want;
+    }
+    const dim3 grid(blocks), block(BLOCK);
     Batch<T> arg = p;
     void* args[] = {&arg};
     const cudaError_t err =

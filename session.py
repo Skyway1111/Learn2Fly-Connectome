@@ -62,18 +62,26 @@ class Session:
         chunk = steps if launch_ms is None else max(p.steps(launch_ms), 1)
         pieces: list[list[Spikes]] = []
         rule = self.rule
-        tables = None
+
+        def run_of(k: int, a: int, b: int) -> lif.Run:
+            ptr, nrn, stimulated = rasters[k]
+            return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
+                           nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
+                           plastic=None if rule is None else (rule.comp.edges, rule.factor(k)))  # fmt: skip
+
+        # The GPU's context holds the whole experience once, its factors as they stand now;
+        # each launch then hands it the rule's changes since (`Rule.updates`) and its window.
+        context = parallel.prepare(
+            c, [run_of(k, 0, steps) for k in range(len(rasters))], self.state
+        )
+        updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
         for a in range(0, steps, chunk):
             b = min(a + chunk, steps)
-            runs = [
-                lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
-                        nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
-                        plastic=None if rule is None else (rule.comp.edges, rule.factor(k)))
-                for k, (ptr, nrn, stimulated) in enumerate(rasters)
-            ]  # fmt: skip
-            if a == 0:
-                tables = parallel.prepare_rules(c, runs)
-            got, self.state = parallel.launch(c, runs, self.state, prepared_rules=tables)
+            runs = [run_of(k, a, b) for k in range(len(rasters))]
+            got, self.state = parallel.launch(
+                c, runs, self.state, context=context, window=(a, b),
+                eff_updates=None if a == 0 else updates,
+            )  # fmt: skip
             offset = a + runs[0].trial0 - trial0  # launch step to trial step
             pieces.append(
                 [  # one product from the step, as `lif.launch` makes it
@@ -88,6 +96,7 @@ class Session:
             if rule is not None:  # the launch's record, then its efficacy for the next launch
                 rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
                 rule.apply()
+                updates = [rule.updates(k) for k in range(len(rasters))]
         # One launch censoring cuts the experience short for every replicate, so every
         # returned record is partial and says so; the clock stays where the runs stopped.
         censored = any(s.censored for piece in pieces for s in piece)

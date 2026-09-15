@@ -398,7 +398,9 @@ def test_contacts_mix_linearly_and_saturation_counts_labelled_strengths() -> Non
     r = Rule.new(toy(0.5 * G4_SHARE), 1)
     assert r.w.shape == (1, 1, C) and (r.w == 1).all()
     r.w[0, 0, G4] = 0.1
+    r.refresh()  # a direct write to the strengths: the cached factor is refreshed by hand
     assert r.factor(0)[0] == np.float32(0.55)
+    assert not r.factor(0).flags.writeable
     assert r.saturated() == 0
     r.w[0, 0, G4] = plasticity.W_MAX
     assert r.saturated() == 1
@@ -412,3 +414,74 @@ def test_a_huge_dose_reaches_the_bound_exactly(arm: str, want: float, rule: dict
     r.apply()
     assert r.w[0, 0, G4] == want
     assert (r.w >= 0).all() and (r.w <= 8).all()
+
+
+def many(seed: int = 0, n: int = 6, dans: int = 3, edges: int = 14) -> Compartments:
+    """`n` KCs on `edges` plastic edges with random shares, `dans` cells dosing random pairs."""
+    rng = np.random.default_rng(seed)
+    kc_row = np.sort(rng.integers(0, n, edges))
+    share = rng.random((edges, C)) * (rng.random((edges, C)) < 0.4)
+    share[2] = 0.0  # an unlabelled edge: its strengths stay one
+    total = share.sum(1, keepdims=True)
+    share = np.where(total > 0, share / np.where(total > 0, total, 1.0), 0.0)
+    kc_of, dan_of = np.full(n + dans, -1, np.int32), np.full(n + dans, -1, np.int32)
+    kc_of[:n], dan_of[n:] = np.arange(n), np.arange(dans)
+    ptr, target, label = [0], [], []
+    for _ in range(dans):
+        m = rng.integers(2, 6)
+        target += rng.integers(0, n, m).tolist()
+        label += rng.integers(0, C, m).tolist()
+        ptr.append(len(target))
+    return Compartments(
+        np.arange(edges), kc_row.astype(np.int64), np.arange(n), share, np.arange(n, n + dans),
+        np.array(ptr, np.int64), np.array(target, np.int64), np.array(label, np.int64),
+        rng.uniform(0.2, 1.5, len(target)), kc_of, dan_of,
+    )  # fmt: skip
+
+
+def dense(r: Rule) -> tuple[np.ndarray, np.ndarray]:
+    """The composition over every pair and the factor over every edge, as `apply` once did."""
+    rows = r.comp.kc_row
+    w = np.where(r.comp.share > 0, r.alpha[:, rows] * r.w + r.beta[:, rows], 1.0)
+    w = np.clip(w, 0.0, r.ceiling)
+    return w, (1 + (r.comp.share * (w - 1)).sum(-1)).astype(np.float32)
+
+
+@pytest.mark.parametrize("rule", [TEST_RULE, SATURABLE])
+def test_apply_composes_the_touched_pairs_alone_and_equals_the_dense_composition(
+    rule: dict,
+) -> None:
+    # Random records on three replicates through lazy and eager launches: every apply equals
+    # the composition over all pairs bit for bit, the factors too, and only the touched
+    # pairs' edges come back as updates for the kernel.
+    comp = many()
+    r = Rule.new(comp, 3, rule=rule)
+    rng = np.random.default_rng(1)
+    t0, cells = 0.0, comp.kc_of.size
+    for launch, t1 in enumerate(np.cumsum(rng.uniform(5.0, 400.0, 12))):
+        records = [
+            spikes(sorted((float(t), int(j)) for t, j in zip(
+                rng.uniform(t0, t1, rng.integers(0, 5)), rng.integers(0, cells, 5), strict=False
+            )), cells)
+            for _ in range(3)
+        ]  # fmt: skip
+        r.observe(records, float(t1), sweep=launch % 3 == 0)
+        want_w, want_f = dense(r)
+        moved = np.flatnonzero((r.alpha != 1) | (r.beta != 0))
+        assert r.touched.ravel()[moved].all()  # every pair whose map moved is touched
+        r.apply()
+        assert np.array_equal(r.w, want_w)
+        assert np.array_equal(r.factors, want_f)
+        assert not r.touched.any()
+        assert (r.alpha == 1).all() and (r.beta == 0).all()
+        for b in range(3):
+            cols, values = r.updates(b)
+            assert np.array_equal(values, want_f[b, cols])
+            assert r.updates(b)[0].size == 0  # handed over once
+        t0 = t1
+    assert (r.w[:, 2] == 1).all()  # the unlabelled edge
+    assert (r.w != 1).sum() > 10  # the records moved the labelled ones
+    assert r.factor(1).dtype == np.float32
+    r.refresh()
+    assert np.array_equal(r.factors, dense(r)[1])
+    assert r.dirty.all()
