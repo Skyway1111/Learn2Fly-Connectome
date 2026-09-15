@@ -20,6 +20,8 @@ No acquisition, retention, or continual-learning pass has been recorded.
 | Fable review of 895fbe9 | Start step 5 immediately on loading-matched representation while 4 proceeds | Supported for controlled input. Odor transfer still reports overlap and observation limitations. |
 | Review correction | Test write specificity before interpreting retention and measure a continuing stream | A two-memory result is an entry test, not a capacity demonstration. |
 | Step 2, 2026-09-15 | Fit one local rule on Handler's rasters, measure it on the frozen circuit, transfer it to Hige's | Done and recorded in the [timing rule](timing-rule.md). The rule runs between launches on the spike record; the efficacy is the session's, never the graph's. |
+| Two reviews, 2026-09-15 | Bound and localize the write, pin the resting point, close the teaching loop before the stream | Filed as roadmap steps 3 and 6. The cross-check is in the [timing rule](timing-rule.md#after-the-freeze-the-two-reviews-cross-checked). Retention with commanded reinforcement stays the entry and matches Aso and Rubin's optogenetic training. |
+| Step 3, 2026-09-15 | Bound compartment strengths and measure tonic writing | [Bounded rule](bounded-rule.md): exact updates, a gain refit, explicit tonic rates, and start-dependent resting means. |
 
 ## Circuit entry and baseline
 
@@ -96,6 +98,7 @@ Vary code overlap and interval, preserving identical snapshots for comparison.
 Report acquisition, retention, generalization, reversal, spontaneous forgetting, and recovery separately.
 A changed acquisition magnitude must not be mislabeled as changed retention.
 
+Every retention read runs at `learning.TONIC`. The [bounded-rule record](bounded-rule.md) measures its continuous writing and relaxation.
 A continuing stream then increases the number of associations at fixed state budget and fixed learning parameters.
 The reported curve includes new-cue acquisition and old-cue performance versus subsequent learning load.
 No stimulus or task labels, optimizer state, cached examples, replay buffer, or extra slow variables are excluded from the budget.
@@ -145,6 +148,8 @@ A GPU continuation test splits at 6,137 steps, intentionally off a delay-block b
 Spike times derive from one integer-step product, avoiding roundoff from repeated floating offsets.
 Snapshot tests include the pending arrays and ring, not only spikes or voltage.
 These continuation properties are prerequisites, not evidence that a learning rule works.
+The rule's factor is handed to a launch and the rule applied after it, so expression lags induction by one launch length.
+Endogenous teaching inside a launch needs a launch-length comparison read on currents, spikes and efficacy together.
 
 Proposed plastic state belongs to the session as KC-to-MBON weight copies and the selected local traces.
 It must not mutate the reference anatomy or leak calibration.
@@ -164,6 +169,9 @@ The roadmap names ring-neuron-to-E-PG plasticity, Fisher 2019, Kim 2019, and Fis
 Its specified task is a new map during 12 to 20 min of closed-loop experience in a minimal environment.
 The recorded resting ring-neuron drive is a prerequisite. Exact source protocols must be fetched before implementation.
 One common rule class across mushroom body and central complex is a hypothesis.
+Plitt 2025 gives its direct test. Octopaminergic EL neurons feed the postsynaptic heading back onto the presynaptic ER visual terminals,
+and pairing their activation with a cue drives plasticity while the heading cells are silenced: the same presynaptic chemistry with the postsynaptic signal in the modulator.
+[Plitt 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12724720/)
 A circuit-specific difference is a finding, not automatic failure.
 
 Whole-mushroom-body learning follows the local mechanism and persistence tests.

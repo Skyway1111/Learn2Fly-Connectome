@@ -168,7 +168,7 @@ run censored.
 The reinforcement cells fire no spike of their own at the frozen pattern. They do at larger
 ones: 10.2 spikes in the window at 5% and 100 Hz, 282 at 10% and 100 Hz, and 1,472 at 20%
 and 100 Hz. The Kenyon-cell pattern drives its own reinforcement cells, which step 2's rule
-must contend with, and which step 10 needs.
+must contend with, and which steps 6 and 12 need.
 
 ## Limitations
 

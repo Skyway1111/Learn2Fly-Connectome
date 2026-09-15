@@ -1,5 +1,6 @@
 # The timing rule, fit on Handler's rasters and measured on the frozen circuit
 
+The constants here are step 2's. [Bounded rule](bounded-rule.md) records step 3's refit and resting measurements.
 Step 2's record: the rule `plasticity.py` runs on the session's spike record, its constants
 with their sources, the one shot, the development and held-out split, every measured block
 of `python learning.py`, and what missed. Evidence: `data/learning-fit.log` (the fit),
@@ -61,7 +62,7 @@ scale-free and did not move.
 |---|---|---|
 | `tau_d` | 1,899 ms | Fig 5C's GRAB-DA1m decay after its peak, forward 1.89 s and backward 1.91 s, digitized from the traces with their 0.2 dF/F and 2 s bars |
 | `tau_k`, `tau_i` | 3,000 ms, 500 ms | The Fig 5E cAMP and ER-calcium shapes over the six intervals, each with its two 6 s levels' mean subtracted and its largest magnitude set to 1, on a 8 by 7 grid by squared error. The score is flat in `tau_k` above 1 s (0.23 at 1 s, 0.20 at 3 s). The grid stops at 3 s, a declared prior on a calcium trace a 0.5 s cue can identify; an extended grid scored 5 s at 0.18 and 8 s worse |
-| `eta_a`, `eta_e` | 3.151e-5 per ms, 0.0837 per IP3 unit | Fig 6E's wild-type ratios, forward 0.356 and backward 2.350, under the observation model below, solved exactly: the mean coincidence integral per cued edge is 36,140 forward and 22,570 backward, the mean IP3 read 0 and 18.4 |
+| `eta_a`, `eta_e` | 3.151e-5 per ms, 0.0837 per IP3 unit | Fig 6E's wild-type ratios, forward 0.356 and backward 2.350, under the observation model below, solved exactly on the share-weighted per-edge sums: the unweighted mean coincidence integral per cued edge is 36,140 forward and 22,570 backward, the mean IP3 read 0 and 18.4, and those means alone do not reproduce the ratios |
 | `tau_a`, `tau_e` | 2,577 ms, 6,426 ms | Fig 5D's 0 s cAMP return and -1.2 s ER return, observables only |
 | `beta` | 5.125 | Fig 5E's DAN-alone cAMP at 6 s, 0.506 of the coincident peak at 0 s, an observable only |
 
@@ -136,7 +137,7 @@ averaged; the factor is the cued edges' synapse-weighted efficacy on the output 
 | DopR2 forward and backward | Depression at both | Holds: -0.637 and -0.478; Handler reads -57% and -63% |
 | Gq backward | No potentiation | Holds: -0.478, the DopR2 arm's read |
 | Reversal on one session | Reported | Forward 0.363, then backward 0.768 of the original: the trains add in log units, -1.01 then +0.75, a partial reversal where Fig S3 reverses fully |
-| In vivo, 10 s odour | Forward depression, backward potentiation | Both signs hold and both magnitudes are unphysical: the forward factor 0 with 654 edge-replicates flagged, the backward mean factor 2.3e6 with MBON05 firing 438 spikes per read. The unbounded log efficacy is step 8's saturation |
+| In vivo, 10 s odour | Forward depression, backward potentiation | Both signs hold and both magnitudes are unphysical: the forward factor 0 with 654 edge-replicates flagged, the backward mean factor 2.3e6 with MBON05 firing 438 spikes per read. The unbounded log efficacy is step 3's bound |
 | Mismatch, gamma-5 pulsed | MBON05 at most 5%, MBON21 above 15% | MBON05 -3.4% holds; MBON21 -9.4% misses, its gamma-5 synapses being 11% of its plastic set; MBON29 -23% with 32% |
 | Hige gamma1pedc, forward +200 ms | Charge reduction at least 60% | Holds: 79%, ratio 0.213 +- 0.009, no edge flagged; Hige reads 90% of the charge and 80% of the spikes. The anatomical dose reads 70% |
 | Hige CS-, one third of the cells shared | Reduction of 10 to 45% | Holds: 23%, ratio 0.766; Hige reads 27%. The anatomical dose 21% |
@@ -151,20 +152,86 @@ averaged; the factor is the cued edges' synapse-weighted efficacy on the output 
 The compartment misses are the rule's compartment invariance: one rule with one set of constants
 in gamma1pedc reproduces Hige's forward LTD and the CS- overlap without refitting, and
 potentiates under backward pairing where gamma1pedc does not. The alpha2sc rows are read beside
-it. Those differences are filed as open experiments under steps 8 and 9 of the
+it. Those differences are filed as open experiments under steps 10 and 11 of the
 [roadmap](../../to-do.md), not refit here.
+
+## After the freeze: the two reviews, cross-checked
+
+Two read-only reviews on 2026-09-15, the [research review](../validation/research-review-2026-09-15.md)
+and a second pass, cross-checked on the code, the logs, the circuit and the papers. Each item
+is a model result or checked fact unless labelled a hypothesis. [Bounded rule](bounded-rule.md) records the step-3 measurements. Probes ran outside the repository.
+
+- **No resting point** (model result: the rule on one KC and one DAN, dose 1 per spike, 1 s
+  launches). Every trace is linear, so under a steady dopamine trace `D` a spontaneous KC
+  spike adds `D` to `Pot` and `D tau_k` to `Acc`, a net log change of `D (eta_e - eta_a
+  tau_k)`, -0.0108 `D` at the frozen constants, each arm alone ten times the net. Nothing
+  bounds it, so every efficacy in a dosed compartment drifts, cued or not. The unpaired 5% is
+  one instance. No block of the report runs a tonic rate.
+
+  | Background, 600 s | Factor | Depression arm alone | Potentiation arm alone |
+  |---|---:|---:|---:|
+  | DAN 5 Hz, KC silent | 1.000 | 0 | 0 |
+  | DAN 0.2 Hz, KC 0.1 Hz | 0.81 | -2.2 | +1.9 |
+  | DAN 1 Hz, KC 0.1 Hz | 0.26 | -10.8 | +9.5 |
+  | DAN 1 Hz, KC 1 Hz | 6e-6 | -108 | +95 |
+  | DAN 5 Hz, KC 0.1 Hz | 0.001 | -54 | +48 |
+
+  The one-KC world reproduces the record. The frozen paired arm gives a log change of -2.04
+  per fully dosed edge, 0.251 through the cued edges' gamma4 shares against the record's
+  0.254. Hige's backward reads 7.2-fold against 6.0, and one pulse 0.54 against 0.58.
+- **A bounded form** (hypothesis, the form both reviews proposed): potentiation on the headroom
+  `w_max - w`, depression on the strength `w`. Under background activity the fixed point is
+  `w_max eta_e / (eta_e + eta_a tau_k)`, 0.47 `w_max` at the frozen gains, a maximum
+  potentiation of 2.13-fold where Handler's backward point reads 2.35-fold and a maximum
+  depression of 100% where Hige reads 90%. A depressed synapse relaxes back with constant
+  `1 / ((eta_e + eta_a tau_k) D r_KC)`: 25 min at 0.2 Hz per DAN cell and 0.01 Hz KC, 30 s at
+  1 Hz and 0.1 Hz. That is Berry 2012's forgetting rate as a function of two rates the model
+  has not pinned. Suggestive only, because the gains were solved under the aggregation below.
+- **One efficacy per edge scales the contacts outside the dosed compartment** (checked on the
+  loaded circuit). `Rule.apply` sums the share-weighted drives into one log efficacy and the
+  kernels scale every contact of the edge by it. 652 of MBON05's 1,146 edges span more than
+  one named compartment, 69 have none, and the synapse-weighted gamma4 share is 0.711. On the
+  38 cued edges at the -2.04 log change the shared-log factor is 0.251. With the dosed
+  contacts at `exp(u)` and the rest at 1 it is 0.395, a 60% against a 75% depression. Cohn
+  2015's compartmentalized presynaptic calcium along one KC axon favours independent contacts.
+  The gains are conditional on the choice. Under independent contacts Hige's 90% needs at
+  least 90% of MBON11's KC contacts in the dosed compartments, where the labels give 78% and
+  the peduncle's 5 um rule leaves many unlabelled.
+- **The verdict covers the Handler bounds alone** (program defect). `learning.HIGE_BOUNDS` is
+  defined and never read. `handler_block` returns its bounds and every other block returns
+  None, which the verdict counts as a pass. The Hige backward bound missed at sixfold and the
+  log ends "the bounds hold" with exit code 0. The record names the miss and the program does not.
+- **Expression lags induction by one launch** (checked in `session.py`). The factor is handed
+  to a launch and the rule applied after it, so under the 50 ms pairing launches a change
+  reaches the kernel up to 50 ms late. The reads two trials later cannot see it. A loop with
+  endogenous DAN spikes inside a launch would.
+- **`tau_d` is sensor-convolved** (observation, Sun 2018). GRAB-DA1m's off constant is 0.7 s
+  in cells and about 3 s in slices under electrical stimulation, longer than the fitted 1.9 s,
+  so Handler's decay may be the sensor's and clearance faster. Both pinned points sit on `D`'s
+  tail.
+- **What the transfers carry.** The CS- row is one third of the cells shared times 79%, 26%
+  against the read 23%. It checks the propagation step 1 established, not selectivity. The
+  receptor arms hold in sign by construction.
+- **The compartment misses as time constants** (hypothesis). Hige's backward null tests the cue
+  0.5 s after the last pulse. Aso and Rubin 2016 find gamma1pedc relief when the DAN precedes
+  the odour by 20 to 60 s. Handler's broad PPL driver gives relief at -2 s, which the
+  compartments it covers do not separate. A slower potentiation window in gamma1pedc, `tau_i`
+  per compartment, carries the three, and the rule at 500 ms predicts nothing at -20 s
+  anywhere. Hige's one pulse against alpha2sc's 120 reads as a dose sigmoid with a threshold
+  and a ceiling per compartment. Step 3 of the [roadmap](../../to-do.md) owns the bound, the
+  aggregation, the rates and the verdict. Steps 10 and 11 own the compartment constants.
 
 ## Limits
 
 - The KC calcium trace's length is poorly identified. Fig 5E's shapes score 0.23 at 1 s and
   0.20 at 3 s, and the cap at 3 s is a declared prior. At 3 s the unpaired control ten seconds
-  after the cue still couples at 5% and Handler's 6 s rows at 15 to 21%. Step 8's
-  persistence work owns the trace's measurement.
+  after the cue still couples at 5% and Handler's 6 s rows at 15 to 21%. Step 3's scan owns
+  the trace's measurement.
 - The log efficacy is unbounded. A 10 s odour at 20 Hz, forward or backward, and the
   anatomical dose under backward pairing run the factor past the flag at 4 or to 0, and
-  MBON05 or MBON11 then fire. Saturation and decay belong to step 8.
+  MBON05 or MBON11 then fire. The bound is step 3's.
 - The rule is compartment-invariant. Hige's backward null in gamma1pedc and the alpha2sc rows
-  are read against it and miss where the compartments differ; those are steps 8 and 9's
+  are read against it and miss where the compartments differ; those are steps 10 and 11's
   experiments, not this record's constants.
 - The observation model is a declared assumption: MBON05's relative charge stands for the
   gamma-4 MBON's relative peak dF/F on two points, and no output cell spikes at the frozen

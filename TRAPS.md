@@ -21,6 +21,11 @@ configuration; current limitations are labeled separately.
 | Sparse representations, selective writing, retention, and recovery | [Learning](research/learning/README.md) |
 | Frozen learning circuit, MBON readouts, the APL shunt, gamma compartments | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Handler's interval sign, the tau_k grid's cap, bilateral PPL1 cells, the unbounded efficacy, the Hige compartment misses | [Timing rule](research/learning/timing-rule.md) |
-| An efficacy applied after the float32 gain product, a lazy trace read before its sweep, a rule built on a one-sided KC subset | [Numerical findings](docs/simulation/numerical-findings.md) |
+| An efficacy applied after the float32 gain product, a lazy trace read before its sweep, a rule built on a one-sided KC subset, a verdict that counts a None block as a pass, the factor reaching the kernel a launch late | [Numerical findings](docs/simulation/numerical-findings.md) |
+| No resting point under tonic activity, one efficacy scaling contacts outside the dosed compartment, the sensor-convolved dopamine decay, the compartment misses as time constants | [Timing rule](research/learning/timing-rule.md#after-the-freeze-the-two-reviews-cross-checked); the [research review](research/validation/research-review-2026-09-15.md) is the dated source |
 | Gate degeneracy, fit bounds, null strength, and transmitter selection | [Validation](research/validation/README.md) |
+| Bounded updates require event-ordered affine composition; launch-summed drives reorder induction | [Bounded rule](research/learning/bounded-rule.md#state-and-observation) |
+| Handler ROI against whole-cell ceiling floor; CRE gamma contacts dilute different reads | [Bounded rule](research/learning/bounded-rule.md#cre-contacts-and-dose-coverage) |
+| Zero-dose gamma2 states preserve their starts; tonic writes relax in about a minute; early reads can write again | [Bounded rule](research/learning/bounded-rule.md) |
+| Raw versus evoked spikes; unidentifiable relaxation; right-hand figure axes; dense allocation before a sparse draw | [Numerical findings](docs/simulation/numerical-findings.md), [Bounded rule](research/learning/bounded-rule.md) |
 | Loom inverse input, GF timing, optic-lobe polarity | [Vision](research/vision/README.md) |

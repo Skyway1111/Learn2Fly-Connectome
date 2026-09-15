@@ -147,6 +147,10 @@ The proposed recipe separates the following operations.
 | Express or revise information | MBON-DAN feedback and context-dependent retrieval | Reversal, extinction, and reminder recovery |
 
 These are candidate operations, not a claim that all six have been implemented or jointly validated.
+Two of them hide a dynamical requirement the anatomy does not show, both hypotheses. Preserving information needs a resting point
+set by ongoing activity, so that forgetting is the write rule on background rather than a separate mechanism. Revising
+information needs the teacher to fall silent for a predicted outcome, or every re-encounter rewrites at full strength.
+The [timing rule's cross-check](timing-rule.md#after-the-freeze-the-two-reviews-cross-checked) measures the first on the frozen rule.
 The reconstruction objective requires anatomical, physiological, and intervention prediction at stated resolution.
 The continual-learning objective separately requires retained information during new acquisition.
 A local success on either objective need not wait for a complete whole-brain model.

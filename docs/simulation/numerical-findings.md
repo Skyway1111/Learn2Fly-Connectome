@@ -217,8 +217,34 @@ of the recorded environment, not permanent properties of external services.
   change at both pinned intervals. `learning.fit` now runs the full compartments and prints
   the dose one full pulse delivers, which must read 1.
 
+- **A block that returns None is not a block that passed.** Step 2's `learning.main` folded each block
+  with `is not False`, so only `handler_block`, which returns its bounds, can fail the verdict.
+  The arms, reversal, mismatch, Hige and alpha2sc blocks return None and `HIGE_BOUNDS` is never
+  read. The Hige backward bound missed at sixfold under a log that ends "the bounds hold" with
+  exit code 0. Every block returns its bounds, and a declared bound is read where it is declared.
+
+  Step 3 returns named bounds from every block and fails on any missed or missing row.
+  Raw cue-window spikes guard silence. Baseline subtraction can hide tonic spikes.
+  A flat relaxation trace has no identifiable tau and cannot pass the background gate.
+
+- **The rule's factor reaches the kernel one launch late.** `session.run` hands each launch the
+  factor from the last `apply` and applies the launch's spikes afterward, so a change induced
+  inside a launch is expressed from the next one, up to 50 ms late under the pairing launches.
+  Reads two trials later cannot see it. An endogenous DAN spike inside the launch can.
+
 - **A shared graph's anatomy is not its resolved cell rules.** The CPU pool has no neuron
   table. Resolve `lif.rules` in the parent and share one numeric table per graph and parameter
   set with the workers. Otherwise family constants, reference leaks, and probes disappear
   on the fallback backend. Classify each routed weight by its own sign: a zero fast weight
   cannot identify a slow-only inhibitory edge when applying `inh_ratio`.
+
+- **A bounded update cannot sum drives across reordered events.** Compose depression and
+  headroom potentiation as affine maps in event order. The independent SciPy integration,
+  spike-split test, and exact saturation checks cover `Rule.w`.
+  [Bounded rule](../../research/learning/bounded-rule.md) records the equations.
+- **Observation and dose coverage change the reachable response.** Independent contacts
+  leave undosed contacts at one. Handler's dendritic ROI therefore requires a different fit
+  from whole-cell charge. CRE contains additional gamma4/gamma5 contacts. The remaining
+  zero-dose gamma2 strengths retain their initial values and make the resting mean depend
+  on the start. The S4 run also exposed a dense probability allocation before the sparse draw.
+  Counts, fits, and the bit-identical memory fix live in [bounded rule](../../research/learning/bounded-rule.md).

@@ -1,7 +1,7 @@
 # Local learning mechanisms and biological constraints
 
 Reference for candidate KC-to-MBON plasticity and its experimental constraints.
-As of the recorded step-3 model, no plastic learning rule or continual-learning result is implemented.
+As of step 2 a candidate rule is implemented, the [timing rule](timing-rule.md). No continual-learning result is.
 Electrical transmission, biochemical modulation, persistent efficacy, and memory expression are distinct modeled operations.
 [Experiments](experiments.md) defines their tests. [Representation](representation.md) records the abstraction limits.
 
@@ -26,6 +26,11 @@ It cannot receive an experiment's forward/backward label or future event time.
 
 The internal cAMP and ER-calcium signals supply tests in addition to the final weight change.
 [Handler 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC9012144/)
+
+Measured biology: Handler's dopamine trace is GRAB-DA1m fluorescence, whose own off constant
+is 0.7 s in cells and about 3 s in slices under electrical stimulation. A decay read from it
+is an upper bound on clearance until a sensor model is applied.
+[Sun 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6092020/)
 
 ## KC-to-MBON transmission and postsynaptic scope
 
@@ -74,11 +79,23 @@ The write-location measurement records changes in strongly recruited, weakly rec
 Measured biology: Aso and Rubin compare DAN-specific training requirements, decay, capacity, and updating.
 Those differences constrain compartment-specific learning rules.
 They do not identify arbitrary fitted time constants as the molecular cause.
+Gamma1pedc forms an aversive memory when its DAN fires within 30 s after odour onset and an
+appetitive one when the DAN precedes the odour by 20 to 60 s. Its capacity is one odour where
+alpha1's is at least two. Hige's backward null tests a 0.5 s gap in the same compartment.
 [Aso and Rubin 2016](https://elifesciences.org/articles/16135)
+
+Measured biology: gamma-lobe DANs are never silent in vivo. Their activity fluctuates with
+locomotion and state, with flailing raising gamma2/gamma3 and quiescence raising gamma4/gamma5.
+Every gamma MBON excites or inhibits DANs in every compartment, and DAN activation alone
+changes KC-evoked MBON responses within minutes. Movement explains part of the variance and
+upwind pursuit the rest, so ongoing dopamine writes during behaviour. A tonic rate is a
+required assumption of any retention experiment, not an optional one.
+[Cohn 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4732734/),
+[Zolin 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8556349/)
 
 Berry 2012 is the planned tonic-dopamine forgetting constraint.
 The study reports ongoing MP1/MV1 activity and distinct dDA1 acquisition and DAMB forgetting requirements.
-Tonic DAN activity is not yet pinned in the bounded circuit.
+`learning.TONIC` declares the rate assumption; the [bounded rule](bounded-rule.md) records its consequences.
 An active forgetting pathway differs from passive decay and from a vanished behavioral response.
 The receptor intervention and training protocol must be mapped before its constants enter.
 [Berry 2012](https://doi.org/10.1016/j.neuron.2012.04.007)
@@ -89,7 +106,25 @@ This supplies a candidate discriminator between dopamine-only state and an addit
 It does not require adding an arbitrary forgetting constant to every compartment.
 [Aso 2019](https://elifesciences.org/articles/49257)
 
+Vrontou 2021 records distinct baseline and stimulus responses across six PPL1 types.
+`build_vrontou.py` supplies calibrated Figure 4 rates. Placais 2012 reports sustained calcium
+oscillations associated with consolidation. Those oscillations do not pin a spike rate.
+The [bounded-rule record](bounded-rule.md) owns the tonic assumptions and their consequences.
+[Vrontou 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8612741/),
+[Placais 2012](https://pubmed.ncbi.nlm.nih.gov/22366756/).
+
 ## Feedback, extinction, and recovery
+
+Measured biology: in alpha'3 the odour's own PPL1 response depresses the active KC-to-MBON
+synapses. The MBON's response to a repeated odour falls by half on the second exposure and by
+80% within seven, recovers within an hour, and the DAN itself is the teacher with no external
+reinforcement. Novelty habituates itself.
+[Hattori 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5806120/)
+
+Measured biology: extinction of an aversive memory needs PAM output during re-exposure, driven
+by the avoidance MBONs' feedback onto gamma5 DANs. It writes a parallel appetitive memory in
+M6 while the original depression in MVP2 remains. Omission is learned, not erased.
+[Felsenberg 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6198041/)
 
 Measured biology: Felsenberg 2017 identifies different MBON-DAN pathways for reward-memory extinction and reconsolidation.
 Reward omission can recruit an opponent memory that neutralizes preference.

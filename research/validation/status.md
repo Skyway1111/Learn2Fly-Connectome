@@ -10,16 +10,18 @@ approximately 1.388 times the network gain. Its fast resource uses effective rel
 The network uses conductance LIF units, family-specific operating parameters, reference
 leaks under acute interventions, graded APL, sensory terminals, and two release resources.
 The default baseline is 1 s. GABA-B routes are implemented but not globally active by default.
-The session owns a local timing rule on the KC-to-MBON edges, `plasticity.RULE`, hash
-`f5d8dd287435ebc9`, read by both kernels per launch; the pooled modulatory state stays unread
-and the anatomy immutable. The full PN cable, reduced alternatives, and graded optic-lobe
-model remain separate probes.
+The session owns bounded strength per KC-to-MBON pair and compartment, `plasticity.RULE`,
+hash `f2b7d5b8990682a9`, mixed linearly into the factor read by both kernels per launch.
+The anatomy remains immutable. `learning.TONIC` pins KC 0.1 Hz and DAN 0.888657 Hz with
+explicit rate-transfer assumptions. The [bounded-rule record](../learning/bounded-rule.md)
+owns its refit and resting measurements. Full PN cable, reduced alternatives, and graded
+optic-lobe models remain separate probes.
 
 The learning circuit is frozen at that same model: `conditioning.FROZEN` on
 `kenyon.mushroom_body`, code `4a0fc893834a3ea2`, graph `27e368cac915e7ba`, rules
 `be682e39761d9f37`. [Circuit baseline](../learning/circuit-baseline.md) records its census,
 range, and limits; step 2 reproduced the graph and rule hashes before its rule entered. The
-rule's fit, its interval scans, the receptor arms and the Hige transfers are the
+step-2 fit, interval scans, receptor arms, and Hige transfers are the
 [timing rule](../learning/timing-rule.md), `data/learning-step2.log`.
 
 ## Latest combined physiology record
@@ -58,15 +60,24 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   Similar-odor count correlations remain about 0.84–0.86, with unresolved observation matching.
 - The full passive PN cable improves waveform and clamp-frame comparisons.
   The reduced model's numerical and threshold interpretation prevent a definitive firing verdict.
-- The simulator implements durable electrical and short-term resource state.
-  It has no demonstrated learned memory or continual-learning result.
+- The simulator implements durable electrical, short-term resource, and bounded plastic state.
+  It has not demonstrated durable learned retention under continuing input or continual-learning capacity.
 - The gamma-4 outputs give a reproducible, linear charge readout under a commanded KC cue.
-  No pattern makes MBON05 spike: an APL shunt of 26.6 nS against 6.9 nS of mean excitation holds it below threshold.
-- One local rule fit on Handler's rasters holds every declared held-out timing bound on the
+  In the frozen untrained pattern scan, MBON05 stays silent: an APL shunt of 26.6 nS against 6.9 nS of mean excitation holds it below threshold.
+- Step 2's local rule fit on Handler's rasters held every declared held-out timing bound on the
   network (Spearman 0.89 over six intervals), holds the five receptor-arm signs, and transfers
   Hige's forward LTD (79% against 90%) and CS- overlap (23% against 27%) to gamma1pedc without
-  refitting. It potentiates gamma1pedc under backward pairing where Hige reads a null, its
-  efficacy is unbounded, and its unpaired control couples at 5%.
+  refitting. It potentiated gamma1pedc under backward pairing where Hige reads a null, its
+  efficacy was unbounded, and its unpaired control coupled at 5%.
+- The two 2026-09-15 reviews, cross-checked on step 2: the rule had no resting point, so under a tonic
+  dopamine trace every efficacy in a dosed compartment drifts at `D (eta_e - eta_a tau_k)` per
+  spontaneous KC spike, a factor 0.26 in ten minutes at 1 Hz and 0.1 Hz. One log efficacy per
+  edge scales the contacts outside the dosed compartment, 0.251 against 0.395 for independent
+  contacts on the cued edges. The report's verdict covers the Handler bounds alone.
+  [Timing rule](../learning/timing-rule.md#after-the-freeze-the-two-reviews-cross-checked).
+- Step 3 bounds each compartment strength and measures rapid tonic relaxation. The new
+  Handler backward tail and Hige whole-cell LTD miss declared bounds. See the
+  [bounded-rule record](../learning/bounded-rule.md) for the measurements and verdict.
 
 ## Open correctness and identification issues
 
@@ -77,11 +88,12 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
 | Selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
-| Unbounded efficacy, the 3 s KC trace's coupling at 10 s, compartment invariance against Hige's backward and alpha2sc rows, bilateral PPL1 cells | [Timing rule](../learning/timing-rule.md) |
+| Rapid tonic writing, zero-dose gamma2 states, sensor-convolved `tau_d`, the KC trace's unpaired tail, and compartment invariance | [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
-The 2026-09-14 review probes verified these specific defects and calculations. They did not
-rerun a corrected whole-brain model. Numerical parity remains evidence for the tested cases,
+The 2026-09-14 review probes verified these specific defects and calculations, and the
+2026-09-15 reviews' probes verified the rule findings on the loaded circuit. Neither reran a
+corrected whole-brain model or the learning report. Numerical parity remains evidence for the tested cases,
 not a blanket guarantee or biological validation.
 
 ## Interpretation boundary
