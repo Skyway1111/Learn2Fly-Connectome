@@ -195,3 +195,17 @@ gamma-4 circuit on `kenyon.mushroom_body`, 16,157 cells.
 | `python conditioning.py`, six seeds | 69 s | `data/conditioning-step1.log`; the census, 5 light levels and the commanded arm, 12 range-scan patterns, 4 efficacy levels, 6 APL arms, and 7 protocol trials of 25 s |
 | `python build_mb_synapses.py` with positions and compartments | 28 s | `data/build-mb-synapses.log`; 32 s before, one cKDTree query over 1.13M gamma-lobe synapses |
 | `python -m pytest tests`, 90 tests | 590 s | `data/tests-step1-learning.log`: all passed; the f64 GPU parity runs and the Brian2 oracle are most of it |
+
+Step 2 of the learning roadmap, 2026-09-15: both kernels carrying a per-run efficacy column
+on the plastic edges, null when no run is plastic; the rule's exact event loop between
+launches; the compartment tiling over three neuropils.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python learning.py`, six seeds | 1,234 s | `data/learning-step2.log`; 8 blocks, about 40 branches of 100 to 175 s simulated on the 16,157-cell circuit, the pairing trials in 50 ms launches |
+| `python learning.py --fit` | about 2 min | `data/learning-fit.log`; 56 grid points by 36 rasters by 340 pieces through the rule alone, no network run |
+| `python reflexes.py --no-null --seeds 6` | 39 s, 0.34 s per simulated s per candidate | the gate's wall with the null plastic column, against 39 s and 0.40 at 15a phase A: the column costs nothing |
+| `python conditioning.py`, six seeds | 68 s | `data/conditioning-step2.log`; the frozen pins reproduce at the final tree, the log line-identical to step 1's outside the identity lines |
+| `python build_handler.py` | about 5 s | ten panels and four traces, three overlays |
+| `python build_mb_synapses.py` | 29 s | `data/build-mb-synapses.log`; three trees instead of one |
+| `python -m pytest tests`, 100 tests | 625 s | `data/tests-step2-learning.log`: all passed; the plastic parity run adds 40 s |

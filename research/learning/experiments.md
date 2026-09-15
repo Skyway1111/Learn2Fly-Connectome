@@ -19,6 +19,7 @@ No acquisition, retention, or continual-learning pass has been recorded.
 | Step 1, 2026-09-14 | Establish the circuit, its range, and both reinforcement modalities | Done and recorded in [circuit baseline](circuit-baseline.md). Charge is the primary readout; the spike range does not exist at any physiological pattern. |
 | Fable review of 895fbe9 | Start step 5 immediately on loading-matched representation while 4 proceeds | Supported for controlled input. Odor transfer still reports overlap and observation limitations. |
 | Review correction | Test write specificity before interpreting retention and measure a continuing stream | A two-memory result is an entry test, not a capacity demonstration. |
+| Step 2, 2026-09-15 | Fit one local rule on Handler's rasters, measure it on the frozen circuit, transfer it to Hige's | Done and recorded in the [timing rule](timing-rule.md). The rule runs between launches on the spike record; the efficacy is the session's, never the graph's. |
 
 ## Circuit entry and baseline
 
@@ -65,10 +66,11 @@ An appetitive analogue is a new prediction, not a replication of aversive eviden
 
 ## Causal timing experiment
 
-Handler intervals are split into fit and withheld sets before the planned `build_handler.py` runs.
-The builder is a planned asset, not a completed benchmark.
-`data/papers/fetch.py` was named in the original design for source retrieval.
-The old Hige PMCID entry was inconsistent. Use the primary paper linked in [mechanisms](mechanisms.md).
+Handler's intervals were split into development and withheld sets before `build_handler.py`
+ran; the split, the digitized numbers, the fit and every measured row are in the
+[timing rule](timing-rule.md). The digitizer reads Fig 2B, 2E, 5C, 5D, 5E, 6B, 6D and 6E to
+6G into `data/handler-2019/handler.parquet` with overlays. Hige 2015 is PMC4674068, its
+supplement fetched beside it (`research/data/acquisition.md`).
 
 The candidate rule operates online on local activity and local reinforcement history.
 Neither a trial label nor the sign of a supplied inter-stimulus interval enters the update.

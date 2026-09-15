@@ -557,13 +557,15 @@ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarra
     g = np.zeros((idx.size, steps))
     for s in lights:
         if not np.isfinite(s.conductance_ns) or s.conductance_ns < 0:
-            raise ValueError("light conductance must be finite and nonnegative")
+            msg = "light conductance must be finite and nonnegative"
+            raise ValueError(msg)
         a, b = max(round(s.t0_ms / dt), 0), min(round(s.t1_ms / dt), steps)
         if b <= a:
             continue
         scale = np.ones(len(s.neurons)) if s.scale is None else np.asarray(s.scale)
         if not np.isfinite(scale).all() or (scale < 0).any():
-            raise ValueError("light scale must be finite and nonnegative")
+            msg = "light scale must be finite and nonnegative"
+            raise ValueError(msg)
         g[np.searchsorted(idx, s.neurons), a:b] += s.conductance_ns * scale[:, None]
     return idx, g
 
@@ -652,9 +654,18 @@ def slow_routes(c: Connectome) -> tuple[bool, bool]:
     return _routed[id(c)][2]
 
 
-def conductances(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
+def conductances(
+    c: Connectome, p: Params, plastic: tuple[np.ndarray, np.ndarray] | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """Per edge and route, the signed nS a spike adds: weight x gain x G_SYN, x inh_ratio if inh."""
-    return tuple(w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0) for w in routed(c))
+    # A run's efficacy (`Run.plastic`) multiplies the fast route's float32 weight before the
+    # gain, one float32 product, the order kernel.cu keeps so the f64 parity holds.
+    fast, slow = routed(c)
+    if plastic is not None:
+        edges, factor = plastic
+        fast = fast.copy()
+        fast[edges] = fast[edges] * np.asarray(factor, np.float32)
+    return tuple(w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0) for w in (fast, slow))
 
 
 class Run(NamedTuple):
@@ -669,6 +680,8 @@ class Run(NamedTuple):
     probe: np.ndarray
     drive_idx: np.ndarray | None = None
     drive_g: np.ndarray | None = None  # nS, (driven cells, steps), at E_E
+    # (edges, factor): a float32 efficacy on those edges' fast weight, the session's rule's
+    plastic: tuple[np.ndarray, np.ndarray] | None = None
 
 
 @dataclass
@@ -767,7 +780,7 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     # wrote must read as absent rather than as whatever the allocation held.
     v_out = np.full((run.probe.size, run.steps - run.trial0), np.nan)
     g_out = np.full((run.probe.size, 4, run.steps - run.trial0), np.nan)
-    fast, slow = conductances(c, p)
+    fast, slow = conductances(c, p, run.plastic)
     drive_col = np.full(c.n, -1, np.int32)
     if run.drive_idx is not None:
         drive_col[run.drive_idx] = np.arange(run.drive_idx.size)

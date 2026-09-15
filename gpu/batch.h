@@ -91,6 +91,10 @@ struct Batch {
     int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 event pool
     const int* drive_col;
     const T* drive_g;  // [driven cells][B][T_max], direct conductance at e_e in nS
+    // plastic edges: plastic_col[edge] is its row in eff or -1, eff [P][B] the run's float32
+    // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic
+    const int* plastic_col;
+    const float* eff;
 };
 
 // Returns a cudaError_t; the launcher in kernel.cu, called from binding.cpp.

@@ -129,6 +129,33 @@ def test_a_session_split_in_two_launches_matches_the_whole_and_lif_run_in_f64(
         assert (got.v == want.v).all()
 
 
+def test_f64_matches_cpu_with_a_random_efficacy_on_a_plastic_set(
+    sub5k: connectome.Connectome,
+) -> None:
+    """The factor multiplies the float32 weight before the gain on both kernels, spike for spike."""
+    c = sub5k
+    sugar = c.select(reflexes.SUGAR)
+    p = lif.Params(gain=P.gain, release=0.1, tau_rec=100.0)
+    sweet = Stimulus(sugar, 100.0, 20.0, 300.0)
+    busy = int(np.argsort(-np.bincount(cpu(lif.Job(c, p, 300.0, [sweet], 1)).neuron))[0])
+    run = lif.prepare(c, p, [sweet], 300.0, 1, [busy])
+    edges = np.concatenate([np.arange(c.ptr[i], c.ptr[i + 1]) for i in sugar])  # the GRNs' edges
+    rng = np.random.default_rng(0)
+    factor = rng.uniform(0.02, 4.0, edges.size).astype(np.float32)
+    runs = [run, run._replace(plastic=(edges, factor)),
+            run._replace(plastic=(edges, np.ones_like(factor)))]  # fmt: skip
+    got, _ = gpu.launch(c, runs, precision="f64")
+    for r, g in zip(runs, got, strict=True):
+        want, _ = lif.launch(c, r)
+        assert pairs(g) == pairs(want)
+        np.testing.assert_allclose(g.v, want.v, rtol=0, atol=1e-9)
+        np.testing.assert_allclose(g.g, want.g, rtol=0, atol=1e-12)
+    assert pairs(got[0]) == pairs(got[2])  # a unit factor is no factor
+    assert pairs(got[0]) != pairs(got[1])  # the random one changes the brain
+    with pytest.raises(ValueError, match="one edge array"):
+        gpu.launch(c, [runs[1], run._replace(plastic=(edges.copy(), factor))], precision="f64")
+
+
 def test_rule_table_has_one_column_per_distinct_rule_set(
     sub5k: connectome.Connectome,
 ) -> None:
@@ -216,7 +243,8 @@ def test_f32_keeps_the_gate_outcomes(full: connectome.Connectome) -> None:
 
 def test_small_graph_closed_forms_hold_in_both_precisions(fan_in: Callable) -> None:
     """Three inhibitory ratios, and a driven cell whose forced spike lands on its own crossing."""
-    from tests.test_lif import DELIVERED, P as CHAIN, response  # noqa: PLC0415 - the chain's closed form
+    from tests.test_lif import DELIVERED, response  # noqa: PLC0415 - the chain's closed form
+    from tests.test_lif import P as CHAIN  # noqa: PLC0415 - the chain's params
 
     c = fan_in([600, -200])
     force = Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)

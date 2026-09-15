@@ -134,6 +134,34 @@ def _upload(a: np.ndarray) -> torch.Tensor:
     return _device[id(a)]
 
 
+_columns: dict[int, np.ndarray] = {}  # plastic edge array identity -> its column per graph edge
+
+
+def _plastic(
+    runs: Sequence[Run], m: int, b: int
+) -> tuple[torch.Tensor, torch.Tensor]:  # fmt: skip
+    """`plastic_col` per graph edge and `eff` (P, B): the runs' efficacies, unit where none."""
+    # One edge set per batch, its column map built once per array and kept on the device;
+    # empty tensors, so null pointers in the kernel, when no run is plastic.
+    sets = [r.plastic for r in runs if r.plastic is not None]
+    if not sets:
+        return torch.empty(0, dtype=torch.int32, device="cuda"), torch.empty(0, device="cuda")
+    edges = sets[0][0]
+    if any(pair[0] is not edges for pair in sets):
+        msg = "every plastic run in a batch shares one edge array"
+        raise ValueError(msg)
+    if id(edges) not in _columns:
+        col = np.full(m, -1, np.int32)
+        col[edges] = np.arange(edges.size, dtype=np.int32)
+        _columns[id(edges)] = col
+        weakref.finalize(edges, _columns.pop, id(edges), None)
+    eff = np.ones((edges.size, b), np.float32)
+    for k, r in enumerate(runs):
+        if r.plastic is not None:
+            eff[:, k] = r.plastic[1]
+    return _upload(_columns[id(edges)]), torch.from_numpy(eff).cuda()
+
+
 def _consts(runs: Sequence[Run], table_col: Sequence[int], *, f64: bool) -> torch.Tensor:
     """The per-run Consts struct, packed exactly as the kernel lays it out."""
     size = ext().consts_bytes(f64)
@@ -199,8 +227,8 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     return State(
         v=column("v_rest"), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
         gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), m=zeros(n, b, dt=dtype),
-        pending=zeros(n, b, dt=dtype), pending_b=zeros(n, b, dt=dtype), pending_s=zeros(n, b, dt=dtype),
-        x=column("x0"), x2=column("x20"),
+        pending=zeros(n, b, dt=dtype), pending_b=zeros(n, b, dt=dtype),
+        pending_s=zeros(n, b, dt=dtype), x=column("x0"), x2=column("x20"),
         ref=zeros(n, b, dt=torch.int16), ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
         ring_n=zeros(b, ring), order=order,
@@ -288,6 +316,7 @@ def launch(  # noqa: PLR0915 - one launch, one function
     ev_x = torch.empty(EV_CAP, dtype=state.v.dtype, device="cuda")
     ev_n = torch.zeros((2, b), dtype=torch.int32, device="cuda")
     fast, slow = lif.routed(c)
+    plastic_col, eff = _plastic(runs, fast.size, b)
     ext().run(
         _upload(c.ptr), _upload(c.post), _upload(fast), _upload(slow), consts,
         torch.from_numpy(live).cuda(),
@@ -298,6 +327,7 @@ def launch(  # noqa: PLR0915 - one launch, one function
         ev_next, ev_k, ev_w, ev_x, ev_n,
         torch.from_numpy(probe_col).cuda(), v_out, g_out, out_step, out_nrn, out_n, overflow,
         torch.from_numpy(drive_col).cuda(), torch.from_numpy(drive_g).to(dtype).cuda(),
+        plastic_col, eff,
     )  # fmt: skip
     torch.cuda.synchronize()
     counts, flags = out_n.cpu().numpy(), overflow.cpu().numpy()

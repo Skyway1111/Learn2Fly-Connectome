@@ -13,7 +13,10 @@ DopR2-associated G-alpha-q signaling and ER calcium distinguish event order.
 DopR1 loss removes forward-pairing depression and leaves weak potentiation.
 DopR2 loss produces depression under both forward and backward pairing.
 G-alpha-q inhibition prevents potentiation.
-The reported knockout comparisons include forward -1.2 s and backward +0.5 s intervals.
+The knockout comparisons use forward +0.5 s and backward -1.2 s on Handler's axis, "ISI (s)
+[DAN start - KC start]": positive is KC first, forward, depression; negative is DAN first,
+backward, potentiation. The digitized curve and the rule it constrains are in the
+[timing rule](timing-rule.md).
 
 Candidate reduction: two opposing local contributions, or another state representation that preserves those interventions.
 A signed timing curve is not a molecular explanation merely because its branches are named after receptors.

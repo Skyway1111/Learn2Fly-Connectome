@@ -22,12 +22,17 @@ MB_TYPES = ["APL", "DPM"]
 # neuropils it resolves. The gamma lobe's compartments come from `compartments` below.
 NEUROPILS = ("CA", "PED", "aL", "a'L", "bL", "b'L", "gL")
 ROWS = 3_918_378  # synapses with an endpoint in the mushroom body, 3.2% of the graph's
-# The gamma lobe's compartments by the DAN types whose axons tile them (Aso 2014's naming, the
-# MaleCNS types): a synapse in gL takes the compartment of the nearest DAN-to-KC synapse.
-GAMMA_DANS = {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
-              "PPL101": "g1"}  # fmt: skip
+# Compartments by the DAN types tiling each neuropil (Aso 2014's names): a synapse takes its
+# neuropil's nearest DAN-to-KC synapse's label, one tree per neuropil (circuit.md verifies each).
+COMPARTMENT_DANS = {
+    "gL": {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
+           "PPL101": "g1"},
+    "PED": {"PPL101": "pedc"},
+    "aL": {"PAM11": "a1", "PPL105": "a2", "PPL106": "a3"},
+}  # fmt: skip
+COMPARTMENTS = ("g1", "g2", "g3", "g4", "g5", "pedc", "a1", "a2", "a3")  # the labels above
 NM_PER_VOXEL = 8.0  # MaleCNS v1.0's voxel, the feather's coordinate unit
-COMPARTMENT_UM = 5.0  # a gL synapse farther than this from every DAN-to-KC synapse reads `<none>`
+COMPARTMENT_UM = 5.0  # a synapse farther than this from every DAN-to-KC reference reads `<none>`
 NONE = "<none>"
 # The rule's validation bar on MBON05's gL contacts, whose dendrite is gamma4 by type; the
 # run reads 0.875 and 0.902, and research/mushroom-body/circuit.md records what replaces it.
@@ -65,18 +70,20 @@ def build(c: connectome.Connectome) -> pd.DataFrame:
 
 
 def compartments(df: pd.DataFrame, c: connectome.Connectome) -> pd.Series:
-    """Per synapse, the nearest gL DAN-to-KC synapse's compartment (GAMMA_DANS), else NONE."""
-    from scipy.spatial import cKDTree  # noqa: PLC0415 - one query
+    """Per synapse, its neuropil's nearest DAN-to-KC reference's compartment, else NONE."""
+    from scipy.spatial import cKDTree  # noqa: PLC0415 - one query per neuropil
 
     kc = (c.neurons["class"] == "Kenyon_Cell").to_numpy()
-    label = c.neurons.type.map(GAMMA_DANS).to_numpy()[df.pre]
-    in_gl = (df.neuropil == "gL").to_numpy()
-    ref = in_gl & kc[df.post] & pd.notna(label)
     xyz = df[["x_post", "y_post", "z_post"]].to_numpy(float) * (NM_PER_VOXEL / 1000)  # um
-    dist, near = cKDTree(xyz[ref]).query(xyz[in_gl], distance_upper_bound=COMPARTMENT_UM)
+    neuropil = df.neuropil.to_numpy()
     out = np.full(len(df), NONE, object)
-    hit = np.isfinite(dist)
-    out[np.flatnonzero(in_gl)[hit]] = label[ref][near[hit]]
+    for name, by_type in COMPARTMENT_DANS.items():
+        label = c.neurons.type.map(by_type).to_numpy()[df.pre]
+        inside = neuropil == name
+        ref = inside & kc[df.post] & pd.notna(label)
+        dist, near = cKDTree(xyz[ref]).query(xyz[inside], distance_upper_bound=COMPARTMENT_UM)
+        hit = np.isfinite(dist)
+        out[np.flatnonzero(inside)[hit]] = label[ref][near[hit]]
     return pd.Series(out, dtype="category")
 
 
@@ -115,23 +122,32 @@ def main() -> int:
     top = pair.value_counts().head(12)
     print("\nDAN-to-MBON synapses by type pair and neuropil (10b's compartment check), the top 12:")
     print(top.to_string())
-    in_gl = (df.neuropil == "gL").to_numpy()
-    extent = df[["x_post", "y_post", "z_post"]][in_gl].agg(np.ptp) * NM_PER_VOXEL / 1000
-    dan_label = n.type.map(GAMMA_DANS).to_numpy()[df.pre]
-    ref = in_gl & (label[df.post] == "Kenyon_Cell") & pd.notna(dan_label)
-    by_compartment = df.compartment[in_gl].value_counts()
-    print(f"\ngL spans {', '.join(f'{v:.0f}' for v in extent)} um at {NM_PER_VOXEL:g} nm per "
-          f"voxel; {ref.sum():,} DAN-to-KC synapses of {sorted(GAMMA_DANS)} are the compartment "
-          f"references; gL synapses by compartment (`{NONE}`: none within {COMPARTMENT_UM:g} "
-          "um): " + ", ".join(f"{k} {v:,}" for k, v in by_compartment.items()))  # fmt: skip
+    print("\nCOMPARTMENT_DANS, each entry against the DAN type's top MBONs in its neuropil:")
+    for name, by_type in COMPARTMENT_DANS.items():
+        for dan_type, comp in by_type.items():
+            sel = pair[(pair.dan == dan_type) & (pair.neuropil == name)].mbon.value_counts()
+            print(f"  {name} {dan_type} -> {comp}: "
+                  + ", ".join(f"{k} {v:,}" for k, v in sel.head(2).items()))  # fmt: skip
+    for name, by_type in COMPARTMENT_DANS.items():
+        inside = (df.neuropil == name).to_numpy()
+        extent = df[["x_post", "y_post", "z_post"]][inside].agg(np.ptp) * NM_PER_VOXEL / 1000
+        dan_label = n.type.map(by_type).to_numpy()[df.pre]
+        ref = inside & (label[df.post] == "Kenyon_Cell") & pd.notna(dan_label)
+        by_compartment = df.compartment[inside].value_counts()
+        print(f"\n{name} spans {', '.join(f'{v:.0f}' for v in extent)} um at {NM_PER_VOXEL:g} nm "
+              f"per voxel; {ref.sum():,} DAN-to-KC synapses of {sorted(by_type)} are its "
+              f"references; its synapses by compartment (`{NONE}`: none within "
+              f"{COMPARTMENT_UM:g} um): "
+              + ", ".join(f"{k} {v:,}" for k, v in by_compartment.items() if v))  # fmt: skip
     kc_pre = label[df.pre] == "Kenyon_Cell"
     shares = {}
-    print("\nKC-to-MBON synapses by compartment (`<none>` outside gL or beyond the references):")
+    print("\nKC-to-MBON synapses by compartment (`<none>` outside the tiled neuropils or beyond "
+          "the references):")  # fmt: skip
     for mbon in ("MBON05", "MBON21", "MBON29"):
         for cell in np.flatnonzero((n.type == mbon).to_numpy()):
             sel = kc_pre & (df.post.to_numpy() == cell)
             counts = df.compartment[sel].value_counts()
-            gl = counts.drop(NONE, errors="ignore")
+            gl = counts[counts.index.isin(list(COMPARTMENT_DANS["gL"].values()))]
             share = gl.get("g4", 0) / max(gl.sum(), 1)
             shares[mbon] = min(shares.get(mbon, 1.0), share)
             print(f"  {mbon} {n.somaSide.iloc[cell]} soma, {sel.sum():,} synapses: "

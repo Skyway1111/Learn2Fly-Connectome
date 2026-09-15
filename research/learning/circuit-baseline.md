@@ -9,8 +9,10 @@ no run censored. [Learning experiments](experiments.md) holds the experiment con
 
 `conditioning.FROZEN` is the protocol dictionary, and every run in the log prints its
 identity beside it. The frozen row is revision `e62e7fb+dirty`, code `4a0fc893834a3ea2`,
-graph `27e368cac915e7ba`, rules `be682e39761d9f37`. Step 2 reproduces those hashes before a
-rule enters. The graph is `kenyon.mushroom_body`, 16,157 cells. The parameters are
+graph `27e368cac915e7ba`, rules `be682e39761d9f37`. Step 2 reproduced the graph and rule
+hashes at `ca8b7e2` before its rule entered (`data/conditioning-step2-entry.log`, line for
+line the step-1 log outside the identity lines); the rule's record is the
+[timing rule](timing-rule.md). The graph is `kenyon.mushroom_body`, 16,157 cells. The parameters are
 `reflexes.PARAMS`, gain 0.0565, with nothing refitted for this circuit. The code hash
 digests the bytes of every source file, so a comment changes it; only the graph and rule
 hashes carry scientific meaning.

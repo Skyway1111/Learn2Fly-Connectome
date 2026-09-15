@@ -10,13 +10,17 @@ approximately 1.388 times the network gain. Its fast resource uses effective rel
 The network uses conductance LIF units, family-specific operating parameters, reference
 leaks under acute interventions, graded APL, sensory terminals, and two release resources.
 The default baseline is 1 s. GABA-B routes are implemented but not globally active by default.
-The pooled modulatory state has no learning rule. Session-owned plastic weights are absent.
-The full PN cable, reduced alternatives, and graded optic-lobe model remain separate probes.
+The session owns a local timing rule on the KC-to-MBON edges, `plasticity.RULE`, hash
+`f5d8dd287435ebc9`, read by both kernels per launch; the pooled modulatory state stays unread
+and the anatomy immutable. The full PN cable, reduced alternatives, and graded optic-lobe
+model remain separate probes.
 
 The learning circuit is frozen at that same model: `conditioning.FROZEN` on
 `kenyon.mushroom_body`, code `4a0fc893834a3ea2`, graph `27e368cac915e7ba`, rules
 `be682e39761d9f37`. [Circuit baseline](../learning/circuit-baseline.md) records its census,
-range, and limits. Step 2 reproduces those hashes before a rule enters.
+range, and limits; step 2 reproduced the graph and rule hashes before its rule entered. The
+rule's fit, its interval scans, the receptor arms and the Hige transfers are the
+[timing rule](../learning/timing-rule.md), `data/learning-step2.log`.
 
 ## Latest combined physiology record
 
@@ -58,6 +62,11 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   It has no demonstrated learned memory or continual-learning result.
 - The gamma-4 outputs give a reproducible, linear charge readout under a commanded KC cue.
   No pattern makes MBON05 spike: an APL shunt of 26.6 nS against 6.9 nS of mean excitation holds it below threshold.
+- One local rule fit on Handler's rasters holds every declared held-out timing bound on the
+  network (Spearman 0.89 over six intervals), holds the five receptor-arm signs, and transfers
+  Hige's forward LTD (79% against 90%) and CS- overlap (23% against 27%) to gamma1pedc without
+  refitting. It potentiates gamma1pedc under backward pairing where Hige reads a null, its
+  efficacy is unbounded, and its unpaired control couples at 5%.
 
 ## Open correctness and identification issues
 
@@ -67,7 +76,8 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
-| Causal timing states, selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
+| Selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
+| Unbounded efficacy, the 3 s KC trace's coupling at 10 s, compartment invariance against Hige's backward and alpha2sc rows, bilateral PPL1 cells | [Timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations. They did not

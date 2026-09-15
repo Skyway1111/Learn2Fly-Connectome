@@ -1,8 +1,8 @@
 # Architecture
 
 Learn2Fly constrains neuronal dynamics with a traced MaleCNS graph and physiological data.
-The model supports conductance-based simulation and persistent sessions.
-Plastic synaptic learning and body coupling are planned, not implemented.
+The model supports conductance-based simulation, persistent sessions, and a session-owned
+local learning rule on the KC-to-MBON edges. Body coupling is planned, not implemented.
 
 ```text
 source connectomes and recordings
@@ -22,6 +22,7 @@ source connectomes and recordings
 | Dynamics, stimuli, probes, release | `lif.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Batch execution and device state | `gpu.py`, `gpu/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
 | Persistent experiences and branches | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
+| The timing rule: compartments, doses, traces, efficacy | `plasticity.py` | [Timing rule](research/learning/timing-rule.md) |
 | Model identity | `model_identity.py` | [Evidence conventions](research/methods/evidence.md) |
 | Test and benchmark commands | `tests/`, benchmark entry points | [Verification](docs/simulation/verification.md) |
 | Performance measurements | CPU and GPU kernels | [Benchmarks](benchmarks.md) |
@@ -35,15 +36,18 @@ source connectomes and recordings
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, odor representation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
+| The rule's fit and its report: intervals, receptor arms, the Hige transfers | `learning.py`, `build_handler.py` | [Timing rule](research/learning/timing-rule.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |
 | Causal propagation and pharmacology | `propagation.py`, `physiology.py` | [Propagation](research/validation/propagation-protocol.md) |
-| Learning mechanisms and experiments | `conditioning.py`; session-owned plasticity planned | [Learning](research/learning/README.md) |
+| Learning mechanisms and experiments | `conditioning.py`, `plasticity.py`, `learning.py` | [Learning](research/learning/README.md) |
 
 ## Boundaries
 
-Anatomical weights remain immutable contact counts. Receptor routes, release factors, and
-future learned efficacy have different meanings. `Params` alone is not a model identity:
-family tables, route tables, inputs, source files, and measurement settings also contribute.
+Anatomical weights remain immutable contact counts. Receptor routes, release factors, and the
+session's learned efficacy have different meanings: the efficacy is a per-edge factor the rule
+owns and the kernels read per launch, never a write to the graph. `Params` alone is not a
+model identity: family tables, route tables, inputs, source files, measurement settings, and
+`plasticity.RULE` also contribute.
 
 The full passive PN cable and reduced alternatives are offline instruments in `pn.py`.
 They have not been adopted into the network kernel. The graded optic-lobe model is also a

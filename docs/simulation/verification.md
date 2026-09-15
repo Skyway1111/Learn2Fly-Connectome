@@ -14,6 +14,7 @@ Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md
 | Dynamics, connectivity, encoder, GPU, parallel execution | `python -m pytest tests` | Numerical and protocol tests pass |
 | Model, parameters, anatomical null | `python reflexes.py` | Six-seed gate and both nulls reported |
 | Learning circuit, MBON readouts, session branches | `python conditioning.py` | The frozen identity reproduces, no run censored, paired equals unpaired |
+| The timing rule, its constants, the plastic kernels | `python learning.py --fit`, then `python learning.py` | The fit's constants equal `plasticity.RULE`; the report's Handler bounds hold and no run censors |
 | Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
 | ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
 | A digitizer or source mapping | Its builder below | Calibration and source checks pass |
@@ -40,6 +41,7 @@ incomplete simulation, not a physiological firing rate.
 | `python build_odour.py` | DoOR and Munch mapping to ethyl-butyrate rates | Receptor and glomerulus coverage |
 | `python build_bhandawat.py` | Bhandawat curves and points to transform targets | Panel calibration and curve extraction |
 | `python build_kazama.py` | Kazama and Gouwens panels to resting and train targets | Current/voltage scales, event detection, amplitudes |
+| `python build_handler.py` | Handler 2019's timing, messenger, receptor and behaviour panels to `data/handler-2019/handler.parquet` with overlays | Each y axis from its ticks or its extent, Fig 2E's six significance calls, Fig 6E's two ratios |
 
 The [asset catalog](../../research/assets/README.md) connects each builder to its source
 figures, local paper files, derived tables, and overlays. Source figures are observations;
@@ -50,6 +52,7 @@ digitized approximations and model-generated plots have different evidence roles
 | Command | Report |
 |---|---|
 | `python conditioning.py` | Learning-circuit census, KC-to-MBON range, both DAN modalities, APL rows, the frozen protocol |
+| `python learning.py` | The rule on the frozen circuit: the record's protocol, the Handler and record interval scans with their bounds, the receptor arms, reversal, the gamma-5 mismatch, the Hige transfers |
 | `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python heldout.py` | Shiu activation and silencing assays |
 | `python waveform.py` | GF voltage shape across speeds and conditions |
@@ -82,6 +85,11 @@ release resources, terminals, probes, and session continuation.
 `tests/test_connectome.py` checks graph transformations and null invariants.
 `tests/test_conditioning.py` checks the learning circuit's selection, the two reinforcement
 modalities, and the charge readout against its closed form.
+`tests/test_plasticity.py` checks the rule's event loop against scipy's integration of the same
+equations, the order dependence of its two drives, the receptor arms, launch splits at a spike
+and at a pulse, the compartment scatter on the real circuit, the two doses, the efficacy
+factor's closed form on the CPU kernel, and the session's rule snapshot. The f64 parity of a
+random efficacy on both kernels is in `tests/test_gpu.py`.
 The remaining test files check specific benchmark instruments and model identity.
 
 Passing these tests verifies the implemented cases. The reduced PN cable still requires a

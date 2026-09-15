@@ -134,7 +134,7 @@ olfaction-synapses	data/kazama-2008/resting.parquet	source/derived dataset	7368
 olfaction-synapses	data/kazama-2008/traces.parquet	source/derived dataset	29400	
 olfaction-synapses	data/kazama-step2.log	historical run record	4981	
 olfaction-synapses	data/kazama-step3.log	historical run record	4980	
-mushroom-body	data/build-mb-synapses.log	run record	4181	
+mushroom-body	data/build-mb-synapses.log	run record	5134	
 mushroom-body	data/conditioning-step1.log	run record	23167	
 mushroom-body	data/probe-compartment-k.log	run record	2756	
 mushroom-body	data/probe_compartment_k.py	experiment script	2107	576f181d4702f2f081294d1d85ee4be74bec3ba357a272b72f307bd9c8f12e0f
@@ -704,3 +704,39 @@ anatomy	build_routes.py	maintained builder/digitizer	10544	ec5d7fe9b78243d9a9ba8
 olfaction	build_odour.py	maintained builder/digitizer	3274	3bd312b6f0cd0e61d17bcd0060f1a2bef28ba1900d7973054bc84595ae6cb64b
 olfaction	build_bhandawat.py	maintained builder/digitizer	7616	2214fbf4e10cf1100e2b6d3a21a81a4a1e0658c34c72f5fbafab3adc2c70b5b8
 olfaction	build_kazama.py	maintained builder/digitizer	21983	515066b36de67531a5bb15cac6fd20338ffc4c2e6a776dd46906f82aec827bc3
+mushroom-body	data/conditioning-step2-entry.log	run record	23119	
+mushroom-body	data/conditioning-step2.log	run record	23174	
+mushroom-body	data/learning-fit.log	run record	2333	
+mushroom-body	data/learning-step2.log	run record	15692	
+mushroom-body	data/tests-step2-learning.log	run record	1336	
+mushroom-body	data/handler-2019/handler.parquet	source/derived dataset	5094	
+mushroom-body	data/handler-2019/overlay-fig2.png	derived figure/overlay	228422	bffdd75da6117ca25d63383d43f5a0d4c79049c4fad7ea408ab36830a8060c30
+mushroom-body	data/handler-2019/overlay-fig5.png	derived figure/overlay	339959	a56bcdf6b6c786d42fb649950e51a2e67b083761bb8d50404c6d357a72ab0f90
+mushroom-body	data/handler-2019/overlay-fig6.png	derived figure/overlay	367040	7272acacc64939cd21d07bdd49cac0d088825e62940b17f3bf80bfc3d8a8513c
+mushroom-body	data/papers/handler-2019/main.txt	source text/supplement	166923	
+mushroom-body	data/papers/handler-2019/page.html	source text/supplement	406907	
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0001.jpg	source figure	469635	46f155da9a52d3455dfdf6cdf857ea3fe58839688a682eb7180266a0a4867f3a
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0002.jpg	source figure	248143	021c9cf8e15c8ce2698015da6b179e93edb0108b12231df4835e769795772abd
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0003.jpg	source figure	353938	72fd0c145267e1fffec93cebe437077f3697171c96b7a24282632809f1672b4a
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0004.jpg	source figure	332355	43f2902851ed127ef528ad320cee8e506c5a94d6afb7156aac4deda86cbf9c88
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0005.jpg	source figure	362077	186c1c25a99617a557d3b5a78acf2ccfe0f53433280391752fb733cb7dfb08e9
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0006.jpg	source figure	407155	645585e4ef0b2db6aae20eb36ee598b3c22943d3c1b57224a7085ea919d3163e
+mushroom-body	data/papers/handler-2019/nihms-1739428-f0007.jpg	source figure	516533	594be957403efff802e5728c3521115ebe420ff7ae300a748426e3618e4c0a26
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S2.pdf	source paper/supplement	1468103	16bb8fd1e622880fc59520086552cab1a5b82f151c6dda336dc61012dfb0f10b
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S3.pdf	source paper/supplement	1671049	de1a937fece5a5021851f9cabfbb7267d9d2c182c5f1b6bb1c4b61a4ec1c0689
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S6.pdf	source paper/supplement	1012756	76b2228fa39183f350b113c9b91e78e4568626df75af69d12c60ee23a56fa5bd
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S7.pdf	source paper/supplement	5100075	08f39917873945443b291db8d1438ad3e43fe64fc1994066b317280d579ed32c
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S2.txt	source text/supplement	2113	
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S3.txt	source text/supplement	1458	
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S6.txt	source text/supplement	1310	
+mushroom-body	data/papers/handler-2019/NIHMS1739428-supplement-Figure_S7.txt	source text/supplement	697	
+mushroom-body	data/papers/hige-2015/main.pdf	source paper/supplement	3472391	232b48a77d73121989dea60ab4c391c0f993d5bbba4dfbe832e5870ee7912b6a
+mushroom-body	data/papers/hige-2015/main.txt	source text/supplement	76971	
+mushroom-body	data/papers/hige-2015/main.xml	source morphology/model	143855	
+mushroom-body	data/papers/hige-2015/NIHMS736536-supplement.pdf	source paper/supplement	2277004	f53940881ac7c56631b3f8bde0df9fa961fd7f943b8067c14186537adb9b5bb2
+mushroom-body	data/papers/hige-2015/NIHMS736536-supplement.txt	source text/supplement	11835	
+mushroom-body	data/papers/fetch_step2_supp.py	acquisition/analysis script	1754	bffe2d5b7a36ddbaec519d9596cb471977cdc5c416010bc3394b7d4aff7e821c
+mushroom-body	build_handler.py	maintained builder/digitizer	20551	0d0968b66b49031fc90bd879913127bdc3f2e1f9d02d7a0095b9764038077b74
+mushroom-body	learning.py	maintained experiment	37308	2fb309c723b5ff05cb148613a3efe54ce39e052fed1d888ca1e4c0b8a1420f21
+mushroom-body	plasticity.py	maintained module	14125	7fb5e2e367bb4d8389fbee45aa5c8a346acfc8718944cecc3ef22bb371b82e33
+mushroom-body	tests/test_plasticity.py	maintained test	13988	f411fef064e3688e2f6df438cee7d2b5fb93ae2ca78170980be8881ef78426e3

@@ -126,16 +126,24 @@ The output holds every contact with an endpoint in the mushroom body as
 `ROWS` and `NEUROPILS` checks fail on census or unresolved-name drift.
 The builder also prints the KC-to-KC calyx split, KC-APL counts by neuropil, and DAN-to-MBON pairing.
 
-## Gamma compartments from the dopaminergic tiling
+## Compartments from the dopaminergic tiling
 
-A gamma-lobe synapse takes the compartment of the nearest DAN-to-KC synapse within 5 um,
-through `scipy.spatial.cKDTree` over the postsynaptic coordinates at 8 nm per voxel:
-PAM08 and PAM07 give gamma4, PAM01 gamma5, PAM12 gamma3, PPL103 gamma2, and PPL101 gamma1.
-The 90,069 DAN-to-KC synapses of those six types are the references. The two gamma lobes
-together span 234 by 56 by 79 um, and 29,347 of their 1.13M synapses have no reference
-within 5 um. The 8 nm voxel is confirmed against anatomy: the two APL cells' synapse
-centroids lie 136 um apart, the separation of the two mushroom bodies, and the seven
-mushroom-body neuropils together span 236 by 128 by 198 um.
+A synapse in a tiled neuropil takes the compartment of the nearest DAN-to-KC synapse of that
+neuropil's tiling types within 5 um, through `scipy.spatial.cKDTree` over the postsynaptic
+coordinates at 8 nm per voxel, one tree per neuropil (`build_mb_synapses.COMPARTMENT_DANS`).
+In the gamma lobe PAM08 and PAM07 give gamma4, PAM01 gamma5, PAM12 gamma3, PPL103 gamma2
+and PPL101 gamma1, from 90,069 reference synapses; in the peduncle PPL101 gives `pedc` from
+2,817; in the alpha lobe PAM11 gives `a1`, PPL105 `a2` and PPL106 `a3` from 16,797. The
+builder verifies each entry by the DAN type's top MBON in that neuropil: MBON05 under PAM08
+and PAM07, MBON01 under PAM01, MBON09 under PAM12, MBON32 under PPL103, MBON11 under
+PPL101 in both gL and PED, MBON07 under PAM11, MBON18 under PPL105 and MBON14 under
+PPL106 (`data/build-mb-synapses.log`). The two gamma lobes together span 234 by 56 by
+79 um, and 29,347 of their 1.13M synapses have no reference within 5 um; the peduncle's
+sparse PPL101 references leave 58,165 of its 164,360 synapses unlabelled, the alpha lobe
+801 of 384,208. The gamma labels are unchanged by the two added neuropils. The 8 nm voxel is
+confirmed against anatomy: the two APL cells' synapse centroids lie 136 um apart, the
+separation of the two mushroom bodies, and the seven mushroom-body neuropils together span
+236 by 128 by 198 um.
 
 The method reproduces each output's declared compartment span but misses the 95% bar
 committed for MBON05 before the run.
@@ -160,8 +168,11 @@ vote is not adopted: tuning the neighbour count to clear a bar is a rebaseline.
 
 The fallback stands: the gamma-lobe set is the plastic set for MBON05, and the gamma4 and
 gamma5 split for MBON21 and MBON29 is unresolved between anatomy and border error.
-`conditioning.Circuit.plastic` carries both counts per edge, so step 2 can read either.
-[Circuit baseline](../learning/circuit-baseline.md) records the selection that uses them.
+`conditioning.Circuit.plastic` carries the gL count and one count per compartment label per
+edge. The rule reads the labels as synapse shares, so an edge's update is the sum over the
+compartments its synapses sit in, and MBON05's 3,211 unlabelled contacts dilute its update.
+[Circuit baseline](../learning/circuit-baseline.md) records the selection and the
+[timing rule](../learning/timing-rule.md) the read.
 
 ## Implementation and observation semantics
 

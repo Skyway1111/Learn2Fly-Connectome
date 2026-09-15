@@ -103,10 +103,22 @@ parity oracle; the GPU kernel below is what every benchmark runs on.
 integration, and a session slices it with its raster. APL releases through its graded
 voltage-dependent factor and emits no light-forced spikes.
 
-Plastic KC-to-MBON weights and eligibility traces are not implemented. When introduced,
-their values, delayed effects, and stochastic state must belong to each session snapshot.
-The restore test in `tests/test_lif.py` compares every field of the backend's `State`, so a
-new plastic field the snapshot misses fails it instead of passing unnoticed.
+## The session's rule
+
+`Session(c, p, seeds, rule)` carries a `plasticity.Rule`: one log efficacy `u` per plastic
+edge and replicate, and the local traces the rule reads (`research/learning/timing-rule.md`).
+The anatomy's `weight` is never written. Per launch the session hands each replicate its
+factor, `exp(u)` in float32, as `Run.plastic = (edges, factor)`; both kernels multiply the
+edge's float32 fast weight by it before the gain product (`lif.conductances`, `kernel.cu`'s
+event build), so f64 parity holds. After the launch the session feeds the launch's spikes on
+session time to `rule.observe(spikes, t1)`, which runs the rule's exact event loop and
+advances every trace to `t1`, then `rule.apply()` moves `u` by the accumulated drives. A
+launch boundary is invisible to the rule, so `launch_ms` sets only the resolution at which
+efficacy changes reach the kernel. `snapshot` copies the rule with the backend state and
+`restore` puts both back. A censored launch skips the rule, as the session is dead until a
+restore. The restore tests in `tests/test_lif.py` and `tests/test_plasticity.py` compare every
+field of the backend's `State` and of the rule's dataclass, so a field a snapshot misses fails
+them instead of passing unnoticed.
 
 ## Additional modeling assumptions
 

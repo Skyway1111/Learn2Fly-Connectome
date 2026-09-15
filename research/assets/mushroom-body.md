@@ -6,7 +6,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 
 | Artifact | Role | Bytes |
 |---|---|---:|
-| [data/build-mb-synapses.log](../../data/build-mb-synapses.log) | run record | 4,181 |
+| [data/build-mb-synapses.log](../../data/build-mb-synapses.log) | run record | 5,134 |
 | [data/conditioning-step1.log](../../data/conditioning-step1.log) | run record | 23,167 |
 | [data/probe-compartment-k.log](../../data/probe-compartment-k.log) | run record | 2,756 |
 | [data/probe_compartment_k.py](../../data/probe_compartment_k.py) | experiment script | 2,107 |
@@ -100,3 +100,39 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [build_kenyon.py](../../build_kenyon.py) | maintained builder/digitizer | 4,567 |
 | [build_mb_synapses.py](../../build_mb_synapses.py) | maintained builder/digitizer | 7,550 |
 | [conditioning.py](../../conditioning.py) | maintained experiment | 26,616 |
+| [data/conditioning-step2-entry.log](../../data/conditioning-step2-entry.log) | run record | 23,119 |
+| [data/conditioning-step2.log](../../data/conditioning-step2.log) | run record | 23,174 |
+| [data/learning-fit.log](../../data/learning-fit.log) | run record | 2,333 |
+| [data/learning-step2.log](../../data/learning-step2.log) | run record | 15,692 |
+| [data/tests-step2-learning.log](../../data/tests-step2-learning.log) | run record | 1,336 |
+| [data/handler-2019/handler.parquet](../../data/handler-2019/handler.parquet) | source/derived dataset | 5,094 |
+| [data/handler-2019/overlay-fig2.png](../../data/handler-2019/overlay-fig2.png) | derived figure/overlay | 228,422 |
+| [data/handler-2019/overlay-fig5.png](../../data/handler-2019/overlay-fig5.png) | derived figure/overlay | 339,959 |
+| [data/handler-2019/overlay-fig6.png](../../data/handler-2019/overlay-fig6.png) | derived figure/overlay | 367,040 |
+| [data/papers/handler-2019/main.txt](../../data/papers/handler-2019/main.txt) | source text/supplement | 166,923 |
+| [data/papers/handler-2019/page.html](../../data/papers/handler-2019/page.html) | source text/supplement | 406,907 |
+| [data/papers/handler-2019/nihms-1739428-f0001.jpg](../../data/papers/handler-2019/nihms-1739428-f0001.jpg) | source figure | 469,635 |
+| [data/papers/handler-2019/nihms-1739428-f0002.jpg](../../data/papers/handler-2019/nihms-1739428-f0002.jpg) | source figure | 248,143 |
+| [data/papers/handler-2019/nihms-1739428-f0003.jpg](../../data/papers/handler-2019/nihms-1739428-f0003.jpg) | source figure | 353,938 |
+| [data/papers/handler-2019/nihms-1739428-f0004.jpg](../../data/papers/handler-2019/nihms-1739428-f0004.jpg) | source figure | 332,355 |
+| [data/papers/handler-2019/nihms-1739428-f0005.jpg](../../data/papers/handler-2019/nihms-1739428-f0005.jpg) | source figure | 362,077 |
+| [data/papers/handler-2019/nihms-1739428-f0006.jpg](../../data/papers/handler-2019/nihms-1739428-f0006.jpg) | source figure | 407,155 |
+| [data/papers/handler-2019/nihms-1739428-f0007.jpg](../../data/papers/handler-2019/nihms-1739428-f0007.jpg) | source figure | 516,533 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S2.pdf](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S2.pdf) | source paper/supplement | 1,468,103 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S3.pdf](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S3.pdf) | source paper/supplement | 1,671,049 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S6.pdf](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S6.pdf) | source paper/supplement | 1,012,756 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S7.pdf](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S7.pdf) | source paper/supplement | 5,100,075 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S2.txt](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S2.txt) | source text/supplement | 2,113 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S3.txt](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S3.txt) | source text/supplement | 1,458 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S6.txt](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S6.txt) | source text/supplement | 1,310 |
+| [data/papers/handler-2019/NIHMS1739428-supplement-Figure_S7.txt](../../data/papers/handler-2019/NIHMS1739428-supplement-Figure_S7.txt) | source text/supplement | 697 |
+| [data/papers/hige-2015/main.pdf](../../data/papers/hige-2015/main.pdf) | source paper/supplement | 3,472,391 |
+| [data/papers/hige-2015/main.txt](../../data/papers/hige-2015/main.txt) | source text/supplement | 76,971 |
+| [data/papers/hige-2015/main.xml](../../data/papers/hige-2015/main.xml) | source morphology/model | 143,855 |
+| [data/papers/hige-2015/NIHMS736536-supplement.pdf](../../data/papers/hige-2015/NIHMS736536-supplement.pdf) | source paper/supplement | 2,277,004 |
+| [data/papers/hige-2015/NIHMS736536-supplement.txt](../../data/papers/hige-2015/NIHMS736536-supplement.txt) | source text/supplement | 11,835 |
+| [data/papers/fetch_step2_supp.py](../../data/papers/fetch_step2_supp.py) | acquisition/analysis script | 1,754 |
+| [build_handler.py](../../build_handler.py) | maintained builder/digitizer | 20,551 |
+| [learning.py](../../learning.py) | maintained experiment | 37,308 |
+| [plasticity.py](../../plasticity.py) | maintained module | 14,125 |
+| [tests/test_plasticity.py](../../tests/test_plasticity.py) | maintained test | 13,988 |

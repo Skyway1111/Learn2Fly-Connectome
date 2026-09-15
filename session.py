@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
     from connectome import Connectome
     from lif import Params, Spikes, Stimulus
+    from plasticity import Rule
 
 
 def experience_seed(seed: int, k: int) -> int:
@@ -25,11 +26,19 @@ def experience_seed(seed: int, k: int) -> int:
 class Session:
     """One brain per seed on `c` at `p`, run in lockstep; `run` continues where the last ended."""
 
-    def __init__(self, c: Connectome, p: Params, seeds: Sequence[int]) -> None:
+    def __init__(
+        self, c: Connectome, p: Params, seeds: Sequence[int], rule: Rule | None = None
+    ) -> None:
         self.c, self.p, self.seeds = c, p, tuple(seeds)
         self.state: object = None  # the backend's, after the last launch
         self.t_ms = 0.0  # session time at the state; the first experience's baseline is negative
         self.experiences = 0
+        # The session's plastic efficacy: the rule reads each launch's spikes and hands the next
+        # launch its factor per replicate, so `launch_ms` is the resolution of efficacy changes.
+        self.rule = rule
+        if rule is not None and rule.u.shape[0] != len(self.seeds):
+            msg = f"the rule holds {rule.u.shape[0]} replicates, the session {len(self.seeds)}"
+            raise ValueError(msg)
 
     def run(
         self, ms: float, stimuli: Sequence[Stimulus] = (), probe: Sequence[int] = (),
@@ -52,12 +61,14 @@ class Session:
         probe = np.asarray(probe, np.int32)
         chunk = steps if launch_ms is None else max(p.steps(launch_ms), 1)
         pieces: list[list[Spikes]] = []
+        rule = self.rule
         for a in range(0, steps, chunk):
             b = min(a + chunk, steps)
             runs = [
                 lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
-                        nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b])
-                for ptr, nrn, stimulated in rasters
+                        nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
+                        plastic=None if rule is None else (rule.comp.edges, rule.factor(k)))
+                for k, (ptr, nrn, stimulated) in enumerate(rasters)
             ]  # fmt: skip
             got, self.state = parallel.launch(c, runs, self.state)
             offset = a + runs[0].trial0 - trial0  # launch step to trial step
@@ -71,6 +82,9 @@ class Session:
             )
             if any(s.censored for s in got):
                 break
+            if rule is not None:  # the launch's record, then its efficacy for the next launch
+                rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms)
+                rule.apply()
         # One launch censoring cuts the experience short for every replicate, so every
         # returned record is partial and says so; the clock stays where the runs stopped.
         censored = any(s.censored for piece in pieces for s in piece)
@@ -88,15 +102,18 @@ class Session:
             for first, run in ((run[0], run) for run in zip(*pieces, strict=True))
         ]  # fmt: skip
 
-    def snapshot(self) -> tuple[object, float, int]:
-        """A copy of the session's state, for a probe that could itself change memory."""
+    def snapshot(self) -> tuple[object, float, int, Rule | None]:
+        """A copy of the session's state and its rule's, for a probe that could change memory."""
         self._check_continuable()
-        return parallel.snapshot(self.state), self.t_ms, self.experiences
+        rule = None if self.rule is None else self.rule.copy()
+        return parallel.snapshot(self.state), self.t_ms, self.experiences, rule
 
     def _check_continuable(self) -> None:
         if not parallel.continuable(self.state):
             msg = "the last launch censored a replicate: restore a snapshot before continuing"
             raise ValueError(msg)
 
-    def restore(self, snapshot: tuple[object, float, int]) -> None:
-        self.state, self.t_ms, self.experiences = parallel.snapshot(snapshot[0]), *snapshot[1:]
+    def restore(self, snapshot: tuple[object, float, int, Rule | None]) -> None:
+        state, self.t_ms, self.experiences, rule = snapshot
+        self.state = parallel.snapshot(state)
+        self.rule = None if rule is None else rule.copy()

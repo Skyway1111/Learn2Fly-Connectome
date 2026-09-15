@@ -193,6 +193,30 @@ of the recorded environment, not permanent properties of external services.
   the fourth pulse and the table read a silent cell rather than a missing stimulus.
   `conditioning.duration` sizes every run to the window or the train, whichever is later.
 
+- **An efficacy applied after the float32 gain product breaks f64 parity.** Both kernels
+  compute `float32(weight) * float32(gain * G_SYN)` and then the per-neuron factors in the
+  state's precision. A factor multiplied into that product on the host reads the float64
+  product, the kernel the float32 one, and they differ in the last bit. `lif.conductances`
+  and `kernel.cu` multiply the float32 weight by the float32 efficacy first, one product with
+  one rounding, and the parity test with a random efficacy on the sugar GRNs' edges is
+  spike-identical. A host prediction of the scaled charge still differs by two float32
+  roundings, about 2e-8 relative, which `tests/test_plasticity.py` tolerates.
+
+- **A lazily advanced trace must be swept to the launch's end before it is read.** The rule
+  advances each (KC, compartment) pair only when an event touches it, so an accumulator read
+  at a launch boundary would miss the accrual since the pair's last event and the split would
+  show in the efficacy. `Rule.observe` advances every pair to `t1` after the launch's events,
+  and the split-at-a-spike test holds within 1e-12.
+
+- **A rule built on a one-sided KC subset puts every DAN on that side and halves the dose.**
+  `plasticity.compartments` sides a DAN by the majority soma side of its KC targets within the
+  rule's KC set, and the uniform dose is one over the tiling cells on that side. A fit
+  instrument that kept only the 38 cued right KCs made all 64 gamma-4 PAM cells right-sided,
+  so the dose per spike was 1/64 instead of 1/31 and the fitted gains came out double. The
+  network's Handler block, which reads the whole circuit, exposed it as twice the fitted log
+  change at both pinned intervals. `learning.fit` now runs the full compartments and prints
+  the dose one full pulse delivers, which must read 1.
+
 - **A shared graph's anatomy is not its resolved cell rules.** The CPU pool has no neuron
   table. Resolve `lif.rules` in the parent and share one numeric table per graph and parameter
   set with the workers. Otherwise family constants, reference leaks, and probes disappear

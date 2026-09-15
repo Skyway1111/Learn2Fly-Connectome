@@ -58,5 +58,12 @@ of the recorded environment, not permanent properties of external services.
   credentials: 'include'))` from the article page, or read `response.body()` of the inline
   render. journals.physiology.org passes a top-level `page.goto` per asset where `fetch` 403s.
 
+- **PMC's `/bin/` route serves a reCAPTCHA page to the second download in a row.** Handler
+  2019's S2 passed the proof-of-work cookie on the first file and the next three came back
+  as a 20 KB "Checking your browser - reCAPTCHA" page; a 45 s pause between files passed one
+  more, a 150 s pause the rest. `data/papers/fetch_step2_supp.py` skips files already saved,
+  so a rerun after the pause completes the set. Hige 2015's supplement (PMC4674068,
+  `NIHMS736536-supplement.pdf`, S2 the spikes per light pulse) came the same way.
+
 - **Nagel 2015's `supplement-2.pdf` is the reporting checklist.** The Supplementary Figures are
   the `.doc`, whose legends carry no constants: every number is in the main text's Methods.

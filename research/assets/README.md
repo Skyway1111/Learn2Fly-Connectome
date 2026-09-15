@@ -11,7 +11,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | Topic | Assets | Catalog |
 |---|---:|---|
 | anatomy | 38 | [Files](anatomy.md) |
-| mushroom-body | 94 | [Files](mushroom-body.md) |
+| mushroom-body | 130 | [Files](mushroom-body.md) |
 | olfaction | 6 | [Files](olfaction.md) |
 | olfaction-circuits | 287 | [Part 1](olfaction-circuits-1.md), [Part 2](olfaction-circuits-2.md) |
 | olfaction-synapses | 128 | [Files](olfaction-synapses.md) |
@@ -36,6 +36,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | [build_odour.py](../../build_odour.py) | DoOR odor rates and receptor/glomerulus mapping | [data/hallem-2006](../../data/hallem-2006) |
 | [build_bhandawat.py](../../build_bhandawat.py) | Bhandawat ORN-to-PN transform panels | [data/bhandawat-2007](../../data/bhandawat-2007) |
 | [build_kazama.py](../../build_kazama.py) | Kazama synaptic and Gouwens resting-voltage panels | [data/kazama-2008](../../data/kazama-2008) |
+| [build_handler.py](../../build_handler.py) | Handler timing, messenger, receptor and behaviour panels | [data/handler-2019](../../data/handler-2019) |
 
 ## Additional source interfaces
 

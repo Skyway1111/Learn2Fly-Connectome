@@ -63,8 +63,14 @@ process, and `snapshot` copies either. `reflexes.measure_many`,
 nothing else calls a backend. `parallel.continuable(state)` reports whether a launch may
 continue a state, which `session.Session` checks before `run` and `snapshot`.
 
-## Weight uploads
+## Weight uploads and the plastic columns
 
-`gpu._upload` caches arrays by object identity. In-place mutation of a host weight array can
-leave the device copy stale. Session-owned plastic weights need an explicit device update.
-Changing weights must also preserve immutable anatomical contact counts and null provenance.
+`gpu._upload` caches arrays by object identity, so the graph's weights upload once and an
+in-place mutation of a host array would leave the device copy stale. The session's rule never
+mutates them: a batch carries `plastic_col`, one int32 per graph edge naming its row in `eff`
+or -1, built once per edge array by identity (`gpu._plastic`), and `eff`, a `(P, B)` float32
+efficacy per plastic edge and run, unit for a run without a rule. Phase E multiplies the
+edge's float32 weight by its run's efficacy before `exc`, in `lif.conductances`' order. Every
+plastic run in a batch shares one edge array. When no run is plastic both tensors are empty
+and the kernel sees null pointers, so the gate's launches pay nothing. Anatomical contact
+counts and null provenance stay immutable either way.

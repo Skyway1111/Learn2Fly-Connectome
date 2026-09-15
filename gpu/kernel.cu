@@ -102,7 +102,12 @@ __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int 
                 const int64_t e0 = p.ptr[i], e1 = p.ptr[i + 1];
                 for (int64_t e = e0; e < e1; e += 32) {  // warp-convergent, so reserve() may ballot
                     const bool in = e + lane < e1;
-                    const float w = in ? p.weight[e + lane] : 0.f, ws = in ? p.weight_slow[e + lane] : 0.f;
+                    float w = in ? p.weight[e + lane] : 0.f;
+                    const float ws = in ? p.weight_slow[e + lane] : 0.f;
+                    if (p.plastic_col != nullptr && in) {  // the run's efficacy, one float32 product
+                        const int col = p.plastic_col[e + lane];
+                        if (col >= 0) w *= p.eff[col * p.B + b];
+                    }
                     const int slot_e = reserve(fill, p.ev_slice, w != 0.f);
                     if (w != 0.f) event(p, gen, b, slot_e, p.post[e + lane] * p.B + b, kind, w, x);
                     const int slot_s = reserve(fill, p.ev_slice, ws != 0.f);

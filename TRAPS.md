@@ -20,5 +20,7 @@ configuration; current limitations are labeled separately.
 | APL loading, locality, persistence, and observation mismatch | [APL controls](research/mushroom-body/apl-controls.md) |
 | Sparse representations, selective writing, retention, and recovery | [Learning](research/learning/README.md) |
 | Frozen learning circuit, MBON readouts, the APL shunt, gamma compartments | [Circuit baseline](research/learning/circuit-baseline.md) |
+| Handler's interval sign, the tau_k grid's cap, bilateral PPL1 cells, the unbounded efficacy, the Hige compartment misses | [Timing rule](research/learning/timing-rule.md) |
+| An efficacy applied after the float32 gain product, a lazy trace read before its sweep, a rule built on a one-sided KC subset | [Numerical findings](docs/simulation/numerical-findings.md) |
 | Gate degeneracy, fit bounds, null strength, and transmitter selection | [Validation](research/validation/README.md) |
 | Loom inverse input, GF timing, optic-lobe polarity | [Vision](research/vision/README.md) |

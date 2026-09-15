@@ -34,17 +34,18 @@ KC-to-MBON transmission strength has no recorded unitary current to pin it, and 
 nearest-DAN compartment rule reaches 87.5% of MBON05's gamma-lobe contacts against the 95%
 committed before the run, so the gamma-lobe set is its plastic set.
 
-### 2. Identify the causal local learning rule
+### 2. Identify the causal local learning rule. Complete
 
-Reproduce the frozen identity above before a rule enters. Read the baseline's limits first:
-the primary readout is charge, the plastic set is MBON05's gamma-lobe edges, and the KC
-pattern already drives its own PAM cells at patterns above 5% of the Kenyon cells.
-Add session-owned KC-to-MBON efficacy and the smallest local states required to distinguish
-cue/reinforcement order. Read dopamine by compartment. Supply no forward/backward trial label
-or future information to the rule. Define one shot, and split Handler conditions before fitting.
-**Complete when:** held-out timing and DopR1/DopR2 perturbations agree within declared bounds;
-Hige current and spike responses transfer to the correctly mapped circuit without refitting.
-Check LTD without postsynaptic MBON spikes and persistence across a launch-boundary spike.
+Recorded in the [timing rule](research/learning/timing-rule.md), `data/learning-step2.log`.
+The session owns one log efficacy per KC-to-MBON edge and, per KC and compartment, a calcium
+trace, a dopamine trace and a two-stage IP3 trace; the rule reads spike times and the clock
+between launches and both kernels apply the factor on the float32 weight. `plasticity.RULE`,
+hash `f5d8dd287435ebc9`, was fit on Handler's rasters alone. On the network every declared
+held-out timing bound holds, the five receptor-arm signs hold, LTD needs no MBON spike, a
+launch split at a spike is invisible to the rule, and Hige's forward LTD and CS- overlap
+transfer to gamma1pedc without refitting. Misses, recorded: the unpaired control couples at
+5% through the 3 s KC trace, the efficacy is unbounded, and the rule potentiates gamma1pedc
+under backward pairing where Hige reads a null.
 
 ### 3. Establish representation fidelity and selective writing
 
@@ -101,6 +102,10 @@ Compare simple efficacy decay, interacting synaptic timescales, and circuit-dist
 memory. Use Aso compartment differences, Berry forgetting, Zhao interference dissociations,
 and Yang reminder/context pathways as distinct constraints. Map each molecular intervention
 to a specified operation. Test NO and thyrostimulin when they distinguish alternatives.
+Filed from step 2: the log efficacy needs a bound, the 10 s odour and the anatomical dose run
+it away; the 3 s KC trace couples the unpaired control at 5% and needs its own measurement;
+gamma1pedc's backward null and alpha2sc's induction threshold are compartment differences
+the one rule does not carry.
 **Complete when:** acquisition controls and timed perturbations distinguish storage from
 expression and parallel encoding from transfer. Recovery probes do not train the main stream.
 
@@ -109,6 +114,8 @@ expression and parallel encoding from transfer. Recovery probes do not train the
 Test central-complex resting activity, then LgAG1, WG4, FR1, and other active unresolved loops.
 Use receptor atlases as priors, preserve uncertain routes explicitly, and assess mapping
 coverage. A stated zero is an exclusion assumption, not physiological validation.
+Filed from step 2: every PPL1 cell is bilateral and the hemisphere rule sides it by a small
+majority, so a bilateral dose is an open choice for the gamma1pedc and alpha2sc compartments.
 **Complete when:** one model identity accompanies the complete physiology scorecard, including
 required-silencing failures, picrotoxin, nulls, and the circuits used for learning.
 

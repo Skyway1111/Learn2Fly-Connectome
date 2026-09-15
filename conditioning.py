@@ -50,7 +50,8 @@ TRAIN_MS = FORWARD_MS + (PULSES - 1) * 1000 / PULSE_HZ + PULSE_MS
 OUTPUTS = ("MBON05", "MBON21", "MBON29")
 PRIMARY = "MBON05"
 DANS = ("PAM08", "PAM07")
-GAMMA4 = "g4"  # build_mb_synapses.GAMMA_DANS' label
+GAMMA4 = "g4"  # build_mb_synapses.COMPARTMENT_DANS' label for the DANS
+CLASSES = ("g",)  # the cue's KC classes, kenyon.CLASSES' keys
 SIDE = "R"  # the pattern's hemisphere; the other is the untrained-hemisphere control
 PATTERN_SEED = 0  # the fixed order of the SIDE gamma KCs; a pattern is a prefix of it
 FRACTIONS = (0.02, 0.05, 0.1, 0.2)  # of the SIDE gamma KCs
@@ -81,55 +82,70 @@ class Circuit(NamedTuple):
     """The bounded mushroom body with the pattern side's cells named by their synapses."""
 
     sub: connectome.Connectome  # kenyon.mushroom_body's graph, one object for every launch
-    kcs: np.ndarray  # the SIDE gamma KCs in PATTERN_SEED's order: a pattern is a prefix
+    kcs: np.ndarray  # the SIDE CLASSES KCs in PATTERN_SEED's order: a pattern is a prefix
     outputs: dict[str, int]  # type -> the cell with the most synapses from `kcs`
-    controls: dict[str, int]  # type -> the other cell, the untrained hemisphere's
+    controls: dict[str, int]  # type -> the cell with the most from the other side, the control
     dans: np.ndarray  # the DANS cells with more synapses onto `kcs` than onto the other side
-    plastic: pd.DataFrame  # per KC-to-output edge: edge, pre, post, role, synapses, gamma4
+    # per KC-to-output edge: edge, pre, post, role, weight, synapses, gL ones, one count per
+    # build_mb_synapses.COMPARTMENTS entry
+    plastic: pd.DataFrame
 
 
-def circuit(c: connectome.Connectome) -> Circuit:
+def circuit(
+    c: connectome.Connectome, outputs: Sequence[str] = OUTPUTS, dans: Sequence[str] = DANS,
+    classes: Sequence[str] = CLASSES, sub: connectome.Connectome | None = None,
+) -> Circuit:  # fmt: skip
     """Targets by synaptic partners, never by soma side: an MBON's dendrite is contralateral."""
-    sub, _, _ = kenyon.mushroom_body(c)
-    gamma = sub.select(kenyon.CLASSES["g"])
-    on_side = sub.neurons.somaSide.to_numpy()[gamma] == SIDE
-    mine, other = gamma[on_side], gamma[~on_side]
+    # `sub` is kenyon.mushroom_body's graph when given, so several circuits share one object.
+    if sub is None:
+        sub, _, _ = kenyon.mushroom_body(c)
+    cells = sub.select([t for k in classes for t in kenyon.CLASSES[k]])
+    on_side = sub.neurons.somaSide.to_numpy()[cells] == SIDE
+    mine, other = cells[on_side], cells[~on_side]
     kcs = mine[np.random.default_rng(PATTERN_SEED).permutation(mine.size)]
-    from_mine = kenyon.inputs_from(sub, mine)
-    outputs, controls = {}, {}
-    for t in OUTPUTS:
-        a, b = (int(i) for i in sub.select([t]))
-        outputs[t], controls[t] = (a, b) if from_mine[a] >= from_mine[b] else (b, a)
-    dans = sub.select(list(DANS))
-    onto = np.array([[sub.synapses(np.array([i]), side) for side in (mine, other)] for i in dans])
-    roles = {**dict.fromkeys(outputs.values(), "output"),
+    from_mine, from_other = kenyon.inputs_from(sub, mine), kenyon.inputs_from(sub, other)
+    out, controls = {}, {}
+    for t in outputs:
+        of_type = sub.select([t])
+        out[t] = int(of_type[np.argmax(from_mine[of_type])])
+        rest = of_type[of_type != out[t]]
+        controls[t] = int(rest[np.argmax(from_other[rest])])
+    dan = sub.select(list(dans))
+    onto = np.array([[sub.synapses(np.array([i]), side) for side in (mine, other)] for i in dan])
+    roles = {**dict.fromkeys(out.values(), "output"),
              **dict.fromkeys(controls.values(), "control")}  # fmt: skip
-    return Circuit(
-        sub, kcs, outputs, controls, dans[onto[:, 0] > onto[:, 1]], plastic(c, sub, roles)
-    )
+    return Circuit(sub, kcs, out, controls, dan[onto[:, 0] > onto[:, 1]], plastic(c, sub, roles))
+
+
+def mb_synapses(
+    c: connectome.Connectome, sub: connectome.Connectome, columns: Sequence[str]
+) -> pd.DataFrame:
+    """The synapse file's `columns` with `pre` and `post` as `sub`'s indices, -1 outside it."""
+    syn = pd.read_parquet(build_mb_synapses.OUT, columns=["pre", "post", *columns])
+    full, body = c.neurons.bodyId.to_numpy(), pd.Index(sub.neurons.bodyId)
+    for k in ("pre", "post"):
+        syn[k] = body.get_indexer(full[syn[k].to_numpy()])
+    return syn
 
 
 def plastic(
     c: connectome.Connectome, sub: connectome.Connectome, roles: dict[int, str]
 ) -> pd.DataFrame:
-    """Per KC-to-`roles` edge of `sub`: index, ends, role, the weight, synapses, gL and g4 ones."""
+    """Per KC-to-`roles` edge of `sub`: index, ends, role, weight, synapses, gL, per compartment."""
     # `gl` is the fallback plastic set the compartment rule's miss leaves for MBON05
-    # (research/learning/circuit-baseline.md); `gamma4` is the nearest-DAN rule's own.
-    columns = ["pre", "post", "neuropil", "compartment"]
-    syn = pd.read_parquet(build_mb_synapses.OUT, columns=columns)
-    full, body = c.neurons.bodyId.to_numpy(), pd.Index(sub.neurons.bodyId)
-    onto = np.isin(full[syn.post.to_numpy()], body[list(roles)])
-    pre, post = (body.get_indexer(full[syn[k].to_numpy()[onto]]) for k in ("pre", "post"))
+    # (research/learning/circuit-baseline.md); the compartment columns are the rule's own read.
+    syn = mb_synapses(c, sub, ["neuropil", "compartment"])
     kc = (sub.neurons["class"] == "Kenyon_Cell").to_numpy()
-    keep = (pre >= 0) & kc[np.maximum(pre, 0)]
+    pre, post = syn.pre.to_numpy(), syn.post.to_numpy()
+    keep = np.isin(post, list(roles)) & (pre >= 0) & kc[np.maximum(pre, 0)]
+    compartment = syn.compartment.to_numpy()[keep]
     edges = pd.DataFrame({
         "pre": pre[keep], "post": post[keep],
-        "gl": (syn.neuropil.to_numpy()[onto][keep] == "gL").astype(int),
-        "gamma4": (syn.compartment.to_numpy()[onto][keep] == GAMMA4).astype(int),
+        "gl": (syn.neuropil.to_numpy()[keep] == "gL").astype(int),
+        **{k: (compartment == k).astype(int) for k in build_mb_synapses.COMPARTMENTS},
     })  # fmt: skip
-    by_edge = edges.groupby(["pre", "post"])
-    table = by_edge.agg(synapses=("gl", "size"), gl=("gl", "sum"),
-                        gamma4=("gamma4", "sum")).reset_index()  # fmt: skip
+    counts = {k: (k, "sum") for k in ("gl", *build_mb_synapses.COMPARTMENTS)}
+    table = edges.groupby(["pre", "post"]).agg(synapses=("gl", "size"), **counts).reset_index()
     keys = sub.pre.astype(np.int64) * sub.n + sub.post  # sorted: the CSR is lexsorted
     edge = np.searchsorted(keys, table.pre.to_numpy(np.int64) * sub.n + table.post.to_numpy())
     table.insert(0, "edge", edge)
@@ -425,10 +441,11 @@ def print_census(circ: Circuit) -> None:
     print(f"  plastic set: {len(t)} KC-to-output edges, {t.synapses.sum():,} synapses, weight "
           f"equal to the synapse count on {agree:.1%} of edges")  # fmt: skip
     for (role, post), g in t.groupby(["role", "post"]):
+        g4 = g[GAMMA4]
         print(f"    {role} {n.type.iloc[post]} cell {post}: {len(g)} edges, {g.synapses.sum():,} "
               f"synapses, {g.gl.sum():,} in gL ({g.gl.sum() / g.synapses.sum():.1%}), "
-              f"{g.gamma4.sum():,} in {GAMMA4} ({g.gamma4.sum() / g.gl.sum():.1%} of the gL "
-              f"ones), {(g.gamma4 > 0).sum()} edges with a {GAMMA4} synapse")  # fmt: skip
+              f"{g4.sum():,} in {GAMMA4} ({g4.sum() / max(g.gl.sum(), 1):.1%} of the gL "
+              f"ones), {(g4 > 0).sum()} edges with a {GAMMA4} synapse")  # fmt: skip
 
 
 def main(seeds: int = SEEDS) -> int:

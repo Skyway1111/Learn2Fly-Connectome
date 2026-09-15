@@ -8,7 +8,7 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
     torch::Tensor ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
         m, pending, pending_b, pending_s, x, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head, ev_next,
         ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow,
-        drive_col, drive_g;
+        drive_col, drive_g, plastic_col, eff;
 };
 
 template <typename T>
@@ -69,7 +69,14 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.overflow = x.overflow.data_ptr<int>();
     p.drive_col = x.drive_col.data_ptr<int>();
     p.drive_g = x.drive_g.data_ptr<T>();
+    p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
+    p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
     TORCH_CHECK((size_t)x.consts.nbytes() == sizeof(Consts<T>) * p.B, "consts layout mismatch");
+    TORCH_CHECK((p.plastic_col == nullptr) == (p.eff == nullptr)
+                    && (p.eff == nullptr || (x.plastic_col.numel() == x.weight.numel()
+                                             && x.eff.size(0) == x.eff.numel() / p.B
+                                             && x.eff.size(1) == p.B)),
+                "plastic layout");
     TORCH_CHECK(p.B <= MAX_B && x.live.size(0) == T_max, "batch too wide or live mismatch");
     TORCH_CHECK(step0 >= 0, "step0 must be a step count");
     TORCH_CHECK(x.ring.size(1) == p.R_ring && x.ev_n.size(0) == 2 && x.ev_n.size(1) == p.B, "ring or pool layout");
@@ -110,11 +117,12 @@ void run(
     torch::Tensor ring_n, torch::Tensor head, torch::Tensor ev_next, torch::Tensor ev_k,
     torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n, torch::Tensor probe_col,
     torch::Tensor v_out, torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn,
-    torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g) {
+    torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g,
+    torch::Tensor plastic_col, torch::Tensor eff) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
                     m, pending, pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
                     ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n,
-                    overflow, drive_col, drive_g};
+                    overflow, drive_col, drive_g, plastic_col, eff};
     if (v.scalar_type() == torch::kFloat64) run_typed<double>(x, delay, T_max, t_out, v_graded, step0);
     else run_typed<float>(x, delay, T_max, t_out, v_graded, step0);
 }
