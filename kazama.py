@@ -19,7 +19,7 @@ import operating
 import parallel
 
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/"
-TARGETS = D + "kazama-2008/resting.parquet"  # build_kazama.py's rows
+TARGETS = operating.KAZAMA_TARGETS  # build_kazama.py's rows
 # The preparation's own ORN rates (Kazama and Wilson 2008, "unpublished observations"); every
 # other ORN sits at the class mean, no other paper's per-type read (to-do.md 2).
 PREP = {"ORN_DM4": 4.0, "ORN_VM2": 7.0}
@@ -150,7 +150,7 @@ def bar(rec: pd.Series) -> tuple[float, float]:
 
 def print_table(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
     """One row per constraint: the recording, the model, the verdict."""
-    obs = pd.read_parquet(TARGETS).set_index(["observable", "glomerulus"])
+    obs = operating.scalar_rows(pd.read_parquet(TARGETS)).set_index(["observable", "glomerulus"])
     read = lambda name, g="": obs.loc[(name, g)]  # noqa: E731 - the recording's row
     got = resting(c, p, seeds)
     cells, runs, prep = got["cells"], got["seeds"], got["prep"]

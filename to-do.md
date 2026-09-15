@@ -11,7 +11,7 @@ started. Details live in `research/`, the gates in `CLAUDE.md`. Rewritten 2026-0
 
 ## What sets the order
 
-Eleven findings, in the order they arrived. Each turned a verdict into a table or an instrument.
+Twelve findings, in the order they arrived. Each turned a verdict into a table or an instrument.
 
 | # | finding | consequence | note |
 |---|---|---|---|
@@ -26,6 +26,7 @@ Eleven findings, in the order they arrived. Each turned a verdict into a table o
 | 9 | 15a's joint failure. The fly's own numbers, 40 ORNs at 4 to 10 Hz, depressed to 0.37, 6.19 mV each, sum to 12 to 45 mV of resting drive where 7 to 9 is measured, and the model's 21 sits inside that range. Kazama Fig 2C shows about 45 events per second into a DM4 PN where the model puts 291. Mean over SD goes as the root of rate times width, so no scalar on the EPSP moves the leak check and the rate check together. The EPSP probe re-solved the leak when it silenced the ORNs: DM6 -44.8 mV against -72.7 on the lobe. | The resting input comes from one prep. A scalar attenuation cannot enter. An intervention keeps the cell. | `research/inhibition-by-receptor.md` "15a", `research/2026-09-14-project-review.md` |
 | 10 | 10a's recruitment rescue survives matched loading. On six seeds, whole-cell APL at 15 MOhm recruits 2.2 to 6.1%, eight nodes at 120 recruit 2.8 to 7.5%. Similar KC count correlations remain 0.84 and 0.86 against prescribed PN rates at 0.96 and Chen's 0.48. Rate and count axes do not isolate decorrelation. No MBON has a target. The session's lost pending inputs are fixed in 1. | Loading alone restores recruitment. Test per-claw drive, matched holding conditions, locality and persistence separately. The MBON comes before a learning rule. | `research/kenyon-cell-benchmark.md` "Step 1", `research/2026-09-14-project-review.md` |
 | 11 | Under Kazama's own ORN rates and detection rule the point PN sees 82 detected events/s at 16 pA where the trace shows 43 at 12.5, twice the tonic drive, the voltage SD matched at 3.4 mV, three of four unitary currents and potentials per glomerulus inside 2 SEM, and 0 Hz where the fly makes 1 to 5. The mismatch runs toward too much drive, so closing it lowers the fluctuation and quiets the cell further. Kazama's resting depression, 0.26 to 0.37 at 4 Hz, against Nagel's constants' 0.52 names the amplitude row. Fig 2A's uEPSP is 26 ms wide, not Nagel's 50. | The silence is not an input shortfall: 3's mechanisms enter against the rate row with the event count, the depression constant and the width carried as unresolved rows. A figure's trace is one window with a Poisson interval. | `research/inhibition-by-receptor.md` "Step 2" |
+| 12 | Gouwens' cable, rebuilt from their published model with no constant fitted, explains step 2's three frame rows: the somatic uEPSP width 29 ms against 26 (the point 38), the clamp charge over peak 22.8 against 18.8 (the point 11.3), a point-equivalent resistance 2.8 times the somatic one against 2.1 to 2.6. The tuft is isopotential with the bifurcation, so the SIZ sees the soma's EPSP and the somatic threshold read arrives there at 0.62. An exponential term pinned on the rest shift has its separatrix 30 mV above rest. Both give 0 Hz on the kernel's own probe. The re-pinned depression, right at 4 Hz, leaves DM1's synapses at 4% under 28 Hz: the somatic SD is 1.5 to 1.7 mV against Gouwens' 3.4, read in the same preparation now. Gouwens Fig 7C's f-V rises a hertz per millivolt over 25 mV where a hard threshold at the model's SD is a step, and a LIF's mean somatic potential during firing cannot reach the recording's axis at all. | Neither mechanism adopted; the model frozen at the re-pinned baseline; the Olsen condition stays reserved. The rate row's residual is two named rows: the synapse's steady state above 20 Hz and the spike generator's softness. A somatic read of a dendritic process (Nagel's 9.3 ms, the somatic threshold) is a cable read before it is a constant. | `research/inhibition-by-receptor.md` "Step 3" |
 
 ## Standing rules
 
@@ -75,32 +76,10 @@ The sparse associative baseline is a comparator, not an adversary.
 |---|---|---|
 | 1, instruments | Reference leaks survive interventions; CPU and f64 GPU sessions retain pending inputs; Kazama reads individual VM2 current; APL light is conductance; benchmark identities and loading/input controls are recorded. | `docs/plans/2026-09-14-instruments-and-record.md`; both `research/inhibition-by-receptor.md` and `research/kenyon-cell-benchmark.md`, "Step 1" |
 | 2, the PN at rest | Kazama's Fig 2A, 2C, 4A, 4B, S2 and Gouwens' 7A digitized with the supplement's detection rule; the PN's fast decay Nagel's 9.3 ms (`TAU_S`) with the route and the GABA-B share re-pinned; probes carry the four conductances. The one table: detectability matched in kind, the SD matched (3.43 against 3.4 mV), the unitaries three of four per glomerulus, the rate (82 against 43/s), amplitude (15.9 against 12.5 pA), width (38 against 26 ms), tonic (16.5 and 52.7 against 7.2 to 9.0 mV), the rule's resistance (2.1 to 2.6 times the soma's) and leak (-97.5) unresolved or outside, the PN at 0.00 Hz. Development checks 1 to 4 fail; the physiological pass fails on the leak and the tonic. The named residual for 3: the silence is not an input shortfall. | `docs/plans/2026-09-14-pn-at-rest.md`; `research/inhibition-by-receptor.md` "Step 2"; `data/kazama-step2.log` |
+| 3, what fires the PN | The ORN fast resource re-pinned on Kazama's prep (0.224 per spike over 3.5 s, `ORN_SYNAPSE["K"]`, on DM4's 4 Hz read and Fig 8F's digitized 20 Hz curve; the route gain 1.39 times the network's), the amplitude row inside, the tonic 11.6 mV, the SD 2.3 under the prep. Gouwens' cable rebuilt (`pn.py`) and reduced to three compartments; the frame rows explained with no constant; A dead by geometry; both 0 Hz on the probe. Gouwens Fig 7C digitized as the f-V observation. Neither adopted; the gate 13 of 17; the transform r 0.52. | `docs/plans/2026-09-14-what-fires-the-pn.md`; `research/inhibition-by-receptor.md` "Step 3"; `data/pn-step3.log`, `data/kazama-step3.log` |
 
 ## Next, default order
 
-3. **What fires the PN.** 2 left the residual named: under matched input and observation the
-   point PN sits 17 mV under threshold at the recorded fluctuation and makes 0 Hz where the
-   fly makes 1 to 5, and the input mismatch runs toward too much drive, so closing it quiets
-   the cell further (finding 11). First the baseline: step 2's model with the ORN synapse's
-   depression re-pinned on Kazama's own prep, the 4 Hz resting read (0.26 in DM4, 0.37
-   pooled) and Fig 8's 20 Hz train (tenth over first 0.35), two observables for `DEPRESSION`'s
-   ORN row where Nagel's constants read 0.52 and 0.49; that moves the amplitude row to about
-   12 pA and the tonic toward 12 mV, lowers the SD, and leaves A and B no synapse error to
-   compensate. Then the two mechanisms against that baseline. (A) An exponential term per
-   family, the persistent sodium conductance of Gouwens and Wilson Fig 8, a 10 mV rest shift
-   on low sodium and partly TTX-sensitive, as the pin, one constant; it touches the rate row
-   alone. (B) A dendrite and a spike-initiation compartment with Gouwens' passive constants
-   and Kazama's distributed sites, the somatic EPSP the observation, the driving force local;
-   it is scored first on 2's frame rows, the ones a cable read at the soma explains and a
-   point neuron cannot: the rule's resistance 2.1 to 2.6 times Fig S2's somatic read on every
-   glomerulus, the uEPSP 1.47 times the trace's width, the charge 0.66 of it, with the peaks
-   landing; then on the rate row. Adopting neither is valid. Select on those development
-   rows, preserving 2's constraints. Freeze the model and its predictions before opening a
-   reserved Olsen and Wilson 2008 lateral-inhibition condition through `build_lateral.py`. Any
-   condition that selects a mechanism becomes development evidence. Adoption requires the
-   lobe alone at PN median 1 to 5 Hz and LN 2.3 to 4.6 without a controller, plus a new
-   observable predicted without refitting. Then run the gate and `physiology.py` on the
-   frozen model and record the transform's verdict.
 4. **The representation: what a KC fires on.** Match KC holding conditions before calibrating
    the PN-to-KC route against Inada Fig 1D and 1G, 15 mV under one glomerulus at 150 Hz and
    summation slope 0.85. Distinguish receptor-selective blockade from all-GABA scaling before
@@ -153,11 +132,17 @@ The sparse associative baseline is a comparator, not an adversary.
    4 named locality. Then the three inhibition routes together on the resting lobe, one
    dropped at a time, against the lateral inhibition and the odour trial's Bhandawat check.
    The weak-sugar dose is read as finding 8's symptom, with intrinsic noise entering only
-   against a recorded voltage SD. The return after sugar, red on three seeds since step 2's
-   9.3 ms PN decay with MN9 at 22 to 27 Hz a second after sugar ends, is the tonic row's
-   second symptom, the pinned somatic peak carrying more charge downstream; it is read here
-   after 3's mechanism, never repaired on its own. Pass: the lateral inhibition's sign on
-   most odours, and the gate green on six seeds with the nulls red.
+   against a recorded voltage SD. The return after sugar, red since step 2's 9.3 ms PN decay
+   with MN9 at 22 to 38 Hz a second after sugar ends on four seeds, is the tonic row's
+   second symptom, the pinned somatic peak carrying more charge downstream; it is read here,
+   never repaired on its own. Finding 12's two rows enter here: the ORN synapse's steady
+   state above 20 Hz, against Kazama Fig 9B to 9D's sustained trains and Fig 8F's 15 and
+   50 Hz curves, where the pinned 3.5 s recovery leaves DM1's synapses at 4% under 28 Hz and
+   the somatic SD at half of Gouwens' 3.4 mV; and the spike generator, whose replacement for
+   the hard threshold is scored on Gouwens Fig 7C's f-V columns (`resting.parquet`, "rate at
+   potential") and on the rate row, with the reserved Olsen condition as its withheld test
+   through `build_lateral.py` and `pn.py`'s cable as the frame. Pass: the lateral
+   inhibition's sign on most odours, and the gate green on six seeds with the nulls red.
 9. **The open loops and the frozen row.** `routes.py`'s open rows in the order the trials
    ignite through them: the central-complex columnar loop, Turner-Evans 2017 and Seelig and
    Jayaraman 2015's resting bump, then LgAG1, WG4 and FR1. The Fly Cell Atlas head file for

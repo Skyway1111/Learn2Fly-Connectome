@@ -51,12 +51,16 @@ SPONTANEOUS = {
 # The rate per ORN type, Dweck and Carlson 2023 Fig 2D with Hallem's `sfr` for the four types it
 # lacks (build_spontaneous.py); a type without a row keeps the class mean above.
 SPONTANEOUS_TABLE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/spontaneous.parquet"
-# Nagel 2015's two ORN components, Fig 2d as measured (A) and Supp Fig 5's refit of the slow
-# one (B, `operating.py --setting B`): research/inhibition-by-receptor.md "15a".
-ORN_SYNAPSE = {"A": (0.23, 1006.0, 0.09, 629.0), "B": (0.23, 1006.0, 0.0073, 33247.0)}
+# The ORN synapse's two release resources: K's fast one on Kazama and Wilson 2008's own prep
+# (`operating.kazama_synapse`) with Nagel 2015's slow one; A and B Nagel's Fig 2d and Supp Fig 5.
+ORN_SYNAPSE = {
+    "K": (0.2243, 3507.5, 0.09, 629.0),
+    "A": (0.23, 1006.0, 0.09, 629.0),
+    "B": (0.23, 1006.0, 0.0073, 33247.0),
+}
 # Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2, tau_rec2),
 # `x` riding the fast route and `x2` the slow one; other families take Params' with no `x2`.
-DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["A"]}
+DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["K"]}
 # The slow excitatory conductance `gs`'s decay in ms per postsynaptic family, fed by a positive
 # slow-route weight at E_E: Nagel 2015's refit tau_g for the PN (inhibition-by-receptor.md "15a").
 GS = {("class", "ALPN"): 80.0}
@@ -70,7 +74,7 @@ ORN_SLOW_CHARGE = 0.198
 # The gain the network runs at (reflexes.PARAMS, 1/2 of 9e's physiological 0.1130) and the
 # ORN-to-PN route's own: Kazama's 6.19 mV EPSP on the PN's 9.3 ms decay (`operating.print_pins`).
 NETWORK_GAIN = 0.0565
-ORN_PN_GAIN = 0.06754
+ORN_PN_GAIN = 0.07844
 
 
 def orn_shares(tau_s: float | None = None) -> tuple[float, float]:

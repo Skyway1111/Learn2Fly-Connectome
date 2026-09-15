@@ -350,6 +350,12 @@ error 0.313). One row, the baseline 15a and 10a move from:
 |---|---|---|---|---|---|---|---|---|---|
 | 6 (the weak-sugar dose on every seed) | 0.551 | 0.51 | 9 | 0.699 | 0.475 | 3 | 6 of 6 | 0% | 0% |
 
+At step 3's model (`data/physiology-step3.log`, 386 s; the ORN fast resource on Kazama's
+prep, the route at 1.388 times the network gain, the odour trial in the gate): the same
+columns read 17 (the weak dose and the odour peaks on six seeds, the return after sugar on
+five), 0.516, 0.52, 10, 0.723, 0.529, 3, 6 of 6, 0%, 0%. Propagation and its Spearman rise,
+held-out falls 0.035, the GF waveform holds.
+
 Against 8d's `PARAMS` (24 failed, held-out 0.466, GF R2 nan, propagation 0.656, Spearman
 0.450, IS-P misses 5, E-PG and P-EN2 igniting 8%): every column moves the right way but the
 GF waveform's fit, and held-out sits at 0.55 above the 0.5 of chance it read at 8d.

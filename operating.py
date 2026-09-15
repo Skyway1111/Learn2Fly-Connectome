@@ -44,9 +44,12 @@ ORN_TO_PN = (ORN, ("class", "ALPN"))  # the ROUTES row the ORN synapse's share s
 # The grid stays on 9e's physiological gain, whose half is the network gain, 1/2 the
 # confirmatory point and the rest a labelled scan; the ORN route rides ROUTES at every point.
 GRID_GAIN = 2 * lif.NETWORK_GAIN
-# Kazama and Wilson 2008 Fig 2C: spontaneous EPSCs in DM4 PNs with antennae intact, 10.6 pA,
-# over the recovered 29.0 at 0.033 Hz, at DM4's spontaneous 4 Hz; a calibration row.
-RESTING_DEPRESSION, RESTING_HZ = 10.6 / 29.0, 4.0
+# Kazama and Wilson 2008's rows for the ORN synapse's fast resource (`kazama_synapse`): DM4's
+# uEPSC evoked at 4 Hz over the rested one, and Fig 8F's 20 Hz curve (`build_kazama.py`).
+KAZAMA_TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/resting.parquet"
+RESTING_HZ = 4.0
+DEFAULT_SETTING = "K"  # the ORN_SYNAPSE row in force; the pins are derived under it
+SEM_FLOOR = 0.04  # a Fig 8F whisker inside its marker reads 0; the marker's own half-height
 # Gouwens and Wilson 2009: the PN's rest without ORN input, -65 mV corrected, -52 uncorrected,
 # with their in-vivo spread of 5 mV as the bar (inhibition-by-receptor.md "15a"); withheld.
 NO_INPUT_REST_MV, NO_INPUT_SPREAD_MV = -52.0, 5.0
@@ -112,12 +115,72 @@ def setting(c: connectome.Connectome, name: str, tau_m: float | None) -> Iterato
         row = lif.FAMILIES[("class", "ALPN")]
         lif.FAMILIES = lif.FAMILIES | {("class", "ALPN"): (*row[:3], tau_m)}
     try:
-        if name != "A" or tau_m is not None:
+        if name != DEFAULT_SETTING or tau_m is not None:
             lif.ORN_PN_GAIN = physiological_gain(c)
             lif.ROUTES = lif.ROUTES | {ORN_TO_PN: lif.orn_shares()}
         yield
     finally:
         lif.DEPRESSION, lif.FAMILIES, lif.ROUTES, lif.ORN_PN_GAIN = kept
+
+
+def periodic(release: float, tau_rec: float, hz: float) -> float:
+    """The release resource before each pulse of an infinite periodic train."""
+    e = np.exp(-1000 / hz / tau_rec)
+    return (1 - e) / (1 - (1 - release) * e)
+
+
+def train_curve(
+    release: float, tau_rec: float, hz: float = TRAIN_HZ, n: int = TRAIN_N
+) -> np.ndarray:
+    """Kazama's protocol from rest: 7 Hz for 4 s, then `n` pulses at `hz`, each over the first."""
+    pulses = [*np.arange(0, CONDITION_MS, 1000 / CONDITION_HZ),
+              *(CONDITION_MS + np.arange(n) * 1000 / hz)]  # fmt: skip
+    x, t, seen = 1.0, 0.0, []
+    for at in pulses:
+        x = 1 - (1 - x) * np.exp(-(at - t) / tau_rec)
+        seen.append(x)
+        x *= 1 - release
+        t = at
+    return np.array(seen[-n:]) / seen[-n]
+
+
+def scalar_rows(obs: pd.DataFrame) -> pd.DataFrame:
+    """KAZAMA_TARGETS' one-number rows: no train time, no holding potential; unique keys."""
+    return obs[obs.t_ms.isna() & obs.v_mv.isna()]
+
+
+def kazama_rows() -> tuple[tuple[float, float], pd.DataFrame]:
+    """DM4's 4 Hz resting depression with its bar, and Fig 8F's 20 Hz curve past the first."""
+    obs = pd.read_parquet(KAZAMA_TARGETS)
+    at = scalar_rows(obs).set_index(["observable", "glomerulus"])
+    evoked, rested = at.loc[("evoked 4 Hz EPSC", "")], at.loc[("uEPSC", "DM4")]
+    x4 = evoked.value / rested.value
+    bar = x4 * np.hypot(evoked["sem"] / evoked.value, rested["sem"] / rested.value)
+    curve = obs[(obs.observable == f"train {TRAIN_HZ:.0f} Hz") & (obs.t_ms > 0)]
+    curve = curve.assign(value=curve.value / 100, sem=(curve["sem"] / 100).clip(lower=SEM_FLOOR))
+    return (float(x4), float(bar)), curve.sort_values("t_ms")
+
+
+def kazama_synapse() -> tuple[float, float]:
+    """The fast resource's (release, tau_rec) by least squares on `kazama_rows`, bars as weights."""
+    from scipy.optimize import minimize  # noqa: PLC0415 - one solve
+
+    (x4, bar), curve = kazama_rows()
+    pulses = np.rint(curve.t_ms.to_numpy() / (1000 / TRAIN_HZ)).astype(int)
+
+    def loss(q: np.ndarray) -> float:
+        release, tau_rec = np.exp(q)
+        if not 0 < release < 1:
+            return np.inf
+        model = train_curve(release, tau_rec)[pulses]
+        rest = ((periodic(release, tau_rec, RESTING_HZ) - x4) / bar) ** 2
+        train = (model - curve.value.to_numpy()) / curve["sem"].to_numpy()
+        return float(rest + (train**2).sum())
+
+    res = minimize(loss, np.log(lif.ORN_SYNAPSE["A"][:2]), method="Nelder-Mead",
+                   options={"xatol": 1e-7, "fatol": 1e-10, "maxiter": 4000})  # fmt: skip
+    release, tau_rec = np.exp(res.x)
+    return float(release), float(tau_rec)
 
 
 def bounded(
@@ -145,9 +208,12 @@ def antennal_lobe(c: connectome.Connectome) -> tuple[connectome.Connectome, np.n
     return bounded(c, c.neurons["class"].isin([*AL_CLASSES, ORN[1]]).to_numpy())
 
 
-def synapses_per_orn(c: connectome.Connectome, glomerulus: str = GLOMERULUS) -> float:
+def synapses_per_orn(
+    c: connectome.Connectome, glomerulus: str = GLOMERULUS, pn_type: str | None = None
+) -> float:
     """The median synapses one of the glomerulus's ORNs puts on one of its uniglomerular PNs."""
-    pn, orn = c.select([f"{glomerulus}_adPN"]), c.select([f"ORN_{glomerulus}"])
+    pn = c.select([f"{glomerulus}_adPN" if pn_type is None else pn_type])
+    orn = c.select([f"ORN_{glomerulus}"])
     on = np.zeros(c.n, bool)
     on[pn] = True
     counts = []
@@ -217,7 +283,22 @@ def physiological_gain(c: connectome.Connectome, p: lif.Params | None = None) ->
 
 
 def print_pins(c: connectome.Connectome) -> bool:
-    """The ORN synapse's pins against their derivation: ORN_PN_GAIN and the route's shares."""
+    """The ORN synapse's pins against their derivation: the resource, the gain, the shares."""
+    release, tau_rec = kazama_synapse()
+    pinned = lif.ORN_SYNAPSE[DEFAULT_SETTING][:2]
+    (x4, bar), curve = kazama_rows()
+    got = train_curve(release, tau_rec)
+    print(f"the ORN synapse's fast resource on Kazama's prep: release {release:.4f} per spike, "
+          f"recovering over {tau_rec:.1f} ms (lif.ORN_SYNAPSE['{DEFAULT_SETTING}'] {pinned}); "
+          f"DM4 at {RESTING_HZ:.0f} Hz rests at {periodic(release, tau_rec, RESTING_HZ):.3f} "
+          f"against {x4:.3f} +- {bar:.3f}; Fig 8F's 20 Hz train "
+          + " ".join(f"{v:.2f}" for v in got)
+          + " against " + " ".join(f"{v:.2f}" for v in curve.value)
+          + f"; checks: the 7 Hz steady state {periodic(release, tau_rec, CONDITION_HZ):.2f} "
+          f"(the text: about 0.6), the 15 Hz eighth "
+          f"{train_curve(release, tau_rec, 15.0, 8)[-1]:.2f}, the release probability "
+          f"{release:.2f} against Fig 5C's 0.79")  # fmt: skip
+    ok = all(abs(a - b) < 1e-3 * b for a, b in zip((release, tau_rec), pinned, strict=True))
     gain = physiological_gain(c)
     fast, slow = lif.orn_shares()
     print(f"the ORN synapse: unitary EPSP {EPSP_MV} mV in a {GLOMERULUS} PN at the route gain "
@@ -227,8 +308,8 @@ def print_pins(c: connectome.Connectome) -> bool:
           f"{fast / (fast + slow):.4f} fast and {slow / (fast + slow):.4f} slow, the ROUTES row "
           f"({fast:.4f}, {slow:.4f}); PRE_HALF {lif.PRE_HALF} ({pre_half(c):.3f} from the median "
           f"terminal)")  # fmt: skip
-    ok = abs(gain - lif.ORN_PN_GAIN) < 1e-3 * lif.ORN_PN_GAIN
-    print(f"  pins {'match' if ok else 'DRIFT: re-pin lif.ORN_PN_GAIN'}")
+    ok &= abs(gain - lif.ORN_PN_GAIN) < 1e-3 * lif.ORN_PN_GAIN
+    print(f"  pins {'match' if ok else 'DRIFT: re-pin lif.ORN_SYNAPSE and lif.ORN_PN_GAIN'}")
     return ok
 
 
@@ -374,8 +455,9 @@ def print_local(
     p = lif.Params(gain=lif.NETWORK_GAIN)
     print_leaks(c, p)
     x, weighted = resting_depression(c, p, RESTING_HZ)
+    (x4, bar), _ = kazama_rows()
     print(f"resting depression at Kazama's {RESTING_HZ:.0f} Hz: the fast resource {x:.2f}, "
-          f"charge-weighted {weighted:.2f}, against their {RESTING_DEPRESSION:.2f}")  # fmt: skip
+          f"charge-weighted {weighted:.2f}, against DM4's {x4:.2f} +- {bar:.2f}")  # fmt: skip
     gains = {f"{f:g}": f * phys for f in fractions}
     table = local(c, gains, seeds, mechanisms)
     print(f"\n  {'mechanism':13}{'gain':>8}{'PN Hz':>7}{'median':>7}{'in 1-5':>7}{'active':>7}"
@@ -814,7 +896,7 @@ def main(  # noqa: PLR0913 - one flag per experiment
     grid: bool,  # noqa: FBT001 - a flag
     fractions: list[float],
     pins: bool = False,  # noqa: FBT001, FBT002 - a flag
-    synapse: str = "A",
+    synapse: str = DEFAULT_SETTING,
     tau_m: float | None = None,
 ) -> int:
     """Nonzero unless the ORN synapse's pins match their derivation (`print_pins`)."""
@@ -876,7 +958,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=SEEDS)
     ap.add_argument("--pins", action="store_true", help="the ORN synapse's pins alone")
-    ap.add_argument("--setting", choices=list(lif.ORN_SYNAPSE), default="A",
+    ap.add_argument("--setting", choices=list(lif.ORN_SYNAPSE), default=DEFAULT_SETTING,
                     help="the ORN synapse's slow component: A measured, B refit")  # fmt: skip
     ap.add_argument("--tau-m", type=float, help="the PN's membrane constant, Nagel's 5 ms")
     ap.add_argument(

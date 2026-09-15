@@ -661,3 +661,40 @@
 - **The GPU `Consts` struct is packed by hand.** Dropping a field moves the format string in
   `gpu._consts` and the tuple index in `lif._kernel` together; the numba typing error names
   the `consts[k]` line, the CUDA side fails the `consts layout mismatch` check.
+- **A cable's unitary does not scale from a saturated site.** Solving one site at 1 nS and
+  scaling the somatic peak read the width 30% wide and the clamp charge at a fraction of
+  itself: a 0.3 um branch at 1 nS sits near the reversal. Solve the conductance to the
+  recorded peak under the local driving force (`pn.SECANT`).
+- **The clamp's first sample carries the event.** Subtracting it as a baseline shifts every
+  sample of a 3,000-step trace and the charge by that times the length. Reads in deviations
+  from rest have a zero baseline by construction; subtract nothing.
+- **A single depleting resource has a floor between two trains.** After conditioning at one
+  interval, the steady state at a shorter interval cannot fall below the intervals' ratio,
+  50 over 143 ms for Kazama's 7 then 20 Hz. Their tenth over first, 0.36, sits at that floor;
+  a fit on the tenth alone runs to release 1 with a flat train. The curve is the observable.
+- **Hollow markers are holes in the ink.** `fill_holes` minus the mask finds a figure's open
+  markers; a closing mends an outline a curve crosses; the centroid's offset in its box
+  separates triangles from circles where the fill ratio does not; the legend's are excluded by
+  position (`build_kazama.hollow_markers`). Filled dots that overlap into one cluster cannot
+  be told apart, so the text's number stands for them.
+- **Gouwens' 3.4 mV SD is a DM1 whole-cell read with the antennae intact.** About 2,000
+  arrivals a second, not Kazama's DM4 prep at 128. Step 2's match at 3.43 was across
+  preparations and a coincidence of the shallow depression; the SD row reads DM1 under the
+  default rates (`pn.probe`).
+- **A LIF's mean somatic potential during firing saturates below its threshold.** The reset
+  caps the mean, so Gouwens Fig 7C's axis, the low-passed somatic potential under holding
+  current, cannot be reached by moving the threshold; the recorded f-V is a ramp of a hertz
+  per millivolt over 25 mV and a hard threshold at the model's SD is a step.
+- **Gouwens' ModelDB soma is a 1 um stub.** `cable_0` is a 1 um cylinder of 10 um diameter
+  (32 um2); the soma's body is the first 8 um of `cable_1`, which tapers from 10 to 0.4 um
+  over 64 um. The neurite's membrane sits between the soma and the hub, so a reduction that
+  puts it at the soma misses the hub's resistance by 15%; solve the three conductances from
+  the four DC reads instead (`pn.reduce`).
+- **The tuft is isopotential with the bifurcation for distributed input.** A hub step reaches
+  the tuft at 0.996 and the coupling solves to 241 nS, so the SIZ sees the soma's EPSP (the
+  ratio 1.00) and its fluctuation (1.01); a cable moves only the threshold read, 0.62.
+- **A non-unique MultiIndex makes a scalar lookup a Series.** After `resting.parquet` gained
+  the train and f-V rows, `at[("event amplitude", "DM4")]` came back as a Series and `float()`
+  failed; select the one-number rows first (`operating.scalar_rows`).
+- **The heredoc hook blocks any backslash in the body**, including `"\n"` inside a Python
+  string; write the script with the Write tool and run it, or append a file with `cat`.

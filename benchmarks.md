@@ -162,3 +162,21 @@ gate), the Kazama preparation on the lobe.
 | `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 82 s | `data/operating-step2-transform.log` |
 | `python reflexes.py`, six seeds and both nulls | 150 s | `data/reflexes-step2.log`; 0.37 to 0.42 s per simulated s per candidate, 0.79 on the first with the CUDA build |
 | `python -m pytest tests`, 77 tests | 588 s | `data/tests-step2.log`: 76 passed; the GPU baseline test was red on a seed-dependent assertion (a KC probe with no PN spike in its trial), its probe moved to a sugar relay and the test rerun green in 34 s; the Brian2 oracle carries a per-neuron fast decay, f64 parity covers `Spikes.g` |
+
+Step 3, 2026-09-14, Gouwens' cable in numpy (`pn.py`): 3,693 segments, backward Euler at
+0.05 ms with a sparse LU per step. Command: `python pn.py`, `data/pn-step3.log`.
+
+| what | wall | notes |
+|---|---|---|
+| `pn.load`, the hoc morphology parsed and discretised | 1.1 s | |
+| one 150 ms unitary, free or clamped | 4 s | 3,000 sparse solves |
+| `pn.frame_rows`, one local decay | 12 s | three secant solves, the free, the clamp and the mini |
+| `pn.reduce`, the two capacitances by Nelder-Mead | 5 s | 3,000-step Python loops |
+| `pn.probe`, the lobe for 3 seeds x 3 s with 16 cells probed | 25 s | the GPU, one launch |
+| `pn.probe_reads`, 16 cells x 3 seeds x 3 mechanisms offline | 20 s | 30,000-step Python loops |
+| `python kazama.py` at the re-pinned synapse | 22 s | `data/kazama-step3.log` |
+| `python operating.py` | 69 s | `data/operating-step3.log` |
+| `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 83 s | `data/operating-step3-transform.log` |
+| `python reflexes.py`, six seeds and both nulls | 146 s | `data/reflexes-step3.log` |
+| `python physiology.py` | 386 s | `data/physiology-step3.log` |
+| `python -m pytest tests`, 83 tests | 548 s | `data/tests-step3.log`: all passed |

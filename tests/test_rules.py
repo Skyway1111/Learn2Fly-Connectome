@@ -44,19 +44,22 @@ def test_interventions_keep_the_reference_leak_under_parameter_and_rule_variants
             assert (reference[1:] < previous[1:]).all()
         previous = reference
         for graph in derived:
-            assert np.array_equal(lif.operating_point(graph, p)[0],
-                                  reference[graph.neurons.bodyId.to_numpy()])
+            assert np.array_equal(
+                lif.operating_point(graph, p)[0], reference[graph.neurons.bodyId.to_numpy()]
+            )
     previous = lif.operating_point(c, P)[0]
     monkeypatch.setitem(lif.ROUTES, (("class", "olfactory"), ("class", "ALPN")), (0.0, 0.0))
     reference = lif.operating_point(c, P)[0]
     assert (reference[1:] > previous[1:]).all()
     for graph in derived:
-        assert np.array_equal(lif.operating_point(graph, P)[0],
-                              reference[graph.neurons.bodyId.to_numpy()])
+        assert np.array_equal(
+            lif.operating_point(graph, P)[0], reference[graph.neurons.bodyId.to_numpy()]
+        )
 
 
 def test_cpu_pool_keeps_the_reference_leak_probe_and_inhibitory_scale(
-    fan_in: Callable, monkeypatch: pytest.MonkeyPatch,
+    fan_in: Callable,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     neurons = pd.DataFrame({
         "bodyId": [0, 1], "type": ["o", "p"], "class": ["olfactory", "ALPN"],
@@ -69,8 +72,7 @@ def test_cpu_pool_keeps_the_reference_leak_probe_and_inhibitory_scale(
     monkeypatch.setitem(lif.ROUTES, (("type", "a"), ("type", "b")), (0.0, 1.0))
     inhibitory, p = fan_in([-10]), replace(P, gain=1.0, inh_ratio=3.0)
     assert lif.conductances(inhibitory, p)[1].tolist() == [-3.0]
-    jobs = [lif.Job(graph, P, 2.0, [], 0, [1]),
-            lif.Job(inhibitory, p, 30.0, [IMPULSE], 0, [1])]
+    jobs = [lif.Job(graph, P, 2.0, [], 0, [1]), lif.Job(inhibitory, p, 30.0, [IMPULSE], 0, [1])]
     for job, actual in zip(jobs, parallel.run_many(jobs), strict=True):
         expected = lif.run(job.c, job.p, job.duration_ms, stimuli=job.stimuli, probe=job.probe)
         assert np.array_equal(actual.v, expected.v)
@@ -209,7 +211,7 @@ def test_presynaptic_inhibition_scales_the_depletion(monkeypatch: pytest.MonkeyP
     c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons, anatomy)
     p = replace(P, release=0.5, tau_rec=500.0)  # the ORN terminal reads DEPRESSION's own row
     release, tau_rec, release2, _ = (column[1] for column in lif.depression(c, p))
-    assert (release, tau_rec, release2) == lif.ORN_SYNAPSE["A"][:3]
+    assert (release, tau_rec, release2) == lif.DEPRESSION[("class", "olfactory")][:3]
     at_ln, first, second = 100, 300, 600
     back = np.exp(-p.dt / tau_rec) ** (second - first)  # what the depletion keeps by the second
     orn = [

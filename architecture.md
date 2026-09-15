@@ -457,6 +457,32 @@ on the digitized Fig 2C trace, so the two event counts share one observation mod
 `operating.unitary_waveform`; `arrivals` counts the anatomical events per second into a PN
 from its cognate ORNs and from every ORN with a positive contact. `print_table` puts each
 row beside `data/kazama-2008/resting.parquet` with its bar and names the development checks.
+The ORN synapse's fast resource is `lif.ORN_SYNAPSE["K"]`, solved by `operating.kazama_synapse`
+on that table's DM4 4 Hz row and Fig 8F's 20 Hz curve; `setting`'s default is `DEFAULT_SETTING`
+and the gain is re-derived under any other.
+
+`pn.py` is step 3's instrument, outside the kernel. Gouwens and Wilson 2009's NEURON
+morphology is parsed into a passive cable (`load`: one segment per nseg, the frustum area
+and the axial half-resistance per segment, the regions from the tree's roots), whose
+conductance matrix answers the steady reads (`input_resistance`, `attenuation`) and whose
+backward-Euler transient (`unitary`) gives one event on `SITES` tuft branches with the local
+driving force, free or with the soma clamped. `frame_rows` solves the synapse to the
+recorded somatic peak and reads what a point neuron cannot: the somatic width, the clamp's
+charge over its peak, the resistance a point neuron would need (`point_resistance`), the
+SIZ's share. `reduce` folds the cable into three compartments, the tuft, the hub with the
+SIZ and the axon's steady load, and the soma with its neurite: the conductances from the
+four DC reads, the two capacitances fitted on the unitary; `reduced_run` steps it with the
+kernel's per-compartment scheme, the neighbours frozen within the step, the threshold, reset
+and hold at the hub, a holding current on the soma. The mechanisms are read on the kernel's
+own probe: `probe` runs `operating.antennal_lobe` with `PROBED`'s cells recorded, `replay`
+reproduces the point neuron from the recorded conductances (each step's value is the record
+over its decay), and adds a holding current or the exponential term; `probe_reads` scales
+the input so the reduction's somatic unitary is the point model's for each cell, scales the
+tuft by the cell's input synapses over the DM1 lPN's, solves the leak for the recorded rest
+(`leak_reduced`) and puts the threshold the cable's attenuation times the somatic distance
+above the hub's rest. The kernel carries none of it: adoption of a compartmental family
+attaches as side voltages per cell in both kernels' state, the synapses landing on the tuft
+and the threshold at the hub.
 
 ## Mushroom body
 

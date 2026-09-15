@@ -976,3 +976,155 @@ is named: a passive point neuron 17 mV under threshold at the recorded fluctuati
 are, the event count (one window against the anatomy), the amplitude (the depression
 constant per preparation) and the width (the membrane at the soma); 3's two mechanisms enter
 against the rate row with this model as the baseline.
+
+## Step 3: what fires the PN
+
+Plan: `docs/plans/2026-09-14-what-fires-the-pn.md`. One baseline re-pinned on Kazama's prep,
+two mechanisms against it, each on the rows it can move, the verdict allowed to be neither.
+Runs: `python operating.py --pins`, `python build_kazama.py`, `python kazama.py`
+(`data/kazama-step3.log`), `python operating.py` (`data/operating-step3.log`), `python
+operating.py --transform fast --transform all --fraction 0.5 --seeds 3`
+(`data/operating-step3-transform.log`), `python reflexes.py` (`data/reflexes-step3.log`),
+`python pn.py` (`data/pn-step3.log`), `python physiology.py` (`data/physiology-step3.log`).
+
+**The instruments.** `build_kazama.py` digitizes two more panels. Kazama Fig 8F's three
+curves (the uEPSC during a 15, 20 and 50 Hz test train after 7 Hz for 4 s, per pulse over
+the first) are hollow markers read as holes in the ink, a closing mending the outlines the
+curves cross, the whisker past the outline the SEM. Gouwens Fig 7C's twelve f-V curves are
+read where they cross a potential, six columns from -65 to -40 mV; the rest points overlap
+into one cluster and stay the text's -57.8 +- 1.5. Gouwens' NEURON model (ModelDB 118662) is
+rebuilt in numpy by `pn.py`: 3,693 segments at the model's own nseg, cell 3's constants on
+morphology 2, 8,237 um2 against Table 2's 8,308, the soma 32 with its neurite 526, the tuft
+2,058 (1,023 branches), the axon 5,621.
+
+**The predictions, in the plan and this section's working before the runs.**
+
+- The re-pinned depression moves the amplitude row to about 12 pA and DM4's tonic toward
+  12 mV, lowers the SD toward 2.4, leaves the PN at 0 Hz (finding 11).
+- A: an exponential term with `v_T` the recorded threshold has its unstable point above
+  `v_T` for any `Delta_T`; pinned on the rest shift it is shallow and the separatrix lands
+  near 30 mV above rest. The rate row does not move.
+- B: a somatic clamp collects a fast dendritic transient less completely than its charge, so
+  the cable widens the somatic clamp's charge over peak from the point's 11.3 ms toward the
+  recorded 18.8 and makes the point-equivalent resistance exceed the somatic one. The
+  expectation for the SIZ was a larger event than the soma's; the cable's first read put the
+  two equal, and every later read kept them so. With the somatic threshold read arriving at
+  the SIZ at 0.62, the distance is 11 mV; at the recorded 3.4 mV SD that is under 0.1 Hz,
+  at the model's SD 0.
+
+**The baseline.** The fast resource's (release, tau_rec) by least squares on DM4's evoked
+uEPSC at 4 Hz over the rested one (0.261 +- 0.068) and Fig 8F's nine 20 Hz points, each at
+its whisker with a 0.04 floor: 0.2243 per spike recovering over 3,507 ms
+(`lif.ORN_SYNAPSE["K"]`). DM4 at 4 Hz rests at 0.248; the train reads 0.86 0.74 0.66 0.59
+0.55 0.51 0.48 0.46 0.44 against 0.86 0.78 0.70 0.47 0.52 0.45 0.46 0.42 0.36, the pipeline's
+own tenth 0.47. A single depleting resource cannot fall below the interval ratio between the
+conditioning and the test train, 50 over 143 ms, and Kazama's tenth sits at that floor; a
+fit on the tenth alone ran to release 1 with a flat train, so the curve is the observable.
+The checks not fitted: the 7 Hz steady state 0.16 where the text says about 0.6 and Fig 8D's
+trace about 0.4, the 15 Hz eighth 0.58 against 0.66, the release 0.22 against Fig 5C's 0.79.
+Under the deeper resting depression the solved leaks rise, so the same 6.19 mV needs more
+conductance: `ORN_PN_GAIN` 0.07844, 1.388 times the network gain (was 1.195). The GABA-B
+pins hold.
+
+The table at the baseline (`data/kazama-step3.log`), against step 2's:
+
+| row | recorded | step 2 | step 3 |
+|---|---|---|---|
+| detected event rate, events/s | 43 (14 to 71) | 82 | 72 |
+| detected event amplitude, pA | 10.6 +- 1.2 (8.2 to 13.0) | 15.9 | 9.9, inside |
+| rested uEPSC DM6, VM2, DL5, DM4, pA | 13.0, 12.8, 36.9, 41.0 | 12.3, 17.6, 35.6, 34.2 | 14.3, 20.4, 41.3, 39.8, three of four |
+| uEPSC charge, VM2, of the trace's | 299 | 0.66 | 0.77 |
+| tonic, DM1 and DM4, mV | 7.2 to 9.0 | 52.7, 16.5 | 36.0, 11.6 |
+| leak, DM1, mV | -57 to -47 | -97.5 | -80.8 |
+| voltage SD, DM4 under the prep, mV | 3.4 (DM1, intact) | 3.43 | 2.34 |
+| PN rate, Hz | 1 to 5 | 0.00 | 0.00 |
+| LN rate, Hz | 2.3 to 4.6 | 0.28 | 0.30 |
+
+The lobe at the default rates: the cholinergic PNs 0.60 Hz mean, median 0, the LNs 2.18 under
+the fast route at the network gain; DM1's leak -95.3 mV under 50.5 mV of resting drive, check
+1 outside. The transform r 0.52, RMS 118 under fast (0.48 and 127 under all; step 2's 0.58
+and 107), check 4 fails. The gate 13 of 17 on six seeds: the weak sugar dose, the odour PN
+peaks, and the return after sugar with MN9 at 22 to 38 Hz on seeds 0, 1, 4 and 5 and the
+unforced network above rest on seed 0 alone (step 2: seeds 0, 1 and 4). `physiology.py` at
+this model (`data/physiology-step3.log`, 386 s): held-out 0.516 (15a's 0.551), the GF R2
+0.52, the LC4 decay 10 ms against the recorded 9, propagation 0.723 (0.699) with Spearman
+0.529 (0.475), IS-P misses 3, picrotoxin censored on every seed, E-PG and P-EN2 quiet.
+
+**The observation the SD row needed.** Gouwens' 3.4 mV is a DM1 whole-cell read with the
+antennae intact, about 2,000 arrivals per second, not Kazama's DM4 at 128. Step 2 compared
+across preparations. `pn.py` runs the lobe under the default rates with the recorded
+glomeruli's PNs probed, three seeds by three seconds, and reads DM1 there.
+
+**A, the exponential term** (`pn.print_exponential`, the probe in `pn.probe_reads`). With
+`v_T` 17.8 mV above rest, the TTX-sensitive rest shift 3.5 mV pins `Delta_T` at 13.3 mV and
+the separatrix 30.1 mV above rest; the whole 10 mV pins 22.3 and 31.9. The term's slope at
+rest leaves the effective leak at 0.74 and 0.55 of the passive one, so the cell is slower and
+not nearer threshold. Integrated offline from the kernel's probe, where the point neuron's
+replay reproduces the recorded voltage to 4e-5 mV, the term fires 0.00 Hz on every probed
+cell under both preparations, 0.1 to 0.2 on two cells at the 10 mV pin where one excursion
+ran away. A does not touch the rate row.
+
+**B, the cable.** Against Gouwens' own figures: the somatic input resistance 482 MOhm
+(recorded 598 +- 69), a somatic step reaching the bifurcation at 0.64, the SIZ at 0.62, the
+tuft at 0.61, the far axon at 0.41 (Fig 4A's cell 3), a SIZ step reaching the soma at 0.94.
+The unitary on 25 tuft branches at the family's 9.3 ms decay, solved to 6.19 mV at the soma
+under the local driving force (1.29 nS, 7.9 mV at a site, 7.4 over the tuft), then the frame
+rows:
+
+| row | recorded | point | cable at 9.3 ms | cable at 5 ms |
+|---|---|---|---|---|
+| somatic uEPSP half-width, ms | 26 | 38 | 29.0 | 19.8 |
+| somatic clamp charge over peak, ms | 18.8 | 11.3 | 22.8 | 15.6 |
+| point-equivalent R over the somatic R_in | 2.07 to 2.56 | 1 by construction | 2.78 | 3.9 |
+| clamp peak per mV of uEPSP, pA/mV | 2.4 to 5.9 | | 3.4 | |
+| mEPSC at the soma, pA | 1.71; quantal 1.05 | | 0.92 | 1.01 |
+| the SIZ's uEPSP over the soma's, and its SD | | 1 | 1.00, 1.01 | 1.00, 1.01 |
+| the somatic threshold read at the SIZ, mV above rest | 17.8 | 17.8 | 11.0 | 11.0 |
+
+No constant fitted: the three rows a point neuron cannot explain move most of the way to the
+recording with Gouwens' constants and Nagel's decay, and the two shape rows want one local
+decay between 5 and 9.3 ms. The tuft is isopotential with the bifurcation for distributed
+input (a hub step reaches the tuft at 0.996, the coupling 241 nS), so the SIZ sees the soma's
+EPSP and B's whole effect on the rate row is the threshold read. The reduction, a tuft, a hub
+with the SIZ and the axon's load, and a soma with its neurite, takes its conductances from the
+four DC reads exactly and its two capacitances from the unitary's somatic and hub waveforms:
+tuft 0.99 nS and 14.5 pF through 241 nS, hub 1.87 nS and 0.40 pF, neurite 4.61 nS, soma
+0.31 nS and 5.1 pF; its somatic unitary peaks at 11.7 ms against the cable's 9.3, half-width
+27.7 against 29.0, the hub 6.65 against 6.19. On the probe, the tuft scaled by each cell's
+input synapses over the DM1 lPN's and the input scaled so the reduction's somatic unitary is
+the point model's (1.3 to 2.6), the leak solved for the recorded somatic rest, the threshold
+11.0 mV above the hub's rest, the reset and hold at the hub:
+
+| cell, default rates | somatic SD, mV | hub SD | point Hz | A Hz | B Hz |
+|---|---|---|---|---|---|
+| DM1 lPN 71, 81 | 1.45, 1.70 | 1.54, 1.95 | 0 | 0 | 0 |
+| DM4 adPN 239, 263 | 1.69, 2.24 | 1.63, 2.10 | 0 | 0 | 0 |
+| VM2 adPN 1563, 1882, 1903 | 3.30, 3.18, 2.97 | 2.47, 2.40, 2.27 | 0 | 0 | 0 |
+| DM6 adPN, seven cells | 2.00 to 2.26 | | 0 | 0 | 0 |
+| DL5 adPN 305, 14474 | 1.99, 2.10 | | 0 | 0 | 0 |
+
+Under the prep DM1 reads 2.35 and 2.64, DM4 2.06 and 2.61, every rate 0. The SD row under the
+default rates is 1.5 to 1.7 mV in DM1 against Gouwens' 3.4: at Dweck's 28.4 Hz the pinned
+resource sits at 0.043, each event 0.3 mV, and 2,000 of them a second make 1.6. The
+re-pinned depression, right at 4 Hz, over-depresses at 28 by a 3.5 s recovery whose steady
+state falls as one over the rate, where Fig 8F's own 20 Hz train ends near 0.14 of rested.
+
+**The f-V, the observation for the threshold.** Gouwens Fig 7C's columns: -65 mV 6.8, -60
+8.9, -55 9.5, -50 18.3, -45 22.4, -40 30.7 Hz, about one hertz per millivolt over 25 mV. The
+point neuron under a somatic holding current on DM1 (the same frame, junction uncorrected
+by 13 mV): 0.0 Hz at every mean from -60.8 to -46.9, 5.4 Hz at -42.5. A hard threshold at
+the recorded distance and the model's SD is a step where the recording is a ramp; and a
+LIF's mean somatic potential during firing saturates below its threshold at the reset, so the
+recording's axis cannot be reached by moving the threshold either. The threshold stays the
+recorded read; the f-V is carried as the row the spike generator has to answer.
+
+**The verdict.** Neither mechanism is adopted. A cannot move the rate row by geometry. B
+explains the three frame rows of step 2 with no constant and is kept as the instrument in
+`pn.py`; on the rate row it moves the threshold distance from 17.8 to 11.0 mV at the SIZ and
+the fluctuation not at all, and at the model's fluctuation that is 0 Hz. The model is frozen
+at the re-pinned baseline. The reserved Olsen and Wilson 2008 condition stays reserved. The
+residual is now two named rows: the fluctuation, 1.5 to 1.7 mV in DM1 against 3.4 under a
+resting depression that is right at 4 Hz and too deep at 28; and the spike generator, a step
+where the recorded f-V is a ramp of a hertz per millivolt. Both are input to step 8, the lobe
+under odour, where Kazama's Fig 9 trains and the odour's sustained rates test the synapse's
+steady state, and the f-V columns test whatever replaces the hard threshold.

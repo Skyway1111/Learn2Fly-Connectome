@@ -74,7 +74,16 @@ def test_the_unitary_rows_follow_the_closed_form(full: connectome.Connectome) ->
 
 
 def test_the_targets_carry_every_row_the_table_reads() -> None:
-    obs = pd.read_parquet(kazama.TARGETS).set_index(["observable", "glomerulus"])
+    table = pd.read_parquet(kazama.TARGETS)
+    obs = operating.scalar_rows(table).set_index(["observable", "glomerulus"])
+    assert obs.index.is_unique
+    train = table[table.observable == "train 20 Hz"]
+    assert train.t_ms.tolist() == [50.0 * k for k in range(operating.TRAIN_N)]
+    assert train.value.iloc[0] == 100.0
+    assert (train.value.diff().iloc[1:] < 30).all()
+    fv = table[table.observable == "rate at potential"]
+    assert fv.v_mv.tolist() == [-65.0, -60.0, -55.0, -50.0, -45.0, -40.0]
+    assert fv.value.is_monotonic_increasing
     for key in (
         ("event rate", "DM4"),
         ("event amplitude", "DM4"),

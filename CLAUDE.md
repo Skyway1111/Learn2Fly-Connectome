@@ -3,19 +3,25 @@
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
 recordings, iterate. Current state: the `to-do.md` "Done" tables (steps 1 to 9, 10a, 15a and
-the loom half of 11 under their old labels, then 1 and 2 of the current order); the numbered
-list there is the execution order, one number per session, and 3 is next. Step 1's
-instruments are implemented and tested. Step 2 read the PN at rest under Kazama and Wilson's
-own ORN rates and detection rule (`kazama.py`): the point PN sees 82 detected events/s at
-16 pA where the trace shows 43 at 12.5, twice the tonic drive, the voltage SD matched at
-3.4 mV, and 0 Hz where the fly makes 1 to 5; the PN's fast decay is Nagel's 9.3 ms (`TAU_S`)
-with the ORN route at 1.195 times the network gain (`to-do.md` finding 11).
-`PARAMS` is the class defaults at the network gain
+the loom half of 11 under their old labels, then 1 to 3 of the current order); the numbered
+list there is the execution order, one number per session, and 4 is next. Step 2 read the PN
+at rest under Kazama and Wilson's own ORN rates and detection rule (`kazama.py`). Step 3
+re-pinned the ORN synapse's fast resource on Kazama's prep (`ORN_SYNAPSE["K"]`, 0.224 per
+spike over 3.5 s, the route at 1.388 times the network gain): the detected amplitude sits
+inside its bar, DM4's tonic at 11.6 mV, the SD at 2.3, the PN at 0 Hz. Gouwens and Wilson's
+cable, rebuilt from their published model in `pn.py`, explains the frame rows a point neuron
+cannot (the width, the clamp charge over peak, the resistance ratio) with no constant, and
+puts the somatic threshold read at the SIZ at 0.62 with the SIZ's EPSP the soma's; an
+exponential term pinned on the rest shift has its separatrix 30 mV above rest; both give 0 Hz
+on the kernel's probe, so neither is adopted (finding 12). The rate row's residual is the
+synapse's steady state above 20 Hz (DM1's somatic SD 1.5 to 1.7 mV against Gouwens' 3.4) and
+the spike generator's softness (Gouwens Fig 7C's f-V, a hertz per millivolt over 25 mV,
+digitized). `PARAMS` is the class defaults at the network gain
 0.0565, the brain at rest and feeding there (14 of 15 gate checks at the frozen model, 13 of
-17 with the odour trial at 15a's model and at step 2's, where the return after sugar is red
-on three seeds, the nulls red). The lobe rests too quiet, its leak 20 to 70 mV under the
+17 with the odour trial at 15a's model, at step 2's and at step 3's, where the return after
+sugar is red on MN9, the nulls red). The lobe rests too quiet, its leak 10 to 40 mV under the
 no-input rest, and the resting mismatch runs toward too much drive, so the PN's silence is
-not an input shortfall (finding 9's rate-and-variance structure, finding 11). 10a's compartment APL recruits the fly's KC
+not an input shortfall (finding 9's rate-and-variance structure, findings 11 and 12). 10a's compartment APL recruits the fly's KC
 fraction, and so does a whole-cell APL at an eighth of the resistance: the rescue is loading,
 and neither preparation reaches the recorded odour separation (finding 10). Every run goes
 through a batched CUDA kernel, spike-identical to the CPU kernel in float64
@@ -47,10 +53,10 @@ model"): held-out 0.55, propagation 0.70 with picrotoxin still exploding the bra
 LC4 decay at the recorded 9 ms with the intact R2 0.51, the Kenyon APL saturation on the
 recording with the class order and the offset rows red, the wiring's polarity 0.741. 15a
 (`research/inhibition-by-receptor.md` "15a") and 10a (`research/kenyon-cell-benchmark.md`
-"10a") are findings 9 and 10 in `to-do.md`, read with `research/2026-09-14-project-review.md`.
-Next (`to-do.md` 3 to 4): the ORN depression from Kazama's own prep as 3's baseline, then
-what fires the PN, the spatial reduction scored on step 2's frame rows before the rate row,
-then the KC's per-claw drive against the odour overlap, with 10b in parallel from 5.
+"10a") are findings 9 and 10 in `to-do.md`, read with `research/2026-09-14-project-review.md`;
+step 3 (`research/inhibition-by-receptor.md` "Step 3") is finding 12. Next (`to-do.md` 4):
+the KC's per-claw drive against the odour overlap, with 10b in parallel from 5; finding 12's
+two rows wait in 8.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`
@@ -180,7 +186,11 @@ then the KC's per-claw drive against the odour overlap, with 10b in parallel fro
   (the ORN synapse's `lif.ORN_SYNAPSE` row and the PN's membrane constant for a block, the
   route gain re-derived under them), `unitary_epsp` (both components from the leak),
   `physiological_gain(c)` (the route gain at which it reads `EPSP_MV`, the leak solved under
-  the same route), `print_pins` (against `lif.ORN_PN_GAIN`, `--pins`), `GRID_GAIN` (9e's
+  the same route), `kazama_synapse()` (the ORN fast resource's release and tau_rec by least
+  squares on `kazama_rows()`: DM4's evoked uEPSC at `RESTING_HZ` over the rested one and Fig
+  8F's 20 Hz curve from `KAZAMA_TARGETS`, `periodic` and `train_curve` the closed forms),
+  `print_pins` (the resource against `lif.ORN_SYNAPSE[DEFAULT_SETTING]` and the gain against
+  `lif.ORN_PN_GAIN`, `--pins`), `GRID_GAIN` (9e's
   0.1130, the grid's anchor) with `GRID` and `EXPLORATORY` (5/16 and 3/8, labelled),
   `probe_graph` (every ORN silent with the reference leak retained), `unitary_waveform` (one
   ORN spike's conductance and the PN's voltage per step from its leak, the closed form
@@ -218,11 +228,32 @@ then the KC's per-claw drive against the odour overlap, with 10b in parallel fro
   constraint against `data/kazama-2008/resting.parquet`, the development checks named).
 - `build_kazama.py`: digitizes Kazama and Wilson 2008 Fig 2A (the VM2 uEPSC and uEPSP
   traces), 2C (the DM4 spontaneous and evoked-at-4-Hz traces, read by `kazama.detect`), 4A
-  and 4B (the uEPSC and uEPSP per glomerulus), S2 (the somatic input resistance per
-  glomerulus, `supp_S2.png` rendered from the supplement) and Gouwens and Wilson 2009 Fig 7A
-  (the whole-cell voltage SD) into `data/kazama-2008/resting.parquet` and `traces.parquet`,
-  the reads drawn back on the figures in `digitized.png`; nonzero unless Fig 4B's 23-cell
-  mean, the DM4 amplitudes and Fig 2A's VM2 traces reproduce the text and Fig 4.
+  and 4B (the uEPSC and uEPSP per glomerulus), 8F (the uEPSC over a 15, 20 and 50 Hz test
+  train after 7 Hz, hollow markers read as holes in the ink, `hollow_markers`, `markers`, the
+  `t_ms` column), S2 (the somatic input resistance per glomerulus, `supp_S2.png` rendered from
+  the supplement), Gouwens and Wilson 2009 Fig 7A (the whole-cell voltage SD) and 7C (the
+  whole-cell rate where the twelve f-V curves cross six potentials, `columns`, the `v_mv`
+  column) into `data/kazama-2008/resting.parquet` and `traces.parquet`, the reads drawn back
+  on the figures in `digitized.png`; nonzero unless Fig 4B's 23-cell mean, the DM4 amplitudes
+  and Fig 2A's VM2 traces reproduce the text and Fig 4, the 20 Hz tenth the by-eye read, the
+  50 Hz tail zero and the f-V rises. `operating.scalar_rows` selects the one-number rows.
+- `pn.py`: step 3, what fires the PN. Gouwens and Wilson 2009's NEURON model as a numpy
+  cable (`load` from `dm1_morph_2.hoc` at cell 3's `R_M`, `C_M`, `R_I`, the regions soma,
+  neurite, tuft and axon, the SIZ `SIZ_UM` past the bifurcation), `conductance_matrix`,
+  `input_resistance`, `attenuation` (Fig 4A's read), `unitary` (one event on `SITES` tuft
+  branches, free or with the soma clamped, backward Euler at `DT`), `frame_rows` (the
+  unitary solved to `EPSP_MV` under the local driving force, `SECANT`: the somatic width, the
+  clamp's charge over peak, `point_resistance`, the mEPSC, the SIZ's share), `dc_reads` and
+  `reduce` (the three-compartment `Reduction`, tuft, hub and soma: conductances from the four
+  DC reads, capacitances fitted on the unitary), `reduced_run` (the kernel's scheme per
+  compartment, the threshold and reset at the hub), `leak_reduced`, `scaled` (the tuft by a
+  cell's input synapses); `rest_shift_delta` and `separatrix` (A's closed form on Gouwens
+  Fig 8's `REST_SHIFT_MV`); `probes` and `probe` (the lobe under the default rates or
+  Kazama's prep with `PROBED`'s cells recorded), `replay` (the point neuron from the probe's
+  conductances, exact to the kernel, with a holding current or the exponential term),
+  `probe_reads` (the somatic SD and the rate under the point neuron, A and B per cell),
+  `fv_sweep` and `print_fv` (Gouwens Fig 7C's frame); `print_gouwens`, `frame_table`,
+  `print_exponential`, `print_probe`. `python pn.py` prints all of it; reports, never gates.
 - `routes.py`: the route audit. `loops(c, by)` (per type or class: cells, within-group
   excitatory synapses per cell, their share, the rule's median resistance, the product),
   `LICENCES` and `PREFIXES` (the paper and `ROUTES` decision or the open question per row),
@@ -311,6 +342,8 @@ then the KC's per-claw drive against the odour overlap, with 10b in parallel fro
   The ORN synapse, step 15a, and the mushroom-body circuit, step 10a:
   `docs/plans/2026-09-14-orn-synapse-and-mushroom-body.md`
   Step 1, instruments and the record: `docs/plans/2026-09-14-instruments-and-record.md`.
+  Step 2, the PN at rest: `docs/plans/2026-09-14-pn-at-rest.md`.
+  Step 3, what fires the PN: `docs/plans/2026-09-14-what-fires-the-pn.md`.
 - **The GF waveform prediction, its targets, verdict, the gain window on fresh seeds and the
   ensemble ranking:** `research/gf-waveform.md`
 - **Inada 2017: the KC recordings figure by figure, the MaleCNS mapping, calibration against
@@ -362,6 +395,7 @@ python operating.py     # gates any change to the ORN synapse's constants (nonze
 python build_bhandawat.py # gates any change to the Bhandawat digitizing; nonzero unless every panel calibrates and gives a curve, ~5 s
 python build_kazama.py  # gates any change to the Kazama digitizing or the detection rule; nonzero unless the reads reproduce the text's uEPSP and DM4 amplitudes and Fig 4's VM2, ~10 s
 python kazama.py        # the PN at rest under Kazama's preparation: one table, one row per constraint, three seeds, ~1 min; reports, never gates
+python pn.py            # what fires the PN: Gouwens' cable against its own figures, the frame rows, the reduction, the exponential term's closed form, both mechanisms and the point neuron on the lobe's probe under both preparations, the f-V; ~3 min; reports, never gates
 python graded.py        # the graded optic lobe: the lamina fit over the grid, the medulla-on polarity beside the wiring floor, the flicker phase, ~20 min; reports, never gates
 python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min
 python polarity.py      # the optic-lobe polarity benchmark: the wiring's polarity per recorded type, the LIF flicker, the score with its permutation null, ~3 min

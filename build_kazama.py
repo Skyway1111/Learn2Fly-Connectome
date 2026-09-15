@@ -1,4 +1,4 @@
-"""Kazama and Wilson 2008 Fig 2A, 2C, 4A, 4B, S2 and Gouwens and Wilson 2009 Fig 7A, digitized."""
+"""Kazama and Wilson 2008 Fig 2A, 2C, 4A, 4B, 8F, S2 and Gouwens 2009 Fig 7A and 7C, digitized."""
 
 # ruff: noqa: T201 - the printed table is the gate
 
@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 import kazama
+import operating
 
 D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/"
 PAPERS = D + "papers/"
@@ -52,6 +53,29 @@ BAR_PANELS = {
     "S2 input resistance": (FIG_S2, (430, 150, 760, 460), (1000.0, 500.0, 0.0), "MOhm",
                             (9, 10, 9, 10)),
 }  # fmt: skip
+# Marker panels, Fig 8F's uEPSC over the test train as a percentage of the first: the y and x
+# ticks, and per curve its hollow marker's kind, its pulse interval and count (`markers`).
+FIG8F = PAPERS + "kazama-wilson-2008/crop_8F.png"  # Fig 8's panel F at 3x (crop_panels.py)
+MARKER_PANELS = {
+    "8F train": (FIG8F, (100.0, 50.0, 0.0), (0.0, 250.0, 500.0),
+                 {"15 Hz": ("circle", 1000 / 15, 8), "20 Hz": ("square", 50.0, 10),
+                  "50 Hz": ("triangle", 20.0, 25)}, 6),
+}  # fmt: skip
+# A marker's interior names it: a triangle's centroid sits under its box's centre by this share
+# of its height, a square fills its box above this share, a circle is the rest.
+TRIANGLE_OFFSET, SQUARE_FILL = 0.04, 0.85
+HOLE_PX = (60, 600)  # a marker's interior at 3x
+LEGEND = (540, 250)  # right of and above: the legend's markers, left out
+CLOSE_PX = 3  # a closing that mends a marker's outline where a curve crosses it
+MARKER_INK = 128  # the 3x crop's anti-aliased outlines are lighter than the figures' ink
+# Column panels, Gouwens Fig 7C's twelve f-V curves read where they cross a potential: the y
+# and x ticks, the potentials read (`columns`); the overlapping rest points stay the text's.
+FIG7C = PAPERS + "gouwens-wilson-2009/crop_7C.png"  # Fig 7's panel C at 3x (crop_panels.py)
+COLUMN_PANELS = {  # the 0 tick lies on the x axis; the x ticks run every 10 mV from -90
+    "7C rate": (FIG7C, (40.0, 30.0, 20.0, 10.0), tuple(range(-90, -20, 10)),
+                (-65.0, -60.0, -55.0, -50.0, -45.0, -40.0)),
+}  # fmt: skip
+CROSSINGS = 4  # curves a column must cross for its read to count; four start below -65 mV
 # The paper's text, the calibration the reads must reproduce: the uEPSP over the 23 cells of
 # Fig 4B, DM4's spontaneous and 4 Hz evoked EPSC (n 3), the uEPSC at 0.033 Hz (n 45), Fig S3.
 TEXT = {
@@ -60,6 +84,9 @@ TEXT = {
     "mEPSC": (kazama.MEPSC_PA, 0.04, 18),
 }  # fmt: skip
 TOLERANCE = {"uEPSP text": 0.4, "spontaneous EPSC": 2.4, "evoked 4 Hz EPSC": 5.2}
+# Fig 8F's checks: the 20 Hz tenth against the earlier by-eye read within its bar, the 50 Hz
+# curve's last five points at zero (the text: strong depression above 50 spikes/s).
+TRAIN_TOLERANCE, TRAIN_TAIL = 0.1, 10.0
 # Fig 2A's VM2 traces against Fig 4A and 4B's VM2 bars, two reads of one cell type: within 2 SEM.
 TRACE_VS_BAR = (("uEPSC peak", "uEPSC"), ("uEPSP peak", "uEPSP"))
 
@@ -163,6 +190,106 @@ def bars(name: str) -> tuple[pd.DataFrame, dict]:
     return df, draw
 
 
+def hollow_markers(dark: np.ndarray, axes: tuple[int, int]) -> list[tuple]:
+    """Each hollow marker inside the axes: its kind, centre and the rows of its interior."""
+    ax_x, ax_y = axes
+    labels, count = ndimage.label(ndimage.binary_fill_holes(dark) & ~dark)
+    out = []
+    for k in range(1, count + 1):
+        ys, xs = np.nonzero(labels == k)
+        cx, cy = xs.mean(), ys.mean()
+        if not HOLE_PX[0] < xs.size < HOLE_PX[1] or xs.min() < ax_x or ys.max() > ax_y:
+            continue
+        if cx > LEGEND[0] and cy < LEGEND[1]:
+            continue
+        height = np.ptp(ys) + 1
+        if (cy - (ys.min() + ys.max()) / 2) / height > TRIANGLE_OFFSET:
+            kind = "triangle"
+        else:
+            kind = "square" if xs.size / ((np.ptp(xs) + 1) * height) > SQUARE_FILL else "circle"
+        out.append((kind, cx, cy, ys))
+    return out
+
+
+def markers(name: str) -> tuple[pd.DataFrame, dict]:
+    """A marker panel: per curve and pulse its value and whisker, from the markers' interiors."""
+    path, ticks_y, ticks_x, curves, n = MARKER_PANELS[name]
+    grey = np.asarray(Image.open(path).convert("L")).astype(float)
+    dark = ndimage.binary_closing(grey < MARKER_INK, np.ones((CLOSE_PX, CLOSE_PX)))
+    ax_x, ax_y = int(np.argmax(dark.sum(0))), int(np.argmax(dark.sum(1)))
+
+    def runs(on: np.ndarray) -> list[float]:  # the tick marks' centres along `on`
+        at = np.flatnonzero(on)
+        return [r.mean() for r in np.split(at, np.flatnonzero(np.diff(at) > 1) + 1) if r.size]
+
+    to_y = np.polyfit(runs(dark[:ax_y, ax_x - 12 : ax_x - 2].all(1)), ticks_y, 1)
+    to_x = np.polyfit(np.array(runs(dark[ax_y + 2 : ax_y + 12, ax_x:].all(0))) + ax_x, ticks_x, 1)
+    found: dict[str, list] = {kind: [] for kind in ("square", "circle", "triangle")}
+    for kind, cx, cy, ys in hollow_markers(dark, (ax_x, ax_y)):
+        col = dark[:, round(cx)]
+        up, down = int(ys.min()) - 1, int(ys.max()) + 1
+        while up > 0 and col[up - 1]:  # the outline, then the whisker above it
+            up -= 1
+        while down < col.size - 1 and col[down + 1]:
+            down += 1
+        value = np.polyval(to_y, cy)
+        above = np.polyval(to_y, up) - np.polyval(to_y, ys.min())  # past the outline's top
+        below = np.polyval(to_y, ys.max()) - np.polyval(to_y, down)
+        found[kind].append((np.polyval(to_x, cx), value, (above + below) / 2, cx, cy, up, down))
+    rows, draw = [], []
+    glomerulus = operating.TRAIN_GLOMERULUS
+    for curve, (kind, interval, pulses) in curves.items():
+        rows.append((f"train {curve}", glomerulus, 0.0, 100.0, 0.0, n, "%"))  # every curve's first
+        for k in range(1, pulses):
+            t = k * interval
+            near = [m for m in found[kind] if abs(m[0] - t) < interval / 3]
+            if len(near) != 1:  # every marker but the overlapping first must be found once
+                msg = f"{name}: {len(near)} {kind} markers near {t:.0f} ms on {curve}"
+                raise ValueError(msg)
+            _, value, sem, *pen = near[0]
+            rows.append((f"train {curve}", glomerulus, t, value, sem, n, "%"))
+            draw.append(pen)
+    df = pd.DataFrame(rows, columns=["observable", "glomerulus", "t_ms", "value", "sem", "n",
+                                     "unit"])  # fmt: skip
+    df["source"] = f"Kazama and Wilson 2008 Fig {name.split(maxsplit=1)[0]}"
+    return df, {"path": path, "markers": draw}
+
+
+def columns(name: str) -> tuple[pd.DataFrame, dict]:
+    """A column panel: the curves' crossings at each potential, their mean, SEM and count."""
+    path, ticks_y, ticks_x, at_mv = COLUMN_PANELS[name]
+    dark = np.asarray(Image.open(path).convert("L")).astype(float) < MARKER_INK
+    ax_x, ax_y = int(np.argmax(dark.sum(0))), int(np.argmax(dark.sum(1)))
+
+    def runs(on: np.ndarray) -> list[float]:
+        at = np.flatnonzero(on)
+        return [r.mean() for r in np.split(at, np.flatnonzero(np.diff(at) > 1) + 1) if r.size]
+
+    to_y = np.polyfit(runs(dark[:ax_y, ax_x - 12 : ax_x - 2].all(1)), ticks_y, 1)
+    to_x = np.polyfit(np.array(runs(dark[ax_y + 2 : ax_y + 12, ax_x:].all(0))) + ax_x, ticks_x, 1)
+    rows, draw = [], []
+    source = f"Gouwens and Wilson 2009 Fig {name.split(maxsplit=1)[0]}"
+    for mv in at_mv:  # one crossing per curve, the overlapping ones merged
+        px = round((mv - to_x[1]) / to_x[0])
+        crossings = [np.polyval(to_y, r) for r in runs(dark[: ax_y - 2, px - 1 : px + 2].any(1))]
+        rows.append(
+            (
+                "rate at potential",
+                "",
+                mv,
+                np.mean(crossings),
+                np.std(crossings) / np.sqrt(len(crossings)),
+                len(crossings),
+                "Hz",
+            )
+        )
+        draw.append((px, [(r - to_y[1]) / to_y[0] for r in crossings]))
+    df = pd.DataFrame(rows, columns=["observable", "glomerulus", "v_mv", "value", "sem", "n",
+                                     "unit"])  # fmt: skip
+    df["source"] = source
+    return df, {"path": path, "columns": draw}
+
+
 def summary(traces: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """The observables the traces give, one row each, beside the text's numbers."""
     rows = []
@@ -190,6 +317,27 @@ def summary(traces: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return pd.concat([df, text], ignore_index=True)
 
 
+def draw_reads(pen: ImageDraw.ImageDraw, d: dict) -> None:
+    """A bar panel's tops and whiskers, a marker panel's centres, a column panel's crossings."""
+    if "markers" in d:
+        for cx, cy, up, down in d["markers"]:
+            pen.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=(0, 90, 255))
+            pen.line((cx - 6, up, cx + 6, up), fill=(0, 160, 0), width=2)
+            pen.line((cx - 6, down, cx + 6, down), fill=(0, 160, 0), width=2)
+        return
+    if "columns" in d:
+        for px, ys in d["columns"]:
+            for y in ys:
+                pen.line((px - 8, y, px + 8, y), fill=(0, 90, 255), width=2)
+        return
+    for cx, top, whisker in d["bars"]:
+        pen.line((cx - 8, top, cx + 8, top), fill=(0, 90, 255), width=2)
+        pen.line((cx - 4, whisker, cx + 4, whisker), fill=(0, 90, 255), width=2)
+    ax, ticks = d["axis"]
+    for y in ticks:
+        pen.line((ax - 6, y, ax + 6, y), fill=(0, 160, 0), width=2)
+
+
 def overlay(draws: dict[str, dict], bar_draws: dict[str, dict]) -> None:
     """The read traces in red, the bars' tops and whiskers in blue, the scale bars in green."""
     sheets: dict[str, Image.Image] = {}
@@ -202,13 +350,7 @@ def overlay(draws: dict[str, dict], bar_draws: dict[str, dict]) -> None:
         pen.line((bx, by, bx + ph, by), fill=(0, 160, 0), width=2)
     for d in bar_draws.values():
         img = sheets.setdefault(d["path"], Image.open(d["path"]).convert("RGB"))
-        pen = ImageDraw.Draw(img)
-        for cx, top, whisker in d["bars"]:
-            pen.line((cx - 8, top, cx + 8, top), fill=(0, 90, 255), width=2)
-            pen.line((cx - 4, whisker, cx + 4, whisker), fill=(0, 90, 255), width=2)
-        ax, ticks = d["axis"]
-        for y in ticks:
-            pen.line((ax - 6, y, ax + 6, y), fill=(0, 160, 0), width=2)
+        draw_reads(ImageDraw.Draw(img), d)
     tiles = list(sheets.values())
     sheet = Image.new("RGB", (max(t.width for t in tiles), sum(t.height for t in tiles)), "white")
     at = 0
@@ -231,12 +373,17 @@ def main() -> int:
     bar_tables, bar_draws = {}, {}
     for name in BAR_PANELS:
         bar_tables[name], bar_draws[name] = bars(name)
+    for name in MARKER_PANELS:
+        bar_tables[name], bar_draws[name] = markers(name)
+    for name in COLUMN_PANELS:
+        bar_tables[name], bar_draws[name] = columns(name)
     table = pd.concat([table, *bar_tables.values()], ignore_index=True)
     overlay(draws, bar_draws)
     table.to_parquet(OUT, index=False)
     pd.concat(traces.values(), ignore_index=True).to_parquet(TRACES, index=False)
     print(table.round(3).to_string(index=False))
-    at = table.set_index(["observable", "glomerulus"]).value
+    unique = table.t_ms.isna() & table.v_mv.isna()
+    at = table[unique].set_index(["observable", "glomerulus"]).value
     epsp = bar_tables["4B uEPSP"]
     checks = {
         "uEPSP text": float((epsp.value * epsp.n).sum() / epsp.n.sum()),
@@ -248,7 +395,7 @@ def main() -> int:
         want, tol = TEXT[name][0], TOLERANCE[name]
         ok &= abs(got - want) <= tol
         print(f"  {name}: read {got:.2f} against the text's {want} +- {tol}")
-    sem = table.set_index(["observable", "glomerulus"])["sem"]  # `Series.sem` is a method
+    sem = table[unique].set_index(["observable", "glomerulus"])["sem"]  # `.sem` is a method
     for from_trace, from_bar in TRACE_VS_BAR:
         got, want, tol = at[(from_trace, "VM2")], at[(from_bar, "VM2")], 2 * sem[(from_bar, "VM2")]
         ok &= abs(got - want) <= tol
@@ -257,6 +404,18 @@ def main() -> int:
     width = float(at[("uEPSP half-width", "VM2")])
     print(f"  uEPSP half-width: {width:.0f} ms (Nagel 2015 reads this figure as about "
           f"{kazama.NAGEL_HALF_WIDTH_MS:.0f}); a read, not a pin")  # fmt: skip
+    train = bar_tables["8F train"].set_index(["observable", "t_ms"]).value
+    tenth = float(train[("train 20 Hz", 450.0)]) / 100
+    tail = float(train["train 50 Hz"].iloc[-5:].mean())
+    ok &= abs(tenth - operating.TRAIN_TENTH) <= TRAIN_TOLERANCE and abs(tail) <= TRAIN_TAIL
+    print(f"  Fig 8F: the 20 Hz tenth over first {tenth:.2f} against the by-eye "
+          f"{operating.TRAIN_TENTH} +- {TRAIN_TOLERANCE}; the 50 Hz tail {tail:.0f}% within "
+          f"{TRAIN_TAIL:.0f} of 0")  # fmt: skip
+    fv = bar_tables["7C rate"]
+    ok &= fv.value.is_monotonic_increasing and (fv.n >= CROSSINGS).all()
+    print("  Fig 7C: the whole-cell rate at " + ", ".join(
+        f"{r.v_mv:.0f} mV {r.value:.1f} +- {r.sem:.1f} (n {r.n:.0f})" for r in fv.itertuples())
+        + f"; rising, at least {CROSSINGS} curves per column")  # fmt: skip
     print(f"-> {OUT}, {TRACES}; check {OVERLAY}: {'ok' if ok else 'DRIFT'}")
     return 0 if ok else 1
 
