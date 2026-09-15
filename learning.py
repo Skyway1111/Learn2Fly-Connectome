@@ -439,6 +439,60 @@ def targets() -> dict[float, float]:
     }
 
 
+GAINS = ("eta_a", "eta_e", "w_max")  # the constants a stored replay solves in closed form
+
+
+class Stored(NamedTuple):
+    """One kinetics' replay on the read pairs: what the gains act on, recorded once."""
+
+    coin: np.ndarray  # (B, P) each pair's coincidence integral over the record
+    ip3_sum: np.ndarray  # (B, P) the IP3 its KC read, summed over the KC's spikes
+    rep: np.ndarray  # per logged read: its replicate, its pair, the IP3 read, the pair's
+    pos: np.ndarray  # coincidence at the read, and the pair's IP3 reads after this one
+    ip3: np.ndarray
+    at: np.ndarray
+    after: np.ndarray
+
+
+def store(rule: Rule, pairs: np.ndarray) -> Stored:
+    """`rule` after `observe(reads=True)`: the log kept on `pairs` (KC row x C + column)."""
+    coin = rule.coin.reshape(rule.coin.shape[0], -1)[:, pairs]
+    rep, pos, ip3, at = [], [], [], []
+    for b, log in enumerate(rule.reads):
+        keep = np.isin(log[:, 0].astype(np.int64), pairs)
+        rep.append(np.full(int(keep.sum()), b))
+        pos.append(np.searchsorted(pairs, log[keep, 0].astype(np.int64)))
+        ip3.append(log[keep, 1])
+        at.append(log[keep, 2])
+    rep, pos, ip3, at = (np.concatenate(x) for x in (rep, pos, ip3, at))
+    # Each pair's reads stay in time order; the reads after each one are its group's reverse
+    # running sum shifted by one, a sum and never a difference, so the last read's is zero.
+    key = pd.Series(rep * pairs.size + pos)
+    backward = pd.Series(ip3[::-1]).groupby(key[::-1].to_numpy()).cumsum().to_numpy()[::-1]
+    after = pd.Series(backward).groupby(key.to_numpy()).shift(-1).fillna(0.0).to_numpy()
+    ip3_sum = np.zeros_like(coin)
+    np.add.at(ip3_sum, (rep, pos), ip3)
+    return Stored(coin, ip3_sum, rep, pos, ip3, at, after)
+
+
+def replayed(stored: Stored, eta_a: float, eta_e: float, w_max: float) -> np.ndarray:
+    """The strengths (B, P) the event loop leaves from one, under the gains, in closed form."""
+    # Depression multiplies the map by exp(-eta_a acc) per advance and a read by exp(-eta_e
+    # I), so alpha is exp of the sums; each read adds w_max (1 - exp(-eta_e I)) to beta, which
+    # every later factor then scales: the coincidence and the reads after it.
+    alpha = np.exp(-eta_a * stored.coin - eta_e * stored.ip3_sum)
+    later_a = stored.coin[stored.rep, stored.pos] - stored.at
+    term = -np.expm1(-eta_e * stored.ip3) * np.exp(-eta_a * later_a - eta_e * stored.after)
+    beta = np.zeros_like(alpha)
+    np.add.at(beta, (stored.rep, stored.pos), term)
+    return np.clip(alpha + w_max * beta, 0.0, w_max)
+
+
+def kinetics(constants: dict) -> tuple:
+    """Every constant but the gains: the key a stored replay is valid for."""
+    return tuple(sorted((k, float(v)) for k, v in constants.items() if k not in GAINS))
+
+
 class Replay:
     """One draw per interval on full compartments; every gain solve replays that same draw."""
 
@@ -461,18 +515,45 @@ class Replay:
             ptr, nrn, _ = lif._raster(self.circ.sub.n, stims, 400000, 0.1, seed)
             ts = np.repeat(np.arange(400000), np.diff(ptr)) * 0.1 - 7000
             self.drawn[11000.0].append(lif.Spikes(ts, nrn, self.circ.sub.n))
+        # The read edges' pairs, and the stored replay per kinetics and interval: the traces
+        # never depend on the gains, so one event loop serves every solve (gpu-design.md).
+        n_c = len(plasticity.COMPARTMENTS)
+        self.pair_of = self.comp.kc_row[self.read] * n_c + self.col
+        self.pairs = np.unique(self.pair_of)
+        self.pos_of = np.searchsorted(self.pairs, self.pair_of)
+        self.labelled = self.comp.share[self.read, self.col] > 0
+        self.stored: dict[tuple, dict[float, Stored]] = {}
+
+    def end(self, isi: float) -> float:
+        return 33000.0 if isi == 11000 else FIT_WINDOW_MS[1]
 
     def run(self, constants: dict, isi: float) -> Rule:
+        """The exact event loop under `constants`: the oracle the stored replay is checked on."""
         rule = Rule.new(self.comp, len(self.drawn[isi]), rule=constants)
-        rule.observe(self.drawn[isi], 33000.0 if isi == 11000 else FIT_WINDOW_MS[1])
+        rule.observe(self.drawn[isi], self.end(isi))
         rule.apply()
         return rule
 
-    def readout(self, constants: dict, isi: float) -> float:
-        rule = self.run(constants, isi)
-        return float(
-            np.average(rule.w[:, self.read, self.col], axis=1, weights=self.weights).mean()
+    def record(self, constants: dict, isi: float) -> Stored:
+        by_isi = self.stored.setdefault(kinetics(constants), {})
+        if isi not in by_isi:
+            rule = Rule.new(self.comp, len(self.drawn[isi]), rule=constants)
+            rule.observe(self.drawn[isi], self.end(isi), reads=True)
+            by_isi[isi] = store(rule, self.pairs)
+        return by_isi[isi]
+
+    def strengths(self, constants: dict, isi: float) -> np.ndarray:
+        """(B, read edges) the g4 strength on the read edges, the stored replay under the gains."""
+        w = replayed(self.record(constants, isi), *(float(constants[k]) for k in GAINS))
+        return np.where(self.labelled, w[:, self.pos_of], 1.0)
+
+    def readout(self, constants: dict, isi: float, *, exact: bool = False) -> float:
+        w = (
+            self.run(constants, isi).w[:, self.read, self.col]
+            if exact
+            else self.strengths(constants, isi)
         )
+        return float(np.average(w, axis=1, weights=self.weights).mean())
 
     def solve(self, constants: dict) -> dict:
         want = targets()
@@ -526,6 +607,9 @@ def fit(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
     print(f"RULE = {constants}")
     identity(replay.circ, reflexes.PARAMS, constants, instrument="fit", tonic=TONIC)
     print(f"pinned g4 ratios { {isi: replay.readout(constants, isi) for isi in PINNED} }")
+    gap = max(abs(replay.readout(constants, isi, exact=True) - replay.readout(constants, isi))
+              for isi in PINNED)  # fmt: skip
+    print(f"stored replay against the exact event loop at the solved constants: {gap:.3g}")
     print(
         f"fit constants equal RULE: {constants == plasticity.RULE}; wall {time.perf_counter() - t0:.1f}s"
     )
@@ -1385,6 +1469,7 @@ def tonic_runner(
     reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
     reached[comp.target, comp.label] = comp.dose > 0
     rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = resting_measurement()["w_star"]
+    rule.refresh()  # the strengths written directly: the kernel's factors follow
     runner = Runner(circ, p, seeds, rule, cue_cells(circ), circ.dans, geometry, name)
     runner.tonic = True
     run = runner.brain.run(120000.0, tonic_stimuli(comp, circ.sub.n, 120000.0))

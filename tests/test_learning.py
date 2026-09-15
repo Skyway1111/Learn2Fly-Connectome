@@ -7,7 +7,7 @@ import pytest
 import build_hige
 import learning
 import plasticity
-from tests.test_plasticity import G4, Rule, spikes, toy
+from tests.test_plasticity import C, G4, SATURABLE, Rule, many, spikes, toy
 
 
 def test_verdict_fails_on_any_missed_or_missing_block() -> None:
@@ -91,3 +91,41 @@ def test_clearance_is_pinned_by_the_low_level_constant_and_the_train_decay() -> 
             d = cleared(d, gap, rule["km"], rule["vmax"]) + 1.0
         after = cleared(d, plasticity.RULE["tau_d"], rule["km"], rule["vmax"])
         assert abs(after / d - np.exp(-1)) < 1e-9  # the train's e-fold at Handler's 1.9 s
+
+
+@pytest.mark.parametrize("constants", [STEP3, plasticity.RULE, SATURABLE])
+def test_the_stored_replay_equals_the_event_loop_under_any_gains(constants: dict) -> None:
+    # One recording of the traces serves every gain: the closed form on the stored
+    # coincidence and IP3 reads equals observe and apply under those gains, pair for pair.
+    comp = many(seed=3)
+    rng = np.random.default_rng(4)
+    cells = comp.kc_of.size
+    records = [
+        spikes(sorted((float(t), int(j)) for t, j in zip(
+            rng.uniform(0.0, 3000.0, 60), rng.integers(0, cells, 60), strict=True
+        )), cells)
+        for _ in range(2)
+    ]  # fmt: skip
+    pairs = np.arange(comp.kcs.size * C)
+    rule = Rule.new(comp, 2, rule=constants)
+    rule.observe(records, 3000.0, reads=True)
+    assert (
+        sum(log.shape[0] for log in rule.reads)
+        == sum(int((comp.kc_of[s.neuron] >= 0).sum()) for s in records) * C
+    )
+    stored = learning.store(rule, pairs)
+    rows, cols = np.divmod(pairs, C)
+    for gains in ((1e-5, 0.03, 8.0), (3e-4, 0.5, 4.0), (0.0, 1e6, 8.0), (5e-4, 0.0, 2.0)):
+        trial = constants | dict(zip(learning.GAINS, gains, strict=True))
+        exact = Rule.new(comp, 2, rule=trial)
+        exact.observe(records, 3000.0)
+        exact.apply()
+        got = learning.replayed(stored, *gains)
+        assert got.shape == (2, pairs.size)
+        want = exact.w[:, :, cols]  # (B, E, P): edge e's strength at each pair's column
+        on_edge = got[:, None, :] * np.ones((1, comp.edges.size, 1))
+        labelled = (comp.kc_row[:, None] == rows[None, :]) & (comp.share[:, cols] > 0)
+        np.testing.assert_allclose(on_edge[:, labelled], want[:, labelled], rtol=0, atol=1e-9)
+    assert (exact.w != 1).sum() > 10
+    assert learning.kinetics(trial) == learning.kinetics(constants)
+    assert learning.kinetics(trial | {"tau_k": 1.0}) != learning.kinetics(constants)

@@ -241,7 +241,9 @@ and preserves the raster SHA256 exactly. `tests/test_rules.py` pins both propert
 The 2 ms run also exposed repeated intrinsic-table construction, 35.06 ms per launch on
 the 16,157-cell circuit. Sessions now prepare this unchanged GPU table once per experience,
 then resolve it again for the next experience. The table SHA256 and f64 split-session
-parity remain identical. Each launch still uploads the current learned factors.
+parity remain identical. Each launch uploaded the current learned factors until the
+[GPU plan](../../docs/plans/2026-09-15-gpu-design.md)'s milestone 1 made the efficacy
+resident, scattered per launch from the touched pairs alone.
 
 The full suite passes 107 tests. Four final GPU checks also pass. The report takes 2,136 s.
 The six-seed physiological gate takes 32 s and retains its four recorded failing categories.

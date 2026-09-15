@@ -80,6 +80,21 @@ Milestone 1 is a day and pays for itself on the next report. Milestones 3 to 5 a
 kernel work and want milestone 2's numbers first. Milestone 7 is a declared approximation
 and stays out until its row holds.
 
+## Status
+
+Milestone 1 is in the code, 2026-09-15, on the guards that run without the card; the rows
+that need it are listed. Milestones 3 to 7 are open and keep their gating: 3 to 5 want
+milestone 2's numbers, 7 its row.
+
+| Change | Where | Guard run | Guard pending on the RTX machine |
+|---|---|---|---|
+| Touched-pair `apply` and cached `factor`, `Rule.updates` for the kernel | `plasticity.Rule` | `np.array_equal` against the dense composition on twelve random launches, both rule paths | `python conditioning.py` frozen pins; `python learning.py --blocks launch,background` roi columns |
+| Resident efficacy, one context per experience, three copies back per launch | `gpu.prepare`, `gpu.launch(context, window, eff_updates)`, `session.Session.run` | none: no CUDA here | `pytest tests/test_gpu.py` (the windowed-context test, the split session), per-launch host time |
+| `Replay.solve` on a stored replay | `learning.store`, `learning.replayed`, `learning.Replay` | closed form against observe and apply at 1e-9 on three kinetics and four gain sets | `python learning.py --fit`: the printed gap at the solved constants, the constants' six digits, the wall |
+| Milestone 2's probe and the grid cap | `gpu_probe.py`, `L2F_GRID` in `gpu/kernel.cu` | none | `python gpu_probe.py`, then with `--grid 84` and `--grid 252`; `nsys`, `ncu` by hand |
+
+A direct write to `Rule.w` is followed by `Rule.refresh()`; `Rule.factor` is the cache.
+
 ## Unverified
 
 The kernel against host split of the 0.28 s; the E, I and sync split and the local-memory

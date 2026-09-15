@@ -117,18 +117,25 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
     return [f.result() for f in futures]
 
 
-def prepare_rules(c: Connectome, runs: Sequence[lif.Run]) -> object:
-    """Resolve invariant GPU cell tables once for an experience's equal-parameter runs."""
-    return gpu.rule_tables(c, runs, PRECISION) if gpu.available() else None
+def prepare(c: Connectome, runs: Sequence[lif.Run], state: object = None) -> object:
+    """An experience's launch context on the GPU, built once for its launches; None on the CPU."""
+    # The rule table, the raster, the light drive, the efficacy and the pools upload or
+    # allocate once per experience; each launch then slices its window on the device.
+    return gpu.prepare(c, runs, state=state, precision=PRECISION) if gpu.available() else None
 
 
-def launch(c: Connectome, runs: Sequence[lif.Run], state: object = None,
-           prepared_rules: object = None) -> tuple[list, object]:
+def launch(  # noqa: PLR0913 - the graph, the runs, the state and the context's window
+    c: Connectome, runs: Sequence[lif.Run], state: object = None, context: object = None,
+    window: tuple[int, int] | None = None, eff_updates: Sequence | None = None,
+) -> tuple[list, object]:  # fmt: skip
     """`runs` from `state` (rest when None) on the GPU when present, else this process's kernel."""
     # The state is the backend's: `gpu.State` for the batch, or one `lif.State` per run. A
-    # session carries it between launches; `snapshot` copies it.
+    # session carries it between launches; `snapshot` copies it. On the GPU a session's
+    # launches run on its experience's `context` over `window` steps of it, with the rule's
+    # changed efficacies `eff_updates` scattered into the resident copy first.
     if gpu.available():
-        return gpu.launch(c, runs, state=state, precision=PRECISION, prepared_rules=prepared_rules)
+        return gpu.launch(c, runs, state=state, precision=PRECISION, context=context,
+                          window=window, eff_updates=eff_updates)  # fmt: skip
     pairs = [lif.launch(c, r, s) for r, s in zip(runs, state or [None] * len(runs), strict=True)]
     return [s for s, _ in pairs], [st for _, st in pairs]
 
