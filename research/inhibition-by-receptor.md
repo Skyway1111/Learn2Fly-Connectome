@@ -859,7 +859,7 @@ mean 10.7, and solves the leak under that drive.
 |---|---|---|
 | Fig 2C spontaneous, DM4, 209 ms | 9 events, 42.9/s (Poisson 14 to 71); 12.5 +- 4.3 pA, median 11.4 | the text's 10.6 +- 1.2, n 3 |
 | Fig 2C evoked at 4 Hz | 12.8 pA | the text's 10.7 +- 2.6 |
-| Fig 2A, VM2 | uEPSC 15.9 pA, charge 299 pA ms, decays 6 and 35 ms with 0.67 of the charge slow (one JPEG trace, an offset fit); uEPSP 6.23 mV, half-width 26 ms | Fig 4A's VM2 12.8 +- 2.3, Fig 4B's 5.3 +- 0.7 |
+| Fig 2A, VM2 | uEPSC 15.9 pA, charge 299 pA ms; uEPSP 6.23 mV, half-width 26 ms | Fig 4A's VM2 12.8 +- 2.3, Fig 4B's 5.3 +- 0.7 |
 | Fig 4A uEPSC, pA | DM6 13.0 +- 3.0, VM2 12.8 +- 2.3, DL5 36.9 +- 3.4, DM4 41.0 +- 4.0 (n 9, 10, 9, 10) | |
 | Fig 4B uEPSP, mV | 5.48 +- 0.81, 5.33 +- 0.69, 7.00 +- 0.79, 6.86 +- 1.25 (n 7, 5, 5, 6) | the 23-cell mean 6.14 against the text's 6.19 |
 | Fig S2 somatic input resistance, MOhm | 847 +- 72, 1006 +- 76, 358 +- 32, 259 +- 20 | Fig 4D's DM4 and DL5 control 301 +- 14 |
@@ -893,8 +893,8 @@ in brackets:
 - Rested uEPSC: three of four inside 2 SEM, VM2 out; uEPSP: DM6, DL5 and DM4 inside, VM2
   out, the R x N rule's spread. Half-width 38 against 26, 1.5 times the trace's; charge 199
   against 299.
-- Tonic: DM4 16.5 and DM1 52.7 mV against 5 to 10, both outside; DM1's leak -97.5 against
-  -57 to -47, outside (development check 1 fails).
+- Tonic: DM4 16.5 and DM1 52.7 mV against Gouwens' 7.2 to 9.0, both outside; DM1's leak
+  -97.5 against -57 to -47, outside (development check 1 fails).
 - Voltage SD: shot noise at 128 events/s of 2.4 mV peaks decaying over about 30 ms gives
   about 3.3 mV on DM4, near the recording's 3.4; the mean holds at -44.8 by the leak solve.
 - PN rate: DM4 under 0.1 Hz, 17 mV under threshold at a 3.3 mV SD; the lobe's median 0 and the
@@ -903,3 +903,76 @@ in brackets:
 So the physiological pass is predicted to fail on the leak and the tonic rows while the SD row
 matches: finding 9's rate-and-variance structure in the table's own terms, the mean, rate and
 amplitude each two to three times the recording's and the fluctuation right.
+
+### Results
+
+`python kazama.py --seeds 3` (`data/kazama-step2.log`, 25 s), `python operating.py --seeds 3`
+(`data/operating-step2.log`, 71 s), `python operating.py --transform fast --transform all
+--fraction 0.5 --seeds 3` (`data/operating-step2-transform.log`), `python reflexes.py`
+(`data/reflexes-step2.log`). No run censored. The table, the recording's bar in the verdict:
+
+| constraint | recording | model | verdict |
+|---|---|---|---|
+| ORN arrivals into a DM4 PN, events/s | not counted | 128 cognate (32 axons), 845 all (99 axons; 571's DL2v 684 contacts) | the inclusion rule: every ORN with a positive contact, the detector decides |
+| detected event rate, events/s | 43 (Fig 2C, 9 events) | 82 (cells 87, 76) | outside the trace's Poisson interval 14 to 71 |
+| detected event amplitude, pA | 12.5 +- 4.3 (Fig 2C); 10.6 +- 1.2 (text, n 3) | 15.9 +- 12.2 (n 1,475) | outside the text's 8.2 to 13.0 |
+| rested uEPSC, pA, DM6, VM2, DL5, DM4 | 13.0, 12.8, 36.9, 41.0 (Fig 4A) | 12.3, 17.6, 35.6, 34.2 | three of four inside 2 SEM, VM2 out |
+| rested uEPSP, mV | 5.5, 5.3, 7.0, 6.9 (Fig 4B) | 6.4, 8.8, 5.6, 4.7 | three of four inside 2 SEM, VM2 out |
+| somatic input resistance, MOhm | 847, 1,006, 358, 259 (Fig S2) | 1,814, 2,080, 651, 663 (the rule) | outside, the rule 2.1 to 2.6 times the soma's on every glomerulus |
+| uEPSC charge, pA ms, VM2 | 299 (Fig 2A) | 199 | 0.66 of the trace's |
+| uEPSP half-width, ms, VM2 | 26 (Fig 2A) | 38 | 1.47 of the trace's |
+| tonic depolarisation, mV, DM1 and DM4 | 7.2 to 9.0 (Gouwens, DM1: the rest with over without input, the resting current on 598 MOhm) | 52.7, 16.5 | outside |
+| leak, mV, DM1 | -57 to -47 (Gouwens, no input) | -97.5 under the prep, -116.5 under the default rates | outside, check 1 fails |
+| voltage SD at rest, mV | 3.4 (Gouwens Fig 7A, DM1 whole-cell) | 3.43 at -45.5 (DM4); 3.7 (DM1) | matched in value, across preparations |
+| PN rate, Hz | 1 to 5; Turner 4.6 +- 4.2 | 0.00 on every probed PN over 9 s; the lobe's median 0 | outside, check 2 fails |
+| LN rate, Hz | 2.3 to 4.6 | 0.28 under the prep; 2.28 at the default rates, fast route | outside, check 3 fails by 0.02 at the default rates |
+| the transform | r above 0.8, RMS under 87 | r 0.58, RMS 107 under fast; 0.56 and 115 under all (15a: 0.60 and 110, 0.56 and 117) | check 4 fails |
+
+What the table says.
+
+- **Against the prediction**, every row landed where it was put except the DM4 event rate, 82
+  against the predicted 130. The detector merges every arrival that lands inside another's
+  fall and rise, about 10 ms, so the detected count saturates near 100/s whatever the arrival
+  rate (DM6's 567 arrivals/s read 85), and the rate row compares two counts under one rule,
+  never the arrivals. Cell 571's DL2v drive adds 11/s to 622's 76.
+- **The mismatches run toward too much drive**: the tonic twice the bar on DM4 and five times
+  on DM1 at the class mean (seven under Dweck's 28 Hz), the detected rate twice the trace's,
+  the amplitude 1.3 times, all under the paper's own ORN rate. The amplitude row has a named
+  cause: the resting depression, Nagel's constants leaving 0.52 of the fast resource at 4 Hz
+  where Kazama's DM4 shows 0.26 (10.7 over 41.0) and the pooled cells 0.37; at 0.26 to 0.37
+  the cognate event reads 8.9 to 12.7 pA, inside the text's bar. That constant is 15a's
+  calibration row with a second observable behind it now, the resting amplitude beside the
+  train's tenth over first (0.49 against 0.35). The rate row stays open: one 209 ms window
+  against the anatomy's 128 cognate arrivals at the paper's own 4 Hz, with no event frequency
+  stated in the paper (Fig S3's 0.53 Hz is mEPSCs in TTX).
+- **The rows matched**: three of four uEPSCs and uEPSPs across glomeruli within 2 SEM, the
+  R x N rule's per-glomerulus read with no per-glomerulus constant, VM2 the exception both
+  ways (the uEPSP reads 8.8 against 5.3); and the voltage SD, 3.43 against Gouwens' 3.4, read
+  across preparations. The rule's resistances sit 2.1 to 2.6 times Fig S2's somatic reads on
+  all four glomeruli while the currents land: the pinned somatic peak fixes the product of
+  conductance and resistance, and the soma's frame divides it the other way. The width
+  is 1.47 times the trace's and the charge 0.66: the point neuron on Gouwens' 21.6 ms membrane
+  is wider than the soma's recording and narrower than the 50 ms Nagel 2015 attributes to it.
+- **The lobe at the default rates moved**: with the PN's fast decay at 9.3 ms the cholinergic
+  PNs' mean rest is 0.64 Hz (8% active, the median 0) and the GABAergic LNs' 2.28 under the
+  fast route at the network gain, against 0.20 and 0.16 at 15a; at the physiological gain the
+  PNs read 8.9 and the LNs 24.9, no trial censored. The transform is unchanged within 0.02 of
+  r.
+- **Development checks 1 to 4 fail; the physiological pass fails** on the leak and the tonic;
+  the rate is recorded at 0.00 Hz.
+- **The gate at this model** (`python reflexes.py`, six seeds, both nulls, 150 s): 13 of 17
+  on the real wiring. The weak sugar dose stays red and the odour PN targets stay red (RMS
+  118 to 121 Hz). The return after sugar goes red on seeds 0, 1 and 4, the unforced network
+  1.9 to 2.0 Hz above rest at 1.7 to 2 s with MN9 at 22 to 27 Hz on seeds 0, 1, 4 and 5,
+  where 15a's model held the return and lost MN9 on one seed; the sugar-plus-bitter margin
+  passes on every seed now. At rest the cholinergic PNs read 0.23 to 0.85 Hz and the
+  GABAergic LNs 0.28 to 0.87. Both nulls fail every reflex path on every seed.
+
+**The verdict for 3.** The input mismatch runs toward too much drive, so closing it, fewer or
+smaller events, lowers the SD from 3.4 toward 2.4 mV and leaves the point neuron further from
+threshold: the PN's silence is not an input shortfall. Under matched observation the residual
+is named: a passive point neuron 17 mV under threshold at the recorded fluctuation makes
+0.00 Hz where the fly makes 1 to 5. Three input rows stay unresolved and are carried as they
+are, the event count (one window against the anatomy), the amplitude (the depression
+constant per preparation) and the width (the membrane at the soma); 3's two mechanisms enter
+against the rate row with this model as the baseline.

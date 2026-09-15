@@ -11,7 +11,7 @@ started. Details live in `research/`, the gates in `CLAUDE.md`. Rewritten 2026-0
 
 ## What sets the order
 
-Ten findings, in the order they arrived. Each turned a verdict into a table or an instrument.
+Eleven findings, in the order they arrived. Each turned a verdict into a table or an instrument.
 
 | # | finding | consequence | note |
 |---|---|---|---|
@@ -25,6 +25,7 @@ Ten findings, in the order they arrived. Each turned a verdict into a table or a
 | 8 | Under the tested input, the lobe alternates between silence and 100 Hz, the controller cycles, and MN9 is 0 Hz at 20 Hz sugar and 85 at 100. | Match input and voltage variance before attributing the failure to neuronal dynamics. | `research/inhibition-by-receptor.md` "9g" |
 | 9 | 15a's joint failure. The fly's own numbers, 40 ORNs at 4 to 10 Hz, depressed to 0.37, 6.19 mV each, sum to 12 to 45 mV of resting drive where 7 to 9 is measured, and the model's 21 sits inside that range. Kazama Fig 2C shows about 45 events per second into a DM4 PN where the model puts 291. Mean over SD goes as the root of rate times width, so no scalar on the EPSP moves the leak check and the rate check together. The EPSP probe re-solved the leak when it silenced the ORNs: DM6 -44.8 mV against -72.7 on the lobe. | The resting input comes from one prep. A scalar attenuation cannot enter. An intervention keeps the cell. | `research/inhibition-by-receptor.md` "15a", `research/2026-09-14-project-review.md` |
 | 10 | 10a's recruitment rescue survives matched loading. On six seeds, whole-cell APL at 15 MOhm recruits 2.2 to 6.1%, eight nodes at 120 recruit 2.8 to 7.5%. Similar KC count correlations remain 0.84 and 0.86 against prescribed PN rates at 0.96 and Chen's 0.48. Rate and count axes do not isolate decorrelation. No MBON has a target. The session's lost pending inputs are fixed in 1. | Loading alone restores recruitment. Test per-claw drive, matched holding conditions, locality and persistence separately. The MBON comes before a learning rule. | `research/kenyon-cell-benchmark.md` "Step 1", `research/2026-09-14-project-review.md` |
+| 11 | Under Kazama's own ORN rates and detection rule the point PN sees 82 detected events/s at 16 pA where the trace shows 43 at 12.5, twice the tonic drive, the voltage SD matched at 3.4 mV, three of four unitary currents and potentials per glomerulus inside 2 SEM, and 0 Hz where the fly makes 1 to 5. The mismatch runs toward too much drive, so closing it lowers the fluctuation and quiets the cell further. Kazama's resting depression, 0.26 to 0.37 at 4 Hz, against Nagel's constants' 0.52 names the amplitude row. Fig 2A's uEPSP is 26 ms wide, not Nagel's 50. | The silence is not an input shortfall: 3's mechanisms enter against the rate row with the event count, the depression constant and the width carried as unresolved rows. A figure's trace is one window with a Poisson interval. | `research/inhibition-by-receptor.md` "Step 2" |
 
 ## Standing rules
 
@@ -66,33 +67,17 @@ The sparse associative baseline is a comparator, not an adversary.
 | 10a circuit | The mushroom body with a silent boundary, sessions, the neuropil synapse file, the odour rows. The compartment rescue read as loading, finding 10. | `research/kenyon-cell-benchmark.md` "10a" |
 | 11 loom | LC4 by angular velocity, LPLC2 by size, recruitment from receptive fields, `ONTO_GF` pinned. | `research/loom-encoder.md` |
 | 15a ORN synapse | Two components at their own gain, the PN's membrane constant, the rate per type. Red on the leak and the rest, finding 9. | `research/inhibition-by-receptor.md` "15a" |
-| PARAMS | The class defaults at gain 0.0565: 14 of 15 gate checks at the frozen model, 13 of 17 with the odour trial. | `reflexes.py` |
+| PARAMS | The class defaults at gain 0.0565: 14 of 15 gate checks at the frozen model, 13 of 17 with the odour trial, 13 of 17 at step 2's model with the return after sugar red on three seeds. | `reflexes.py` |
 
 ## Done, current order
 
 | Step | Result | Record |
 |---|---|---|
 | 1, instruments | Reference leaks survive interventions; CPU and f64 GPU sessions retain pending inputs; Kazama reads individual VM2 current; APL light is conductance; benchmark identities and loading/input controls are recorded. | `docs/plans/2026-09-14-instruments-and-record.md`; both `research/inhibition-by-receptor.md` and `research/kenyon-cell-benchmark.md`, "Step 1" |
+| 2, the PN at rest | Kazama's Fig 2A, 2C, 4A, 4B, S2 and Gouwens' 7A digitized with the supplement's detection rule; the PN's fast decay Nagel's 9.3 ms (`TAU_S`) with the route and the GABA-B share re-pinned; probes carry the four conductances. The one table: detectability matched in kind, the SD matched (3.43 against 3.4 mV), the unitaries three of four per glomerulus, the rate (82 against 43/s), amplitude (15.9 against 12.5 pA), width (38 against 26 ms), tonic (16.5 and 52.7 against 7.2 to 9.0 mV), the rule's resistance (2.1 to 2.6 times the soma's) and leak (-97.5) unresolved or outside, the PN at 0.00 Hz. Development checks 1 to 4 fail; the physiological pass fails on the leak and the tonic. The named residual for 3: the silence is not an input shortfall. | `docs/plans/2026-09-14-pn-at-rest.md`; `research/inhibition-by-receptor.md` "Step 2"; `data/kazama-step2.log` |
 
 ## Next, default order
 
-2. **The PN at rest, from one preparation.** `build_kazama.py` digitizes Kazama and Wilson 2008
-   Fig 2C, the resting event rate and amplitude distribution into a DM4 PN, and Fig 2A, the
-   unitary EPSP's half-width of about 50 ms. The resting drive a PN sees is that prep's: the
-   per-type ORN rate where the paper gives it, DM4 4 Hz and VM2 7, the trace's event count as
-   the check, the class elsewhere. State the event-detection threshold and anatomical
-   inclusion rule: 291.4 events/s counts cognate ORNs alone, and weak off-glomerular contacts
-   add arrivals. Apply the same event-detection rule to model and recording. The fast route's
-   decay on a PN is Nagel's 9.3 ms as a per-family constant, and the slow share is re-read
-   under it. One table, one row per constraint: detected event rate and amplitude distribution,
-   EPSC amplitude and charge, EPSP peak and half-width, tonic depolarisation of 7 to 9 mV,
-   voltage SD at rest, PN rate, LN rate. Development checks: the leak against -52 +- 5, the PN
-   median in 1 to 5 Hz, the LN mean in 2.3 to 4.6, the transform at r above 0.8 and RMS under
-   87. Prediction: the mean lands inside, the SD near 3 mV, and the passive point neuron
-   stays under 0.1 Hz. Completion requires event detectability, rate, amplitude, width and voltage
-   variance each matched or explicitly unresolved. Physiological pass: leak and tonic inside
-   their bars, rate recorded either way. An unresolved input or observation mismatch keeps
-   the cause of residual silence open.
 3. **What fires the PN, if 2 leaves a dynamics failure.** Retain the unchanged point model
    as the baseline. Only a named residual under matched input and observation constraints
    licenses comparison with two added mechanisms. (A) An exponential term per family, the
@@ -102,7 +87,7 @@ The sparse associative baseline is a comparator, not an adversary.
    distributed sites, the somatic EPSP the observation, the driving force local. Adopting
    neither is valid. Select on development rows, preserving 2's constraints. Freeze the
    model and its predictions before opening a reserved Olsen and Wilson 2008 lateral-inhibition
-   condition through `build_lateral.py`. Any condition used to select a mechanism becomes
+   condition through `build_lateral.py`. Any condition that selects a mechanism becomes
    development evidence. Adoption requires the lobe alone at PN median 1 to 5 Hz and LN
    2.3 to 4.6 without a controller, plus a new observable predicted without refitting.
    Then run the gate and `physiology.py` on the frozen model and record the transform's verdict.

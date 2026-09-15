@@ -68,8 +68,7 @@ TAU_S = {("class", "ALPN"): 9.3}
 # 2015 Fig 2f's curare remainder (build_nagel.py); `orn_shares` turns it into increment shares.
 ORN_SLOW_CHARGE = 0.198
 # The gain the network runs at (reflexes.PARAMS, 1/2 of 9e's physiological 0.1130) and the
-# ORN-to-PN route's own, the two-component EPSP at Kazama's 6.19 mV on the PN's 9.3 ms fast
-# decay (`operating.print_pins`).
+# ORN-to-PN route's own: Kazama's 6.19 mV EPSP on the PN's 9.3 ms decay (`operating.print_pins`).
 NETWORK_GAIN = 0.0565
 ORN_PN_GAIN = 0.06754
 
@@ -285,6 +284,12 @@ class Spikes:
         return float(t.min()) if t.size else np.inf
 
 
+def clamp_current(g: np.ndarray, hold_mv: float) -> np.ndarray:
+    """pA, inward negative: a probe's (ge, gi, gs, gb) held at `hold_mv`, a voltage clamp's read."""
+    ge, gi, gs, gb = g
+    return -((ge + gs) * (E_E - hold_mv) + gi * (E_I - hold_mv) + gb * (E_K - hold_mv))
+
+
 # A family key is one (column, value) pair or a tuple of pairs, a conjunction; a table's rows
 # apply from the broadest column to the narrowest, so a type row wins over its class's.
 SPECIFICITY = ("superclass", "nt", "class", "type")
@@ -435,8 +440,9 @@ _leaks: dict[int, tuple[str, dict[Params, np.ndarray]]] = {}
 def reference_leak(c: Connectome, p: Params) -> np.ndarray:
     """The cell's leak solved on its reference wiring, retained through acute interventions."""
     ref = c.reference
-    key = repr((FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN, ROUTES,
-                GS, GABA_B, TAU_S, E_E, E_I, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB, SPECIFICITY))
+    tables = (FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN, ROUTES, GS,
+              GABA_B, TAU_S, E_E, E_I, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB, SPECIFICITY)  # fmt: skip
+    key = repr(tables)
     if id(ref) not in _leaks:
         weakref.finalize(ref, _leaks.pop, id(ref), None)
     if id(ref) not in _leaks or _leaks[id(ref)][0] != key:
@@ -539,7 +545,7 @@ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarra
     """Light conductance in nS, stored only for driven cells: (cells, cells x steps)."""
     lights = [s for s in stimuli if s.conductance_ns is not None]
     idx = np.unique(np.concatenate([np.asarray(s.neurons, np.int32) for s in lights])) if lights \
-        else np.empty(0, np.int32)
+        else np.empty(0, np.int32)  # fmt: skip
     g = np.zeros((idx.size, steps))
     for s in lights:
         if not np.isfinite(s.conductance_ns) or s.conductance_ns < 0:
@@ -769,8 +775,7 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
 
 
 # The kernels take flat arrays and a constants tuple, which numba compiles well; the table's
-# columns are `rules`' keys in that order (r, v_th, am, dt_tau, release, ad, graded, agb, ...,
-# ag last).
+# columns are `rules`' keys in that order (r, v_th, am, dt_tau, release, ad, graded, agb, ...).
 
 
 @njit(parallel=True, cache=True)
@@ -873,7 +878,7 @@ def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one l
         if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
         ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
-                        drive_col, drive_g, t)
+                        drive_col, drive_g, t)  # fmt: skip
         for q in range(force_ptr[t], force_ptr[t + 1]):
             spk[ns] = force_nrn[q]
             ns += 1

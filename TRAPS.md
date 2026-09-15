@@ -633,3 +633,31 @@
 - **Inada's current step and APL light have different durations.** Fig 4C uses a 500 ms
   current step. Fig 5B's amber bar spans twice its 500 ms scale. `APL_LIGHT_MS` is 1,000 ms,
   separate from `STEP_MS`; reusing the latter truncates the APL drug assay.
+
+- **Nagel 2015's "half-width of about 50 ms" is not what Kazama and Wilson's Fig 2A shows.**
+  Digitized at the panel's own bars the VM2 uEPSP is 6.2 mV wide 26 ms at half-maximum, a
+  half-decay of about 25 ms. A constant quoted from a figure by another paper is read off the
+  figure before it pins a membrane (`build_kazama.py`).
+- **A paper's smoothing is stated at its sampling rate, not the figure's.** Kazama's five
+  binomial passes at 10 kHz blur 0.16 ms; the same five passes at the figure's 1 ms pitch
+  flatten a unitary event by a quarter and take a 6 pA event's slope under any threshold.
+  Match the passes to the sampling (`kazama.SMOOTH` is one at 1 ms) and read the model at the
+  same pitch.
+- **A wider fast decay at a pinned peak carries more resting charge.** The PN's 5 to 9.3 ms
+  move cut the route gain by 38% for the same 6.19 mV peak and still took the DM6 leak from
+  -73.4 to -77.3 mV and DM1's from -108 to -117: the mean conductance goes as gain times
+  tau_s, the peak as gain times a slower function of it.
+- **`DM4_adPN` 571 is a mixed cell on this graph.** It carries 684 contacts from 20 DL2v
+  ORNs, 34 each, beside its 2,156 from DM4's 32; its sibling 622 carries 58 from 16 DM1 ORNs,
+  3.6 each. An inclusion rule by type label counts DL2v's rate as off-glomerular drive; read
+  the two DM4 PNs apart (`kazama.py` prints both).
+- **A display trace's event count is a lower bound with a Poisson interval.** Fig 2C's 209 ms
+  holds 9 events, 43/s with a two-SEM interval of 14 to 71; the anatomy at the paper's own
+  4 Hz delivers 128 cognate arrivals per second and the detector merges a third of them. A
+  rate read off one chosen window is not a target on its own.
+- **At a -65 mV hold, GABA-A is inward.** `E_I` -60 sits above the command, so a clamp
+  current written as `-g (E - V)` carries `gi` with the same sign as `ge`; a test that checks
+  the sign on `ge` alone passes with `gi` backwards.
+- **The GPU `Consts` struct is packed by hand.** Dropping a field moves the format string in
+  `gpu._consts` and the tuple index in `lif._kernel` together; the numba typing error names
+  the `consts[k]` line, the CUDA side fails the `consts layout mismatch` check.

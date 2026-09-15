@@ -167,7 +167,7 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     p = replace(FULL_RULES, release=0.1, tau_rec=100.0)
     probe = [
         encoders.gf(full),
-        int(full.select(["KCab-m"])[0]),
+        int(reflexes.relays(full)["relay_exc_hz"][0]),  # a sugar relay: ge nonzero under sugar
         int(full.select(["APL"])[0]),
     ]
     job = lif.Job(full, p, 300, [Stimulus(full.select(reflexes.SUGAR), 100, 100, 300)], 0, probe)
@@ -179,7 +179,7 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
     assert np.allclose(got.v, want.v, atol=1e-9)
     assert got.g.shape == (3, 4, 3000)
     assert np.allclose(got.g, want.g, atol=1e-12)
-    assert got.g[1, 0].max() > 0  # the KC's excitatory conductance under the PNs' rest
+    assert got.g[1, 0].max() > 0  # the relay's excitatory conductance under sugar
     assert got.count(np.array(probe[2:]), -baseline, 300) == 0  # APL never spikes
     orns = full.select(["ORN_DM6", "ORN_VM2", "ORN_DA1"])
     want_hz = lif.spontaneous(full)[orns].mean()  # the types' Dweck rates, 9.1 and 3.7 Hz

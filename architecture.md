@@ -77,7 +77,8 @@ baseline. Per step, in Brian2's order, on kernel time `step0 + t`:
    every neuron whose refractory counter is zero, in parallel over 256 chunks: `total = R_i
    (ge + gi + gb + gs)`, `v_inf = (v_rest,i + R_i ((ge + gs) E_E + gi E_I + gb E_K)) / (1 +
    total)`, `v = v_inf + (v - v_inf) am_i exp(-dt total / tau_m,i)`; then `ge` and `gi` decay
-   by `tau_s`, `gb` by its family's `GABA_B` constant and `gs` by its `GS` one, after the
+   by the cell's family's `TAU_S` constant (`rules["ag"]`, the PN's 9.3 ms, `Params.tau_s`
+   elsewhere), `gb` by its family's `GABA_B` constant and `gs` by its `GS` one, after the
    membrane update; a refractory cell holds `v` while every conductance decays. A crossing of
    the neuron's own `v_th_i` is a spike unless the cell is graded or a terminal: every sensory
    superclass (`lif.terminals`) and every forced cell not marked `Stimulus.driven`, whose own
@@ -85,7 +86,8 @@ baseline. Per step, in Brian2's order, on kernel time `step0 + t`:
    its threshold and refractory period. The two release resources recover and `m` decays
    every step, frozen or not.
 2. Forced spikes for this step are appended from the raster CSR; probed neurons' voltages
-   are written.
+   and their four conductances are written (`Spikes.v`, `Spikes.g`), after the step's decay
+   and before its deliveries.
 3. `_deliver`: for every event `delay` steps old, add the sender's fast-route conductance
    times the event's first factor to the targets' `ge` (excitatory) or `gi` (inhibitory), its
    slow-route conductance times the second factor to the pending `gb` input when negative
@@ -143,8 +145,10 @@ Terminals, the spontaneous ones included, get refractory counter zero, as Shiu's
 targets.
 
 `Job.probe` names neurons whose voltage is recorded every step of the trial (`Spikes.v`, from
-0 ms); the waveform benchmark probes the GF and the Kenyon benchmark its KCs. No replay: a
-probe is exact under the nonlinear update and under APL's graded input. This kernel is the
+0 ms) with their `ge`, `gi`, `gs` and `gb` beside it (`Spikes.g`), so a voltage clamp is a
+read at any hold, `kazama.clamp_current`; the waveform benchmark probes the GF, the Kenyon
+benchmark its KCs, `operating.epsc_train` and `kazama.resting` their PNs. No replay: a probe
+is exact under the nonlinear update and under APL's graded input. This kernel is the
 parity oracle; the GPU kernel below is what every benchmark runs on.
 
 `Stimulus.conductance_ns` supplies light conductance at `E_E`, separate from the spike raster.
@@ -171,7 +175,8 @@ per-neuron rules are a `(n, C, FIELDS)` table (`gpu._tables`, `lif.rules`' field
 column per distinct rule set in the batch and a column index per run, so a fit batch uploads
 32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
 into `m` at the block's end, slow-route events sum into `gb` or `gs` by their sign the same
-way; graded cells push at a kernel-time block's first step; probes write `v_out` per step.
+way; graded cells push at a kernel-time block's first step; probes write `v_out` and `g_out`
+per step.
 A launch ending inside a block stores the pending inputs without applying them early.
 
 The loop advances `K = delay` steps per block on kernel time `Batch.step0 + t`, the first
@@ -439,6 +444,19 @@ landed distances live in `lif.OPERATING[(tag, c.key)]`, cached by `fixed_point` 
 `data/operating/<tag>-<key>.npy` only when converged, and `Params.operating` names the tag so
 every benchmark reads them through `rules`. `perturb` is the APL over-activation and
 silencing from the fixed point, through `rates` with the APL drive as an extra stimulus.
+
+`kazama.py` is step 2's read of the PN at rest in one preparation. `preparation(c)` is the
+graph with the ORNs at Kazama and Wilson 2008's own rates, DM4 at 4 Hz and VM2 at 7 (`PREP`),
+every other ORN at the class mean, and its own reference, so the leak is solved under that
+drive. `resting` runs `operating.antennal_lobe` on it with the recorded glomeruli's PNs
+probed, reads each PN's clamp current from `Spikes.g` at `HOLD_MV`, bins it to the figure's
+`SAMPLE_MS` and runs `detect`, the supplement's rule with one binomial pass, a falling run
+steeper than `SLOPE_PA_MS` and the floor `FLOOR_PA`; `build_kazama.py` runs the same `detect`
+on the digitized Fig 2C trace, so the two event counts share one observation model.
+`unitary` reads the rested uEPSC, its charge, the uEPSP and its half-width from
+`operating.unitary_waveform`; `arrivals` counts the anatomical events per second into a PN
+from its cognate ORNs and from every ORN with a positive contact. `print_table` puts each
+row beside `data/kazama-2008/resting.parquet` with its bar and names the development checks.
 
 ## Mushroom body
 

@@ -30,7 +30,7 @@ SPACE = {
     # inhibition is a conductance with 8 mV of driving force at rest against excitation's 52,
     # so the ratio ranges further up than the current-based 4.
     "inh_ratio": (0.25, 16.0, True),
-    "tau_s": (2.0, 15.0, False),
+    "tau_s": (2.0, 15.0, False),  # every family but those lif.TAU_S names, the PN's pinned
     "refractory": (1.0, 5.0, False),
     "refractory_input": ["drop", "accumulate"],
     # depression for the families lif.DEPRESSION does not name; 0 is none

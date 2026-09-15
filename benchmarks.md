@@ -149,3 +149,16 @@ light conductance. Logs carry model identities. CUDA cache: `data/torch_extensio
 | Same, `--circuit` | 25 s | `data/kenyon-step1-circuit.log` |
 | Same, `--compartments` | 26 s | `data/kenyon-step1-compartments.log` |
 | `python reflexes.py`, six seeds and both nulls | 152 s | `data/reflexes-step1.log`; 13 of 17 real checks pass on every seed |
+
+Step 2, 2026-09-14. The PN's fast decay a per-family field on both kernels, probes writing
+the four conductances beside `v` (five times the probe traffic; no measurable cost on the
+gate), the Kazama preparation on the lobe.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python build_kazama.py` | about 10 s | five trace panels, three bar panels, the overlay |
+| `python kazama.py --seeds 3` | 25 s | `data/kazama-step2.log`; the lobe, 3 x 3 s, 16 probed PNs |
+| `python operating.py --seeds 3` | 71 s | `data/operating-step2.log` |
+| `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 82 s | `data/operating-step2-transform.log` |
+| `python reflexes.py`, six seeds and both nulls | 150 s | `data/reflexes-step2.log`; 0.37 to 0.42 s per simulated s per candidate, 0.79 on the first with the CUDA build |
+| `python -m pytest tests`, 77 tests | 588 s | `data/tests-step2.log`: 76 passed; the GPU baseline test was red on a seed-dependent assertion (a KC probe with no PN spike in its trial), its probe moved to a sugar relay and the test rerun green in 34 s; the Brian2 oracle carries a per-neuron fast decay, f64 parity covers `Spikes.g` |

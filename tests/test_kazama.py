@@ -41,7 +41,8 @@ def test_the_clamp_current_is_inward_negative_at_the_hold() -> None:
     g = np.zeros((4, 3))
     g[0, 1] = 1.0  # 1 nS of ge at -65 mV: 65 pA inward
     g[1, 2] = 1.0  # 1 nS of gi: 5 pA inward too, E_I -60 sitting above the hold
-    assert kazama.clamp_current(g).tolist() == [0.0, -65.0, -5.0]
+    assert lif.clamp_current(g, kazama.HOLD_MV).tolist() == [0.0, -65.0, -5.0]
+    assert kazama.HOLD_MV == operating.EPSC_HOLD_MV == -65.0
 
 
 def test_the_preparation_puts_the_papers_rates_on_its_orns_and_solves_its_own_leak(
@@ -74,8 +75,14 @@ def test_the_unitary_rows_follow_the_closed_form(full: connectome.Connectome) ->
 
 def test_the_targets_carry_every_row_the_table_reads() -> None:
     obs = pd.read_parquet(kazama.TARGETS).set_index(["observable", "glomerulus"])
-    for key in (("event rate", "DM4"), ("event amplitude", "DM4"), ("spontaneous EPSC", ""),
-                ("uEPSC charge", "VM2"), ("uEPSP half-width", "VM2"), ("voltage SD", "")):
+    for key in (
+        ("event rate", "DM4"),
+        ("event amplitude", "DM4"),
+        ("spontaneous EPSC", ""),
+        ("uEPSC charge", "VM2"),
+        ("uEPSP half-width", "VM2"),
+        ("voltage SD", ""),
+    ):
         assert key in obs.index
     for name in ("uEPSC", "uEPSP", "input resistance"):
         assert [g for (o, g) in obs.index if o == name] == list(kazama.GLOMERULI)

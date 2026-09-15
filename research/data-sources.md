@@ -187,6 +187,7 @@ manuscripts, whose PMC page text is the fallback. eLife serves `https://elifesci
 | Hallem and Carlson 2006 Table S1 (24 Ors x 110 odours, spikes/s above spontaneous, plus the spontaneous rate) | DoOR.data on GitHub, `ropensci/DoOR.data/master/data/Or<x>.csv`, column `Hallem.2006.EN`, row `sfr`; cell.com's supplement is Cloudflare-blocked | `data/hallem-2006/Or*.csv` |
 | Receptor to glomerulus | Munch and Galizia 2016 Sci Rep, PMC4766438, Table 1 in the Europe PMC XML | `data/hallem-2006/munch-2016.xml`, read by `build_odour.py` |
 | Gouwens and Wilson 2009 (PN rest, E_K), Kazama and Wilson 2008 (unitary EPSP), Olsen and Wilson 2008 and Root 2008 (presynaptic GABA-B), Nagel 2015 (the division), Bhandawat 2007 (the transform, Fig 6a `nihms175728f6.jpg`), Okubo 2020, Apostolopoulou and Lin 2020, Hafez 2023, Currier 2020, Turner-Evans 2017 | PMC pages and figures, eLife XML | `data/papers/<paper>/main.txt` and JPGs |
+| Kazama and Wilson 2008 supplement: the event-detection rule, Fig S2's somatic input resistance per glomerulus, Fig S3's mEPSCs | `kazamalab.riken.jp/pdf/Neuron_Kazama%26Wilson_2008_supplement.pdf` with a browser agent (`data/papers/kazama-wilson-2008/extract_supp.py`); `fitz` extracts the text and renders page 7 | `data/papers/kazama-wilson-2008/supplement.pdf`, `supp.txt`, `supp_S2.png`; read with Fig 2, 4 and Gouwens Fig 7A by `build_kazama.py` into `data/kazama-2008/` |
 
 ```sh
 mkdir -p data/hallem-2006 && cd data/hallem-2006

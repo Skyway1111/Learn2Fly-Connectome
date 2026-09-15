@@ -261,7 +261,7 @@ def launch(  # noqa: PLR0915 - one launch, one function
     drive_g = np.zeros((len(driven), b, t_max))
     for k, r in enumerate(runs):
         if r.drive_idx is not None:
-            drive_g[drive_col[r.drive_idx], k, :r.steps] = r.drive_g
+            drive_g[drive_col[r.drive_idx], k, : r.steps] = r.drive_g
     ref_steps = np.array([r.p.steps(r.p.refractory) for r in runs], np.int16)
     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
     probes = sorted({int(i) for r in runs for i in r.probe})

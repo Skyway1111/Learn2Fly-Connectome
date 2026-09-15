@@ -288,8 +288,7 @@ def epsc_train(c: connectome.Connectome, p: lif.Params) -> np.ndarray:
     # voltage on this isolated edge, and both cells are terminals, so no reset or drop touches them.
     run = lif.prepare(graph, p, stimuli, T0_MS + CONDITION_MS + TRAIN_MS, 0, dst)
     run = run._replace(stimulated=np.ones(graph.n, bool))
-    g = lif.launch(graph, run)[0].g[0]
-    current = (g[0] + g[2]) * (lif.E_E - EPSC_HOLD_MV)
+    current = -lif.clamp_current(lif.launch(graph, run)[0].g[0], EPSC_HOLD_MV)
     pulse = p.steps(T0_MS + CONDITION_MS) + np.arange(TRAIN_N) * p.steps(1000 / TRAIN_HZ)
     delay, average = p.steps(p.delay), max(1, p.steps(EPSC_PEAK_MS))
     # Each baseline is immediately before its stimulus, including earlier events' tails.

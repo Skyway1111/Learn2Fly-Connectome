@@ -2,15 +2,20 @@
 
 Connectome-constrained fly brain modelling. Plan: fix the wiring from MaleCNS v1.0, search over
 neuron and synapse dynamics, embody candidates in a simulated fly, score against behaviour and
-recordings, iterate. Current state: the `to-do.md` "Done" table (steps 1 to 9, 10a, 15a and
-the loom half of 11 under their old labels); the numbered list there is the execution order,
-one number per session, and 2 is next. Step 1's instruments are implemented and tested.
+recordings, iterate. Current state: the `to-do.md` "Done" tables (steps 1 to 9, 10a, 15a and
+the loom half of 11 under their old labels, then 1 and 2 of the current order); the numbered
+list there is the execution order, one number per session, and 3 is next. Step 1's
+instruments are implemented and tested. Step 2 read the PN at rest under Kazama and Wilson's
+own ORN rates and detection rule (`kazama.py`): the point PN sees 82 detected events/s at
+16 pA where the trace shows 43 at 12.5, twice the tonic drive, the voltage SD matched at
+3.4 mV, and 0 Hz where the fly makes 1 to 5; the PN's fast decay is Nagel's 9.3 ms (`TAU_S`)
+with the ORN route at 1.195 times the network gain (`to-do.md` finding 11).
 `PARAMS` is the class defaults at the network gain
 0.0565, the brain at rest and feeding there (14 of 15 gate checks at the frozen model, 13 of
-17 with the odour trial at 15a's model, the nulls red). The lobe rests twenty times too quiet
-and its leak 20 to 55 mV under the no-input rest. Cognate ORNs alone supply a DM4 PN about
-291 resting events/s where Kazama's trace shows about 45, a rate-and-variance failure no scalar
-on the EPSP moves (`to-do.md` finding 9). 10a's compartment APL recruits the fly's KC
+17 with the odour trial at 15a's model and at step 2's, where the return after sugar is red
+on three seeds, the nulls red). The lobe rests too quiet, its leak 20 to 70 mV under the
+no-input rest, and the resting mismatch runs toward too much drive, so the PN's silence is
+not an input shortfall (finding 9's rate-and-variance structure, finding 11). 10a's compartment APL recruits the fly's KC
 fraction, and so does a whole-cell APL at an eighth of the resistance: the rescue is loading,
 and neither preparation reaches the recorded odour separation (finding 10). Every run goes
 through a batched CUDA kernel, spike-identical to the CPU kernel in float64
@@ -64,8 +69,9 @@ the odour overlap, with 10b in parallel from 5.
   family, post family): KC-to-KC, eLN-to-PN and eLN-to-eLN zero; `GABA_B_ROUTES` the slow
   increment shares from the recordings' protocols, in force only where merged in), `GABA_B`
   and `TAU_GB` (the slow decay per family), `GS` and `TAU_GS` (the slow excitatory decay per
-  family, fed by a positive slow-route weight), `PRESYNAPTIC` (the terminals whose release
-  `gb` scales). `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `family(c, key)`
+  family, fed by a positive slow-route weight), `TAU_S` (the fast synaptic decay per
+  postsynaptic family, `ge` and `gi` alike: the PN's 9.3 ms, Nagel 2015; `Params.tau_s`
+  elsewhere), `PRESYNAPTIC` (the terminals whose release `gb` scales). `Params(gain, inh_ratio, ..., release, tau_rec, operating)`; `family(c, key)`
   and `by_family(c, table, default)` (rows by `SPECIFICITY`); `terminals(c)` (every sensory
   superclass and every spontaneous cell); `reference_leak(c, p)` caches the leak on the
   reference graph per parameter and live rule configuration; `operating_point(c, p)` (per neuron leak, threshold,
@@ -84,8 +90,9 @@ the odour overlap, with 10b in parallel from 5.
   array, the three pending inputs, the ring with its two factors, the step count) from
   `new_state`; `launch(c, run,
   state) -> (Spikes, State)`, the kernel call from a state; `run(c, p, ms, stimuli, seed,
-  probe) -> Spikes` (`t_ms` trial-relative, `censored`, `v` per probe); `simulate`, the pool
-  worker's call. Numba kernel with Brian2's step order on kernel time `step0 + t`,
+  probe) -> Spikes` (`t_ms` trial-relative, `censored`, `v` per probe and `g`, the probe's
+  `ge`, `gi`, `gs` and `gb` per step; `clamp_current(g, hold_mv)` reads them as a voltage
+  clamp's current, inward negative); `simulate`, the pool worker's call. Numba kernel with Brian2's step order on kernel time `step0 + t`,
   exponential Euler, the reset of `v` alone with the conductances decaying through the
   refractory period, graded and slow events per delay block, the modulatory state `m`, the
   slow states `gb` and `gs`, terminals.
@@ -175,9 +182,12 @@ the odour overlap, with 10b in parallel from 5.
   `physiological_gain(c)` (the route gain at which it reads `EPSP_MV`, the leak solved under
   the same route), `print_pins` (against `lif.ORN_PN_GAIN`, `--pins`), `GRID_GAIN` (9e's
   0.1130, the grid's anchor) with `GRID` and `EXPLORATORY` (5/16 and 3/8, labelled),
-  `probe_graph` (every ORN silent with the reference leak retained), `epsp_jobs` and
+  `probe_graph` (every ORN silent with the reference leak retained), `unitary_waveform` (one
+  ORN spike's conductance and the PN's voltage per step from its leak, the closed form
+  `unitary_epsp` and `kazama.unitary` read), `epsp_jobs` and
   `read_epsps` (paired baseline and one DM6 nerve pulse), `epsc_train` (VM2 individual
-  current amplitudes at -65 mV, 7 Hz for 4 s then 20 Hz for 500 ms, baseline subtracted),
+  current amplitudes at -65 mV from the probe's conductances, 7 Hz for 4 s then 20 Hz for
+  500 ms, baseline subtracted),
   `resting_depression`, `print_leaks` (the solved leak per recorded PN type, DM1's against
   `NO_INPUT_REST_MV`), `local(c, gains, seeds, mechanisms)` and `print_local` (the cholinergic
   PNs' rest per cell and per type against `TURNER_HZ`, the LN mean, the probe rows),
@@ -195,6 +205,24 @@ the odour overlap, with 10b in parallel from 5.
   `data/bhandawat-2007/transform.parquet`. Flags: `--transform`, `--static`, `--controller`,
   `--grid`, `--perturb`, `--nulls`, `--fraction` (of `GRID_GAIN`, repeatable, default 1/2),
   `--setting A|B`, `--tau-m`, `--pins`.
+- `kazama.py`: step 2, the PN at rest in Kazama and Wilson 2008's preparation.
+  `preparation(c)` (DM4's ORNs at 4 Hz and VM2's at 7, `PREP`, every other ORN at the class
+  mean, the leak solved under that drive), `detect(current_pa)` (the supplement's rule at the
+  figure's 1 ms: one binomial pass, `SMOOTH`, a falling run steeper than `SLOPE_PA_MS`, the
+  amplitude from the sample before the run, the floor `FLOOR_PA`), `resample`,
+  `unitary(c, p, glomerulus)` (the
+  rested uEPSC, its charge, the uEPSP and its half-width from `operating.unitary_waveform`),
+  `arrivals` (the anatomical events/s into a PN, cognate and every ORN), `resting(c, p,
+  seeds)` (the lobe under the preparation, the DM4, VM2, DL5, DM6 and DM1 PNs probed:
+  detected events, amplitudes, voltage mean and SD, rates), `print_table` (one row per
+  constraint against `data/kazama-2008/resting.parquet`, the development checks named).
+- `build_kazama.py`: digitizes Kazama and Wilson 2008 Fig 2A (the VM2 uEPSC and uEPSP
+  traces), 2C (the DM4 spontaneous and evoked-at-4-Hz traces, read by `kazama.detect`), 4A
+  and 4B (the uEPSC and uEPSP per glomerulus), S2 (the somatic input resistance per
+  glomerulus, `supp_S2.png` rendered from the supplement) and Gouwens and Wilson 2009 Fig 7A
+  (the whole-cell voltage SD) into `data/kazama-2008/resting.parquet` and `traces.parquet`,
+  the reads drawn back on the figures in `digitized.png`; nonzero unless Fig 4B's 23-cell
+  mean, the DM4 amplitudes and Fig 2A's VM2 traces reproduce the text and Fig 4.
 - `routes.py`: the route audit. `loops(c, by)` (per type or class: cells, within-group
   excitatory synapses per cell, their share, the rule's median resistance, the product),
   `LICENCES` and `PREFIXES` (the paper and `ROUTES` decision or the open question per row),
@@ -332,6 +360,8 @@ python build_routes.py  # gates any change to the atlas join; streams the 942 MB
 python build_odour.py   # gates any change to the odour mapping; prints the receptor and type counts, ~1 s
 python operating.py     # gates any change to the ORN synapse's constants (nonzero unless the pins match, --pins alone ~30 s); the antennal-lobe experiment: the leaks against the no-input rest, then four mechanisms over the gain grid with the probe rows, ~2 min; --setting B and --tau-m 5 the labelled alternatives, --transform <mechanism> the Bhandawat prediction and its score, --static the full-graph grid, --controller the fixed point, --grid the controller at every grid gain through the gate (9d, ~1 h), --perturb the APL arms, --nulls the regulated nulls
 python build_bhandawat.py # gates any change to the Bhandawat digitizing; nonzero unless every panel calibrates and gives a curve, ~5 s
+python build_kazama.py  # gates any change to the Kazama digitizing or the detection rule; nonzero unless the reads reproduce the text's uEPSP and DM4 amplitudes and Fig 4's VM2, ~10 s
+python kazama.py        # the PN at rest under Kazama's preparation: one table, one row per constraint, three seeds, ~1 min; reports, never gates
 python graded.py        # the graded optic lobe: the lamina fit over the grid, the medulla-on polarity beside the wiring floor, the flicker phase, ~20 min; reports, never gates
 python build_polarity.py # gates any change to the last-lobe rule; reads the 3.5 GB npy, prints the ROI, cell and type counts, ~1 min
 python polarity.py      # the optic-lobe polarity benchmark: the wiring's polarity per recorded type, the LIF flicker, the score with its permutation null, ~3 min

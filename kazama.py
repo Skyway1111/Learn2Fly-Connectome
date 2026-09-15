@@ -23,23 +23,22 @@ TARGETS = D + "kazama-2008/resting.parquet"  # build_kazama.py's rows
 # The preparation's own ORN rates (Kazama and Wilson 2008, "unpublished observations"); every
 # other ORN sits at the class mean, no other paper's per-type read (to-do.md 2).
 PREP = {"ORN_DM4": 4.0, "ORN_VM2": 7.0}
-HOLD_MV = -65.0  # the voltage-clamp command
-# The event-detection rule, Kazama's supplement: binomial smoothing, then thresholds on the
-# derivative; the amplitude floor sits at Fig S3's 1.7 pA mEPSC, the smallest event they count.
-# Their five passes at 10 kHz blur 0.16 ms; at the figure's 1 ms pitch one pass is the match.
+HOLD_MV = operating.EPSC_HOLD_MV  # Kazama's voltage-clamp command
+# Kazama's detection rule at the figure's pitch: binomial smoothing (their five passes at 10 kHz
+# blur 0.16 ms, one pass at 1 ms matches), a derivative threshold, the mEPSC as the floor.
 SAMPLE_MS = 1.0  # the recording's read: Fig 2C's pixel pitch, the model resampled onto it
 SMOOTH = 1  # binomial passes
 SLOPE_PA_MS = 1.0  # an event: a falling run of the smoothed current steeper than this somewhere
-FLOOR_PA = 1.7
+MEPSC_PA = 1.71  # Fig S3, direct ORNs intact, n 18: the smallest event they count
+FLOOR_PA = MEPSC_PA
 GLOMERULI = ("DM6", "VM2", "DL5", "DM4")  # Fig 4A, 4B and S2's order
 GLOMERULUS = "DM4"  # Fig 2C's cell
 REST_MS = 3000.0
 SEEDS = 3
-# The bars: Gouwens and Wilson 2009's rest with and without ORN input, -57.8 and -65 corrected,
-# and its resting synaptic current, -15 pA on 598 MOhm; Turner 2008 and Kazama and Wilson
-# 2009's PN rates and Wilson and Laurent 2005 with Nagel and Wilson 2016's LN rates (operating).
-TONIC_MV = (5.0, 10.0)
-HALF_WIDTH_MS = 50.0  # Nagel 2015's reading of Fig 2A
+# Gouwens and Wilson 2009's two reads of the tonic depolarisation: the rest with ORN input
+# above the rest without, -57.8 over -65 corrected, and the resting current -15 pA on 598 MOhm.
+TONIC_MV = (65.0 - 57.8, 15e-3 * 598.0)
+NAGEL_HALF_WIDTH_MS = 50.0  # Nagel 2015's reading of Fig 2A, printed beside the trace's own
 
 
 def preparation(c: connectome.Connectome) -> connectome.Connectome:
@@ -60,9 +59,8 @@ def smooth(x: np.ndarray, passes: int = SMOOTH) -> np.ndarray:
 
 def detect(current_pa: np.ndarray, sample_ms: float = SAMPLE_MS) -> tuple[np.ndarray, np.ndarray]:
     """Onset samples and amplitudes (pA, positive) of inward events on a current, Kazama's rule."""
-    # An event is a falling run of the smoothed current that is steeper than SLOPE_PA_MS
-    # somewhere; its amplitude is the run's trough below the sample before the run, so a second
-    # event riding a first one's tail is read from that tail.
+    # An event is a falling run steeper than SLOPE_PA_MS somewhere, its amplitude the run's
+    # trough below the sample before it: an event riding another's tail is read from that tail.
     i = smooth(np.asarray(current_pa, float))
     d = np.diff(i) / sample_ms
     falling = d < 0
@@ -83,16 +81,10 @@ def resample(x: np.ndarray, dt_ms: float, sample_ms: float = SAMPLE_MS) -> np.nd
     return x[: x.size // per * per].reshape(-1, per).mean(1)
 
 
-def clamp_current(g: np.ndarray, hold_mv: float = HOLD_MV) -> np.ndarray:
-    """pA, inward negative: the probed conductances (ge, gi, gs, gb) at the command potential."""
-    ge, gi, gs, gb = g
-    return -((ge + gs) * (lif.E_E - hold_mv) + gi * (lif.E_I - hold_mv) + gb * (lif.E_K - hold_mv))
-
-
 def unitary(c: connectome.Connectome, p: lif.Params, glomerulus: str) -> dict[str, float]:
     """The rested unitary EPSC and EPSP in one glomerulus's PN from the closed form."""
     g, v, rest = operating.unitary_waveform(c, p, glomerulus)
-    current = g * (lif.E_E - HOLD_MV)
+    current = -lif.clamp_current(np.stack((g, 0 * g, 0 * g, 0 * g)), HOLD_MV)
     epsp = v - rest
     above = epsp > epsp.max() / 2
     return {
@@ -122,26 +114,27 @@ def resting(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> dict
     pn = lif.family(sub, operating.EPN)
     ln = (sub.neurons["class"] == "ALLN").to_numpy()
     seconds = REST_MS / 1000
-    per_cell = []
+    per_cell, per_seed = [], []
     for seed, s in enumerate(got):
         per = np.bincount(s.neuron[(s.t_ms >= 0) & (s.t_ms < REST_MS)], minlength=sub.n) / seconds
+        per_seed.append({"seed": seed, "pn_median": float(np.median(per[pn])),
+                         "ln_hz": float(per[ln].mean()), "censored": s.censored})  # fmt: skip
         for q, cell in enumerate(probe):
-            current = resample(clamp_current(s.g[q]), p.dt)
-            onsets, amplitudes = detect(current)
+            onsets, amplitudes = detect(resample(lif.clamp_current(s.g[q], HOLD_MV), p.dt))
             per_cell.append({
                 "seed": seed, "cell": int(cell), "type": sub.neurons.type[cell],
                 "events_hz": onsets.size / seconds, "amplitude_pa": amplitudes.mean(),
                 "amplitude_sd": amplitudes.std(), "amplitudes": amplitudes,
                 "v_mean": s.v[q].mean(), "v_sd": s.v[q].std(), "hz": per[cell],
-                "pn_median": float(np.median(per[pn])), "ln_hz": float(per[ln].mean()),
-                "censored": s.censored,
             })  # fmt: skip
     leak, _, _, _ = lif.operating_point(sub, p)
-    dv = lif.depolarisation(sub, p)
+    dv, r = lif.depolarisation(sub, p), lif.resistance(sub)
     return {
-        "cells": pd.DataFrame(per_cell), "prep": prep, "sub": sub, "share": share,
+        "cells": pd.DataFrame(per_cell), "seeds": pd.DataFrame(per_seed), "prep": prep,
+        "share": share,
         "leak": {g: float(np.median(leak[idx])) for g, idx in probes.items()},
         "tonic": {g: float(np.median(dv[idx])) for g, idx in probes.items()},
+        "mohm": {g: float(np.median(r[idx]) * 1000) for g, idx in probes.items()},
         "arrivals": {g: arrivals(sub, int(idx[0])) for g, idx in probes.items()},
     }  # fmt: skip
 
@@ -160,73 +153,117 @@ def print_table(c: connectome.Connectome, p: lif.Params, seeds: int) -> None:
     obs = pd.read_parquet(TARGETS).set_index(["observable", "glomerulus"])
     read = lambda name, g="": obs.loc[(name, g)]  # noqa: E731 - the recording's row
     got = resting(c, p, seeds)
-    cells, prep = got["cells"], got["prep"]
+    cells, runs, prep = got["cells"], got["seeds"], got["prep"]
     dm4 = cells[cells.type == f"{GLOMERULUS}_adPN"]
     closed = {g: unitary(prep, p, g) for g in GLOMERULI}
     print(f"\nthe lobe under Kazama and Wilson's preparation: ORNs {PREP} Hz, the rest at the "
           f"class mean {lif.SPONTANEOUS[operating.ORN]}; {seeds} seeds x {REST_MS / 1000:.0f} s; "
           f"the boundary supplies {got['share']:.1%} of the lobe's input synapses; censored "
-          f"{cells.censored.any()}")  # fmt: skip
-    print(f"  detection: {SMOOTH} binomial passes at {SAMPLE_MS} ms, onset under "
-          f"-{SLOPE_PA_MS} pA/ms, floor {FLOOR_PA} pA, on the clamp current at {HOLD_MV:g} mV")
+          f"{runs.censored.any()}")  # fmt: skip
+    print(
+        f"  detection: {SMOOTH} binomial passes at {SAMPLE_MS} ms, onset under "
+        f"-{SLOPE_PA_MS} pA/ms, floor {FLOOR_PA} pA, on the clamp current at {HOLD_MV:g} mV"
+    )
     print(f"\n  {'constraint':42s}{'recording':>36s}{'model':>30s}  verdict")
     row = lambda name, rec, mod, verdict: print(  # noqa: E731 - one line per row
         f"  {name:42s}{rec:>36s}{mod:>30s}  {verdict}")  # fmt: skip
 
     own, every, n_own, n_all = got["arrivals"][GLOMERULUS]
-    row(f"ORN arrivals into a {GLOMERULUS} PN, events/s", "not counted",
+    row(
+        f"ORN arrivals into a {GLOMERULUS} PN, events/s",
+        "not counted",
         f"{own:.0f} cognate ({n_own} axons), {every:.0f} all ({n_all})",
-        "the inclusion rule: every ORN with a positive contact, the detector decides")
-    rate, events = read("event rate"), dm4.events_hz
+        "the inclusion rule: every ORN with a positive contact, the detector decides",
+    )
+    rate, events = read("event rate", GLOMERULUS), dm4.events_hz
     lo, hi = bar(rate)
-    row("detected event rate, events/s", f"{rate['value']:.0f} (Fig 2C, {rate['n']:.0f} events)",
-        f"{events.mean():.0f} ({events.min():.0f} to {events.max():.0f})",
-        f"{inside(events.mean(), lo, hi)} the trace's Poisson interval {lo:.0f} to {hi:.0f}")
-    amp, text = read("event amplitude"), read("spontaneous EPSC")
+    per_cell = dm4.groupby("cell").events_hz.mean()
+    row(
+        "detected event rate, events/s",
+        f"{rate['value']:.0f} (Fig 2C, {rate['n']:.0f} events)",
+        f"{events.mean():.0f} (cells " + ", ".join(f"{v:.0f}" for v in per_cell) + ")",
+        f"{inside(events.mean(), lo, hi)} the trace's Poisson interval {lo:.0f} to {hi:.0f}",
+    )
+    amp, text = read("event amplitude", GLOMERULUS), read("spontaneous EPSC")
     pooled = np.concatenate(dm4.amplitudes.tolist())
     lo, hi = bar(text)
-    row("detected event amplitude, pA, mean +- sd",
+    row(
+        "detected event amplitude, pA, mean +- sd",
         f"{amp['value']:.1f} +- {amp['sem']:.1f} (Fig 2C); {text['value']} +- {text['sem']} n 3",
         f"{pooled.mean():.1f} +- {pooled.std():.1f} (n {pooled.size})",
-        f"{inside(pooled.mean(), lo, hi)} the text's {lo:.1f} to {hi:.1f}")
+        f"{inside(pooled.mean(), lo, hi)} the text's {lo:.1f} to {hi:.1f}",
+    )
     unitaries = (("uEPSC", "epsc_pa", "pA", "4A"), ("uEPSP", "epsp_mv", "mV", "4B"))
     for name, key, unit, figure in unitaries:
         for g in GLOMERULI:
             rec, got_g = read(name, g), closed[g][key]
-            row(f"rested {name}, {unit}, {g}",
+            row(
+                f"rested {name}, {unit}, {g}",
                 f"{rec['value']:.2f} +- {rec['sem']:.2f} (Fig {figure}, n {rec['n']:.0f})",
-                f"{got_g:.2f}", f"{inside(got_g, *bar(rec))} 2 SEM")
+                f"{got_g:.2f}",
+                f"{inside(got_g, *bar(rec))} 2 SEM",
+            )
+    for g in GLOMERULI:
+        rec = read("input resistance", g)
+        row(
+            f"somatic input resistance, MOhm, {g}",
+            f"{rec['value']:.0f} +- {rec['sem']:.0f} (Fig S2, n {rec['n']:.0f})",
+            f"{got['mohm'][g]:.0f} (the rule)",
+            f"{inside(got['mohm'][g], *bar(rec))} 2 SEM",
+        )
     charge = read("uEPSC charge", "VM2")
-    row("uEPSC charge, pA ms, VM2", f"{charge['value']:.0f} (Fig 2A)",
+    row(
+        "uEPSC charge, pA ms, VM2",
+        f"{charge['value']:.0f} (Fig 2A)",
         f"{closed['VM2']['charge_pa_ms']:.0f}",
-        f"{closed['VM2']['charge_pa_ms'] / charge['value']:.2f} of the trace's")
+        f"{closed['VM2']['charge_pa_ms'] / charge['value']:.2f} of the trace's",
+    )
     width = read("uEPSP half-width", "VM2")
-    row("uEPSP half-width, ms, VM2",
-        f"{width['value']:.0f} (Fig 2A; Nagel: about {HALF_WIDTH_MS:.0f})",
+    row(
+        "uEPSP half-width, ms, VM2",
+        f"{width['value']:.0f} (Fig 2A; Nagel: about {NAGEL_HALF_WIDTH_MS:.0f})",
         f"{closed['VM2']['half_width_ms']:.0f}",
-        f"{closed['VM2']['half_width_ms'] / width['value']:.2f} of the trace's")
+        f"{closed['VM2']['half_width_ms'] / width['value']:.2f} of the trace's",
+    )
     for g in ("DM1", GLOMERULUS):
-        row(f"tonic depolarisation, mV, {g}",
-            f"{TONIC_MV[0]:.0f} to {TONIC_MV[1]:.0f} (Gouwens, DM1)",
-            f"{got['tonic'][g]:.1f}", inside(got["tonic"][g], *TONIC_MV))
+        row(
+            f"tonic depolarisation, mV, {g}",
+            f"{TONIC_MV[0]:.1f} to {TONIC_MV[1]:.1f} (Gouwens, DM1)",
+            f"{got['tonic'][g]:.1f}",
+            inside(got["tonic"][g], *TONIC_MV),
+        )
     rest, spread = operating.NO_INPUT_REST_MV, operating.NO_INPUT_SPREAD_MV
-    row("leak, mV, DM1 (development check 1)",
+    row(
+        "leak, mV, DM1 (development check 1)",
         f"{rest - spread:.0f} to {rest + spread:.0f} (Gouwens, no input)",
-        f"{got['leak']['DM1']:.1f}", inside(got["leak"]["DM1"], rest - spread, rest + spread))
+        f"{got['leak']['DM1']:.1f}",
+        inside(got["leak"]["DM1"], rest - spread, rest + spread),
+    )
     sd = read("voltage SD")
-    row("voltage SD at rest, mV", f"{sd['value']:.1f} (Gouwens Fig 7A, whole-cell)",
-        f"{dm4.v_sd.mean():.2f} at {dm4.v_mean.mean():.1f} mV", "read beside the recording's")
+    row(
+        "voltage SD at rest, mV",
+        f"{sd['value']:.1f} (Gouwens Fig 7A, whole-cell)",
+        f"{dm4.v_sd.mean():.2f} at {dm4.v_mean.mean():.1f} mV",
+        "read beside the recording's",
+    )
     lo, hi = operating.REST_HZ["ALPN"]
     turner = f"Turner {operating.TURNER_HZ[0]} +- {operating.TURNER_HZ[1]}"
-    row(f"PN rate, Hz, {GLOMERULUS} and the lobe's median", f"{lo:.0f} to {hi:.0f}; {turner}",
-        f"{dm4.hz.mean():.2f}; median {cells.pn_median.mean():.2f}",
-        f"{inside(cells.pn_median.mean(), lo, hi)} (development check 2)")
+    row(
+        f"PN rate, Hz, {GLOMERULUS} and the lobe's median",
+        f"{lo:.0f} to {hi:.0f}; {turner}",
+        f"{dm4.hz.mean():.2f}; median {runs.pn_median.mean():.2f}",
+        f"{inside(runs.pn_median.mean(), lo, hi)} (development check 2)",
+    )
     lo, hi = operating.REST_HZ["ALLN"]
-    row("LN rate, Hz, the lobe's mean", f"{lo} to {hi}", f"{cells.ln_hz.mean():.2f}",
-        f"{inside(cells.ln_hz.mean(), lo, hi)} (development check 3)")
+    row(
+        "LN rate, Hz, the lobe's mean",
+        f"{lo} to {hi}",
+        f"{runs.ln_hz.mean():.2f}",
+        f"{inside(runs.ln_hz.mean(), lo, hi)} (development check 3)",
+    )
     print("\n  per probed cell, seed mean: events/s, amplitude, v mean and sd, Hz")
     columns = ["events_hz", "amplitude_pa", "v_mean", "v_sd", "hz"]
-    per = cells.groupby("type", sort=False)[columns].mean()
+    per = cells.groupby(["type", "cell"], sort=False)[columns].mean()
     print("  " + per.round(2).to_string().replace("\n", "\n  "))
 
 

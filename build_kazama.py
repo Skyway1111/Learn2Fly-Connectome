@@ -29,11 +29,10 @@ COLOUR = 40  # a bar's fill: some channel pair this far apart
 MIN_BAR_PX = 200
 LINE_PX = 2  # a scale bar's run includes the other bar's width (TRAPS.md)
 HEAD = 0.03  # the trace's first columns are its baseline, before the artifact or any event
-# Trace panels: the box (x0, y0, x1, y1) holding the trace, the box holding the L-shaped scale
-# bar, the bar's values, the ink's colour, the column read (the ink's mean row, or its bottom
-# row for a trace whose spikes are excursions) and the label boxes cut out; Fig 2A's one
-# vertical bar reads 5 pA for the black trace and 2 mV for the grey one.
+# Trace panels: the trace's box, the L-shaped scale bar's box and values, the ink's colour, the
+# column read (mean row, or bottom row past spikes), the label boxes cut out (`read_trace`).
 TRACE_PANELS = {
+    # Fig 2A's one vertical bar reads 5 pA for the black trace and 2 mV for the grey one
     "2A uEPSC": (FIG2, (0, 0, 340, 300), (250, 240, 320, 295), {"pA": 5.0, "ms": 50.0}, "dark",
                  "mean", [(0, 0, 60, 60), (140, 185, 235, 212)]),
     "2A uEPSP": (FIG2, (0, 0, 340, 300), (250, 240, 320, 295), {"mV": 2.0, "ms": 50.0}, "grey",
@@ -58,7 +57,7 @@ BAR_PANELS = {
 TEXT = {
     "uEPSP text": (6.19, 0.45, 23), "uEPSC text": (29.0, 2.6, 45),
     "spontaneous EPSC": (10.6, 1.2, 3), "evoked 4 Hz EPSC": (10.7, 2.6, 3),
-    "mEPSC": (1.71, 0.04, 18),
+    "mEPSC": (kazama.MEPSC_PA, 0.04, 18),
 }  # fmt: skip
 TOLERANCE = {"uEPSP text": 0.4, "spontaneous EPSC": 2.4, "evoked 4 Hz EPSC": 5.2}
 # Fig 2A's VM2 traces against Fig 4A and 4B's VM2 bars, two reads of one cell type: within 2 SEM.
@@ -164,38 +163,12 @@ def bars(name: str) -> tuple[pd.DataFrame, dict]:
     return df, draw
 
 
-def bi_exponential(t: np.ndarray, i: np.ndarray) -> tuple[float, float, float]:
-    """The decay's fast tau, slow tau and the slow component's charge share, a grid fit."""
-    # From the peak on, two exponentials and the trace's residual offset; both amplitudes must
-    # be positive, the fit the least squares over the grid.
-    peak = int(np.argmin(i))
-    tt, ii = t[peak:] - t[peak], i[peak:] / i[peak]
-    best = None
-    for fast in np.arange(2.0, 30.0, 0.5):
-        for slow in np.arange(20.0, 400.0, 5.0):
-            basis = np.stack((np.exp(-tt / fast), np.exp(-tt / slow), np.ones_like(tt)), 1)
-            coefficients, *_ = np.linalg.lstsq(basis, ii, rcond=None)
-            a, b, _ = coefficients
-            err = ((basis @ coefficients - ii) ** 2).sum()
-            if a > 0 and b > 0 and (best is None or err < best[0]):
-                best = (err, fast, slow, b * slow / (a * fast + b * slow))
-    if best is None:
-        msg = "no bi-exponential with positive amplitudes fits the uEPSC's decay"
-        raise ValueError(msg)
-    return best[1:]
-
-
 def summary(traces: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """The observables the traces give, one row each, beside the text's numbers."""
     rows = []
-    epsc, epsp = traces["2A uEPSC"], traces["2A uEPSP"]
-    i, v = epsc.value.to_numpy(), epsp.value.to_numpy()
-    fast, slow, share = bi_exponential(epsc.t_ms.to_numpy(), i)
+    i, v = traces["2A uEPSC"].value.to_numpy(), traces["2A uEPSP"].value.to_numpy()
     rows += [("uEPSC peak", "VM2", -i.min(), np.nan, 1, "pA"),
              ("uEPSC charge", "VM2", -i.sum() * kazama.SAMPLE_MS, np.nan, 1, "pA ms"),
-             ("uEPSC fast tau", "VM2", fast, np.nan, 1, "ms"),
-             ("uEPSC slow tau", "VM2", slow, np.nan, 1, "ms"),
-             ("uEPSC slow charge share", "VM2", share, np.nan, 1, ""),
              ("uEPSP peak", "VM2", v.max(), np.nan, 1, "mV"),
              ("uEPSP half-width", "VM2", (v > v.max() / 2).sum() * kazama.SAMPLE_MS, np.nan, 1,
               "ms")]  # fmt: skip
@@ -204,8 +177,7 @@ def summary(traces: dict[str, pd.DataFrame]) -> pd.DataFrame:
     seconds = spontaneous.size * kazama.SAMPLE_MS / 1000
     rows += [("event rate", "DM4", onsets.size / seconds, np.sqrt(onsets.size) / seconds,
               onsets.size, "events/s"),
-             ("event amplitude", "DM4", amplitudes.mean(), amplitudes.std(), amplitudes.size, "pA"),
-             ("event amplitude median", "DM4", np.median(amplitudes), np.nan, amplitudes.size,
+             ("event amplitude", "DM4", amplitudes.mean(), amplitudes.std(), amplitudes.size,
               "pA")]  # fmt: skip
     _, evoked = kazama.detect(traces["2C evoked"].value.to_numpy())
     rows.append(("evoked 4 Hz amplitude", "DM4", evoked.max(), np.nan, 1, "pA"))
@@ -284,7 +256,7 @@ def main() -> int:
               f"+- {tol:.2f}")  # fmt: skip
     width = float(at[("uEPSP half-width", "VM2")])
     print(f"  uEPSP half-width: {width:.0f} ms (Nagel 2015 reads this figure as about "
-          f"{kazama.HALF_WIDTH_MS:.0f}); a read, not a pin")  # fmt: skip
+          f"{kazama.NAGEL_HALF_WIDTH_MS:.0f}); a read, not a pin")  # fmt: skip
     print(f"-> {OUT}, {TRACES}; check {OVERLAY}: {'ok' if ok else 'DRIFT'}")
     return 0 if ok else 1
 
