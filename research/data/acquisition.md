@@ -1,0 +1,62 @@
+# Source acquisition findings
+
+Findings from recorded development and validation runs through 2026-09-14.
+Historical parameter values and timings describe those runs. Current behavior is stated where
+a prior implementation was corrected. Source-specific acquisition failures are observations
+of the recorded environment, not permanent properties of external services.
+
+- **claude.ai share pages are not fetchable over plain HTTP.** The HTML is a JS shell and
+  `/api/chat_snapshots/<id>` sits behind a Cloudflare managed challenge. Playwright with the local
+  Chrome channel passes it. Intercept the `chat_snapshots` response. The payload strips tool-call
+  inputs and attachment contents.
+
+- **The Codex download UI needs Google login. The bucket behind it does not.**
+  `storage.googleapis.com/flywire-data/codex/data/fafb/783/` serves anonymously.
+
+- **cell.com full texts sit behind a Cloudflare challenge that headless Chrome does not pass.**
+  Every fetcher, curl with a browser agent, Elsevier's author-share link and OpenAlex's copy
+  return 403 or a "Just a moment" stub, and neither Ache 2019 nor von Reyn 2017 is in PMC or
+  Europe PMC. Playwright with `channel="chrome"`, `headless=False` and a 30 s wait gets the
+  page, and the same context's `request` gets the figure JPGs. PMC articles are simpler: the
+  `cdn.ncbi.nlm.nih.gov/pmc/blobs/...jpg` URLs in the article HTML curl fine and `Read`
+  displays them, and `pypdf` and `fitz` are installed for supplements. Text and figures used
+  so far are under `data/papers/`.
+
+- **Hulse 2021 has no Wolff-to-hemibrain crosswalk table.** Its only supplementary file is the
+  reporting form. The crosswalk is Wolff 2025 (eLife 104764) Supplementary file 2, every
+  hemibrain type with its Wolff long name and the split-GAL4 lines built on the old GMR
+  enhancers; on it PF-LCre (`PBG1-7.s-FBl2.s-LAL.b-cre.b`, 7 per side) is PFL1, not PFL3, and
+  18A05, 75H04, 32A11 and 17H12 resolve to ER6, ER3p, ER1 and EL. Copies under
+  `data/franconville-2018/wolff-2025-*.xlsx`.
+
+- **Dryad's file downloads sit behind a per-download validation page.** The API's download
+  links want a bearer token, `downloads/file_stream/<id>` answers 403 to curl, and cookies
+  copied from a Chrome session still land on a "Validating..." page. Playwright with
+  `channel="chrome"`, `headless=False`, `accept_downloads=True` and `page.goto(file_stream
+  URL)` inside `expect_download` lets Chrome pass the page and save the file; 3.5 GB in 3 min.
+
+- **WebFetch's PDF-to-text returns raw streams on the Kazama lab's PDFs.** The files download
+  fine (HTTP 200, 3.6 and 5 MB); the converter fails, not the server. Save the bytes and run
+  `fitz` locally: both Inada 2017 PDFs extract cleanly. The cell.com and ScienceDirect
+  copies 403 as usual, and the article's PII is S0896-6273(17)30563-9, not the one Google
+  Scholar shows.
+
+- **Europe PMC's render endpoint returns 404 for NIH author manuscripts.** Their figures are
+  the `nihmsNNNNNNfN.jpg` blobs under `pmc.ncbi.nlm.nih.gov/articles/PMCxxxx/figure/`; the
+  Inada 2017 and Bhandawat 2007 files came from there (`research/data/connectomes.md`).
+
+- **GEO's HTML pages sit behind a reCAPTCHA; the FTP mirror does not.**
+  `ftp.ncbi.nlm.nih.gov/geo/series/GSE142nnn/GSE142787/suppl/` lists and serves the
+  supplementary files anonymously; Özel 2021's series is GSE142787, not the GSE142789 the
+  search engines return. Its clusters are numbers; the names are Nature's Supplementary Table
+  1 (`41586_2020_2879_MOESM4_ESM.xlsx`, `Annotation`), which static-content.springer.com
+  serves while the article page redirects to a login.
+
+- **The PMC `/bin/` supplement files sit behind a proof-of-work cookie.** urllib gets a
+  "Preparing to download" stub (1.8 KB); Playwright's `expect_download` never fires because
+  Chrome renders the PDF inline. `page.goto` the file once, then `page.evaluate(fetch(url,
+  credentials: 'include'))` from the article page, or read `response.body()` of the inline
+  render. journals.physiology.org passes a top-level `page.goto` per asset where `fetch` 403s.
+
+- **Nagel 2015's `supplement-2.pdf` is the reporting checklist.** The Supplementary Figures are
+  the `.doc`, whose legends carry no constants: every number is in the main text's Methods.

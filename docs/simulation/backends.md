@@ -1,0 +1,67 @@
+# GPU and CPU execution
+
+`gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
+state)`, which hands the device `State` back for a session to continue; `gpu.run_many(c,
+jobs)` prepares and launches from rest. Every run has its own `Params`, stimuli, duration,
+baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `m`, `x`, `x2`, `ref`, the ring
+with its two factors, the three pending input arrays, the step count) is laid out
+(neuron, run) with runs contiguous, so a warp
+owns one neuron and its lanes stride the runs, and runs are sorted by length so a step
+touches only the runs still live. The per-run constants every step reads sit in shared memory
+as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline;
+`v_out` rows are the longest trial wide). Each edge carries its fast and its slow weight
+(`lif.routed`) and phase E pushes one event per nonzero route, `EV_SLOW` marking the slow
+one, which carries the sender's second factor. Weights are multiplied by per-run
+and per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph, and the
+per-neuron rules are a `(n, C, FIELDS)` table (`gpu._tables`, `lif.rules`' fields) with one
+column per distinct rule set in the batch and a column index per run, so a fit batch uploads
+32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
+into `m` at the block's end, slow-route events sum into `gb` or `gs` by their sign the same
+way; graded cells push at a kernel-time block's first step; probes write `v_out` and `g_out`
+per step.
+A launch ending inside a block stores the pending inputs without applying them early.
+
+The loop advances `K = delay` steps per block on kernel time `Batch.step0 + t`, the first
+block of a continued launch ending at the next block boundary so the blocks are the CPU
+kernel's. Every input that lands inside a block comes from
+a spike at least `delay` steps old, so it already sits in the ring when the block starts.
+Phase E builds the block's inputs as per-neuron linked lists from the K ring slots and the
+forced raster, one block per (run, step) pair, one pool atomic per warp. Phase I loads each
+neuron's `v`, `g` and `ref` once, runs the K steps in registers with integration, threshold or forced-event detection, reset and event recording before
+delivery of that step's pending fast inputs, and stores once. Two grid syncs per block instead of three per step,
+and one pass over the state per 18 steps instead of 18. Float64 parity is established for the cases in `tests/test_gpu.py`. The driven-cell
+collision described in [simulation state](state-and-integration.md#known-correctness-limits)
+is an uncovered exception. Float32 is the production precision. Individual spike trains can
+diverge even when the tested gate outcomes agree.
+
+An active-set pass was tried and dropped: 94% of neurons receive some input within a second of
+the gate's stimuli, so skipping quiet neurons bought nothing on this graph. `benchmarks.md` has
+the phase timings that led to the blocked design.
+
+The depression resources `x` and `x2` are two more registers per neuron in phase I, recovered
+every step and released at spike time. The ring holds both factors beside each sender, phase E
+copies the route's onto every event, and phase I multiplies it in last, in `lif.launch`'s
+float order. A run
+past its spike cap, ring cap or event pool comes back censored in its slot, its records to
+that time kept, and the rest of the batch completes. The spike cap per run is `RECORD_BUDGET`
+over the launch's runs, so a caller whose runs fire millions of spikes launches fewer at a
+time (`parallel.run_many`'s `batch`).
+
+## Backends
+
+`parallel.run_many(jobs, batch)` is the one entry point: the GPU when `gpu.available()`,
+launched per graph in chunks of `batch` runs (`gpu.MAX_RUNS` by default) at
+`parallel.PRECISION`, else a `ProcessPoolExecutor` of
+`WORKERS` processes at `THREADS` numba threads over shared-memory copies of the graph arrays,
+the forced list built by the parent since a worker has no neuron table. Either way the results
+come back in job order with a run past a cap censored. `parallel.launch(c, runs, state)` is
+the stateful entry a session uses, the GPU's batch state or one `lif.State` per run in this
+process, and `snapshot` copies either. `reflexes.measure_many`,
+`heldout.score`, `waveform.predict`, `propagation.predict`, `polarity.flicker`,
+`kenyon.responses` and `operating.py`'s experiments go through it; nothing else calls a backend.
+
+## Weight uploads
+
+`gpu._upload` caches arrays by object identity. In-place mutation of a host weight array can
+leave the device copy stale. Session-owned plastic weights need an explicit device update.
+Changing weights must also preserve immutable anatomical contact counts and null provenance.

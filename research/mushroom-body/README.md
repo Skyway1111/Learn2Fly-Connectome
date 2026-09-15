@@ -1,0 +1,13 @@
+# Mushroom-body physiology
+
+Kenyon-cell measurements, APL controls, bounded-circuit history, and representation observations.
+
+Historical stage labels identify the experiment sequence at the time. The
+[current execution order](../../to-do.md) governs future work.
+
+- [APL controls and unresolved mechanisms](apl-controls.md).
+- [Mushroom-body circuit and odor history](circuit.md).
+- [Kenyon benchmark model history](model-history.md).
+- [Kenyon-cell measurements and calibration](physiology.md).
+
+[Research index](../README.md) · [Assets](../assets/README.md)

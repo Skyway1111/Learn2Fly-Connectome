@@ -1,5 +1,10 @@
 # Benchmarks
 
+Timings and parity results belong to the named historical model and workload. Current
+uncensored-session and driven-cell limits are recorded in the
+[simulation reference](docs/simulation/state-and-integration.md#known-correctness-limits).
+Documentation changes do not constitute new performance measurements.
+
 Machine: 16 cores, 32 GB RAM, Python 3.14, numba 0.64. Full traced MaleCNS graph, 165,122 neurons,
 25,563,197 edges, dt 0.1 ms.
 

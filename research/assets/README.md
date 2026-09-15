@@ -1,0 +1,56 @@
+# Research assets
+
+The catalog groups source papers, figures, digitizers, derived targets, and run records by topic.
+Paths remain relative to the repository root. `data/` is local and ignored by Git.
+The complete [inventory](inventory.tsv) records every retained artifact path, role, and byte count.
+SHA-256 values cover figures, small source PDFs, morphology, and scripts under 20 MB.
+Large datasets are cataloged without an extra full-file read. Byte counts describe this snapshot.
+
+## Topic catalogs
+
+| Topic | Assets | Catalog |
+|---|---:|---|
+| anatomy | 38 | [Files](anatomy.md) |
+| mushroom-body | 89 | [Files](mushroom-body.md) |
+| olfaction | 6 | [Files](olfaction.md) |
+| olfaction-circuits | 287 | [Part 1](olfaction-circuits-1.md), [Part 2](olfaction-circuits-2.md) |
+| olfaction-synapses | 128 | [Files](olfaction-synapses.md) |
+| simulation | 23 | [Files](simulation.md) |
+| validation | 90 | [Files](validation.md) |
+| vision | 38 | [Files](vision.md) |
+
+## Maintained builders
+
+| Script | Source | Output location |
+|---|---|---|
+| [build_graph.py](../../build_graph.py) | MaleCNS and FlyWire source tables | [data/malecns-v1.0](../../data/malecns-v1.0) |
+| [build_heldout.py](../../build_heldout.py) | Shiu supplementary tables and split-GAL4 mapping | [data/shiu-2024](../../data/shiu-2024) |
+| [build_waveform.py](../../build_waveform.py) | Ache voltage and stimulus figure panels | [data/ache-2019](../../data/ache-2019) |
+| [build_propagation.py](../../build_propagation.py) | Franconville OSF pair and drug tables | [data/franconville-2018](../../data/franconville-2018) |
+| [build_kenyon.py](../../build_kenyon.py) | Inada text and figure measurements | [data/inada-2017](../../data/inada-2017) |
+| [build_mb_synapses.py](../../build_mb_synapses.py) | MaleCNS traced synaptic neuropil contacts | [data/malecns-v1.0](../../data/malecns-v1.0) |
+| [build_spontaneous.py](../../build_spontaneous.py) | Dweck ORN bars, Hallem rates, Munch mappings | [data/spontaneous.parquet](../../data/spontaneous.parquet) |
+| [build_nagel.py](../../build_nagel.py) | Nagel fast/slow excitatory charge panels | [data/nagel-2015](../../data/nagel-2015) |
+| [build_receptors.py](../../build_receptors.py) | Wilson-Laurent and Inada inhibitory response panels | [data/receptors](../../data/receptors) |
+| [build_routes.py](../../build_routes.py) | Davie and Ozel receptor-expression atlases | [data/routes](../../data/routes) |
+| [build_odour.py](../../build_odour.py) | DoOR odor rates and receptor/glomerulus mapping | [data/hallem-2006](../../data/hallem-2006) |
+| [build_bhandawat.py](../../build_bhandawat.py) | Bhandawat ORN-to-PN transform panels | [data/bhandawat-2007](../../data/bhandawat-2007) |
+| [build_kazama.py](../../build_kazama.py) | Kazama synaptic and Gouwens resting-voltage panels | [data/kazama-2008](../../data/kazama-2008) |
+
+## Additional source interfaces
+
+- Currier visual responses: [data](https://datadryad.org/dataset/doi:10.5061/dryad.pg4f4qs1j) and [code](https://github.com/tacbox3/CurrierClandinin).
+- Franconville experiment mapping: [interactive results](https://romainfr.github.io/CX-Functional-Website/).
+- Dallmann proprioception: [data](https://datadryad.org/dataset/doi:10.5061/dryad.gqnk98t16).
+
+## Reproduction and evidence
+
+- [Verification commands](../../docs/simulation/verification.md) specifies builder checks and benchmark runs.
+- [Source locations and licenses](../data/connectomes.md) records releases and acquisition URLs.
+- [Acquisition findings](../data/acquisition.md) records source-access and supplement identification issues.
+- [Digitization findings](../data/digitization.md) records scale, event detection, and observation semantics.
+- [Evidence conventions](../methods/evidence.md) distinguishes source observations, model outputs, and hypotheses.
+
+No source image or historical model output is edited to manufacture agreement. Corrected arithmetic and
+interpretations appear in the topic records. Rebuilding targets can change the development data and requires
+the corresponding source checks. Generated artifacts should retain the exact producing script and inputs.

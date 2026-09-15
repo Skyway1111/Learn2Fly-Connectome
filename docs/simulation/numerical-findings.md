@@ -1,0 +1,164 @@
+# Numerical implementation findings
+
+Findings from recorded development and validation runs through 2026-09-14.
+Historical parameter values and timings describe those runs. Current behavior is stated where
+a prior implementation was corrected. Source-specific acquisition failures are observations
+of the recorded environment, not permanent properties of external services.
+
+- **The alpha-synapse coupling term is `g * (a - b) * tau_s / (tau_m - tau_s)`**, with `a` and `b`
+  the per-step membrane and synaptic decay factors, so `g * (a - b) / 3` for 20 and 5 ms. A 4x
+  error here looks like a plausible but saturated brain (15% active, MN9 at 230 Hz), not like a
+  bug. The Brian2 equivalence test in `tests/test_lif.py` pins it.
+
+- **`np.searchsorted` with 25M random queries takes 49 s, with sorted queries 1.6 s.** Sort the
+  queries first. `np.unique` on 25M int64 takes 12 s where `np.sort` plus `np.diff` takes 0.4 s.
+
+- **The numba integration pass barriers every 0.1 ms step, so 16 threads on 16 cores stall on
+  any other load.** A browser using one core made the kernel 3-8x slower run to run. `lif.py`
+  leaves two cores free: 0.38 s per simulated s against 0.59 with all 16 on the same load.
+
+- **Python block-buffers stdout when redirected, optuna logs to stderr.** A `fit.py` log shows
+  every trial and none of the report until exit. Run `python -u` when tailing a long run.
+
+- **The CPU kernel is memory-bandwidth bound, not core bound.** One run on 2 threads takes
+  1.05 s per simulated second alone and 2.97 s with six others beside it. Seven 2-thread workers
+  give 1.3-1.6x over one 14-thread run, not the 3.3x a thread scan predicts. `benchmarks.md`.
+  More CPU processes will not make a fit fast; the GPU port will.
+
+- **Forced 100 Hz drive depletes a depressing sensory synapse to a few percent.** With
+  `release` 0.5 and `tau_rec` 500 ms the sugar GRNs settle near `1 / (1 + release * f *
+  tau_rec)` of their strength, about 4%, and the sugar subgraph makes 15 downstream spikes
+  where it made 3,400 without depression. A parity test that pins its activity floor at the
+  undepressed count fails for physics, not for a kernel bug; `tests/test_gpu.py` uses `release`
+  0.1 with `tau_rec` 100 ms for the propagating case.
+
+- **Brian2 refractory flags affect conditional writes.** A synaptic variable marked
+  `(unless refractory)` can reject `on_pre` input while refractory. The current comparison
+  resets voltage alone and lets conductances decay. Input-drop and input-accumulation rules
+  are separate choices. The step recurrence and Brian2 tests constrain their timing.
+
+- **`x[i, j, :, rois]` puts the ROI axis first.** Two scalar indices and an array index
+  separated by a slice are advanced indices, and numpy moves their broadcast dimension to the
+  front, so the "time course" came out with one entry per ROI and every last lobe read 0.
+  Index the array axis alone, `x[..., rois][i, j]`.
+
+- **The exact inverse of the alpha EPSP has a one-sample lag.** `epsp[0]` is 0, so the
+  increment that reproduces `V[t]` sits at `t - 1`; a deconvolution aligned to `V` drops the
+  first sample and misses the onset by the component's first value. `encoders.deconvolve`
+  returns one sample before `V` starts and the stimulus starts one ms earlier.
+
+- **Cropping must preserve anatomical denominators and intrinsic properties.**
+  Earlier `subgraph` behavior recalculated `in_synapses` from retained edges and changed
+  resistance. Derived graphs now retain the original anatomical counts and reference leak.
+  Boundary drive and lost feedback still require an explicit experimental definition.
+
+- **A per-presynaptic depression resource cannot carry two measured synapses of one cell.**
+  Nagel and Wilson 2016's ORN to LN fit (0.25, 1,566 ms) and Nagel 2015's ORN to PN (0.22,
+  893) are the same ORN onto two targets; only one can be pinned per cell. The LN row is
+  recorded, not pinned.
+
+- **Probe identities belong to their actual replicate.** Earlier Kenyon observations
+  combined nonzero-seed probes with cells reconstructed from seed zero. Observation tables
+  must carry the recorded cell indices rather than resample their selection.
+
+- **A forced cell at a recorded 49 GOhm fires on its own inputs.** With the resistance rule at
+  its 9a anchor, the ORN terminals forced at 10.7 Hz crossed threshold on cholinergic LN input
+  and ran at 15.9 Hz. A forced cell is a terminal on both kernels and in the Brian2 oracle: its
+  own inputs never fire it. Any new forcing goes through `_raster`'s stimulated mask.
+
+- **`gb` decayed before the membrane update is one spike off Brian2.** Brian2's exponential
+  Euler reads the block's slow conductance for the whole step; the decay applies after the
+  update, like `ge` and `gi`, and the test caught a 2-against-1 spike count at one neuron.
+
+- **Delay blocks run on kernel time, not trial time.** A slow or modulatory input lands at
+  the end of the block that holds it, and the block boundaries count from the run's first
+  step, baseline included, so a trial-relative step lands at `block_end(step)` in the tests.
+
+- **A `by_family` default lands on every unmatched neuron.** `operating_point`'s no-threshold
+  mask defaulted to 1.0 and moved every recorded threshold 20 mV above rest; one local run in
+  `data/operating-9b-local-families.log`'s first version was made at that wrong point. A mask
+  table defaults to 0.
+
+- **A network EPSP probe can include resource history.** Earlier unitary network probes
+  returned about half the closed-form rested response because the ORN release resource had
+  already depleted. Match rested or conditioned history and preserve the same baseline raster
+  when subtracting paired traces.
+
+- **A censored trial read as a rate is a fictitious brain.** `operating.rates` counted every
+  neuron at `CAP_HZ` when a trial censored and at 0 when the brain was silent, so the
+  controller's alternation carried no per-neuron information in either state, and a distance
+  clipped at its bound gives a zero step the tolerance would call converged. A censored trial
+  is a flag: read the record up to the censor time or drop the iteration, and never declare
+  convergence at a bound (`research/methods/history-map.md`).
+
+- **A recorded rest is an output, not the leak.** `FAMILIES`' PN rest is Gouwens and Wilson's
+  rest under ORN input, and the model adds that input again. Solve the leak so the network's
+  rest under the spontaneous drive lands at the recording.
+
+- **Family-rule precedence must not depend on dictionary insertion order.** Earlier
+  superclass rows overwrote ORN spontaneous rates. `by_family` now applies rows by
+  `SPECIFICITY`, from superclass through transmitter and class to type, including conjunctions.
+
+- **A reset that keeps the conductance needs a refractory period that lets it decay.** With
+  `ge` kept at the spike and Brian2's `(unless refractory)` still freezing `g` for the R - 1
+  held steps, one strong impulse fires a chain cell every R steps for as long as the frozen
+  conductance lasts, a burst the zeroed reset had hidden. A receptor decays whatever the cell
+  does: both kernels and the oracle decay `g` through the refractory window, and
+  `refractory_input` gates the input alone. `tests/test_lif.py`'s reference carries the reset.
+
+- **The test's closed form must carry the previous event's residual conductance.** Two
+  EPSPs 30 ms apart on a 5 ms synapse leave 0.25% of the first inside the second, which a
+  reference started fresh at the second delivery reads as a 0.5% error in the release factor.
+  Model every event of a trace in one reference call.
+
+- **Brian2 marks a spiking neuron refractory in the thresholds slot, before the synapses run.**
+  An input landing on the spike step is dropped under the gated write, which the zeroed reset
+  hid: once `ge` survives the reset, both kernels must apply the reset before that step's
+  delivery or the Brian2 count drifts by one spike in 20,000. `lif._kernel` and `kernel.cu`
+  reset, then deliver.
+
+- **A background cut that re-draws changes the raster; a paired probe then reads noise.** A
+  `background` split into pieces around the windows a stimulus covers draws a binomial per
+  piece, so the EPSP probe's paired runs (none, one spike, a train on the same ORN) share no
+  background and the tenth over first reads 2 where depression says 0.3. `Stimulus.cut` masks
+  the windows out of one draw, so a run with a stimulus keeps every background spike outside it.
+
+- **A spike time is one product from its integer step.** `step * dt - baseline` and `(step -
+  trial0) * dt` differ in the last bit, so a session that shifted a launch's `t_ms` by a
+  float offset returned 1,893 spikes equal in count and unequal in time to the unsplit run.
+  `lif.launch` and `session.run` both compute `(step - trial0) * dt` from the integer step.
+
+- **Brian2's delayed `on_pre` reads the presynaptic variable at delivery, not at the spike.**
+  A release resource on the sender would be read `delay` steps after it depleted, so the oracle
+  cannot carry depression per neuron; the chain tests and the f64 GPU parity pin the resources
+  and their steady start, and the oracle pins the step order with `x` at 1.
+
+- **A launch is per graph object, so a graph built per job runs one launch per job.** The
+  EPSP probe made a `replace(c, neurons=...)` per gain and seed, 216 graphs, and the lobe
+  experiment that takes 75 s ran for an hour at 0% GPU. Build one probe graph per subgraph and
+  hand it to every job; `parallel.run_many` groups by `id(j.c)`.
+
+- **`reflexes.Path` is the reflex path, not `pathlib.Path`.** Importing pathlib's into
+  reflexes.py shadowed the NamedTuple and every `PATHS` row broke; the file uses `os.path`.
+
+- **An acute intervention must not solve a new intrinsic leak.** `depolarisation` reads
+  spontaneous input and connectivity. Calling it on the ORN-silent probe changed DM6's leak
+  from -72.72 to -44.8 mV. Derived graphs carry the reference graph and row mapping, and
+  `reference_leak` caches each parameter and rule configuration there. A deliberate new
+  reference preparation uses `reference=None` when replacing the graph.
+
+- **Delay phase alone does not make a session continuous.** CPU launch-local pending arrays
+  discarded slow and modulatory input. CUDA applied that input early at a partial launch
+  end. Both states now retain `pending`, `pending_b`, and `pending_s` until a true block end.
+  Snapshot tests must compare those arrays as well as voltage, spikes, and the delay ring.
+
+- **Forcing a graded cell to spike bypasses its physiology.** APL light now enters as
+  `Stimulus.conductance_ns` at `E_E`. The voltage drives graded release, with no spike reset.
+  Inada does not measure the conversion from optical intensity to conductance. The nS axis
+  is declared, and each drug response subtracts its own pre-light voltage.
+
+- **A shared graph's anatomy is not its resolved cell rules.** The CPU pool has no neuron
+  table. Resolve `lif.rules` in the parent and share one numeric table per graph and parameter
+  set with the workers. Otherwise family constants, reference leaks, and probes disappear
+  on the fallback backend. Classify each routed weight by its own sign: a zero fast weight
+  cannot identify a slow-only inhibitory edge when applying `inh_ratio`.

@@ -1,0 +1,151 @@
+# Local learning mechanisms and biological constraints
+
+Reference for candidate KC-to-MBON plasticity and its experimental constraints.
+As of the recorded step-3 model, no plastic learning rule or continual-learning result is implemented.
+Electrical transmission, biochemical modulation, persistent efficacy, and memory expression are distinct modeled operations.
+[Experiments](experiments.md) defines their tests. [Representation](representation.md) records the abstraction limits.
+
+## Timing and dopamine receptors
+
+Measured biology: Handler 2019 links forward and backward pairing to opposing gamma-4 KC-to-MBON plasticity.
+DopR1-associated cAMP reflects coincidence. Forward and backward pairing can produce comparable cAMP.
+DopR2-associated G-alpha-q signaling and ER calcium distinguish event order.
+DopR1 loss removes forward-pairing depression and leaves weak potentiation.
+DopR2 loss produces depression under both forward and backward pairing.
+G-alpha-q inhibition prevents potentiation.
+The reported knockout comparisons include forward -1.2 s and backward +0.5 s intervals.
+
+Candidate reduction: two opposing local contributions, or another state representation that preserves those interventions.
+A signed timing curve is not a molecular explanation merely because its branches are named after receptors.
+A single KC trace multiplied by instantaneous dopamine cannot respond to dopamine that ended before KC activity.
+An online rule needs a dopamine-dependent state or equivalent history.
+It cannot receive an experiment's forward/backward label or future event time.
+
+The internal cAMP and ER-calcium signals supply tests in addition to the final weight change.
+[Handler 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC9012144/)
+
+## KC-to-MBON transmission and postsynaptic scope
+
+Measured biology: Hige's gamma-1pedc protocol pairs a 1 s odor with four 1 ms light pulses at 2 Hz.
+The first pulse starts 0.2 s after odor onset.
+Backward pairing presents odor 0.5 s after the last light pulse.
+Forward pairing reduces odor-evoked spikes by 80 +/- 5.7% and EPSC charge by 90 +/- 3.7%.
+These are measured outputs, not a universal per-contact update fraction.
+LTD survives postsynaptic spike blockade.
+The same short protocol fails in alpha2sc, where 1 min odor and 120 light pulses induce LTD.
+Pre-pairing odor pulses are separated by 25 s, normally 3 to 10 trials, usually five, to establish baseline.
+The measured KC somatic odor code and intrinsic excitability do not explain the gamma-1pedc response suppression.
+This is a protocol-specific stability result, not lifetime fixed coding.
+[Hige 2015](https://www.janelia.org/sites/default/files/Labs/1-s2.0-S0896627315009824-main.pdf)
+
+Measured biology: Pribbenow 2022 identifies postsynaptic nAChR alpha5 requirements for appetitive induction.
+Alpha2 and the scaffold Dlg contribute to expression and later memory.
+The appetitive and aversive requirements differ.
+A presynaptic-only model is therefore an initial reduction, not a universal biological conclusion.
+Postsynaptic calcium plasticity can be induced with dopamine and acetylcholine while bypassing KC output.
+[Pribbenow 2022](https://elifesciences.org/articles/80445)
+
+## Activity and selective modification
+
+Measured biology: KC axonal mAChR-B affects calcium and dopamine-evoked cAMP.
+Manoim 2022 supports lateral muscarinic modulation with subtype differences.
+It does not identify a slow potassium conductance at every anatomical KC-to-KC contact.
+[Manoim 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9613607/)
+
+The 2026 voltage-switch study distinguishes strong reliable KCs from weak unreliable responders.
+Depolarization reduces receptor activity, permitting effective learning in active cells while suppressing inappropriate modification elsewhere.
+The oocyte GIRK assay measures receptor behavior, not a native KC-to-KC membrane conductance.
+The study also includes a computational model, so reproducing its general mechanism alone is not a novel result.
+[Manoim Wolkovitz 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC12948350/)
+
+Candidate comparison: absent, constant, and voltage-dependent modulation at matched coding and initial acquisition.
+If eligibility is exactly zero in every inactive KC, a receptor multiplier cannot further protect those cells.
+Such a model may encode specificity by construction and make the receptor experiment uninformative.
+Weak unreliable spikes can still generate off-target updates in a spike model.
+The required check is whether the model represents the experimentally relevant weak or basal signal.
+An axonal calcium or biochemical state separate from somatic spikes enters only when an intervention requires it.
+The write-location measurement records changes in strongly recruited, weakly recruited, and unrecruited synapses.
+
+## Compartment diversity and active forgetting
+
+Measured biology: Aso and Rubin compare DAN-specific training requirements, decay, capacity, and updating.
+Those differences constrain compartment-specific learning rules.
+They do not identify arbitrary fitted time constants as the molecular cause.
+[Aso and Rubin 2016](https://elifesciences.org/articles/16135)
+
+Berry 2012 is the planned tonic-dopamine forgetting constraint.
+The study reports ongoing MP1/MV1 activity and distinct dDA1 acquisition and DAMB forgetting requirements.
+Tonic DAN activity is not yet pinned in the bounded circuit.
+An active forgetting pathway differs from passive decay and from a vanished behavioral response.
+The receptor intervention and training protocol must be mapped before its constants enter.
+[Berry 2012](https://doi.org/10.1016/j.neuron.2012.04.007)
+
+Measured biology: nitric oxide cotransmission in a subset of DANs diversifies retention and updating.
+NO can oppose dopamine, shorten retention, and facilitate updating.
+This supplies a candidate discriminator between dopamine-only state and an additional signaling branch.
+It does not require adding an arbitrary forgetting constant to every compartment.
+[Aso 2019](https://elifesciences.org/articles/49257)
+
+## Feedback, extinction, and recovery
+
+Measured biology: Felsenberg 2017 identifies different MBON-DAN pathways for reward-memory extinction and reconsolidation.
+Reward omission can recruit an opponent memory that neutralizes preference.
+This supports error-dependent re-evaluation, not a universal teacher that becomes silent after acquisition.
+[Felsenberg 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5392358/)
+
+Dylla 2017 reports changed DAN cue responses during trace conditioning without the expected outcome or omission changes.
+The negative result is specific to that measurement and protocol.
+It limits a universal prediction-error claim without excluding error coding in other circuits.
+[Dylla 2017](https://www.frontiersin.org/journals/neural-circuits/articles/10.3389/fncir.2017.00042/full)
+
+Measured biology: Yang 2026 uses mild single-trial aversive conditioning.
+A 1 min paired odor and shock is followed by 45 s clean air and 1 min unpaired odor.
+Expression becomes undetectable after 24 h, but context-and-odor reminders can restore it, including one week later.
+Recovery requires appropriate reminder inputs and PPL1-alpha'2alpha2 DAN activity during reminders.
+A behaviorally neutral MBON-alpha2sc pathway carries a silent-trace constraint distinct from the expressed pathway.
+Protein-synthesis blockade prevents later recovery.
+The findings do not identify two timescales inside one synapse.
+A fast-to-slow transfer model and parallel storage with changing expression remain different hypotheses.
+The precise recovery signal is unresolved.
+[Yang 2026](https://www.nature.com/articles/s41593-026-02381-2)
+
+## Molecular persistence and consolidation
+
+Computational result: interacting fast and slow synaptic variables can improve retention during continuing writes.
+That establishes a candidate mechanism, not the exact fly equations.
+[Benna and Fusi 2016](https://www.nature.com/articles/nn.4401)
+
+Measured biology: Orb2's assembled state regulates protein synthesis and supports a mechanism for enduring molecular change.
+A persistent state may outlast the calcium or cAMP transient that initiated it.
+Orb2 simulation is not a prerequisite for the first conditioning experiment.
+[Hervas 2020](https://pubmed.ncbi.nlm.nih.gov/32165583/)
+
+Measured biology: Francés 2026 links brain sugar sensing to thyrostimulin, KC Lgr1 signaling, metabolism, and long-term consolidation.
+Some shorter-term and massed-training memories are spared by the relevant knockdowns.
+This is a specific consolidation and internal-state discriminator, not a prerequisite for immediate acquisition.
+A reduced consolidation gate can be tested before molecular metabolism is simulated.
+[Francés 2026](https://www.nature.com/articles/s41586-026-10306-z)
+
+## Molecular interference constraints
+
+Measured biology: Zhao 2023 dissociates proactive and retroactive interference by interval and molecular perturbation.
+Proactive interference is significant through 15 min but not from 20 min in the reported test.
+Retroactive interference remains significant across the tested 0 to 60 min intervals.
+Rac1 manipulations alter retroactive interference without the corresponding proactive effect.
+CSW-Raf-MAPK supplies the contrasting pathway constraint.
+Single-task acquisition controls separate these effects from general learning impairment.
+Naming two fitted decay constants after these molecules does not explain the dissociation.
+[Zhao 2023](https://elifesciences.org/articles/83516)
+
+## Anatomical and expression limits
+
+The existing fast KC-to-KC route is zero, with anatomical contacts retained.
+The original route audit counted these contacts as 63% of a KC's excitatory input under transmitter-only signing.
+The traced circuit contains 33,915 calyx KC-to-KC contacts, about 3% of 1.15M total.
+Li 2020's cited 12% concerns the share of KC calyx input, a different denominator.
+Axonal muscarinic evidence does not by itself establish the calyx route's strength.
+An atlas join is a prior on receptor kind, never a physiological zero.
+At a 50% detection cutoff, the joined atlas misses mAChR-B despite detecting it in 24% of a/b and 16% of gamma cells.
+KC classes also carry nicotinic alpha5, alpha6, beta1, Rdl, GABA-B-R1, and shakB in the reported join.
+Expression alone does not place receptors at calyx versus axonal contacts.
+The circuit mapping and contact census are in [mushroom-body circuit](../mushroom-body/circuit.md).

@@ -1,0 +1,35 @@
+# Windows build and scripting findings
+
+## Paths and text files
+
+Git Bash maps `/tmp` to the Windows temporary directory. Native Python does not apply that
+mapping. Temporary scripts use `tempfile.gettempdir()` or an explicit absolute path.
+`Path.write_text` uses Windows newline translation unless `newline` is specified. A script
+that repeatedly replaces LF-delimited text can otherwise create doubled carriage returns.
+Repository text writers use explicit UTF-8 encoding and newline handling.
+
+The root data exclusion in `.gitignore` is `/data/`. An unanchored `data/` pattern also
+ignores topic documentation under `research/data/`.
+
+## CUDA installer and compiler
+
+The recorded CUDA 12.8 installer uses `thrust_12.8`, not `cccl_12.8`. An unknown component
+aborted the historical silent install with code `0xE0E00019` and no useful console message.
+The installer log in `%TEMP%/NvidiaLogging` listed valid component names.
+The recorded component set was `nvcc_12.8`, `cudart_12.8`, `nvrtc_12.8`,
+`nvrtc_dev_12.8`, `thrust_12.8`, and `visual_studio_integration_12.8`.
+The project environment and installation paths are in [CLAUDE.md](../../CLAUDE.md).
+Header boundaries and case-insensitive MSVC environment keys are in [GPU findings](gpu-findings.md).
+
+## Historical editing environment
+
+The development environment used additional plugin edit hooks beyond repository Ruff rules.
+Some hooks rejected backslashes in heredoc bodies even when the shell delimiter was quoted.
+Standalone temporary script files avoided that parser limitation.
+Temporary probes sometimes required `# ruff: noqa: T201` under those hooks.
+Those restrictions describe the recorded tool environment, not current project policy.
+
+The canonical repository lint settings are `pyproject.toml`, including 100-column formatting.
+Formatting without project configuration previously used Ruff's 88-column default.
+The historical comment-length hook ran at turn completion, so a successful write did not
+establish that its later lint check would pass.

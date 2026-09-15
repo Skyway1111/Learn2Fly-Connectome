@@ -1,0 +1,86 @@
+# Verification commands
+
+Run commands from the repository root. `data/` is local and ignored by Git.
+Builders can download sources or overwrite derived targets. Inspect their inputs before a rebuild.
+Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md).
+
+## Required checks by change
+
+| Change | Check | Acceptance |
+|---|---|---|
+| Python code | `ruff check .` | No new lint errors |
+| Loading, selection, transmitter assignment | `python build_graph.py` | Traced graph invariants match |
+| Held-out assay mapping | `python build_heldout.py` | Mapping and inclusion counts match the protocol |
+| Dynamics, connectivity, encoder, GPU, parallel execution | `python -m pytest tests` | Numerical and protocol tests pass |
+| Model, parameters, anatomical null | `python reflexes.py` | Six-seed gate and both nulls reported |
+| Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
+| ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
+| A digitizer or source mapping | Its builder below | Calibration and source checks pass |
+| Documentation | Line count, local links, source references, factual status | Each prose document at most 250 lines unless justified |
+
+Reports are not automatically pass/fail gates. A changed result remains evidence of the
+changed model, even when it is biologically wrong. Censoring is a failed observation or
+incomplete simulation, not a physiological firing rate.
+
+## Data builders and digitizers
+
+| Command | Source and product | Validation |
+|---|---|---|
+| `python build_graph.py` | MaleCNS and FlyWire to graph and neuron metadata | Counts and transmitter selection |
+| `python build_heldout.py` | Shiu tables to held-out assays | Included populations and assay counts |
+| `python build_waveform.py` | Ache figure images to voltage traces | Scale bars, stimulus geometry, pop-on |
+| `python build_propagation.py` | Franconville OSF tables to propagation assays | Pair counts, drugs, stimulation windows |
+| `python build_kenyon.py` | Inada figures and text to KC targets | Row counts and calibration/prediction roles |
+| `python build_mb_synapses.py` | Traced synapse feather to mushroom-body contacts | Row count and neuropil labels |
+| `python build_spontaneous.py` | Dweck and Hallem ORN rates | 32 bars, reported mean and range, type mapping |
+| `python build_nagel.py` | Nagel charge panels to fast/slow excitation split | First-event slow charge fraction |
+| `python build_receptors.py` | GABA response panels to kinetic and route estimates | Protocol-specific conductance pins |
+| `python build_routes.py` | Davie and Ozel atlases to receptor priors | Annotation coverage and per-gene expression |
+| `python build_odour.py` | DoOR and Munch mapping to ethyl-butyrate rates | Receptor and glomerulus coverage |
+| `python build_bhandawat.py` | Bhandawat curves and points to transform targets | Panel calibration and curve extraction |
+| `python build_kazama.py` | Kazama and Gouwens panels to resting and train targets | Current/voltage scales, event detection, amplitudes |
+
+The [asset catalog](../../research/assets/README.md) connects each builder to its source
+figures, local paper files, derived tables, and overlays. Source figures are observations;
+digitized approximations and model-generated plots have different evidence roles.
+
+## Benchmark reports
+
+| Command | Report |
+|---|---|
+| `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
+| `python heldout.py` | Shiu activation and silencing assays |
+| `python waveform.py` | GF voltage shape across speeds and conditions |
+| `python propagation.py` | Causal response matrix, drugs, and deletion stress test |
+| `python physiology.py` | Combined frozen-model scorecard with model identity |
+| `python kenyon.py` | KC input summation, excitability, and APL feedback |
+| `python kenyon.py --circuit --odours` | Bounded mushroom-body odor representation |
+| `python kenyon.py --compartments --odours` | APL-node representation comparison |
+| `python kenyon.py --apl-only` | Graded APL light and drug time courses |
+| `python operating.py` | Antennal-lobe resting physiology and synapse probes |
+| `python operating.py --transform fast --transform all --fraction 0.5` | ORN-to-PN transform |
+| `python kazama.py` | PN current, voltage, event, and resting constraints |
+| `python pn.py` | Full cable, reduced cable, and offline spike-generation comparisons |
+| `python polarity.py` | Anatomical polarity baseline and LIF flicker |
+| `python graded.py` | Graded optic-lobe fit and temporal predictions |
+| `python routes.py` | Recurrent populations and route evidence |
+| `python fit.py` | Candidate search, validation, bounds, and ablations |
+
+`waveform.py --ensemble` compares accepted candidates. `propagation.py --fit` repins the
+stimulation/observation calibration. `fit.py` resumes named studies in `data/fit.db`.
+Such fits change the development model. Existing evaluation data reused for selection
+ceases to be independent validation.
+
+## Numerical scope
+
+`tests/test_lif.py` checks the step recurrence, Brian2 comparison, slow/graded routes,
+release resources, terminals, probes, and session continuation.
+`tests/test_gpu.py` checks float64 parity, float32 gate outcomes, mixed batches, and split launches.
+`tests/test_rules.py` checks family precedence, forced inputs, and steady initialization.
+`tests/test_connectome.py` checks graph transformations and null invariants.
+The remaining test files check specific benchmark instruments and model identity.
+
+Passing these tests verifies the implemented cases. The driven-event collision and
+censored-session continuation in [simulation state](state-and-integration.md#known-correctness-limits)
+remain open. The reduced PN cable also requires a time-step convergence check before a
+negative firing result can exclude its mechanism.

@@ -1,6 +1,6 @@
 """Inada, Tsuchimoto and Kazama 2017's Kenyon-cell recordings -> kenyon.TARGETS, one row per
 observable and class, from the text where a number is printed and from the figure panels
-otherwise (research/kenyon-cell-benchmark.md "The measurements")."""
+otherwise (research/mushroom-body/physiology.md "The measurements")."""
 
 # ruff: noqa: T201 - the printed counts are the gate
 
@@ -14,7 +14,7 @@ import pandas as pd
 import kenyon
 
 # observable, class, value, sem, n, role, source. `role` is calibration or withheld
-# (research/kenyon-cell-benchmark.md "Calibration and prediction"). A panel read carries the
+# (research/mushroom-body/physiology.md "Calibration and prediction"). A panel read carries the
 # panel; a printed number carries the sentence's location.
 ROWS = [
     # calibration: Fig 2A input resistance in GOhm, Fig 2B rate at a held potential in Hz,

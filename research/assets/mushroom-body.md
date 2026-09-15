@@ -1,0 +1,97 @@
+# Mushroom body assets
+
+Source figures retain their original pixels. Derived overlays are extraction aids, not additional
+biological observations. Historical scripts and logs retain the configurations they recorded.
+The maintained builders and scientific interpretation are linked from the [catalog](README.md).
+
+| Artifact | Role | Bytes |
+|---|---|---:|
+| [data/inada-2017/kenyon.parquet](../../data/inada-2017/kenyon.parquet) | source/derived dataset | 5,339 |
+| [data/kenyon-10a-circuit.log](../../data/kenyon-10a-circuit.log) | historical run record | 4,536 |
+| [data/kenyon-10a-compartments.log](../../data/kenyon-10a-compartments.log) | historical run record | 4,608 |
+| [data/kenyon-15a-B.log](../../data/kenyon-15a-B.log) | historical run record | 3,850 |
+| [data/kenyon-9a-gain0.005.log](../../data/kenyon-9a-gain0.005.log) | historical run record | 3,863 |
+| [data/kenyon-9a.log](../../data/kenyon-9a.log) | historical run record | 4,080 |
+| [data/kenyon-step1-circuit.log](../../data/kenyon-step1-circuit.log) | historical run record | 1,818 |
+| [data/kenyon-step1-compartments.log](../../data/kenyon-step1-compartments.log) | historical run record | 1,889 |
+| [data/kenyon-step1-full.log](../../data/kenyon-step1-full.log) | historical run record | 1,688 |
+| [data/kenyon.log](../../data/kenyon.log) | historical run record | 3,886 |
+| [data/papers/amin-2020/main.txt](../../data/papers/amin-2020/main.txt) | source text/supplement | 166,874 |
+| [data/papers/amin-2020/main.xml](../../data/papers/amin-2020/main.xml) | source morphology/model | 321,759 |
+| [data/papers/apostolopoulou-lin-2020/id.txt](../../data/papers/apostolopoulou-lin-2020/id.txt) | source text/supplement | 114 |
+| [data/papers/apostolopoulou-lin-2020/main.txt](../../data/papers/apostolopoulou-lin-2020/main.txt) | source text/supplement | 72,691 |
+| [data/papers/apostolopoulou-lin-2020/pnas.1921294117fig01.jpg](../../data/papers/apostolopoulou-lin-2020/pnas.1921294117fig01.jpg) | source figure | 135,715 |
+| [data/papers/apostolopoulou-lin-2020/pnas.1921294117fig02.jpg](../../data/papers/apostolopoulou-lin-2020/pnas.1921294117fig02.jpg) | source figure | 112,986 |
+| [data/papers/apostolopoulou-lin-2020/pnas.1921294117fig03.jpg](../../data/papers/apostolopoulou-lin-2020/pnas.1921294117fig03.jpg) | source figure | 140,527 |
+| [data/papers/apostolopoulou-lin-2020/pnas.1921294117fig04.jpg](../../data/papers/apostolopoulou-lin-2020/pnas.1921294117fig04.jpg) | source figure | 158,768 |
+| [data/papers/apostolopoulou-lin-2020/pnas.1921294117fig05.jpg](../../data/papers/apostolopoulou-lin-2020/pnas.1921294117fig05.jpg) | source figure | 190,957 |
+| [data/papers/apostolopoulou-lin-2020/pnas.1921294117fig06.jpg](../../data/papers/apostolopoulou-lin-2020/pnas.1921294117fig06.jpg) | source figure | 176,608 |
+| [data/papers/chen-2026/fig3_ab.png](../../data/papers/chen-2026/fig3_ab.png) | source figure | 205,196 |
+| [data/papers/chen-2026/fig3_apbp.png](../../data/papers/chen-2026/fig3_apbp.png) | source figure | 189,500 |
+| [data/papers/chen-2026/fig3_g.png](../../data/papers/chen-2026/fig3_g.png) | source figure | 216,718 |
+| [data/papers/chen-2026/fig3_page.png](../../data/papers/chen-2026/fig3_page.png) | source figure | 927,248 |
+| [data/papers/chen-2026/fig3_top.png](../../data/papers/chen-2026/fig3_top.png) | source figure | 573,219 |
+| [data/papers/chen-2026/gr1.jpg](../../data/papers/chen-2026/gr1.jpg) | source figure | 319,087 |
+| [data/papers/chen-2026/gr2.jpg](../../data/papers/chen-2026/gr2.jpg) | source figure | 469,228 |
+| [data/papers/chen-2026/gr3.jpg](../../data/papers/chen-2026/gr3.jpg) | source figure | 227,600 |
+| [data/papers/chen-2026/gr4.jpg](../../data/papers/chen-2026/gr4.jpg) | source figure | 394,617 |
+| [data/papers/chen-2026/gr5.jpg](../../data/papers/chen-2026/gr5.jpg) | source figure | 335,165 |
+| [data/papers/chen-2026/id.txt](../../data/papers/chen-2026/id.txt) | source text/supplement | 102 |
+| [data/papers/chen-2026/main.pdf](../../data/papers/chen-2026/main.pdf) | source paper/supplement | 3,471,600 |
+| [data/papers/chen-2026/main.txt](../../data/papers/chen-2026/main.txt) | source text/supplement | 81,839 |
+| [data/papers/chen-2026/page.html](../../data/papers/chen-2026/page.html) | source text/supplement | 258,827 |
+| [data/papers/groschner-2018/figs1.jpg](../../data/papers/groschner-2018/figs1.jpg) | source figure | 460,690 |
+| [data/papers/groschner-2018/figs2.jpg](../../data/papers/groschner-2018/figs2.jpg) | source figure | 380,459 |
+| [data/papers/groschner-2018/figs3.jpg](../../data/papers/groschner-2018/figs3.jpg) | source figure | 161,590 |
+| [data/papers/groschner-2018/figs4.jpg](../../data/papers/groschner-2018/figs4.jpg) | source figure | 156,147 |
+| [data/papers/groschner-2018/figs5.jpg](../../data/papers/groschner-2018/figs5.jpg) | source figure | 159,350 |
+| [data/papers/groschner-2018/figs6.jpg](../../data/papers/groschner-2018/figs6.jpg) | source figure | 83,079 |
+| [data/papers/groschner-2018/figs7.jpg](../../data/papers/groschner-2018/figs7.jpg) | source figure | 310,741 |
+| [data/papers/groschner-2018/fx1.jpg](../../data/papers/groschner-2018/fx1.jpg) | source figure | 261,668 |
+| [data/papers/groschner-2018/gr1.jpg](../../data/papers/groschner-2018/gr1.jpg) | source figure | 380,751 |
+| [data/papers/groschner-2018/gr2.jpg](../../data/papers/groschner-2018/gr2.jpg) | source figure | 286,355 |
+| [data/papers/groschner-2018/gr3.jpg](../../data/papers/groschner-2018/gr3.jpg) | source figure | 294,241 |
+| [data/papers/groschner-2018/gr4.jpg](../../data/papers/groschner-2018/gr4.jpg) | source figure | 417,760 |
+| [data/papers/groschner-2018/gr5.jpg](../../data/papers/groschner-2018/gr5.jpg) | source figure | 396,989 |
+| [data/papers/groschner-2018/gr6.jpg](../../data/papers/groschner-2018/gr6.jpg) | source figure | 247,776 |
+| [data/papers/groschner-2018/gr7.jpg](../../data/papers/groschner-2018/gr7.jpg) | source figure | 815,386 |
+| [data/papers/groschner-2018/id.txt](../../data/papers/groschner-2018/id.txt) | source text/supplement | 94 |
+| [data/papers/groschner-2018/main.txt](../../data/papers/groschner-2018/main.txt) | source text/supplement | 100,952 |
+| [data/papers/groschner-2018/main.xml](../../data/papers/groschner-2018/main.xml) | source morphology/model | 214,308 |
+| [data/papers/hafez-2023/main.txt](../../data/papers/hafez-2023/main.txt) | source text/supplement | 200,388 |
+| [data/papers/hafez-2023/main.xml](../../data/papers/hafez-2023/main.xml) | source morphology/model | 341,840 |
+| [data/papers/inada-2017/fig4b_zoom.png](../../data/papers/inada-2017/fig4b_zoom.png) | source figure | 72,013 |
+| [data/papers/inada-2017/fig5b_zoom.png](../../data/papers/inada-2017/fig5b_zoom.png) | source figure | 95,180 |
+| [data/papers/inada-2017/main.pdf](../../data/papers/inada-2017/main.pdf) | source paper/supplement | 3,770,985 |
+| [data/papers/inada-2017/main.txt](../../data/papers/inada-2017/main.txt) | source text/supplement | 74,543 |
+| [data/papers/inada-2017/page5.png](../../data/papers/inada-2017/page5.png) | source figure | 658,900 |
+| [data/papers/inada-2017/page6.png](../../data/papers/inada-2017/page6.png) | source figure | 640,885 |
+| [data/papers/inada-2017/supplement.pdf](../../data/papers/inada-2017/supplement.pdf) | source paper/supplement | 5,294,765 |
+| [data/papers/inada-2017/supplement.txt](../../data/papers/inada-2017/supplement.txt) | source text/supplement | 10,645 |
+| [data/papers/manoim-2022/id.txt](../../data/papers/manoim-2022/id.txt) | source text/supplement | 119 |
+| [data/papers/manoim-2022/main.txt](../../data/papers/manoim-2022/main.txt) | source text/supplement | 89,877 |
+| [data/papers/manoim-2022/nihms-1837499-f0001.jpg](../../data/papers/manoim-2022/nihms-1837499-f0001.jpg) | source figure | 1,370,037 |
+| [data/papers/manoim-2022/nihms-1837499-f0002.jpg](../../data/papers/manoim-2022/nihms-1837499-f0002.jpg) | source figure | 264,145 |
+| [data/papers/manoim-2022/nihms-1837499-f0003.jpg](../../data/papers/manoim-2022/nihms-1837499-f0003.jpg) | source figure | 447,467 |
+| [data/papers/manoim-2022/nihms-1837499-f0004.jpg](../../data/papers/manoim-2022/nihms-1837499-f0004.jpg) | source figure | 154,074 |
+| [data/papers/manoim-2022/nihms-1837499-f0005.jpg](../../data/papers/manoim-2022/nihms-1837499-f0005.jpg) | source figure | 352,004 |
+| [data/papers/manoim-2022/nihms-1837499-f0006.jpg](../../data/papers/manoim-2022/nihms-1837499-f0006.jpg) | source figure | 377,436 |
+| [data/papers/manoim-2022/nihms-1837499-f0007.jpg](../../data/papers/manoim-2022/nihms-1837499-f0007.jpg) | source figure | 174,983 |
+| [data/papers/manoim-2022/nihms-1837499-f0008.jpg](../../data/papers/manoim-2022/nihms-1837499-f0008.jpg) | source figure | 409,120 |
+| [data/papers/turner-2008/jn.2008.99.issue-2.cover.gif](../../data/papers/turner-2008/jn.2008.99.issue-2.cover.gif) | supporting artifact | 9,056 |
+| [data/papers/turner-2008/large-z9k0020887080001.jpeg](../../data/papers/turner-2008/large-z9k0020887080001.jpeg) | source figure | 301,294 |
+| [data/papers/turner-2008/large-z9k0020887080002.jpeg](../../data/papers/turner-2008/large-z9k0020887080002.jpeg) | source figure | 256,754 |
+| [data/papers/turner-2008/large-z9k0020887080003.jpeg](../../data/papers/turner-2008/large-z9k0020887080003.jpeg) | source figure | 166,072 |
+| [data/papers/turner-2008/large-z9k0020887080004.jpeg](../../data/papers/turner-2008/large-z9k0020887080004.jpeg) | source figure | 170,389 |
+| [data/papers/turner-2008/large-z9k0020887080005.jpeg](../../data/papers/turner-2008/large-z9k0020887080005.jpeg) | source figure | 219,610 |
+| [data/papers/turner-2008/Logo-footer-1557515659140.png](../../data/papers/turner-2008/Logo-footer-1557515659140.png) | source figure | 19,273 |
+| [data/papers/turner-2008/main.html](../../data/papers/turner-2008/main.html) | source text/supplement | 641,661 |
+| [data/papers/turner-2008/main.pdf](../../data/papers/turner-2008/main.pdf) | source paper/supplement | 2,498,854 |
+| [data/papers/turner-2008/main.txt](../../data/papers/turner-2008/main.txt) | source text/supplement | 116,517 |
+| [data/probe_10a_odour.py](../../data/probe_10a_odour.py) | historical experiment script | 1,719 |
+| [data/probe_kc_rest.py](../../data/probe_kc_rest.py) | historical experiment script | 1,197 |
+| [data/probe_plan_mb.py](../../data/probe_plan_mb.py) | historical experiment script | 2,097 |
+| [data/record-step1.log](../../data/record-step1.log) | historical run record | 8,952 |
+| [data/record_step1.py](../../data/record_step1.py) | historical experiment script | 2,516 |
+| [build_kenyon.py](../../build_kenyon.py) | maintained builder/digitizer | 4,567 |
+| [build_mb_synapses.py](../../build_mb_synapses.py) | maintained builder/digitizer | 3,928 |

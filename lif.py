@@ -26,7 +26,7 @@ CHUNKS = 256
 set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 
 # Synapses are conductances with reversal potentials; each constant's recording and the
-# reasons for it are in research/physiology-by-family.md "Conductances".
+# reasons for it are in research/olfaction/physiology-sources.md "Conductances".
 E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
 # mV: the slow GABA-B route's reversal, potassium, by calculation for the recording solutions
 # (Gouwens and Wilson 2009); no fly GABA-B reversal has been measured.
@@ -42,7 +42,7 @@ V_GRADED = 10.0
 # begins at the network's operating point; `Spikes.t_ms` is negative during it.
 BASELINE_MS = 1000.0
 # Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
-# recording (research/physiology-by-family.md "Baseline"); central neurons get no forced rate.
+# recording (research/olfaction/physiology-sources.md "Baseline"); central neurons get no forced rate.
 SPONTANEOUS = {
     ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs

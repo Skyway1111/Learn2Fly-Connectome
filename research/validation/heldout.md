@@ -1,0 +1,98 @@
+# Shiu experimental assays and identifier mapping
+
+Source: [Shiu et al., Nature 2024](https://www.nature.com/articles/s41586-024-07763-9),
+`data/shiu-2024/supp_tables.xlsx` and `sez_neurons.pickle`.
+Only experimental ground truth enters `data/shiu-2024/heldout.parquet`.
+Shiu-model outputs below are comparison predictions, not biological firing-rate targets.
+`build_heldout.py` constructs the mapped benchmark.
+
+## What the 164 are
+
+| Prediction class | n | Ground truth | Usable here |
+|---|---|---|---|
+| Split-GAL4 SEZ types sufficient for proboscis extension (Fig 2, Supp Table 3) | 106 | fraction of flies extending under CsChrimson, column "MN9 Optogenetic Activation" | yes: 99 types map, 13 of the 14 positives |
+| Sugar-circuit types respond, sufficient, required (Fig 1, Supp Table 2) | 24 | Shiu, Sterne et al. 2022 imaging and silencing | required: yes, 10 types, 7 required |
+| Bitter and Ir94e aversion at 50 mM and 1 M sucrose (Fig 3, Supp Table 9A) | 4 | PER counts, n = 26-32 | Ir94e rows yes. Bitter rows are already in the fit |
+| Water-responsive and water-required types (Fig 4, Supp Tables 5-6, 9B) | 21 | imaging, GtACR1 PER | no: Shiu's 18 water GRNs are v783 `LB3`, our sugar set, and MaleCNS has no water subtype |
+| JON grooming circuit (Fig 5, Supp Tables 7-8) | 7 | Hampel 2015 plus calcium imaging | yes: aBN1, aDN1, aDN2 and the JO types all map |
+
+## Mapping into MaleCNS
+
+| Shiu set | v783 cell types | MaleCNS |
+|---|---|---|
+| sugar GRNs (21) | LB3 | LB3a-d, 77 cells |
+| bitter GRNs (21) | LB1c, LB1a,LB1d, LB1b | LB1a-d, 38 |
+| Ir94e GRNs (18) | LB1e 11, LB2a-b 4, LB2c 3 | LB1e, 19 |
+| water GRNs (18) | LB3 17, LB2d 1 | not separable |
+| JO-CE (70) | JO-EV1 to EV6, JO-ED1, JO-ED2, JO-CL, JO-CM, JO-CA1, JO-CA2 | by `flywireType` |
+| JO-F (60) | JO-FV 47, JO-FD1 5, JO-FD2 6 | by `flywireType` |
+| aBN1, aDN1, aDN2 | SAD093, DNg62, DNge078 | 2 cells each |
+| MN9 | CB0701 | MN9, 2 |
+| split-GAL4 screen (106 types) | 99 map through `cell_type`. bamboo, gallinule, meteor, Salivary_MN13, TH_VUM have no v783 id. vice, weaver have no MaleCNS match | 27 also carry a `synonyms` entry |
+
+Ground-truth columns. Supp Table 3 col 1, PER fraction, 14 types above 0: roundup, G2N_1,
+FMIn, TH_VUM, usnea 1.0; rattle 0.9; Fdg, bract 0.8; diatom, phantom 0.6; clavicle, tentacular
+0.5; sink_sync 0.2; marge 0.1. Supp Table 2 col 5, required for sugar PER: Clavicle, Fdg, FMIn,
+G2N-1, Rattle, Usnea, Zorro yes; Bract, Phantom, Roundup no. Supp Table 9A, Ir94e > Chrimson:
+3 of 26 flies extend at 50 mM sucrose, 20 of 26 at 1 M; bitter: 3 of 30 and 5 of 30. Supp
+Table 8, 150 Hz JO-CE in Shiu's model: aBN1 50.8 Hz, aDN1 13.4, aDN2 19.0; 150 Hz JO-F: aBN1
+1.2, aDN1 0, aDN2 0, with the paper's imaging confirming aBN1 responds to JO-CE and not JO-F.
+
+Shiu's rules, reused: extension predicted when MN9 fires at all; required when silencing a
+type's outputs leaves MN9 at or under 80% of control. Shiu's own model scored 101 of 106 on the
+screen at 50 Hz, 6 of 10 on required, 4 of 4 on aversion, 7 of 7 on grooming.
+
+## Traps found
+
+- The screen's positives are 14 of 106. Plain accuracy rewards a brain that never fires MN9
+  with 87%. Score the screen by balanced accuracy.
+- Supp Table 3 has MN9 left and right model columns. The behavioural column is one number per type.
+- `pd.read_csv` on the v783 annotations TSV with a `usecols` subset raises IndexError in
+  pandas 3.0. Read with `dtype=str, low_memory=False`.
+
+## Scoring implementation
+
+The set has 114 conditions: screen 99 with 13 positives, required 10 with seven,
+grooming three with two, and Ir94e two with one.
+The builder maps v630 IDs through v783 `cell_type`, then `flywireType` to MaleCNS `type`.
+The ten silencing types use `synonyms`. Unmapped cases stay excluded with counts reported.
+
+`heldout.score(c,p,seed)` returns assay, condition, expected, predicted and numerical value.
+Screen uses 50 Hz, grooming 150 Hz, and Ir94e 100 Hz.
+Central activation uses `driven=True`: prescribed spikes plus permitted intrinsic spiking,
+not a simulated opsin conductance.
+
+Screen and grooming trials last 600 ms. Stimulation and readout span 100 to 600 ms.
+A positive response means any readout spike.
+Required and Ir94e trials last 1000 ms, with sugar from 200 to 800 ms and readout at 250 to 800.
+Required output must be at most 80% of control. Ir94e halving uses 20 or 100 Hz sugar.
+A silent control gives an undefined ratio and cannot support a suppression claim.
+`BATCH=32` avoids exhausting the shared event slice in crowded high-rate grooming runs.
+Any censored assay raises `OverflowError`.
+
+`summary` averages sensitivity and specificity within assays, then averages assays.
+The 99-row screen does not outweigh the three-row grooming assay by sample count.
+Report individual assays beside the aggregate. Three simulation seeds are not three animals.
+
+## Independence and biological limitations
+
+`fit.py` does not numerically optimize these assays. Using their failures to select
+later mechanisms still makes them development evidence.
+[Fit history](fit-history.md), [structural fits](structural-fit.md) and [loom fit](loom-fit.md)
+identify the original training and initially unseen seeds.
+
+Shiu distinguishes Phantom and Tentacular's basal-inhibition problem from a neuropeptide
+explanation for Usnea. A generic background increase does not explain all three.
+If central baseline activity changes, any-spike activation needs comparison with its control.
+A forced output baseline cannot demonstrate suppression by network inputs.
+
+Water and sugar are unresolved in this afferent mapping. Do not fabricate a water subtype
+or treat stimulation of the same LB3 population as an independent water test.
+The model's quoted JO rates in Supp Table 8 are not recorded firing rates.
+
+## Name normalization
+
+The split-GAL4 pickle has `Asteroid` where Supp Table 3 has `asteroid`.
+`build_heldout.py` matches lowercase names. Preserve that normalization when rebuilding.
+The nominal 164 includes several categories and overlapping biological questions;
+it must not be reported as 164 new independent mapped experiments.

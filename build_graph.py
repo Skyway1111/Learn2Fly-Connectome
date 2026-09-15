@@ -41,7 +41,7 @@ neurons = ann[ann.status == "Traced"][
 nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[["body", "consensus_nt"]]
 neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(columns="body")
 # `nt`, the transmitter the model signs by: consensus_nt where MaleCNS has a call, else FlyWire's
-# per-type majority through flywireType. Why: research/ignition-and-taste-path.md.
+# per-type majority through flywireType. Why: research/validation/taste-path.md.
 no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
 neurons["nt"] = neurons.consensus_nt.where(~no_call, flywire_nt(neurons.flywireType))
 keep = set(neurons.bodyId)
@@ -64,7 +64,7 @@ w.to_parquet(D + "graph.parquet", index=False)
 # Receptive field per neuron: synapse-weighted centroid and spread of its hex-assigned inputs in
 # the column plane. The hex axes sit at 120 degrees (each eye is round in that plane, 3.3:1 in
 # the other), so x = hex1 - hex2 / 2, y = hex2 * sqrt(3) / 2 puts neighbouring columns one apart.
-# Anatomy of the real wiring, so a rewired null keeps it. research/loom-encoder.md.
+# Anatomy of the real wiring, so a rewired null keeps it. research/vision/loom-input.md.
 column = pd.DataFrame(
     {"pre": neurons.bodyId, "x": neurons.hex1 - neurons.hex2 / 2, "y": neurons.hex2 * np.sqrt(3) / 2}
 ).dropna()

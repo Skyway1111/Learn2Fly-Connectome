@@ -25,7 +25,7 @@ FLYWIRE = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/flywire-v783/"
 # type; the family tables, the exponent, the reversals and G_SYN are pinned reads in lif.py.
 SPACE = {
     # under the resistance rule the full graph is silent at gain 0.02 and past a cap at 0.05
-    # with the rest at Shiu's values (research/physiology-by-family.md "Conductances")
+    # with the rest at Shiu's values (research/olfaction/physiology-sources.md "Conductances")
     "gain": (0.002, 0.5, True),
     # inhibition is a conductance with 8 mV of driving force at rest against excitation's 52,
     # so the ratio ranges further up than the current-based 4.

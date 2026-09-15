@@ -23,7 +23,7 @@ from lif import Stimulus
 DATA = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/franconville-2018/"
 TARGETS = DATA + "propagation.parquet"
 # Franconville name -> (MaleCNS types, confidence), resolved through the Rubin lab's crosswalk
-# (research/causal-propagation.md "Mapping"); frozen at the prediction commit.
+# (research/validation/propagation-protocol.md "Mapping"); frozen at the prediction commit.
 TYPES = {
     "E-PG": (["EPG"], "high"),
     "P-EG": (["PEG"], "high"),
