@@ -14,7 +14,7 @@ Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md
 | Dynamics, connectivity, encoder, GPU, parallel execution | `python -m pytest tests` | Numerical and protocol tests pass |
 | Model, parameters, anatomical null | `python reflexes.py` | Six-seed gate and both nulls reported |
 | Learning circuit, MBON readouts, session branches | `python conditioning.py` | The frozen identity reproduces, no run censored, paired equals unpaired |
-| The timing rule, its constants, the plastic kernels | `python learning.py --fit`, then `python learning.py` | The fit's constants equal `plasticity.RULE`; the report's Handler bounds hold and no run censors |
+| Bounded timing rule and its instruments | `python learning.py --fit`, `--scan`, `--rest`, then `python learning.py` | Fit constants equal `RULE`; every declared bound appears in the verdict; scientific misses retain exit 1; no run censors |
 | Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
 | ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
 | A digitizer or source mapping | Its builder below | Calibration and source checks pass |
@@ -42,6 +42,7 @@ incomplete simulation, not a physiological firing rate.
 | `python build_bhandawat.py` | Bhandawat curves and points to transform targets | Panel calibration and curve extraction |
 | `python build_kazama.py` | Kazama and Gouwens panels to resting and train targets | Current/voltage scales, event detection, amplitudes |
 | `python build_handler.py` | Handler 2019's timing, messenger, receptor and behaviour panels to `data/handler-2019/handler.parquet` with overlays | Each y axis from its ticks or its extent, Fig 2E's six significance calls, Fig 6E's two ratios |
+| `python build_vrontou.py` | Full-resolution Figure 4 to six PPL1 rate traces and baselines | Each time axis's own ticks, shared printed rate axes, overlay, source type labels |
 
 The [asset catalog](../../research/assets/README.md) connects each builder to its source
 figures, local paper files, derived tables, and overlays. Source figures are observations;
@@ -52,7 +53,10 @@ digitized approximations and model-generated plots have different evidence roles
 | Command | Report |
 |---|---|
 | `python conditioning.py` | Learning-circuit census, KC-to-MBON range, both DAN modalities, APL rows, the frozen protocol |
-| `python learning.py` | The rule on the frozen circuit: the record's protocol, the Handler and record interval scans with their bounds, the receptor arms, reversal, the gamma-5 mismatch, the Hige transfers |
+| `python learning.py` | Frozen, Handler, record, receptor, reversal, mismatch, Hige, alpha2sc, tonic background, S4, and launch comparison; one named bounds verdict |
+| `python learning.py --fit` | Bounded compartment gain refit, ceiling floor and sensitivity, comparison with step 2 |
+| `python learning.py --scan` | Twenty gain refits across dopamine/calcium kinetics; withheld bounds and unpaired coupling |
+| `python learning.py --rest` | Sixty-minute Poisson trajectories from three starts, their equilibria and relaxation, rate grid and 40-minute contour |
 | `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python heldout.py` | Shiu activation and silencing assays |
 | `python waveform.py` | GF voltage shape across speeds and conditions |

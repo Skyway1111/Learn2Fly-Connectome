@@ -209,3 +209,21 @@ launches; the compartment tiling over three neuropils.
 | `python build_handler.py` | about 5 s | ten panels and four traces, three overlays |
 | `python build_mb_synapses.py` | 29 s | `data/build-mb-synapses.log`; three trees instead of one |
 | `python -m pytest tests`, 100 tests | 625 s | `data/tests-step2-learning.log`: all passed; the plastic parity run adds 40 s |
+
+Step 3 of the learning roadmap, 2026-09-15. Bounded compartment strengths and event-ordered
+maps use the existing kernels. The chosen pairing and tonic-head launch length is 2 ms.
+Sessions prepare the intrinsic GPU table once per experience, retaining per-launch efficacy.
+
+| What | Wall or allocation | Evidence |
+|---|---|---|
+| `python build_mb_synapses.py` | 29 s | `data/build-mb-synapses-step3.log`; CRE added, every gL label identical |
+| Gain refit, after graph load | 5.7 s | `data/learning-fit-step3.log`; exact two-gain replay and four ceilings |
+| Kinetic scan, after graph load | 20.4 s | `data/learning-scan.log`; 20 six-seed refits |
+| Full-compartment 60-minute rest, after graph load | 202.5 s | `data/learning-rest.log`; six Poisson rasters, three starts, separate fitted equilibria |
+| `python conditioning.py` | 60 s | `data/conditioning-step3.log`; frozen pins reproduced after the sparse-raster fix |
+| `python -m pytest tests`, 107 tests | 545.84 s | `data/tests-step3-learning.log`; all passed, 28 Brian2 deprecation warnings |
+| Final mixed-length, table, cap, and small-graph GPU checks | 25.99 s | `data/tests-step3-gpu-final.log`; four tests passed |
+| `python reflexes.py --no-null --seeds 6` | 32 s; warm 0.241 to 0.248 s per simulated s per candidate | `data/reflexes-step3-learning.log`; the same four physiological check categories miss |
+| Constant raster, 500 cells over 2 s | 80.53 MB to 0.53 MB peak allocation | `data/learning-performance.log`; identical spike-raster hash |
+| Intrinsic table, 16,157 cells | 35.06 ms construction per launch becomes once per experience | Same log; identical float32 table hash and f64 split-session parity |
+| `python learning.py`, six seeds, 2 ms heads | 2,136 s | `data/learning-step3.log`; all 11 blocks ran, 67/73 bounds held, no run censored; exit 1 records the six declared misses |

@@ -203,6 +203,7 @@ def mbon(  # noqa: PLR0913 - the record, the probe row, the cell, the window, th
     idx = np.array([cell])
     return {
         "spikes": s.count(idx, t0, t0 + WINDOW_MS) - s.count(idx, t0 - WINDOW_MS, t0),
+        "spikes_raw": s.count(idx, t0, t0 + WINDOW_MS),
         "charge_pc": float((g[0] + g[2]).sum() * (lif.E_E - HOLD_MV) * p.dt / 1000),
         "clamp_pc": float(-clamp.sum() * p.dt / 1000),
         "peak_pa": float(-clamp.min()),

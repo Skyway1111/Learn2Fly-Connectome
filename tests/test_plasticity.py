@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 C = len(plasticity.COMPARTMENTS)
 G4, G5 = plasticity.COMPARTMENTS.index("g4"), plasticity.COMPARTMENTS.index("g5")
 TEST_RULE = {"tau_k": 400.0, "tau_d": 900.0, "tau_i": 700.0, "eta_a": 0.003, "eta_e": 0.005,
-             "tau_a": 300.0, "tau_e": 500.0, "beta": 0.2}  # fmt: skip
+             "tau_a": 300.0, "tau_e": 500.0, "beta": 0.2, "w_max": 8.0}  # fmt: skip
 EQUAL = {**TEST_RULE, "tau_i": 900.0}  # the cascade at the dopamine's constant: the limit forms
 G4_SHARE = np.eye(C)[G4]  # an edge with every synapse in g4
 
@@ -65,11 +65,12 @@ def integrated(events: list[tuple[float, int]], t1: float, rule: dict) -> dict[s
     tau_k, tau_d, tau_i, tau_a, tau_e, beta = (rule[k] for k in names)
 
     def rhs(_: float, y: np.ndarray) -> list[float]:
-        k, d, g, i, a, e, _acc = y
+        k, d, g, i, a, e, w = y
         return [-k / tau_k, -d / tau_d, (d - g) / tau_i, (g - i) / tau_i,
-                -a / tau_a + k * d + beta * d, -e / tau_e, k * d]  # fmt: skip
+                -a / tau_a + k * d + beta * d, -e / tau_e, -rule["eta_a"] * k * d * w]  # fmt: skip
 
     y, t, pot = np.zeros(7), events[0][0], 0.0
+    y[-1] = 1.0
     for t_next, cell in [*events, (t1, -1)]:
         if t_next > t:
             y = solve_ivp(rhs, (t, t_next), y, rtol=1e-12, atol=1e-15).y[:, -1]
@@ -78,9 +79,10 @@ def integrated(events: list[tuple[float, int]], t1: float, rule: dict) -> dict[s
             y[1] += 1.0
         elif cell == 0:
             pot += y[3]
+            y[-1] = rule["w_max"] - (rule["w_max"] - y[-1]) * np.exp(-rule["eta_e"] * y[3])
             y[5] += y[3]
             y[0] += 1.0
-    return dict(zip(("k", "dop", "g", "ip3", "camp", "er", "acc"), y, strict=True)) | {"pot": pot}
+    return dict(zip(("k", "dop", "g", "ip3", "camp", "er", "w"), y, strict=True)) | {"pot": pot}
 
 
 def state(r: Rule, t1: float) -> dict[str, float]:
@@ -97,10 +99,9 @@ def test_the_event_loop_matches_scipy_on_a_two_spike_train(rule: dict) -> None:
     got = state(r, 1500.0)
     for name, value in got.items():
         assert abs(value - want[name]) < 1e-9, name
-    # `apply` took acc and pot onto u once: eta_e pot - eta_a acc, then cleared them
-    assert abs(r.u[0, 0] - (rule["eta_e"] * want["pot"] - rule["eta_a"] * want["acc"])) < 1e-9
-    assert r.acc[0, 0, G4] == r.pot[0, 0, G4] == 0.0
-    assert r.states == 1 + 3 * C
+    assert abs(r.w[0, 0, G4] - want["w"]) < 1e-9
+    assert r.alpha[0, 0, G4] == 1.0 and r.beta[0, 0, G4] == 0.0
+    assert r.states == 1 + 3 * C + 1
 
 
 def test_order_decides_which_drive_moves() -> None:
@@ -108,18 +109,18 @@ def test_order_decides_which_drive_moves() -> None:
     tau_kd = 1 / (1 / tau_k + 1 / tau_d)
     # KC first: no IP3 was there to read, so only the coincidence integral over the DAN's tail
     r = observed([(100.0, 0), (300.0, 1)], 1000.0)
-    assert r.u[0, 0] < 0
+    assert r.w[0, 0, G4] < 1
     acc = np.exp(-200 / tau_k) * tau_kd * (1 - np.exp(-700 / tau_kd))
-    assert abs(r.u[0, 0] + TEST_RULE["eta_a"] * acc) < 1e-12
+    assert abs(r.w[0, 0, G4] - np.exp(-TEST_RULE["eta_a"] * acc)) < 1e-12
     # DAN first: the KC spike reads the IP3 the dose made, and the integral runs on D's tail
     r = observed([(100.0, 1), (300.0, 0)], 1000.0)
     acc = np.exp(-200 / tau_d) * tau_kd * (1 - np.exp(-700 / tau_kd))
     pot = integrated([(100.0, 1), (300.0, 0)], 1000.0, TEST_RULE)["pot"]
     assert pot > 0
-    assert abs(r.u[0, 0] - (TEST_RULE["eta_e"] * pot - TEST_RULE["eta_a"] * acc)) < 1e-9
-    # no DAN: every trace but k stays exactly 0, and so does u
+    assert abs(r.w[0, 0, G4] - (8 - 7 * np.exp(-TEST_RULE["eta_e"] * pot)) * np.exp(-TEST_RULE["eta_a"] * acc)) < 1e-9
+    # no DAN: every trace but k stays exactly 0, and strengths stay at one
     r = observed([(100.0, 0), (400.0, 0)], 1000.0)
-    assert r.u[0, 0] == 0.0
+    assert (r.w == 1.0).all()
     assert all(getattr(r, name).sum() == 0.0 for name in ("dop", "g", "ip3", "camp", "er"))
 
 
@@ -128,7 +129,7 @@ def test_the_same_record_through_any_launch_split_is_one_state() -> None:
     whole = observed(events, 1500.0)
     for splits in ((350.0,), (600.0,), (123.4, 350.0, 600.0, 1400.0)):
         split = observed(events, 1500.0, splits=splits)
-        for name in ("u", "k", "dop", "g", "ip3", "camp", "er"):
+        for name in ("w", "k", "dop", "g", "ip3", "camp", "er"):
             np.testing.assert_allclose(getattr(split, name), getattr(whole, name), rtol=0,
                                        atol=1e-12, err_msg=name)  # fmt: skip
 
@@ -138,17 +139,19 @@ def test_each_receptor_arm_deletes_its_branch_and_nothing_else() -> None:
     wt = observed(events, 1500.0)
     dopr1 = observed(events, 1500.0, arm="dopr1")
     assert dopr1.camp.sum() == 0.0  # no cAMP, no depression: the potentiation alone
-    assert dopr1.u[0, 0] > 0
+    assert dopr1.w[0, 0, G4] > 1
     for name in ("k", "dop", "g", "ip3", "er"):
         np.testing.assert_array_equal(getattr(dopr1, name), getattr(wt, name), err_msg=name)
     for arm in ("dopr2", "gq"):
         off = observed(events, 1500.0, arm=arm)
         assert off.g.sum() == off.ip3.sum() == off.er.sum() == 0.0
-        assert off.u[0, 0] < 0  # the coincidence branch alone: depression under both orders
+        assert off.w[0, 0, G4] < 1  # the coincidence branch alone: depression under both orders
         for name in ("k", "dop", "camp"):
             np.testing.assert_array_equal(getattr(off, name), getattr(wt, name), err_msg=name)
-    # the wild type is their sum: eta_e pot from the IP3 branch, -eta_a acc from cAMP's
-    assert abs(wt.u[0, 0] - (dopr1.u[0, 0] + observed(events, 1500.0, arm="dopr2").u[0, 0])) < 1e-12
+    pot = integrated(events, 1500.0, TEST_RULE)["pot"]
+    assert abs(dopr1.w[0, 0, G4] - (8 - 7 * np.exp(-TEST_RULE["eta_e"] * pot))) < 1e-9
+    assert abs(wt.w[0, 0, G4] - integrated(events, 1500.0, TEST_RULE)["w"]) < 1e-9
+
 
 
 def test_a_gamma5_pulse_reaches_mbon05_through_its_g5_synapses_alone(
@@ -179,12 +182,16 @@ def test_a_gamma5_pulse_reaches_mbon05_through_its_g5_synapses_alone(
     assert (rule.dop[0, :, [c for c in range(C) if c != G5]] == 0).all()
     assert rule.dop[0, :, G5].max() > 0
     rule.apply()
-    moved, right = rule.u[0] != 0, side[comp.kc_row] == "R"
+    moved, right = rule.w[0, :, G5] != 1, side[comp.kc_row] == "R"
     assert moved.any()
+    assert (rule.w[0, :, np.arange(C) != G5] == 1).all()
     assert (comp.share[moved, G5] > 0).all()
     assert right[moved].all()
     assert (comp.share[~moved & right, G5] == 0).all()
     table = circ.plastic
+    assert rule.states == comp.kcs.size * (1 + 3 * C) + int(
+        (table[list(plasticity.COMPARTMENTS)] > 0).to_numpy().sum()
+    )
     primary = table.post.to_numpy() == circ.outputs["MBON05"]
     assert table.g5[moved & primary].sum() == table.g5[primary].sum() > 0
     assert table.g5[primary].sum() / table.synapses[primary].sum() < 0.05  # the g5 border share
@@ -250,17 +257,17 @@ def test_a_session_with_a_rule_splits_at_a_spike_and_restores(
     whole, a = run(None)
     for split in (baseline + 10.0, baseline + 30.0, baseline + 50.0, 17.3):  # a spike, a pulse
         brain, b = run(split)
-        for name in ("u", "k", "dop", "g", "ip3", "camp", "er", "tk", "ts"):
+        for name in ("w", "k", "dop", "g", "ip3", "camp", "er", "tk", "ts"):
             np.testing.assert_allclose(getattr(brain.rule, name), getattr(whole.rule, name),
                                        rtol=0, atol=1e-12, err_msg=name)  # fmt: skip
         for got, want in zip(b, a, strict=True):
             assert (got.t_ms == want.t_ms).all()
             assert (got.neuron == want.neuron).all()
-    assert whole.rule.u[0, 0] != 0.0  # the pairing moved the edge on both replicates
-    assert whole.rule.u[0, 0] == whole.rule.u[1, 0]  # commanded spikes: the same record
-    # the factor in force on the next launch is exp(u): the second experience's charge scales
+    assert whole.rule.w[0, 0, G4] != 1.0  # the pairing moved the edge on both replicates
+    assert whole.rule.w[0, 0, G4] == whole.rule.w[1, 0, G4]  # commanded spikes: the same record
+    # the factor in force on the next launch is w: the second experience's charge scales
     snap = whole.snapshot()
-    ratio = float(np.float32(100 * np.float32(np.exp(whole.rule.u[0, 0])))) / 100
+    ratio = float(np.float32(100 * whole.rule.factor(0)[0])) / 100
     assert ratio != 1.0
     probe = whole.run(1800.0, [read], probe=[2])
     fresh = session.Session(c, P, [0, 1])
@@ -279,3 +286,22 @@ def test_a_session_with_a_rule_splits_at_a_spike_and_restores(
     assert (again[0].v == probe[0].v).all()
     with pytest.raises(ValueError, match="replicates"):
         session.Session(c, P, [0], Rule.new(toy(), 2))
+
+
+def test_contacts_mix_linearly_and_saturation_counts_labelled_strengths() -> None:
+    r = Rule.new(toy(0.5 * G4_SHARE), 1)
+    assert r.w.shape == (1, 1, C) and (r.w == 1).all()
+    r.w[0, 0, G4] = 0.1
+    assert r.factor(0)[0] == np.float32(0.55)
+    assert r.saturated() == 0
+    r.w[0, 0, G4] = plasticity.W_MAX
+    assert r.saturated() == 1
+
+
+@pytest.mark.parametrize("arm,want", [("dopr1", 8.0), ("dopr2", 0.0)])
+def test_a_huge_dose_reaches_the_bound_exactly(arm: str, want: float) -> None:
+    r = Rule.new(toy(dose=1e6), 1, arm, TEST_RULE)
+    r.observe([spikes([(0.0, 1), (500.0, 0)])], 1000.0)
+    r.apply()
+    assert r.w[0, 0, G4] == want
+    assert (r.w >= 0).all() and (r.w <= 8).all()

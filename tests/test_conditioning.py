@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -37,18 +38,19 @@ def test_the_circuit_names_one_output_per_type_and_the_gamma4_dans(
     assert circ.dans.size == 31
     assert (n.somaSide.iloc[circ.dans] == conditioning.SIDE).all()
     plastic = circ.plastic
-    assert (plastic.g4 <= plastic.gl).all()
     assert (plastic.gl <= plastic.synapses).all()
-    gamma = plastic[["g1", "g2", "g3", "g4", "g5"]].sum(1)
-    assert (gamma <= plastic.gl).all()  # a gamma label sits on a gL synapse alone
-    assert (plastic[["pedc", "a1", "a2", "a3"]].sum(1) <= plastic.synapses - plastic.gl).all()
+    gamma = plastic[["g1", "g2", "g3", "g4", "g5"]].sum(axis=1)
+    syn = conditioning.mb_synapses(full, circ.sub, ["neuropil", "compartment"])
+    assert syn.neuropil[syn.compartment.isin(["g1", "g2", "g3", "g4", "g5"])].isin(["gL", "CRE"]).all()
+    assert (gamma <= plastic.synapses).all()
+    assert (plastic[["pedc", "a1", "a2", "a3"]].sum(axis=1) <= plastic.synapses - plastic.gl).all()
     assert (plastic.weight == plastic.synapses).mean() > 0.9  # the feather and the graph agree
     keys = circ.sub.pre.astype(np.int64) * circ.sub.n + circ.sub.post
     want = plastic.pre.to_numpy(np.int64) * circ.sub.n + plastic.post
     assert (keys[plastic.edge] == want).all()
     primary = plastic[(plastic.role == "output") & (plastic.post == circ.outputs["MBON05"])]
     assert 0.8 < primary.gl.sum() / primary.synapses.sum() < 0.85  # the rest in CRE, beside gL
-    assert 0.85 < primary.g4.sum() / primary.gl.sum() < 0.95  # the rule misses its own bar
+    assert 0.85 < primary.g4.sum() / primary.synapses.sum() < 0.95
     on_pattern = primary[primary.pre.isin(circ.kcs)].synapses.sum() / primary.synapses.sum()
     assert on_pattern > 0.95  # the rest: 504 synapses from left gamma KCs, 228 from right a'/b'
 
@@ -76,7 +78,7 @@ def test_pulses_force_one_spike_per_dan_at_the_commanded_steps_and_light_none(
     idx, g = lif.drive(light, steps, P.dt)
     assert idx.tolist() == dans.tolist()
     lit = conditioning.PULSES * P.steps(conditioning.PULSE_MS)
-    assert (g > 0).sum(1).tolist() == [lit, lit]
+    assert (g > 0).sum(axis=1).tolist() == [lit, lit]
     assert g.max() == 4.0
 
 
@@ -120,5 +122,8 @@ def test_charge_on_a_fan_in_cell_equals_the_closed_form(fan_in: Callable) -> Non
     assert abs(got["clamp_pc"] - got["charge_pc"]) < 1e-12
     assert abs(got["peak_pa"] - ge0 * ag * (lif.E_E - conditioning.HOLD_MV)) < 1e-9
     assert got["spikes"] == steps_of(s, 1).size  # every crossing is inside the window
+    tonic = replace(s, t_ms=np.array([t0 - 1, t0 + 1]), neuron=np.array([1, 1], np.int32))
+    read = conditioning.mbon(tonic, 0, 1, t0, 0.0, P)
+    assert read["spikes"] == 0 and read["spikes_raw"] == 1  # tonic spikes cannot cancel a gate
     with pytest.raises(ValueError, match="outside the trial"):
         conditioning.mbon(s, 0, 1, t0 + P.dt, 0.0, P)  # one step past the trace, never truncated

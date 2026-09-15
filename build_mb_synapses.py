@@ -29,6 +29,7 @@ COMPARTMENT_DANS = {
            "PPL101": "g1"},
     "PED": {"PPL101": "pedc"},
     "aL": {"PAM11": "a1", "PPL105": "a2", "PPL106": "a3"},
+    "CRE": {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5"},
 }  # fmt: skip
 COMPARTMENTS = ("g1", "g2", "g3", "g4", "g5", "pedc", "a1", "a2", "a3")  # the labels above
 NM_PER_VOXEL = 8.0  # MaleCNS v1.0's voxel, the feather's coordinate unit
@@ -94,6 +95,12 @@ def main() -> int:
     t0 = time.perf_counter()
     c = connectome.load()
     df = build(c)
+    if Path(OUT).exists():
+        old = pd.read_parquet(OUT, columns=["pre", "post", "neuropil", "compartment"])
+        gl = df.neuropil == "gL"
+        pd.testing.assert_frame_equal(df.loc[gl, ["pre", "post"]], old.loc[gl, ["pre", "post"]])
+        assert np.array_equal(df.compartment[gl].to_numpy(), old.compartment[gl].to_numpy())
+        print(f"gL labels bit-identical on {gl.sum():,} synapses")
     Path(OUT).parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT, index=False)
     n = c.neurons
@@ -141,18 +148,26 @@ def main() -> int:
               + ", ".join(f"{k} {v:,}" for k, v in by_compartment.items() if v))  # fmt: skip
     kc_pre = label[df.pre] == "Kenyon_Cell"
     shares = {}
+    mbon05_gl = []
     print("\nKC-to-MBON synapses by compartment (`<none>` outside the tiled neuropils or beyond "
           "the references):")  # fmt: skip
     for mbon in ("MBON05", "MBON21", "MBON29"):
         for cell in np.flatnonzero((n.type == mbon).to_numpy()):
             sel = kc_pre & (df.post.to_numpy() == cell)
             counts = df.compartment[sel].value_counts()
-            gl = counts[counts.index.isin(list(COMPARTMENT_DANS["gL"].values()))]
+            gl = df.compartment[sel & (df.neuropil == "gL")].value_counts()
             share = gl.get("g4", 0) / max(gl.sum(), 1)
             shares[mbon] = min(shares.get(mbon, 1.0), share)
             print(f"  {mbon} {n.somaSide.iloc[cell]} soma, {sel.sum():,} synapses: "
                   + ", ".join(f"{k} {v:,}" for k, v in counts.items() if v)
                   + f"; g4 share of the gL contacts {share:.3f}")  # fmt: skip
+            cre = df.compartment[sel & (df.neuropil == "CRE")].value_counts()
+            print("    CRE: " + ", ".join(f"{k} {v:,}" for k, v in cre.items() if v)
+                  + f"; whole-cell g4 share {counts.get('g4', 0) / max(sel.sum(), 1):.3f}")
+            if mbon == "MBON05":
+                mbon05_gl.append(gl.get("g4", 0))
+    assert 12213 in mbon05_gl  # the right-input cell has its soma on the left
+    print("MBON05's selected gL g4 count 12,213 reproduced")
     named = set(df.neuropil.cat.categories)
     print(f"\ncompartment rule: MBON05's worst gL g4 share {shares['MBON05']:.3f} against the "
           f"{MBON05_G4_SHARE} committed before the run, so the gL set is MBON05's plastic set "

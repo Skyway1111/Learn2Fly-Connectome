@@ -12,8 +12,8 @@ presynaptic cells as a silent boundary supplying 22.5% of the circuit's input sy
 383 cholinergic uniglomerular PNs on it rest at Turner 2008's 4.6 Hz as terminals and follow
 Olsen 2010's Eq 1 (Rmax 165, sigma 12, exponent 1.5) over DoOR's ORN rates under an odour,
 the 500 ms valve of Turner's protocol; the other PNs, the 661 central-complex cells and the
-10,494 unclassed inputs stay silent, the DANs with them (no tonic rate is pinned; Berry
-2012's is 10b's). The synapse file resolves the lobes, the peduncle and the calyx and no
+10,494 unclassed inputs stay silent, the DANs with them in the frozen baseline. The bounded
+rule's background protocols add `learning.TONIC`. The synapse file resolves the lobes, the peduncle and the calyx and no
 compartment (`build_mb_synapses.py`: gL 1.13M, CA 0.51M, aL 0.38M, b'L 0.36M, bL 0.32M,
 a'L 0.17M, PED 0.16M of the 3.92M synapses with an endpoint in the circuit), so 15c's APL
 nodes are those seven plus one for the rest, and 10b's compartments come from the MBON
@@ -166,13 +166,16 @@ the bar. A majority vote over the 5, 15, and 31 nearest references moves that to
 the bar as written (`data/probe_compartment_k.py`, `data/probe-compartment-k.log`). The
 vote is not adopted: tuning the neighbour count to clear a bar is a rebaseline.
 
-The fallback stands: the gamma-lobe set is the plastic set for MBON05, and the gamma4 and
-gamma5 split for MBON21 and MBON29 is unresolved between anatomy and border error.
-`conditioning.Circuit.plastic` carries the gL count and one count per compartment label per
-edge. The rule reads the labels as synapse shares, so an edge's update is the sum over the
-compartments its synapses sit in, and MBON05's 3,211 unlabelled contacts dilute its update.
-[Circuit baseline](../learning/circuit-baseline.md) records the selection and the
-[timing rule](../learning/timing-rule.md) the read.
+The gL fallback remains the historical circuit calibration. Step 3 adds a separate CRE tree,
+PAM08/PAM07 for gamma4 and PAM01 for gamma5, while every gL label reproduces bit for bit.
+The selected MBON05 has 12,213 gamma4 contacts in gL and 2,783 in CRE, or 87.2875% of
+all 17,180 KC contacts. Its gamma5 share is 589 / 17,180, or 3.4284%, including 123 in CRE.
+MBON21's whole-cell gamma4/gamma5 shares are 74.949%/18.442% on the selected output;
+MBON29's are 57.658%/39.522%. The 5 um nearest-reference rule remains an anatomical assumption.
+MBON11 retains 2,438 unlabelled central-brain contacts without a DAN reference.
+`conditioning.Circuit.plastic` carries the gL count and each compartment count per edge.
+Each labelled compartment now has an independent bounded strength, mixed linearly with
+unlabelled contacts at one. [Bounded rule](../learning/bounded-rule.md) records the refit.
 
 ## Implementation and observation semantics
 
@@ -180,7 +183,8 @@ compartments its synapses sit in, and MBON05's 3,211 unlabelled contacts dilute 
 `kenyon.uniglomerular` selects cholinergic PN types whose first name component matches a graph ORN glomerulus.
 `mushroom_body` writes their `spontaneous_hz` to `PN_REST_HZ` and other boundary rates to zero.
 The fixed circuit retains MBON-to-DAN feedback, DPM, and DAN cells.
-No pinned tonic DAN drive is present. Silence at the boundary is an experimental assumption.
+Silent-background trials retain the explant assumption. The background, S4, and launch
+experiments use `learning.TONIC`, with its rate-transfer assumptions recorded beside them.
 
 `door_rates` joins odor names to InChIKey using per-receptor `Or*.csv` files.
 `door_response_matrix.csv` has InChIKey rows. `door_mappings.csv` maps receptors to glomeruli.

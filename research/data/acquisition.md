@@ -67,3 +67,10 @@ of the recorded environment, not permanent properties of external services.
 
 - **Nagel 2015's `supplement-2.pdf` is the reporting checklist.** The Supplementary Figures are
   the `.doc`, whose legends carry no constants: every number is in the main text's Methods.
+
+- **Vrontou 2021 and Placais 2012.** Direct PMC and PubMed requests returned browser challenges.
+  Europe PMC supplied `PMC8612741/fullTextXML` and the Placais abstract through
+  `search?query=EXT_ID:22366756&format=json&resultType=core`. The XML identifies a working
+  NCBI Figure 4 blob. The full-resolution image came from the publisher CDN,
+  `https://ars.els-cdn.com/content/image/1-s2.0-S0960982221012483-gr4_lrg.jpg`, HTTP 200,
+  2,516,664 bytes. Sources are under `data/papers/vrontou-2021/` and `placais-2012/`.

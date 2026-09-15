@@ -186,13 +186,14 @@ def _rule_key(p: lif.Params) -> tuple[float, ...]:
             p.gain, p.inh_ratio, p.tau_s)  # fmt: skip
 
 
-def _tables(
-    c: Connectome, runs: Sequence[Run], dtype: torch.dtype
+def rule_tables(
+    c: Connectome, runs: Sequence[Run], precision: str = "f32"
 ) -> tuple[torch.Tensor, list[int]]:
     """The rule table (n, C, FIELDS), a column per distinct `_rule_key`, and each run's column."""
     by_key = {_rule_key(r.p): r.p for r in runs}
     keys = sorted(by_key)
     columns = [np.stack(list(lif.rules(c, by_key[key]).values()), 1) for key in keys]
+    dtype = torch.float64 if precision == "f64" else torch.float32
     table = torch.from_numpy(np.stack(columns, 1)).to(dtype).cuda()
     return table, [keys.index(_rule_key(r.p)) for r in runs]
 
@@ -259,7 +260,8 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
 
 
 def launch(  # noqa: PLR0915 - one launch, one function
-    c: Connectome, runs: Sequence[Run], *, state: State | None = None, precision: str = "f32"
+    c: Connectome, runs: Sequence[Run], *, state: State | None = None, precision: str = "f32",
+    prepared_rules: tuple[torch.Tensor, list[int]] | None = None,
 ) -> tuple[list[lif.Spikes], State]:
     """`runs` in one launch from `state` (every cell at rest when None); the state after."""
     _check(runs)
@@ -278,12 +280,12 @@ def launch(  # noqa: PLR0915 - one launch, one function
             raise ValueError(msg)
     runs = [runs[k] for k in order]  # state rows are in sorted order
     dtype = torch.float64 if precision == "f64" else torch.float32
-    table, table_col = _tables(c, runs, dtype)
+    table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
     if state is None:
         state = new_state(n, runs, precision, table, table_col, order)
     lengths, trial0 = lengths[order], np.array([r.trial0 for r in runs])
     t_max, t_out = int(lengths.max()), int((lengths - trial0).max())
-    live = np.array([np.flatnonzero(lengths > t).max() + 1 for t in range(t_max)], np.int32)
+    live = np.searchsorted(-lengths, -np.arange(t_max), side="left").astype(np.int32)
     consts = _consts(runs, table_col, f64=precision == "f64")
     force_ptr, force_nrn, stim = _rasters(runs, n, t_max, lif.terminals(c))
     driven = sorted({int(i) for r in runs if r.drive_idx is not None for i in r.drive_idx})

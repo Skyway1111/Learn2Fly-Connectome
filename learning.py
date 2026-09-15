@@ -1,6 +1,6 @@
-"""Step 2: the timing rule fit on Handler 2019's rasters, then measured on the frozen circuit."""
+"""Bounded timing rule: Handler refit, resting point, kinetic scan, and network report."""
 
-# The record is research/learning/timing-rule.md: the rule, the fit, every block and its bounds.
+# The record is research/learning/bounded-rule.md.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the fit, the protocol runner and the report's blocks share one home
@@ -50,23 +50,20 @@ SEEDS = 6
 PRE, POST = 2, 2  # reads before and after one pairing, Handler's two and two
 FRACTION = 0.05  # of the pattern side's KCs, the frozen cue's and the Hige cues'
 OVERLAP = 1 / 3  # the CS- shares this of the CS+'s cells
-FINE_MS = 50.0  # the launch length through a pairing trial, where the observables are sampled
-SAMPLE_MS = 50.0  # the fit's sampling of the observables on the rasters
+FINE_MS = 2.0  # 50 and 10 ms miss MBON05's trial-CV charge bound against 2 ms
 FIT_WINDOW_MS = (-7000.0, 10000.0)  # the fit's raster window around the cue onset
-# The KC trace's grid stops at 3 s, a declared prior on what a 0.5 s cue identifies; the score
-# is flat above 1 s and an extended grid preferred 5 s by 0.02 (timing-rule.md "The constants").
-GRID = {"tau_k": (200.0, 300.0, 500.0, 750.0, 1000.0, 1500.0, 2000.0, 3000.0),
-        "tau_i": (250.0, 500.0, 750.0, 1000.0, 1500.0, 2000.0, 3000.0)}  # fmt: skip
 # The declared bounds (docs/plans/2026-09-15-local-learning-rule.md)
 EDGE_SHARE = 0.15  # the change at -6 and +6 s, of the largest magnitude, at most
 SPEARMAN = 0.8  # over the six intervals against Fig 2E, at least
 CROSSING = (-1200.0, 0.0)  # the zero crossing lies in here
 ARM_MARGIN = 0.05  # a receptor arm's change beyond this reads as a depression or potentiation
-HIGE_BOUNDS = {"forward": 0.60, "cs_minus": (0.10, 0.45), "backward": 0.30}
+HIGE_BOUNDS = {"forward": 0.60, "cs_minus": (0.10, 0.45)}
 GAMMA5_DANS = ("PAM01",)
 HIGE = {"outputs": ("MBON11",), "dans": ("PPL101",), "classes": ("g", "a/b", "a'/b'")}
 ALPHA2 = {"outputs": ("MBON18",), "dans": ("PPL105",), "classes": ("a/b",)}
 MINUTE_MS, MINUTE_PULSES = 60000.0, 120  # Hige's 1 min pairing: 120 pulses at 2 Hz
+# Hige supplement p5, S4C: approximate bar heights on its normalized spike-count axis.
+HIGE_S4 = {"cs+": (0.18, 0.19, 0.21, 0.35), "cs-": (0.71, 0.75, 0.85, 0.98)}
 
 
 class Geometry(NamedTuple):
@@ -91,18 +88,6 @@ def minute() -> Geometry:
 
 def handler() -> pd.DataFrame:
     return pd.read_parquet(build_handler.OUT)
-
-
-def normalized(values: np.ndarray) -> np.ndarray:
-    """The two 6 s levels' mean subtracted, the largest magnitude set to 1."""
-    values = values - values[[0, -1]].mean()
-    top = np.abs(values).max()
-    return values / top if top > 0 else values
-
-
-def messenger(df: pd.DataFrame, series: str) -> np.ndarray:
-    rows = df[(df.panel == "5E") & (df.series == series)].set_index("isi_s").value
-    return normalized(np.array([rows[isi / 1000] for isi in ISIS]))
 
 
 def cue_cells(circ: conditioning.Circuit, fraction: float = FRACTION) -> np.ndarray:
@@ -165,10 +150,12 @@ class Runner:
         self.trials = 0
         self.snapshot: tuple | None = None
         self.pre_trials = 0
+        self.tonic = False
 
     def trial(  # noqa: PLR0913 - the trial's phase, its interval, its cue and its resolution
         self, arm: str, phase: str, isi: float | None = None, cells: np.ndarray | None = None,
-        cue_ms: float | None = None, *, fine: bool = False, **key: object,
+        cue_ms: float | None = None, *, fine: bool = False, launch_ms: float | None = None,
+        **key: object,
     ) -> None:  # fmt: skip
         """A lead where early pulses land, the probed head with the cue, the rest of the ITI."""
         brain, p, geometry = self.brain, self.p, self.geometry
@@ -178,8 +165,8 @@ class Runner:
         cue = brain.t_ms + lead + CUE_AT_MS
         head = head_ms(geometry, isi, cue_ms)
         stims = stimuli(cells, self.dans, geometry, cue, isi, p, cue_ms)
-        records, head_origin, head_record = [], 0.0, None
-        for ms in (lead, head, ITI_MS - head):
+        records, head_origin, head_record, read_rule = [], 0.0, None, None
+        for segment, ms in enumerate((lead, head, ITI_MS - head)):
             if ms <= 0:
                 continue
             origin = brain.t_ms
@@ -187,10 +174,31 @@ class Runner:
                 [replace(s, t0_ms=s.t0_ms - origin, t1_ms=s.t1_ms - origin) for s in stims], 0.0, ms
             )
             probed = conditioning.probe(self.circ) if origin <= cue < origin + ms else ()
-            got = brain.run(ms, piece, probe=probed, launch_ms=FINE_MS if fine else None)
+            if self.tonic:
+                piece = tonic_stimuli(brain.rule.comp, self.circ.sub.n, ms, piece)
+            resolution = (None if launch_ms == 0 else launch_ms) if launch_ms is not None else FINE_MS if fine or self.tonic else None
+            if self.block == "launch" and probed:
+                baseline = lif.baseline_ms(self.circ.sub, p) if brain.state is None else 0.0
+                forced, total = lif.forced(self.circ.sub, piece, ms, baseline)
+                commanded = []
+                for seed in range(self.seeds):
+                    ptr, nrn, _ = lif._raster(self.circ.sub.n, forced, p.steps(total), p.dt,
+                                            session.experience_seed(seed, brain.experiences))
+                    at = np.repeat(np.arange(p.steps(total)), np.diff(ptr)) - p.steps(baseline)
+                    commanded.append(set(zip(at[np.isin(nrn, self.dans)].tolist(),
+                                             nrn[np.isin(nrn, self.dans)].tolist(), strict=True)))
+            got = brain.run(ms, piece, probe=probed,
+                            launch_ms=resolution if segment < 2 else None)
             records.append(got)
             if probed:
                 head_origin, head_record = origin, got
+                read_rule = None if brain.rule is None else brain.rule.copy()
+                if self.block == "launch":
+                    head_endogenous = []
+                    for b, rec in enumerate(got):
+                        keep = np.isin(rec.neuron, self.dans) & (rec.t_ms >= cue) & (rec.t_ms < cue + WINDOW_MS)
+                        pairs = zip(np.rint((rec.t_ms[keep] - origin) / p.dt).astype(int), rec.neuron[keep], strict=True)
+                        head_endogenous.append(sum(pair not in commanded[b] for pair in pairs))
             if got[0].censored:
                 break
         rule = brain.rule
@@ -198,13 +206,20 @@ class Runner:
         for seed in range(self.seeds):
             record = [got[seed] for got in records]
             timing = dan_timing(record, self.dans, onsets, cue)
+            if self.block == "launch":
+                timing["dan_endogenous"] = head_endogenous[seed]
             rows = conditioning.read(self.circ, head_record[seed], cue, head_origin, p, arm=arm,
                                      phase=phase, seed=seed, trial=self.trials, block=self.block,
                                      isi_ms=np.nan if isi is None else isi,
                                      censored=any(r.censored for r in record), **key,
                                      **timing)  # fmt: skip
             for row in rows:
-                row.update(self.factors(rule, seed, row["output"], row["role"], cells))
+                row["spikes_evoked"] = row["spikes"]
+                row["spikes"] = row["spikes_raw"]
+                row.update(self.factors(read_rule, seed, row["output"], row["role"], cells))
+                if rule is not None:
+                    row["bounded"] = bool(np.isfinite(rule.w).all() and (rule.w >= 0).all()
+                                          and (rule.w <= rule.consts[-1]).all())
             self.rows += rows
         self.trials += 1
 
@@ -217,11 +232,15 @@ class Runner:
         table = self.circ.plastic
         cell = (self.circ.outputs if role == "output" else self.circ.controls)[output]
         onto = (table.post.to_numpy() == cell) & np.isin(table.pre.to_numpy(), cells)
-        f = np.exp(rule.u[seed])
+        f = rule.factor(seed)
         factor = float(np.average(f[onto], weights=table.synapses.to_numpy()[onto])) \
             if onto.any() else 1.0  # fmt: skip
-        return {"factor": factor, "factor_min": float(f.min()), "factor_max": float(f.max()),
-                "flagged": rule.out_of_range()}  # fmt: skip
+        col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
+        weights = table.g4.to_numpy()[onto]
+        roi = float(np.average(rule.w[seed, onto, col], weights=weights)) if weights.sum() else np.nan
+        return {"factor": factor, "roi": roi, "factor_min": float(f.min()),
+                "factor_max": float(f.max()), "saturated": rule.saturated(),
+                "strength_min": float(rule.w.min()), "strength_max": float(rule.w.max())}
 
     def mark(self) -> None:
         """The snapshot the branches restore, after the pre reads."""
@@ -265,15 +284,17 @@ def change(df: pd.DataFrame, output: str = conditioning.PRIMARY) -> pd.DataFrame
         rows.append({"arm": arm, "isi_ms": g.isi_ms.dropna().iloc[0] if g.isi_ms.notna().any()
                      else np.nan, "pre_pc": pre.mean(), "post_pc": post.charge_pc.mean(),
                      "ratio": ratio.mean(), "ratio_sd": ratio.std(), "factor": post.factor.mean(),
+                     "roi": post.roi.mean(),
                      "spikes_pre": out[out.phase == "pre"].spikes.mean(),
                      "spikes_post": post.spikes.mean(), "dan_outside": g.dan_outside.sum(),
-                     "flagged": g.flagged.max() if "flagged" in g else 0,
+                     "saturated": g.saturated.max() if "saturated" in g else 0,
                      "censored": int(g.censored.sum())})  # fmt: skip
     return pd.DataFrame(rows)
 
 
 def show(df: pd.DataFrame, decimals: int = 3) -> None:
     pd.set_option("display.width", 220)
+    df = df.rename(columns={"roi": "g4_strength"})
     keyed = isinstance(df.index, pd.MultiIndex) or df.index.name is not None
     print("  " + df.round(decimals).to_string(index=keyed).replace("\n", "\n  "))
 
@@ -302,151 +323,289 @@ def rasters(  # noqa: PLR0913 - the circuit, the shot, the interval, the brains 
     return out
 
 
-def observe(rule: Rule, spikes: list[Spikes], watch: tuple[np.ndarray, int]) -> tuple[float, float]:
-    """The rasters through the rule in SAMPLE_MS pieces: the peak mean cAMP and ER release."""
-    rule.watch, rule.samples = watch, []
-    t0, t1 = FIT_WINDOW_MS
-    for a in np.arange(t0, t1, SAMPLE_MS):
-        b = min(a + SAMPLE_MS, t1)
-        inside = [(s.t_ms >= a) & (s.t_ms < b) for s in spikes]
-        piece = [replace(s, t_ms=s.t_ms[keep], neuron=s.neuron[keep])
-                 for s, keep in zip(spikes, inside, strict=True)]  # fmt: skip
-        rule.observe(piece, b)
-    camp = max(s[1].mean() for s in rule.samples)
-    er = max(s[2].mean() for s in rule.samples)
-    rule.apply()
-    return camp, er
-
-
 def cued_edges(circ: conditioning.Circuit) -> np.ndarray:
     """Bool per plastic edge: from a cued KC onto the primary, the edges the read sees."""
     table = circ.plastic
     return np.isin(table.pre, cue_cells(circ)) & (table.post == circ.outputs[conditioning.PRIMARY])
 
 
-def fit(c: connectome.Connectome, seeds: int = SEEDS) -> dict:  # noqa: C901, PLR0915 - the fit's steps
-    """TAU_D from Fig 5C, TAU_K and TAU_I on the Fig 5E shapes, the gains on Fig 6E."""
-    df = handler()
-    p, circ = reflexes.PARAMS, conditioning.circuit(c)
-    # The full circuit's compartments, so every DAN's side and the dose's N are the report's:
-    # a reduction to the cued KCs made every tiling DAN right-sided and halved the dose.
-    comp = plasticity.compartments(c, circ)
-    cells = cue_cells(circ)
-    watch = (comp.kc_of[cells], plasticity.COMPARTMENTS.index(conditioning.GAMMA4))
-    full_pulse = sum(comp.dose[comp.ptr[comp.dan_of[j]] : comp.ptr[comp.dan_of[j] + 1]].max()
-                     for j in circ.dans)  # fmt: skip
-    print(f"the frozen {circ.dans.size} DANs once dose a right gamma-4 KC {full_pulse:.4f} "
-          "(one full pulse is 1)")  # fmt: skip
-    traces = df[df.series == "trace"].set_index(["panel", "x"]).value
-    tau_d = 1000 * traces[[("5C forward", "tau_s"), ("5C backward", "tau_s")]].mean()
-    tau_a = 1000 * traces[("5D cAMP 0 s", "tau_s")]
-    tau_e = 1000 * traces[("5D ER -1.2 s", "tau_s")]
-    print(f"tau_d {tau_d:.0f} ms from Fig 5C's two GRAB decays; the observables' tau_a "
-          f"{tau_a:.0f} and tau_e {tau_e:.0f} ms from Fig 5D's returns")  # fmt: skip
-    read = cued_edges(circ)
-    print(f"the fit reads {read.sum()} edges from the {cells.size} cued KCs onto "
-          f"{conditioning.PRIMARY} of the rule's {comp.edges.size}, {comp.dans.size} tiling "
-          f"DANs; the six Handler-geometry rasters per seed, {seeds} seeds, sampled every "
-          f"{SAMPLE_MS:g} ms")  # fmt: skip
-    drawn = {isi: rasters(circ, p, HANDLER, isi, seeds, cells) for isi in ISIS}
-    want = {"camp": messenger(df, "KC cAMP dR/R"), "er": -messenger(df, "KC ER calcium dF/F")}
-    print("Fig 5E normalized (the 6 s levels' mean subtracted, the largest magnitude 1): cAMP "
-          + ", ".join(f"{v:.2f}" for v in want["camp"]) + "; ER release "
-          + ", ".join(f"{v:.2f}" for v in want["er"]))  # fmt: skip
-    base = {**plasticity.RULE, "tau_d": float(tau_d), "tau_a": float(tau_a),
-            "tau_e": float(tau_e), "beta": 0.0, "eta_a": 0.0, "eta_e": 0.0}  # fmt: skip
+FROZEN_GAINS = {"eta_a": 3.15117e-5, "eta_e": 0.0836971}
+TONIC = {"kc_hz": 0.1, "dan_hz": 0.888657,
+         "kc_source": "Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV",
+         "dan_source": "Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py",
+         "assumption": "gamma1pedc rate applied per cell to every tiling DAN, including PAM"}
+SCAN = {"tau_d": (700.0, 1000.0, 1400.0, 1899.0),
+        "tau_k": (1000.0, 1500.0, 2000.0, 3000.0, 5000.0)}
+Bounds = list[tuple[str, bool]]
 
-    def peaks(constants: dict, isis: Sequence[float]) -> np.ndarray:
-        """(interval, cAMP or ER) peaks, the seed mean, on the rasters."""
-        return np.array([[observe(Rule.new(comp, 1, rule=constants), [drawn[isi][seed]], watch)
-                          for seed in range(seeds)] for isi in isis]).mean(1)  # fmt: skip
 
-    scores = []
-    for tau_k in GRID["tau_k"]:
-        for tau_i in GRID["tau_i"]:
-            got = peaks({**base, "tau_k": tau_k, "tau_i": tau_i}, ISIS)
-            camp, er = normalized(got[:, 0]), normalized(got[:, 1])
-            score = float(((camp - want["camp"]) ** 2).sum() + ((er - want["er"]) ** 2).sum())
-            shapes = {f"camp{isi / 1000:g}": v for isi, v in zip(ISIS, camp, strict=True)}
-            shapes |= {f"er{isi / 1000:g}": v for isi, v in zip(ISIS, er, strict=True)}
-            scores.append({"tau_k": tau_k, "tau_i": tau_i, "score": score, **shapes})
-    grid = pd.DataFrame(scores).sort_values("score")
-    print(f"\nthe (tau_k, tau_i) grid, {len(grid)} points, by the two shapes' squared error:")
-    show(grid.head(8), 2)
-    best = grid.iloc[0]
-    constants = {**base, "tau_k": float(best.tau_k), "tau_i": float(best.tau_i)}
-    # beta: the DAN-alone cAMP peak at 6 s over the coincident peak at 0 s, Fig 5E's levels
-    rows = df[(df.panel == "5E") & (df.series == "KC cAMP dR/R")].set_index("isi_s").value
-    ratio = rows[[-6.0, 6.0]].mean() / rows[0.0]
+def resting(rule: dict, dan_hz: float, kc_hz: float) -> tuple[float, float]:
+    """Steady-D isolated-event approximation: post-KC fixed point and Poisson tau in seconds."""
+    d = dan_hz * rule["tau_d"] / 1000
+    loss = -np.expm1(-(rule["eta_e"] + rule["eta_a"] * rule["tau_k"]) * d)
+    return (float(rule["w_max"] * -np.expm1(-rule["eta_e"] * d) / loss),
+            float(1 / (kc_hz * loss)))
 
-    def level(beta: float) -> float:
-        six, zero = peaks({**constants, "beta": beta}, (6000.0, 0.0))[:, 0]
-        return six / zero - ratio
 
-    constants["beta"] = float(optimize.brentq(level, 1e-6, 1e2))
-    print(f"\nbeta {constants['beta']:.4g}: the DAN-alone cAMP peak at 6 s is {ratio:.3f} of the "
-          "peak at 0 s, Fig 5E's levels")  # fmt: skip
-    # The gains: Acc and Pot per cued edge at the two pinned intervals, per seed, then the two
-    # Fig 6E ratios under the linear observation model, charge in efficacy.
-    weights = circ.plastic.synapses.to_numpy()[read]
-    drives = {}
-    for isi in PINNED:
-        acc, pot = [], []
+def targets() -> dict[float, float]:
+    e = handler().query("panel == '6E'").set_index("x").value
+    return {500.0: e["forward post"] / e["forward pre"],
+            -1200.0: e["backward post"] / e["backward pre"]}
+
+
+class Replay:
+    """One draw per interval on full compartments; every gain solve replays that same draw."""
+
+    def __init__(self, c: connectome.Connectome, seeds: int):
+        self.circ = conditioning.circuit(c)
+        self.comp = plasticity.compartments(c, self.circ)
+        self.read = cued_edges(self.circ).to_numpy()
+        self.col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
+        self.weights = self.circ.plastic.g4.to_numpy()[self.read]
+        self.drawn = {isi: rasters(self.circ, reflexes.PARAMS, HANDLER, isi, seeds,
+                                  cue_cells(self.circ)) for isi in ISIS}
+        # The unpaired train extends past FIT_WINDOW_MS; draw the complete record window.
+        self.drawn[11000.0] = []
         for seed in range(seeds):
-            for gain, sign, store in (("eta_a", -1.0, acc), ("eta_e", 1.0, pot)):
-                rule = Rule.new(comp, 1, rule={**constants, gain: 1.0})
-                observe(rule, [drawn[isi][seed]], watch)
-                store.append(sign * rule.u[0][read])
-        drives[isi] = np.array(acc), np.array(pot)
-    e = df[df.panel == "6E"].set_index("x").value
-    target = {500.0: e["forward post"] / e["forward pre"],
-              -1200.0: e["backward post"] / e["backward pre"]}  # fmt: skip
+            stims = stimuli(cue_cells(self.circ), self.circ.dans, RECORD, 7000.0, 11000.0,
+                            reflexes.PARAMS)
+            ptr, nrn, _ = lif._raster(self.circ.sub.n, stims, 400000, 0.1, seed)
+            ts = np.repeat(np.arange(400000), np.diff(ptr)) * 0.1 - 7000
+            self.drawn[11000.0].append(lif.Spikes(ts, nrn, self.circ.sub.n))
 
-    def predicted(log_eta: np.ndarray, isi: float) -> float:
-        eta_a, eta_e = np.exp(log_eta)
-        acc, pot = drives[isi]
-        return float(np.mean([np.average(np.exp(row), weights=weights)
-                              for row in eta_e * pot - eta_a * acc]))  # fmt: skip
+    def run(self, constants: dict, isi: float) -> Rule:
+        rule = Rule.new(self.comp, len(self.drawn[isi]), rule=constants)
+        rule.observe(self.drawn[isi], 33000.0 if isi == 11000 else FIT_WINDOW_MS[1])
+        rule.apply()
+        return rule
 
-    def residual(log_eta: np.ndarray) -> list[float]:
-        return [np.log(predicted(log_eta, isi)) - np.log(target[isi]) for isi in PINNED]
+    def readout(self, constants: dict, isi: float) -> float:
+        rule = self.run(constants, isi)
+        return float(np.average(rule.w[:, self.read, self.col], axis=1,
+                                weights=self.weights).mean())
 
-    guess = np.log([1 / drives[500.0][0].mean(), 1 / drives[-1200.0][1].mean()])
-    solved = optimize.least_squares(residual, guess)
-    constants["eta_a"], constants["eta_e"] = (float(v) for v in np.exp(solved.x))
-    print(f"\nthe gains on Fig 6E's ratios, forward {target[500.0]:.3f} and backward "
-          f"{target[-1200.0]:.3f}: eta_a {constants['eta_a']:.4g}, eta_e {constants['eta_e']:.4g}; "
-          f"predicted {predicted(solved.x, 500.0):.3f} and {predicted(solved.x, -1200.0):.3f}; "
-          f"mean Acc per cued edge {drives[500.0][0].mean():.4g} and "
-          f"{drives[-1200.0][0].mean():.4g}, Pot {drives[500.0][1].mean():.4g} and "
-          f"{drives[-1200.0][1].mean():.4g}")  # fmt: skip
-    got = peaks(constants, ISIS)
-    print("the fitted observables' peaks per interval: cAMP "
-          + ", ".join(f"{v:.4g}" for v in got[:, 0]) + "; ER release "
-          + ", ".join(f"{v:.4g}" for v in got[:, 1]))  # fmt: skip
-    constants = {k: float(f"{v:.6g}") for k, v in constants.items()}  # as frozen and hashed
-    print("\nRULE = {")
-    for k, v in constants.items():
-        print(f'    "{k}": {v:g},')
-    print("}")
-    print(f"rule hash {plasticity.rule_hash(constants)}"
-          + ("" if constants != plasticity.RULE else ", the frozen RULE"))  # fmt: skip
+    def solve(self, constants: dict) -> dict:
+        want = targets()
+        def residual(log_eta: np.ndarray) -> list[float]:
+            trial = constants | dict(zip(("eta_a", "eta_e"), np.exp(log_eta), strict=True))
+            return [np.log(self.readout(trial, isi) / want[isi]) for isi in PINNED]
+        solved = optimize.least_squares(residual, np.log([2.2e-5, 0.03]),
+                                         xtol=1e-10, ftol=1e-10, gtol=1e-10)
+        assert solved.success and np.max(np.abs(solved.fun)) < 1e-7, solved.message
+        return constants | dict(zip(("eta_a", "eta_e"), map(float, np.exp(solved.x)), strict=True))
+
+
+def fit(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+    """Refit only the gains on the pinned compartment ratios; print the ceiling's floor."""
+    t0 = time.perf_counter()
+    replay = Replay(c, seeds)
+    constants = replay.solve(plasticity.RULE)
+    saturated = constants | {"eta_e": 1e6}
+    floor = optimize.brentq(lambda w: replay.readout(saturated | {"w_max": w}, -1200.0)
+                           - targets()[-1200.0], 1.0, 100.0)
+    print(f"floor {floor:.6f}; W_MAX {constants['w_max']:g}; 1.5 x floor {1.5 * floor:.6f}; "
+          f"ceiling check {constants['w_max'] >= 1.5 * floor}")
+    assert constants["w_max"] >= 1.5 * floor, "ceiling fails its declared margin"
+    rows = []
+    for ceiling in (6.0, constants["w_max"], 16.0, 32.0):
+        trial = constants if ceiling == constants["w_max"] else replay.solve(constants | {"w_max": ceiling})
+        w, tau = resting(trial, TONIC["dan_hz"], TONIC["kc_hz"])
+        rows.append({"ceiling": ceiling, **{k: trial[k] for k in FROZEN_GAINS},
+                     "eta_a/frozen": trial["eta_a"] / FROZEN_GAINS["eta_a"],
+                     "eta_e/frozen": trial["eta_e"] / FROZEN_GAINS["eta_e"],
+                     "w_star": w, "tau_min": tau / 60})
+    print(f"frozen gains {FROZEN_GAINS}; new gains "
+          f"{ {k: constants[k] for k in FROZEN_GAINS} }")
+    show(pd.DataFrame(rows), 7)
+    constants = {k: float(f"{v:.6g}") for k, v in constants.items()}
+    print(f"RULE = {constants}")
+    identity(replay.circ, reflexes.PARAMS, constants, instrument="fit", tonic=TONIC)
+    print(f"pinned g4 ratios { {isi: replay.readout(constants, isi) for isi in PINNED} }")
+    print(f"fit constants equal RULE: {constants == plasticity.RULE}; wall {time.perf_counter() - t0:.1f}s")
     return constants
+
+
+def scan(c: connectome.Connectome, seeds: int = SEEDS) -> None:
+    t0 = time.perf_counter()
+    replay = Replay(c, seeds)
+    rows = []
+    for td in SCAN["tau_d"]:
+        for tk in SCAN["tau_k"]:
+            constants = replay.solve(plasticity.RULE | {"tau_d": td, "tau_k": tk})
+            changes = [replay.readout(constants, isi) - 1 for isi in ISIS]
+            checks = bounds(pd.DataFrame({"isi_ms": ISIS, "change": changes}))
+            w, tau = resting(constants, TONIC["dan_hz"], TONIC["kc_hz"])
+            unpaired = abs(np.log(replay.readout(constants, 11000.0)))
+            rows.append({"tau_d": td, "tau_k": tk, "eta_a": constants["eta_a"],
+                         "eta_e": constants["eta_e"], "hash": plasticity.rule_hash(constants),
+                         **{f"change_{isi/1000:g}": v for isi, v in zip(ISIS, changes, strict=True)},
+                         **{name: ok for name, ok in checks}, "unpaired_log": unpaired,
+                         "w_star": w, "tau_min": tau / 60})
+            show(pd.DataFrame([rows[-1]]), 6)
+    df = pd.DataFrame(rows)
+    df.to_parquet("data/learning-scan.parquet", index=False)
+    print("reported candidates for step 10, unpaired log < 1e-3; none adopted:")
+    show(df[df.unpaired_log < 1e-3][["tau_d", "tau_k", "unpaired_log", "w_star", "tau_min"]])
+    print(f"scan wall {time.perf_counter() - t0:.1f}s")
+
+
+def poisson(comp: plasticity.Compartments, n: int, seconds: float, seed: int,
+            kc_hz: float, dan_hz: float) -> Spikes:
+    """Independent homogeneous Poisson cells via exponential gaps of their superposition."""
+    rng = np.random.default_rng(seed)
+    times, cells = [], []
+    for ids, hz in ((comp.kcs, kc_hz), (comp.dans, dan_hz)):
+        total_rate = len(ids) * hz
+        end = 0.0
+        while end < seconds and total_rate > 0:
+            gaps = rng.exponential(1 / total_rate, max(1024, int((seconds - end) * total_rate * 1.05)))
+            at = end + gaps.cumsum()
+            keep = at < seconds
+            times.append(at[keep] * 1000)
+            cells.append(rng.choice(ids, int(keep.sum())))
+            end = at[-1]
+    if not times:
+        return lif.Spikes(np.empty(0), np.empty(0, np.int32), n)
+    t, neuron = np.concatenate(times), np.concatenate(cells).astype(np.int32)
+    order = np.argsort(t, kind="stable")
+    return lif.Spikes(t[order], neuron[order], n)
+
+
+def relaxation(t: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+    """One asymptote and tau across starts, each start with its own fitted amplitude."""
+    y = np.atleast_2d(y)
+    if not np.isfinite(y).all() or np.ptp(y, axis=1).max() < 1e-8:
+        raise ValueError("relaxation is unidentifiable on a flat or nonfinite trace")
+    def residual(x: np.ndarray) -> np.ndarray:
+        return (x[0] + x[2:, None] * np.exp(-t / np.exp(x[1])) - y).ravel()
+    solved = optimize.least_squares(residual, [y[:, -1].mean(), np.log(60),
+                                              *(y[:, 0] - y[:, -1].mean())],
+                                     bounds=([0, np.log(0.1), *([-np.inf] * len(y))],
+                                             [plasticity.W_MAX, np.log(1e7), *([np.inf] * len(y))]))
+    if not solved.success or np.linalg.matrix_rank(solved.jac) < len(solved.x):
+        raise ValueError("relaxation fit did not identify every parameter")
+    return float(solved.x[0]), float(np.exp(solved.x[1]))
+
+
+def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+    """Sixty minutes on full compartments, one Poisson draw shared by three initial strengths."""
+    t0 = time.perf_counter()
+    replay = Replay(c, seeds)
+    comp, circ = replay.comp, replay.circ
+    drawn = rasters(circ, reflexes.PARAMS, RECORD, conditioning.FORWARD_MS, seeds, cue_cells(circ))
+    paired = Rule.new(comp, seeds)
+    paired.observe(drawn, FIT_WINDOW_MS[1])
+    paired.apply()
+    depressed = float(np.average(paired.w[:, replay.read, replay.col], axis=1,
+                                 weights=replay.weights).mean())
+    starts = np.array([1.0, depressed, plasticity.W_MAX])
+    rule = Rule.new(comp, seeds)
+    labelled = comp.share > 0
+    # The map is independent of w: the same event loop advances all three initial states.
+    strengths = np.where(labelled, starts[:, None, None, None], 1.0)
+    strengths = np.broadcast_to(strengths, (3, *rule.w.shape)).copy()
+    ras = [poisson(comp, circ.sub.n, 3600, seed, TONIC["kc_hz"], TONIC["dan_hz"])
+           for seed in range(seeds)]
+    print(f"TONIC {TONIC}; Poisson events {[len(s.t_ms) for s in ras]}; starts {starts}")
+    identity(circ, reflexes.PARAMS, plasticity.RULE, instrument="rest", tonic=TONIC)
+    history = [strengths[:, :, labelled].mean(axis=(1, 2))]
+    ts = np.arange(0, 3600 + 25, 25, dtype=float)
+    for a, b in zip(ts[:-1], ts[1:], strict=True):
+        pieces = []
+        for r in ras:
+            lo, hi = np.searchsorted(r.t_ms, [a * 1000, b * 1000])
+            pieces.append(replace(r, t_ms=r.t_ms[lo:hi], neuron=r.neuron[lo:hi]))
+        rule.observe(pieces, b * 1000)
+        strengths = np.where(labelled, rule.alpha[:, comp.kc_row] * strengths
+                             + rule.beta[:, comp.kc_row], 1.0)
+        np.clip(strengths, 0, plasticity.W_MAX, out=strengths)
+        rule.apply()
+        history.append(strengths[:, :, labelled].mean(axis=(1, 2)))
+    y = np.array(history).T
+    fits = [relaxation(ts, curve) for curve in y]
+    w, tau = fits[0]  # anatomy-start mean, with every start reported separately
+    closed_w, closed_tau = resting(plasticity.RULE, TONIC["dan_hz"], TONIC["kc_hz"])
+    reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
+    reached[comp.target, comp.label] = comp.dose > 0
+    coverage = labelled & reached[comp.kc_row]
+    print(f"labelled strengths {labelled.sum()}, zero-dose strengths {(labelled & ~coverage).sum()}; "
+          "their initial values persist, so a shared resting point is not identifiable")
+    print(f"anatomy-start measured w* {w:.6f}, tau {tau:.3f} s ({tau/60:.3f} min); "
+          f"steady-D post-KC approximation w* {closed_w:.6f}, tau {closed_tau:.3f} s")
+    for start, (sw, st) in zip(starts, fits, strict=True):
+        print(f"start {start:.6f}: fitted w* {sw:.6f}, tau {st:.3f} s")
+    grid = []
+    for dan in (0.1, 0.3, 1.0, 3.0):
+        for kc in (0.01, 0.03, 0.1, 0.3):
+            sw, st = resting(plasticity.RULE, dan, kc)
+            grid.append({"dan_hz": dan, "kc_hz": kc, "product_hz2": dan*kc,
+                         "w_star": sw, "tau_min": st/60, "at_least_40_min": st >= 2400})
+    show(pd.DataFrame(grid), 5)
+    contour = []
+    for dan in (0.1, 0.3, 1.0, 3.0):
+        _, unit_tau = resting(plasticity.RULE, dan, 1.0)
+        contour.append({"dan_hz": dan, "kc_hz_at_40_min": unit_tau/2400,
+                        "product_at_40_min": dan*unit_tau/2400})
+    print("40 min e-fold contour, a relaxation criterion, not complete retention:")
+    show(pd.DataFrame(contour), 6)
+    out = {"rule_hash": plasticity.rule_hash(), "tonic": TONIC, "w_star": w, "tau_s": tau,
+           "starts": starts.tolist(), "equilibria": [
+               {"start": float(start), "w_star": sw, "tau_s": st}
+               for start, (sw, st) in zip(starts, fits, strict=True)],
+           "closed_w_star": closed_w, "closed_tau_s": closed_tau}
+    import json
+    from pathlib import Path
+    Path("data/learning-rest.json").write_text(json.dumps(out, indent=2) + "\n")
+    pd.DataFrame({"time_s": ts, **{f"start_{v:g}": curve for v, curve in zip(starts, y, strict=True)}}).to_parquet("data/learning-rest.parquet", index=False)
+    print(f"rest wall {time.perf_counter() - t0:.1f}s")
+    return out
+
+
+def resting_measurement() -> dict:
+    import json
+    from pathlib import Path
+    result = json.loads(Path("data/learning-rest.json").read_text())
+    if result["rule_hash"] != plasticity.rule_hash() or result["tonic"] != TONIC:
+        raise ValueError("rest measurement is stale; run learning.py --rest")
+    return result
+
+
+def verdict(rows: Bounds) -> int:
+    print("\nDeclared bounds:")
+    for name, ok in rows:
+        print(f"  {'holds' if ok else 'MISS '}: {name}")
+    return 0 if rows and all(ok for _, ok in rows) else 1
 
 
 # The report: every block through the real pipeline, the predictions committed in the plan.
 
 
+def frame_bounds(df: pd.DataFrame, name: str) -> Bounds:
+    """Structural bounds from every trial, including pairing and both output sides."""
+    return [(f"{name}: no run censored", not bool(df.censored.any())),
+            (f"{name}: every strength finite in [0, W_MAX]", bool(df.bounded.all())
+             and bool((df.strength_min >= 0).all())
+             and bool((df.strength_max <= plasticity.W_MAX).all()))]
+
+
+def tonic_stimuli(comp: plasticity.Compartments, n: int, ms: float,
+                  stims: Sequence[Stimulus] = ()) -> list[Stimulus]:
+    rates = np.zeros(n)
+    rates[comp.kcs] = TONIC["kc_hz"]
+    rates[comp.dans] = TONIC["dan_hz"]
+    return [replace(s, driven=True) for s in lif.background(rates, stims, ms)] + list(stims)
+
+
 def frozen_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
-) -> None:
+) -> Bounds:
     """The record's protocol with the rule: five cue-only trials, then paired and unpaired."""
     print(f"\n== the frozen protocol with the rule: {conditioning.TRIALS} cue-only trials, the "
           f"snapshot, paired and unpaired, {POST} reads after each")  # fmt: skip
     rule = Rule.new(plasticity.compartments(c, circ), seeds)
     print(f"states per replicate {rule.states:,}: {rule.k.shape[1]} KC traces and "
           f"{rule.dop.shape[1]} x {rule.dop.shape[2]} dopamine, G and IP3 traces; "
-          f"{rule.u.shape[1]} efficacies")  # fmt: skip
+          f"{np.count_nonzero(rule.comp.share)} labelled strengths on {rule.w.shape[1]} edges")  # fmt: skip
     runner = prepared(circ, p, seeds, rule, cue_cells(circ), circ.dans, RECORD, "frozen",
                       pre=conditioning.TRIALS)  # fmt: skip
     cue_only = runner.frame()
@@ -454,6 +613,7 @@ def frozen_block(
     print(f"cue-only trials: factor {out.factor.min():.6f} to {out.factor.max():.6f} (exactly 1 "
           f"predicted), charge {out.charge_pc.mean():.2f} +- {out.charge_pc.std():.2f} pC, "
           f"censored {int(cue_only.censored.sum())}")  # fmt: skip
+    silent = bool((runner.brain.rule.w == 1).all())
     for arm, isi in RECORD_ISI.items():
         branch(runner, isi, arm)
     df = runner.frame()
@@ -463,10 +623,11 @@ def frozen_block(
     show(change(df))
     unpaired = df[(df.arm == "unpaired") & (df.role == "output")]
     moved = np.abs(np.log(unpaired.factor)).max()
-    print(f"the unpaired arm's largest log-factor change {moved:.2e} (under 1e-3 predicted)")
+    print(f"reported: the unpaired arm largest log-factor change {moved:.2e}")
+    return frame_bounds(df, "frozen") + [("cue-only strengths exactly one", silent)]
 
 
-def scan_block(  # noqa: PLR0913 - the block's circuit, rule, cue, shot, arm and intervals
+def scan_trials(  # noqa: PLR0913 - the block's circuit, rule, cue, shot, arm and intervals
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int,
     geometry: Geometry, block: str, arm: str = "wt", isis: Sequence[float] = ISIS,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:  # fmt: skip
@@ -485,12 +646,12 @@ def scan_block(  # noqa: PLR0913 - the block's circuit, rule, cue, shot, arm and
                       "er": max(s[2].mean() for s in samples)})  # fmt: skip
     df = runner.frame()
     table = change(df).merge(pd.DataFrame(peaks), on="arm")
-    table["change"] = table.ratio - 1
+    table["change"] = table.roi - 1
     show(table)
     return table, df
 
 
-def bounds(table: pd.DataFrame) -> bool:
+def bounds(table: pd.DataFrame) -> Bounds:
     """The withheld intervals' bounds on the Handler-geometry scan, evaluated row by row."""
     e = handler().query("panel == '2E'").set_index("isi_s").value
     recorded = np.array([e[isi / 1000] for isi in ISIS])
@@ -510,14 +671,15 @@ def bounds(table: pd.DataFrame) -> bool:
     print("  the model's changes " + ", ".join(f"{isi / 1000:g} s {v:+.3f}" for isi, v in
                                                 zip(ISIS, got, strict=True))
           + "; Fig 2E's " + ", ".join(f"{v:+.2f}" for v in recorded))  # fmt: skip
-    return all(ok for _, ok in rows)
+    return rows
 
 
-def arms_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int) -> None:
+def arms_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int) -> Bounds:
     """DopR1, DopR2 and the Gq inhibitor at the two pinned intervals, the frozen constants."""
-    reads = {}
+    reads, rows = {}, []
     for arm in ("dopr1", "dopr2", "gq"):
-        table, _ = scan_block(c, circ, p, seeds, HANDLER, f"receptor {arm}", arm, PINNED)
+        table, df = scan_trials(c, circ, p, seeds, HANDLER, f"receptor {arm}", arm, PINNED)
+        rows += frame_bounds(df, f"receptor {arm}")
         reads[arm] = table.set_index("isi_ms").change
     checks = [("DopR1: no depression at +0.5 s", reads["dopr1"][500.0] > -ARM_MARGIN),
               ("DopR1: potentiation at -1.2 s", reads["dopr1"][-1200.0] > ARM_MARGIN),
@@ -527,11 +689,12 @@ def arms_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params, 
     print(f"receptor arms, {sum(ok for _, ok in checks)} of 5 held (four required):")
     for name, ok in checks:
         print(f"  {name}: {'holds' if ok else 'MISS'}")
+    return rows + [("receptor arms: four of five", sum(ok for _, ok in checks) >= 4)]
 
 
 def reversal_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
-) -> None:
+) -> Bounds:
     """Forward then backward on one session, and the in vivo 10 s odour with the 1 s LED."""
     print("\n== reversal: forward +500 then backward -1200 on one session, Handler geometry")
     rule = Rule.new(plasticity.compartments(c, circ), seeds)
@@ -541,6 +704,7 @@ def reversal_block(
         for _ in range(POST):
             runner.trial(arm, "post")
     show(change(runner.frame()))
+    rows = frame_bounds(runner.frame(), "reversal")
     print("\n== in vivo geometry: a 10 s odour at 20 Hz, ten LED spikes at 100 ms; the reads a 1 s "
           "cue")  # fmt: skip
     for arm, isi in IN_VIVO.items():
@@ -548,21 +712,35 @@ def reversal_block(
         runner = prepared(circ, p, seeds, rule, cue_cells(circ), circ.dans, LED, f"in vivo {arm}")
         branch(runner, isi, arm)
         show(change(runner.frame()))
+        df = runner.frame()
+        rows += frame_bounds(df, f"10 s odour {arm}")
+        rows.append((f"10 s odour {arm}: no output spikes at post read",
+                     bool((df.query("phase == 'post' and role == 'output'").spikes == 0).all())))
+    return rows
 
 
 def mismatch_block(
     c: connectome.Connectome, sub: connectome.Connectome, p: Params, seeds: int
-) -> None:
+) -> Bounds:
     """PAM01, gamma-5, pulsed at +500 instead: MBON05 through its border, MBON21 and MBON29."""
     circ = conditioning.circuit(c, dans=GAMMA5_DANS, sub=sub)
     n = circ.sub.neurons
     somas = dict(n.somaSide.iloc[circ.dans].value_counts())
     print(f"\n== mismatch: {circ.dans.size} right-projecting {GAMMA5_DANS} cells pulsed at +500 "
           f"ms, Handler geometry; somas {somas}")  # fmt: skip
-    _, df = scan_block(c, circ, p, seeds, HANDLER, "mismatch gamma5", "wt", (500.0,))
+    _, df = scan_trials(c, circ, p, seeds, HANDLER, "mismatch gamma5", "wt", (500.0,))
     for output in conditioning.OUTPUTS:
         print(f"{output}:")
         show(change(df, output))
+    comp = plasticity.compartments(c, circ)
+    r = Rule.new(comp, seeds)
+    r.observe(rasters(circ, p, HANDLER, 500.0, seeds, cue_cells(circ)), FIT_WINDOW_MS[1])
+    r.apply()
+    g5 = plasticity.COMPARTMENTS.index("g5")
+    primary = circ.plastic.post.to_numpy() == circ.outputs[conditioning.PRIMARY]
+    other = np.arange(len(plasticity.COMPARTMENTS)) != g5
+    local = bool((r.w[:, primary][:, :, other] == 1).all()) and bool((r.w[:, primary, g5] != 1).any())
+    return frame_bounds(df, "mismatch") + [("gamma5 pulse changes only MBON05 g5 contacts", local)]
 
 
 @contextlib.contextmanager
@@ -592,7 +770,7 @@ def by_pattern(df: pd.DataFrame, pattern: str) -> pd.DataFrame:
     return df[labels == pattern]
 
 
-def hige_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, seeds: int) -> None:
+def hige_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, seeds: int) -> Bounds:
     """MBON11 under PPL101 with the frozen constants: forward, backward, one pulse, the CS-."""
     circ = conditioning.circuit(c, sub=sub, **HIGE)
     n, cell = circ.sub.neurons, circ.outputs["MBON11"]
@@ -606,17 +784,28 @@ def hige_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, 
           f"{circ.dans.size} PPL101 cell(s) pulsed; the cue {plus.size} of the {circ.kcs.size} "
           f"right KCs at {RECORD.hz:g} Hz for {RECORD.cue_ms:g} ms; the CS- {minus.size} cells "
           f"sharing {np.isin(minus, plus).sum()}")  # fmt: skip
-    forward_u = {}
+    forward_w, rows = {}, []
     for dose in plasticity.DOSES:
         comp = plasticity.compartments(c, circ, dose)
         runner = hige_runner(circ, p, seeds, Rule.new(comp, seeds), plus, minus, RECORD,
                              f"hige {dose}")  # fmt: skip
         branch(runner, conditioning.FORWARD_MS, "forward")
         runner.trial("forward", "post", cells=minus, pattern="cs-")
-        forward_u[dose] = runner.brain.rule.u.copy()
+        forward_w[dose] = runner.brain.rule.w.copy()
         branch(runner, HIGE_BACKWARD, "backward")
         df = runner.frame()
-        print(f"dose {dose}, MBON11 post over pre:")
+        rows += frame_bounds(df, f"hige {dose}")
+        if dose == "uniform":
+            plus_read = change(by_pattern(df, "cs+"), "MBON11").set_index("arm")
+            minus_read = change(by_pattern(df, "cs-"), "MBON11").set_index("arm")
+            rows += [("Hige forward: whole-cell reduction at least 60%",
+                      1 - plus_read.loc["forward", "ratio"] >= HIGE_BOUNDS["forward"]),
+                     ("Hige CS-: reduction 10 to 45%", HIGE_BOUNDS["cs_minus"][0] <=
+                      1 - minus_read.loc["forward", "ratio"] <= HIGE_BOUNDS["cs_minus"][1])]
+        else:
+            rows.append(("anatomical dose: no output spikes at post read",
+                         bool((df.query("phase == 'post' and role == 'output'").spikes == 0).all())))
+        print(f"dose {dose}, MBON11 post over pre, backward reported beside step 2's 6.0-fold:")
         for pattern in ("cs+", "cs-"):
             print(f" {pattern.upper()} reads:")
             show(change(by_pattern(df, pattern), "MBON11"))
@@ -632,6 +821,7 @@ def hige_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, 
     branch(runner, HIGE_ONE_PULSE_MS, "one pulse")
     print("one pulse at +800 ms, MBON11 post over pre:")
     show(change(runner.frame(), "MBON11"))
+    rows += frame_bounds(runner.frame(), "hige one pulse")
     with no_threshold("MBON11"):
         runner = hige_runner(circ, p, seeds, Rule.new(comp, seeds), plus, minus, RECORD,
                              "hige no threshold")  # fmt: skip
@@ -640,12 +830,15 @@ def hige_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, 
     out = runner.frame().query("role == 'output' and output == 'MBON11'")
     print(f"MBON11 with its threshold removed: spikes per read {out.spikes.mean():.2f}, peak "
           f"{out.peak_mv.max():.1f} mV; the forward efficacy bit-identical to the uniform run's: "
-          f"{np.array_equal(runner.brain.rule.u, forward_u['uniform'])}")  # fmt: skip
+          f"{np.array_equal(runner.brain.rule.w, forward_w['uniform'])}")  # fmt: skip
+    return rows + frame_bounds(runner.frame(), "hige no threshold") + [
+        ("Hige efficacy bit-identical without MBON11 threshold",
+         np.array_equal(runner.brain.rule.w, forward_w["uniform"]))]
 
 
 def alpha_block(
     c: connectome.Connectome, sub: connectome.Connectome, p: Params, seeds: int
-) -> None:
+) -> Bounds:
     """MBON18 under PPL105: four pulses at +200, and the 1 min cue with 120 pulses."""
     circ = conditioning.circuit(c, sub=sub, **ALPHA2)
     cell = circ.outputs["MBON18"]
@@ -663,19 +856,156 @@ def alpha_block(
           f"PPL105 cell(s) pulsed {circ.dans.tolist()}, the one the rule sides with "
           f"{conditioning.SIDE} (each is bilateral, so the partner rule keeps neither); the cue "
           f"{cue_cells(circ).size} of the {circ.kcs.size} right a/b KCs")  # fmt: skip
+    rows = []
     for geometry, label in ((RECORD, "four pulses"), (minute(), "1 min, 120 pulses")):
         runner = prepared(circ, p, seeds, Rule.new(comp, seeds), cue_cells(circ), circ.dans,
                           geometry, f"alpha2sc {label}")  # fmt: skip
         branch(runner, conditioning.FORWARD_MS, label)
         print(f"{label}, MBON18 post over pre:")
         show(change(runner.frame(), "MBON18"))
+        rows += frame_bounds(runner.frame(), f"alpha2sc {label}")
+    return rows
 
 
 def handler_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
-) -> bool:
-    table, _ = scan_block(c, circ, p, seeds, HANDLER, "Handler geometry")
-    return bounds(table)
+) -> Bounds:
+    table, df = scan_trials(c, circ, p, seeds, HANDLER, "Handler geometry")
+    pinned = table.set_index("isi_ms").roi
+    return bounds(table) + frame_bounds(df, "handler") + [
+        (f"Handler pinned {isi:g} ms: g4 read within 10% of {target:.3f}",
+         abs(pinned[isi] / target - 1) <= 0.10) for isi, target in targets().items()]
+
+
+def record_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int) -> Bounds:
+    _, df = scan_trials(c, circ, p, seeds, RECORD, "record geometry")
+    return frame_bounds(df, "record")
+
+
+def tonic_runner(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
+                 seeds: int, geometry: Geometry, name: str) -> Runner:
+    comp = plasticity.compartments(c, circ)
+    rule = Rule.new(comp, seeds)
+    reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
+    reached[comp.target, comp.label] = comp.dose > 0
+    rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = resting_measurement()["w_star"]
+    runner = Runner(circ, p, seeds, rule, cue_cells(circ), circ.dans, geometry, name)
+    runner.tonic = True
+    run = runner.brain.run(120000.0, tonic_stimuli(comp, circ.sub.n, 120000.0))
+    if any(s.censored for s in run):
+        raise ValueError(f"{name} run-in censored")
+    return runner
+
+
+def background_block(c: connectome.Connectome, circ: conditioning.Circuit,
+                     p: Params, seeds: int) -> Bounds:
+    measured = resting_measurement()
+    print(f"\n== background: TONIC {TONIC}, measured resting point {measured}")
+    runner = tonic_runner(c, circ, p, seeds, RECORD, "background")
+    for _ in range(5):
+        runner.trial("pre", "pre")
+    runner.trial("paired", "pairing", conditioning.FORWARD_MS, fine=True)
+    for _ in range(24):
+        runner.trial("paired", "post")
+    df = runner.frame()
+    out = df.query("role == 'output' and output == 'MBON05'")
+    pre = out[out.phase == "pre"]
+    trials = pre.groupby("trial").charge_pc.mean()
+    trend = float(stats.linregress(np.arange(5), trials).slope * 4)
+    trial_sd = float(pre.groupby("seed").charge_pc.std().mean())
+    post = out[out.phase == "post"].groupby("trial")[["charge_pc", "roi", "factor", "dan_outside"]].mean()
+    post["time_s"] = np.arange(1, 25) * 25
+    df.to_parquet("data/learning-background.parquet", index=False)
+    print("resting cues, every output; raw spike counts and rate over the read window:")
+    census = df.query("phase == 'pre' and role == 'output'").groupby("output")[["spikes", "charge_pc", "roi"]].mean()
+    census["spike_hz"] = census.spikes * 1000 / WINDOW_MS
+    show(census)
+    show(out.groupby(["phase", "trial"])[["charge_pc", "factor", "roi", "dan_outside", "spikes"]].mean())
+    try:
+        w, tau = relaxation(post.time_s.to_numpy(), post.charge_pc.to_numpy() / pre.charge_pc.mean())
+        roi_w, roi_tau = relaxation(post.time_s.to_numpy(), post.roi.to_numpy())
+    except ValueError as exc:
+        print(f"background relaxation unavailable: {exc}")
+        w = tau = roi_w = roi_tau = np.nan
+    signal = abs(post.charge_pc.iloc[0] - post.charge_pc.iloc[-6:].mean())
+    print(f"cue-only trend {trend:.4f} pC; two trial SDs {2*trial_sd:.4f} pC; "
+          f"charge relaxation tau {tau:.4f} s, asymptote/pre {w:.4f}; "
+          f"g4 tau {roi_tau:.4f} s, w* {roi_w:.4f}; rule-alone tau {measured['tau_s']:.4f} s")
+    print(f"first post deviation {signal:.4f} pC; two trial SDs {2*trial_sd:.4f} pC")
+    return frame_bounds(df, "background") + [
+        ("background: cue-only trend within two trial SDs", abs(trend) <= 2*trial_sd),
+        ("background: network tau within 1.5 times rule-alone tau",
+         signal > 2*trial_sd and 1/1.5 <= tau / measured["tau_s"] <= 1.5),
+        ("background: no output cell spikes at resting cue",
+         bool((df.query("role == 'output' and phase == 'pre'").spikes == 0).all()))]
+
+
+def s4_block(c: connectome.Connectome, sub: connectome.Connectome,
+             p: Params, seeds: int) -> Bounds:
+    circ = conditioning.circuit(c, sub=sub, **HIGE)
+    print(f"\n== S4: one pairing under TONIC {TONIC}; Hige S4C CS+ remains depressed at 40 min")
+    runner = tonic_runner(c, circ, p, seeds, RECORD, "s4")
+    minus = cs_minus(circ, runner.cells)
+    for cells, pattern in ((runner.cells, "cs+"), (minus, "cs-")):
+        runner.trial("pre", "pre", cells=cells, pattern=pattern)
+    runner.trial("forward", "pairing", conditioning.FORWARD_MS, fine=True, pattern="cs+")
+    paired_at = runner.brain.t_ms - ITI_MS + CUE_AT_MS
+    for minute in (10, 20, 30, 40):
+        gap = paired_at + minute * 60000 - CUE_AT_MS - runner.brain.t_ms
+        if gap > 0:
+            runner.brain.run(gap, tonic_stimuli(runner.brain.rule.comp, circ.sub.n, gap))
+        snap = runner.brain.snapshot()
+        for cells, pattern in ((runner.cells, "cs+"), (minus, "cs-")):
+            runner.brain.restore(snap)
+            runner.trial(f"{minute} min", "post", cells=cells, pattern=pattern)
+        runner.brain.restore(snap)  # neither probe becomes the next timepoint's training
+    df = runner.frame()
+    for pattern in ("cs+", "cs-"):
+        print(f"reported {pattern}: model normalized charge beside Hige S4C normalized spikes")
+        table = change(by_pattern(df, pattern), "MBON11")
+        table["Hige_S4C_spikes_approx"] = [np.nan, *HIGE_S4[pattern]] if len(table) == 5 else HIGE_S4[pattern]
+        show(table)
+    df.to_parquet("data/learning-s4.parquet", index=False)
+    return frame_bounds(df, "S4")
+
+
+def launch_block(c: connectome.Connectome, circ: conditioning.Circuit,
+                 p: Params, seeds: int) -> Bounds:
+    print(f"\n== launch: 5% KC cue at 100 Hz, TONIC {TONIC}, one shared raster")
+    print(f"selected FINE_MS {FINE_MS:g} ms; the declared 50 ms bounds remain in the verdict")
+    runner = tonic_runner(c, circ, p, seeds, RECORD._replace(hz=100.0), "launch")
+    runner.mark()
+    strengths = {}
+    for ms in (0.0, 50.0, 10.0, 2.0):
+        runner.brain.restore(runner.snapshot)
+        runner.trials = runner.pre_trials
+        runner.trial(f"{ms:g} ms" if ms else "head", "pairing", conditioning.FORWARD_MS,
+                     launch_ms=ms)
+        strengths[ms] = runner.brain.rule.w.copy()
+    df = runner.frame()
+    out = df.query("role == 'output' and output in ['MBON05', 'MBON21']")
+    show(out.groupby(["arm", "output"])[["charge_pc", "spikes", "dan_outside", "dan_endogenous", "factor", "roi"]].mean())
+    rows = frame_bounds(df, "launch")
+    for output in ("MBON05", "MBON21"):
+        g = out[out.output == output]
+        ref = g[g.arm == "2 ms"].charge_pc
+        cv = float(ref.std() / ref.mean())
+        for ms in (0.0, 50.0, 10.0):
+            label = f"{ms:g} ms" if ms else "head"
+            error = float(abs(g[g.arm == label].charge_pc.mean() / ref.mean() - 1))
+            print(f"{output} {label} charge relative error {error:.6g}; trial CV {cv:.6g}")
+            if ms == 50:
+                rows.append((f"launch 50 ms: {output} charge within trial CV of 2 ms", error <= cv))
+    mask = runner.brain.rule.comp.share > 0
+    ref = np.log(np.maximum(strengths[2.0][:, mask], np.finfo(float).tiny)).mean()
+    for ms, strength in strengths.items():
+        mean = np.log(np.maximum(strength[:, mask], np.finfo(float).tiny)).mean()
+        delta = float(abs(mean - ref))
+        print(f"launch {ms:g} ms, final labelled mean log strength {mean:.9f}, delta {delta:.3g}")
+        if ms == 50:
+            rows.append(("launch 50 ms: mean log strength within 1e-3 of 2 ms", delta <= 1e-3))
+    df.to_parquet("data/learning-launch.parquet", index=False)
+    return rows
 
 
 def main(seeds: int = SEEDS) -> int:
@@ -687,30 +1017,51 @@ def main(seeds: int = SEEDS) -> int:
     circ = conditioning.circuit(c)
     conditioning.print_census(circ)
     blocks = (("frozen", frozen_block, circ), ("handler", handler_block, circ),
-              ("record", lambda *a: scan_block(*a, RECORD, "record geometry"), circ),
+              ("record", record_block, circ),
               ("arms", arms_block, circ), ("reversal", reversal_block, circ),
               ("mismatch", mismatch_block, circ.sub), ("hige", hige_block, circ.sub),
-              ("alpha2sc", alpha_block, circ.sub))  # fmt: skip
-    ok = True
+              ("alpha2sc", alpha_block, circ.sub), ("background", background_block, circ),
+              ("s4", s4_block, circ.sub), ("launch", launch_block, circ))  # fmt: skip
+    rows = [("fit constants equal RULE", fit(c) == plasticity.RULE)]
+    comp = plasticity.compartments(c, circ)
+    raster = rasters(circ, p, HANDLER, 500.0, 1, cue_cells(circ))[0]
+    whole, split = Rule.new(comp, 1), Rule.new(comp, 1)
+    whole.observe([raster], FIT_WINDOW_MS[1])
+    whole.apply()
+    at = raster.t_ms[len(raster.t_ms) // 2]
+    for mask, end in ((raster.t_ms < at, at), (raster.t_ms >= at, FIT_WINDOW_MS[1])):
+        split.observe([replace(raster, t_ms=raster.t_ms[mask], neuron=raster.neuron[mask])], end)
+        split.apply()
+    error = float(np.abs(split.w - whole.w).max())
+    rows.append((f"split at spike: max strength error {error:.3g} <= 1e-12", error <= 1e-12))
     for name, block, graph in blocks:
-        identity(circ, p, plasticity.RULE, block=name)
+        identity(circ, p, plasticity.RULE, block=name,
+                 **({"tonic": TONIC} if name in ("background", "s4", "launch") else {}))
         try:
-            ok &= block(c, graph, p, seeds) is not False
+            checks = block(c, graph, p, seeds)
+            if not isinstance(checks, list) or not checks:
+                raise ValueError(f"{name} returned no declared bounds")
+            rows += [(f"{name}: block ran", True), *checks]
         except Exception:  # noqa: BLE001 - one block's defect must not cost the others' rows
             traceback.print_exc(file=sys.stdout)
-            ok = False
+            rows.append((f"{name}: block ran", False))
         sys.stdout.flush()
-    verdict = "every block ran, the bounds hold" if ok else "a block FAILED or the bounds MISS"
-    print(f"\n{time.perf_counter() - t0:.0f}s; {verdict}")
-    return 0 if ok else 1
+    result = verdict(rows)
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")
+    return result
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fit", action="store_true", help="fit the constants on the rasters alone")
+    ap.add_argument("--scan", action="store_true", help="refit gains across the frozen kinetics grid")
+    ap.add_argument("--rest", action="store_true", help="measure sixty minutes of tonic rule dynamics")
     ap.add_argument("--seeds", type=int, default=SEEDS)
     args = ap.parse_args()
     if args.fit:
-        fit(connectome.load(), args.seeds)
+        sys.exit(0 if fit(connectome.load(), args.seeds) == plasticity.RULE else 1)
+    if args.scan or args.rest:
+        (scan if args.scan else rest)(connectome.load(), args.seeds)
         sys.exit(0)
     sys.exit(main(args.seeds))

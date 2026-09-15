@@ -32,7 +32,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/malecns-v1.0/body-neurotransmitters-male-cns-v1.0.feather](../../data/malecns-v1.0/body-neurotransmitters-male-cns-v1.0.feather) | source/derived dataset | 43,282,834 |
 | [data/malecns-v1.0/connectome-weights-male-cns-v1.0-minconf-0.5.feather](../../data/malecns-v1.0/connectome-weights-male-cns-v1.0-minconf-0.5.feather) | source/derived dataset | 1,051,241,946 |
 | [data/malecns-v1.0/graph.parquet](../../data/malecns-v1.0/graph.parquet) | source/derived dataset | 117,118,512 |
-| [data/malecns-v1.0/mb-synapses.parquet](../../data/malecns-v1.0/mb-synapses.parquet) | source/derived dataset | 13,607,843 |
+| [data/malecns-v1.0/mb-synapses.parquet](../../data/malecns-v1.0/mb-synapses.parquet) | source/derived dataset | 35,070,228 |
 | [data/malecns-v1.0/neurons.parquet](../../data/malecns-v1.0/neurons.parquet) | source/derived dataset | 4,570,267 |
 | [data/malecns-v1.0/syn-partners-male-cns-v1.0-minconf-0.5-traced-only.feather](../../data/malecns-v1.0/syn-partners-male-cns-v1.0-minconf-0.5-traced-only.feather) | source/derived dataset | 2,965,367,002 |
 | [data/papers/bates-2020/main.txt](../../data/papers/bates-2020/main.txt) | source text/supplement | 111,620 |

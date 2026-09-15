@@ -13,7 +13,7 @@ as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own 
 (`lif.routed`) and phase E pushes one event per nonzero route, `EV_SLOW` marking the slow
 one, which carries the sender's second factor. Weights are multiplied by per-run
 and per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph, and the
-per-neuron rules are a `(n, C, FIELDS)` table (`gpu._tables`, `lif.rules`' fields) with one
+per-neuron rules are a `(n, C, FIELDS)` table (`gpu.rule_tables`, `lif.rules`' fields) with one
 column per distinct rule set in the batch and a column index per run, so a fit batch uploads
 32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
 into `m` at the block's end, slow-route events sum into `gb` or `gs` by their sign the same

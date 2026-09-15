@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import tracemalloc
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -209,6 +211,18 @@ def test_the_background_is_cut_under_a_stimulus_on_the_same_cell(
     steps_b = np.repeat(np.arange(P.steps(total)), np.diff(ptr_b))
     common = (steps_a < 2500) | (steps_a >= 2900)
     assert set(steps_a[common]) == set(steps_b[(steps_b < 2500) | (steps_b >= 2900)])
+
+
+def test_constant_tonic_raster_keeps_its_draw_without_a_dense_probability_matrix() -> None:
+    stimulus = lif.Stimulus(np.arange(500), 1.0, 0.0, 2000.0, driven=True)
+    tracemalloc.start()
+    raster = lif._raster(500, [stimulus], 20000, 0.1, 7)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert peak < 5 * 1024**2  # the old cell-by-step probability matrix alone occupied 80 MB
+    assert hashlib.sha256(b"".join(a.tobytes() for a in raster)).hexdigest() == (
+        "27632d781aab391f06148bbb2bfa32e84e4aa4e5e9f9094d28711dd25903d476"
+    )
 
 
 def test_presynaptic_inhibition_scales_the_depletion(monkeypatch: pytest.MonkeyPatch) -> None:

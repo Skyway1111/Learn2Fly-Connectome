@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
-import torch
 
 import encoders
 import gpu
@@ -162,7 +161,7 @@ def test_rule_table_has_one_column_per_distinct_rule_set(
     params = [lif.Params(gain=P.gain, tau_m=t) for t in (20.0, 15.0, 15.0, 10.0)]
     params.append(lif.Params(gain=P.gain, release=0.3, tau_rec=200.0))
     jobs = [job for p in params for job in reflexes.trials(sub5k, p, 0)]
-    table, col = gpu._tables(sub5k, jobs, torch.float64)
+    table, col = gpu.rule_tables(sub5k, jobs, "f64")
     assert table.shape == (sub5k.n, 4, len(gpu.FIELDS))
     assert len(set(col)) == 4
     n = reflexes.TRIALS
@@ -287,6 +286,15 @@ def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
         np.testing.assert_allclose(got.v, want.v, rtol=0, atol=1e-12)
         assert got.neuron.size == 0
     monkeypatch.setattr(parallel, "PRECISION", "f64")
+    table_calls = []
+    resolve = gpu.rule_tables
+    def counted(*args, **kwargs):
+        table_calls.append(1)
+        return resolve(*args, **kwargs)
+    monkeypatch.setattr(gpu, "rule_tables", counted)
     brain = session.Session(c, p, [0])
     got = brain.run(60, lights[1:], probe=[0, 1], launch_ms=1003.7)[0]
     np.testing.assert_allclose(got.v, cpu(jobs[-1]).v, rtol=0, atol=1e-12)
+    assert len(table_calls) == 1  # intrinsic tables are invariant within one experience
+    brain.run(1.0)
+    assert len(table_calls) == 2  # the next experience resolves any intervening rule changes

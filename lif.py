@@ -605,8 +605,9 @@ def _raster(
             continue
         rate = s.rate_per_step(dt)[: b - a]
         scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
-        prob = rate[:, None] * (dt / 1000) * scale[None, :]
-        if np.ptp(rate) == 0 and prob.max() < SPARSE:
+        constant = np.ptp(rate) == 0
+        prob = (rate[:1] if constant else rate)[:, None] * (dt / 1000) * scale[None, :]
+        if constant and prob.max() < SPARSE:
             hit_t, hit_k = _sparse(rng, prob[0], b - a)
         else:
             hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)

@@ -105,20 +105,27 @@ voltage-dependent factor and emits no light-forced spikes.
 
 ## The session's rule
 
-`Session(c, p, seeds, rule)` carries a `plasticity.Rule`: one log efficacy `u` per plastic
-edge and replicate, and the local traces the rule reads (`research/learning/timing-rule.md`).
+`Session(c, p, seeds, rule)` carries a `plasticity.Rule`: bounded strength `w` per plastic
+edge, compartment, and replicate, plus local traces. [Bounded rule](../../research/learning/bounded-rule.md)
+records the equations, assumptions, and refit.
 The anatomy's `weight` is never written. Per launch the session hands each replicate its
-factor, `exp(u)` in float32, as `Run.plastic = (edges, factor)`; both kernels multiply the
+factor, `1 + sum_c share_c (w_c - 1)` in float32, as `Run.plastic = (edges, factor)`; both kernels multiply the
 edge's float32 fast weight by it before the gain product (`lif.conductances`, `kernel.cu`'s
 event build), so f64 parity holds. After the launch the session feeds the launch's spikes on
 session time to `rule.observe(spikes, t1)`, which runs the rule's exact event loop and
-advances every trace to `t1`, then `rule.apply()` moves `u` by the accumulated drives. A
+advances every trace to `t1`, then `rule.apply()` composes the accumulated affine map on `w`.
+Depression scales both map coefficients. A KC spike scales the existing map and adds the
+bounded headroom contribution. Unlabelled strengths remain one. A
 launch boundary is invisible to the rule, so `launch_ms` sets only the resolution at which
 efficacy changes reach the kernel. `snapshot` copies the rule with the backend state and
 `restore` puts both back. A censored launch skips the rule, as the session is dead until a
 restore. The restore tests in `tests/test_lif.py` and `tests/test_plasticity.py` compare every
 field of the backend's `State` and of the rule's dataclass, so a field a snapshot misses fails
 them instead of passing unnoticed.
+
+The session resolves GPU intrinsic tables once per experience and reuses them across its
+short launches. The next experience resolves them again, including intervening family-rule
+changes. Learned factors still update after each launch. The table is not persistent state.
 
 ## Additional modeling assumptions
 

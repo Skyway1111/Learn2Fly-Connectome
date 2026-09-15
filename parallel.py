@@ -117,12 +117,18 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
     return [f.result() for f in futures]
 
 
-def launch(c: Connectome, runs: Sequence[lif.Run], state: object = None) -> tuple[list, object]:
+def prepare_rules(c: Connectome, runs: Sequence[lif.Run]) -> object:
+    """Resolve invariant GPU cell tables once for an experience's equal-parameter runs."""
+    return gpu.rule_tables(c, runs, PRECISION) if gpu.available() else None
+
+
+def launch(c: Connectome, runs: Sequence[lif.Run], state: object = None,
+           prepared_rules: object = None) -> tuple[list, object]:
     """`runs` from `state` (rest when None) on the GPU when present, else this process's kernel."""
     # The state is the backend's: `gpu.State` for the batch, or one `lif.State` per run. A
     # session carries it between launches; `snapshot` copies it.
     if gpu.available():
-        return gpu.launch(c, runs, state=state, precision=PRECISION)
+        return gpu.launch(c, runs, state=state, precision=PRECISION, prepared_rules=prepared_rules)
     pairs = [lif.launch(c, r, s) for r, s in zip(runs, state or [None] * len(runs), strict=True)]
     return [s for s, _ in pairs], [st for _, st in pairs]
 

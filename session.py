@@ -36,8 +36,8 @@ class Session:
         # The session's plastic efficacy: the rule reads each launch's spikes and hands the next
         # launch its factor per replicate, so `launch_ms` is the resolution of efficacy changes.
         self.rule = rule
-        if rule is not None and rule.u.shape[0] != len(self.seeds):
-            msg = f"the rule holds {rule.u.shape[0]} replicates, the session {len(self.seeds)}"
+        if rule is not None and rule.w.shape[0] != len(self.seeds):
+            msg = f"the rule holds {rule.w.shape[0]} replicates, the session {len(self.seeds)}"
             raise ValueError(msg)
 
     def run(
@@ -62,6 +62,7 @@ class Session:
         chunk = steps if launch_ms is None else max(p.steps(launch_ms), 1)
         pieces: list[list[Spikes]] = []
         rule = self.rule
+        tables = None
         for a in range(0, steps, chunk):
             b = min(a + chunk, steps)
             runs = [
@@ -70,7 +71,9 @@ class Session:
                         plastic=None if rule is None else (rule.comp.edges, rule.factor(k)))
                 for k, (ptr, nrn, stimulated) in enumerate(rasters)
             ]  # fmt: skip
-            got, self.state = parallel.launch(c, runs, self.state)
+            if a == 0:
+                tables = parallel.prepare_rules(c, runs)
+            got, self.state = parallel.launch(c, runs, self.state, prepared_rules=tables)
             offset = a + runs[0].trial0 - trial0  # launch step to trial step
             pieces.append(
                 [  # one product from the step, as `lif.launch` makes it
