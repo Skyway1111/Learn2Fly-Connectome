@@ -243,6 +243,7 @@ had become the report's bottleneck: 0.06 s per replicate-second sequential again
 |---|---|---|
 | `python build_hige.py` | 3 s | `data/build-hige.log`; the S2 page extracted from the supplement PDF once |
 | `python learning.py --candidates`, nine candidates | 20 s; 66 s before the parallel replicates and the adaptive nodes | `data/learning-candidates.log`; each refit, 17 rows, two tilings, 24 background draws, rests to 16 h; the table identical to four decimals |
-| Gain refit, after graph load | 96 s | `data/learning-fit-step4.log`; 5.7 s at step 3 on the closed forms |
-| Full-compartment 60-minute rest, after graph load | 1,277 s sequential | `data/learning-rest-step4.log`; 202.5 s at step 3 |
-| `python -m pytest tests`, 148 tests | 629 s | `data/tests-step4-learning.log`; all passed, 28 Brian2 deprecation warnings |
+| Gain refit, after graph load | 27 s; 96 s sequential | `data/learning-fit-step4.log`; 5.7 s at step 3 on the closed forms |
+| Full-compartment 60-minute rest, after graph load | 190 s; 1,277 s sequential | `data/learning-rest-step4.log`; 202.5 s at step 3 |
+| `python learning.py`, six seeds, 2 ms heads | 2,085 s; 4,015 s sequential with the per-launch sweep | `data/learning-step4.log`; 95/101 bounds, exit 1 for six declared misses; blocks 91, 162, 175, 142, 152, 27, 148, 127, 491, 478, 54 s, the tonic blocks half of it; the first run `data/learning-step4-attempt1.log` delivered 12 of 16 burst spikes |
+| `python -m pytest tests`, 152 tests | 629 s at 148 tests | `data/tests-step4-learning.log`; all passed, 28 Brian2 deprecation warnings |

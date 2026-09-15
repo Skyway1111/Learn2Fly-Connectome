@@ -11,7 +11,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | Topic | Assets | Catalog |
 |---|---:|---|
 | anatomy | 38 | [Files](anatomy.md) |
-| mushroom-body | 170 | [Files](mushroom-body.md) |
+| mushroom-body | 187 | [Files](mushroom-body.md) |
 | olfaction | 6 | [Files](olfaction.md) |
 | olfaction-circuits | 287 | [Part 1](olfaction-circuits-1.md), [Part 2](olfaction-circuits-2.md) |
 | olfaction-synapses | 128 | [Files](olfaction-synapses.md) |

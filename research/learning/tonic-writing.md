@@ -143,6 +143,23 @@ row. Under the cooperative read the tiling count matters: the same rule rests at
 PPL1 cell and at 2.1 with 31 PAM cells, because a 1/16 pulse from one cell reads 30 times
 what 31 doses of 1/496 do through a square.
 
+**On the network.** `python learning.py` under candidate b, six seeds, 2,085 s, exit 1, 95
+of 101 declared bounds. Every Handler bound holds with the -6 s tail at +0.07 of 1.34 and
+Spearman 1.00; the pinned reads sit at 0.358 and 2.24 against 0.356 and 2.35; the unpaired
+arm's log-factor change is 2.4e-5; the five receptor signs hold; every pairing delivers 16.00
+spikes per cell per pulse; the split test holds at 3e-16. In the background block a cue-only
+read at rest moves the cued gamma4 strength 0.27% against a trial CV of 3.7%, and the first
+post read keeps the whole pairing, 1.13 of its depression. The reads still write at a
+depressed strength: 1.38 climbs to 1.87 over 24 reads in 10 min, a fitted tau of 34 min
+against the rule's 288 min alone, about 1% of the remaining memory per read. The 50 and 10 ms
+launches now read charge within the trial CV of 2 ms and the labelled mean log strength to
+the last bit, because a read at rest is inert. The six misses: Hige forward 35.0%
+against 60%, the CS- 9.7% against 10%, the one-pulse CS- 3.1%, the background tau through the
+reads, S4's CS+ at 0.638 of pre at 40 min (0.573, 0.575, 0.612, 0.638 against Hige's 0.18 to
+0.35; the CS- 0.87 to 0.91 against 0.71 to 0.98), and the 10 s odour's backward arm, whose
+1 s LED at 16 spikes per 100 ms step potentiates to 6.9 and fires MBON05. The instrument's
+gamma1pedc rows predicted the network's within 1%: 35.1% forward, 0.647 at 40 min.
+
 **The branch.** No candidate holds every row, the roadmap's fourth branch. What fails is not
 retention: clearance retains a gamma4 memory with a 323 min tau and a read at rest inert,
 and the cooperative read retains indefinitely. What fails is the induction's transfer, the

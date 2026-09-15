@@ -86,6 +86,13 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   trace is 0.56 of the trace at Handler's backward cue. No refit of the rule's constants
   retains for 40 min under reads. Hige recorded in vivo, so his retention is a
   tonic-condition observation. [Tonic writing](../learning/tonic-writing.md).
+- Step 4 measured Hige's Fig S2D burst, 16 spikes per 1 ms light pulse, and ran three
+  transduction candidates on one instrument and the network. Saturable clearance with the
+  burst holds every Handler bound, the unpaired row, the five receptor signs, an inert read
+  at rest (0.27% against a 3.7% CV) and full first-post retention, with a 288 min tonic tau.
+  The gamma1pedc transfer falls to 35%, so S4 reads 0.64 at 40 min; no candidate holds
+  every row and the induction's dose-response goes to step 9. On the network 95 of 101
+  bounds hold. [Tonic writing](../learning/tonic-writing.md#step-4-the-burst-the-kernel-and-the-candidates).
 
 ## Open correctness and identification issues
 
@@ -96,7 +103,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
 | Selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
-| Reads that write under tonic activity, the tonic-to-phasic dopamine ratio, zero-dose gamma2 states, sensor-convolved `tau_d`, the KC trace's unpaired tail, and compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
+| Reads at a depressed strength still write 1% per read; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, and the

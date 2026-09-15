@@ -78,8 +78,11 @@ Recorded in [tonic writing](research/learning/tonic-writing.md), the plan
 
 No candidate holds every row. What fails is the induction's transfer to gamma1pedc, not
 retention, so no protected second state is filed. Candidate (b) is the working rule, hash
-`dfacca024c1686ca`; the dose-response the one-pulse and S4 rows need is step 9's. Step 7
-enters on this rule with the transfer gap declared.
+`dfacca024c1686ca`; on the network 95 of 101 bounds hold, the misses being Hige forward at
+35%, the CS- at 9.7%, the one-pulse CS- at 3.1%, the background tau through the reads, S4 at
+0.64, and the 1 s LED's backward arm firing MBON05 under the burst. The dose-response the
+one-pulse and S4 rows need is step 9's. Step 7 enters on this rule with the transfer gap
+declared.
 
 ### 5. Test interference and selective writing on the silent background
 
