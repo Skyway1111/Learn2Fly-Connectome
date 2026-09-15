@@ -482,36 +482,25 @@ def test_a_session_carries_pending_inputs_and_restores_them(
     whole, split = session.Session(c, p, [1]), session.Session(c, p, [1])
     a = whole.run(6.7, [pulse], probe=[3])[0]
     b = split.run(6.7, [pulse], probe=[3], launch_ms=lif.baseline_ms(c, p) + 1.4)[0]
-    assert (a.t_ms == b.t_ms).all() and (a.neuron == b.neuron).all()
+    assert (a.t_ms == b.t_ms).all()
+    assert (a.neuron == b.neuron).all()
     np.testing.assert_allclose(a.v, b.v, rtol=0, atol=1e-12)
+    ring_fields = {
+        "cpu": ("queue", "queue_x", "queue_x2", "qn"),
+        "f64": ("ring", "ring_x", "ring_x2", "ring_n"),
+    }[backend]
 
     def state_arrays(brain: session.Session) -> dict:
+        """Every field of the backend's State: the ring as sorted events per slot, the rest as is"""
         s = brain.state[0] if backend == "cpu" else brain.state
-        arrays = {
-            k: v if backend == "cpu" else v.cpu().numpy()
-            for k, v in vars(s).items()
-            if k
-            in (
-                "v",
-                "ge",
-                "gi",
-                "gs",
-                "gb",
-                "m",
-                "x",
-                "x2",
-                "ref",
-                "pending",
-                "pending_b",
-                "pending_s",
-            )
-        }
-        ring, factors, factors2, counts = (
-            (s.queue, s.queue_x, s.queue_x2, s.qn)
-            if backend == "cpu"
-            else tuple(t[0].cpu().numpy() for t in (s.ring, s.ring_x, s.ring_x2, s.ring_n))
-        )
-        arrays["step"] = np.array(s.step)
+
+        def host(a: object) -> np.ndarray:
+            return a.cpu().numpy() if hasattr(a, "cpu") else np.asarray(a)
+
+        arrays = {k: host(v) for k, v in vars(s).items() if k not in ring_fields}
+        ring, factors, factors2, counts = (host(getattr(s, k)) for k in ring_fields)
+        if backend == "f64":  # (B, ...) with one replicate
+            ring, factors, factors2, counts = ring[0], factors[0], factors2[0], counts[0]
         for slot, count in enumerate(counts):
             events = np.column_stack(
                 (ring[slot, :count], factors[slot, :count], factors2[slot, :count])
@@ -531,11 +520,50 @@ def test_a_session_carries_pending_inputs_and_restores_them(
     saved = parallel.snapshot(split.state)
     split.restore(snap)
     b = split.run(2.3, probe=[3], launch_ms=0.3)[0]
-    assert (a.t_ms == b.t_ms).all() and (a.neuron == b.neuron).all()
+    assert (a.t_ms == b.t_ms).all()
+    assert (a.neuron == b.neuron).all()
     np.testing.assert_allclose(a.v, b.v, rtol=0, atol=1e-12)
     whole.state = saved
     for name, value in state_arrays(whole).items():
         np.testing.assert_allclose(value, state_arrays(split)[name], rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("backend", ["cpu", "f64"])
+def test_a_censored_launch_ends_the_session_until_a_snapshot_is_restored(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch, backend: str
+) -> None:
+    """Past the cap the session stops at that launch, refuses to go on, and `restore` revives it."""
+    import session  # noqa: PLC0415 - the session is the thing under test
+
+    if backend == "f64" and not parallel.gpu.available():
+        pytest.skip("no CUDA device or toolkit")
+    if backend == "cpu":
+        monkeypatch.setattr(parallel.gpu, "available", lambda: False)
+    monkeypatch.setattr(parallel, "PRECISION", "f64")
+    monkeypatch.setattr(lif, "SPIKE_CAP", 300)
+    monkeypatch.setattr(parallel.gpu, "CAP_OUT", 300)
+    c = fan_in([400])
+    brain, fresh = session.Session(c, P, [1, 2]), session.Session(c, P, [1, 2])
+    brain.run(10.0)
+    fresh.run(10.0)
+    snap = brain.snapshot()
+    burst = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 0.0, 50.0)  # 500 records past the cap
+    t0 = brain.t_ms
+    got = brain.run(50.0, [burst], probe=[1], launch_ms=35.0)
+    assert all(s.censored for s in got)
+    assert got[0].t_ms.max() < t0 + 35.0  # the second launch never ran
+    with pytest.raises(ValueError, match="censored"):
+        brain.run(10.0)
+    with pytest.raises(ValueError, match="censored"):
+        brain.snapshot()
+    brain.restore(snap)
+    pulse = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 5.0, 5.0 + P.dt)
+    a, b = brain.run(30.0, [pulse], probe=[1]), fresh.run(30.0, [pulse], probe=[1])
+    assert a[0].neuron.size == 2  # the pulse and the crossing it makes
+    for got, want in zip(a, b, strict=True):
+        assert (got.t_ms == want.t_ms).all()
+        assert (got.neuron == want.neuron).all()
+        assert (got.v == want.v).all()
 
 
 def test_a_terminals_slow_route_divides_its_release(monkeypatch: pytest.MonkeyPatch) -> None:

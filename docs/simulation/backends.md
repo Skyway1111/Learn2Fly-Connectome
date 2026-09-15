@@ -29,9 +29,9 @@ Phase E builds the block's inputs as per-neuron linked lists from the K ring slo
 forced raster, one block per (run, step) pair, one pool atomic per warp. Phase I loads each
 neuron's `v`, `g` and `ref` once, runs the K steps in registers with integration, threshold or forced-event detection, reset and event recording before
 delivery of that step's pending fast inputs, and stores once. Two grid syncs per block instead of three per step,
-and one pass over the state per 18 steps instead of 18. Float64 parity is established for the cases in `tests/test_gpu.py`. The driven-cell
-collision described in [simulation state](state-and-integration.md#known-correctness-limits)
-is an uncovered exception. Float32 is the production precision. Individual spike trains can
+and one pass over the state per 18 steps instead of 18. Float64 parity is established for the
+cases in `tests/test_gpu.py`, among them a driven cell whose forced spike lands on its own
+threshold crossing. Float32 is the production precision. Individual spike trains can
 diverge even when the tested gate outcomes agree.
 
 An active-set pass was tried and dropped: 94% of neurons receive some input within a second of
@@ -43,9 +43,10 @@ every step and released at spike time. The ring holds both factors beside each s
 copies the route's onto every event, and phase I multiplies it in last, in `lif.launch`'s
 float order. A run
 past its spike cap, ring cap or event pool comes back censored in its slot, its records to
-that time kept, and the rest of the batch completes. The spike cap per run is `RECORD_BUDGET`
-over the launch's runs, so a caller whose runs fire millions of spikes launches fewer at a
-time (`parallel.run_many`'s `batch`).
+that time kept, and the rest of the batch completes. A censored row leaves `State.step` -1,
+as an uneven batch does, so no launch continues that state. The spike cap per run is
+`RECORD_BUDGET` over the launch's runs, so a caller whose runs fire millions of spikes
+launches fewer at a time (`parallel.run_many`'s `batch`).
 
 ## Backends
 
@@ -58,7 +59,9 @@ come back in job order with a run past a cap censored. `parallel.launch(c, runs,
 the stateful entry a session uses, the GPU's batch state or one `lif.State` per run in this
 process, and `snapshot` copies either. `reflexes.measure_many`,
 `heldout.score`, `waveform.predict`, `propagation.predict`, `polarity.flicker`,
-`kenyon.responses` and `operating.py`'s experiments go through it; nothing else calls a backend.
+`kenyon.responses`, `conditioning.py`'s scans and `operating.py`'s experiments go through it;
+nothing else calls a backend. `parallel.continuable(state)` reports whether a launch may
+continue a state, which `session.Session` checks before `run` and `snapshot`.
 
 ## Weight uploads
 

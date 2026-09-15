@@ -17,17 +17,28 @@
 The numbers give the default order. Representation work in 3 and PN instrumentation in 5
 can run alongside 1–2. Controlled learning does not wait for a complete antennal lobe.
 
-### 1. Establish a continuous, measurable learning circuit
+### 1. Establish a continuous, measurable learning circuit. Complete
 
-Correct censored-session continuation and coincident forced/intrinsic CPU events.
-Establish reproducible controlled KC-to-MBON responses, the dynamic range of MBON05, 21,
-and 29, and explicitly timed PAM08/PAM07 activity in the relevant compartments.
-Treat commanded spikes separately from optical conductance. Freeze the circuit configuration.
-**Complete when:** split and snapshot runs preserve all state, censored runs cannot silently
-resume, driven-event parity holds, and paired/unpaired MBON measurements have usable range.
+Recorded in [circuit baseline](research/learning/circuit-baseline.md),
+`data/conditioning-step1.log`. Both kernels make one event of a driven cell's forced spike
+on its own crossing step, a censored launch leaves `State.step` -1, and a session refuses
+to continue past one. The gamma-4 circuit is frozen as `conditioning.FROZEN`, code
+`1dd6bc576d36130c`, graph `27e368cac915e7ba`, rules `be682e39761d9f37`.
+
+Excitatory charge is the primary readout, because no commanded pattern makes MBON05 spike:
+an APL shunt of 26.6 nS against 12.7 nS of excitation holds it below threshold, and
+silencing APL gives it 100 spikes. Charge is linear in the drive, the trial coefficient of
+variation is 0.011, the readout resolves an 80% efficacy loss at 16.5 standard deviations,
+and paired equals unpaired at efficacy 1. Two findings stay open for step 2: the
+KC-to-MBON transmission strength has no recorded unitary current to pin it, and the
+nearest-DAN compartment rule reaches 87.5% of MBON05's gamma-lobe contacts against the 95%
+committed before the run, so the gamma-lobe set is its plastic set.
 
 ### 2. Identify the causal local learning rule
 
+Reproduce the frozen identity above before a rule enters. Read the baseline's limits first:
+the primary readout is charge, the plastic set is MBON05's gamma-lobe edges, and the KC
+pattern already drives its own PAM cells at patterns above 5% of the Kenyon cells.
 Add session-owned KC-to-MBON efficacy and the smallest local states required to distinguish
 cue/reinforcement order. Read dopamine by compartment. Supply no forward/backward trial label
 or future information to the rule. Define one shot, and split Handler conditions before fitting.

@@ -120,10 +120,46 @@ The selected gamma-only output candidates are MBON05, MBON21, and MBON29.
 
 `build_mb_synapses.py` streams the 2.97 GB traced-only synapse feather.
 The graph release and source inventory are in [connectome data](../data/connectomes.md).
-The output contains every contact with an endpoint in the mushroom body as `pre, post, neuropil`.
+The output holds every contact with an endpoint in the mushroom body as
+`pre, post, neuropil, x_post, y_post, z_post, compartment`.
 `primary_post` resolves lobes, calyx, and peduncle, not the finer DAN-MBON compartments.
 `ROWS` and `NEUROPILS` checks fail on census or unresolved-name drift.
 The builder also prints the KC-to-KC calyx split, KC-APL counts by neuropil, and DAN-to-MBON pairing.
+
+## Gamma compartments from the dopaminergic tiling
+
+A gamma-lobe synapse takes the compartment of the nearest DAN-to-KC synapse within 5 um,
+through `scipy.spatial.cKDTree` over the postsynaptic coordinates at 8 nm per voxel:
+PAM08 and PAM07 give gamma4, PAM01 gamma5, PAM12 gamma3, PPL103 gamma2, and PPL101 gamma1.
+The 90,069 DAN-to-KC synapses of those six types are the references. The two gamma lobes
+together span 234 by 56 by 79 um, and 29,347 of their 1.13M synapses have no reference
+within 5 um. The 8 nm voxel is confirmed against anatomy: the two APL cells' synapse
+centroids lie 136 um apart, the separation of the two mushroom bodies, and the whole
+mushroom body spans 398 by 272 by 210 um.
+
+The method reproduces each output's declared compartment span but misses the 95% bar
+committed for MBON05 before the run.
+
+| Cell | Type span | gL share of its KC synapses | gamma4 share of the gL ones |
+|---|---|---:|---:|
+| MBON05, cell 14675, soma L | gamma4 dendrite, gamma1gamma2 axon | 81.3% | 87.5% |
+| MBON05, cell 146, soma R | the same | 98.0% | 90.2% |
+| MBON21, cells 15091 and 257 | gamma4 and gamma5 | 74.7% and 96.1% | 81.6% and 74.3% |
+| MBON29, cells 15115 and 14700 | gamma4 and gamma5 | 80.0% and 91.8% | 60.3% and 51.4% |
+
+MBON21 and MBON29 are gamma4gamma5 cells by type, and the rule puts a real share of their
+input in gamma5, which supports it. MBON05's shortfall has two parts that the 95% bar did
+not separate. On cell 14675 the gamma1gamma2 axon collects 1,048 Kenyon-cell synapses, 7.5%
+of its gamma-lobe contacts, which are real and cannot land in gamma4. Adjacent-compartment
+confusion at the gamma3 and gamma5 borders accounts for a further 5.0%. Of the contacts in
+the three dendritic compartments, 94.6% land in gamma4 on both MBON05 cells, still under
+the bar. A majority vote over the 31 nearest references moves that to 96.1% and is not
+adopted, because tuning the neighbour count to clear a bar is a rebaseline.
+
+The fallback stands: the gamma-lobe set is the plastic set for MBON05, and the gamma4 and
+gamma5 split for MBON21 and MBON29 is unresolved between anatomy and border error.
+`conditioning.Circuit.plastic` carries both counts per edge, so step 2 can read either.
+[Circuit baseline](../learning/circuit-baseline.md) records the selection that uses them.
 
 ## Implementation and observation semantics
 

@@ -13,6 +13,11 @@ The default baseline is 1 s. GABA-B routes are implemented but not globally acti
 The pooled modulatory state has no learning rule. Session-owned plastic weights are absent.
 The full PN cable, reduced alternatives, and graded optic-lobe model remain separate probes.
 
+The learning circuit is frozen at that same model: `conditioning.FROZEN` on
+`kenyon.mushroom_body`, code `1dd6bc576d36130c`, graph `27e368cac915e7ba`, rules
+`be682e39761d9f37`. [Circuit baseline](../learning/circuit-baseline.md) records its census,
+range, and limits. Step 2 reproduces those hashes before a rule enters.
+
 ## Latest combined physiology record
 
 Evidence: [physiology-step3.log](../../data/physiology-step3.log), 386 s wall time.
@@ -51,17 +56,19 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   The reduced model's numerical and threshold interpretation prevent a definitive firing verdict.
 - The simulator implements durable electrical and short-term resource state.
   It has no demonstrated learned memory or continual-learning result.
+- The gamma-4 outputs give a reproducible, linear charge readout under a commanded KC cue.
+  No pattern makes MBON05 spike, because an APL shunt of 26.6 nS holds it below threshold.
 
 ## Open correctness and identification issues
 
 | Issue | Canonical record |
 |---|---|
-| Censored sessions advance an invalid state; CPU driven-event collisions duplicate release | [Simulation state](../../docs/simulation/state-and-integration.md#known-correctness-limits) |
 | Assumed SIZ threshold mislabeled as somatic; reduced cable depends strongly on step size | [PN mechanisms](../olfaction/pn-mechanisms.md) |
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
 | Causal timing states, selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
+| KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations. They did not
 rerun a corrected whole-brain model. Numerical parity remains evidence for the tested cases,

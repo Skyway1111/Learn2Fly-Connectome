@@ -28,4 +28,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/tests-step1.log](../../data/tests-step1.log) | historical run record | 1,356 |
 | [data/tests-step2-gpu-quick.log](../../data/tests-step2-gpu-quick.log) | historical run record | 2,087 |
 | [data/tests-step2.log](../../data/tests-step2.log) | historical run record | 2,611 |
+| [data/tests-step1-learning.log](../../data/tests-step1-learning.log) | run record | 642 |
 | [data/tests-step3.log](../../data/tests-step3.log) | historical run record | 642 |

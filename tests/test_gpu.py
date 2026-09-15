@@ -215,14 +215,24 @@ def test_f32_keeps_the_gate_outcomes(full: connectome.Connectome) -> None:
 
 
 def test_small_graph_closed_forms_hold_in_both_precisions(fan_in: Callable) -> None:
+    """Three inhibitory ratios, and a driven cell whose forced spike lands on its own crossing."""
+    from tests.test_lif import DELIVERED, P as CHAIN, response  # noqa: PLC0415 - the chain's closed form
+
     c = fan_in([600, -200])
     force = Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
     params = [lif.Params(gain=P.gain, inh_ratio=r) for r in (0.5, 1.0, 2.0)]
     jobs = [lif.Job(c, p, 100.0, [force], 0) for p in params]
+    hot = replace(CHAIN, release=0.2)
+    g = hot.gain * lif.G_SYN
+    _, crossings = response(600 * g, 200 * g, hot, lif.resistance(c)[2], 300)
+    at = DELIVERED + 1 + crossings[0]
+    own = Stimulus(np.array([2]), FORCE_EVERY_STEP, at * P.dt, (at + 1) * P.dt, driven=True)
+    jobs.append(lif.Job(c, hot, 100.0, [force, own], 0))
     for precision in ("f64", "f32"):
         out = gpu.run_many(c, jobs, precision=precision)
         for job, got in zip(jobs, out, strict=True):
             assert pairs(got) == pairs(cpu(job))
+        assert pairs(out[-1]).count((at, 2)) == 1  # the collision is one event on both kernels
 
 
 def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(

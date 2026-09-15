@@ -6,6 +6,8 @@ The maintained builders and scientific interpretation are linked from the [catal
 
 | Artifact | Role | Bytes |
 |---|---|---:|
+| [data/build-mb-synapses.log](../../data/build-mb-synapses.log) | run record | 4,181 |
+| [data/conditioning-step1.log](../../data/conditioning-step1.log) | run record | 23,167 |
 | [data/inada-2017/kenyon.parquet](../../data/inada-2017/kenyon.parquet) | source/derived dataset | 5,339 |
 | [data/kenyon-10a-circuit.log](../../data/kenyon-10a-circuit.log) | historical run record | 4,536 |
 | [data/kenyon-10a-compartments.log](../../data/kenyon-10a-compartments.log) | historical run record | 4,608 |
@@ -94,4 +96,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/record-step1.log](../../data/record-step1.log) | historical run record | 8,952 |
 | [data/record_step1.py](../../data/record_step1.py) | historical experiment script | 2,516 |
 | [build_kenyon.py](../../build_kenyon.py) | maintained builder/digitizer | 4,567 |
-| [build_mb_synapses.py](../../build_mb_synapses.py) | maintained builder/digitizer | 3,928 |
+| [build_mb_synapses.py](../../build_mb_synapses.py) | maintained builder/digitizer | 7,494 |
+| [conditioning.py](../../conditioning.py) | maintained experiment | 25,868 |

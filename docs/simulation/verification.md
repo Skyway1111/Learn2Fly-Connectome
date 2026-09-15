@@ -13,6 +13,7 @@ Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md
 | Held-out assay mapping | `python build_heldout.py` | Mapping and inclusion counts match the protocol |
 | Dynamics, connectivity, encoder, GPU, parallel execution | `python -m pytest tests` | Numerical and protocol tests pass |
 | Model, parameters, anatomical null | `python reflexes.py` | Six-seed gate and both nulls reported |
+| Learning circuit, MBON readouts, session branches | `python conditioning.py` | The frozen identity reproduces, no run censored, paired equals unpaired |
 | Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
 | ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
 | A digitizer or source mapping | Its builder below | Calibration and source checks pass |
@@ -31,7 +32,7 @@ incomplete simulation, not a physiological firing rate.
 | `python build_waveform.py` | Ache figure images to voltage traces | Scale bars, stimulus geometry, pop-on |
 | `python build_propagation.py` | Franconville OSF tables to propagation assays | Pair counts, drugs, stimulation windows |
 | `python build_kenyon.py` | Inada figures and text to KC targets | Row counts and calibration/prediction roles |
-| `python build_mb_synapses.py` | Traced synapse feather to mushroom-body contacts | Row count and neuropil labels |
+| `python build_mb_synapses.py` | Traced synapse feather to mushroom-body contacts, positions, and gamma compartments | Row count and neuropil labels; the compartment rule's MBON05 share is printed, not gated |
 | `python build_spontaneous.py` | Dweck and Hallem ORN rates | 32 bars, reported mean and range, type mapping |
 | `python build_nagel.py` | Nagel charge panels to fast/slow excitation split | First-event slow charge fraction |
 | `python build_receptors.py` | GABA response panels to kinetic and route estimates | Protocol-specific conductance pins |
@@ -48,6 +49,7 @@ digitized approximations and model-generated plots have different evidence roles
 
 | Command | Report |
 |---|---|
+| `python conditioning.py` | Learning-circuit census, KC-to-MBON range, both DAN modalities, APL rows, the frozen protocol |
 | `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python heldout.py` | Shiu activation and silencing assays |
 | `python waveform.py` | GF voltage shape across speeds and conditions |
@@ -78,9 +80,9 @@ release resources, terminals, probes, and session continuation.
 `tests/test_gpu.py` checks float64 parity, float32 gate outcomes, mixed batches, and split launches.
 `tests/test_rules.py` checks family precedence, forced inputs, and steady initialization.
 `tests/test_connectome.py` checks graph transformations and null invariants.
+`tests/test_conditioning.py` checks the learning circuit's selection, the two reinforcement
+modalities, and the charge readout against its closed form.
 The remaining test files check specific benchmark instruments and model identity.
 
-Passing these tests verifies the implemented cases. The driven-event collision and
-censored-session continuation in [simulation state](state-and-integration.md#known-correctness-limits)
-remain open. The reduced PN cable also requires a time-step convergence check before a
-negative firing result can exclude its mechanism.
+Passing these tests verifies the implemented cases. The reduced PN cable still requires a
+time-step convergence check before a negative firing result can exclude its mechanism.

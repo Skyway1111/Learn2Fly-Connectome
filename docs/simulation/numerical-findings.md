@@ -157,6 +157,34 @@ of the recorded environment, not permanent properties of external services.
   Inada does not measure the conversion from optical intensity to conductance. The nS axis
   is declared, and each drug response subtracts its own pre-light voltage.
 
+- **A censored launch leaves a state that is not the state at that duration.** The kernel
+  returns at the first step past the cap, and both launchers used to advance the step count
+  by the full duration anyway, so the next experience resumed from a state short of its own
+  clock. Both backends now set `State.step` to -1, both launchers refuse a negative step,
+  and `session.Session` stops at the first censored launch and refuses `run` and `snapshot`
+  until a `restore`. A GPU batch is one state object, so one censored replicate stops them
+  all.
+
+- **A forced spike on a cell's own crossing step was two events on the CPU.** `lif._kernel`
+  appended the raster's forced spikes to the step's threshold crossings without a
+  membership test, so a driven central cell reset twice, pushed two ring events, depleted
+  twice, and recorded twice. `kernel.cu` tested `crossed || forced` and made one. With
+  release 0.2 the CPU left the resource at 0.64 against CUDA's 0.8. The CPU now skips a
+  forced cell that already crossed, and the f64 parity test covers the collision.
+
+- **The soma side is not the dendrite side.** The MBON05 whose soma sits on the right
+  receives no synapse from the right gamma Kenyon cells; the cell that receives all 16,448
+  of them has its soma on the left. Selecting a target by `somaSide` picks the wrong cell.
+  `conditioning.circuit` selects every output, control, and reinforcement cell by counting
+  synapses with the pattern, which also drops one bilateral PAM07 that a soma-side count
+  would keep.
+
+- **A stimulus window outside the run draws nothing, and the reader must not depend on it.**
+  `lif._raster` skips such a window, as `lif.drive` always has. A four-pulse train at 2 Hz
+  from 200 ms outlasts a 1,400 ms read window, so a run sized to the window alone dropped
+  the fourth pulse and the table read a silent cell rather than a missing stimulus.
+  `conditioning.duration` sizes every run to the window or the train, whichever is later.
+
 - **A shared graph's anatomy is not its resolved cell rules.** The CPU pool has no neuron
   table. Resolve `lif.rules` in the parent and share one numeric table per graph and parameter
   set with the workers. Otherwise family constants, reference leaks, and probes disappear

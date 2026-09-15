@@ -7,7 +7,7 @@ configuration; current limitations are labeled separately.
 | Problem | Reference |
 |---|---|
 | Delays, pending inputs, reset, refractory semantics, reference leak, probe identity | [Numerical findings](docs/simulation/numerical-findings.md) |
-| Censored continuation and duplicate forced/intrinsic CPU spikes | [Current simulation limits](docs/simulation/state-and-integration.md#known-correctness-limits) |
+| Censored continuation, forced-spike collisions, soma side against dendrite side, stimuli outside a run | [Numerical findings](docs/simulation/numerical-findings.md) |
 | CUDA synchronization, event pools, array identity, state ordering, compiler layout | [GPU findings](docs/simulation/gpu-findings.md) |
 | Windows paths, compilation, redirected output, historical edit hooks | [Environment findings](docs/simulation/environment.md) |
 | Data selection, release differences, schemas, source URLs | [Connectome sources](research/data/connectomes.md) |
@@ -19,5 +19,6 @@ configuration; current limitations are labeled separately.
 | Inhibitory routes, solved leak, gain, and controller interpretations | [Olfaction](research/olfaction/README.md) |
 | APL loading, locality, persistence, and observation mismatch | [APL controls](research/mushroom-body/apl-controls.md) |
 | Sparse representations, selective writing, retention, and recovery | [Learning](research/learning/README.md) |
+| Frozen learning circuit, MBON readouts, the APL shunt, gamma compartments | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Gate degeneracy, fit bounds, null strength, and transmitter selection | [Validation](research/validation/README.md) |
 | Loom inverse input, GF timing, optic-lobe polarity | [Vision](research/vision/README.md) |

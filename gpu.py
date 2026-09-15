@@ -115,7 +115,7 @@ class State:
     ring_n: torch.Tensor  # (B, R) int32
     order: np.ndarray  # (B,) caller's run index per state row; rows are sorted by length
     # kernel steps run so far by every row, the ring's phase and the delay blocks' (`step0`);
-    # -1 after a launch whose runs differed in length, which no launch can continue
+    # -1 after a launch a row censored or whose runs differed in length: no launch continues it
     step: int = 0
 
     def copy(self) -> State:
@@ -242,7 +242,10 @@ def launch(  # noqa: PLR0915 - one launch, one function
         order = np.argsort(-lengths, kind="stable")
     else:  # a continued state's rows are the caller's runs in its order
         order = np.arange(b)
-        if state.step < 0 or state.v.shape[1] != b or (lengths != lengths[0]).any():
+        if state.step < 0:
+            msg = "a state after a censored launch or an uneven batch cannot be continued"
+            raise ValueError(msg)
+        if state.v.shape[1] != b or (lengths != lengths[0]).any():
             msg = "a state continues only runs of one length, one per state row"
             raise ValueError(msg)
     runs = [runs[k] for k in order]  # state rows are in sorted order
@@ -295,8 +298,9 @@ def launch(  # noqa: PLR0915 - one launch, one function
         torch.from_numpy(drive_col).cuda(), torch.from_numpy(drive_g).to(dtype).cuda(),
     )  # fmt: skip
     torch.cuda.synchronize()
-    state.step = state.step + t_max if (lengths == t_max).all() else -1
     counts, flags = out_n.cpu().numpy(), overflow.cpu().numpy()
+    # one state object for the batch: a censored row or uneven lengths leave it uncontinuable
+    state.step = state.step + t_max if (lengths == t_max).all() and not flags.any() else -1
     v_all = v_out.cpu().numpy().astype(np.float64) if probes else None
     g_all = g_out.cpu().numpy().astype(np.float64) if probes else None
     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]

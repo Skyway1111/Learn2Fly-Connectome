@@ -37,7 +37,10 @@ class Session:
     ) -> list[Spikes]:  # fmt: skip
         """`ms` of `stimuli` on the session's clock, one Spikes per replicate on session time."""
         # One raster per replicate for the whole experience, sliced per launch of `launch_ms`
-        # (the whole when None), so a split experience is the unsplit one spike for spike.
+        # (the whole when None), so a split experience is the unsplit one spike for spike. A
+        # launch past a cap ends the experience there, its pieces flagged censored, and the
+        # session refuses `run` and `snapshot` until `restore`.
+        self._check_continuable()
         c, p = self.c, self.p
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
         forced, total = lif.forced(c, stimuli, ms, baseline)
@@ -68,6 +71,8 @@ class Session:
                     for s in got
                 ]
             )
+            if any(s.censored for s in got):
+                break
         self.t_ms += ms
         self.experiences += 1
         return [
@@ -83,7 +88,13 @@ class Session:
 
     def snapshot(self) -> tuple[object, float, int]:
         """A copy of the session's state, for a probe that could itself change memory."""
+        self._check_continuable()
         return parallel.snapshot(self.state), self.t_ms, self.experiences
+
+    def _check_continuable(self) -> None:
+        if not parallel.continuable(self.state):
+            msg = "the last launch censored a replicate: restore a snapshot before continuing"
+            raise ValueError(msg)
 
     def restore(self, snapshot: tuple[object, float, int]) -> None:
         self.state, self.t_ms, self.experiences = parallel.snapshot(snapshot[0]), *snapshot[1:]

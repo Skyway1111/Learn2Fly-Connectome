@@ -94,6 +94,18 @@ def test_a_terminal_never_fires_on_its_inputs_and_a_driven_cell_keeps_its_thresh
     assert steps_of(driven, 1).tolist() == [*(DELIVERED + 1 + k for k in crossings), at]
 
 
+def test_a_driven_cells_forced_spike_on_its_crossing_step_is_one_event(fan_in: Callable) -> None:
+    """0 -> 1, cell 1 driven and forced on the step it crosses: one reset, release and record."""
+    c = fan_in([1500])
+    p = replace(P, release=0.2)
+    _, crossings = response(1500 * p.gain * lif.G_SYN, 0.0, p, lif.resistance(c)[1], 300)
+    at = DELIVERED + 1 + crossings[0]
+    own = lif.Stimulus(np.array([1]), FORCE_EVERY_STEP, at * p.dt, (at + 1) * p.dt, driven=True)
+    s, state = lif.launch(c, lif.prepare(c, p, [IMPULSE, own], (at + 1) * p.dt, 0))
+    assert steps_of(s, 1).tolist() == [at]  # one record, not two
+    assert state.x[1] == 1 - p.release  # one depletion, the run ending on the spike step
+
+
 def test_a_sensory_superclass_is_a_terminal_at_its_recorded_rate_or_silent(
     fan_in: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:

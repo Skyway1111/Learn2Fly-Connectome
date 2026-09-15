@@ -21,7 +21,7 @@ source connectomes and recordings
 | Graph, signs, counts, derived graphs | `connectome.py`, `build_graph.py` | [Connectome](docs/simulation/connectome.md) |
 | Dynamics, stimuli, probes, release | `lif.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Batch execution and device state | `gpu.py`, `gpu/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
-| Persistent experiences and branches | `session.py` | [Session limits](docs/simulation/state-and-integration.md#known-correctness-limits) |
+| Persistent experiences and branches | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Model identity | `model_identity.py` | [Evidence conventions](research/methods/evidence.md) |
 | Test and benchmark commands | `tests/`, benchmark entry points | [Verification](docs/simulation/verification.md) |
 | Performance measurements | CPU and GPU kernels | [Benchmarks](benchmarks.md) |
@@ -34,9 +34,10 @@ source connectomes and recordings
 | ORN synapse, PN, inhibition, rest | `operating.py`, `kazama.py`, `pn.py` | [Olfaction](research/olfaction/README.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, odor representation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
+| Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |
 | Causal propagation and pharmacology | `propagation.py`, `physiology.py` | [Propagation](research/validation/propagation-protocol.md) |
-| Learning mechanisms and experiments | Session-owned plasticity planned | [Learning](research/learning/README.md) |
+| Learning mechanisms and experiments | `conditioning.py`; session-owned plasticity planned | [Learning](research/learning/README.md) |
 
 ## Boundaries
 

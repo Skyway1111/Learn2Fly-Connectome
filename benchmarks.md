@@ -1,8 +1,8 @@
 # Benchmarks
 
-Timings and parity results belong to the named historical model and workload. Current
-uncensored-session and driven-cell limits are recorded in the
-[simulation reference](docs/simulation/state-and-integration.md#known-correctness-limits).
+Timings and parity results belong to the named historical model and workload. The session
+and kernel semantics they ran under are in the
+[simulation reference](docs/simulation/state-and-integration.md).
 Documentation changes do not constitute new performance measurements.
 
 Machine: 16 cores, 32 GB RAM, Python 3.14, numba 0.64. Full traced MaleCNS graph, 165,122 neurons,
@@ -185,3 +185,13 @@ Step 3, 2026-09-14, Gouwens' cable in numpy (`pn.py`): 3,693 segments, backward 
 | `python reflexes.py`, six seeds and both nulls | 146 s | `data/reflexes-step3.log` |
 | `python physiology.py` | 386 s | `data/physiology-step3.log` |
 | `python -m pytest tests`, 83 tests | 548 s | `data/tests-step3.log`: all passed |
+
+Step 1 of the learning roadmap, 2026-09-14: the kernel deduplicating a driven cell's forced
+spike against its own crossing, the censored-state sentinel on both backends, and the
+gamma-4 circuit on `kenyon.mushroom_body`, 16,157 cells.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python conditioning.py`, six seeds | 69 s | `data/conditioning-step1.log`; the census, 5 light levels and the commanded arm, 12 range-scan patterns, 4 efficacy levels, 6 APL arms, and 7 protocol trials of 25 s |
+| `python build_mb_synapses.py` with positions and compartments | 28 s | `data/build-mb-synapses.log`; 32 s before, one cKDTree query over 1.13M gamma-lobe synapses |
+| `python -m pytest tests`, 89 tests | 609 s | `data/tests-step1-learning.log`: all passed; the f64 GPU parity runs and the Brian2 oracle are most of it |

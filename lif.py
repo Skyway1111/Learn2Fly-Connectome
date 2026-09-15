@@ -35,7 +35,7 @@ G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
 # R_X_N / in_synapses is the input resistance of every family R_IN does not record: R x N is
 # near-invariant over the recorded families, the geometric mean pinned by `r_x_n` (gain-wall.md).
 R_X_N = 4294.63
-TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 10
+TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 2's rule
 # mV of a graded cell's rectified drive per block event, a declared unit
 V_GRADED = 10.0
 # The least a run spends under SPONTANEOUS before its stimuli (`baseline_ms`), so a trial
@@ -546,7 +546,7 @@ def background(hz: np.ndarray, stimuli: Sequence[Stimulus], total: float) -> lis
 
 
 def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarray, np.ndarray]:
-    """Light conductance in nS, stored only for driven cells: (cells, cells x steps)."""
+    """Light conductance in nS, stored only for lit cells: (cells, cells x steps)."""
     lights = [s for s in stimuli if s.conductance_ns is not None]
     idx = np.unique(np.concatenate([np.asarray(s.neurons, np.int32) for s in lights])) if lights \
         else np.empty(0, np.int32)  # fmt: skip
@@ -595,6 +595,8 @@ def _raster(
         if not s.driven:
             stimulated[neurons] = True
         a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
+        if b <= a:  # a window outside the run draws nothing, as `drive`'s does
+            continue
         rate = s.rate_per_step(dt)[: b - a]
         scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
         prob = rate[:, None] * (dt / 1000) * scale[None, :]
@@ -685,7 +687,9 @@ class State:
     queue_x: np.ndarray
     queue_x2: np.ndarray
     qn: np.ndarray
-    step: int  # kernel steps run so far: the ring's phase and the delay blocks' (`step0`)
+    # kernel steps run so far: the ring's phase and the delay blocks' (`step0`); -1 after a
+    # censored launch, which stopped early, so no launch continues it
+    step: int
 
     def copy(self) -> State:
         return State(*(a.copy() for a in self.__dict__.values() if isinstance(a, np.ndarray)),
@@ -746,6 +750,9 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     if p.refractory_input not in ("drop", "accumulate"):
         msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
         raise ValueError(msg)
+    if state is not None and state.step < 0:
+        msg = "a state after a censored launch cannot be continued"
+        raise ValueError(msg)
     s = new_state(c, p) if state is None else state
     frozen = np.full(c.n, p.steps(p.refractory), np.int32)
     frozen[run.stimulated | (c.terminal if hasattr(c, "terminal") else terminals(c))] = 0
@@ -766,13 +773,14 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
         s.pending, s.pending_b, s.pending_s, s.x, s.x2,
         s.ref, s.queue, s.queue_x, s.queue_x2, s.qn, s.step, drive_col, drive_g,
     )  # fmt: skip
-    s.step += run.steps
+    censored = nsp > SPIKE_CAP
+    s.step = -1 if censored else s.step + run.steps  # a censored state stopped early: dead
     kept = min(nsp, SPIKE_CAP)
     return Spikes(
         (out_step[:kept] - run.trial0) * p.dt,
         out_nrn[:kept].copy(),
         c.n,
-        nsp > SPIKE_CAP,
+        censored,
         v_out if run.probe.size else None,
         g_out if run.probe.size else None,
     ), s
@@ -862,7 +870,7 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
 
 
 @njit(cache=True)
-def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one loop
+def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays; one kernel, one loop
     ptr, post, w, w_slow, modulatory, consts, table, frozen, delay, accumulate, force_ptr,
     force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, g_out, v, ge, gi, gs, gb, m,
     pending, pending_b, pending_s, x, x2, ref,
@@ -874,6 +882,7 @@ def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one l
     pre_half = consts[4]
     n = frozen.size
     scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
+    crossed = np.zeros(n, np.bool_)
     cnt = np.zeros(CHUNKS, np.int32)
     graded = np.flatnonzero(table[:, 6])
     ring = delay + 1
@@ -883,9 +892,15 @@ def _kernel(  # noqa: PLR0913, C901 - numba takes flat arrays; one kernel, one l
             return nsp
         ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
                         drive_col, drive_g, t)  # fmt: skip
+        for q in range(ns):
+            crossed[spk[q]] = True
         for q in range(force_ptr[t], force_ptr[t + 1]):
-            spk[ns] = force_nrn[q]
-            ns += 1
+            i = force_nrn[q]
+            if not crossed[i]:  # a driven cell forced on its crossing step is one event (kernel.cu)
+                spk[ns] = i
+                ns += 1
+        for q in range(ns):
+            crossed[spk[q]] = False
         if t >= trial0:  # the probes read after the step's decay, before its deliveries
             for q in range(probe.size):
                 i = probe[q]

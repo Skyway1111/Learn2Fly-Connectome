@@ -26,9 +26,10 @@ baseline. Per step, in the implemented order, on kernel time `step0 + t`:
    inputs never fire it, where a driven cell, an optogenetic drive on a central neuron, keeps
    its threshold and refractory period. The two release resources recover and `m` decays
    every step, frozen or not.
-2. Forced spikes for this step are appended from the raster CSR; probed neurons' voltages
-   and their four conductances are written (`Spikes.v`, `Spikes.g`), after the step's decay
-   and before its deliveries.
+2. Forced spikes for this step are appended from the raster CSR, skipping any cell that
+   already crossed in step 1, so a driven central cell forced on its own crossing step makes
+   one event on both kernels. Probed neurons' voltages and their four conductances are
+   written (`Spikes.v`, `Spikes.g`), after the step's decay and before its deliveries.
 3. At a block's first step, enqueue graded release with factor
    `max(v - v_rest, 0) / V_GRADED`. Reset spiking cells to `v_reset`, retain their
    conductances, set refractory counters, enqueue both release factors, deplete resources,
@@ -43,14 +44,21 @@ baseline. Per step, in the implemented order, on kernel time `step0 + t`:
 
 The ring buffer has `delay/dt + 1` slots of `n` int32 each with two factors beside each entry.
 Spike output is two preallocated int32 arrays of `SPIKE_CAP` entries; past the cap the run
-stops and comes back `censored` with the records to that time, never an error.
+stops and comes back `censored` with the records to that time, never an error. A censored
+launch stopped before its last step, so the state it leaves is not the state at the
+requested duration. Both backends set `State.step` to -1 there, and both launchers refuse a
+negative step (`parallel.continuable`).
 
 `session.Session(c, p, seeds)` runs one brain per seed in lockstep and keeps the backend's
 state between `run(ms, stimuli, probe, launch_ms)` calls, each an experience on session time:
 the first prepends the baseline, one raster per replicate is drawn for the whole experience
 with a seed derived from the replicate's (`experience_seed`, the replicate's own for the first,
-so the first launch is `lif.run`) and sliced per launch of `launch_ms`, so ordinary uncensored split experiences reproduce the tested unsplit cases. `snapshot` and `restore` copy the state
-for a probe that could itself change memory.
+so the first launch is `lif.run`) and sliced per launch of `launch_ms`, so a split experience
+reproduces the unsplit one spike for spike. `snapshot` and `restore` copy the state for a
+probe that could itself change memory. `run` stops at the first censored launch and returns
+the pieces so far, each one flagged censored. `run` and `snapshot` then raise until a
+`restore` revives the session. A GPU batch is one state object, so one censored replicate
+stops every replicate.
 
 Every synapse is `G_SYN * gain` nS (`lif.conductances`), times `inh_ratio` when inhibitory,
 in float32 order shared by both kernels, split between the fast route and the slow one by
@@ -93,24 +101,10 @@ parity oracle; the GPU kernel below is what every benchmark runs on.
 integration, and a session slices it with its raster. APL releases through its graded
 voltage-dependent factor and emits no light-forced spikes.
 
-## Known correctness limits
-
-The ordinary uncensored continuation tests cover delayed and pending inputs.
-Two additional cases remain unresolved in the implementation.
-
-- Censoring stops integration but advances the state by the requested duration. Subsequent
-  session experiences can resume from an incorrectly timed state. Stop or invalidate such
-  sessions before using them for learning.
-- The CPU appends forced events to intrinsic threshold crossings. A driven central neuron
-  can therefore release twice on one step. CUDA combines the two sources into one event.
-  A two-cell reproduction with release 0.2 leaves the resource at 0.64 instead of 0.8.
-
-These findings concern continuation and event collisions. They do not invalidate the
-reported uncensored production GPU results. The source locations are `lif.launch`,
-`lif._kernel`, `gpu.launch`, and `Session.run`.
-
 Plastic KC-to-MBON weights and eligibility traces are not implemented. When introduced,
 their values, delayed effects, and stochastic state must belong to each session snapshot.
+The restore test in `tests/test_lif.py` compares every field of the backend's `State`, so a
+new plastic field the snapshot misses fails it instead of passing unnoticed.
 
 ## Additional modeling assumptions
 

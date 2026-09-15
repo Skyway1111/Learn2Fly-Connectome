@@ -134,6 +134,8 @@ olfaction-synapses	data/kazama-2008/resting.parquet	source/derived dataset	7368
 olfaction-synapses	data/kazama-2008/traces.parquet	source/derived dataset	29400	
 olfaction-synapses	data/kazama-step2.log	historical run record	4981	
 olfaction-synapses	data/kazama-step3.log	historical run record	4980	
+mushroom-body	data/build-mb-synapses.log	run record	4181	
+mushroom-body	data/conditioning-step1.log	run record	23167	
 mushroom-body	data/kenyon-10a-circuit.log	historical run record	4536	
 mushroom-body	data/kenyon-10a-compartments.log	historical run record	4608	
 mushroom-body	data/kenyon-15a-B.log	historical run record	3850	
@@ -682,6 +684,7 @@ simulation	data/tests-step1.log	historical run record	1356
 simulation	data/tests-step2-gpu-quick.log	historical run record	2087	
 simulation	data/tests-step2.log	historical run record	2611	
 simulation	data/tests-step3.log	historical run record	642	
+simulation	data/tests-step1-learning.log	run record	642	
 vision	data/waveform-8a.log	historical run record	9566	
 vision	data/waveform-predict.log	historical run record	2648	
 vision	data/waveform.log	historical run record	10353	
@@ -690,7 +693,8 @@ validation	build_heldout.py	maintained builder/digitizer	5222	0f2a1c0fdf6f07c315
 vision	build_waveform.py	maintained builder/digitizer	8655	23f15f672c99ae6d30469fc4701950168746f1e96f33840a8628ab87b349950c
 validation	build_propagation.py	maintained builder/digitizer	4496	b2c149d362066153b2c21784ba5a66270af6c7811d00736e0ec47a8de0c58f7c
 mushroom-body	build_kenyon.py	maintained builder/digitizer	4567	3c1a23094cbc4d5605ccd12a7580ac064080a641f3fe2fdc5788f9b8bd9eaa0f
-mushroom-body	build_mb_synapses.py	maintained builder/digitizer	3928	45a7144590bab09c74f762244fb03eeced9f7cc60f6f5d033888ab26cd27a99e
+mushroom-body	build_mb_synapses.py	maintained builder/digitizer	7494	d0d74c518d77c333d28fb3ab19a8bef291c512d9a3cd262158319cabef2c681f
+mushroom-body	conditioning.py	maintained experiment	25868	96c04a2c61985f21821ed70ed9eb4d7cb5409f06f501b255ec799da0ca3e1054
 olfaction	build_spontaneous.py	maintained builder/digitizer	8186	e928a2cd30f8954e8cb2581d09e4cd97129665ac08da3ccfbb244c904d2b9b92
 olfaction	build_nagel.py	maintained builder/digitizer	3794	565e9860e59e1feef596f4001fe97c3a0b06420c63eedcda805b3cb672acd83b
 olfaction	build_receptors.py	maintained builder/digitizer	17455	4a2d6e97b5bf4bf8a674c57422c9223c5cbbeaf2a8ae436cae713d1933d2418e

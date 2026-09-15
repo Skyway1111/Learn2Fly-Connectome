@@ -16,24 +16,34 @@ No acquisition, retention, or continual-learning pass has been recorded.
 | 10a design, 2026-09-14 | Build bounded circuit, persistent sessions, synapse positions, and APL compartments before a rule | Circuit, inputs, and sessions exist. No plastic state was added in 10a. |
 | 2026-09-14 project review | Establish gamma-4 MBON baseline and local reinforcement before plasticity | KC/APL agreement alone does not constrain the output being modified. |
 | Current step 5 | Controlled MBON response, compartment dopamine, local timing rule, then odor transfer | Freeze circuit and rule separately. Reserve timing and receptor interventions. |
+| Step 1, 2026-09-14 | Establish the circuit, its range, and both reinforcement modalities | Done and recorded in [circuit baseline](circuit-baseline.md). Charge is the primary readout; the spike range does not exist at any physiological pattern. |
 | Fable review of 895fbe9 | Start step 5 immediately on loading-matched representation while 4 proceeds | Supported for controlled input. Odor transfer still reports overlap and observation limitations. |
 | Review correction | Test write specificity before interpreting retention and measure a continuing stream | A two-memory result is an entry test, not a capacity demonstration. |
 
 ## Circuit entry and baseline
 
+[Circuit baseline](circuit-baseline.md) is the record: the frozen configuration and its
+identity, the census, the range and efficacy tables, both reinforcement modalities, the APL
+rows, and the limits. The summary below is the contract it satisfies.
+
 The controlled experiment can proceed while PN physiology and representation remain unresolved.
 It first requires a reproducible gamma-4 MBON response and adequate KC-to-MBON dynamic range.
-Candidate outputs are MBON05, MBON21, and MBON29. Candidate reinforcement cells are PAM08 and PAM07.
+The outputs are MBON05, MBON21, and MBON29, selected by synaptic partner rather than soma side.
+The reinforcement cells are the 31 PAM08 and PAM07 cells with more synapses onto the pattern side.
 A DAN-to-MBON anatomical pairing checks compartment identity, not the dose reaching each KC contact.
 The existing MBON14 physiology row does not substitute for a recording target on these outputs.
 MBON14 has recorded rest -56.7 +/- 2.0 mV, tau 16.06 +/- 2.3 ms, and resistance 926 MOhm, n=5, from Hafez 2023.
-Its threshold remains a model default.
+Its threshold remains a model default, as MBON05's, MBON21's, and MBON29's do.
 
 The baseline contract includes controlled KC stimulation, explicit local DAN pulses, repeated response reliability, and an unpaired control.
 Separate changes in KC activity, MBON excitability, short-term release, and persistent KC-to-MBON efficacy.
 A measured baseline MBON response is necessary before interpreting a percentage suppression.
 The circuit configuration freezes before learning experiments.
 Naturalistic odor transfer occurs after the rule freezes and carries its representation limits beside the result.
+
+No commanded KC pattern makes MBON05 spike, so excitatory charge is the frozen primary readout.
+An APL shunt of 26.6 nS against 12.7 nS of excitation is what holds MBON05 below threshold.
+Step 2 therefore transfers Hige's relative reductions, not his absolute currents.
 
 ## One-shot definition
 
