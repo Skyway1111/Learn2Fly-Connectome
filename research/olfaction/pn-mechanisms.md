@@ -206,7 +206,7 @@ The cable uses `R_M` 20,800 Ohm cm2, `C_M` 0.79 uF/cm2 and `R_I` 266.1 Ohm cm.
 Their product is 16.4 ms, distinct from the point family's 21.6 ms median.
 `cable_0` is a 1 um by 10 um cylinder, 32 um2; the first 8 um of `cable_1` contains soma membrane.
 That section tapers from 10 to 0.4 um over 64 um.
-Moving its entire membrane to the reduced soma previously missed hub resistance by 15%.
+Moving its entire membrane to the reduced soma misses hub resistance by 15%.
 The four DC reads constrain the reduction's conductances; its two capacitances are fitted.
 The cable contains 512 terminal tuft branches among 1,024 tuft sections in the implementation.
 The original report's 1,023 branch count refers to the source morphology convention.
