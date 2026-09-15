@@ -255,3 +255,44 @@ of the recorded environment, not permanent properties of external services.
   the unsplit head because the potentiation expresses inside the cue. Interference reads run
   on the silent background until [tonic writing](../../research/learning/tonic-writing.md)'s
   step separates the tonic and phasic dopamine.
+- **A nonlinear dopamine trace is exact at any node; the drives are its quadrature.** Under
+  saturable clearance D has the implicit solution `(d0 - D) + km ln(d0 / D) = vmax dt`, which
+  bracketed Newton solves to 1e-15 with no overflow, and the cascade, the coincidence integral
+  and cAMP are linear functionals of the read `a(D(s))`. `plasticity._transduced` integrates
+  them by Gauss-Legendre on sub-intervals of half the shortest constant, every constant
+  including `tau_a`, with five nodes on a full sub-interval, three under half and two under a
+  sixteenth, and flushes a trace under 1e-10. A fixed 1 ms sub-step, the first draft, costs
+  36 evaluations per tonic event and 25,000 per intertrial interval on every dosed pair; the
+  quadrature costs two to five, and a spent trace returns to the closed forms. The SciPy
+  oracle, the split test and 750 two-millisecond splits hold at 1e-9 on this path, 1e-12 on
+  the linear one.
+- **The rule's replicates are independent; run them in parallel.** The sweep to every
+  launch's end touches all 18,000 pairs, and a probed head at 2 ms launches sweeps 1,500
+  times, so the rule had overtaken the LIF: 0.06 s per replicate-second against 0.047.
+  `Rule.observe` concatenates the replicates' records and `_observe_all` runs them under
+  `prange`; the one-KC screen fell from 66 to 20 s with its table unchanged to four decimals.
+- **A candidate screen declared as overrides on the live `RULE` moves with it.** Once
+  `RULE` became candidate b, the "step 3 rule" and "burst" rows silently inherited its
+  clearance and read as b. `learning.STEP3` is the declared base every candidate starts from.
+- **A one-step forced window off the step grid rounds to zero or two steps.** `_raster`
+  takes `round(t0 / dt)` and `round(t1 / dt)` separately, so a window `[t, t + dt)` at a half
+  step, such as the Handler burst's 6.25 ms spacing, spans two steps at one offset and none
+  at the next: the raster held eight single spikes and four pairs per pulse, the kernel
+  recorded 12 of 16, and the network's pinned Handler reads sat 40% above the rule-alone fit
+  (`data/learning-step4-attempt1.log`). `learning.stimuli` snaps every burst spike to the
+  grid, the grid test pins it, and every block's pairings must deliver `PULSE_SPIKES` per
+  cell per pulse within `DELIVERED`.
+- **The rule's cost should scale with events, as the fly's does, not with launches.** A
+  pair without an event in a launch needs no advance: its stamp holds, and `_advance`
+  composes the whole accrual exactly at its next event or sweep, so the state after any
+  sweep equals the eagerly swept one (the lazy-sweep test, 1e-12 on the closed forms).
+  `Rule.observe(sweep=False)` skips the sweep, `SWEEP_MS` bounds how stale an event-less
+  pair's factor can be at the kernel, 50 ms, and a run's last launch always sweeps. Under
+  tonic activity every dosed pair sees a dose within about 36 ms anyway, so the bound is
+  rarely reached. `session.run` passes the flag; the tests and the instruments keep the
+  eager default.
+- **A spontaneous KC spike inside a pairing's dopamine transient rewrites the pairing.** The
+  rule reads it as a backward pairing: on one background draw in six the forward pairing
+  under clearance reads 0.77 where the others read 0.53, and 1.26 against 0.49 under the
+  cooperative read. A one-cell instrument must average many draws, and a resting point with a
+  323 min tau must be run to convergence, not fit over 30 min from three starts.

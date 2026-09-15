@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import pandas as pd
-from numba import njit
+from numba import njit, prange
 
 import build_mb_synapses
 import conditioning
@@ -24,21 +24,48 @@ if TYPE_CHECKING:
 COMPARTMENTS = build_mb_synapses.COMPARTMENTS
 ARMS = ("wt", "dopr1", "dopr2", "gq")  # each receptor arm deletes its branch and nothing else
 DOSES = ("uniform", "anatomical")
-# Time constants from step 2; bounded gains from data/learning-fit-step3.log, f2b7d5b8990682a9.
+# Time constants from step 2 and step 4's candidate b (docs/plans/2026-09-15-tonic-phasic.md);
+# the bounded gains from data/learning-fit-step4.log.
 W_MAX = 8.0  # declared ceiling, checked against the fitted backward point's floor
 RULE = {
     "w_max": W_MAX,
-    "tau_k": 3000.0,  # the KC calcium trace's decay: the Fig 5E shapes, the grid's cap
-    "tau_d": 1899.03,  # the dopamine trace's: Fig 5C's two GRAB decays
+    "tau_k": 1000.0,  # the KC calcium trace's decay: the step 3 scan's candidate, Fig 5E 0.23
+    "tau_d": 1899.03,  # the sensor's decay, Fig 5C: the train's e-fold that pins vmax
     "tau_i": 500.0,  # the two-stage IP3 cascade's one constant: the Fig 5E shapes
-    "eta_a": 2.15428e-05,  # depression per ms of coincidence, Fig 6E forward on g4 contacts
-    "eta_e": 0.0277321,  # potentiation per IP3 unit, Fig 6E backward on g4 contacts
+    "eta_a": 5.51015e-05,  # depression per ms of coincidence, Fig 6E forward on g4 contacts
+    "eta_e": 0.0403542,  # potentiation per IP3 unit, Fig 6E backward on g4 contacts
     "tau_a": 2576.75,  # cAMP's decay, an observable: Fig 5D's 0 s trace
     "tau_e": 6425.63,  # ER calcium's return, an observable: Fig 5D's -1.2 s trace
     "beta": 5.12516,  # the DAN-alone cAMP drive, an observable: Fig 5E's level at 6 s
+    # Step 4's transduction, off at zero (tonic-writing.md): candidate b, the low-level
+    # constant km / vmax 100 ms and vmax from Handler's train e-fold (learning.clearance).
+    "km": 0.152084,  # saturable clearance dD/dt = -vmax D / (km + D), pulse units per ms
+    "vmax": 0.00152084,
+    "n_hill": 0.0,  # the cooperative read a(D) = D^n / (K^n + D^n) on every branch; 0 reads D
+    "k_hill": 0.0,
 }
+TRANSDUCTION = ("km", "vmax", "n_hill", "k_hill")
 T_START = -1e9  # ms, every trace's stamp before its first event: finite, so no inf arithmetic
 MAJORITY = 0.5  # a DAN sits on the right when this share of its KC targets' somas do
+FLUSH = 1e-10  # pulse units: below this a dopamine trace on the transduction path is spent
+# Between sweeps a pair without events keeps its stamp, so its factor reaches the kernel at
+# most this late; a run's last launch always sweeps (numerical-findings.md).
+SWEEP_MS = 50.0
+# Gauss-Legendre on [-1, 1] for the transduction path: five nodes on a sub-interval over half
+# the width h, three over a sixteenth, two under it (a 2 ms launch's sweep), each inside 1e-9.
+GL_N = (5, 3, 2)
+GL_X = np.array([
+    [-0.9061798459386640, -0.5384693101056831, 0.0, 0.5384693101056831, 0.9061798459386640],
+    [-0.7745966692414834, 0.0, 0.7745966692414834, 0.0, 0.0],
+    [-0.5773502691896257, 0.5773502691896257, 0.0, 0.0, 0.0],
+])  # fmt: skip
+GL_W = np.array([
+    [0.2369268850561891, 0.4786286704993665, 0.5688888888888889, 0.4786286704993665,
+     0.2369268850561891],
+    [0.5555555555555556, 0.8888888888888888, 0.5555555555555556, 0.0, 0.0],
+    [1.0, 1.0, 0.0, 0.0, 0.0],
+])  # fmt: skip
+NEWTON = 60  # iterations at most for the saturable decay's implicit solve
 
 
 class Compartments(NamedTuple):
@@ -58,11 +85,11 @@ class Compartments(NamedTuple):
 
 
 def compartments(
-    c: connectome.Connectome, circ: conditioning.Circuit, dose: str = "uniform"
+    c: connectome.Connectome, circ: conditioning.Circuit, dose: str = "uniform", spikes: int = 1
 ) -> Compartments:
     """From the synapse file: shares per edge, and per DAN cell its compartments, side and dose."""
     # A DAN doses the compartments its type tiles on its KC targets' majority soma side; both
-    # doses put one unit per full pulse on the compartment's KCs (timing-rule.md "The rule").
+    # doses put one unit per full pulse of `spikes` on the compartment's KCs (timing-rule.md).
     sub, table = circ.sub, circ.plastic
     kcs, kc_row = np.unique(table.pre.to_numpy(), return_inverse=True)
     share = table[list(COMPARTMENTS)].to_numpy(float) / table.synapses.to_numpy()[:, None]
@@ -128,7 +155,7 @@ def compartments(
         np.array(ptr, np.int64),
         np.concatenate(target).astype(np.int64),
         np.concatenate(label).astype(np.int64),
-        np.concatenate(amount),
+        np.concatenate(amount) / spikes,
         kc_of,
         dan_of,
     )
@@ -143,11 +170,95 @@ def _lag(x: float, y: float, dt: float) -> float:
 
 
 @njit(cache=True)
+def _cleared(d0: float, dt: float, km: float, vmax: float) -> float:
+    """D after dt under dD/dt = -vmax D / (km + D), the implicit solution to a relative 1e-15."""
+    # (d0 - D) + km ln(d0 / D) = vmax dt, solved for u = ln(d0 / D): the residual rises with u
+    # and is negative at z / (d0 + km), positive at z / km, so Newton runs inside that bracket.
+    if d0 <= 0.0 or dt <= 0.0:
+        return d0
+    z = vmax * dt
+    lo, hi = z / (d0 + km), z / km
+    if lo > 700.0:  # noqa: PLR2004 - exp(-700) is float64's floor
+        return 0.0
+    u = lo
+    for _ in range(NEWTON):
+        e = np.exp(-u)
+        residual = -d0 * np.expm1(-u) + km * u - z
+        if residual > 0.0:
+            hi = u
+        else:
+            lo = u
+        step = residual / (d0 * e + km)
+        if abs(step) <= 1e-15 * u:
+            break
+        u -= step
+        if not lo < u < hi:
+            u = 0.5 * (lo + hi)
+    return d0 * np.exp(-u)
+
+
+@njit(cache=True)
+def _read(d: float, n: float, k: float) -> float:
+    """The receptor read of D: D itself, or D^n / (K^n + D^n) through the logistic in log D."""
+    if n == 0.0:
+        return d
+    if d <= 0.0:
+        return 0.0
+    x = n * (np.log(d) - np.log(k))
+    return 1.0 / (1.0 + np.exp(-x)) if x >= 0.0 else np.exp(x) / (1.0 + np.exp(x))
+
+
+@njit(cache=True)
+def _transduced(  # noqa: PLR0913 - numba takes flat arrays
+    i, c, dt, k0, d0, g0, dop, g, ip3, camp, er, alpha, beta, consts, camp_on, ip3_on
+):  # fmt: skip
+    """(i, c) over dt with D exact at every node and the drives by composite Gauss-Legendre."""
+    # The coincidence integral, the cascade and cAMP are linear functionals of the read
+    # a(D(s)), integrated on sub-intervals of half the shortest constant (numerical-findings.md).
+    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = consts[:7]
+    km, vmax, n_hill, k_hill = consts[9:13]
+    tau_low = km / vmax if km > 0.0 else tau_d
+    h = 0.5 * min(tau_low, tau_i, tau_k, tau_a)
+    r, ra, rk = 1.0 / tau_i, 1.0 / tau_a, 1.0 / tau_k
+    acc = sg = si = sa = 0.0
+    a, d = 0.0, d0
+    while a < dt and d > FLUSH:
+        b = min(a + h, dt)
+        hh = b - a
+        q = 0 if hh > 0.5 * h else 1 if hh > h / 16.0 else 2
+        for j in range(GL_N[q]):
+            s = a + 0.5 * hh * (1.0 + GL_X[q, j])
+            w = 0.5 * hh * GL_W[q, j]
+            ds = _cleared(d, s - a, km, vmax) if km > 0.0 else d * np.exp(-(s - a) / tau_d)
+            x = _read(ds, n_hill, k_hill)
+            kx = k0 * np.exp(-s * rk) * x
+            back = dt - s
+            e_i = np.exp(-back * r)
+            acc += w * kx
+            sg += w * e_i * x
+            si += w * back * e_i * x
+            sa += w * np.exp(-back * ra) * (kx + camp_d * x)
+        d = _cleared(d, hh, km, vmax) if km > 0.0 else d * np.exp(-hh / tau_d)
+        a = b
+    a_i = np.exp(-dt * r)
+    f = np.exp(-eta_a * acc)
+    alpha[i, c] *= f
+    beta[i, c] *= f
+    if camp_on:
+        camp[i, c] = camp[i, c] * np.exp(-dt * ra) + sa
+    if ip3_on:
+        g[i, c] = g0 * a_i + r * sg
+        ip3[i, c] = ip3[i, c] * a_i + g0 * r * dt * a_i + r * r * si
+    dop[i, c] = d if d > FLUSH else 0.0
+    er[i, c] *= np.exp(-dt / tau_e)
+
+
+@njit(cache=True)
 def _advance(  # noqa: PLR0913 - numba takes flat arrays
     i, c, t, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on
 ):  # fmt: skip
     """(i, c) from its stamp to t in closed form: the drives and the observables accrue."""
-    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a, _eta_e, _w_max = consts
+    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = consts[:7]
     dt = t - ts[i, c]
     if dt <= 0.0:
         return
@@ -156,6 +267,12 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     if d0 == 0.0 and g0 == 0.0 and ip3[i, c] == 0.0 and camp[i, c] == 0.0 and er[i, c] == 0.0:
         return  # nothing to decay and nothing to accrue
     k0 = k[i] * np.exp(-(ts[i, c] - dt - tk[i]) / tau_k)  # the KC trace at the interval's start
+    if consts[9] > 0.0 or consts[11] > 0.0:  # the transduction: no closed form while D lasts
+        if d0 > FLUSH:
+            _transduced(i, c, dt, k0, d0, g0, dop, g, ip3, camp, er, alpha, beta, consts,
+                        camp_on, ip3_on)  # fmt: skip
+            return
+        d0 = 0.0  # spent: the forms below decay the cascade and the observables alone
     d, r, kd = 1.0 / tau_d, 1.0 / tau_i, 1.0 / tau_k + 1.0 / tau_d
     a_d, a_i = np.exp(-dt * d), np.exp(-dt * r)
     f = np.exp(-eta_a * k0 * d0 * -np.expm1(-dt * kd) / kd)
@@ -180,7 +297,7 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
 @njit(cache=True)
 def _observe(  # noqa: PLR0913 - numba takes flat arrays
     t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label, dose,
-    consts, camp_on, ip3_on,
+    consts, camp_on, ip3_on, sweep,
 ):  # fmt: skip
     """The launch's KC (kind 0) and DAN (kind 1) spikes in time order, then every pair to t1."""
     n, ncomp = dop.shape
@@ -188,7 +305,24 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
         if kind[q] == 0:  # a KC spike reads the IP3 each compartment holds, then its trace jumps
             i = row[q]
             for c in range(ncomp):
-                _advance(i, c, t[q], k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on)
+                _advance(
+                    i,
+                    c,
+                    t[q],
+                    k,
+                    tk,
+                    dop,
+                    g,
+                    ip3,
+                    camp,
+                    er,
+                    alpha,
+                    beta,
+                    ts,
+                    consts,
+                    camp_on,
+                    ip3_on,
+                )
                 f = np.exp(-consts[7] * ip3[i, c])
                 alpha[i, c] *= f
                 beta[i, c] = beta[i, c] * f + consts[8] * -np.expm1(-consts[7] * ip3[i, c])
@@ -199,11 +333,47 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
             j = row[q]
             for e in range(ptr[j], ptr[j + 1]):
                 i, c = target[e], label[e]
-                _advance(i, c, t[q], k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on)
+                _advance(
+                    i,
+                    c,
+                    t[q],
+                    k,
+                    tk,
+                    dop,
+                    g,
+                    ip3,
+                    camp,
+                    er,
+                    alpha,
+                    beta,
+                    ts,
+                    consts,
+                    camp_on,
+                    ip3_on,
+                )
                 dop[i, c] += dose[e]
+    if not sweep:
+        return
     for i in range(n):
         for c in range(ncomp):
-            _advance(i, c, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on)
+            _advance(
+                i, c, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on
+            )
+
+
+@njit(cache=True, parallel=True)
+def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
+    ptr_b, t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label,
+    dose, consts, camp_on, ip3_on, sweep,
+):  # fmt: skip
+    """Every replicate's record, `ptr_b` its slice of the concatenated events, in parallel."""
+    for b in prange(ptr_b.size - 1):
+        lo, hi = ptr_b[b], ptr_b[b + 1]
+        _observe(
+            t[lo:hi], kind[lo:hi], row[lo:hi], t1, k[b], tk[b], dop[b], g[b], ip3[b], camp[b],
+            er[b], alpha[b], beta[b], ts[b], ptr, target, label, dose, consts, camp_on, ip3_on,
+            sweep,
+        )  # fmt: skip
 
 
 @dataclass
@@ -226,6 +396,7 @@ class Rule:
     ts: np.ndarray
     watch: tuple[np.ndarray, int] | None = None  # (KC rows, compartment column) sampled per launch
     samples: list = field(default_factory=list)  # (t1, mean cAMP, mean ER) per replicate per launch
+    swept: float = T_START  # session time of the last sweep of every pair to a launch's end
 
     @classmethod
     def new(
@@ -240,6 +411,7 @@ class Rule:
                                                      "beta"))  # fmt: skip
         eta = (0.0 if arm == "dopr1" else float(rule["eta_a"]), float(rule["eta_e"]))
         consts += (*eta, float(rule["w_max"]))
+        consts += tuple(float(rule.get(key, 0.0)) for key in TRANSDUCTION)
         n, c = comp.kcs.size, len(COMPARTMENTS)
         zeros = lambda *shape: np.zeros((replicates, *shape))  # noqa: E731 - a local alias
         return cls(
@@ -258,42 +430,58 @@ class Rule:
         """Replicate b's efficacy per plastic edge, float32, the kernels' factor."""
         return (1 + (self.comp.share * (self.w[b] - 1)).sum(-1)).astype(np.float32)
 
-    def observe(self, spikes: Sequence[lif.Spikes], t1: float) -> None:
-        """The launch's spikes on session time through the event loop, every trace to t1."""
+    def observe(self, spikes: Sequence[lif.Spikes], t1: float, *, sweep: bool = True) -> None:
+        """The launch's spikes through the event loop; `sweep` advances every pair to t1."""
+        # Without `sweep` the pairs without events wait, unless SWEEP_MS has passed since the
+        # last sweep or the observables are watched.
         comp = self.comp
         on = (self.arm != "dopr1", self.arm not in ("dopr2", "gq"))
-        for b, s in enumerate(spikes):
+        sweep = sweep or self.watch is not None or t1 - self.swept >= SWEEP_MS
+        pieces = []
+        for s in spikes:  # each replicate's record, the events in time order
             kc, dan = comp.kc_of[s.neuron], comp.dan_of[s.neuron]
             keep = np.flatnonzero((kc >= 0) | (dan >= 0))
             keep = keep[np.argsort(s.t_ms[keep], kind="stable")]
             is_dan = dan[keep] >= 0
-            _observe(
-                s.t_ms[keep].astype(np.float64), is_dan.astype(np.int8),
-                np.where(is_dan, dan[keep], kc[keep]).astype(np.int64), float(t1),
-                self.k[b], self.tk[b], self.dop[b], self.g[b], self.ip3[b], self.camp[b],
-                self.er[b], self.alpha[b], self.beta[b], self.ts[b], comp.ptr, comp.target,
-                comp.label, comp.dose, self.consts, *on,
-            )  # fmt: skip
+            pieces.append((s.t_ms[keep].astype(np.float64), is_dan.astype(np.int8),
+                           np.where(is_dan, dan[keep], kc[keep]).astype(np.int64)))  # fmt: skip
+        ptr_b = np.cumsum([0, *(p[0].size for p in pieces)]).astype(np.int64)
+        t, kind, row = (np.concatenate([p[q] for p in pieces]) for q in range(3))
+        _observe_all(
+            ptr_b, t, kind, row, float(t1), self.k, self.tk, self.dop, self.g, self.ip3,
+            self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
+            comp.label, comp.dose, self.consts, *on, sweep,
+        )  # fmt: skip
+        if sweep:
+            self.swept = float(t1)
         if self.watch is not None:
             rows, col = self.watch
             self.samples.append(
                 (t1, self.camp[:, rows, col].mean(1), self.er[:, rows, col].mean(1))
             )
 
+    @property
+    def ceiling(self) -> float:
+        return self.consts[8]
+
     def apply(self) -> None:
         """Compose the event-ordered map on labelled strengths, then reset the map."""
         rows = self.comp.kc_row
-        self.w[:] = np.where(self.comp.share > 0,
-                             self.alpha[:, rows] * self.w + self.beta[:, rows], 1.0)
-        np.clip(self.w, 0.0, self.consts[-1], out=self.w)  # bound the last rounding bit too
+        self.w[:] = np.where(
+            self.comp.share > 0, self.alpha[:, rows] * self.w + self.beta[:, rows], 1.0
+        )
+        np.clip(self.w, 0.0, self.ceiling, out=self.w)  # bound the last rounding bit too
         self.alpha[:] = 1.0
         self.beta[:] = 0.0
 
     def saturated(self) -> int:
         """Labelled strengths within 1% of either bound, summed over replicates."""
-        ceiling = self.consts[-1]
-        return int((((self.w <= 0.01 * ceiling) | (self.w >= 0.99 * ceiling))
-                    & (self.comp.share > 0)).sum())
+        ceiling = self.ceiling
+        return int(
+            (
+                ((self.w <= 0.01 * ceiling) | (self.w >= 0.99 * ceiling)) & (self.comp.share > 0)
+            ).sum()
+        )
 
     def copy(self) -> Rule:
         arrays = {k: v.copy() for k, v in vars(self).items() if isinstance(v, np.ndarray)}

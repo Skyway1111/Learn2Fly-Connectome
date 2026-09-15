@@ -27,6 +27,12 @@ G4, G5 = plasticity.COMPARTMENTS.index("g4"), plasticity.COMPARTMENTS.index("g5"
 TEST_RULE = {"tau_k": 400.0, "tau_d": 900.0, "tau_i": 700.0, "eta_a": 0.003, "eta_e": 0.005,
              "tau_a": 300.0, "tau_e": 500.0, "beta": 0.2, "w_max": 8.0}  # fmt: skip
 EQUAL = {**TEST_RULE, "tau_i": 900.0}  # the cascade at the dopamine's constant: the limit forms
+# Step 4's transduction: saturable clearance, the read on top of it, and the read alone
+SATURABLE = {**TEST_RULE, "km": 0.2, "vmax": 0.002}
+GATED = {**SATURABLE, "n_hill": 2.0, "k_hill": 0.5}
+GATED_LINEAR = {**TEST_RULE, "n_hill": 3.0, "k_hill": 1.0}
+TRANSDUCED = (SATURABLE, GATED, GATED_LINEAR)
+QUADRATURE = 1e-9  # the transduction path's tolerance against the oracle and across splits
 G4_SHARE = np.eye(C)[G4]  # an edge with every synapse in g4
 
 
@@ -63,17 +69,20 @@ def integrated(events: list[tuple[float, int]], t1: float, rule: dict) -> dict[s
     """The same equations by scipy between events, the jumps by hand: one (KC, compartment)."""
     names = ("tau_k", "tau_d", "tau_i", "tau_a", "tau_e", "beta")
     tau_k, tau_d, tau_i, tau_a, tau_e, beta = (rule[k] for k in names)
+    km, vmax, n, kh = (rule.get(k, 0.0) for k in plasticity.TRANSDUCTION)
 
     def rhs(_: float, y: np.ndarray) -> list[float]:
         k, d, g, i, a, e, w = y
-        return [-k / tau_k, -d / tau_d, (d - g) / tau_i, (g - i) / tau_i,
-                -a / tau_a + k * d + beta * d, -e / tau_e, -rule["eta_a"] * k * d * w]  # fmt: skip
+        x = d if n == 0 else d**n / (kh**n + d**n)  # the read, D itself or the Hill form
+        dd = -vmax * d / (km + d) if km > 0 else -d / tau_d
+        return [-k / tau_k, dd, (x - g) / tau_i, (g - i) / tau_i,
+                -a / tau_a + k * x + beta * x, -e / tau_e, -rule["eta_a"] * k * x * w]  # fmt: skip
 
     y, t, pot = np.zeros(7), events[0][0], 0.0
     y[-1] = 1.0
     for t_next, cell in [*events, (t1, -1)]:
         if t_next > t:
-            y = solve_ivp(rhs, (t, t_next), y, rtol=1e-12, atol=1e-15).y[:, -1]
+            y = solve_ivp(rhs, (t, t_next), y, method="DOP853", rtol=1e-12, atol=1e-15).y[:, -1]
         t = t_next
         if cell == 1:
             y[1] += 1.0
@@ -91,17 +100,46 @@ def state(r: Rule, t1: float) -> dict[str, float]:
                        for name in ("dop", "g", "ip3", "camp", "er")}}  # fmt: skip
 
 
-@pytest.mark.parametrize("rule", [TEST_RULE, EQUAL])
+@pytest.mark.parametrize("rule", [TEST_RULE, EQUAL, *TRANSDUCED])
 def test_the_event_loop_matches_scipy_on_a_two_spike_train(rule: dict) -> None:
     events = [(100.0, 1), (350.0, 0), (600.0, 1), (700.0, 0), (700.0, 1)]
     r = observed(events, 1500.0, rule=rule)
     want = integrated(events, 1500.0, rule)
     got = state(r, 1500.0)
     for name, value in got.items():
-        assert abs(value - want[name]) < 1e-9, name
-    assert abs(r.w[0, 0, G4] - want["w"]) < 1e-9
+        assert abs(value - want[name]) < QUADRATURE, name
+    assert abs(r.w[0, 0, G4] - want["w"]) < QUADRATURE
     assert r.alpha[0, 0, G4] == 1.0 and r.beta[0, 0, G4] == 0.0
     assert r.states == 1 + 3 * C + 1
+
+
+@pytest.mark.parametrize("rule", TRANSDUCED)
+def test_a_spent_trace_flushes_and_the_long_interval_matches_scipy(rule: dict) -> None:
+    # A dose, a KC spike inside the transient, then a 25 s gap: the trace flushes to zero on
+    # the way and the cascade decays on the closed forms; the read after the gap agrees.
+    events = [(100.0, 1), (300.0, 0), (25000.0, 0), (25100.0, 1)]
+    r = observed(events, 26000.0, rule=rule)
+    want = integrated(events, 26000.0, rule)
+    for name, value in state(r, 26000.0).items():
+        assert abs(value - want[name]) < QUADRATURE, name
+    assert abs(r.w[0, 0, G4] - want["w"]) < QUADRATURE
+    assert r.w[0, 0, G4] != 1.0
+    spent = observed(events[:2], 25000.0, rule=rule)
+    assert spent.dop[0, 0, G4] == 0.0  # below FLUSH the trace reads exactly zero
+
+
+@pytest.mark.parametrize("d0", [1e-9, 0.01, 0.2, 1.0, 4.3, 300.0])
+@pytest.mark.parametrize("dt", [0.01, 36.0, 1899.03, 1e5])
+def test_the_saturable_decay_solves_its_implicit_equation(d0: float, dt: float) -> None:
+    km, vmax = 0.152, 0.00152
+    cleared = plasticity._cleared
+    d = cleared(d0, dt, km, vmax)
+    assert 0.0 <= d <= d0
+    if d > 1e-200:  # the implicit equation, conditioned by (d0 + km) / vmax in time
+        implied = (d0 - d + km * np.log(d0 / d)) / vmax
+        assert abs(implied - dt) < 1e-12 * dt + 1e-14 * (d0 + km) / vmax
+    chained = cleared(cleared(d0, dt / 3, km, vmax), 2 * dt / 3, km, vmax)
+    assert abs(chained - d) <= 1e-13 * d + 1e-300
 
 
 def test_order_decides_which_drive_moves() -> None:
@@ -117,41 +155,107 @@ def test_order_decides_which_drive_moves() -> None:
     acc = np.exp(-200 / tau_d) * tau_kd * (1 - np.exp(-700 / tau_kd))
     pot = integrated([(100.0, 1), (300.0, 0)], 1000.0, TEST_RULE)["pot"]
     assert pot > 0
-    assert abs(r.w[0, 0, G4] - (8 - 7 * np.exp(-TEST_RULE["eta_e"] * pot)) * np.exp(-TEST_RULE["eta_a"] * acc)) < 1e-9
+    assert (
+        abs(
+            r.w[0, 0, G4]
+            - (8 - 7 * np.exp(-TEST_RULE["eta_e"] * pot)) * np.exp(-TEST_RULE["eta_a"] * acc)
+        )
+        < 1e-9
+    )
     # no DAN: every trace but k stays exactly 0, and strengths stay at one
     r = observed([(100.0, 0), (400.0, 0)], 1000.0)
     assert (r.w == 1.0).all()
     assert all(getattr(r, name).sum() == 0.0 for name in ("dop", "g", "ip3", "camp", "er"))
 
 
-def test_the_same_record_through_any_launch_split_is_one_state() -> None:
+@pytest.mark.parametrize("rule", [TEST_RULE, *TRANSDUCED])
+def test_the_same_record_through_any_launch_split_is_one_state(rule: dict) -> None:
     events = [(100.0, 1), (350.0, 0), (600.0, 1), (700.0, 0)]
-    whole = observed(events, 1500.0)
+    whole = observed(events, 1500.0, rule=rule)
+    tolerance = 1e-12 if rule is TEST_RULE else QUADRATURE  # closed form, or the quadrature's
     for splits in ((350.0,), (600.0,), (123.4, 350.0, 600.0, 1400.0)):
-        split = observed(events, 1500.0, splits=splits)
+        split = observed(events, 1500.0, rule=rule, splits=splits)
         for name in ("w", "k", "dop", "g", "ip3", "camp", "er"):
             np.testing.assert_allclose(getattr(split, name), getattr(whole, name), rtol=0,
-                                       atol=1e-12, err_msg=name)  # fmt: skip
+                                       atol=tolerance, err_msg=name)  # fmt: skip
 
 
-def test_each_receptor_arm_deletes_its_branch_and_nothing_else() -> None:
+@pytest.mark.parametrize("rule", TRANSDUCED)
+def test_two_millisecond_launches_reproduce_the_whole_record(rule: dict) -> None:
+    # The sweep at every fine launch takes the two-node quadrature; 750 splits agree with one.
     events = [(100.0, 1), (350.0, 0), (600.0, 1), (700.0, 0)]
-    wt = observed(events, 1500.0)
-    dopr1 = observed(events, 1500.0, arm="dopr1")
+    whole = observed(events, 1500.0, rule=rule)
+    fine = observed(events, 1500.0, rule=rule, splits=tuple(np.arange(2.0, 1500.0, 2.0)))
+    for name in ("w", "k", "dop", "g", "ip3", "camp", "er"):
+        np.testing.assert_allclose(getattr(fine, name), getattr(whole, name), rtol=0,
+                                   atol=QUADRATURE, err_msg=name)  # fmt: skip
+
+
+@pytest.mark.parametrize("rule", [TEST_RULE, SATURABLE])
+def test_a_lazy_sweep_defers_an_event_less_pair_and_composes_it_exactly(rule: dict) -> None:
+    # The first launch sweeps; one ending 10 ms later without an event leaves the pair at its
+    # stamp and its strength lagging; a launch SWEEP_MS on sweeps by itself and composes all.
+    events = [(50.0, 0), (100.0, 1), (700.0, 0)]
+    cuts = (110.0, 120.0, 900.0)
+    eager = observed(events, 1500.0, rule=rule, splits=cuts)
+    lazy = Rule.new(toy(), 1, rule=rule)
+    s = spikes(events)
+    for a, b in zip((-np.inf, *cuts), (*cuts, 1500.0), strict=True):
+        piece = replace(s, t_ms=s.t_ms[(s.t_ms >= a) & (s.t_ms < b)],
+                        neuron=s.neuron[(s.t_ms >= a) & (s.t_ms < b)])  # fmt: skip
+        lazy.observe([piece], b, sweep=b == 1500.0)
+        if b == 120.0:  # ten ms after the sweep at 110 and no event: nothing composed yet
+            assert lazy.alpha[0, 0, G4] == 1.0
+            assert lazy.ts[0, 0, G4] == 110.0
+        if b == 900.0:  # 790 ms after the sweep at 110, the launch swept on its own
+            assert lazy.swept == 900.0
+        lazy.apply()
+        if b == 120.0:
+            lagging = lazy.w[0, 0, G4]
+    assert observed(events, 120.0, rule=rule, splits=(110.0,)).w[0, 0, G4] < lagging
+    tolerance = 1e-12 if rule is TEST_RULE else QUADRATURE
+    for name in ("w", "k", "dop", "g", "ip3", "camp", "er", "ts"):
+        np.testing.assert_allclose(getattr(lazy, name), getattr(eager, name), rtol=0,
+                                   atol=tolerance, err_msg=name)  # fmt: skip
+
+
+@pytest.mark.parametrize("rule", [TEST_RULE, SATURABLE])
+def test_replicates_observed_together_match_each_alone(rule: dict) -> None:
+    # Three replicates with different records through one parallel observe, against each
+    # replicate on its own rule; the records differ in length and one is empty.
+    records = ([(100.0, 1), (350.0, 0), (700.0, 0)],
+               [(50.0, 0), (60.0, 1), (900.0, 1), (950.0, 0)], [])  # fmt: skip
+    together = Rule.new(toy(), 3, rule=rule)
+    together.observe([spikes(e) for e in records], 1500.0)
+    together.apply()
+    for b, events in enumerate(records):
+        alone = observed(events, 1500.0, rule=rule) if events else Rule.new(toy(), 1, rule=rule)
+        if not events:
+            alone.observe([spikes([])], 1500.0)
+            alone.apply()
+        for name in ("w", "k", "dop", "g", "ip3", "camp", "er", "tk", "ts"):
+            np.testing.assert_array_equal(getattr(together, name)[b], getattr(alone, name)[0],
+                                          err_msg=f"{name} replicate {b}")  # fmt: skip
+
+
+@pytest.mark.parametrize("rule", [TEST_RULE, *TRANSDUCED])
+def test_each_receptor_arm_deletes_its_branch_and_nothing_else(rule: dict) -> None:
+    events = [(100.0, 1), (350.0, 0), (600.0, 1), (700.0, 0)]
+    wt = observed(events, 1500.0, rule=rule)
+    dopr1 = observed(events, 1500.0, arm="dopr1", rule=rule)
     assert dopr1.camp.sum() == 0.0  # no cAMP, no depression: the potentiation alone
     assert dopr1.w[0, 0, G4] > 1
     for name in ("k", "dop", "g", "ip3", "er"):
         np.testing.assert_array_equal(getattr(dopr1, name), getattr(wt, name), err_msg=name)
     for arm in ("dopr2", "gq"):
-        off = observed(events, 1500.0, arm=arm)
+        off = observed(events, 1500.0, arm=arm, rule=rule)
         assert off.g.sum() == off.ip3.sum() == off.er.sum() == 0.0
         assert off.w[0, 0, G4] < 1  # the coincidence branch alone: depression under both orders
         for name in ("k", "dop", "camp"):
             np.testing.assert_array_equal(getattr(off, name), getattr(wt, name), err_msg=name)
-    pot = integrated(events, 1500.0, TEST_RULE)["pot"]
-    assert abs(dopr1.w[0, 0, G4] - (8 - 7 * np.exp(-TEST_RULE["eta_e"] * pot))) < 1e-9
-    assert abs(wt.w[0, 0, G4] - integrated(events, 1500.0, TEST_RULE)["w"]) < 1e-9
-
+    pot = integrated(events, 1500.0, rule)["pot"]
+    assert abs(dopr1.w[0, 0, G4] - (8 - 7 * np.exp(-rule["eta_e"] * pot))) < QUADRATURE
+    assert abs(wt.w[0, 0, G4] - integrated(events, 1500.0, rule)["w"]) < QUADRATURE
 
 
 def test_a_gamma5_pulse_reaches_mbon05_through_its_g5_synapses_alone(
@@ -215,6 +319,8 @@ def test_anatomical_dose_sums_to_one_full_pulse_on_average(full: connectome.Conn
     assert (side[targets] == "R").all()
     assert abs(dose[targets, G4].mean() - 1.0) < 1e-9  # scaled so a full pulse's mean is one
     assert dose[targets, G4].std() > 0.3  # and it varies by anatomy
+    burst = plasticity.compartments(full, circ, spikes=16)  # a pulse of 16 spikes: each 1 / 16
+    np.testing.assert_allclose(burst.dose * 16, uniform.dose, rtol=1e-12)
 
 
 def modulated(fan_in: Callable, synapses: int) -> connectome.Connectome:
@@ -298,9 +404,10 @@ def test_contacts_mix_linearly_and_saturation_counts_labelled_strengths() -> Non
     assert r.saturated() == 1
 
 
+@pytest.mark.parametrize("rule", [TEST_RULE, SATURABLE])  # a cooperative read saturates at 1
 @pytest.mark.parametrize("arm,want", [("dopr1", 8.0), ("dopr2", 0.0)])
-def test_a_huge_dose_reaches_the_bound_exactly(arm: str, want: float) -> None:
-    r = Rule.new(toy(dose=1e6), 1, arm, TEST_RULE)
+def test_a_huge_dose_reaches_the_bound_exactly(arm: str, want: float, rule: dict) -> None:
+    r = Rule.new(toy(dose=1e6), 1, arm, rule)
     r.observe([spikes([(0.0, 1), (500.0, 0)])], 1000.0)
     r.apply()
     assert r.w[0, 0, G4] == want

@@ -68,40 +68,125 @@ exponential clearance alone cannot hold the -0.6 s shape, because the IP3 cascad
 carry the whole window. Bursts per pulse scale the tonic tau by the burst count and keep the
 -6 s miss.
 
+## Step 4: the burst, the kernel, and the candidates
+
+Roadmap step 4 ran the candidates on `learning.OneKC`, the repository kernel on one KC and N
+tiling cells, in place of the replica. The plan is
+[2026-09-15-tonic-phasic](../../docs/plans/2026-09-15-tonic-phasic.md). Evidence:
+`data/build-hige.log`, `data/learning-candidates.log` and `.parquet`,
+`data/learning-fit-step4.log`, `data/learning-rest-step4.log`, `data/learning-step4.log`.
+
+**The burst is a measurement, and it is 16, not 3.** `build_hige.py` digitizes Hige's Fig
+S2D: one 1 ms light pulse fires a PPL1-gamma1pedc cell 16.2 times (n 4: 18.5, 17.3, 16.8,
+12.4), and S2A's ten trials put the burst's last spike 238 ms after the pulse, 13.3 spikes on
+the first pulse and 10 to 11 on the next three. `learning.PULSE_SPIKES` is 16 over
+`BURST_MS` 240, the same burst on Handler's 100 ms ATP pulse by assumption, since Handler's
+DAN GCaMP (Fig S6A) validates activation and counts nothing. A spontaneous spike is 1/16 of a
+pulse, so the tonic trace falls 16-fold at unchanged commanded doses.
+
+**The kernel.** `plasticity.RULE` carries `km`, `vmax`, `n_hill` and `k_hill`, zero for the
+linear rule. Saturable clearance has the implicit solution `(d0 - D) + km ln(d0 / D) = vmax
+dt`, solved by bracketed Newton to 1e-15; the cascade, the coincidence integral and cAMP are
+linear functionals of the read `a(D(s))`, integrated by Gauss-Legendre with two to five nodes
+on sub-intervals of half the shortest constant with D exact at every node, and a trace under
+1e-10 pulse units is spent. Against the SciPy oracle the states agree within 1e-9 and any
+launch split reproduces the whole within 1e-9; the linear path keeps its closed forms and
+1e-12. The replicates run in parallel. `learning.clearance` pins `vmax` from Handler's 1.9 s
+e-fold of the five-pulse train at a declared low-level constant `km / vmax`.
+
+**The instrument.** Regular 20 Hz cues, bursts of 16 per cell, Poisson background at
+`TONIC`. Every candidate refits the two gains on the pinned ratios; the toy's gains sit within
+5% of the full-compartment fit. The resting point runs from the anatomy start until a 40 min
+window moves the mean under 1%, at most 16 h; the tonic rows average 24 background draws;
+the gamma1pedc rows map a strength ratio to whole cell through the 0.78 dosed share. A
+spontaneous KC spike inside a pairing's dopamine transient rewrites that pairing: on one
+draw in six the forward pairing under clearance reads 0.77 where the others read 0.53, and
+under the cooperative read 1.26 against 0.49. The rule reads such a spike as a backward
+pairing. The network averages its 38 cued cells; the instrument averages draws.
+
+| Candidate | -6 s | unpaired | Hige forward | one-pulse CS- | read at rest | first post | S4 at 40 min | tonic tau | held of 17 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| step 3 rule, one spike | miss | 0.047 | 52% | 9.0% | 0.53 | 0.06 | 0.97 | 18 min | 11 |
+| a: the burst | miss | 0.046 | 55% | 9.0% | 0.09 | 1.12 | 0.98 | 17 min | 12 |
+| a: the burst, tau_k 1 s | miss | holds | 52% | 9.7% | 0.037 | 0.85 | 0.98 | 17 min | 13 |
+| b: clearance 0.1 s | holds | holds | 35% | 4.7% | 0.003 | 1.09 | 0.65 | 323 min | 14 |
+| b: clearance 0.7 s | miss | holds | 45% | 7.6% | 0.016 | 1.00 | 0.85 | 46 min | 13 |
+| b: 0.1 s, one spike | holds | holds | 32% | 5.2% | 0.08 | 0.68 | 0.95 | 355 min | 13 |
+| c: read (2, 0.5) | miss | holds | 38% | 10.4% | 0.002 | 0.89 | 0.51 | none | 14 |
+| c: read (2, 1) | holds | holds | 42% | 5.8% | 0.001 | 0.77 | 0.55 | none | 14 |
+| c: read (3, 1.5) | holds | holds | 39% | 1.5% | 0.000 | 0.87 | 0.69 | none | 14 |
+
+The five receptor signs, the +6 s tail, the crossing, the Spearman bound and Hige's CS- hold
+for every candidate. The read column is the cued strength's move under one cue-only read at
+rest against the same background without it, bound 0.0155; first post is the fraction of the
+pairing's depression left at the first post read, bound 0.5; S4 is the CS+ whole-cell ratio
+at 40 min under cumulative reads at gamma1pedc's one tiling cell, bound 0.5; the tonic tau
+is the steady-D closed form at the fitted gains, none where the cooperative read leaves the
+background inert over 16 h.
+
+**What the rows say.** The burst alone lengthens the tonic relaxation from 1.2 to 17 min and
+closes the first-post row, but a read at rest still moves the strength 4 to 9% and the S4
+memory is gone by 40 min: (a) falls short. Clearance at 0.1 s with the burst holds every
+Handler bound including the -6 s tail, the unpaired row, the five signs, the read row and the
+first-post row, and lengthens the relaxation to 323 min, in Berry 2012's hours. Its S4 row
+misses through the induction: the same gains that pin Handler's five pulses at 120 ms give
+Hige's four pulses at 2 Hz a 45% strength depression at 10 min (whole cell 0.57), and the 40
+min value 0.65 is that depression relaxing by 13% over 30 min. Fast clearance separates
+Hige's pulses, so their coincidence does not accumulate as it does under a 1.9 s trace,
+and the transfer to gamma1pedc drops from 52% to 35% whole cell; the one-pulse CS- falls to
+4.7%. At 0.7 s the tail misses again. The tiling count changes the linear rows by under 2%.
+The cooperative read on top of the 0.1 s clearance leaves the background inert: a read at
+rest moves the strength under 0.2%, nothing relaxes over 16 h, and at gamma1pedc's tiling
+the (2, 0.5) read brings S4 to 0.51 and the one-pulse CS- back to 10.4%, at the cost of the
+-6 s tail (+0.29 of 1.35); the (2, 1) and (3, 1.5) reads hold the tail and lose the one-pulse
+row. Under the cooperative read the tiling count matters: the same rule rests at 4.3 with one
+PPL1 cell and at 2.1 with 31 PAM cells, because a 1/16 pulse from one cell reads 30 times
+what 31 doses of 1/496 do through a square.
+
+**The branch.** No candidate holds every row, the roadmap's fourth branch. What fails is not
+retention: clearance retains a gamma4 memory with a 323 min tau and a read at rest inert,
+and the cooperative read retains indefinitely. What fails is the induction's transfer, the
+gamma1pedc LTD from gains pinned on Handler's dense train, a magnitude row the step 3 rule
+also missed. The working rule is candidate b at 0.1 s, the best row that holds every Handler
+bound, pinned by `python learning.py --fit` at `eta_a` 5.51e-5 and `eta_e` 0.0404, hash
+`dfacca024c1686ca`. Step 9 owns the dose-response that the one-pulse and S4 rows need,
+beside Hige's one pulse against alpha2sc's 120; a protected second state is not filed,
+because retention does not need one. Step 7 enters on this rule with the transfer gap
+declared.
+
 ## Sources
 
 Hige 2015 made in vivo whole-cell recordings of MBON-gamma1pedc (methods, "In vivo whole-cell
-recordings"). Fig S2D summarizes the spike counts one 1 ms light pulse evokes per cell as
-robust spikes; the text gives no count. One such pulse gives robust CS+ LTD with the CS- at
-20 +/- 6.3% (Figs S6F to S6I). Fig S4C: n 6, CS+ depressed at 10, 20, 30 and 40 min after one
+recordings"). Fig S2D summarizes the spike counts one 1 ms light pulse evokes per cell,
+digitized above; the text gives no count. One such pulse gives robust CS+ LTD with the CS-
+at 20 +/- 6.3% (Figs S6F to S6I). Fig S4C: n 6, CS+ depressed at 10, 20, 30 and 40 min after one
 pairing. Handler 2019 drove DANs with five 100 ms ATP pulses at 2.5 to 5 V on P2X2, validated
 by DAN GCaMP without a spike count, and notes that DopR1 and DopR2 differ in dopamine
 sensitivity in vitro (Berry 2012, Himmelreich 2017). Fig S1B: attenuated attraction persisted
 for tens of minutes across fifteen test trials with little erosion. Sun 2018: GRAB-DA1m off
 constant 0.7 s in cells and about 3 s in slices. Vrontou 2021 Fig 4Q supplies the 0.889 Hz.
 
-## Hypotheses
+## Hypotheses, with step 4's outcome
 
-1. A commanded pulse is a burst of `s` spikes per cell, `s` from Hige's Fig S2D and Handler's
-   DAN GCaMP. This is a measurement, not a mechanism. The probe predicts `s` at most 3 leaves
-   the tonic tau under 10 min, so it cannot close the gap alone.
-2. Dopamine clears through a saturable transporter, `dD/dt = -Vmax D / (Km + D)`. The
-   low-level constant `Km / Vmax` is at most Sun's 0.7 s and plausibly 0.1 s; `Vmax` sets the
-   zero-order decay of a synchronous pulse to Handler's 1.9 s. Two decays pin two constants.
-3. The receptors read dopamine cooperatively, `D^n / (K^n + D^n)`. The probe says this helps
-   only before the refit and needs the clearance change first.
-4. The tiling count makes compartments differ. Under the uniform dose a spontaneous spike of
-   a single PPL1 cell is a full pulse, while a PAM cell's is 1/31. This is a physical basis
-   for gamma1pedc's fast decay and one-odour capacity, testable before any per-compartment
-   constant.
-5. The potentiation arm under tonic dopamine, DopR2 to Gq to IP3, is Berry 2012's
-   DAMB-dependent forgetting if its rate under the corrected transduction lands at hours.
+1. A commanded pulse is a burst of `s` spikes per cell. Measured: 16 over 240 ms in
+   PPL1-gamma1pedc. It lengthens the tonic relaxation 16-fold and closes one row.
+2. Dopamine clears through a saturable transporter. Adopted as the working rule at the
+   declared 0.1 s low-level constant; it separates tonic from phasic dopamine and leaves the
+   induction's transfer to Hige's sparse train a third short.
+3. The receptors read dopamine cooperatively. Tested on top of 2: it makes retention
+   indefinite and trades the -6 s tail against the one-pulse row. Not adopted; its rest is
+   never reached on the background, so Berry's forgetting could not run on it.
+4. The tiling count makes compartments differ. Under the linear read it changes the rows by
+   under 2%; under a cooperative read it sets the resting point, 4.3 against 2.1.
+5. The potentiation arm under tonic dopamine is Berry 2012's forgetting if its rate lands at
+   hours. Under 2 the closed-form tau at the tonic rates is 323 min; step 9 tests its DopR2
+   dependence.
 
 ## Limits
 
-The probe runs one KC on regular trains, not the circuit on Poisson rasters, and reads the
-strength 1.5 s after the cue where the network reads 0.5 s after it. The tonic fits average
-eight draws of a 0.1 Hz process. The saturable and cooperative variants have no closed form
-between events, so `Rule._advance` would need a sub-stepped integral and the split test would
-hold to solver tolerance rather than 1e-12. No variant carries compartment-specific constants.
-The probe is a review instrument; step 4 promotes it into `learning.py` before any constant moves.
+The instrument runs regular cues and reads the strength 0.5 s after the cue ends, as the
+network does; its whole-cell rows carry the 0.78 dosed share as a declared map. The rest at
+the burst's dose and clearance takes 11 to 13 h of background to settle, longer than the
+network's 60 min rest, whose three-start fit extrapolates the asymptote. The burst per Handler
+ATP pulse is an assumption. No candidate carries compartment-specific constants, and the
+one-pulse dose-response is step 9's.

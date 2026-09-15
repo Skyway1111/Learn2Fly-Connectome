@@ -86,7 +86,7 @@ class Session:
             if any(s.censored for s in got):
                 break
             if rule is not None:  # the launch's record, then its efficacy for the next launch
-                rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms)
+                rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
                 rule.apply()
         # One launch censoring cuts the experience short for every replicate, so every
         # returned record is partial and says so; the clock stays where the runs stopped.

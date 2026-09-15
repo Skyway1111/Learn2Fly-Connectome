@@ -11,11 +11,14 @@ The network uses conductance LIF units, family-specific operating parameters, re
 leaks under acute interventions, graded APL, sensory terminals, and two release resources.
 The default baseline is 1 s. GABA-B routes are implemented but not globally active by default.
 The session owns bounded strength per KC-to-MBON pair and compartment, `plasticity.RULE`,
-hash `f2b7d5b8990682a9`, mixed linearly into the factor read by both kernels per launch.
+hash `dfacca024c1686ca`, mixed linearly into the factor read by both kernels per launch.
+Dopamine clears saturably at a 100 ms low-level constant with `vmax` pinned by Handler's
+1.9 s train decay, and a commanded pulse is a burst of 16 spikes over 240 ms, Hige's Fig S2D.
 The anatomy remains immutable. `learning.TONIC` pins KC 0.1 Hz and DAN 0.888657 Hz with
 explicit rate-transfer assumptions. The [bounded-rule record](../learning/bounded-rule.md)
-owns its refit and resting measurements. Full PN cable, reduced alternatives, and graded
-optic-lobe models remain separate probes.
+owns the bounded form; [tonic writing](../learning/tonic-writing.md) owns the transduction
+and its candidates. Full PN cable, reduced alternatives, and graded optic-lobe models remain
+separate probes.
 
 The learning circuit is frozen at that same model: `conditioning.FROZEN` on
 `kenyon.mushroom_body`, code `4a0fc893834a3ea2`, graph `27e368cac915e7ba`, rules

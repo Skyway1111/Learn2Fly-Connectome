@@ -55,40 +55,31 @@ matter: a learned change relaxes within minutes, and under tonic activity every 
 rewrites the cued strengths, where Hige's in-vivo CS+ holds through four reads over 40 min
 ([tonic writing](research/learning/tonic-writing.md)). Charge convergence needs 2 ms launches.
 
-### 4. Separate tonic from phasic dopamine
+### 4. Separate tonic from phasic dopamine. Complete, on the fourth branch
 
-The tonic dopamine trace is 0.56 of the trace at Handler's backward cue, so a read is a write
-([tonic writing](research/learning/tonic-writing.md)). Promote the one-KC replica,
-`data/probe_tonic_writing.py`, into `learning.py` as the fit's instrument, so every candidate
-refits the two gains on Handler's two pinned ratios and reads the same rows. Test three
-candidates in order of cost, each with its constants declared before the run:
+Recorded in [tonic writing](research/learning/tonic-writing.md), the plan
+[2026-09-15-tonic-phasic](docs/plans/2026-09-15-tonic-phasic.md), `data/learning-candidates.log`,
+`data/learning-step4.log`. `learning.OneKC` runs the kernel on one KC and N tiling cells;
+`build_hige.py` digitizes Hige's Fig S2D: one 1 ms light pulse is a burst of 16 spikes over
+240 ms, so a spontaneous spike is 1/16 of a pulse. The three candidates ran on the same rows:
 
-- (a) a commanded pulse is a burst of `s` spikes per cell, `s` digitized from Hige Fig S2D
-  and checked against Handler's DAN GCaMP;
-- (b) saturable clearance, `dD/dt = -Vmax D / (Km + D)`, the low-level constant at most Sun's
-  0.7 s and `Vmax` set by Handler's 1.9 s decay of a synchronous train; `Rule._advance` gains
-  a sub-stepped integral and the split test holds at solver tolerance;
-- (c) a cooperative receptor read, `D^n / (K^n + D^n)`, only on top of (b).
+- (a) the burst lengthens the tonic relaxation from 1.2 to 17 min and closes the first-post
+  row alone; a read at rest still moves the cued strength 4 to 9% and S4 is gone by 40 min.
+- (b) saturable clearance at the declared 0.1 s low-level constant, `vmax` pinned by Handler's
+  1.9 s train decay, holds every Handler bound including the -6 s tail, the unpaired row, the
+  five signs, the read row (0.3%) and the first-post row, with a 323 min tonic tau. It
+  misses Hige forward (35% against 60%), the one-pulse CS- (4.7%) and S4 (0.65 at 40 min):
+  fast clearance separates Hige's 2 Hz pulses, and gains pinned on Handler's 120 ms train
+  give the sparse train a third less LTD. At 0.7 s the tail misses again. The tiling count
+  changes the linear rows by under 2%.
+- (c) the cooperative read on top of (b) leaves the background inert and retains
+  indefinitely; (2, 0.5) brings S4 to 0.51 and the one-pulse CS- to 10% and loses the -6 s
+  tail; (2, 1) and (3, 1.5) hold the tail and lose the one-pulse row.
 
-Declared rows: Handler's two pinned points and four withheld bounds; unpaired under 1e-3; the
-five receptor signs; Hige forward at least 60% and CS- 10 to 45%; the one-pulse CS- 7 to 33%;
-a cue-only read at the resting point moves the cued gamma4 strength by less than the trial
-CV; the S4 block under `TONIC` with four reads at 10 min intervals, CS+ at most 0.5 of pre at
-40 min; the background block's paired depression at least half retained at the first post read.
-
-- If (a) alone closes the S4 and read rows with `s` inside S2D's count: adopt `s`, the rule
-  is unchanged, go to 7.
-- If (a) falls short, which the probe predicts for `s` at most 3, and (b) closes them with
-  every Handler bound: adopt `Km` and `Vmax` as declared constants pinned by the two decays.
-- If (b) closes S4 but the one-pulse CS- falls under 7%: test the tiling count first, a
-  single PPL1 cell's spontaneous spike as a full pulse against a PAM cell's 1/31, then (c).
-  A per-compartment constant enters only in 9.
-- If none of (a) to (c) retains 40 min under every Handler bound: the rule form is
-  insufficient. Record the best row, file a protected second state under 9, and re-evaluate
-  7's entry before running it.
-
-**Complete when:** one declared transduction holds every row above on the network, or all
-three candidates' failures are recorded on the same rows.
+No candidate holds every row. What fails is the induction's transfer to gamma1pedc, not
+retention, so no protected second state is filed. Candidate (b) is the working rule, hash
+`dfacca024c1686ca`; the dose-response the one-pulse and S4 rows need is step 9's. Step 7
+enters on this rule with the transfer gap declared.
 
 ### 5. Test interference and selective writing on the silent background
 

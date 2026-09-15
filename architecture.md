@@ -22,7 +22,7 @@ source connectomes and recordings
 | Dynamics, stimuli, probes, release | `lif.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Batch execution and device state | `gpu.py`, `gpu/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
 | Persistent experiences and branches | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
-| Bounded rule: compartments, doses, traces, affine maps, strengths | `plasticity.py` | [Bounded rule](research/learning/bounded-rule.md) |
+| Bounded rule: compartments, doses, traces, affine maps, strengths; the transduction's saturable clearance and cooperative read | `plasticity.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Model identity | `model_identity.py` | [Evidence conventions](research/methods/evidence.md) |
 | Test and benchmark commands | `tests/`, benchmark entry points | [Verification](docs/simulation/verification.md) |
 | Performance measurements | CPU and GPU kernels | [Benchmarks](benchmarks.md) |
@@ -36,7 +36,7 @@ source connectomes and recordings
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, odor representation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
-| Gain refit, kinetics scan, resting point, and network report | `learning.py`, `build_handler.py`, `build_vrontou.py` | [Bounded rule](research/learning/bounded-rule.md) |
+| Gain refit, kinetics scan, resting point, the one-KC candidate screen, and network report | `learning.py`, `build_handler.py`, `build_vrontou.py`, `build_hige.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |
 | Causal propagation and pharmacology | `propagation.py`, `physiology.py` | [Propagation](research/validation/propagation-protocol.md) |
 | Learning mechanisms and experiments | `conditioning.py`, `plasticity.py`, `learning.py` | [Learning](research/learning/README.md) |

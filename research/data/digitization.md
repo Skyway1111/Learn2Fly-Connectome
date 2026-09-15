@@ -162,3 +162,11 @@ of the recorded environment, not permanent properties of external services.
 - **A non-unique MultiIndex makes a scalar lookup a Series.** After `resting.parquet` gained
   the train and f-V rows, `at[("event amplitude", "DM4")]` came back as a Series and `float()`
   failed; select the one-number rows first (`operating.scalar_rows`).
+
+- **Overlapping scatter markers split into fragments along the front marker's outline.** Hige
+  S2D's two PPL1-a'2a2 cells at 9.6 and 9.3 spikes are three green fragments. `build_hige.py`
+  closes the fill mask, then reads a blob of height h as round(h / diameter) markers with
+  centres evenly spaced, and checks the count per driver against the legend's n 9. A
+  representative cell's raster (S2A, 13.3 spikes on the first pulse) must land inside the
+  summary panel's range (12.4 to 18.5), and the red pulse lines under the trace calibrate
+  time, the 200 ms bar being the check less its two line caps.

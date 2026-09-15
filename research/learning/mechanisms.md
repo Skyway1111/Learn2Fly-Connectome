@@ -46,9 +46,11 @@ Backward pairing presents odor 0.5 s after the last light pulse.
 Forward pairing reduces odor-evoked spikes by 80 +/- 5.7% and EPSC charge by 90 +/- 3.7%.
 The recordings are in vivo whole-cell, so the flies' own PPL1 activity was present.
 Fig S4C: the CS+ stays depressed at 10, 20, 30 and 40 min after one pairing, n 6, while the
-CS- is not significantly depressed at 30 and 40 min. Fig S2D reports the spike counts one
-1 ms light pulse evokes per cell as robust spikes, without a count in the text, and one such
-pulse gives robust CS+ LTD with the CS- at 20 +/- 6.3% (Figs S6F to S6I).
+CS- is not significantly depressed at 30 and 40 min. Fig S2D, digitized by `build_hige.py`:
+one 1 ms light pulse fires a PPL1-gamma1pedc cell 16.2 times on average (n 4, 12.4 to 18.5),
+and on S2A's ten trials the burst's last spike falls 238 ms after the pulse, 13 spikes on the
+first pulse and 10 to 11 on the next three. One such pulse gives robust CS+ LTD with the CS- at
+20 +/- 6.3% (Figs S6F to S6I).
 These are measured outputs, not a universal per-contact update fraction.
 LTD survives postsynaptic spike blockade.
 The same short protocol fails in alpha2sc, where 1 min odor and 120 light pulses induce LTD.

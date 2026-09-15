@@ -14,7 +14,7 @@ Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md
 | Dynamics, connectivity, encoder, GPU, parallel execution | `python -m pytest tests` | Numerical and protocol tests pass |
 | Model, parameters, anatomical null | `python reflexes.py` | Six-seed gate and both nulls reported |
 | Learning circuit, MBON readouts, session branches | `python conditioning.py` | The frozen identity reproduces, no run censored, paired equals unpaired |
-| Bounded timing rule and its instruments | `python learning.py --fit`, `--scan`, `--rest`, then `python learning.py` | Fit constants equal `RULE`; every declared bound appears in the verdict; scientific misses retain exit 1; no run censors |
+| Bounded timing rule and its instruments | `python learning.py --candidates`, `--fit`, `--scan`, `--rest`, then `python learning.py`; `--blocks handler,hige` runs a subset while developing | Every candidate's rows print; fit constants equal `RULE`; every declared bound appears in the verdict; scientific misses retain exit 1; no run censors |
 | Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
 | ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
 | A digitizer or source mapping | Its builder below | Calibration and source checks pass |
@@ -43,6 +43,7 @@ incomplete simulation, not a physiological firing rate.
 | `python build_kazama.py` | Kazama and Gouwens panels to resting and train targets | Current/voltage scales, event detection, amplitudes |
 | `python build_handler.py` | Handler 2019's timing, messenger, receptor and behaviour panels to `data/handler-2019/handler.parquet` with overlays | Each y axis from its ticks or its extent, Fig 2E's six significance calls, Fig 6E's two ratios |
 | `python build_vrontou.py` | Full-resolution Figure 4 to six PPL1 rate traces and baselines | Each time axis's own ticks, shared printed rate axes, overlay, source type labels |
+| `python build_hige.py` | Hige 2015's Fig S2 from the supplement PDF to `data/hige-2015/hige.parquet` with an overlay: spikes per 1 ms light pulse per cell and the burst's extent | Nine markers under MB320C, four of them PPL1-g1pedc; S2A's first-pulse count inside S2D's range; the 200 ms bar against the pulse spacing |
 
 The [asset catalog](../../research/assets/README.md) connects each builder to its source
 figures, local paper files, derived tables, and overlays. Source figures are observations;
@@ -57,6 +58,7 @@ digitized approximations and model-generated plots have different evidence roles
 | `python learning.py --fit` | Bounded compartment gain refit, ceiling floor and sensitivity, comparison with step 2 |
 | `python learning.py --scan` | Twenty gain refits across dopamine/calcium kinetics; withheld bounds and unpaired coupling |
 | `python learning.py --rest` | Sixty-minute Poisson trajectories from three starts, their equilibria and relaxation, rate grid and 40-minute contour |
+| `python learning.py --candidates` | Step 4's transduction candidates on the one-KC instrument: each refit on the pinned ratios, every declared row at both tilings, the summary table |
 | `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python heldout.py` | Shiu activation and silencing assays |
 | `python waveform.py` | GF voltage shape across speeds and conditions |

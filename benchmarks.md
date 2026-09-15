@@ -227,3 +227,22 @@ Sessions prepare the intrinsic GPU table once per experience, retaining per-laun
 | Constant raster, 500 cells over 2 s | 80.53 MB to 0.53 MB peak allocation | `data/learning-performance.log`; identical spike-raster hash |
 | Intrinsic table, 16,157 cells | 35.06 ms construction per launch becomes once per experience | Same log; identical float32 table hash and f64 split-session parity |
 | `python learning.py`, six seeds, 2 ms heads | 2,136 s | `data/learning-step3.log`; all 11 blocks ran, 67/73 bounds held, no run censored; exit 1 records the six declared misses |
+
+The [GPU design plan](docs/plans/2026-09-15-gpu-design.md) records where the learning
+report's time goes and the milestones that take it from an hour to minutes.
+
+Step 4 of the learning roadmap, 2026-09-15. The transduction path of `plasticity._advance`
+integrates the drives by Gauss-Legendre with the saturable trace exact at every node, five
+nodes on a full sub-interval down to two on a 2 ms launch's sweep, where the linear closed
+form paid one evaluation; a spent trace returns to the closed form. `Rule.observe` runs its
+replicates in parallel (`prange`), so six seeds cost one seed's wall on this machine. The rule
+had become the report's bottleneck: 0.06 s per replicate-second sequential against the LIF's
+0.047, because every 2 ms launch in a probed head sweeps all 18,000 pairs.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python build_hige.py` | 3 s | `data/build-hige.log`; the S2 page extracted from the supplement PDF once |
+| `python learning.py --candidates`, nine candidates | 20 s; 66 s before the parallel replicates and the adaptive nodes | `data/learning-candidates.log`; each refit, 17 rows, two tilings, 24 background draws, rests to 16 h; the table identical to four decimals |
+| Gain refit, after graph load | 96 s | `data/learning-fit-step4.log`; 5.7 s at step 3 on the closed forms |
+| Full-compartment 60-minute rest, after graph load | 1,277 s sequential | `data/learning-rest-step4.log`; 202.5 s at step 3 |
+| `python -m pytest tests`, 148 tests | 629 s | `data/tests-step4-learning.log`; all passed, 28 Brian2 deprecation warnings |
