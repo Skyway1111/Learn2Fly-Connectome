@@ -48,9 +48,9 @@ LC4 decay at the recorded 9 ms with the intact R2 0.51, the Kenyon APL saturatio
 recording with the class order and the offset rows red, the wiring's polarity 0.741. 15a
 (`research/inhibition-by-receptor.md` "15a") and 10a (`research/kenyon-cell-benchmark.md`
 "10a") are findings 9 and 10 in `to-do.md`, read with `research/2026-09-14-project-review.md`.
-Next (`to-do.md` 2 to 4): the PN's resting input from Kazama's prep, then what fires the PN,
-then the KC's per-claw drive against
-the odour overlap, with 10b in parallel from 5.
+Next (`to-do.md` 3 to 4): the ORN depression from Kazama's own prep as 3's baseline, then
+what fires the PN, the spatial reduction scored on step 2's frame rows before the rate row,
+then the KC's per-claw drive against the odour overlap, with 10b in parallel from 5.
 
 ## Code
 - `connectome.py`: `load()` -> CSR (`ptr, post, weight, neurons`) signed by `neurons.nt`

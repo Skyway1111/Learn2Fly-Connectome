@@ -78,19 +78,29 @@ The sparse associative baseline is a comparator, not an adversary.
 
 ## Next, default order
 
-3. **What fires the PN, if 2 leaves a dynamics failure.** Retain the unchanged point model
-   as the baseline. Only a named residual under matched input and observation constraints
-   licenses comparison with two added mechanisms. (A) An exponential term per family, the
-   persistent sodium conductance of Gouwens and Wilson Fig 8, a 10 mV rest shift on low sodium
-   and partly TTX-sensitive, as the pin, one constant. (B) A
-   dendrite and a spike-initiation compartment with Gouwens' passive constants and Kazama's
-   distributed sites, the somatic EPSP the observation, the driving force local. Adopting
-   neither is valid. Select on development rows, preserving 2's constraints. Freeze the
-   model and its predictions before opening a reserved Olsen and Wilson 2008 lateral-inhibition
-   condition through `build_lateral.py`. Any condition that selects a mechanism becomes
-   development evidence. Adoption requires the lobe alone at PN median 1 to 5 Hz and LN
-   2.3 to 4.6 without a controller, plus a new observable predicted without refitting.
-   Then run the gate and `physiology.py` on the frozen model and record the transform's verdict.
+3. **What fires the PN.** 2 left the residual named: under matched input and observation the
+   point PN sits 17 mV under threshold at the recorded fluctuation and makes 0 Hz where the
+   fly makes 1 to 5, and the input mismatch runs toward too much drive, so closing it quiets
+   the cell further (finding 11). First the baseline: step 2's model with the ORN synapse's
+   depression re-pinned on Kazama's own prep, the 4 Hz resting read (0.26 in DM4, 0.37
+   pooled) and Fig 8's 20 Hz train (tenth over first 0.35), two observables for `DEPRESSION`'s
+   ORN row where Nagel's constants read 0.52 and 0.49; that moves the amplitude row to about
+   12 pA and the tonic toward 12 mV, lowers the SD, and leaves A and B no synapse error to
+   compensate. Then the two mechanisms against that baseline. (A) An exponential term per
+   family, the persistent sodium conductance of Gouwens and Wilson Fig 8, a 10 mV rest shift
+   on low sodium and partly TTX-sensitive, as the pin, one constant; it touches the rate row
+   alone. (B) A dendrite and a spike-initiation compartment with Gouwens' passive constants
+   and Kazama's distributed sites, the somatic EPSP the observation, the driving force local;
+   it is scored first on 2's frame rows, the ones a cable read at the soma explains and a
+   point neuron cannot: the rule's resistance 2.1 to 2.6 times Fig S2's somatic read on every
+   glomerulus, the uEPSP 1.47 times the trace's width, the charge 0.66 of it, with the peaks
+   landing; then on the rate row. Adopting neither is valid. Select on those development
+   rows, preserving 2's constraints. Freeze the model and its predictions before opening a
+   reserved Olsen and Wilson 2008 lateral-inhibition condition through `build_lateral.py`. Any
+   condition that selects a mechanism becomes development evidence. Adoption requires the
+   lobe alone at PN median 1 to 5 Hz and LN 2.3 to 4.6 without a controller, plus a new
+   observable predicted without refitting. Then run the gate and `physiology.py` on the
+   frozen model and record the transform's verdict.
 4. **The representation: what a KC fires on.** Match KC holding conditions before calibrating
    the PN-to-KC route against Inada Fig 1D and 1G, 15 mV under one glomerulus at 150 Hz and
    summation slope 0.85. Distinguish receptor-selective blockade from all-GABA scaling before
@@ -143,8 +153,11 @@ The sparse associative baseline is a comparator, not an adversary.
    4 named locality. Then the three inhibition routes together on the resting lobe, one
    dropped at a time, against the lateral inhibition and the odour trial's Bhandawat check.
    The weak-sugar dose is read as finding 8's symptom, with intrinsic noise entering only
-   against a recorded voltage SD. Pass: the lateral inhibition's sign on most odours, and the
-   gate green on six seeds with the nulls red.
+   against a recorded voltage SD. The return after sugar, red on three seeds since step 2's
+   9.3 ms PN decay with MN9 at 22 to 27 Hz a second after sugar ends, is the tonic row's
+   second symptom, the pinned somatic peak carrying more charge downstream; it is read here
+   after 3's mechanism, never repaired on its own. Pass: the lateral inhibition's sign on
+   most odours, and the gate green on six seeds with the nulls red.
 9. **The open loops and the frozen row.** `routes.py`'s open rows in the order the trials
    ignite through them: the central-complex columnar loop, Turner-Evans 2017 and Seelig and
    Jayaraman 2015's resting bump, then LgAG1, WG4 and FR1. The Fly Cell Atlas head file for
