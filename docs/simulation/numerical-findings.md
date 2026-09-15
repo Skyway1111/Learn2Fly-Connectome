@@ -291,6 +291,13 @@ of the recorded environment, not permanent properties of external services.
   tonic activity every dosed pair sees a dose within about 36 ms anyway, so the bound is
   rarely reached. `session.run` passes the flag; the tests and the instruments keep the
   eager default.
+- **A stored replay's remainders are sums, never differences.** `learning.replayed` scales
+  each read's headroom term by the reads after it; the remainder as the pair's total minus
+  its running sum cancels catastrophically, and at the floor solve's `eta_e` of 1e6 an
+  error of 1e-14 in the exponent leaves a saturated strength 1e-8 under `w_max` where the
+  event loop reaches it exactly. The reads after each one are the group's reverse running
+  sum shifted by one, so the last is zero by construction; the closed form then holds at
+  1e-9 across kinetics and gains (`tests/test_learning.py`).
 - **A spontaneous KC spike inside a pairing's dopamine transient rewrites the pairing.** The
   rule reads it as a backward pairing: on one background draw in six the forward pairing
   under clearance reads 0.77 where the others read 0.53, and 1.26 against 0.49 under the

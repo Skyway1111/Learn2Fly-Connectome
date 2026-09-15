@@ -115,7 +115,12 @@ event build), so f64 parity holds. After the launch the session feeds the launch
 session time to `rule.observe(spikes, t1)`, which runs the rule's exact event loop and
 advances every trace to `t1`, then `rule.apply()` composes the accumulated affine map on `w`.
 Depression scales both map coefficients. A KC spike scales the existing map and adds the
-bounded headroom contribution. Unlabelled strengths remain one. A
+bounded headroom contribution. Unlabelled strengths remain one. The event loop marks each
+pair whose map moved (`Rule.touched`), `apply` composes and clips those pairs alone, which is
+the dense composition bit for bit since an untouched map is the identity, and refreshes the
+cached per-edge factor (`Rule.factors`) on their edges; `Rule.updates(b)` hands the kernel
+the columns that changed since it last asked. A strength written directly is followed by
+`Rule.refresh()`. A
 launch boundary is invisible to the rule, so `launch_ms` sets only the resolution at which
 efficacy changes reach the kernel. `snapshot` copies the rule with the backend state and
 `restore` puts both back. A censored launch skips the rule, as the session is dead until a
@@ -123,9 +128,10 @@ restore. The restore tests in `tests/test_lif.py` and `tests/test_plasticity.py`
 field of the backend's `State` and of the rule's dataclass, so a field a snapshot misses fails
 them instead of passing unnoticed.
 
-The session resolves GPU intrinsic tables once per experience and reuses them across its
-short launches. The next experience resolves them again, including intervening family-rule
-changes. Learned factors still update after each launch. The table is not persistent state.
+The session prepares one GPU launch context per experience, the intrinsic table, the raster,
+the drive and the efficacy resident, and launches its chunks as windows of it with the rule's
+changed efficacies scattered in ([backends](backends.md)). The next experience prepares a
+new one, including intervening family-rule changes. The context is not persistent state.
 
 ## Additional modeling assumptions
 

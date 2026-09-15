@@ -231,6 +231,21 @@ Sessions prepare the intrinsic GPU table once per experience, retaining per-laun
 The [GPU design plan](docs/plans/2026-09-15-gpu-design.md) records where the learning
 report's time goes and the milestones that take it from an hour to minutes.
 
+GPU plan milestone 1, 2026-09-15, measured on a Linux container without the card (not the
+recorded machine, so only the ratios carry): the rule composes and clips the touched pairs
+alone and keeps each replicate's factor, and the fit replays a stored record. A synthetic
+circuit of 19,800 pairs, 18,000 edges and six replicates under 2 ms launches of tonic events,
+about 800 touched pairs per launch, the sweeps every 50 ms included.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `Rule.apply`, touched pairs, and six cached `factor` reads with `updates` | 1.4 ms and 0.14 ms per launch | the ad hoc timing beside the dense-equality test; `np.array_equal` on every launch |
+| The same as the dense composition and six dense factors | 16.7 ms and 3.5 ms per launch | the composition the previous `apply` ran |
+| `Replay.solve`: the event loop once per kinetics and interval, each gain step a closed form | one `observe` per interval instead of one per residual evaluation | `tests/test_learning.py`, 1e-9 against observe and apply |
+
+The GPU rows of that milestone, the per-launch host time under 0.5 ms and the `--fit` wall,
+wait on the RTX machine; `python gpu_probe.py` is milestone 2's instrument.
+
 Step 4 of the learning roadmap, 2026-09-15. The transduction path of `plasticity._advance`
 integrates the drives by Gauss-Legendre with the saturable trace exact at every node, five
 nodes on a full sub-interval down to two on a 2 ms launch's sweep, where the linear closed

@@ -74,3 +74,18 @@ edge's float32 weight by its run's efficacy before `exc`, in `lif.conductances`'
 plastic run in a batch shares one edge array. When no run is plastic both tensors are empty
 and the kernel sees null pointers, so the gate's launches pay nothing. Anatomical contact
 counts and null provenance stay immutable either way.
+
+## One context per experience
+
+`gpu.prepare(c, runs, state)` builds a `Context`: the rule table, the whole experience's
+raster as a `(B, steps + 1)` table of global offsets into one `force_nrn`, the light drive,
+the terminal mask, the probe and drive columns, the efficacy and every pool and output buffer,
+uploaded or allocated once. `gpu.launch(c, runs, context=ctx, window=(a, b), eff_updates=...)`
+then runs steps `[a, b)` of it: the window's raster and drive are contiguous slices made on
+the device, `live` a view, the per-run constants the one upload, and the rule's changed
+efficacies (`Rule.updates`, per run in the caller's order) one index put into the resident
+`eff`. Three copies come back per launch, the counts and flags, the records they size, and one
+buffer holding `v` and the four conductances, and each run's slice is cut on the host. A launch
+without a context builds one for itself, so `run_many` is the same path with the window whole.
+`session.Session.run` prepares the context once per experience and launches its chunks on it
+(the [GPU plan](../plans/2026-09-15-gpu-design.md), milestone 1).
