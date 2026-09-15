@@ -105,7 +105,7 @@ pass. The direct APL saturation columns above used forced spikes and are superse
 
 The offset and unconnected rows remain separate constraints. Spatial recruitment could
 explain which KCs are inhibited. Passive coupling among 20 ms nodes supplies no intrinsic
-500 ms persistence. Step 4 separates strength, locality at matched loading, and slow
+500 ms persistence. Step 6 separates strength, locality at matched loading, and slow
 inhibition before another mechanism is adopted.
 
 
@@ -183,8 +183,9 @@ unlabelled contacts at one. [Bounded rule](../learning/bounded-rule.md) records 
 `kenyon.uniglomerular` selects cholinergic PN types whose first name component matches a graph ORN glomerulus.
 `mushroom_body` writes their `spontaneous_hz` to `PN_REST_HZ` and other boundary rates to zero.
 The fixed circuit retains MBON-to-DAN feedback, DPM, and DAN cells.
-Silent-background trials retain the explant assumption. The background, S4, and launch
-experiments use `learning.TONIC`, with its rate-transfer assumptions recorded beside them.
+Silent-background trials retain Handler's explant condition. Hige recorded in vivo, so his
+rows on the silent background omit tonic activity his preparation had. The background, S4,
+and launch experiments use `learning.TONIC`, with its rate-transfer assumptions recorded beside them.
 
 `door_rates` joins odor names to InChIKey using per-receptor `Or*.csv` files.
 `door_response_matrix.csv` has InChIKey rows. `door_mappings.csv` maps receptors to glomeruli.

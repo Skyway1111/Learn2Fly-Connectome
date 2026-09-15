@@ -151,6 +151,14 @@ Two of them hide a dynamical requirement the anatomy does not show, both hypothe
 set by ongoing activity, so that forgetting is the write rule on background rather than a separate mechanism. Revising
 information needs the teacher to fall silent for a predicted outcome, or every re-encounter rewrites at full strength.
 The [timing rule's cross-check](timing-rule.md#after-the-freeze-the-two-reviews-cross-checked) measures the first on the frozen rule.
+[Tonic writing](tonic-writing.md) then shows the bounded rule has a resting point but no transduction that separates
+its own background from reinforcement, so every read under tonic activity is a write. Two further hypotheses follow.
+The fifteen compartments differ in tiling cell count, gain, decay and capacity, so the mushroom body may hold a bank
+of bounded stores at staggered timescales across anatomy, the Benna and Fusi cascade built from compartments rather
+than inside one synapse. The discriminating test is a fast and a slow compartment under one rule form retaining A while
+learning B at matched total state, against one compartment. And a memory's expression can teach its own consolidation
+and extinction through MBON-to-DAN loops (Ichinose 2015, Felsenberg 2018), so revision and consolidation may be one loop
+read at two timescales.
 The reconstruction objective requires anatomical, physiological, and intervention prediction at stated resolution.
 The continual-learning objective separately requires retained information during new acquisition.
 A local success on either objective need not wait for a complete whole-brain model.

@@ -61,7 +61,7 @@ The PN row is the actual prescribed input-rate vector, not measured PN spike-cou
 correlation. The ORN and PN rows have different population weights and coverage. KC count
 correlations sit below the prescribed PN-rate correlation. Finite spike sampling also
 contributes, so that decrease alone does not establish circuit decorrelation. Neither APL
-preparation reaches Chen's comparison value. Step 4 tests per-claw drive before judging locality.
+preparation reaches Chen's comparison value. Step 6 tests per-claw drive before judging locality.
 
 ## Assay implementation
 

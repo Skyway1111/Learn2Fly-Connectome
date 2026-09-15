@@ -152,7 +152,7 @@ averaged; the factor is the cued edges' synapse-weighted efficacy on the output 
 The compartment misses are the rule's compartment invariance: one rule with one set of constants
 in gamma1pedc reproduces Hige's forward LTD and the CS- overlap without refitting, and
 potentiates under backward pairing where gamma1pedc does not. The alpha2sc rows are read beside
-it. Those differences are filed as open experiments under steps 10 and 11 of the
+it. Those differences are filed as open experiments under steps 9 and 13 of the
 [roadmap](../../to-do.md), not refit here.
 
 ## After the freeze: the two reviews, cross-checked
@@ -219,7 +219,7 @@ is a model result or checked fact unless labelled a hypothesis. [Bounded rule](b
   per compartment, carries the three, and the rule at 500 ms predicts nothing at -20 s
   anywhere. Hige's one pulse against alpha2sc's 120 reads as a dose sigmoid with a threshold
   and a ceiling per compartment. Step 3 of the [roadmap](../../to-do.md) owns the bound, the
-  aggregation, the rates and the verdict. Steps 10 and 11 own the compartment constants.
+  aggregation, the rates and the verdict. Steps 9 and 13 own the compartment constants.
 
 ## Limits
 
@@ -231,7 +231,7 @@ is a model result or checked fact unless labelled a hypothesis. [Bounded rule](b
   anatomical dose under backward pairing run the factor past the flag at 4 or to 0, and
   MBON05 or MBON11 then fire. The bound is step 3's.
 - The rule is compartment-invariant. Hige's backward null in gamma1pedc and the alpha2sc rows
-  are read against it and miss where the compartments differ; those are steps 10 and 11's
+  are read against it and miss where the compartments differ; those are steps 9 and 13's
   experiments, not this record's constants.
 - The observation model is a declared assumption: MBON05's relative charge stands for the
   gamma-4 MBON's relative peak dF/F on two points, and no output cell spikes at the frozen

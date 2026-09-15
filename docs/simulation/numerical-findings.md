@@ -248,3 +248,10 @@ of the recorded environment, not permanent properties of external services.
   zero-dose gamma2 strengths retain their initial values and make the resting mean depend
   on the start. The S4 run also exposed a dense probability allocation before the sparse draw.
   Counts, fits, and the bit-identical memory fix live in [bounded rule](../../research/learning/bounded-rule.md).
+- **A cue-only read under tonic dopamine is a write, and its charge depends on launch
+  resolution.** Under `TONIC` every KC spike of the cue reads a steady IP3 and potentiates, so
+  the pre trials' gamma4 strength sits at 3.0 to 3.4 against the 2.24 rest, a pairing's
+  depression is gone by the next read, and at 2 ms launches a read's charge doubles against
+  the unsplit head because the potentiation expresses inside the cue. Interference reads run
+  on the silent background until [tonic writing](../../research/learning/tonic-writing.md)'s
+  step separates the tonic and phasic dopamine.

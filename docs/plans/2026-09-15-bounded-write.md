@@ -135,7 +135,8 @@ so that pattern is the near-threshold circuit with endogenous teaching.
    the Hige transfers stay on the silent background, the explant's condition and step 2's.
    The background, S4 and launch blocks run under `TONIC`. The to-do's attribution to Berry
    and Cohn is corrected: they establish that the activity is ongoing and state-dependent,
-   not its rate.
+   not its rate. Correction after the run: Hige recorded in vivo, so the silent background
+   is Handler's explant condition only, and the Hige rows omit tonic activity his flies had.
 7. **The resting point is measured on the rule alone, then read on the network.** `--rest`
    draws Poisson rasters at the pinned rates over the full compartments for 60 min from
    three starts, 1, the paired arm's depressed strength and `W_MAX`, and fits `w*` and

@@ -150,7 +150,7 @@ The primary TTX-pinned A and B probes gave 0 Hz. A at the 10 mV upper-bound pin 
 A's result rejects its chosen EIF parameterization; it does not exclude active sodium mechanisms.
 B's full-cable frame reads remain useful. Its reduced-model firing result is not a converged cable test.
 The retained fast resource already fails the 7 Hz absolute steady-state read, in addition to high-rate constraints.
-Step 8's candidate tests include the synapse's absolute train amplitudes and recovery,
+Steps 10 to 12's candidate tests include the synapse's absolute train amplitudes and recovery,
 matched soma holding-current responses, and the reserved lateral-inhibition condition.
 
 ## Threshold provenance and observation frame

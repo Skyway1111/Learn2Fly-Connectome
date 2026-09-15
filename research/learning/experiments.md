@@ -22,6 +22,7 @@ No acquisition, retention, or continual-learning pass has been recorded.
 | Step 2, 2026-09-15 | Fit one local rule on Handler's rasters, measure it on the frozen circuit, transfer it to Hige's | Done and recorded in the [timing rule](timing-rule.md). The rule runs between launches on the spike record; the efficacy is the session's, never the graph's. |
 | Two reviews, 2026-09-15 | Bound and localize the write, pin the resting point, close the teaching loop before the stream | Filed as roadmap steps 3 and 6. The cross-check is in the [timing rule](timing-rule.md#after-the-freeze-the-two-reviews-cross-checked). Retention with commanded reinforcement stays the entry and matches Aso and Rubin's optogenetic training. |
 | Step 3, 2026-09-15 | Bound compartment strengths and measure tonic writing | [Bounded rule](bounded-rule.md): exact updates, a gain refit, explicit tonic rates, and start-dependent resting means. |
+| Review after step 3, 2026-09-15 | Separate tonic from phasic dopamine before any retention read; run interference on the silent background meanwhile | [Tonic writing](tonic-writing.md): a read under tonic activity is a write, Hige recorded in vivo, the roadmap's learning steps reordered with branches. |
 
 ## Circuit entry and baseline
 
@@ -98,7 +99,9 @@ Vary code overlap and interval, preserving identical snapshots for comparison.
 Report acquisition, retention, generalization, reversal, spontaneous forgetting, and recovery separately.
 A changed acquisition magnitude must not be mislabeled as changed retention.
 
-Every retention read runs at `learning.TONIC`. The [bounded-rule record](bounded-rule.md) measures its continuous writing and relaxation.
+Interference and selective-writing reads run on the silent background, where the rule holds.
+Retention reads run at `learning.TONIC` once the tonic and phasic dopamine are separated; until then a read under tonic activity is itself a write ([tonic writing](tonic-writing.md)).
+The [bounded-rule record](bounded-rule.md) measures the continuous writing and relaxation.
 A continuing stream then increases the number of associations at fixed state budget and fixed learning parameters.
 The reported curve includes new-cue acquisition and old-cue performance versus subsequent learning load.
 No stimulus or task labels, optimizer state, cached examples, replay buffer, or extra slow variables are excluded from the budget.

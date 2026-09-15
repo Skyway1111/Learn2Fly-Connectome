@@ -71,3 +71,24 @@ statements describe the cited survey conditions, not universal bounds.
 - Cowley et al., Nature 2024, "knockout training" (https://pillowlab.princeton.edu/pubs/abs_Cowley2024knockouttraining.html):
   fits 23 LC types to courtship behavior across 459 fly pairs using per-type silencing data. Precedent for fitting
   to perturbation datasets, not only wild-type behavior.
+
+## Mushroom-body circuit models
+
+The learning side's named comparison models. Both have compartments and MBON-to-DAN
+feedback with abstract synapses and no connectome geometry; neither carries a tonic
+background, a biochemical cascade fit on recordings, or the crepine's contacts.
+
+### Jiang and Litwin-Kumar 2021, PLoS Comput Biol 17(8) e1009205
+- Paper: https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1009205
+- Model: 20 output neurons, 20 dopamine neurons and 60 recurrent feedback neurons organized
+  into compartments; each compartment's DAN gates a timing-dependent KC-to-MBON rule with
+  eligibility traces; the output-circuit weights are meta-learned so dopamine-gated
+  plasticity alone solves conditioning, extinction and second-order tasks. Reward prediction
+  error emerges as a population mode across heterogeneously tuned DANs.
+
+### Springer and Nawrot 2021, eNeuro 8(3) ENEURO.0549-20.2021
+- Paper: https://www.eneuro.org/content/8/3/ENEURO.0549-20.2021
+- Model: four MBONs with lateral inhibition and two DANs, each receiving feedback from one
+  excitatory MBON; a sigmoid DAN rate encodes the prediction error, so DAN-gated depression
+  of the MBON drive that feeds the DAN makes the teaching signal shrink as the association is
+  learned, giving single-trial step-like acquisition and extinction as a parallel opposing trace.

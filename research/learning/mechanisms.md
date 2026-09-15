@@ -32,12 +32,23 @@ is 0.7 s in cells and about 3 s in slices under electrical stimulation. A decay 
 is an upper bound on clearance until a sensor model is applied.
 [Sun 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6092020/)
 
+Measured biology: Handler notes that DopR1 and DopR2 differ in dopamine sensitivity in vitro,
+citing Berry 2012 and Himmelreich 2017, and shows that forward and backward pairing release
+equal dopamine. Tonic and phasic release were not compared in that work. His DANs were driven
+by five 100 ms ATP pulses on P2X2 with no spike count reported, so one spike per pulse is the
+model's assumption. The [tonic-writing record](tonic-writing.md) carries the consequence.
+
 ## KC-to-MBON transmission and postsynaptic scope
 
 Measured biology: Hige's gamma-1pedc protocol pairs a 1 s odor with four 1 ms light pulses at 2 Hz.
 The first pulse starts 0.2 s after odor onset.
 Backward pairing presents odor 0.5 s after the last light pulse.
 Forward pairing reduces odor-evoked spikes by 80 +/- 5.7% and EPSC charge by 90 +/- 3.7%.
+The recordings are in vivo whole-cell, so the flies' own PPL1 activity was present.
+Fig S4C: the CS+ stays depressed at 10, 20, 30 and 40 min after one pairing, n 6, while the
+CS- is no longer significantly depressed after 30 min. Fig S2D reports the spike counts one
+1 ms light pulse evokes per cell as robust spikes, without a count in the text, and one such
+pulse gives robust CS+ LTD with the CS- at 20 +/- 6.3% (Figs S6F to S6I).
 These are measured outputs, not a universal per-contact update fraction.
 LTD survives postsynaptic spike blockade.
 The same short protocol fails in alpha2sc, where 1 min odor and 120 light pulses induce LTD.
@@ -152,6 +163,12 @@ The precise recovery signal is unresolved.
 Computational result: interacting fast and slow synaptic variables can improve retention during continuing writes.
 That establishes a candidate mechanism, not the exact fly equations.
 [Benna and Fusi 2016](https://www.nature.com/articles/nn.4401)
+
+Measured biology: MBON-alpha1 sends part of its output onto PAM-alpha1 dendrites, and blocking
+PAM-alpha1, MBON-alpha1 or alpha/beta KCs for one hour immediately after odour-reward training
+impairs 24 h memory, while the same block at 22 h does not. A memory's expression drives its
+own consolidation through a recurrent MBON-to-DAN loop in its compartment.
+[Ichinose 2015](https://elifesciences.org/articles/10719)
 
 Measured biology: Orb2's assembled state regulates protein synthesis and supports a mechanism for enduring molecular change.
 A persistent state may outlast the calcium or cAMP transient that initiated it.

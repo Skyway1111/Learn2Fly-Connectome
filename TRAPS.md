@@ -28,4 +28,5 @@ configuration; current limitations are labeled separately.
 | Handler ROI against whole-cell ceiling floor; CRE gamma contacts dilute different reads | [Bounded rule](research/learning/bounded-rule.md#cre-contacts-and-dose-coverage) |
 | Zero-dose gamma2 states preserve their starts; tonic writes relax in about a minute; early reads can write again | [Bounded rule](research/learning/bounded-rule.md) |
 | Raw versus evoked spikes; unidentifiable relaxation; right-hand figure axes; dense allocation before a sparse draw | [Numerical findings](docs/simulation/numerical-findings.md), [Bounded rule](research/learning/bounded-rule.md) |
+| A cue-only read under tonic activity is a write; the tonic dopamine trace is 0.56 of the backward-pairing trace; no refit of the rule's constants retains 40 min; Hige recorded in vivo; a spontaneous spike doses a full pulse where one DAN tiles a compartment | [Tonic writing](research/learning/tonic-writing.md) |
 | Loom inverse input, GF timing, optic-lobe polarity | [Vision](research/vision/README.md) |

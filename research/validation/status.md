@@ -78,6 +78,11 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - Step 3 bounds each compartment strength and measures rapid tonic relaxation. The new
   Handler backward tail and Hige whole-cell LTD miss declared bounds. See the
   [bounded-rule record](../learning/bounded-rule.md) for the measurements and verdict.
+- The review after step 3, on a one-KC replica of the rule validated against the kernel: under
+  tonic activity every cue-only read rewrites the cued strengths, because the tonic dopamine
+  trace is 0.56 of the trace at Handler's backward cue. No refit of the rule's constants
+  retains for 40 min under reads. Hige recorded in vivo, so his retention is a
+  tonic-condition observation. [Tonic writing](../learning/tonic-writing.md).
 
 ## Open correctness and identification issues
 
@@ -88,7 +93,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
 | Selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
-| Rapid tonic writing, zero-dose gamma2 states, sensor-convolved `tau_d`, the KC trace's unpaired tail, and compartment invariance | [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
+| Reads that write under tonic activity, the tonic-to-phasic dopamine ratio, zero-dose gamma2 states, sensor-convolved `tau_d`, the KC trace's unpaired tail, and compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, and the

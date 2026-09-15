@@ -18,6 +18,9 @@ Unlabelled contacts retain factor one. Half the contacts at strength 0.1 gives f
 The state count includes calcium, dopamine, G, IP3, and every labelled strength.
 The frozen circuit carries 60,467 such states per replicate.
 Affine coefficients are integration state. cAMP and ER release remain observables.
+The map is per KC and compartment, so every output edge a KC makes in one compartment moves
+identically. The plasticity is presynaptic by construction, Hige's heterosynaptic result, and
+a write selective to one postsynaptic cell is outside this state.
 
 The fit reads the synapse-weighted strength of cued gamma-4 contacts on MBON05 as Handler's
 dendritic fluorescence ratio. Reports also give network whole-cell excitatory charge.
@@ -128,7 +131,7 @@ The grid uses `tau_d` 700, 1000, 1400, 1899 ms and `tau_k` 1000, 1500, 2000, 300
 Sun 2018's sensor kinetics motivate the dopamine grid. Sensor decay does not independently
 identify clearance. Gains refit at every point. Frozen time constants remain unchanged.
 All four `tau_k = 1000 ms` candidates put unpaired coupling below 1e-3.
-These inspected rows are development candidates for step 10.
+These inspected rows are development candidates for step 4.
 The plan predicted that every scan point would retain the Handler bounds. The scan instead
 shows a broad backward tail at longer dopamine constants, including the frozen constant.
 At 700/1000 ms and 1000/1000 ms, the shorter calcium candidate also retains the timing bounds.
@@ -188,12 +191,15 @@ gives a two-read mean factor of 0.060512. The four-pulse replay also reproduces 
 0.372860. Evidence: `data/learning-alpha2-read-probe.log`.
 This classifies the discrepancy as read-induced writing, not a lost pulse or a retained
 high equilibrium. The declared network protocol remains unchanged. Matched washout and
-unprobed retention trajectories are open controls under step 10.
+unprobed retention trajectories are open controls under step 4.
 
 The background cue trend is -13.963 pC against two trial SDs of 20.314 pC. The fitted
 charge tau is 11.483 s, but its first-post deviation, 7.731 pC, is below that noise bound.
 Agreement with the rule-alone tau is not established. MBON21 fires once across 30 resting
 cue windows, 0.024 Hz averaged over those windows, so the silence bound also misses.
+The pre trials' gamma4 strength reads 3.0 to 3.4 at the end of each probed head against the
+2.24 rest, and the pairing trial's 1.67 reads 3.04 at the next trial. Under tonic activity
+each cue-only read is itself a write. [Tonic writing](tonic-writing.md) measures it.
 
 | S4 time, min | Model CS+ charge/pre | Model CS- charge/pre | Hige CS+ spikes/pre, approximate | Hige CS- spikes/pre, approximate |
 |---:|---:|---:|---:|---:|
@@ -203,7 +209,8 @@ cue windows, 0.024 Hz averaged over those windows, so the silence bound also mis
 | 40 | 1.080 | 1.178 | 0.35 | 0.98 |
 
 The model lacks retained depression at these reads. Probes branch from an unprobed trajectory.
-This comparison transfers an in-vivo rate to Hige's circuit; his explant did not pin that rate.
+Hige recorded in vivo, so his 40 min retention with four odour reads happened under his
+flies' own PPL1 activity, which he did not report as a rate. The transferred rate is Vrontou's.
 
 | Launch, ms | MBON05 charge, pC | MBON21 charge, pC | MBON05/21 spikes per read | Endogenous DAN spikes |
 |---|---:|---:|---:|---:|
@@ -211,6 +218,11 @@ This comparison transfers an in-vivo rate to Hige's circuit; his explant did not
 | 50 | 696.021 | 135.691 | 0 / 91.000 | 13.333 |
 | 10 | 704.460 | 136.242 | 0.167 / 91.833 | 13.333 |
 | 2 | 721.516 | 139.201 | 0.167 / 94.333 | 13.333 |
+
+The head row expresses nothing during the trial. The finer rows express the cue's own
+potentiation under tonic IP3 before the pulses arrive, which doubles the charge, and then the
+depression, so the final strengths agree. A read's charge under tonic activity therefore
+depends on launch resolution until [tonic writing](tonic-writing.md)'s step closes.
 
 ## Numerical verification and runtime findings
 
@@ -241,8 +253,13 @@ remain declared misses. The kernel's one-launch lag can matter before final stre
 
 ## Limits and next mechanism
 
-A ceiling prevents runaway potentiation but does not stabilize the anatomical strength.
-This one-state rule writes continuously under tonic activity and rapidly relaxes learned changes.
-Step 10 can test a gate separating tonic activity from phasic reinforcement, or a slower
-protected state. The unpaired tail and compartment-specific timing misses remain distinct
-experiments. Changing a bound after observing a miss is not validation.
+The resting mean of 2.24 is a rescaling, not a miss: the naive strength is not the contact
+count, and the KC-to-MBON unitary is unpinned. Its cost is the operating point, 109 pC of
+resting charge against 29 and MBON21 firing under the resting cue. The misses are the
+relaxation and the reads. Under tonic activity this one-state rule relaxes a learned change
+within minutes and rewrites the cued strengths on every cue-only trial, where Hige's in-vivo
+CS+ stays depressed through four reads over 40 min. [Tonic writing](tonic-writing.md) records
+the cause, a tonic dopamine trace at 0.56 of the trace at Handler's backward cue, and the
+transduction candidates the roadmap's step 4 tests. The unpaired tail and the
+compartment-specific timing misses remain distinct experiments. Changing a bound after
+observing a miss is not validation.
