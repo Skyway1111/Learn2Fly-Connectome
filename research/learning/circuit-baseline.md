@@ -154,6 +154,12 @@ reaches it at 10% and 50 Hz or 5% and 100 Hz, one grid step more sensitive. The 
 the plan's reading of the paper, not a number this project digitized, and nothing here
 depends on it.
 
+Step 8 quotes the sentence: Hige 2015 reports odour-evoked EPSCs that "typically exceeded
+200 pA in amplitude and were sustained throughout the duration of the odor pulse", in vivo at a
+-70 or -60 mV hold on MBON-gamma1pedc, a different cell from MBON05. Step 8 also pins the level
+itself against the only recorded KC-to-MBON unitary, which is a locust one, and reports the two
+sources pulling opposite ways on this level: [teaching loop](teaching-loop.md).
+
 The readout resolves an 80% loss at 16.5 standard deviations of the efficacy-1 seed spread.
 The row stands in for step 2's depression endpoint.
 
