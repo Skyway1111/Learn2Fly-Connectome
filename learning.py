@@ -546,10 +546,12 @@ GAINS = ("eta_a", "eta_e", "w_max")  # the constants a stored replay solves in c
 class Stored(NamedTuple):
     """One kinetics' replay on the read pairs: what the gains act on, recorded once."""
 
+    # Both quantities carry the mAChR-B gate already, since it scales `eta_e` per spike and the
+    # coincidence at every node, so a gated kinetics replays under one gain pair (plasticity).
     coin: np.ndarray  # (B, P) each pair's coincidence integral over the record
-    ip3_sum: np.ndarray  # (B, P) the IP3 its KC read, summed over the KC's spikes
-    rep: np.ndarray  # per logged read: its replicate, its pair, the IP3 read, the pair's
-    pos: np.ndarray  # coincidence at the read, and the pair's IP3 reads after this one
+    ip3_sum: np.ndarray  # (B, P) the gated IP3 its KC read, summed over the KC's spikes
+    rep: np.ndarray  # per logged read: its replicate, its pair, the gated IP3 read, the pair's
+    pos: np.ndarray  # coincidence at the read, and the pair's gated IP3 reads after this one
     ip3: np.ndarray
     at: np.ndarray
     after: np.ndarray

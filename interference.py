@@ -37,8 +37,11 @@ if TYPE_CHECKING:
 SEEDS = learning.SEEDS
 OVERLAPS = (0.0, 1 / 3, 2 / 3)  # of B's cells shared with A's: 0, Hige's CS- and 2/3
 REVERSAL_MS = -1200.0  # learning.reversal_block's convention: the potentiating arm
-WEAK_HZ = 2.0  # unintended KCs through the trial; no source gives a rate (interference.md)
-WEAK_SWEEP = (0.5, 2.0, 5.0)
+# Unintended KCs through the trial. Turner 2008 and Honegger 2011 put a weak responder at one
+# to two spikes on a fifth to two fifths of trials over a 1 s cue (research/learning/gate.md).
+# Step 5 ran this axis at 2.0 with no source; its record keeps that rate.
+WEAK_HZ = 0.5
+WEAK_SWEEP = (0.5, 2.0, 5.0)  # the roadmap's declared sensitivity around it
 GROUPS = ("a_only", "shared", "b_only", "untouched")
 BRANCH_TOL = 0.05  # of A's change: how far B's may sit from its shared share of it
 # The gate's constants, all assumptions: Manoim Wolkovitz 2026 Fig 3A pins only a 2.85-fold
@@ -225,6 +228,72 @@ def arm_rule(arm: str, *, match: bool, k_half: float = GATE_K) -> tuple[dict, fl
     rule = {**plasticity.RULE, **gate}
     scale = matched(rule, acquisition(plasticity.RULE)) if match and gate else 1.0
     return {**rule, "eta_a": rule["eta_a"] * scale, "eta_e": rule["eta_e"] * scale}, scale
+
+
+# The gate as a rule form (docs/plans/2026-09-16-gate.md): the off-target write on the one-KC
+# toy, and the (gate_n, gate_k) sensitivity around the roadmap's steep gate. Both off the card.
+
+WEAK_LEAD, WEAK_READ, WEAK_DRAWS = 7000.0, 10000.0, 48
+# (gate_n, gate_k) at ceiling 1.0: the roadmap's half-point 7, the two pins' admissible band
+# below it, and its edge. Handler's -1.2 s pin fires its burst while the cued trace is still
+# zero, so a half-point near the cue's own peak refits at no gains (research/learning/gate.md).
+GATE_FORMS = ((8.0, 3.0), (4.0, 3.0), (12.0, 3.0), (8.0, 2.0), (8.0, 4.0), (8.0, 5.0), (8.0, 7.0))
+CANDIDATE_B = {"tau_k": learning.SCAN_K, **learning.clearance(100.0)}  # the spec `RULE` carries
+OFF_TARGET = 1.0  # the declared bound on |weak change| over |cued change| at WEAK_HZ
+
+
+def off_target(rule: dict, hz: float, draws: int = WEAK_DRAWS) -> float:
+    """The one-KC toy's mean log strength change in a cell firing Poisson at `hz` through the
+    frozen forward pairing's trial: the write no cue intended."""
+    kc = learning.OneKC(rule)
+    pulses = kc.pulses(WEAK_LEAD + FORWARD_MS, learning.RECORD)
+    end = WEAK_LEAD + WEAK_READ
+    out = []
+    for draw in range(draws):
+        rng = np.random.default_rng(draw)
+        spikes = [(float(t), 0) for t in np.sort(rng.uniform(0, end, rng.poisson(hz * end / 1000)))]
+        out.append(np.log(kc.run(sorted(spikes + pulses), [end])[0, 0]))
+    return float(np.mean(out))
+
+
+def gate_forms(forms: Sequence[tuple[float, float]] = GATE_FORMS,
+               rates: Sequence[float] = WEAK_SWEEP) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
+    """Each gate refit on Handler's two pinned ratios, its declared rows, and its off-target
+    ratio at each rate, against candidate b through the same instrument and the same refit."""
+    # `learning.candidate_rows` owns the row set, so the gate is read on exactly the rows step 4
+    # read the working rule on. Candidate b's three standing misses are the comparison.
+    specs = [("absent", {})]
+    specs += [(f"a 1 n {n:g} k {k:g}", {"gate_a": 1.0, "gate_n": n, "gate_k": k}) for n, k in forms]
+    rows, table, base = [], [], None
+    for name, gate in specs:
+        try:
+            got, measured = learning.candidate_rows(f"gate {name}", {**CANDIDATE_B, **gate})
+        except ValueError as failed:  # the two pins are unreachable at any gains under this gate
+            print(f"  gate {name}: {failed}")
+            rows.append((f"gate {name}: the two-gain refit reaches Handler's pinned ratios", False))
+            table.append({"gate": name, "rule": "no refit"})
+            continue
+        held = np.array([bool(ok) for _, ok in got])
+        rule = {**learning.STEP3, **CANDIDATE_B, **gate,
+                **{k: measured[k] for k in ("eta_a", "eta_e")}}  # fmt: skip
+        cued = np.log(acquisition(rule))
+        weak = {hz: off_target(rule, hz) for hz in rates}
+        if base is None:
+            base = held
+        else:
+            rows.append((f"gate {name}: the two-gain refit reaches Handler's pinned ratios", True))
+            rows.append((f"gate {name}: no row candidate b holds and it misses, "
+                         f"{int(held.sum())} of {held.size} against {int(base.sum())}",
+                         bool((held >= base).all())))  # fmt: skip
+            rows.append((f"gate {name}: off-target ratio {abs(weak[WEAK_HZ] / cued):.4f} at "
+                         f"{WEAK_HZ:g} Hz under {OFF_TARGET:g}",
+                         abs(weak[WEAK_HZ] / cued) < OFF_TARGET))  # fmt: skip
+        table.append({"gate": name, "rule": measured["rule"], "eta_a": measured["eta_a"],
+                      "eta_e": measured["eta_e"], "held": int(held.sum()), "cued_log": cued,
+                      **{f"weak_{hz:g}Hz": weak[hz] for hz in rates},
+                      **{f"ratio_{hz:g}Hz": abs(weak[hz] / cued) for hz in rates},
+                      "rest_31": measured["rest_31"], "s4_40_1": measured["s4_40_1"]})  # fmt: skip
+    return rows, pd.DataFrame(table)
 
 
 # Shen, Dasgupta and Navlakha 2023's associative learner, the sparse comparator.
@@ -465,6 +534,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--match", action="store_true", help="the matched-acquisition scalars, no card")
+    ap.add_argument("--gate", action="store_true", help="the gate as a rule form, no card")
     ap.add_argument("--comparator", action="store_true", help="the sparse comparator, no card")
     ap.add_argument("--blocks", nargs="+", help="the blocks to run")
     ap.add_argument("--seeds", type=int, default=SEEDS)
@@ -477,6 +547,16 @@ if __name__ == "__main__":
             print(f"{name:9s} scale {got:.9f}, matched acquisition {acquisition(armed):.9f}, "
                   f"rule {plasticity.rule_hash(armed)}")  # fmt: skip
         raise SystemExit(0)
+    if args.gate:
+        t0 = time.perf_counter()
+        checks, got = gate_forms()
+        print(f"\n== the gate as a rule form, refit on Handler's two pinned ratios, "
+              f"weak rate {WEAK_HZ:g} Hz, {WEAK_DRAWS} draws")  # fmt: skip
+        learning.show(got, 4)
+        code = learning.verdict(checks)
+        print(f"\n{time.perf_counter() - t0:.0f}s; exit {code}; "
+              f"{sum(bool(ok) for _, ok in checks)}/{len(checks)} declared bounds hold")  # fmt: skip
+        raise SystemExit(code)
     if args.comparator:
         learning.show(comparator(conditioning.circuit(connectome.load())), 5)
         raise SystemExit(0)

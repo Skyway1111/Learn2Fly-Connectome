@@ -378,7 +378,9 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
 ):  # fmt: skip
     """The launch's KC (kind 0) and DAN (kind 1) spikes in time order, then every pair to t1."""
     # Rows outside [lo, hi) belong to another thread's block. `reads` logs each KC spike's read
-    # as (pair, IP3, the coincidence so far) when it has room, for `learning.Replay`'s solve.
+    # as (pair, the gated IP3, the coincidence so far) when it has room, for `learning.Replay`'s
+    # solve: the gate scales `eta_e` per spike, so `eta_e` times the logged value is the loop's
+    # own exponent and the replay stays one gain times one recorded quantity.
     ncomp = dop.shape[1]
     log = reads.shape[0] > 0
     for q in range(t.size):
@@ -388,10 +390,11 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                 continue
             # The gate reads the trace this spike leaves, so a cell's first spike is still weak
             # and a driven cell's later ones are not; the jump itself is applied after the loop.
-            ee = consts[7] * _gate(
+            scale = _gate(
                 k[i] * np.exp(-(t[q] - tk[i]) / consts[0]) + 1.0, consts[13], consts[14],
                 consts[15],
             )  # fmt: skip
+            ee = consts[7] * scale
             for c in range(ncomp):
                 _advance(
                     i,
@@ -420,7 +423,7 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                     n_reads[0] = m + 1
                     if m < reads.shape[0]:
                         reads[m, 0] = i * ncomp + c
-                        reads[m, 1] = ip3[i, c]
+                        reads[m, 1] = scale * ip3[i, c]
                         reads[m, 2] = coin[i, c]  # the coincidence integral so far
                 f = np.exp(-ee * ip3[i, c])
                 if ee * ip3[i, c] != 0.0:
@@ -520,7 +523,8 @@ class Rule:
     watch: tuple[np.ndarray, int] | None = None  # (KC rows, compartment column) sampled per launch
     samples: list = field(default_factory=list)  # (t1, mean cAMP, mean ER) per replicate per launch
     swept: float = T_START  # session time of the last sweep of every pair to a launch's end
-    # per replicate, `observe(reads=True)`'s log: (pair, IP3 read, coincidence so far) per KC spike
+    # per replicate, `observe(reads=True)`'s log per KC spike: (pair, the gated IP3 read, the
+    # coincidence so far), so `eta_e` times the second column is the update's own exponent
     reads: list = field(default_factory=list)
     _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
     _view: DeviceView | None = field(default=None, repr=False, compare=False)
