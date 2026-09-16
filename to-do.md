@@ -14,8 +14,10 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 5, 6, and 10 to 12 do not depend on 4 and can
-run alongside it. Each step names its test, then what each outcome decides. "Re-evaluate"
+The numbers are the execution order. Steps 5, 6, 8, and 10 to 12 do not depend on 4 and run
+alongside it, and 7's contrast benchmark runs now on the working rule; the
+[review after steps 3 and 4](research/validation/research-review-2026-09-15-steps-3-4.md)
+set these dependencies. Each step names its test, then what each outcome decides. "Re-evaluate"
 means the roadmap changes before the next step starts, with the reason recorded in the
 step's topic document. Goal 1 is met circuit by circuit, each under its own recordings with
 a declared boundary, and the whole-brain run is the integration test. "Lower level than
@@ -72,33 +74,48 @@ Recorded in [tonic writing](research/learning/tonic-writing.md), the plan
   fast clearance separates Hige's 2 Hz pulses, and gains pinned on Handler's 120 ms train
   give the sparse train a third less LTD. At 0.7 s the tail misses again. The tiling count
   changes the linear rows by under 2%.
-- (c) the cooperative read on top of (b) leaves the background inert and retains
-  indefinitely; (2, 0.5) brings S4 to 0.51 and the one-pulse CS- to 10% and loses the -6 s
-  tail; (2, 1) and (3, 1.5) hold the tail and lose the one-pulse row.
+- (c) the cooperative read on top of (b) leaves the background inert over the tested 16 h;
+  (2, 0.5) brings S4 to 0.51 and the one-pulse CS- to 10% and loses the -6 s tail; (2, 1)
+  and (3, 1.5) hold the tail and lose the one-pulse row.
 
-No candidate holds every row. What fails is the induction's transfer to gamma1pedc, not
-retention, so no protected second state is filed. Candidate (b) is the working rule, hash
+No candidate holds every row. The best-supported reading among the tested candidates is that
+the induction's transfer to gamma1pedc fails, not retention; the Handler and Hige rows also
+differ in pulse calibration, initial state and observation map, so no protected second state
+is filed and none is ruled out. Candidate (b) is the working rule, hash
 `dfacca024c1686ca`; on the network 95 of 101 bounds hold, the misses being Hige forward at
 35%, the CS- at 9.7%, the one-pulse CS- at 3.1%, the background tau through the reads, S4 at
 0.64, and the 1 s LED's backward arm firing MBON05 under the burst. The dose-response the
 one-pulse and S4 rows need is step 9's. Step 7 enters on this rule with the transfer gap
 declared.
 
+**Open, the audit:** the burst count on Handler's pulse over the digitized 12 to 18 range and
+the 13-to-10 decline within a train; the tonic rates' distribution and correlation, not the
+means alone; a forward sensor model between clearance and the 1.9 s fluorescence e-fold,
+against release and uptake-plus-diffusion alternatives; the whole-cell map with the undosed
+contacts' baseline weight; the silent fits' start at 1 against the tonic rest; strength,
+charge and spike criteria matched through Hige's synaptic currents. A refit compartment
+constant can otherwise absorb any of these
+([tonic writing](research/learning/tonic-writing.md#after-step-4-the-review-checked)).
+
 ### 5. Test interference and selective writing on the silent background
 
-Runs alongside 4. The silent background is Handler's explant condition, where the rule holds.
+Runs alongside 4, with 6. The silent background is Handler's explant condition, where the
+rule holds.
 Learn A, learn B at declared overlaps 0, 1/3 (Hige's CS-) and 2/3, reverse A, test B, on
 snapshot branches for every probe, six seeds. Measure which strengths changed beside the
 responses. Match initial acquisition across the dense-code APL-off, dopamine-compartment
 mismatch, and PN-to-KC shuffle controls, and run the sparse associative comparator
-(Shen 2023) at matched representation, exposure, and persistent-state budget.
+(Shen 2023) at matched representation, exposure, and persistent-state budget. The absent,
+constant, and voltage-dependent mAChR-B comparison is the main comparison, at matched
+acquisition with weak activity present in unintended cells; without that a gate reads
+protective by weakening all learning.
 
 - If B's change under A's reversal equals its shared-cell share times A's change: the write
   is local and the interference is representation-limited; carry the overlap to 6 and 7.
 - If B changes more than its share: the per-KC compartment map or the CS- aggregation is
   wrong; find the cause before 7.
-- If B changes less than its share: name what protected it. The absent, constant, and
-  voltage-dependent mAChR-B comparison enters here, with weak activity present.
+- If B changes less than its share: name what protected it from the mAChR-B comparison's
+  matched rows.
 
 **Complete when:** the A, B, and reversal table with actual synaptic changes at three
 overlaps, six seeds, beside the comparator.
@@ -113,8 +130,8 @@ matched marginal rates.
 
 - If per-claw drive at Inada's holding conditions brings the similar-odour r from 0.85 inside
   Chen's 0.48 bound: adopt it.
-- If only APL locality at matched loading does: locality is the mechanism; record it with its
-  loading control.
+- If only APL locality at matched loading does: locality is the best-supported explanation
+  among the tested candidates; record it with its loading control.
 - If neither: record the overlap as a stated representation limit and carry it as a declared
   parameter of 7.
 
@@ -123,9 +140,16 @@ and step 5's trained against unintended synaptic changes are read on an odour-dr
 
 ### 7. Measure retention under tonic activity and continued learning
 
-After 4 and 5. Learn A then B under `TONIC` with the reads, vary overlap and interval, then
-increase the association stream at fixed parameters and total persistent-state budget,
-reporting acquisition and retention against load. Commanded reinforcement is the entry and
+The contrast benchmark runs now on candidate (b) and repeats after 4's audit and 5: matched
+histories ending depressed, unmodified, and potentiated, with matched state and future
+inputs, under background, irrelevant cues, retrieval of the learned cue, and new learning;
+the contrast's contraction after each event beside the response, on isolated snapshot probes
+and on a cumulative trajectory, with acquisition reported separately. A read from rest cannot
+stand in for it: the affine update holds a rest while contracting a learned difference. Then
+learn A then B under `TONIC` with the reads, vary overlap and interval, then increase the
+association stream at fixed parameters and total persistent-state budget, reporting
+acquisition and retention against load in two accounts, independent adaptive state and
+computational cost. Commanded reinforcement is the entry and
 matches Aso and Rubin's optogenetic training. Then the compartment-bank test: a fast gamma
 and a slow alpha compartment under one rule form with different constants, fed by the same KC
 code, retaining A while learning B at matched total state, against one compartment
@@ -134,22 +158,28 @@ Handler's Fig S1B, Berry 2012's hours, Aso and Rubin's compartment decays.
 
 - If one compartment at 4's transduction retains 40 min but not hours: run the bank test.
 - If the bank retains A while learning B where one compartment cannot at matched state:
-  compartment diversity is the mechanism; 9 gets the per-compartment constants.
-- If the bank does not: a protected state is required; 9 tests it.
+  compartment diversity is the best-supported explanation among the tested candidates; 9
+  gets the per-compartment constants.
+- If the bank does not: compare a coupled multiscale store (Benna and Fusi) at matched state
+  before 9 tests a protected state; teaching, overlap, the observation map, or the tested
+  constants can also fail a bank.
 
-**Complete when:** acquisition and retention against load, reversal, interference, and
-actual synaptic changes are reported across independent stimulus sequences at a declared
-budget, six seeds, with the bank comparison.
+**Complete when:** the contrast benchmark, acquisition and retention against load, reversal,
+interference, and actual synaptic changes are reported across independent stimulus sequences
+at a declared budget in both accounts, six seeds, with the bank comparison.
 
 ### 8. Close the teaching loop on the frozen circuit
 
-Pin the KC-to-MBON transmission or the APL-to-MBON weight so an output cell spikes under an
-odour-scale cue, the open item of step 1. Drive the gamma-4 DANs optically at the half-firing
+Runs alongside 7's benchmark. Pin the KC-to-MBON transmission or the APL-to-MBON weight so an
+output cell spikes under an odour-scale cue, the open item of step 1. Drive the gamma-4 DANs
+optically at the half-firing
 level so their membranes integrate MBON feedback. Read the DAN response to a reinforcement
 pulse before and after one pairing beside Cohn 2015. Re-expose the trained cue without
 reinforcement and read whether the DANs still teach. Read the connectome's MBON-to-DAN loops
 in the same and in slower compartments, Ichinose 2015's MBON-alpha1 to PAM-alpha1 first, and
-whether a trained cue's expression drives them.
+whether a trained cue's expression drives them. Currents, spikes, teaching signals, and
+learned state must converge together across launch lengths under matched input before the
+loop is evidence; exact trace integration alone is not that.
 
 - If the DAN response to a predicted cue's reinforcement falls through MBON feedback: 14's entry.
 - If the loop reads too weak at the frozen strengths: name the missing strength and pin it before 14.
@@ -160,7 +190,8 @@ feedback under the frozen rule, or the loop reads too weak with the missing stre
 
 ### 9. Distinguish persistence, forgetting, and recovery
 
-After 7. Per-compartment differences as hypotheses: gamma1pedc's backward null at 0.5 s
+The induction rows run with 4's audit, the storage and expression rows after 7.
+Per-compartment differences as hypotheses: gamma1pedc's backward null at 0.5 s
 beside Aso and Rubin's relief at 20 to 60 s, against gamma4's potentiation peak at 1.2 s, as a
 potentiation window per compartment; Hige's one pulse against alpha2sc's 120 as a dose
 sigmoid; the tiling count as the physical difference to test before any fitted constant.
@@ -247,8 +278,9 @@ required-silencing failures, picrotoxin, nulls, and the circuits used for learni
 
 ### 14. Test autonomous teaching signals
 
-Connect an identified sensory reinforcement pathway to the learning circuit, entering
-through step 8's loop. Measure DAN responses to cues, outcomes, and omissions before and after
+Its minimal form, step 8's re-exposure read, starts with 7's benchmark. The full step connects
+an identified sensory reinforcement pathway to the learning circuit, entering through step
+8's loop. Measure DAN responses to cues, outcomes, and omissions before and after
 learning. Perturb MBON-to-DAN feedback to distinguish error coding, extinction, and
 reconsolidation in the named pathways. Repeat step 7's stream with the circuit's own teacher.
 
@@ -307,8 +339,10 @@ and causal controls that distinguish the neural model from the decoder or body c
 
 ### 19. Search, integrate, and scale learning
 
-Search only constants not identified by recordings. Compare equal-budget null fits and retain
-ensembles to expose degeneracy and choose discriminating measurements. Extend the compartment
+The ensembles, equal-budget nulls, and budget accounts start now, at mechanism selection;
+this step extends them. Search only constants not identified by recordings. Compare
+equal-budget null fits and retain ensembles to expose degeneracy and choose discriminating
+measurements. Extend the compartment
 bank of step 7 across the whole mushroom body. Test representation drift and generalization
 separately from fixed-code associative storage.
 

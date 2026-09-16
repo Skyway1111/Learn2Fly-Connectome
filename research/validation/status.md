@@ -89,10 +89,20 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - Step 4 measured Hige's Fig S2D burst, 16 spikes per 1 ms light pulse, and ran three
   transduction candidates on one instrument and the network. Saturable clearance with the
   burst holds every Handler bound, the unpaired row, the five receptor signs, an inert read
-  at rest (0.27% against a 3.7% CV) and full first-post retention, with a 288 min tonic tau.
-  The gamma1pedc transfer falls to 35%, so S4 reads 0.64 at 40 min; no candidate holds
-  every row and the induction's dose-response goes to step 9. On the network 95 of 101
-  bounds hold. [Tonic writing](../learning/tonic-writing.md#step-4-the-burst-the-kernel-and-the-candidates).
+  at rest (0.27% against a 3.7% CV) and full first-post retention, with a 288 min measured
+  tonic relaxation against a 314 min closed form. The gamma1pedc transfer falls to 35%, so S4
+  reads 0.64 at 40 min; no candidate holds every row and the induction's dose-response goes to
+  step 9. On the network 95 of 101 bounds hold.
+  [Tonic writing](../learning/tonic-writing.md#step-4-the-burst-the-kernel-and-the-candidates).
+- The review after steps 3 and 4, checked on the code: a read from rest is an operating-point
+  test, since every update under identical drives is affine and a learned contrast contracts
+  while the rest holds; the one-spike closed-form taus were printed at 16 spikes, 1.2 and
+  22 min where 18 and 355 were printed, and the kinetic scan's `tau_d` axis was inert under
+  saturable clearance, both fixed. The burst on Handler's pulse, the fluorescence-pinned
+  `vmax`, the anatomy-weighted whole-cell map and the silent fits' start at 1 are step 4's open
+  audit. "Induction transfer, not retention" is the best-supported reading among the tested
+  candidates, not a diagnosis. [Review](research-review-2026-09-15-steps-3-4.md),
+  [tonic writing](../learning/tonic-writing.md#after-step-4-the-review-checked).
 
 ## Open correctness and identification issues
 
@@ -103,12 +113,13 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
 | Selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
-| Reads at a depressed strength still write 1% per read; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
+| Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the burst count's transfer to Handler's pulse, the sensor-pinned clearance, the whole-cell map's baseline weighting and the silent fits' start; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
-The 2026-09-14 review probes verified these specific defects and calculations, and the
-2026-09-15 reviews' probes verified the rule findings on the loaded circuit. Neither reran a
-corrected whole-brain model or the learning report. Numerical parity remains evidence for the tested cases,
+The 2026-09-14 review probes verified these specific defects and calculations, the
+2026-09-15 reviews' probes verified the rule findings on the loaded circuit, and the review
+after step 4's defects and arithmetic were verified on the code and `learning.resting`. None
+reran a corrected whole-brain model or the learning report. Numerical parity remains evidence for the tested cases,
 not a blanket guarantee or biological validation.
 
 ## Interpretation boundary

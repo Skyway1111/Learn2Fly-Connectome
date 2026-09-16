@@ -685,12 +685,17 @@ def fit(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
 
 
 def scan(c: connectome.Connectome, seeds: int = SEEDS) -> None:
+    """Step 3's kinetic scan: gains refit across linear dopamine and calcium constants. Clearance
+    is linear here by construction, so `tau_d` is the axis it names; under `RULE`'s saturable
+    clearance the low-level constant `km / vmax` sets the timescale and `tau_d` is inert."""
     t0 = time.perf_counter()
     replay = Replay(c, seeds)
     rows = []
     for td in SCAN["tau_d"]:
         for tk in SCAN["tau_k"]:
-            constants = replay.solve(plasticity.RULE | {"tau_d": td, "tau_k": tk})
+            constants = replay.solve(
+                plasticity.RULE | {"tau_d": td, "tau_k": tk, "km": 0.0, "vmax": 0.0}
+            )
             changes = [replay.readout(constants, isi) - 1 for isi in ISIS]
             checks = bounds(pd.DataFrame({"isi_ms": ISIS, "change": changes}))
             w, tau = resting(constants, TONIC["dan_hz"], TONIC["kc_hz"])
@@ -1098,7 +1103,7 @@ def candidate_rows(name: str, spec: dict) -> tuple[Bounds, dict]:
     measured = {"candidate": name, "spikes": spikes, "rule": plasticity.rule_hash(rule),
                 **{k: rule[k] for k in ("eta_a", "eta_e")}, "unpaired": unpaired,
                 "hige_forward": forward, "one_pulse_cs": one}  # fmt: skip
-    closed = resting(rule, TONIC["dan_hz"], TONIC["kc_hz"]) if rule["n_hill"] == 0 else None
+    closed = resting(rule, TONIC["dan_hz"], TONIC["kc_hz"], spikes) if rule["n_hill"] == 0 else None
     for dans in TILINGS:
         t = OneKC(rule, dans, spikes)
         rest, hours = t.rest()
@@ -1782,7 +1787,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fit", action="store_true", help="fit the constants on the rasters alone")
     ap.add_argument(
-        "--scan", action="store_true", help="refit gains across the frozen kinetics grid"
+        "--scan",
+        action="store_true",
+        help="refit gains across the linear-clearance kinetics grid, step 3's instrument",
     )
     ap.add_argument(
         "--rest", action="store_true", help="measure sixty minutes of tonic rule dynamics"

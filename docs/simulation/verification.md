@@ -56,7 +56,7 @@ digitized approximations and model-generated plots have different evidence roles
 | `python conditioning.py` | Learning-circuit census, KC-to-MBON range, both DAN modalities, APL rows, the frozen protocol |
 | `python learning.py` | Frozen, Handler, record, receptor, reversal, mismatch, Hige, alpha2sc, tonic background, S4, and launch comparison; one named bounds verdict |
 | `python learning.py --fit` | Bounded compartment gain refit, ceiling floor and sensitivity, comparison with step 2 |
-| `python learning.py --scan` | Twenty gain refits across dopamine/calcium kinetics; withheld bounds and unpaired coupling |
+| `python learning.py --scan` | Twenty gain refits across linear dopamine/calcium kinetics, step 3's instrument; withheld bounds and unpaired coupling |
 | `python learning.py --rest` | Sixty-minute Poisson trajectories from three starts, their equilibria and relaxation, rate grid and 40-minute contour |
 | `python learning.py --candidates` | Step 4's transduction candidates on the one-KC instrument: each refit on the pinned ratios, every declared row at both tilings, the summary table |
 | `python gpu_probe.py` | Where a launch's time goes: the inert and graded census on both graphs, the kernel, host and rule split of a 25 s launch and of a 3 s probed head both ways, and the per-block floors a graph with no edges gives. `--census` skips the launches, `--grid N` caps the cooperative grid |

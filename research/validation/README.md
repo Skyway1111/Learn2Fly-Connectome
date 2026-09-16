@@ -13,6 +13,8 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Causal-propagation protocol and observation model](propagation-protocol.md).
 - [Causal-propagation results by model version](propagation-results.md).
 - [Reflex gate and gain-window history](reflexes.md).
+- [Research review after learning steps 1 and 2](research-review-2026-09-15.md).
+- [Research review after learning steps 3 and 4](research-review-2026-09-15-steps-3-4.md).
 - [Current model and evidence](status.md).
 - [Historical fits with structural rules](structural-fit.md).
 - [Taste propagation, ignition and transmitter correction](taste-path.md).

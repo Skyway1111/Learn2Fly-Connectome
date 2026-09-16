@@ -32,11 +32,22 @@ is 0.7 s in cells and about 3 s in slices under electrical stimulation. A decay 
 is an upper bound on clearance until a sensor model is applied.
 [Sun 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6092020/)
 
+Measured biology: Vickrey 2013 measures transporter-mediated dopamine uptake in Drosophila
+larva and shows that the diffusion assumption changes the inferred kinetics. Saturable uptake
+is plausible; the adult mushroom body's 100 ms low-level constant is a declared model value.
+[Vickrey 2013](https://doi.org/10.1021/cn400019q)
+
 Measured biology: Handler notes that DopR1 and DopR2 differ in dopamine sensitivity in vitro,
 citing Berry 2012 and Himmelreich 2017, and shows that forward and backward pairing release
 equal dopamine. Tonic and phasic release were not compared in that work. His DANs were driven
 by five 100 ms ATP pulses on P2X2 with no spike count reported, so one spike per pulse is the
 model's assumption. The [tonic-writing record](tonic-writing.md) carries the consequence.
+
+Receptor identity: Handler's DopR2 is Dop1R2, DAMB, a D1-like receptor and Berry 2012's
+forgetting receptor. Hiramatsu 2025's Dop2R is the D2-like receptor, enriched at synapses and
+regulated dynamically beside Dop1R1 in the same neurons. The similar labels name different
+receptors, so evidence tables use the unambiguous name.
+[Hiramatsu 2025](https://doi.org/10.7554/eLife.98358.3)
 
 ## KC-to-MBON transmission and postsynaptic scope
 
@@ -107,7 +118,7 @@ required assumption of any retention experiment, not an optional one.
 [Zolin 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8556349/)
 
 Berry 2012 is the planned tonic-dopamine forgetting constraint.
-The study reports ongoing MP1/MV1 activity and distinct dDA1 acquisition and DAMB forgetting requirements.
+The study reports ongoing MP1/MV1 activity and distinct dDA1 (Dop1R1) acquisition and DAMB (Dop1R2, Handler's DopR2) forgetting requirements.
 `learning.TONIC` declares the rate assumption; the [bounded rule](bounded-rule.md) records its consequences.
 An active forgetting pathway differs from passive decay and from a vanished behavioral response.
 The receptor intervention and training protocol must be mapped before its constants enter.
@@ -163,7 +174,9 @@ The precise recovery signal is unresolved.
 ## Molecular persistence and consolidation
 
 Computational result: interacting fast and slow synaptic variables can improve retention during continuing writes.
-That establishes a candidate mechanism, not the exact fly equations.
+That establishes a candidate mechanism, not the exact fly equations. Its variables exchange information in both
+directions, so a bank of independent stores at different timescales is a different model;
+[representation](representation.md#state-sufficiency-and-molecular-abstraction) compares them.
 [Benna and Fusi 2016](https://www.nature.com/articles/nn.4401)
 
 Measured biology: MBON-alpha1 sends part of its output onto PAM-alpha1 dendrites, and blocking

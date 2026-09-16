@@ -102,6 +102,9 @@ Sparse associative algorithms already provide relevant continual-learning compar
 The 2021 preprint became the 2023 study, not two independent algorithmic precedents.
 A reconstruction may match their capacity while explaining physiological interventions they do not represent.
 An algorithmic improvement requires a separate matched-budget performance claim.
+The budget has two accounts, independent adaptive state and computational cost. Edge-compartment strengths that receive
+identical updates from identical starts are not separate degrees of freedom, equal array sizes are not equal capacity,
+and diagnostic history must not become an external store.
 [Shen, Dasgupta, and Navlakha 2023](https://repository.cshl.edu/id/eprint/41202/)
 [Earlier preprint](https://arxiv.org/abs/2107.07617)
 
@@ -143,8 +146,8 @@ The proposed recipe separates the following operations.
 | Separate cues | Sparse expansion, appropriate inhibition, and useful overlap | Similar versus dissimilar discrimination |
 | Retain recent relevance | Local calcium or second-messenger trace | Order and delay dependence |
 | Permit local modification | Compartment dopamine and voltage-dependent receptor gating | Update locations and genotype effects |
-| Preserve information | Persistent synaptic or circuit state | Retention under continuing writes |
-| Express or revise information | MBON-DAN feedback and context-dependent retrieval | Reversal, extinction, and reminder recovery |
+| Preserve information | Persistent synaptic or circuit state | Memory contrast between matched histories and useful readout against load at a fixed state budget, not passive persistence |
+| Express or revise information | MBON-DAN feedback and context-dependent retrieval | Reversal, extinction, reminder recovery, omissions and re-exposure without a trial label |
 
 These are candidate operations, not a claim that all six have been implemented or jointly validated.
 Two of them hide a dynamical requirement the anatomy does not show, both hypotheses. Preserving information needs a resting point
@@ -154,9 +157,10 @@ The [timing rule's cross-check](timing-rule.md#after-the-freeze-the-two-reviews-
 [Tonic writing](tonic-writing.md) then shows the bounded rule has a resting point but no transduction that separates
 its own background from reinforcement, so every read under tonic activity is a write. Two further hypotheses follow.
 The fifteen compartments differ in tiling cell count, gain, decay and capacity, so the mushroom body may hold a bank
-of bounded stores at staggered timescales across anatomy, the Benna and Fusi cascade built from compartments rather
-than inside one synapse. The discriminating test is a fast and a slow compartment under one rule form retaining A while
-learning B at matched total state, against one compartment. And a memory's expression can teach its own consolidation
+of bounded stores at staggered timescales across anatomy. An independent bank is not the Benna and Fusi cascade, whose
+fast and slow variables exchange information in both directions. The discriminating test is a fast and a slow compartment
+under one rule form retaining A while learning B at matched total state, against one compartment and against a coupled
+multiscale store; a failed bank does not by itself require a protected state. And a memory's expression can teach its own consolidation
 and extinction through MBON-to-DAN loops (Ichinose 2015, Felsenberg 2018), so revision and consolidation may be one loop
 read at two timescales.
 The reconstruction objective requires anatomical, physiological, and intervention prediction at stated resolution.

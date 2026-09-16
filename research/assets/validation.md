@@ -42,6 +42,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/papers/okubo-2020/nihms-1613644-f0007.jpg](../../data/papers/okubo-2020/nihms-1613644-f0007.jpg) | source figure | 488,708 |
 | [data/papers/okubo-2020/nihms-1613644-f0008.jpg](../../data/papers/okubo-2020/nihms-1613644-f0008.jpg) | source figure | 272,595 |
 | [data/papers/okubo-2020/nihms-1613644-f0009.jpg](../../data/papers/okubo-2020/nihms-1613644-f0009.jpg) | source figure | 323,141 |
+| [data/papers/reviews/mechanistic-review-2026-09-15.pdf](../../data/papers/reviews/mechanistic-review-2026-09-15.pdf) | source text/supplement | 354,572 |
 | [data/papers/turner-evans-2017/main.txt](../../data/papers/turner-evans-2017/main.txt) | source text/supplement | 209,916 |
 | [data/papers/turner-evans-2017/main.xml](../../data/papers/turner-evans-2017/main.xml) | source morphology/model | 304,631 |
 | [data/physiology-15a-B.log](../../data/physiology-15a-B.log) | historical run record | 1,949 |

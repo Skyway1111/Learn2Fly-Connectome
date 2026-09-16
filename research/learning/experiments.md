@@ -23,6 +23,7 @@ No acquisition, retention, or continual-learning pass has been recorded.
 | Two reviews, 2026-09-15 | Bound and localize the write, pin the resting point, close the teaching loop before the stream | Filed as roadmap steps 3 and 6. The cross-check is in the [timing rule](timing-rule.md#after-the-freeze-the-two-reviews-cross-checked). Retention with commanded reinforcement stays the entry and matches Aso and Rubin's optogenetic training. |
 | Step 3, 2026-09-15 | Bound compartment strengths and measure tonic writing | [Bounded rule](bounded-rule.md): exact updates, a gain refit, explicit tonic rates, and start-dependent resting means. |
 | Review after step 3, 2026-09-15 | Separate tonic from phasic dopamine before any retention read; run interference on the silent background meanwhile | [Tonic writing](tonic-writing.md): a read under tonic activity is a write, Hige recorded in vivo, the roadmap's learning steps reordered with branches. |
+| Review after step 4, 2026-09-15 | Measure the contrast between matched histories before choosing a storage mechanism; audit the stimulation-to-measurement chain; bring teaching feedback forward | Filed as step 4's audit, step 7's benchmark and the minimal 8 and 14. [Review](../validation/research-review-2026-09-15-steps-3-4.md); the checks are in [tonic writing](tonic-writing.md#after-step-4-the-review-checked). |
 
 ## Circuit entry and baseline
 
@@ -100,7 +101,7 @@ Report acquisition, retention, generalization, reversal, spontaneous forgetting,
 A changed acquisition magnitude must not be mislabeled as changed retention.
 
 Interference and selective-writing reads run on the silent background, where the rule holds.
-Retention reads run at `learning.TONIC` once the tonic and phasic dopamine are separated; until then a read under tonic activity is itself a write ([tonic writing](tonic-writing.md)).
+Retention reads run at `learning.TONIC` on candidate b, where a read at rest is inert; the retention quantity is the contrast between matched histories, because the affine update can hold a rest while contracting a learned difference ([tonic writing](tonic-writing.md#after-step-4-the-review-checked)).
 The [bounded-rule record](bounded-rule.md) measures the continuous writing and relaxation.
 A continuing stream then increases the number of associations at fixed state budget and fixed learning parameters.
 The reported curve includes new-cue acquisition and old-cue performance versus subsequent learning load.
