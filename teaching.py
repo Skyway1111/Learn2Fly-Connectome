@@ -610,7 +610,7 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
 def teaching_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
 ) -> tuple[learning.Bounds, pd.DataFrame]:
-    """The frozen arm, the APL hypothesis arm that closes the loop, and its silenced control."""
+    """The frozen arm, the KC-route hypothesis arm that closes the loop, and its silenced control."""
     quiet = circ.sub.silenced(np.array([circ.outputs[t] for t in OUTPUTS]))
     arms = (
         ("frozen", circ.sub, 1.0),
@@ -659,8 +659,10 @@ def launch_block(
     learning.show(mbon_rows(pairing).groupby(["arm", "output"])[
         ["charge_pc", "spikes", "peak_mv", "gi_ns", "factor", "roi"]].mean(), 6)  # fmt: skip
     mask = runner.brain.rule.comp.share > 0
+    # `learning.Runner` names this block "launch" and so counts `dan_endogenous`, every DAN spike
+    # in the read window that the raster did not force: under light that is all of them.
     teach = dan_rows(pairing).groupby("arm")[
-        ["spikes", "per_pulse", "peak_mv", "gi_ns", "dan_outside"]].mean()  # fmt: skip
+        ["spikes", "per_pulse", "peak_mv", "gi_ns", "dan_outside", "dan_endogenous"]].mean()  # fmt: skip
     teach["g4_dose"] = [dose(rule, x * circ.dans.size * conditioning.PULSES + y)
                         for x, y in zip(teach.per_pulse, teach.dan_outside, strict=True)]  # fmt: skip
     teach["mean_log_w"] = [float(np.log(np.maximum(strengths[a][:, mask],
