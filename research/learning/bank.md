@@ -4,10 +4,11 @@ Roadmap step 7's third part. Every number is a model result from `python bank.py
 unless labelled otherwise. Evidence: `data/bank-step7-entry.log` and `.parquet`,
 `data/bank-step7.log`, `data/bank-step7-changes.parquet`, `data/bank-step7-reads.parquet`,
 `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log`, the plan
-[2026-09-16-bank](../../docs/plans/2026-09-16-bank.md). Identity
-`code=e3423e2e9ccfc0da graph=27e368cac915e7ba`, rule `dfacca024c1686ca`, step 4's candidate b
-unchanged: the [gate record](gate.md) settled the potentiation arm on the roadmap's second
-branch, so the bank ran on the rule as step 4 froze it.
+[2026-09-16-bank](../../docs/plans/2026-09-16-bank.md). Identity `graph=27e368cac915e7ba`,
+`code=e3423e2e9ccfc0da` for the entry condition and `0b49aaf5e97e384b` for the bank, rule
+`dfacca024c1686ca`: the [gate record](gate.md) settled the potentiation arm on the roadmap's
+second branch, so the bank ran on the rule as step 4 froze it. The suite passes 239 tests,
+`data/bank-step7-tests.log`.
 
 ## The finding
 

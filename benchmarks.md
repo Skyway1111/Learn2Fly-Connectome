@@ -497,4 +497,5 @@ its 1,120 s.
 |---|---|---|
 | `python bank.py --blocks entry` | 1,120 s | `data/bank-step7-entry.log` and `.parquet`; 7 of 10 bounds, exit 1 |
 | `python bank.py --blocks bank`, nine arms | 379 s an arm | `data/bank-step7.log`, `-changes.parquet`, `-reads.parquet` |
-| `python bank.py --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `data/bank-step7.log` |
+| `python bank.py --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log` |
+| `python -m pytest tests`, 239 tests | 505 s | `data/bank-step7-tests.log`; all passed, the 15 new ones in `tests/test_bank.py` |
