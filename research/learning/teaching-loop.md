@@ -82,7 +82,9 @@ Model result, MaleCNS v1.0 traced selection, `data/teaching-step8-census.log`,
 Ichinose 2015's loop is present and ipsilateral. MBON07 (MBON-alpha1, glutamate) onto PAM11
 (PAM-alpha1): 22 edges, 74 synapses, 73 of them ipsilateral. MBON07 puts synapses on no other
 compartment DAN but one PAM08 edge of 2 synapses, so the alpha-1 loop is specific to its own
-compartment.
+compartment. It is not, however, PAM-alpha1's largest MBON input: MBON06 (beta1>alpha,
+glutamate) carries 279 synapses onto PAM11, 155 ipsilateral, and MBON11 (gamma1pedc, GABA) 84.
+Ichinose's block of MBON-alpha1 removes 74 of the 464 MBON synapses PAM-alpha1 receives, 16%.
 
 The gamma-4 loop is MBON05's and it crosses the midline.
 
