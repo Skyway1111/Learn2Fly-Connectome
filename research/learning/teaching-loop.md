@@ -11,11 +11,11 @@ circuit `conditioning.FROZEN`, rule `dfacca024c1686ca`.
 
 Observation, Hige 2015 STAR Methods, "In vivo whole-cell recordings". The external saline is
 the Wilson lab's, the same one Inada used, so external chloride is 117 mM: NaCl 103, KCl 3,
-CaCl2 1.5, MgCl2 4. Two pipette solutions. Voltage clamp, where `HOLD_MV` lives: cesium
-aspartate 140, HEPES 10, EGTA 1, KCl 1, Mg-ATP 4, Na-GTP 0.5, biocytin hydrazide 13, QX-314 10.
-Current clamp, where the spikes are read: L-potassium aspartate 125, HEPES 10, EGTA 1.1, CaCl2
-0.1, Mg-ATP 4, Na-GTP 0.5, biocytin hydrazide 13. Hige cites Wilson et al. 2004 and states no
-junction-potential correction, as Inada does, so the model's uncorrected frame is his.
+CaCl2 1.5, MgCl2 4. The voltage-clamp pipette, where `HOLD_MV` lives, is cesium aspartate 140,
+HEPES 10, EGTA 1, KCl 1, Mg-ATP 4, Na-GTP 0.5, biocytin hydrazide 13, QX-314 10; the
+current-clamp one, where the spikes are read, is L-potassium aspartate 125, HEPES 10, EGTA 1.1,
+CaCl2 0.1, Mg-ATP 4, Na-GTP 0.5, biocytin hydrazide 13. Hige cites Wilson et al. 2004 and
+states no junction-potential correction, as Inada does, so the model's uncorrected frame is his.
 
 Model result, `data/teaching-step8-reversal.log`, Nernst at 25 C, `lif.JUNCTION_MV` 13 mV.
 
@@ -189,13 +189,11 @@ and none is available to an abstract compartment model.
 ## Limitations
 
 - **The cue is commanded on KC terminals, so the APL cannot shape it.** The GATE track measured
-  that under a commanded cue every KC's membrane stays at rest, since a commanded spike is
-  forced on a terminal, `v_reset` equals `v_rest` and APL holds the KCs below rest. Nothing in
-  this step reads a KC's voltage: the rule's calcium trace runs on KC spike times, the unitary
-  forces one KC spike and reads the MBON, and every voltage reported here is an MBON's or a
-  DAN's, all free cells. The consequence for this step is the one `circuit-baseline.md` already
-  states: the APL arms cannot test inhibition of the cue itself, and the odour-driven row of the
-  pin grid is the only place they can.
+  that under a commanded cue every KC's membrane stays at rest. Nothing here reads a KC's
+  voltage: the rule's calcium trace runs on KC spike times, the unitary forces one KC spike and
+  reads the MBON, and every voltage reported is an MBON's or a DAN's, all free cells. The
+  consequence is `circuit-baseline.md`'s: the APL arms cannot test inhibition of the cue itself,
+  and the pin grid's odour-driven row is the only place they can.
 - The reversal seam moves `lif.E_I` for every GABA-receiving cell, not the MBON alone. The block
   measures that scope; a per-family reversal in `lif.FAMILIES` is the minimal form and the
   REVERSAL track owns it.
