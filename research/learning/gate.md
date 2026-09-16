@@ -52,7 +52,7 @@ Observations, Honegger, Campbell and Turner 2011,
 | The odour pulse | "Odor delivery valve opens at t = 0 s and closes at t = 1 s" | Fig 1D |
 
 **The conversion,** a model assumption built on those observations. A weak responder fires on 0.2
-to 0.4 of trials, Honegger's one or two of five. On a trial it fires at all it sits at the bottom
+to 0.4 of trials, Honegger's one or two of five. On the trials it does fire it sits at the bottom
 of Turner's count distribution, one to two spikes, since a weak responder's dF/F is below a reliable
 one's and a reliable alpha/beta responder averages 2.2. Over the model's 1 s cue the trial-average
 is therefore 0.2 to 0.8 spikes, and `WEAK_HZ` takes the middle of that bracket.
@@ -85,7 +85,7 @@ over the cued cell's, 48 Poisson draws through the frozen forward pairing's tria
 | n 8, k 7 | no refit | | | | | | | | |
 
 **The gate buys the sourced rate and loses 2 Hz.** At 0.5 Hz it cuts the ratio from 0.298 to
-0.014, 22 times, and at 12 times for `n` 12. At 2 Hz it changes nothing, 1.194 against 1.207,
+0.014, 22 times, and to 0.006 at `n` 12, 49 times. At 2 Hz it changes nothing, 1.194 against 1.207,
 and at 5 Hz it is worse, 2.579 against 1.982. Step 5's sweep found the gate removing the write
 below about 2 Hz, but it read the gate at one scalar solved on acquisition alone. A refit that
 must also hold Handler's backward pin raises `eta_e` 2.7 times, and that is enough to give the
