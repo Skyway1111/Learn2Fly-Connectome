@@ -21,6 +21,12 @@ ethyl butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-buta
 Turner's and Chen's blend components, so their 1:100 rates stay DoOR's merged consensus. That
 substitution is step 6's and is unchanged here.
 
+No source stood in for Table S2 and none had to. DoOR's 42 datasets, `door_dataset_info.csv`,
+carry no dose series: every electrophysiology set is a single concentration, almost all 10^-2,
+and the only concentration-resolved entries are calcium EC50 tables, `Nissler.2007.EC50` and
+`Pelz.2006.ALEC50` and `AntEC50`, on a different observable. Hallem, Ho and Carlson 2004 has no
+supplementary table at all.
+
 Calibration, `data/odour-step7-dose-hallem.log`.
 
 | Check | Result |
