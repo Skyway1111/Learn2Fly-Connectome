@@ -262,7 +262,12 @@ def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Para
     learning.show(table.drop(columns=["weak_hz", "rest_w", "rest_pc"]), 5)
     df = runner.frame()
     reads = df.query("phase == 'read' and role == 'output' and output == @PRIMARY")
-    spread = float(reads.groupby("event").kc_hz.apply(lambda g: g.max() - g.min()).max())
+    # Within one event and one seed the four histories share a raster, so any spread in the
+    # delivered cue rate is the circuit's own feedback on the strengths they differ in. Seeds
+    # draw different rasters and are not compared.
+    spread = float(
+        reads.groupby(["event", "seed"]).kc_hz.apply(lambda g: g.max() - g.min()).max()
+    )
     rest = table.query("event == 'retrieval' and instrument == 'isolated'")
     moved = abs(float(rest.rest_w.iloc[0]) / float(acquired.rest_w.iloc[0]) - 1)
     contracted = 1 - float(rest.r_w.abs().max())

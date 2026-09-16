@@ -1,0 +1,203 @@
+# Retention under tonic activity: the contrast benchmark, A then B, and the stream
+
+Roadmap step 7's contrast benchmark, its A-then-B table and its association stream. Every
+number is a model result from `python retention.py` at six seeds unless labelled otherwise.
+Evidence: `data/retention-step7.log`, `data/retention-step7-strengths.parquet`, the plan
+[2026-09-16-retention](../../docs/plans/2026-09-16-retention.md). Rule `dfacca024c1686ca`,
+the frozen appetitive gamma-4 circuit `conditioning.FROZEN`, `learning.TONIC`, from the
+measured resting point `w* = 3.2677`. The step 5 record is [interference](interference.md)
+and the step 4 record [tonic writing](tonic-writing.md).
+
+## The finding
+
+**The rest holds while the contrast contracts, and the contraction is exact affine algebra.**
+One cue-only read at 25 s moves the unmodified history's own cued gamma-4 strength by
+0.00000 and contracts the learned contrast by 0.01224. The review's counterexample is now a
+measurement, not algebra: `learning.background_block`'s inert read at rest scored the
+operating point, and the memory it was taken to protect was losing 1.2% per read all along.
+
+**Interference dominates decay by two orders of magnitude.** Per 25 s event, the contrast's
+contraction factor `a`:
+
+| Event | `a`, 0.5 Hz | 2 Hz | 5 Hz | Loss per event |
+|---|---:|---:|---:|---|
+| Background alone | 0.99855 | 0.99854 | 0.99861 | 0.14% |
+| An irrelevant cue, overlap 0 | 0.99871 | 0.99851 | 0.99859 | 0.14% |
+| Retrieval, one cue-only read | 0.98778 | 0.98796 | 0.98777 | 1.2% |
+| New learning, overlap 1/3 | 0.74760 | 0.75309 | 0.75331 | 25% |
+
+**The retrieval row reproduces an independently fitted number.** Step 4 fitted a 34 min tau
+to a depressed network strength climbing 1.38 to 1.87 over 24 reads, which predicts 0.98782
+per 25 s read. The benchmark measures 0.98778 on the isolated instrument at the sourced weak
+rate, a difference of 4e-5. The two are the same quantity reached from opposite directions,
+one as a drift of a single history and one as a contrast between four.
+
+**The affine closed form is exact on the network.** Under identical drives every update
+composes to `w' = a w + b`, so each history's contrast against the unmodified arm must
+contract by the same per-edge factor. Measured over every event, instrument, weak rate, edge
+and seed, the largest disagreement between the three histories' per-edge factors is 1.5e-13.
+That is also the instrument's own test that the futures matched: the histories' delivered cue
+rates spread exactly 0 Hz.
+
+## The contrast benchmark
+
+Four histories run as branches of one session: forward +200 ms, no shot at all,
+`learning.reversal_block`'s -1200 ms, and -2000 ms. `Session.fork` tiles the state and the
+rule and hands every branch the same stimulus list and the same per-seed raster seed, so the
+120 s `TONIC` run-in is shared and the futures match by construction. The base is the
+no-shot arm and the contrast is each other history minus it.
+
+At `RECORD`'s geometry the -1200 ms train spans -1200 to +525 ms and overlaps the cue, so
+from the tonic rest it nets **depression**, not the potentiation the same interval gives on
+Handler's geometry from strength 1. It is reported as its own arm. -2000 ms clears the last
+burst spike 275 ms before the cue and potentiates.
+
+Acquisition, the t0 contrast at 0.5 Hz weak activity. No retention cell shares this table:
+
+| History | Shot | Contrast in `w` | in log `w` | in MBON05 charge, pC |
+|---|---:|---:|---:|---:|
+| depressed | +200 ms | -1.86170 | -0.86433 | -47.20 |
+| reversal | -1200 ms | -0.42459 | -0.14345 | -10.57 |
+| potentiated | -2000 ms | +1.75670 | +0.42894 | +45.14 |
+
+Retention, `contrast(t)/contrast(t0)` in `w`, on both instruments at 0.5 Hz:
+
+| Event | isolated, depressed | reversal | potentiated | cumulative, depressed |
+|---|---:|---:|---:|---:|
+| background | 0.99859 | 0.99856 | 0.99859 | 0.99859 |
+| irrelevant | 0.99873 | 0.99871 | 0.99873 | 0.99726 |
+| retrieval | 0.98773 | 0.98776 | 0.98771 | 0.98515 |
+| new learning | 0.73345 | 0.76257 | 0.72865 | 0.73207 |
+
+The isolated probes each run from the one snapshot after acquisition; the cumulative
+trajectory runs the four events in sequence on one session. They agree at the first event by
+construction and diverge as the cumulative one accumulates: after all four its contrast is
+0.732 of acquisition against the isolated new-learning event's 0.733, because the three
+cheap events cost together about what one read costs.
+
+`w` is the coordinate in which `a` is exact. The log-strength contrast contracts faster,
+0.98004 against 0.98773 at the retrieval, because the affine map is not multiplicative.
+
+## The response, and where it disagrees with the state
+
+MBON05 charge is the response. At 0.5 and 2 Hz its contrast tracks the strength contrast
+within the trial CV. At 5 Hz it **reverses sign**: the depressed history reads +47.78 pC
+against the unmodified one where its strength contrast is -1.88877, and the reversal arm
+reads +81.75 pC at strength contrast -0.47739.
+
+The cause is step 5's off-target write inside the histories themselves. A shot-bearing
+history delivers a DAN burst that builds IP3 in every weakly active cell as well as the cued
+ones, so those cells potentiate more in the shot arms than in the no-shot arm. At 5 Hz that
+off-target potentiation outweighs the cued depression in whole-cell charge: MBON05's resting
+charge is 152 pC at 0.5 Hz, 319 at 2 Hz and 655 at 5 Hz. **At a weak rate the model's own
+readout reports a depressed memory as potentiated.** The sourced 0.5 Hz keeps the sign
+correct; the 5 Hz upper bound does not.
+
+## A then B under TONIC
+
+Three branches per row: the whole sequence, and one counterfactual per cue with that cue's
+own shots omitted. A cue's contrast at any stage is the full branch minus its own
+counterfactual, so no read enters the sequence and no cell of this table is an acquisition.
+Acquisition is reported separately below it.
+
+A's retention after B, and B's retention under A's reversal, at 0.5 Hz:
+
+| Overlap | Interval | A after B | A after its reversal | B under A's reversal |
+|---:|---:|---:|---:|---:|
+| 0 | 25 s | 0.96920 | 0.44513 | 0.96870 |
+| 1/3 | 25 s | 0.72897 | 0.10114 | 0.83068 |
+| 2/3 | 25 s | 0.53036 | -0.17934 | 0.63297 |
+| 0 | 600 s | 0.93929 | 0.44055 | 0.96870 |
+| 1/3 | 600 s | 0.70623 | 0.09738 | 0.82398 |
+| 2/3 | 600 s | 0.51361 | -0.18208 | 0.62189 |
+| 1/3, weak set at 11% | 25 s | 0.71966 | 0.08732 | 0.82086 |
+
+Acquisition, each cue's own contrast at the trial that taught it:
+
+| Overlap | A at learn_a | B at learn_b, 25 s | B at learn_b, 600 s |
+|---:|---:|---:|---:|
+| 0 | -1.88712 | -1.90281 | -1.90508 |
+| 1/3 | -1.87351 | -1.43170 | -1.44879 |
+| 2/3 | -1.88672 | -1.04426 | -1.07317 |
+
+At overlap 2/3 A's contrast changes sign under its own reversal: the -1200 ms arm carries the
+shared cells past the no-shot arm, so the cue reads as potentiated relative to a fly that
+never learned it. The 600 s interval costs about 2 points of A's retention beyond the 25 s
+one at every overlap, against the 20 to 44 points that learning B costs.
+
+**Step 5's share law is a silent-background law and misses here.** B's gamma-4 change under
+A's reversal runs above its synapse-weighted share of A's at every overlap: +0.59546 against
++0.44703 predicted at 1/3, +1.15441 against +0.95349 at 2/3, and +0.06682 against +0.00000 at
+overlap 0, where on silence a B-only cell keeps strength 1.0 bit for bit. Under `TONIC` that
+cell fires, so it takes its own write during A's reversal and B's aggregate change is no
+longer A's change times a share. The locality statement that survives is the counterfactual:
+with B never learned, A's reversal moves the shared and the A-only groups apart by 0.011 at
+the 11% weak set, inside 5% of B's change. At the all-cells upper bound the same comparison
+sits at 0.041 to 0.072 and misses its bound.
+
+**The off-target ratio is a property of the starting point, not of the rule.** Step 5 measured
+the unintended over intended total gamma-4 change at 12.6 to 1 at 0.5 Hz from strength 1 on a
+silent background. Here, from the tonic rest at the same rate, A's pairing gives 0.17 to 0.20
+firing every unintended cell and 0.034 at Honegger's 11% weak set. Two things changed
+together: the cued depression is four times larger in absolute strength from 3.27 than from
+1.0, and an unintended cell already sits near its own tonic equilibrium, so a burst moves it
+0.018 instead of 0.29. The ratio is not evidence about the rule without its start.
+
+## The stream
+
+Sixteen associations at the frozen cue size, drawn independently from the 764 pattern-side
+gamma KCs, pairwise cell overlap 0.0502 +/- 0.0345. Seventeen branches: branch 0 runs the
+whole stream and branch k+1 runs it with cue k's shot omitted, so every cue's contrast at
+every load comes off `Rule.w` with no read entering the stream. The persistent state is the
+same 60,467 rule states at every load, and no learning parameter changes.
+
+| Load | 1 | 2 | 4 | 8 | 12 | 16 |
+|---|---:|---:|---:|---:|---:|---:|
+| Cue 0, this rule | 1.0000 | 0.9379 | 0.8124 | 0.5873 | 0.4861 | 0.3919 |
+| Cue 0, Shen 2023 | 1.0000 | 1.0526 | 1.1579 | 1.4211 | 1.5263 | 1.6842 |
+
+Cue 0 keeps 0.392 of its acquisition after fifteen further associations, and the loss per
+association is not uniform: cues 0 to 3 fall to 0.29 to 0.48 while cues 4 to 15 hold 0.76 to
+0.97 over the same loads. Acquisition also moves with load, from -1.898 at load 1 to -2.141
+at load 16, because the later cues are learned from a background the earlier ones have
+already depressed.
+
+The comparator grows instead of falling. Shen 2023's rule at alpha 0 adds `beta phi` to the
+target column and never subtracts, so an earlier cue's read only increases as overlapping
+later cues are written into the same column. Its state is 1,813 scalars against the rule's
+9,703 labelled strengths, 4,868 distinct drivers and 60,467 states with the traces. The
+computational account is the wall time: 1,499 s for this report against a sparse vector add
+per association. The comparator has no notion of forgetting to measure, which is the same
+lesson step 5 recorded: it defines away the failure this mechanism is exposed to.
+
+## Limits and deferred rows
+
+Odour-driven rows are **deferred**, built behind `retention.py --odour` and not run. They
+wait on the per-family KC inhibitory reversal in `lif.FAMILIES`, step 6's carried item, which
+had not landed at this report. The dose model has: step 7's declared odour parameter is
+Turner's flow-corrected dilution at 3.98% +/- 1.45% recruited,
+`research/olfaction/dose-model.md` on master, and the entry passes `dilution="turner"` through
+`kenyon.odour_stimulus` once merged. The rows use `kenyon.DISSIMILAR`, since the similar
+pair's measured gamma-4 share is 1.0000, and report the plastic-edge count onto MBON05 as a
+power statement with MBON21 and MBON29 read beside it.
+
+The weak rate 0.5 Hz is the GATE track's sourced value with bracket 0.2 to 0.8 Hz, from
+Turner 2008 and Honegger 2011; 2 and 5 Hz are the sensitivity, not a second measurement. Its
+derivation is in `research/learning/gate.md` on the campaign's gate branch.
+Firing every unintended cell is an upper bound and Honegger's weak population is about 11% of
+KCs; only one sequence row ran at that fraction.
+
+The compartment-bank test, step 7's third paragraph, is not here. The benchmark it needed is.
+
+The four histories differ by one shot on one cue. A history that differs in its whole
+experience is a different question and this instrument does not answer it: the affine
+identity is conditional on matched future drives, and a feedback loop whose teaching depends
+on its learned state need not follow one map. Step 8 owns that.
+
+## Sources
+
+Shen, Dasgupta and Navlakha 2023, Neural Computation, doi 10.1162/neco_a_01615, the update
+and both metrics, through `interference.Fly` and `interference.budget`. Turner, Bazhenov and
+Laurent 2008 and Honegger, Campbell and Turner 2011 supply the weak-responder counts behind
+the 0.5 Hz rate, through the GATE track's record. Hige 2015 and Handler 2019 are
+cited in [tonic writing](tonic-writing.md), whose 34 min read-tau this benchmark reproduces.
