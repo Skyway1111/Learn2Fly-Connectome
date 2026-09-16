@@ -79,11 +79,14 @@ the baseline's end, per neuron, while the threshold and the reset stay on the re
 configuration. Probes, blockers, silencing, rewiring, and bounded circuits index that solution.
 `release`, `tau_rec`, `release2` and `tau_rec2` come from `DEPRESSION` and the resources'
 steady starts `x0` and `x20` from them, `graded` from `GRADED`, the slow decays from `GABA_B`
-and `GS`, the terminal flag from `PRESYNAPTIC`. A table row's key is a `(column, value)` pair
+and `GS`, the terminal flag from `PRESYNAPTIC`, and `e_i`, the GABA-A reversal the step's
+`v_inf` reads, from `E_I_FAMILY` with `E_I` as the default: the Kenyon cells' -78.4 mV is the
+one row ([KC reversal](../../research/mushroom-body/kc-reversal.md)). A table row's key is a `(column, value)` pair
 or a tuple of them, a conjunction (`ELN`, the cholinergic antennal-lobe LNs), and `by_family`
 applies rows by `SPECIFICITY`, superclass, nt, class, type, so a type row wins over its class's
 whatever the table's order. `E_E`, `E_I`, `E_K`, `G_SYN`, `R_X_N`, `PRE_HALF`, `TAU_MOD` and
-`V_GRADED` are module constants with their sources. The stimulus is a raster drawn once by
+`V_GRADED` are module constants with their sources; `E_I` is the network default a family row
+can replace, and `E_E` and `E_K` are per run in the kernels' `Consts` where `e_i` is per neuron. The stimulus is a raster drawn once by
 `_raster` with the seed, duplicates dropped, so the same raster can be handed to Brian2 in the
 test. A `Stimulus` rate is one number or one per ms from `t0_ms`, read by integer ms, with an
 optional `scale` per neuron. `background` turns `SPONTANEOUS` into constant-rate stimuli and
