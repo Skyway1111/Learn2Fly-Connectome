@@ -318,6 +318,12 @@ of the recorded environment, not permanent properties of external services.
   that start without the upper clip and was red on `master` by exactly `chunk - trial0` steps,
   3,863 here, unnoticed because milestone 1's GPU guards had not been run on the card. A guard
   that reconstructs a backend's convention has to reconstruct all of it.
+- **Batching a runner's branches is free only where their timelines already agree.** A
+  batch's rows share one length, so six Handler intervals batched have to take the longest
+  lead and the longest head, and every run then carries a probe trace as long as the longest:
+  38 s sequential became 57 batched. Two intervals whose shapes already agree went from 36 to
+  30 with the block's printed output byte-identical. `learning.branches` batches on that test
+  and leaves the rest sequential, so no branch's history is padded and nothing is re-pinned.
 - **The rule in the kernel keeps the host rule's forms and its lazy sweep.** `gpu/rule.cuh`
   is `plasticity._advance` and `_transduced` term for term in f64, so the two differ only by
   their libm's ulps: on the same experience at one block's `launch_ms` the records are

@@ -169,6 +169,11 @@ def dan_timing(
             "dan_outside": count(cue, end) - inside}  # fmt: skip
 
 
+def lead_ms(isi: float | None) -> float:
+    """The run-in before a trial's cue, long enough for an early pulse train to land in it."""
+    return 0.0 if isi is None else max(0.0, -isi - CUE_AT_MS + conditioning.TAIL_MS)
+
+
 def head_ms(geometry: Geometry, isi: float | None, cue_ms: float) -> float:
     """A probed trial's length: the cue, the read window and the train, whichever is last."""
     train = (
@@ -188,12 +193,24 @@ class Runner:
     ) -> None:  # fmt: skip
         self.circ, self.p, self.seeds = circ, p, seeds
         self.cells, self.dans, self.geometry, self.block = cells, dans, geometry, block
+        self.branches = 1  # runs are branch-major; `fork` gives each its own arm and interval
         self.brain = session.Session(circ.sub, p, range(seeds), rule)
         self.rows: list[dict] = []
         self.trials = 0
         self.snapshot: tuple | None = None
         self.pre_trials = 0
         self.tonic = False
+
+    def fork(self, branches: int) -> None:
+        """Run `branches` side by side from here, each with its own arm, interval and cue."""
+        # Every branch takes the longest lead and the longest head the batch asks for, since a
+        # continued state carries one block phase for all its rows (gpu-design.md, milestone 6).
+        self.brain = self.brain.fork(branches)
+        self.branches = branches
+
+    def each(self, given: object) -> list:
+        """One value per branch: a list is taken as given, anything else is shared."""
+        return list(given) if isinstance(given, (list, tuple)) else [given] * self.branches
 
     def trial(  # noqa: PLR0913 - the trial's phase, its interval, its cue and its resolution
         self, arm: str, phase: str, isi: float | None = None, cells: np.ndarray | None = None,
@@ -202,25 +219,32 @@ class Runner:
     ) -> None:  # fmt: skip
         """A lead where early pulses land, the probed head with the cue, the rest of the ITI."""
         brain, p, geometry = self.brain, self.p, self.geometry
-        cells = self.cells if cells is None else cells
+        arms, isis = self.each(arm), self.each(isi)
+        patterns = self.each(self.cells if cells is None else cells)
         cue_ms = cue_ms or geometry.cue_ms
-        lead = 0.0 if isi is None else max(0.0, -isi - CUE_AT_MS + conditioning.TAIL_MS)
+        lead = max(lead_ms(i) for i in isis)
         cue = brain.t_ms + lead + CUE_AT_MS
-        head = head_ms(geometry, isi, cue_ms)
-        stims = stimuli(cells, self.dans, geometry, cue, isi, p, cue_ms)
+        head = max(head_ms(geometry, i, cue_ms) for i in isis)
+        per = [stimuli(cs, self.dans, geometry, cue, i, p, cue_ms)
+               for i, cs in zip(isis, patterns, strict=True)]  # fmt: skip
         records, head_origin, head_record, read_rule, before_rule = [], 0.0, None, None, None
         for segment, ms in enumerate((lead, head, ITI_MS - head)):
             if ms <= 0:
                 continue
             origin = brain.t_ms
-            piece = conditioning.within(
-                [replace(s, t0_ms=s.t0_ms - origin, t1_ms=s.t1_ms - origin) for s in stims], 0.0, ms
-            )
+            cut = [
+                conditioning.within(
+                    [replace(s, t0_ms=s.t0_ms - origin, t1_ms=s.t1_ms - origin) for s in stims],
+                    0.0, ms,
+                )  # fmt: skip
+                for stims in per
+            ]
             probed = conditioning.probe(self.circ) if origin <= cue < origin + ms else ()
             if probed:  # the strengths before the head: what its cue then writes
                 before_rule = None if brain.rule is None else brain.rule.copy()
             if self.tonic:
-                piece = tonic_stimuli(brain.rule.comp, self.circ.sub.n, ms, piece)
+                cut = [tonic_stimuli(brain.rule.comp, self.circ.sub.n, ms, c) for c in cut]
+            piece = cut if self.branches > 1 else cut[0]
             resolution = (
                 (None if launch_ms == 0 else launch_ms)
                 if launch_ms is not None
@@ -230,7 +254,7 @@ class Runner:
             )
             if self.block == "launch" and probed:
                 baseline = lif.baseline_ms(self.circ.sub, p) if brain.state is None else 0.0
-                forced, total = lif.forced(self.circ.sub, piece, ms, baseline)
+                forced, total = lif.forced(self.circ.sub, cut[0], ms, baseline)
                 commanded = []
                 for seed in range(self.seeds):
                     ptr, nrn, _ = lif._raster(
@@ -272,26 +296,29 @@ class Runner:
             if got[0].censored:
                 break
         rule = brain.rule
-        onsets = np.empty(0) if isi is None else cue + isi + np.array(geometry.pulses)
         window = burst(geometry)[-1] + conditioning.PULSE_WINDOW_MS
-        for seed in range(self.seeds):
-            record = [got[seed] for got in records]
+        for run in range(self.branches * self.seeds):
+            g, seed = divmod(run, self.seeds)
+            isi_g, cells_g = isis[g], patterns[g]
+            onsets = np.empty(0) if isi_g is None else cue + isi_g + np.array(geometry.pulses)
+            record = [got[run] for got in records]
             timing = dan_timing(record, self.dans, onsets, cue, window)
             if self.block == "launch":
-                timing["dan_endogenous"] = head_endogenous[seed]
-            rows = conditioning.read(self.circ, head_record[seed], cue, head_origin, p, arm=arm,
-                                     phase=phase, seed=seed, trial=self.trials, block=self.block,
-                                     isi_ms=np.nan if isi is None else isi,
+                timing["dan_endogenous"] = head_endogenous[run]
+            rows = conditioning.read(self.circ, head_record[run], cue, head_origin, p,
+                                     arm=arms[g], phase=phase, seed=seed, trial=self.trials,
+                                     block=self.block,
+                                     isi_ms=np.nan if isi_g is None else isi_g,
                                      censored=any(r.censored for r in record), **key,
                                      **timing)  # fmt: skip
             for row in rows:
                 row["spikes_evoked"] = row["spikes"]
                 row["spikes"] = row["spikes_raw"]
-                row.update(self.factors(read_rule, seed, row["output"], row["role"], cells))
+                row.update(self.factors(read_rule, run, row["output"], row["role"], cells_g))
                 row["roi_before"] = self.factors(
-                    before_rule, seed, row["output"], row["role"], cells
+                    before_rule, run, row["output"], row["role"], cells_g
                 ).get("roi", np.nan)
-                row["kc_hz"] = head_record[seed].rate(cells, cue, cue + cue_ms)  # as delivered
+                row["kc_hz"] = head_record[run].rate(cells_g, cue, cue + cue_ms)  # as delivered
                 if rule is not None:
                     row["bounded"] = bool(
                         np.isfinite(rule.w).all()
@@ -302,7 +329,7 @@ class Runner:
         self.trials += 1
 
     def factors(
-        self, rule: Rule | None, seed: int, output: str, role: str, cells: np.ndarray
+        self, rule: Rule | None, run: int, output: str, role: str, cells: np.ndarray
     ) -> dict[str, float]:  # fmt: skip
         """The cued edges' synapse-weighted efficacy on that cell, and the rule's extremes."""
         if rule is None:
@@ -310,13 +337,13 @@ class Runner:
         table = self.circ.plastic
         cell = (self.circ.outputs if role == "output" else self.circ.controls)[output]
         onto = (table.post.to_numpy() == cell) & np.isin(table.pre.to_numpy(), cells)
-        f = rule.factor(seed)
+        f = rule.factor(run)
         factor = float(np.average(f[onto], weights=table.synapses.to_numpy()[onto])) \
             if onto.any() else 1.0  # fmt: skip
         col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
         weights = table.g4.to_numpy()[onto]
         roi = (
-            float(np.average(rule.w[seed, onto, col], weights=weights)) if weights.sum() else np.nan
+            float(np.average(rule.w[run, onto, col], weights=weights)) if weights.sum() else np.nan
         )
         return {
             "factor": factor,
@@ -334,6 +361,39 @@ class Runner:
 
     def frame(self) -> pd.DataFrame:
         return pd.DataFrame(self.rows)
+
+
+def branches(
+    runner: Runner, isis: Sequence[float | None], arms: Sequence[str], post: int = POST,
+    **key: object,
+) -> list[list]:  # fmt: skip
+    """Every interval from the runner's state; one batch where their timelines agree. Their
+    watched samples come back one list per branch."""
+    # A batch's rows share one length, so branches whose leads or heads differ would have to be
+    # padded up to the longest, and the probe trace every run then carries costs more than the
+    # batch saves: the six Handler intervals went from 38 s to 57 that way, while the two
+    # pinned intervals of a receptor arm, whose shapes already agree, went from 36 to 33
+    # (benchmarks.md). Unequal shapes stay sequential.
+    geometry = runner.geometry
+    shapes = {(lead_ms(i), head_ms(geometry, i, geometry.cue_ms)) for i in isis}
+    if len(shapes) > 1:
+        out = []
+        for isi, arm in zip(isis, arms, strict=True):
+            branch(runner, isi, arm, post, **key)
+            out.append(list(runner.brain.rule.samples))
+        return out
+    runner.fork(len(isis))
+    if runner.brain.rule is not None:
+        runner.brain.rule.samples.clear()  # the branches' own observables from here
+    runner.trial(list(arms), "pairing", list(isis), fine=True, **key)
+    for _ in range(post):
+        runner.trial(list(arms), "post", cue_ms=runner.geometry.read_ms, **key)
+    seeds = len(runner.brain.seeds)
+    return [
+        [(t, camp[g * seeds : (g + 1) * seeds], er[g * seeds : (g + 1) * seeds])
+         for t, camp, er in runner.brain.rule.samples]  # fmt: skip
+        for g in range(len(isis))
+    ]
 
 
 def branch(runner: Runner, isi: float, arm: str, post: int = POST, **key: object) -> None:
@@ -1176,12 +1236,12 @@ def scan_trials(  # noqa: PLR0913 - the block's circuit, rule, cue, shot, arm an
     rows = rule.comp.kc_of[cells]
     rule.watch = (rows[rows >= 0], plasticity.COMPARTMENTS.index(conditioning.GAMMA4))
     runner = prepared(circ, p, seeds, rule, cells, circ.dans, geometry, block)
-    peaks = []
-    for isi in isis:
-        branch(runner, isi, f"isi{isi:g}")
-        samples = runner.brain.rule.samples
-        peaks.append({"arm": f"isi{isi:g}", "camp": max(s[1].mean() for s in samples),
-                      "er": max(s[2].mean() for s in samples)})  # fmt: skip
+    names = [f"isi{isi:g}" for isi in isis]
+    peaks = [
+        {"arm": name, "camp": max(s[1].mean() for s in samples),
+         "er": max(s[2].mean() for s in samples)}  # fmt: skip
+        for name, samples in zip(names, branches(runner, list(isis), names), strict=True)
+    ]
     df = runner.frame()
     table = change(df).merge(pd.DataFrame(peaks), on="arm")
     table["change"] = table.roi - 1

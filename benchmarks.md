@@ -412,3 +412,25 @@ The launch block's arms, one pairing trial from one snapshot, against trial CVs 
 The kernel advancing the rule everywhere, including the long tonic launches, ran the report in
 903 s (`data/learning-m6.log`, the same verdict): the s4 block alone went from 163 to 397 s.
 That run is what the two shapes above explain.
+\n
+GPU plan milestone 6, 2026-09-15: `Session.fork` tiles the state and the rule along the run
+axis, so a runner's branches go in one batch. A batch's rows share one length, since a
+continued state carries one block phase for all of them, so branches whose leads or heads
+differ have to be padded up to the longest and every run then carries a probe trace as long as
+the longest head. That costs more than the batch saves:
+
+| the interval scan, six seeds, from one state | sequential | as one batch |
+|---|---:|---:|
+| Handler geometry, six intervals, heads 3,500 to 9,826 ms | 38 s | 57 s |
+| the record geometry, six intervals | 40 s | 58 s |
+| a receptor arm's two pinned intervals, both heads 3,500 ms | 36 s | 30 s |
+
+`learning.branches` batches a scan whose leads and heads already agree and leaves the rest
+sequential. Where it batches, the block's printed output is byte-identical to the sequential
+run and only the wall moves; `tests/test_plasticity.py` pins six batched intervals against six
+sequential sessions in f64, spike, voltage, strength and efficacy identical.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests`, 182 tests | 447 s | `data/tests-m8.log`; all passed |
+| `python learning.py`, six seeds | 449 s | `data/learning-m8.log`; the eleven blocks 13, 38, 40, 30, 17, 8, 29, 13, 73, 140 and 28 s, the receptor arms' two-interval scans batched; every one of the 104 bound outcomes identical to the run before it |

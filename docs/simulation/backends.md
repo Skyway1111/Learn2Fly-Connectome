@@ -88,6 +88,15 @@ plastic run in a batch shares one edge array. When no run is plastic both tensor
 and the kernel sees null pointers, so the gate's launches pay nothing. Anatomical contact
 counts and null provenance stay immutable either way.
 
+## Branches in one batch
+
+`session.Session` numbers its runs branch-major, run `g * len(seeds) + k` being branch g on
+seed k, and `fork` tiles the device state and the rule from where the session stands, so every
+branch carries that history and diverges under its own stimulus list alone. `run` then takes
+one list per branch. Every branch runs the same `ms`, because a continued state carries one
+block phase for all its rows, which is also why branches with different leads or heads are not
+worth batching: padding them up to the longest costs more than the batch saves (benchmarks.md).
+
 ## The rule inside the launch
 
 `session.Session.run` hands the backend a `plasticity.DeviceView` when it would otherwise cut
