@@ -177,7 +177,7 @@ The comparator grows instead of falling. Shen 2023's rule at alpha 0 adds `beta 
 target column and never subtracts, so an earlier cue's read only increases as overlapping
 later cues are written into the same column. Its state is 1,813 scalars against the rule's
 9,703 labelled strengths, 4,868 distinct drivers and 60,467 states with the traces. The
-computational account is the wall time: 1,499 s for this report against a sparse vector add
+computational account is the wall time: 1,577 s for this report against a sparse vector add
 per association. The comparator has no notion of forgetting to measure, which is the same
 lesson step 5 recorded: it defines away the failure this mechanism is exposed to.
 
