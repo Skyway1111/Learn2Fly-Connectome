@@ -41,7 +41,9 @@ def test_the_circuit_names_one_output_per_type_and_the_gamma4_dans(
     assert (plastic.gl <= plastic.synapses).all()
     gamma = plastic[["g1", "g2", "g3", "g4", "g5"]].sum(axis=1)
     syn = conditioning.mb_synapses(full, circ.sub, ["neuropil", "compartment"])
-    assert syn.neuropil[syn.compartment.isin(["g1", "g2", "g3", "g4", "g5"])].isin(["gL", "CRE"]).all()
+    assert (
+        syn.neuropil[syn.compartment.isin(["g1", "g2", "g3", "g4", "g5"])].isin(["gL", "CRE"]).all()
+    )
     assert (gamma <= plastic.synapses).all()
     assert (plastic[["pedc", "a1", "a2", "a3"]].sum(axis=1) <= plastic.synapses - plastic.gl).all()
     assert (plastic.weight == plastic.synapses).mean() > 0.9  # the feather and the graph agree

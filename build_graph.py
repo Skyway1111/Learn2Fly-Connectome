@@ -23,21 +23,25 @@ def flywire_nt(flywire_type: pd.Series) -> pd.Series:
 
 t0 = time.time()
 ann = f.read_feather(D + "body-annotations-male-cns-v1.0-minconf-0.5.feather")
-neurons = ann[ann.status == "Traced"][
-    [
-        "bodyId",
-        "type",
-        "instance",
-        "class",
-        "superclass",
-        "somaSide",
-        "flywireType",
-        "rootSide",
-        "synonyms",
-        "assignedOlHex1",
-        "assignedOlHex2",
+neurons = (
+    ann[ann.status == "Traced"][
+        [
+            "bodyId",
+            "type",
+            "instance",
+            "class",
+            "superclass",
+            "somaSide",
+            "flywireType",
+            "rootSide",
+            "synonyms",
+            "assignedOlHex1",
+            "assignedOlHex2",
+        ]
     ]
-].reset_index(drop=True).rename(columns={"assignedOlHex1": "hex1", "assignedOlHex2": "hex2"})
+    .reset_index(drop=True)
+    .rename(columns={"assignedOlHex1": "hex1", "assignedOlHex2": "hex2"})
+)
 nt = f.read_feather(D + "body-neurotransmitters-male-cns-v1.0.feather")[["body", "consensus_nt"]]
 neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(columns="body")
 # `nt`, the transmitter the model signs by: consensus_nt where MaleCNS has a call, else FlyWire's
@@ -66,7 +70,11 @@ w.to_parquet(D + "graph.parquet", index=False)
 # the other), so x = hex1 - hex2 / 2, y = hex2 * sqrt(3) / 2 puts neighbouring columns one apart.
 # Anatomy of the real wiring, so a rewired null keeps it. research/vision/loom-input.md.
 column = pd.DataFrame(
-    {"pre": neurons.bodyId, "x": neurons.hex1 - neurons.hex2 / 2, "y": neurons.hex2 * np.sqrt(3) / 2}
+    {
+        "pre": neurons.bodyId,
+        "x": neurons.hex1 - neurons.hex2 / 2,
+        "y": neurons.hex2 * np.sqrt(3) / 2,
+    }
 ).dropna()
 e = w.merge(column, on="pre")
 total = e.groupby("post").weight.sum()

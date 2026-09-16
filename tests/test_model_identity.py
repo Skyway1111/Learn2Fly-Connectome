@@ -9,7 +9,9 @@ def test_identity_tracks_graph_parameters_and_live_rules(fan_in, monkeypatch):
     p = lif.Params(gain=0.1)
     original = model_identity.identity(c, p)
     assert model_identity.identity(c, p) == original
-    assert model_identity.identity(c.blocked({"acetylcholine": 0.5}), p)["graph"] != original["graph"]
+    assert (
+        model_identity.identity(c.blocked({"acetylcholine": 0.5}), p)["graph"] != original["graph"]
+    )
     cells = c.neurons.copy()
     cells.loc[0, "type"] = "changed"
     assert model_identity.identity(replace(c, neurons=cells), p)["graph"] != original["graph"]

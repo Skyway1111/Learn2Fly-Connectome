@@ -82,8 +82,10 @@ def refit(tau_low: float) -> dict:
     # learning.clearance pins vmax from Handler's 1.9 s train e-fold at the given low-level
     # constant; at the sensor's own constant the rule is the linear one, with no clearance.
     linear = {"km": 0.0, "vmax": 0.0}
-    rule = {**plasticity.RULE,
-            **(linear if tau_low >= plasticity.RULE["tau_d"] else learning.clearance(tau_low))}
+    rule = {
+        **plasticity.RULE,
+        **(linear if tau_low >= plasticity.RULE["tau_d"] else learning.clearance(tau_low)),
+    }
     return learning.OneKC(rule).solve()
 
 
@@ -375,9 +377,17 @@ def bank_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
         for arm, columns in ARMS.items():
             try:  # one arm's defect must not cost the hours the others ran for
                 got, read, strength, df = arm_block(
-                    c, circ, p, seeds, arm, overlap, isi_b, label,
+                    c,
+                    circ,
+                    p,
+                    seeds,
+                    arm,
+                    overlap,
+                    isi_b,
+                    label,
                     {k: rules[v] for k, v in columns.items()},
-                    {k: rests[v] for k, v in columns.items()}, common,
+                    {k: rests[v] for k, v in columns.items()},
+                    common,
                 )
             except Exception:  # noqa: BLE001 - the verdict records the arm as a miss
                 traceback.print_exc(file=sys.stdout)
@@ -397,8 +407,10 @@ def bank_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
     learning.show(kept[kept.group == "a_only"]
                   .pivot_table(index=["condition", "arm", "compartment"], columns="stage",
                                values="left", sort=False), 4)  # fmt: skip
-    print("acquisition, reported apart from retention: the summed charge over pre at the read "
-          "after each pairing:")
+    print(
+        "acquisition, reported apart from retention: the summed charge over pre at the read "
+        "after each pairing:"
+    )
     learning.show(table[table.stage.isin(("learn_a", "learn_b"))]
                   .pivot_table(index=["condition", "arm"], columns=["cue", "stage"],
                                values="sum", sort=False), 4)  # fmt: skip
@@ -541,8 +553,12 @@ def state_block(c: connectome.Connectome, circ: conditioning.Circuit) -> learnin
     for arm, got in counts.items():
         print(f"  {arm}: {got[0]:,} states, {got[1]:,} labelled strengths, w {got[2]}, "
               f"traces {got[3]}, KC {got[4]}, varied {bool(got[5])}, {hashes[arm]}")  # fmt: skip
-    return [("matched state: every arm's state count and array shapes are identical",
-             len(set(v[:5] for v in counts.values())) == 1)]  # noqa: C401 - a set of tuples
+    return [
+        (
+            "matched state: every arm's state count and array shapes are identical",
+            len(set(v[:5] for v in counts.values())) == 1,
+        )
+    ]  # noqa: C401 - a set of tuples
 
 
 def entry_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,

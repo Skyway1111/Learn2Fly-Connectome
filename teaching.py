@@ -105,8 +105,14 @@ LAUNCH_ARMS = (("2 ms", 2.0, False), ("10 ms", 10.0, False), ("50 ms", 50.0, Fal
                ("block", 0.0, True))  # fmt: skip
 CONVERGE = 1e-3  # the mean log strength's and the dose's allowed gap from the 2 ms arm
 ALPHA1 = {"mbon": "MBON07", "dan": "PAM11"}  # Ichinose 2015's loop, MBON-alpha1 onto PAM-alpha1
-GAMMA_DANS = {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
-              "PPL101": "g1 and pedc"}  # build_mb_synapses.COMPARTMENT_DANS, the gamma lobe
+GAMMA_DANS = {
+    "PAM08": "g4",
+    "PAM07": "g4",
+    "PAM01": "g5",
+    "PAM12": "g3",
+    "PPL103": "g2",
+    "PPL101": "g1 and pedc",
+}  # build_mb_synapses.COMPARTMENT_DANS, the gamma lobe
 # The compartments a trained cue's expression could also drive: Ichinose's alpha-1 loop first,
 # then every gamma compartment but the reinforced one. One probed cell per type.
 LOOP_DANS = {"PAM11": "a1", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2", "PPL101": "g1pedc"}
@@ -169,8 +175,10 @@ def scope(sub: connectome.Connectome) -> pd.DataFrame:
     labels = sub.neurons["class"].fillna(sub.neurons.type).fillna("unlabelled")
     hit = onto > 0
     table = pd.DataFrame({"class": labels[hit].to_numpy(), "gaba": onto[hit]})
-    return table.groupby("class").gaba.agg(cells="size", gaba_synapses="sum").sort_values(
-        "gaba_synapses", ascending=False
+    return (
+        table.groupby("class")
+        .gaba.agg(cells="size", gaba_synapses="sum")
+        .sort_values("gaba_synapses", ascending=False)
     )
 
 
@@ -384,12 +392,18 @@ def reversal_block(
           f"mixed clamp charge from {clamp.loc[lif.E_I]:+.1f} to {clamp.loc[pinned]:+.1f} pC; the "
           f"excitatory charge moves {moved:.2e} of itself, since it carries no GABA term")  # fmt: skip
     return [
-        (f"reversal: every stated pipette but {QX_PIPETTE} puts E_Cl below {HOLD_MV:g} mV",
-         bool(table[table.pipette != QX_PIPETTE].below_hold.all())),
-        (f"reversal: the pinned reversal lowers {PRIMARY}'s peak against the network's E_I",
-         bool(peak.loc[pinned] < peak.loc[lif.E_I])),
-        (f"reversal: the excitatory charge readout does not move with E_I, {moved:.1e}",
-         moved < 1e-3),
+        (
+            f"reversal: every stated pipette but {QX_PIPETTE} puts E_Cl below {HOLD_MV:g} mV",
+            bool(table[table.pipette != QX_PIPETTE].below_hold.all()),
+        ),
+        (
+            f"reversal: the pinned reversal lowers {PRIMARY}'s peak against the network's E_I",
+            bool(peak.loc[pinned] < peak.loc[lif.E_I]),
+        ),
+        (
+            f"reversal: the excitatory charge readout does not move with E_I, {moved:.1e}",
+            moved < 1e-3,
+        ),
         ("reversal: no APL run censored", not bool(df.censored.any())),
     ]
 
@@ -537,16 +551,28 @@ def pin_block(
           f"level {PRIMARY} spikes in {sorted(set(pinned[pinned.spikes > 0].stimulus))}")  # fmt: skip
     df.to_parquet("data/teaching-pin.parquet", index=False)
     return [
-        (f"pin: the model's KC-to-{PRIMARY} unitary {model_mv:.3f} mV is below the locust's "
-         f"recorded minimum {CASSENAER['range'][0]:g} mV", below),
-        (f"pin: the solved level {level:.4g} realises {got:.3f} mV, within {PIN_TOLERANCE:.0%} of "
-         f"the locust mean", abs(got / CASSENAER["mv"] - 1) <= PIN_TOLERANCE),
-        (f"pin: {PRIMARY} does not spike at the frozen strengths at either reversal",
-         not bool(len(frozen_arm[(frozen_arm.output == PRIMARY) & (frozen_arm.spikes > 0)]))),
-        (f"pin: {PRIMARY} spikes at the pinned level under a cue in the block's range",
-         bool(len(pinned[pinned.spikes > 0]))),
-        ("pin: an output cell spikes at the frozen strengths under a cue in the block's range",
-         bool(len(spiking))),
+        (
+            f"pin: the model's KC-to-{PRIMARY} unitary {model_mv:.3f} mV is below the locust's "
+            f"recorded minimum {CASSENAER['range'][0]:g} mV",
+            below,
+        ),
+        (
+            f"pin: the solved level {level:.4g} realises {got:.3f} mV, within {PIN_TOLERANCE:.0%} of "
+            f"the locust mean",
+            abs(got / CASSENAER["mv"] - 1) <= PIN_TOLERANCE,
+        ),
+        (
+            f"pin: {PRIMARY} does not spike at the frozen strengths at either reversal",
+            not bool(len(frozen_arm[(frozen_arm.output == PRIMARY) & (frozen_arm.spikes > 0)])),
+        ),
+        (
+            f"pin: {PRIMARY} spikes at the pinned level under a cue in the block's range",
+            bool(len(pinned[pinned.spikes > 0])),
+        ),
+        (
+            "pin: an output cell spikes at the frozen strengths under a cue in the block's range",
+            bool(len(spiking)),
+        ),
         ("pin: no run censored", not bool(df.censored.any())),
     ]
 
@@ -584,12 +610,18 @@ def loop_block(
           "list holds no ionotropic excitatory glutamate receptor, so it cannot exclude one")  # fmt: skip
     table.to_parquet("data/teaching-loops.parquet", index=False)
     return [
-        (f"loops: {ALPHA1['mbon']} onto {ALPHA1['dan']} is present with ipsilateral synapses",
-         bool(len(alpha)) and float(alpha.ipsi_synapses.sum()) > 0),
-        (f"loops: the gamma-4 MBON-to-DAN projection is dominated by {PRIMARY}",
-         str(g4.sort_values("synapses").iloc[-1].mbon) == PRIMARY),
-        ("loops: the model's gamma-4 MBON-to-DAN sign matches Cohn Fig 3D",
-         (inhibitory / total < 0.5) == (COHN["fig3d"]["g4"] == "excited")),
+        (
+            f"loops: {ALPHA1['mbon']} onto {ALPHA1['dan']} is present with ipsilateral synapses",
+            bool(len(alpha)) and float(alpha.ipsi_synapses.sum()) > 0,
+        ),
+        (
+            f"loops: the gamma-4 MBON-to-DAN projection is dominated by {PRIMARY}",
+            str(g4.sort_values("synapses").iloc[-1].mbon) == PRIMARY,
+        ),
+        (
+            "loops: the model's gamma-4 MBON-to-DAN sign matches Cohn Fig 3D",
+            (inhibitory / total < 0.5) == (COHN["fig3d"]["g4"] == "excited"),
+        ),
     ]
 
 
@@ -701,11 +733,16 @@ def teaching_block(
           f"Hz cue against {BASELINE_FIRING}, and {at_cue:.4f} on the block's {CUE_HZ:g} Hz cue, "
           "which depolarises the DANs through their own KC input")  # fmt: skip
     rows: learning.Bounds = [
-        (f"teaching: the {OPTICAL_NS:g} nS drive delivers {at_20:.3f} spikes per cell per pulse "
-         f"on the 20 Hz cue, inside {BASELINE_FIRING}",
-         BASELINE_FIRING[0] <= at_20 <= BASELINE_FIRING[1]),
-        (f"teaching: the same drive delivers {at_cue:.3f} on the {CUE_HZ:g} Hz cue, the "
-         f"half-firing regime {HALF_FIRING}", HALF_FIRING[0] < at_cue < HALF_FIRING[1]),
+        (
+            f"teaching: the {OPTICAL_NS:g} nS drive delivers {at_20:.3f} spikes per cell per pulse "
+            f"on the 20 Hz cue, inside {BASELINE_FIRING}",
+            BASELINE_FIRING[0] <= at_20 <= BASELINE_FIRING[1],
+        ),
+        (
+            f"teaching: the same drive delivers {at_cue:.3f} on the {CUE_HZ:g} Hz cue, the "
+            f"half-firing regime {HALF_FIRING}",
+            HALF_FIRING[0] < at_cue < HALF_FIRING[1],
+        ),
         ("teaching: no delivery run censored", not bool(delivery.censored.any())),
     ]
     frames = []
@@ -734,12 +771,20 @@ def teaching_block(
     loop = float(probes["through feedback"][arms[1][0]])
     re_exposed = float(window["through feedback"][arms[1][0]])
     rows += [
-        ("teaching: the silenced arm reproduces the frozen arm's probe move, the drift control",
-         abs(float(probes.moved["frozen"]) - drift) < 1e-12),
-        (f"teaching: the pinned arm's DAN response to reinforcement moves {loop:+.4f} spikes per "
-         f"cell per pulse through MBON feedback", True),
-        (f"teaching: the trained cue alone moves the DAN set {re_exposed:+.2f} spikes through "
-         "MBON feedback", True),
+        (
+            "teaching: the silenced arm reproduces the frozen arm's probe move, the drift control",
+            abs(float(probes.moved["frozen"]) - drift) < 1e-12,
+        ),
+        (
+            f"teaching: the pinned arm's DAN response to reinforcement moves {loop:+.4f} spikes per "
+            f"cell per pulse through MBON feedback",
+            True,
+        ),
+        (
+            f"teaching: the trained cue alone moves the DAN set {re_exposed:+.2f} spikes through "
+            "MBON feedback",
+            True,
+        ),
     ]
     return rows, table
 

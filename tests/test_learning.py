@@ -153,9 +153,7 @@ def test_the_observation_map_reproduces_hige_s_own_charge_and_spike_pair() -> No
         assert charge > fired  # spikes fall further than charge: the readout expands
 
 
-@pytest.mark.parametrize(
-    "constants", [STEP3, plasticity.RULE, SATURABLE, GATED_RULE, GATED_LINEAR]
-)
+@pytest.mark.parametrize("constants", [STEP3, plasticity.RULE, SATURABLE, GATED_RULE, GATED_LINEAR])
 def test_the_stored_replay_equals_the_event_loop_under_any_gains(constants: dict) -> None:
     # One recording of the traces serves every gain: the closed form on the stored
     # coincidence and IP3 reads equals observe and apply under those gains, pair for pair.

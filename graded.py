@@ -209,8 +209,9 @@ def main() -> int:
         return 1
     model = Model(ol, p)
     constants, table = fit(model, rec)
-    model_identity.print_identity(ol, p, settings=dict(zip(("tau_ms", "v0_mv", "gain"),
-                                                         constants, strict=True)))
+    model_identity.print_identity(
+        ol, p, settings=dict(zip(("tau_ms", "v0_mv", "gain"), constants, strict=True))
+    )
     print(f"\n  fitted tau {constants[0]} ms, V0 {constants[1]} mV, gain {constants[2]}: lamina "
           f"correlation {table.correlation.max():.3f}")  # fmt: skip
     names = [t for t in rec.type if t in set(ol.neurons.type) or t in polarity.FAMILIES]

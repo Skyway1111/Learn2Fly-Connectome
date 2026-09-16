@@ -383,10 +383,8 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
     consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits, lo, hi,
 ):  # fmt: skip
     """The launch's KC (kind 0) and DAN (kind 1) spikes in time order, then every pair to t1."""
-    # Rows outside [lo, hi) belong to another thread's block. `reads` logs each KC spike's read
-    # as (pair, the gated IP3, the coincidence so far) when it has room, for `learning.Replay`'s
-    # solve: the gate scales `eta_e` per spike, so `eta_e` times the logged value is the loop's
-    # own exponent and the replay stays one gain times one recorded quantity.
+    # Rows outside [lo, hi) belong to another thread's block. `reads` logs each KC spike's read as
+    # (pair, gated IP3, coincidence so far) for `learning.Replay`: `eta_e` times it is the exponent.
     ncomp = dop.shape[1]
     log = reads.shape[0] > 0
     for q in range(t.size):
@@ -395,9 +393,8 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
             if i < lo or i >= hi:
                 continue
             for c in range(ncomp):
-                # The gate reads the trace this spike leaves, so a cell's first spike is still
-                # weak and a driven cell's later ones are not; the jump itself comes after the
-                # loop. The trace is the KC's own, so `tau_k` is column 0's for every column.
+                # The gate reads the trace this spike leaves (a first spike is weak, a driven
+                # cell's later ones are not); the jump comes after the loop, `tau_k` is column 0's.
                 scale = _gate(
                     k[i] * np.exp(-(t[q] - tk[i]) / consts[c, 0]) + 1.0, consts[c, 13],
                     consts[c, 14], consts[c, 15],
@@ -663,7 +660,10 @@ class Rule:
         table = np.tile(np.array(self.consts), (self.dop.shape[2], 1))
         for name, rule in rules.items():
             table[COMPARTMENTS.index(name)] = Rule.new(self.comp, 1, self.arm, rule).consts
-        for at, what in ((0, "tau_k, the KC's own calcium trace"), (8, "the ceiling `apply` clips")):
+        for at, what in (
+            (0, "tau_k, the KC's own calcium trace"),
+            (8, "the ceiling `apply` clips"),
+        ):
             if (table[:, at] != self.consts[at]).any():
                 msg = f"{what} is one value for every compartment, not a per-compartment constant"
                 raise ValueError(msg)
@@ -730,9 +730,8 @@ class Rule:
         # The maps follow the compartments and the arm, both fixed for a rule's life, and the
         # state entries are the rule's own arrays, so one view serves every experience.
         if self.gated or self.varied:
-            # The device rule stays exactly as step 4 froze it, so the gate and the
-            # per-compartment constants are host-only; a device arm would silently run
-            # ungated on one vector (plans 2026-09-16, 2026-09-16-bank).
+            # The device rule stays as step 4 froze it: the gate and per-compartment constants
+            # are host-only, since a device arm would silently run ungated on one vector.
             msg = ("the gate and per-compartment constants have no device path: set "
                    "parallel.RULE_ON_DEVICE = False")  # fmt: skip
             raise ValueError(msg)

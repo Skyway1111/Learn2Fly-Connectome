@@ -162,8 +162,11 @@ def main() -> int:
                   + ", ".join(f"{k} {v:,}" for k, v in counts.items() if v)
                   + f"; g4 share of the gL contacts {share:.3f}")  # fmt: skip
             cre = df.compartment[sel & (df.neuropil == "CRE")].value_counts()
-            print("    CRE: " + ", ".join(f"{k} {v:,}" for k, v in cre.items() if v)
-                  + f"; whole-cell g4 share {counts.get('g4', 0) / max(sel.sum(), 1):.3f}")
+            print(
+                "    CRE: "
+                + ", ".join(f"{k} {v:,}" for k, v in cre.items() if v)
+                + f"; whole-cell g4 share {counts.get('g4', 0) / max(sel.sum(), 1):.3f}"
+            )
             if mbon == "MBON05":
                 mbon05_gl.append(gl.get("g4", 0))
     assert 12213 in mbon05_gl  # the right-input cell has its soma on the left

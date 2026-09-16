@@ -105,8 +105,10 @@ def tonic_runner(  # noqa: PLR0913 - the graph, the circuit, the brains, the cue
         weak = np.sort(np.random.default_rng(STREAM_SEED).choice(weak, size, replace=False))
     runner = Runner(circ, p, seeds, learning.at_rest(comp, seeds), cues[0].cells, circ.dans,
                     geometry, name, cues=cues, weak_hz=weak_hz, weak_cells=weak)  # fmt: skip
-    if any(s.censored for s in runner.brain.run(RUN_IN_MS,
-                                                runner.background(comp, circ.sub.n, RUN_IN_MS))):
+    if any(
+        s.censored
+        for s in runner.brain.run(RUN_IN_MS, runner.background(comp, circ.sub.n, RUN_IN_MS))
+    ):
         raise ValueError(f"{name} run-in censored")
     return runner
 
@@ -265,9 +267,7 @@ def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Para
     # Within one event and one seed the four histories share a raster, so any spread in the
     # delivered cue rate is the circuit's own feedback on the strengths they differ in. Seeds
     # draw different rasters and are not compared.
-    spread = float(
-        reads.groupby(["event", "seed"]).kc_hz.apply(lambda g: g.max() - g.min()).max()
-    )
+    spread = float(reads.groupby(["event", "seed"]).kc_hz.apply(lambda g: g.max() - g.min()).max())
     rest = table.query("event == 'retrieval' and instrument == 'isolated'")
     moved = abs(float(rest.rest_w.iloc[0]) / float(acquired.rest_w.iloc[0]) - 1)
     contracted = 1 - float(rest.r_w.abs().max())
@@ -346,9 +346,9 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
     # A's retention is its contrast over its own acquisition; B's acquisition is B's own cell
     # at learn_b and never that one (research/methods/evidence.md, "Learning").
     own = table.query("(cue == 'a' and stage == 'learn_a') or (cue == 'b' and stage == 'learn_b')")
-    table["retained"] = table.contrast_w.to_numpy() / own.set_index("cue").contrast_w.reindex(
-        table.cue
-    ).to_numpy()
+    table["retained"] = (
+        table.contrast_w.to_numpy() / own.set_index("cue").contrast_w.reindex(table.cue).to_numpy()
+    )
     learning.show(table, 5)
     marked = pd.concat(changes, ignore_index=True)
     g4 = marked[marked.compartment == GAMMA4].drop(columns=["compartment"])
@@ -432,9 +432,10 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the brains, the loa
                                                   weight[cues[q].name]),
                          "own_w": weighted(w[0], weight[cues[q].name])})  # fmt: skip
     table = pd.DataFrame(rows)
-    table["retained"] = table.contrast_w.to_numpy() / table[table.age == 0].set_index(
-        "cue"
-    ).contrast_w.reindex(table.cue).to_numpy()
+    table["retained"] = (
+        table.contrast_w.to_numpy()
+        / table[table.age == 0].set_index("cue").contrast_w.reindex(table.cue).to_numpy()
+    )
     print("acquisition against load, each cue's own contrast at the load it was learned:")
     learning.show(table[table.age == 0].drop(columns=["age", "retained"]), 5)
     print("retention against load, each earlier cue's contrast over its own acquisition:")

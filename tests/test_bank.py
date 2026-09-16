@@ -172,7 +172,9 @@ def test_the_cascade_moves_liquid_between_beakers_and_leaks_only_at_the_end() ->
     for _ in range(5):
         was, last = float((fly.u @ c_k)[0]), float(fly.u[0, -1])
         fly.step(drive := rng.normal(size=1))
-        assert float((fly.u @ c_k)[0]) - was == pytest.approx(float(drive[0]) - g_last * last, abs=1e-12)
+        assert float((fly.u @ c_k)[0]) - was == pytest.approx(
+            float(drive[0]) - g_last * last, abs=1e-12
+        )
     assert fly.into[0] == 0.0
     assert fly.out[0] == pytest.approx(0.125)
     assert fly.state == depth

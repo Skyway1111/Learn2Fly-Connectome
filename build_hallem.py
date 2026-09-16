@@ -84,7 +84,9 @@ def series(s1: pd.DataFrame, s2: pd.DataFrame) -> pd.DataFrame:
         for c in DECADES
         for r in s1.columns
     ]
-    return pd.DataFrame(rows, columns=["receptor", "odour", "log_dilution", "hz", "hz_1e2", "ceiling"])
+    return pd.DataFrame(
+        rows, columns=["receptor", "odour", "log_dilution", "hz", "hz_1e2", "ceiling"]
+    )
 
 
 def hill(hz_1e2: np.ndarray, ceiling: np.ndarray, log_dilution: np.ndarray,
@@ -113,8 +115,9 @@ def forms(df: pd.DataFrame, train: pd.DataFrame) -> dict[str, np.ndarray]:
     per = {r: fit(g) for r, g in train.groupby("receptor")}
     return {
         "hill, one slope": hill(df.hz_1e2, df.ceiling, df.log_dilution, n),
-        "hill, per receptor": hill(df.hz_1e2, df.ceiling, df.log_dilution,
-                                   df.receptor.map(per).fillna(n).to_numpy()),  # fmt: skip
+        "hill, per receptor": hill(
+            df.hz_1e2, df.ceiling, df.log_dilution, df.receptor.map(per).fillna(n).to_numpy()
+        ),  # fmt: skip
         "fraction per decade": df.hz_1e2 * f ** -(df.log_dilution + 2),
         "linear in dilution": df.hz_1e2 * LINEAR_FRACTION ** -(df.log_dilution + 2),
     }
@@ -130,10 +133,17 @@ def held_out(live: pd.DataFrame) -> pd.DataFrame:
         for name, pred in forms(test, live[live.odour != odour]).items():
             got.setdefault(name, []).append(np.asarray(pred))
     obs = np.concatenate(obs)
-    at = np.concatenate([live[live.odour == odour].log_dilution.to_numpy() for odour in DOSE_ODOURS])
+    at = np.concatenate(
+        [live[live.odour == odour].log_dilution.to_numpy() for odour in DOSE_ODOURS]
+    )
     rows = [
-        (name, np.sqrt((e**2).mean()), np.median(abs(e)), e.mean(),
-         *(np.sqrt((e[at == c] ** 2).mean()) for c in DECADES[1:]))  # fmt: skip
+        (
+            name,
+            np.sqrt((e**2).mean()),
+            np.median(abs(e)),
+            e.mean(),
+            *(np.sqrt((e[at == c] ** 2).mean()) for c in DECADES[1:]),
+        )  # fmt: skip
         for name, v in got.items()
         for e in [np.concatenate(v) - obs]
     ]
@@ -147,7 +157,9 @@ def door_check(s1: pd.DataFrame) -> tuple[int, int]:
     for receptor in s1.columns:
         csv = pd.read_csv(f"{DOOR}{receptor}.csv", sep=";")
         col: dict[str, float] = {}
-        for name, value in zip(csv.Name.astype(str).str.lower(), csv["Hallem.2006.EN"], strict=True):
+        for name, value in zip(
+            csv.Name.astype(str).str.lower(), csv["Hallem.2006.EN"], strict=True
+        ):
             col.setdefault(name, value)
         for name, value in s1.drop(index=SFR_ROW)[receptor].items():
             got = col.get(name.lower(), np.nan)

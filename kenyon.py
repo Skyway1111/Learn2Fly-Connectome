@@ -248,7 +248,7 @@ def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
         y = (hz / ceiling.reindex(hz.index)).clip(0.0, 1 - DOSE_EPS)
         at = _dilution_of(dilution, part) + np.log10(share) - DOSE_PIN
         dose = dose + (y / (1 - y)) ** (1 / DOSE_HILL) * 10.0**at
-    return _by_glomerulus(ceiling.reindex(dose.index) / (1 + dose ** -DOSE_HILL))
+    return _by_glomerulus(ceiling.reindex(dose.index) / (1 + dose**-DOSE_HILL))
 
 
 def _dilution_of(dilution: float | Mapping[str, float], label: str) -> float:
