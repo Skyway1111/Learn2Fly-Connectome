@@ -131,6 +131,14 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   from Turner 2008's weak-responder spike counts and Honegger 2011's trial reliability. The
   voltage form is inert under a commanded cue: every probed KC sits at or below rest at every
   step. [The gate as a rule form](../learning/gate.md).
+- Step 7's contrast benchmark, six seeds, 56 of 64 bounds: a cue-only read at 25 s moves the
+  unmodified history's cued gamma-4 strength 0.00000 and contracts the learned contrast
+  0.01224, so the inert read at rest scored the operating point and not retention. The
+  contrast's per-25 s contraction is 0.9986 under background or an irrelevant cue, 0.98778
+  under one retrieval, which reproduces step 4's independently fitted 34 min read-tau to
+  4e-5, and 0.7476 under one new pairing at overlap 1/3. Every history's contrast contracts
+  by one per-edge affine factor to 1.5e-13. Cue 0 of a sixteen-association stream keeps 0.392
+  of its acquisition at fixed persistent state. [Retention](../learning/retention.md).
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
@@ -172,6 +180,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | The weak rate is sourced but the population is not: every unintended cell fires at the weak responder's own rate, where about 11% of KCs respond weakly to a given odour. The voltage form is untested rather than refuted, since a commanded cue delivers no depolarization | [The gate as a rule form](../learning/gate.md) |
 | DoOR's scale is now a fitted dose model, but its blend rule is dose addition with no mixture recording behind it, its slope is shared because 3 to 27 points per receptor do not identify one, and 3-octanol and 4-methylcyclohexanol keep DoOR's merged consensus because Hallem never screened them | [The dose model](../olfaction/dose-model.md) |
 | The Kenyon cells' reversal is one equation's solution at the model's APL conductance, not a measurement, and it reads -9.755 where Fig 5D reads -10; inhibiting every unconnected KC or none against Inada's half; the APL strength calibration was chosen at `E_I` -60 and recruits 1.71% at -78.4 | [KC reversal](../mushroom-body/kc-reversal.md) |
+| The off-target write's ratio depends on the start: 12.6 to 1 from strength 1 on silence against 0.17 to 0.20 from the tonic rest at the same 0.5 Hz; step 5's share law does not hold under `TONIC`; MBON05's charge contrast reverses sign at 5 Hz weak activity; the compartment-bank test and the odour-driven rows are unrun | [Retention](../learning/retention.md), [Interference](../learning/interference.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 | The KC-to-MBON unitary search closed negative for Drosophila, so the level rests on a locust recording that Hige's own 200 pA baseline contradicts; MBON05's input resistance is the anatomy rule's output and the only recorded MBON resistance would close most of the same gap; the APL-to-MBON weight is unconstrained by any recording; the MBON's chloride reversal turns on QX-314's unnamed salt; the model's gamma-4 MBON-to-DAN sign disagrees with Cohn 2015 Fig 3D | [Teaching loop](../learning/teaching-loop.md) |

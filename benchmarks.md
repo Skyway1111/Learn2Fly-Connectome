@@ -526,3 +526,13 @@ short report is dominated by the queue and only the times below were taken with 
 | `python representation.py --bank --apl`, 7 arms of 150 runs plus the nested Inada figures | about 5 min | `data/kenyon-step7-ei-bank.log` |
 | `python data/record_step7_ei.py`, step 1 APL rows at two reversals | about 2 min | `data/kenyon-step7-ei-loading.log` |
 | `python -m pytest tests`, 227 tests, 3 new | 541 s | `data/kenyon-step7-ei-pytest.log`; all passed, 28 Brian2 deprecation warnings |
+Step 7's contrast benchmark, 2026-09-16, on the frozen gamma-4 circuit under `learning.TONIC`,
+six seeds. Each block shares one 120 s run-in and runs its matched histories as branches of one
+session, so the widths are 4, 3 and 17 branches by six seeds.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python retention.py` | 1,577 s; contrast 398, sequence 553, stream 611 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
+| `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
+| `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |
+| `python -m pytest tests`, 235 tests | 513 s | `data/retention-step7-tests.log`; all passed, 28 Brian2 deprecation warnings, so `learning.at_rest` and the run-in through `Runner.background` change no existing number |
