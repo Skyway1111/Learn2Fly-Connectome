@@ -52,9 +52,7 @@ DOOR_CAS = {
 # `dose_rates`' model (research/olfaction/dose-model.md, `build_hallem.py`): each odour-receptor
 # pair's DoOR rate is its position on one saturating curve per receptor, and a decade of
 # dilution shifts it DOSE_HILL in logit10 of the rate over that receptor's DoOR ceiling.
-# The slope leave-one-odorant-out picks on Hallem 2006's Table S2, per decade. Si 2019 Fig 3A
-# fits one shared coefficient over 21 ORNs and 34 odorants and reads ~0.7 on spike rates.
-DOSE_HILL = 0.68
+DOSE_HILL = 0.68  # per decade, what leave-one-odorant-out picks; Si 2019 Fig 3A reads ~0.7
 DOSE_PIN = -2.0  # DoOR's merged matrix is Hallem's 1:100, so its rates pin this dilution
 DOSE_EPS = 0.002  # the normalised rate is clipped into (DOSE_EPS, 1 - DOSE_EPS) before the logit
 # Hallem's own delivery, 5.9 of 29.9 ml/s of odour flow by Turner 2008's Fig 5 match, is this
@@ -211,9 +209,9 @@ def _ceilings() -> pd.Series:
     """Per receptor, DoOR's own largest rate: the ceiling `dose_rates` normalises against."""
     # The matrix that supplies a pair's 1:100 rate has to supply the ceiling that rate is a
     # fraction of. Hallem's 110-odorant screen maxima agree with these to r 0.87, median ratio
-    # 0.84, but a screen ceiling below a DoOR rate would put a pair off its own curve.
-    # The ceiling sits DOSE_EPS above DoOR's own maximum, so the strongest pair lands at
-    # 1 - DOSE_EPS and every rate at the pin comes back out of `dose_rates` unchanged.
+    # 0.84, but a screen ceiling below a DoOR rate would put a pair off its own curve. The
+    # ceiling sits DOSE_EPS above DoOR's maximum, so the strongest pair lands at 1 - DOSE_EPS
+    # and every rate at the pin comes back out of `dose_rates` unchanged.
     _, matrix, _ = _door()
     lo, hi = DOOR_SCALE
     return (matrix.max() * (hi - lo) + lo).fillna(1.0).clip(lower=1.0) / (1 - DOSE_EPS)
