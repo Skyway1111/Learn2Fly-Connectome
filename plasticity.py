@@ -87,6 +87,29 @@ def row_bounds(rows: int, parts: int) -> np.ndarray:
     return np.linspace(0, rows, parts + 1).astype(np.int64)
 
 
+# The rule state a backend advances, in the order `gpu.prepare_rule` uploads it. The first
+# nine are (B, N, C), then the KC trace and its stamp (B, N), then the strengths (B, E, C).
+DEVICE_STATE = ("dop", "g", "ip3", "camp", "er", "alpha", "beta", "ts", "coin", "k", "tk", "w")
+
+
+class DeviceView(NamedTuple):
+    """One `Rule` as a backend sees it: the arrays it advances, the maps, and the constants."""
+
+    state: dict  # DEVICE_STATE name -> the rule's own array, written back in place
+    consts: np.ndarray
+    rule_row: np.ndarray  # neuron -> its row in the kernel's `fired`, KC rows then DAN rows
+    dose_ptr: np.ndarray  # per KC row, its doses in ascending DAN row, the record's order
+    dose_dan: np.ndarray
+    dose_col: np.ndarray
+    dose_amt: np.ndarray
+    edge_ptr: np.ndarray  # per KC row, its plastic edges
+    edge_of: np.ndarray
+    share: np.ndarray
+    rows: int  # `fired` rows: the KC rows and the DAN rows
+    camp_on: bool
+    ip3_on: bool
+
+
 class Compartments(NamedTuple):
     """The plastic edges' compartment shares and every tiling DAN's dose onto the KC rows."""
 
@@ -479,6 +502,7 @@ class Rule:
     # per replicate, `observe(reads=True)`'s log: (pair, IP3 read, coincidence so far) per KC spike
     reads: list = field(default_factory=list)
     _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
+    _view: DeviceView | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def new(
@@ -636,9 +660,36 @@ class Rule:
             ).sum()
         )
 
+    def device_view(self) -> DeviceView:
+        """This rule for a backend that advances it in the launch (gpu-design.md, milestone 5)."""
+        # The maps follow the compartments and the arm, both fixed for a rule's life, and the
+        # state entries are the rule's own arrays, so one view serves every experience.
+        if self._view is not None:
+            return self._view
+        # A DAN's doses are regrouped by the KC row they land on, ascending DAN inside a row,
+        # which is the order the spike record delivers them in; the edges are `edges_of`.
+        comp = self.comp
+        n = comp.kcs.size
+        dan = np.repeat(np.arange(comp.dans.size), np.diff(comp.ptr))
+        at = np.lexsort((dan, comp.target))
+        dose_ptr = np.searchsorted(comp.target[at], np.arange(n + 1)).astype(np.int64)
+        edge_ptr, edge_of = self.edges_of()
+        rule_row = np.where(comp.kc_of >= 0, comp.kc_of,
+                            np.where(comp.dan_of >= 0, n + comp.dan_of, -1)).astype(np.int32)  # fmt: skip
+        self._view = DeviceView(
+            {name: getattr(self, name) for name in DEVICE_STATE}, np.array(self.consts),
+            rule_row, dose_ptr, (n + dan[at]).astype(np.int32),
+            comp.label[at].astype(np.int32), comp.dose[at], edge_ptr.astype(np.int64),
+            edge_of.astype(np.int32), comp.share, n + comp.dans.size,
+            self.arm != "dopr1", self.arm not in ("dopr2", "gq"),
+        )  # fmt: skip
+        return self._view
+
     def copy(self) -> Rule:
         arrays = {k: v.copy() for k, v in vars(self).items() if isinstance(v, np.ndarray)}
-        return replace(self, samples=list(self.samples), reads=list(self.reads), **arrays)
+        # the view holds this rule's own arrays, so a copy builds its own on first use
+        return replace(self, samples=list(self.samples), reads=list(self.reads), _view=None,
+                       **arrays)  # fmt: skip
 
 
 def rule_hash(rule: dict | None = None) -> str:

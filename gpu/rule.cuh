@@ -175,4 +175,71 @@ __device__ inline bool spike_read(const Pairs& p, int64_t row, int c, const doub
     return x != 0.0;
 }
 
+// One replicate's slice of the stack.
+__device__ inline Pairs at(const Pairs& p, int b) {
+    Pairs q = p;
+    const long long o = (long long)b * p.N * p.C, ok = (long long)b * p.N;
+    q.dop += o; q.g += o; q.ip3 += o; q.camp += o; q.er += o;
+    q.alpha += o; q.beta += o; q.ts += o; q.coin += o;
+    q.k += ok; q.tk += ok;
+    return q;
+}
+
+// Compose one KC row's affine map onto its edges' labelled strengths, clip, rewrite their
+// efficacy, and reset the map. An unmoved pair holds alpha 1 and beta 0, so composing a whole
+// row when any of its compartments moved is the identity on the rest (plasticity.Rule.apply).
+__device__ inline void compose(const RuleIn& r, const Pairs& pb, int i, int b, int B, float* eff) {
+    const int C = pb.C;
+    const double w_max = r.consts[W_MAX];
+    for (long long q = r.edge_ptr[i]; q < r.edge_ptr[i + 1]; q++) {
+        const int e = r.edge_of[q];
+        double* w = r.w + ((long long)b * r.E + e) * C;
+        const double* sh = r.share + (long long)e * C;
+        double f = 1.0;
+        for (int c = 0; c < C; c++) {
+            if (sh[c] > 0.0) {
+                const long long at_c = (long long)i * C + c;
+                const double v = pb.alpha[at_c] * w[c] + pb.beta[at_c];
+                w[c] = v < 0.0 ? 0.0 : (v > w_max ? w_max : v);
+            }
+            f += sh[c] * (w[c] - 1.0);
+        }
+        eff[(long long)e * B + b] = (float)f;
+    }
+    for (int c = 0; c < C; c++) {
+        pb.alpha[(long long)i * C + c] = 1.0;
+        pb.beta[(long long)i * C + c] = 0.0;
+    }
+}
+
+// One KC row and run through the block's events in step order: its own spikes read the IP3 its
+// compartments hold and jump its trace, and every firing DAN that doses it adds to D. Returns
+// whether the row's map moved, which is the only reason to compose it.
+__device__ inline bool block_events(const RuleIn& r, const Pairs& pb, int i, int b, int B,
+                                    unsigned mask, int t0) {
+    const int C = pb.C;
+    const unsigned own = r.fired[(long long)i * B + b];
+    const long long q0 = r.dose_ptr[i], q1 = r.dose_ptr[i + 1];
+    bool moved = false;
+    while (mask) {
+        const int k = __ffs((int)mask) - 1;
+        mask &= mask - 1;
+        const double t = r.t0_ms + (t0 + k) * r.dt_ms;
+        if ((own >> k) & 1u) {  // a KC spike reads every compartment, so every one advances
+            for (int c = 0; c < C; c++)
+                moved |= advance(pb, i, c, t, r.consts, r.camp_on != 0, r.ip3_on != 0);
+            for (int c = 0; c < C; c++) moved |= spike_read(pb, i, c, r.consts);
+            pb.k[i] = pb.k[i] * exp(-(t - pb.tk[i]) / r.consts[TAU_K]) + 1.0;
+            pb.tk[i] = t;
+        }
+        for (long long q = q0; q < q1; q++)  // ascending DAN row, the record's order
+            if ((r.fired[(long long)r.dose_dan[q] * B + b] >> k) & 1u) {
+                const int c = r.dose_col[q];  // a dose advances the pair it lands on, alone
+                moved |= advance(pb, i, c, t, r.consts, r.camp_on != 0, r.ip3_on != 0);
+                pb.dop[(long long)i * C + c] += r.dose_amt[q];
+            }
+    }
+    return moved;
+}
+
 }  // namespace rule

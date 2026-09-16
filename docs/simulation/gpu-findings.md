@@ -156,6 +156,22 @@ of the recorded environment, not permanent properties of external services.
   events land per lane-block on the circuit under tonic drive, so a lane with an empty list
   now neither clears the accumulators nor reads them, which is exact: it is adding zeros.
 
+- **A rule phase inside the launch is latency-bound, not throughput-bound.** One f64 thread
+  per touched (pair, run) is the right shape for the arithmetic and the wrong one for the
+  arrival rate: the learning circuit carries about 0.35 KC spikes and DAN doses per 1.8 ms
+  block over six replicates, so a phase that runs 555 times a second spends its time on the
+  walk and on warp divergence, not on the rule. In the kernel the tonic workload costs 0.217 s
+  per simulated second against the host rule's 0.074, while a probed head cut into 2 ms
+  launches costs 0.58 s against 4.17. `session.Session.run` hands the rule to the kernel
+  exactly where it would otherwise have chunked the launch for it. Count the events per block
+  before moving a loop into a cooperative kernel.
+
+- **A dose lands on one compartment, not on the row.** The device rule advanced all nine
+  compartments at every event step, which is exact, since a pair advanced early reaches the
+  same state at its next event, and nine times the work. A KC spike does read all nine; a DAN
+  dose reads one. The first shape cost 0.261 s per simulated second where the second costs
+  0.217, and the report told the difference before any profiler did.
+
 - **`gpu.available()` stats the toolkit, and `parallel.launch` asks it every launch.** The
   `nvcc.exe` existence check was 54 us of a 2 ms launch's 0.8 ms of host time. The answer
   cannot change inside a process and is cached.

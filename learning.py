@@ -22,8 +22,10 @@ from scipy import optimize, stats
 import build_handler
 import conditioning
 import connectome
+import gpu
 import lif
 import model_identity
+import parallel
 import plasticity
 import reflexes
 import session
@@ -1605,16 +1607,25 @@ def launch_block(
 ) -> Bounds:
     print(f"\n== launch: 5% KC cue at 100 Hz, TONIC {TONIC}, one shared raster")
     print(f"selected FINE_MS {FINE_MS:g} ms; the declared 50 ms bounds remain in the verdict")
+    # The launch lengths compare the host rule's resolution against itself, so those arms run
+    # on that path; `block` is the kernel advancing the rule inside the launch at its own 1.8 ms
+    # block, which is what every other block of the report runs on (gpu-design.md, milestone 5).
+    was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, False
+    on_card = was is not False and gpu.available()
     runner = tonic_runner(c, circ, p, seeds, RECORD._replace(hz=100.0), "launch")
     runner.mark()
     strengths = {}
-    for ms in (0.0, 50.0, 10.0, 2.0):
-        runner.brain.restore(runner.snapshot)
-        runner.trials = runner.pre_trials
-        runner.trial(
-            f"{ms:g} ms" if ms else "head", "pairing", conditioning.FORWARD_MS, launch_ms=ms
-        )
-        strengths[ms] = runner.brain.rule.w.copy()
+    try:
+        for label, ms, on_device in (("head", 0.0, False), ("50 ms", 50.0, False),
+                                     ("10 ms", 10.0, False), ("2 ms", 2.0, False),
+                                     ("block", 0.0, True)):  # fmt: skip
+            parallel.RULE_ON_DEVICE = on_device and on_card
+            runner.brain.restore(runner.snapshot)
+            runner.trials = runner.pre_trials
+            runner.trial(label, "pairing", conditioning.FORWARD_MS, launch_ms=ms)
+            strengths[label] = runner.brain.rule.w.copy()
+    finally:
+        parallel.RULE_ON_DEVICE = was
     df = runner.frame()
     out = df.query("role == 'output' and output in ['MBON05', 'MBON21']")
     show(
@@ -1627,20 +1638,21 @@ def launch_block(
         g = out[out.output == output]
         ref = g[g.arm == "2 ms"].charge_pc
         cv = float(ref.std() / ref.mean())
-        for ms in (0.0, 50.0, 10.0):
-            label = f"{ms:g} ms" if ms else "head"
+        for label in ("head", "50 ms", "10 ms", "block"):
             error = float(abs(g[g.arm == label].charge_pc.mean() / ref.mean() - 1))
             print(f"{output} {label} charge relative error {error:.6g}; trial CV {cv:.6g}")
-            if ms == 50:
-                rows.append((f"launch 50 ms: {output} charge within trial CV of 2 ms", error <= cv))
+            if label in ("50 ms", "block"):
+                rows.append((f"launch {label}: {output} charge within trial CV of 2 ms",
+                             error <= cv))  # fmt: skip
     mask = runner.brain.rule.comp.share > 0
-    ref = np.log(np.maximum(strengths[2.0][:, mask], np.finfo(float).tiny)).mean()
-    for ms, strength in strengths.items():
+    ref = np.log(np.maximum(strengths["2 ms"][:, mask], np.finfo(float).tiny)).mean()
+    for label, strength in strengths.items():
         mean = np.log(np.maximum(strength[:, mask], np.finfo(float).tiny)).mean()
         delta = float(abs(mean - ref))
-        print(f"launch {ms:g} ms, final labelled mean log strength {mean:.9f}, delta {delta:.3g}")
-        if ms == 50:
-            rows.append(("launch 50 ms: mean log strength within 1e-3 of 2 ms", delta <= 1e-3))
+        print(f"launch {label}, final labelled mean log strength {mean:.9f}, delta {delta:.3g}")
+        if label in ("50 ms", "block"):
+            rows.append((f"launch {label}: mean log strength within 1e-3 of 2 ms",
+                         delta <= 1e-3))  # fmt: skip
     df.to_parquet("data/learning-launch.parquet", index=False)
     return rows
 

@@ -18,10 +18,10 @@ arithmetic floor for six replicates is about 5 ms per simulated second.
 | Where the time goes | Measured | Source |
 |---|---|---|
 | A 2 ms launch in a probed head | kernel 0.102 ms, host outside it 0.601, the rule 0.793; 0.221, 0.797 and 1.218 at milestone 1 | `gpu_probe.py` |
-| Probed heads per report | about 160,000 launches | `FINE_MS` 2 on every pairing and every tonic trial |
+| Probed heads per report | one launch each now, about 160,000 before | the kernel advances the rule, so `FINE_MS` no longer cuts them |
 | A 25 s launch, circuit, six replicates | 43.6 us per 18-step block, against 169.8 at milestone 1: the cooperative loop and its two grid syncs 7.6, phase I 8.8, phase E and the event consumption 27.2 | `gpu_probe.floors`, differencing a graph with no edges |
 | Whole brain, eight runs | 0.91 s for the gate's trial eight times, against 1.46 | `gpu_probe.py` |
-| The rule on intertrial intervals | 0.040 s per simulated second per replicate against the kernel's 0.024. The DAN doses are 336 ms of 338 on a synthetic 5 s tonic record, the KC reads 2 and a full sweep 1 | the rule split in benchmarks.md |
+| The rule on intertrial intervals | 0.040 s per simulated second against the kernel's 0.024, and 0.217 with the rule in the kernel: its phase costs a fixed amount per block and the circuit carries 0.35 rule events per block. The DAN doses are 336 ms of 338 on a synthetic 5 s tonic record | the rule split in benchmarks.md |
 
 The circuit and the whole brain cost the same per step, so the circuit is latency-bound, not
 throughput-bound. Exact time-skipping is impossible under tonic drive: every block carries
@@ -39,8 +39,8 @@ events, and a geometric decay replayed as a power is not the sequential product.
 | Layout | `[field][run][neuron]` in f32 with a warp owning 32 neurons of one run; K accumulators unrolled into registers; the rule table transposed | Superseded by a smaller change. A warp owns `32 / B` whole neurons in the existing layout, which fills 30 of 32 lanes at six replicates over 30 consecutive words and needs no transpose. Phase I is 8.8 us of a 43.6 us block, so a transpose would address a fifth of what is left. The run-time-indexed accumulators stay in local memory, skipped by the lanes with no event |
 | Occupancy | Not in the first plan | Added. Registers set the cooperative grid: eight more live values moved ptxas from 80 to 138 and the grid from 252 blocks to 84, which cost 2.3x. `step_loop` carries `__launch_bounds__(BLOCK, 3)` and `gpu.ext().blocks(f64)` reports the grid a build resolves to |
 | Grid sized by n | Size the cooperative grid by the work | Retired. The scan reads 4.01, 2.83 and 2.47 s at 84, 168 and 252 blocks on one 25 s launch, so more blocks is strictly better and the two syncs are not the ceiling |
-| The rule | A phase after integration in every block: one f64 thread per touched (pair, run) replays its KC's spikes and doses in step order through `_advance` and `_transduced` verbatim, composes onto `w`, clips, and rewrites its edges' efficacy in one declared order. `FINE_MS` retires after its row | Open, and still the report's largest cost. Its `prange` now splits each replicate's rows across the machine's threads, which halved it, so the rule is 0.040 s per simulated second against the kernel's 0.024 and 0.793 ms of a 2 ms probed launch's 1.50 |
-| Branches and seeds | `Session.fork` tiles state and rule along the run axis: six intervals or two arms run as one batch | Open. A continued state carries one block phase, so its rows must share a length: the four receptor arms already do, and the six intervals do not, since only the -6,000 ms branch carries a 4,100 ms lead and the head lengths differ |
+| The rule | A phase after integration in every block: one f64 thread per touched (pair, run) replays its KC's spikes and doses in step order through `_advance` and `_transduced` verbatim, composes onto `w`, clips, and rewrites its edges' efficacy in one declared order | Built, and taken where it pays. The forms are `gpu/rule.cuh` term for term, and on one experience at a block's `launch_ms` both paths give one record and strengths inside 6e-13. Its phase costs a fixed amount per block, so `Session.run` hands the rule over exactly where it would otherwise have chunked the launch: a 3 s probed head is one launch of 0.64 s against 1,500 costing 2.95, and a 25 s tonic launch keeps the host rule, which the whole-report walls settle |
+| Branches and seeds | `Session.fork` tiles state and rule along the run axis: six intervals or two arms run as one batch | Open, and the next milestone. A continued state carries one block phase, so its rows must share a length: only the -6,000 ms branch carries a 4,100 ms lead and the head lengths differ per interval, so every branch takes the longest lead and the report is re-pinned |
 | Intertrial intervals | Skip the network, run the rule alone on the forced raster, only with the row below and as a declared approximation | Recommend dropping. The network is 0.028 of an interval's 0.095 s per simulated second, so the approximation saves 29% |
 | Fit | `Replay.solve` stores per-event coincidence and IP3 once; each gain solve becomes a closed-form replay | Built at milestone 1. `--fit` is 4.4 s after the graph load, and the stored replay is 1.11e-16 from the exact event loop at the solved constants |
 
@@ -50,7 +50,7 @@ events, and a geometric decay replayed as a power is not the sequential product.
 |---|---:|---:|---:|---|
 | Circuit, six replicates, one simulated second, kernel | 0.094 s | 0.024 s | 0.015 to 0.03 s | reached: 555 blocks near the sync floor with the integrate phase at 8.8 us |
 | The same with the rule | 0.164 s | 0.068 s | 0.03 s | the rule is the remainder |
-| The learning report | 2,085 s | 617 s | 2 to 5 min | needs the device rule and fewer launches |
+| The learning report | 2,085 s | 454 s | 2 to 5 min | milestone 6's batched branches are what is left |
 | Whole brain, one run, one simulated second | 0.24 s | 0.17 s | 0.05 to 0.15 s | compute-bound on `expf` |
 
 ## Exactness guards
@@ -60,8 +60,8 @@ events, and a geometric decay replayed as a power is not the sequential product.
 | Touched-pair apply and its marking, and the rule's row blocks | `np.array_equal` against the dense composition, every pair whose map moved is touched, and the record bit-identical at any block count | `tests/test_plasticity.py`, green |
 | Graded gather, packed warps, the accumulator skip | f64 parity against the CPU kernel unchanged; the circuit's record, probe voltages and strengths hash the same before and after | `pytest tests`, 162 green, and the hashes on a 5 s tonic launch and a 2 s probed head at 2 ms |
 | All of them together | `python conditioning.py` line-identical; `python reflexes.py --no-null --seeds 6` the same 17 check outcomes; `python learning.py` the same 101 bound outcomes and the same six misses | run, green |
-| The device rule | every trial's record through both rules, max abs dw at 1e-9 on both paths, since numba and CUDA libm differ by ulps and 1e-12 is not portable; the Handler pins to six digits | pending, milestone 5 |
-| Block-resolution efficacy | the launch block once at `launch_ms` 1.8 against 2: charge within the trial CV, mean log strength within 1e-3 | pending, milestone 5 |
+| The device rule | the forms against the numba loop at 1e-9 on random states, five rule variants, three arms and a fifty-dose chain; one experience both ways at a block's `launch_ms`, records identical and dw 6e-13 | `tests/test_rule_device.py`, green |
+| Block-resolution efficacy | the launch block's `block` arm against its 2 ms arm: charge within the trial CV, mean log strength within 1e-3 | run: 0.000151 and 0.000934 against CVs of 0.0105 and 0.00834, and a delta of 2.7e-15 |
 | Batched forks | six intervals batched equal sequential, f64 spike- and w-identical | pending, milestone 6 |
 
 ## Milestones
@@ -72,14 +72,14 @@ events, and a geometric decay replayed as a power is not the sequential product.
 | 2 | The instrument: the launch's time split, the census, the grid scan | Done. A compiler-only toolkit ships neither `ncu` nor `nsys`, so the split is measured by differencing launches on a graph with no edges |
 | 3 | Inert lanes, graded gather, grid sized by n, sorted event order | Done: the gather is built, the other three retired on milestone 2's numbers |
 | 4 | The layout, unrolled accumulators, transposed table | Done by packed warps and the accumulator skip, with no transpose |
-| 5 | The device rule and block-resolution efficacy; `FINE_MS` retired after its row | Open. The largest remaining cost, and the gate on milestone 6 |
-| 6 | `Session.fork`, one launch per trial with per-run probe windows | Open, after 5, and needs the report's branches to share a length |
+| 5 | The device rule and block-resolution efficacy; `FINE_MS` retired after its row | Done where it pays. `FINE_MS` stays at 2 ms for the host path and no longer cuts a launch the kernel's rule advances |
+| 6 | `Session.fork`, one launch per trial with per-run probe windows | Open. Every branch takes the longest lead so the six intervals batch, which re-pins the report |
 | 7 | The intertrial skip with its row | Recommend dropping: 29% of an interval for a declared approximation |
 
 ## Unverified
 
-Numba against CUDA f64 libm parity, which sets the device rule's tolerance. Whether the
-report's branches can take one timeline without moving their numbers, which decides milestone
-6. What the 32 us of phase E and event consumption per block is spent on: the spike-driven
-pool carries only 0.18 M events per replicate-second, and attributing the rest needs a
-profiler this toolkit install does not ship.
+How far the report's numbers move when every branch takes the longest lead, which milestone 6
+re-pins. What the 27 us of phase E and event consumption per block is spent on: the
+spike-driven pool carries only 0.18 M events per replicate-second, and attributing the rest
+needs a profiler this toolkit install does not ship. Numba against CUDA f64 libm parity is
+settled at 1e-9 on a strength, and 1e-12 is indeed not portable.

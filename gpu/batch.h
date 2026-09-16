@@ -26,6 +26,43 @@ struct Consts {
     int table_col;  // this run's column of Batch::table
 };
 
+// The rule's state over every replicate, [replicate][KC row][compartment] as plasticity.Rule
+// holds it, with the KC trace per [replicate][row]. gpu/rule.cuh advances one pair of it, and
+// plasticity.py's numba loop is the oracle those forms are held against.
+struct Pairs {
+    double *dop, *g, *ip3, *camp, *er, *alpha, *beta, *ts, *coin;
+    double *k, *tk;
+    int N, C;
+};
+
+// The rule advanced inside the launch (gpu-design.md, milestone 5). `fired` is one word per
+// rule cell and run, the block's spike steps as bits, written by phase I and read by the rule
+// phase behind a grid sync. A KC row's doses and its plastic edges are CSRs over the rows, the
+// doses in ascending DAN order, which is the order the CPU record delivers them in.
+struct RuleIn {
+    Pairs pairs;
+    int on;  // 0 when the launch carries no rule, and every field below goes unread
+    int R;   // rows of `fired`: the KC rows, then the DAN rows
+    unsigned* fired;
+    unsigned* dan_any;        // [2][B] every DAN's steps OR-ed, by block parity: most blocks
+                              // carry no dose at all and skip the scan of a row's dosing cells
+    const int* rule_row;      // [n] the cell's row in `fired`, or -1
+    const int64_t* dose_ptr;  // [N + 1]
+    const int* dose_dan;      // [doses] the DAN's row in `fired`
+    const int* dose_col;      // [doses] the compartment
+    const double* dose_amt;   // [doses]
+    const int64_t* edge_ptr;  // [N + 1] the KC row's plastic edges
+    const int* edge_of;       // [entries] the edge's row in `share`, `w` and `eff`
+    const double* share;      // [E][C]
+    double* w;                // [B][E][C]
+    int E;
+    const double* consts;  // [13] plasticity.Rule.consts
+    double t0_ms;   // session time at the launch window's step 0
+    double dt_ms;
+    double sweep_ms;  // plasticity.SWEEP_MS: a block crossing its grid advances every pair
+    int camp_on, ip3_on;
+};
+
 template <typename T>
 struct Batch {
     // graph: the fast-route and slow-route weight per edge (lif.routed)
@@ -106,20 +143,15 @@ struct Batch {
     // plastic edges: plastic_col[edge] is its row in eff or -1, eff [P][B] the run's float32
     // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic
     const int* plastic_col;
-    const float* eff;
-};
-
-// One replicate's rule state, laid out [KC row][compartment] as plasticity.Rule holds it,
-// with the KC trace per row. gpu/rule.cuh advances it; plasticity.py's numba loop is the oracle.
-struct Pairs {
-    double *dop, *g, *ip3, *camp, *er, *alpha, *beta, *ts, *coin;
-    double *k, *tk;
-    int N, C;
+    float* eff;  // the rule phase rewrites a composed row's edges here
+    RuleIn rule;  // advanced in its own phase each block, behind phase I's grid sync
 };
 
 // Returns a cudaError_t; the launcher in kernel.cu, called from binding.cpp.
 int advance_pairs(const Pairs& p, const double* consts, double t, bool camp_on, bool ip3_on,
                   char* moved, cudaStream_t stream);
+// The launch's end: every pair swept to `t`, then every row composed onto `w` and `eff`.
+int finish_rule(const RuleIn& r, float* eff, int B, double t, cudaStream_t stream);
 int grid_blocks(bool f64);  // the cooperative grid this build resolves to, 0 if it does not fit
 int launch_f32(const Batch<float>& p, cudaStream_t stream, const char** what);
 int launch_f64(const Batch<double>& p, cudaStream_t stream, const char** what);

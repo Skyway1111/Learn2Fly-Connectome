@@ -318,6 +318,15 @@ of the recorded environment, not permanent properties of external services.
   that start without the upper clip and was red on `master` by exactly `chunk - trial0` steps,
   3,863 here, unnoticed because milestone 1's GPU guards had not been run on the card. A guard
   that reconstructs a backend's convention has to reconstruct all of it.
+- **The rule in the kernel keeps the host rule's forms and its lazy sweep.** `gpu/rule.cuh`
+  is `plasticity._advance` and `_transduced` term for term in f64, so the two differ only by
+  their libm's ulps: on the same experience at one block's `launch_ms` the records are
+  identical, the strengths agree to 6e-13 and the float32 efficacies bit for bit. Two things
+  the device does differently are exact rather than approximate. Its sweep advances only pairs
+  with live dopamine, because a pair with none accrues no coincidence and so cannot move its
+  map, and its composition runs a whole KC row when any of that row's compartments moved,
+  because an unmoved pair holds alpha 1 and beta 0. Both follow from the lazy-sweep property
+  already recorded here.
 - **The rule's `prange` was as wide as the batch, not as wide as the machine.** `_observe_all`
   ranged over the replicates, so six of fourteen numba threads worked and the rule's wall was
   flat from one replicate to twelve. A pair's state is its own and a KC's trace belongs to its

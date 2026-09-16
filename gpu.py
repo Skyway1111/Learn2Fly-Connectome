@@ -293,6 +293,46 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
 
 
 @dataclass
+class RuleState:
+    """One `plasticity.Rule` resident on the card while a session's launches advance it."""
+
+    # The kernel owns the rule for the length of an experience: `prepare_rule` uploads the
+    # state and the maps once, every launch's rule phase advances it and rewrites the efficacy
+    # in place, and `download_rule` writes the state back into the host arrays it came from
+    # (gpu-design.md, milestone 5). The host rule never sees a launch's spikes.
+    view: object  # plasticity.DeviceView, kept so the download lands in the same arrays
+    tensors: list  # binding.cpp's RuleArg order
+    dan_any: torch.Tensor  # the runs' dose steps by block parity, cleared at a launch's start
+    t0_ms: float = 0.0  # session time at the experience's step 0
+    sweep_ms: float = 0.0  # a block crossing this grid advances every pair, as the host does
+    camp_on: bool = True
+    ip3_on: bool = True
+
+
+def prepare_rule(view: object, b: int) -> RuleState:
+    """Upload a rule's state and its maps; the launches advance them where they sit."""
+    import plasticity  # noqa: PLC0415 - the state's names, and gpu is imported by plasticity's peers
+
+    state = [torch.from_numpy(view.state[name]).cuda() for name in plasticity.DEVICE_STATE]
+    fired = torch.zeros((view.rows, b), dtype=torch.int32, device="cuda")
+    dan_any = torch.zeros((2, b), dtype=torch.int32, device="cuda")
+    maps = [fired, dan_any, _upload(view.rule_row), _upload(view.dose_ptr), _upload(view.dose_dan),
+            _upload(view.dose_col), _upload(view.dose_amt), _upload(view.edge_ptr),
+            _upload(view.edge_of), _upload(view.share)]  # fmt: skip
+    consts = torch.from_numpy(np.ascontiguousarray(view.consts)).cuda()
+    return RuleState(view, [*state, *maps, consts], dan_any, sweep_ms=plasticity.SWEEP_MS,
+                     camp_on=view.camp_on, ip3_on=view.ip3_on)  # fmt: skip
+
+
+def download_rule(rs: RuleState) -> None:
+    """The advanced state back into the host arrays, in place, after the launches."""
+    import plasticity  # noqa: PLC0415 - as above
+
+    for name, tensor in zip(plasticity.DEVICE_STATE, rs.tensors, strict=False):
+        rs.view.state[name][...] = tensor.cpu().numpy()
+
+
+@dataclass
 class Context:
     """One experience's launch context: what its launches share, resident on the device."""
 
@@ -322,6 +362,7 @@ class Context:
     grad_ptr: torch.Tensor
     grad_pre: torch.Tensor
     grad_edge: torch.Tensor
+    rule: RuleState | None  # the kernel advances the rule itself when a session hands one over
     plastic_col: torch.Tensor  # empty when no run is plastic
     eff: torch.Tensor  # (P, B) float32, resident: `launch` scatters a run's updates into it
     cap_out: int
@@ -337,9 +378,10 @@ class Context:
     launches: int = 0
 
 
-def prepare(  # noqa: PLR0915 - one context, one function
+def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     c: Connectome, runs: Sequence[Run], *, state: State | None = None, precision: str = "f32",
     prepared_rules: tuple[torch.Tensor, list[int]] | None = None,
+    rule: RuleState | None = None,
 ) -> Context:  # fmt: skip
     """The context for `runs` from `state` (every cell at rest when None), uploaded once."""
     _check(runs)
@@ -386,7 +428,7 @@ def prepare(  # noqa: PLR0915 - one context, one function
         torch.from_numpy(live).cuda(), force_ptr, force_nrn, frozen, probes, probe_col,
         torch.from_numpy(probe_col).cuda(), torch.from_numpy(drive_col).cuda(),
         torch.from_numpy(drive_g).to(dtype).cuda(), _upload(grad_col), _upload(grad_ptr),
-        _upload(grad_pre), _upload(grad_edge), plastic_col, eff, cap_out, {},
+        _upload(grad_pre), _upload(grad_edge), rule, plastic_col, eff, cap_out, {},
         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
         torch.zeros(n * b, dtype=torch.int64, device="cuda"), i32(EV_CAP), i32(EV_CAP),
         torch.empty(EV_CAP, dtype=torch.float32, device="cuda"),
@@ -437,6 +479,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         raise ValueError(msg)
     if eff_updates is not None:
         scatter(ctx, eff_updates)
+    if ctx.rule is not None:
+        ctx.rule.dan_any.zero_()  # both parities, so the launch's first two blocks start clean
     a, b_end = window
     if not 0 <= a < b_end <= ctx.t_max:
         msg = f"window {window} is not inside the context's {ctx.t_max} steps"
@@ -480,7 +524,15 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.probe_col_dev, v_out, g_out, ctx.out_rec[0], ctx.out_rec[1], out_n, overflow,
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_edge,
         state.gdrive, ctx.plastic_col, ctx.eff,
+        [] if ctx.rule is None else ctx.rule.tensors,
+        0.0 if ctx.rule is None else ctx.rule.t0_ms + a * p0.dt, p0.dt,
+        0.0 if ctx.rule is None else ctx.rule.sweep_ms,
+        1 if ctx.rule is None or ctx.rule.camp_on else 0,
+        1 if ctx.rule is None or ctx.rule.ip3_on else 0,
     )  # fmt: skip
+    if ctx.rule is not None:  # the launch's last events, then every pair swept to its end
+        ext().rule_finish(ctx.rule.tensors, ctx.eff, b, ctx.rule.t0_ms + b_end * p0.dt,
+                          1 if ctx.rule.camp_on else 0, 1 if ctx.rule.ip3_on else 0)
     torch.cuda.synchronize()
     ctx.launches += 1
     # Three copies back per launch: the counts and flags, then the records they size, and the

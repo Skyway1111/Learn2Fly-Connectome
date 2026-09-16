@@ -26,6 +26,12 @@ WORKERS, THREADS = 7, 2
 # GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
 # spike-identical to lif.run and what the parity tests set. benchmarks.md.
 PRECISION = "f32"
+# Who advances the plasticity rule. None lets `session.Session.run` decide: the kernel where
+# a launch would otherwise be cut into chunks for the rule, the host where one launch already
+# covers the experience, since the kernel's phase costs a fixed amount per 1.8 ms block
+# whatever fires (benchmarks.md). True and False force it, which the parity test and the launch
+# block's arms need; the host path is the parity oracle and the only one without a card.
+RULE_ON_DEVICE = None
 MAPPED = 16  # graphs a worker keeps mapped; a mapping holds the parent's block open
 
 
@@ -117,11 +123,32 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
     return [f.result() for f in futures]
 
 
-def prepare(c: Connectome, runs: Sequence[lif.Run], state: object = None) -> object:
+def prepare(
+    c: Connectome, runs: Sequence[lif.Run], state: object = None, rule: object = None
+) -> object:
     """An experience's launch context on the GPU, built once for its launches; None on the CPU."""
     # The rule table, the raster, the light drive, the efficacy and the pools upload or
-    # allocate once per experience; each launch then slices its window on the device.
-    return gpu.prepare(c, runs, state=state, precision=PRECISION) if gpu.available() else None
+    # allocate once per experience; each launch then slices its window on the device. With a
+    # `rule` (a `plasticity.DeviceView`) the kernel advances the rule itself and the session
+    # never sees a launch's spikes (gpu-design.md, milestone 5).
+    if not gpu.available():
+        return None
+    resident = None if rule is None else gpu.prepare_rule(rule, len(runs))
+    return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident)
+
+
+def carries_rule(context: object) -> bool:
+    """Whether this context's backend advances the rule itself."""
+    return context is not None and context.rule is not None
+
+
+def download_rule(context: object) -> None:
+    gpu.download_rule(context.rule)
+
+
+def efficacy(context: object) -> object:
+    """The context's per-edge efficacy as the kernel left it, (edges, runs) float32."""
+    return context.eff.cpu().numpy()
 
 
 def launch(  # noqa: PLR0913 - the graph, the runs, the state and the context's window

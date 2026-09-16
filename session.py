@@ -71,8 +71,21 @@ class Session:
 
         # The GPU's context holds the whole experience once, its factors as they stand now;
         # each launch then hands it the rule's changes since (`Rule.updates`) and its window.
+        # A backend that advances the rule itself takes it whole and needs no chunking: the
+        # efficacy then moves every 1.8 ms block, finer than any `launch_ms` (gpu-design.md).
         whole = [run_of(k, 0, steps) for k in range(len(rasters))]
-        context = parallel.prepare(c, whole, self.state)
+        # The kernel advances the rule only where the launch would otherwise be cut up for it.
+        # Its phase costs a fixed amount per 1.8 ms block whatever fires, so one long launch is
+        # cheaper with the rule on the host, and a probed head cut into 2 ms launches is not
+        # (benchmarks.md, the rule's two shapes). `parallel.RULE_ON_DEVICE` forces either side.
+        want = parallel.RULE_ON_DEVICE
+        able = rule is not None and rule.watch is None
+        view = rule.device_view() if able and (chunk < steps if want is None else want) else None
+        context = parallel.prepare(c, whole, self.state, view)
+        on_device = parallel.carries_rule(context)
+        if on_device:
+            context.rule.t0_ms = -trial0 * p.dt + self.t_ms
+            chunk = steps
         updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
         for a in range(0, steps, chunk):
             b = min(a + chunk, steps)
@@ -81,7 +94,7 @@ class Session:
             runs = whole if context is not None else [run_of(k, a, b) for k in range(len(rasters))]
             got, self.state = parallel.launch(
                 c, runs, self.state, context=context, window=(a, b),
-                eff_updates=None if a == 0 else updates,
+                eff_updates=None if a == 0 or on_device else updates,
             )  # fmt: skip
             at = int(np.clip(trial0 - a, 0, b - a))  # the window's trial start, as a backend clips it
             offset = a + at - trial0  # launch step to trial step
@@ -95,10 +108,15 @@ class Session:
             )
             if any(s.censored for s in got):
                 break
-            if rule is not None:  # the launch's record, then its efficacy for the next launch
+            if rule is not None and not on_device:  # the record, then the next launch's factor
                 rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
                 rule.apply()
                 updates = [rule.updates(k) for k in range(len(rasters))]
+        if on_device:  # the kernel's state back where the report reads it
+            parallel.download_rule(context)
+            rule.factors[:] = parallel.efficacy(context).T
+            rule.dirty[:] = True
+            rule.swept = (steps - trial0) * p.dt + self.t_ms
         # One launch censoring cuts the experience short for every replicate, so every
         # returned record is partial and says so; the clock stays where the runs stopped.
         censored = any(s.censored for piece in pieces for s in piece)

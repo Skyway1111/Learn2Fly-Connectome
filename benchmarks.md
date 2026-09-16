@@ -361,3 +361,54 @@ replicates, per replicate count:
 | `python learning.py --fit`, after the graph load | 3.5 s | `data/learning-fit-m5.log`; every printed line identical to `data/learning-fit-m4.log` |
 | `python -m pytest tests`, 162 tests | 454 s | `data/tests-m5.log`; all passed |
 | `python learning.py`, six seeds | 617 s; 2,085 s at step 4 | `data/learning-m5.log`; the eleven blocks 20, 38, 40, 36, 29, 8, 38, 40, 161, 163 and 22 s; the same 101 bound outcomes and the same six misses |
+
+GPU plan milestone 5, 2026-09-15: the rule advanced inside the launch. `gpu/rule.cuh` carries
+`plasticity._advance`, `_transduced`, `_cleared` and `_read` in f64, a phase after integration
+in every 1.8 ms block replays that block's KC spikes and DAN doses through them, and the
+composed efficacy reaches phase E at the next block. `parallel.RULE_ON_DEVICE` is `None` by
+default and `session.Session.run` decides; True and False force either path.
+
+Parity, the same experience both ways at one block's `launch_ms`, six replicates on the
+circuit, so the two schedules line up and the records have to agree:
+
+| 2 s | records | max abs dw | max abs d factor | host | in the kernel |
+|---|---|---:|---:|---:|---:|
+| tonic | identical | 5.8e-14 on a move of 1.0e-2 | 0 | 11.26 s | 0.61 s |
+| probed head | identical | 6.2e-13 on a move of 1.0e-1 | 0 | 4.17 s | 0.58 s |
+
+The rule's two shapes, one 5 s tonic experience at six replicates as one launch, wall per
+simulated second with the network's 0.024 in it:
+
+| | host rule | in the kernel |
+|---|---:|---:|
+| no KC and no DAN spikes | 0.042 | 0.047 |
+| KC spikes alone, 0.1 Hz | 0.042 | 0.064 |
+| DAN doses alone, 0.89 Hz | 0.078 | 0.193 |
+| both | 0.074 | 0.217 |
+
+The kernel's phase costs a fixed amount per block whatever fires and the circuit carries about
+0.35 rule events per block, so 555 blocks a second never fill the card. It wins where the host
+would otherwise cut the launch into chunks for the rule and loses on one long launch, which is
+the rule `Session.run` applies. On the probe's 3 s probed head that turns 1,500 launches
+costing 1.08 s of wall and 1.87 s of host rule into one launch of 0.64 s.
+
+The launch block's arms, one pairing trial from one snapshot, against trial CVs of 0.0105 and
+0.00834:
+
+| arm | MBON05 charge relative error | MBON21 | mean log strength delta from 2 ms |
+|---|---:|---:|---:|
+| head, one launch | 0.158 | 0.118 | 7.8e-10 |
+| 50 ms | 0.00238 | 0.00204 | 0 |
+| 10 ms | 0.000337 | 0.00198 | 0 |
+| block, the kernel's 1.8 ms | 0.000151 | 0.000934 | 2.7e-15 |
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests`, 181 tests | 447 s | `data/tests-m7.log`; all passed |
+| `python conditioning.py` | 35 s | `data/conditioning-m7.log`; still line-identical to `data/conditioning-step3.log` outside the identity and wall lines |
+| `python learning.py --blocks launch` | 31 s | `data/learning-launch-m7.log`; all six launch bounds hold |
+| `python learning.py`, six seeds | 454 s; 617 before this milestone and 2,085 at step 4 | `data/learning-final.log`; the eleven blocks 13, 38, 40, 36, 17, 8, 29, 13, 73, 141 and 28 s; every earlier bound outcome identical and the three new launch-block rows hold, so 98 of 104 with the same six misses |
+
+The kernel advancing the rule everywhere, including the long tonic launches, ran the report in
+903 s (`data/learning-m6.log`, the same verdict): the s4 block alone went from 163 to 397 s.
+That run is what the two shapes above explain.

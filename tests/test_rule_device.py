@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pytest
 import torch
@@ -9,6 +11,9 @@ import torch
 import gpu
 import plasticity
 from tests.test_plasticity import EQUAL, GATED, GATED_LINEAR, SATURABLE, TEST_RULE
+
+if TYPE_CHECKING:
+    import connectome
 
 pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or toolkit")
 # numba's libm and CUDA's differ by ulps and the transduction's sub-interval loop exits on a
@@ -116,3 +121,46 @@ def test_the_device_advance_holds_a_long_chain_of_doses() -> None:
     got = np.clip(device["alpha"] * 2.0 + device["beta"], 0.0, rule["w_max"])
     assert np.abs(got - w).max() <= TOL, float(np.abs(got - w).max())
     assert (np.abs(oracle["coin"]) > 0).any()  # the chain actually drove the rule
+
+
+def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same experience both ways at block resolution: one network, one set of strengths."""
+    # The host rule applies its efficacy after each launch and the kernel's after each block, so
+    # at `launch_ms` of one block the two schedules line up and the records must agree exactly.
+    import conditioning  # noqa: PLC0415 - the circuit and its probe
+    import learning  # noqa: PLC0415 - the tonic stimuli and the cue
+    import parallel  # noqa: PLC0415 - the switch under test
+    import reflexes  # noqa: PLC0415 - PARAMS
+    import session  # noqa: PLC0415 - the session is the thing under test
+    from plasticity import Rule  # noqa: PLC0415
+
+    circ = conditioning.circuit(full)
+    p, seeds, ms = reflexes.PARAMS, 2, 600.0
+    comp = learning.comps(full, circ)
+    head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+    block_ms = p.delay  # one kernel block
+
+    def run(*, on_device: bool) -> tuple[Rule, list]:
+        monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+        brain = session.Session(circ.sub, p, range(seeds), Rule.new(comp, seeds))
+        stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+        got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+        return brain.rule, got
+
+    host, got_h = run(on_device=False)
+    dev, got_d = run(on_device=True)
+    assert (np.abs(host.w - 1.0) > 1e-6).any()  # the experience moved the strengths
+    for a, b in zip(got_h, got_d, strict=True):
+        assert np.array_equal(a.neuron, b.neuron)
+        assert np.array_equal(a.t_ms, b.t_ms)
+        # The rule's own phase adds a grid sync, which moves phase E's event lists and so the
+        # float32 sums by an ulp; the efficacy the two paths hand the kernel is identical.
+        assert np.abs(a.v - b.v).max() <= 1e-5
+        assert np.abs(a.g - b.g).max() <= 1e-5
+    assert np.abs(dev.w - host.w).max() <= TOL
+    assert np.array_equal(dev.factors, host.factors)  # the efficacy the kernel read, float32
+    for name in ("dop", "g", "ip3", "er", "k", "tk"):
+        got, want = getattr(dev, name), getattr(host, name)
+        assert np.abs(got - want).max() <= TOL * max(1.0, np.abs(want).max())

@@ -11,8 +11,75 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
         drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge, gdrive, plastic_col, eff;
 };
 
+// plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
+// arrays, the KC trace and its stamp, the strengths, then fired, rule_row, the dose CSR, the
+// edge CSR, the shares and the constants. Empty when the launch carries no rule.
+enum RuleArg {
+    R_DOP, R_G, R_IP3, R_CAMP, R_ER, R_ALPHA, R_BETA, R_TS, R_COIN, R_K, R_TK, R_W,
+    R_FIRED, R_DAN_ANY, R_ROW, R_DOSE_PTR, R_DOSE_DAN, R_DOSE_COL, R_DOSE_AMT, R_EDGE_PTR,
+    R_EDGE_OF,
+    R_SHARE, R_CONSTS, R_COUNT
+};
+
+static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t0_ms, double dt_ms,
+                      double sweep_ms, int camp_on, int ip3_on) {
+    RuleIn out{};
+    out.on = r.empty() ? 0 : 1;
+    if (!out.on) return out;
+    TORCH_CHECK((int)r.size() == R_COUNT, "the rule takes ", (int)R_COUNT, " tensors");
+    out.pairs.dop = r[R_DOP].data_ptr<double>();
+    out.pairs.g = r[R_G].data_ptr<double>();
+    out.pairs.ip3 = r[R_IP3].data_ptr<double>();
+    out.pairs.camp = r[R_CAMP].data_ptr<double>();
+    out.pairs.er = r[R_ER].data_ptr<double>();
+    out.pairs.alpha = r[R_ALPHA].data_ptr<double>();
+    out.pairs.beta = r[R_BETA].data_ptr<double>();
+    out.pairs.ts = r[R_TS].data_ptr<double>();
+    out.pairs.coin = r[R_COIN].data_ptr<double>();
+    out.pairs.k = r[R_K].data_ptr<double>();
+    out.pairs.tk = r[R_TK].data_ptr<double>();
+    out.pairs.N = (int)r[R_DOP].size(1);
+    out.pairs.C = (int)r[R_DOP].size(2);
+    out.w = r[R_W].data_ptr<double>();
+    out.E = (int)r[R_W].size(1);
+    out.R = (int)r[R_FIRED].size(0);
+    out.fired = reinterpret_cast<unsigned*>(r[R_FIRED].data_ptr<int>());
+    out.dan_any = reinterpret_cast<unsigned*>(r[R_DAN_ANY].data_ptr<int>());
+    out.rule_row = r[R_ROW].data_ptr<int>();
+    out.dose_ptr = r[R_DOSE_PTR].data_ptr<int64_t>();
+    out.dose_dan = r[R_DOSE_DAN].data_ptr<int>();
+    out.dose_col = r[R_DOSE_COL].data_ptr<int>();
+    out.dose_amt = r[R_DOSE_AMT].data_ptr<double>();
+    out.edge_ptr = r[R_EDGE_PTR].data_ptr<int64_t>();
+    out.edge_of = r[R_EDGE_OF].data_ptr<int>();
+    out.share = r[R_SHARE].data_ptr<double>();
+    out.consts = r[R_CONSTS].data_ptr<double>();
+    out.t0_ms = t0_ms;
+    out.dt_ms = dt_ms;
+    out.sweep_ms = sweep_ms;
+    out.camp_on = camp_on;
+    out.ip3_on = ip3_on;
+    TORCH_CHECK(r[R_DOP].size(0) == B && r[R_W].size(0) == B && r[R_FIRED].size(1) == B
+                    && r[R_K].size(1) == out.pairs.N && r[R_SHARE].size(0) == out.E
+                    && r[R_SHARE].size(1) == out.pairs.C && r[R_CONSTS].numel() == 13
+                    && r[R_DOSE_PTR].numel() == out.pairs.N + 1
+                    && r[R_EDGE_PTR].numel() == out.pairs.N + 1,
+                "rule layout");
+    return out;
+}
+
+// The launch's end: every pair swept to `t` and every row it moved composed onto `eff`.
+void rule_finish(std::vector<torch::Tensor> r, torch::Tensor eff, int B, double t, int camp_on,
+                 int ip3_on) {
+    const RuleIn in = rule_in(r, B, 0.0, 0.1, 0.0, camp_on, ip3_on);
+    const int err = finish_rule(in, eff.data_ptr<float>(), B, t,
+                                c10::cuda::getCurrentCUDAStream().stream());
+    TORCH_CHECK(err == 0, "rule finish failed: ", cudaGetErrorString((cudaError_t)err));
+}
+
 template <typename T>
-static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double v_graded, int step0) {
+static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double v_graded,
+                      int step0, const RuleIn& rule) {
     Batch<T> p;
     p.ptr = x.ptr.data_ptr<int64_t>();
     p.post = x.post.data_ptr<int>();
@@ -77,6 +144,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.gdrive = x.gdrive.numel() ? x.gdrive.data_ptr<T>() : nullptr;
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
     p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
+    p.rule = rule;
     TORCH_CHECK((size_t)x.consts.nbytes() == sizeof(Consts<T>) * p.B, "consts layout mismatch");
     TORCH_CHECK((p.plastic_col == nullptr) == (p.eff == nullptr)
                     && (p.eff == nullptr || (x.plastic_col.numel() == x.weight.numel()
@@ -128,14 +196,19 @@ void run(
     torch::Tensor v_out, torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn,
     torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g,
     torch::Tensor grad_col, torch::Tensor grad_ptr, torch::Tensor grad_pre,
-    torch::Tensor grad_edge, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff) {
+    torch::Tensor grad_edge, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
+    std::vector<torch::Tensor> rule, double rule_t0_ms, double rule_dt_ms, double sweep_ms,
+    int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
                     m, pending, pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
                     ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n,
                     overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge,
                     gdrive, plastic_col, eff};
-    if (v.scalar_type() == torch::kFloat64) run_typed<double>(x, delay, T_max, t_out, v_graded, step0);
-    else run_typed<float>(x, delay, T_max, t_out, v_graded, step0);
+    const RuleIn in =
+        rule_in(rule, (int)v.size(1), rule_t0_ms, rule_dt_ms, sweep_ms, camp_on, ip3_on);
+    if (v.scalar_type() == torch::kFloat64)
+        run_typed<double>(x, delay, T_max, t_out, v_graded, step0, in);
+    else run_typed<float>(x, delay, T_max, t_out, v_graded, step0, in);
 }
 
 // The device rule over one replicate's pair state, the entry the parity test drives.
@@ -172,6 +245,7 @@ int consts_bytes(bool f64) { return f64 ? (int)sizeof(Consts<double>) : (int)siz
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("run", &run, "step N brains over one graph in one cooperative launch");
+    m.def("rule_finish", &rule_finish, "sweep every pair to a time and compose what moved");
     m.def("rule_advance", &rule_advance, "advance one replicate's rule pairs to a time");
     m.def("blocks", &blocks, "the cooperative grid this build resolves to on this device");
     m.def("consts_bytes", &consts_bytes, "sizeof(Consts<T>) so Python packs the struct exactly");

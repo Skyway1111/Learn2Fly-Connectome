@@ -88,6 +88,19 @@ plastic run in a batch shares one edge array. When no run is plastic both tensor
 and the kernel sees null pointers, so the gate's launches pay nothing. Anatomical contact
 counts and null provenance stay immutable either way.
 
+## The rule inside the launch
+
+`session.Session.run` hands the backend a `plasticity.DeviceView` when it would otherwise cut
+the launch into chunks for the rule, and `gpu.prepare_rule` uploads that rule's state and maps
+for the experience. A phase after integration in every block then replays the block's KC spikes
+and DAN doses through `gpu/rule.cuh`, composes what moved onto the strengths, and rewrites
+those edges' efficacy, which phase E reads at the next block. Phase I hands it the spikes as
+one word per rule cell and run with the block's steps as bits, behind a grid sync, and a
+per-run word of the block's dose steps lets most rows skip the scan of the cells that dose
+them. `gpu.download_rule` writes the state back where the report reads it, once per experience.
+`parallel.RULE_ON_DEVICE` forces either path; the host rule is the parity oracle, the only path
+without a card, and what a watched rule needs.
+
 ## One context per experience
 
 `gpu.prepare(c, runs, state)` builds a `Context`: the rule table, the whole experience's

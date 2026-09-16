@@ -87,6 +87,9 @@ ceases to be independent validation.
 
 `tests/test_lif.py` checks the step recurrence, Brian2 comparison, slow/graded routes,
 release resources, terminals, probes, and session continuation.
+`tests/test_rule_device.py` checks the rule's forms in the kernel against the numba loop on
+random states across five rule variants and three receptor arms, a fifty-dose chain on the
+composed map, and one experience run both ways at a block's `launch_ms`.
 `tests/test_gpu.py` checks float64 parity, float32 gate outcomes, mixed batches, split launches,
 and an experience's context launched in windows with its efficacy scattered in place. Its
 windowed-context check reconstructs `gpu.launch`'s trial-start convention, which includes the

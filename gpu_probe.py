@@ -71,9 +71,14 @@ class Clock:
 
         Rule.observe, Rule.apply = observed, applied
 
-    def row(self, what: str, launches: int) -> None:
+    def mark(self) -> tuple[int, int]:
+        return len(self.wall_ms), len(self.rule_ms)
+
+    def row(self, what: str, since: tuple[int, int]) -> None:
+        launches = len(self.wall_ms) - since[0]
         k, w = np.array(self.kernel_ms[-launches:]), np.array(self.wall_ms[-launches:])
-        r = np.array(self.rule_ms[-launches:]) if self.rule_ms else np.zeros(launches)
+        # the rule runs on the host only where the session keeps it there, so count its own
+        r = np.array(self.rule_ms[since[1]:]) if len(self.rule_ms) > since[1] else np.zeros(1)
         print(
             f"{what}: {launches} launches; per launch median kernel {np.median(k):.3f} ms, "
             f"launch wall {np.median(w):.3f} ms, host outside the kernel "
@@ -186,14 +191,16 @@ def main() -> int:
     # one 25 s launch on the circuit with the rule: the intertrial interval's shape
     brain = session.Session(circ.sub, p, range(args.seeds), Rule.new(comp, args.seeds))
     stims = learning.tonic_stimuli(comp, circ.sub.n, 25000.0, [])
+    at = clock.mark()
     records = brain.run(25000.0, stims)
-    clock.row("circuit, 25 s, one launch", 1)
+    clock.row("circuit, 25 s, one launch", at)
     traffic(circ.sub, records, 25000.0, p)
     # 1,500 launches of 2 ms: a probed head under tonic drive with the cue
     head = learning.stimuli(cue, circ.dans, learning.RECORD, 1000.0, None, p)
     stims = learning.tonic_stimuli(comp, circ.sub.n, 3000.0, head)
+    at = clock.mark()
     brain.run(3000.0, stims, probe=conditioning.probe(circ), launch_ms=learning.FINE_MS)
-    clock.row("circuit, 3 s probed head at 2 ms", 1500)
+    clock.row("circuit, 3 s probed head at 2 ms", at)
     # the whole brain, one second, eight runs from rest
     jobs = reflexes.trials(c, p, 0)[:1] * 8
     t0 = time.perf_counter()
