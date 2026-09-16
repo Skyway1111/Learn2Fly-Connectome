@@ -1730,6 +1730,19 @@ def record_block(
     return frame_bounds(df, "record")
 
 
+RUN_IN_MS = 120000.0  # of background before any tonic block's first trial
+
+
+def at_rest(comp: plasticity.Compartments, seeds: int) -> Rule:
+    """A rule whose dosed labelled strengths start at the measured tonic resting point."""
+    rule = Rule.new(comp, seeds)
+    reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
+    reached[comp.target, comp.label] = comp.dose > 0
+    rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = resting_measurement()["w_star"]
+    rule.refresh()  # the strengths written directly: the kernel's factors follow
+    return rule
+
+
 def tonic_runner(
     c: connectome.Connectome,
     circ: conditioning.Circuit,
@@ -1739,14 +1752,10 @@ def tonic_runner(
     name: str,
 ) -> Runner:
     comp = comps(c, circ)
-    rule = Rule.new(comp, seeds)
-    reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
-    reached[comp.target, comp.label] = comp.dose > 0
-    rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = resting_measurement()["w_star"]
-    rule.refresh()  # the strengths written directly: the kernel's factors follow
-    runner = Runner(circ, p, seeds, rule, cue_cells(circ), circ.dans, geometry, name)
+    runner = Runner(circ, p, seeds, at_rest(comp, seeds), cue_cells(circ), circ.dans, geometry,
+                    name)  # fmt: skip
     runner.tonic = True
-    run = runner.brain.run(120000.0, tonic_stimuli(comp, circ.sub.n, 120000.0))
+    run = runner.brain.run(RUN_IN_MS, runner.background(comp, circ.sub.n, RUN_IN_MS))
     if any(s.censored for s in run):
         raise ValueError(f"{name} run-in censored")
     return runner
