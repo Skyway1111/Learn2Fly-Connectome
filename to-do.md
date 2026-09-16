@@ -228,7 +228,22 @@ so learning B and reversing A are one write, and an odour cue reaches the compar
 statement and reads MBON21 and MBON29 beside MBON05. Odour-driven rows under Inada's hold
 wait for the per-family KC reversal and step 11's dose model, 6's carried items.
 
-**The contrast benchmark is done**, [retention](research/learning/retention.md), `data/retention-step7.log`, 56 of 64 bounds, exit 1. The rest holds while the contrast contracts: one cue-only read moves the unmodified history's cued gamma-4 strength 0.00000 and contracts the contrast 0.01224, and the per-read contraction 0.98778 reproduces step 4's fitted 34 min read-tau to 4e-5. Interference dominates decay by two orders of magnitude: 0.14% a 25 s background or irrelevant cue, 1.2% a retrieval, 25% one new pairing at overlap 1/3. Every history's contrast contracts by one per-edge affine factor to 1.5e-13, so the closed form is exact where the drives match. A then B under `TONIC` costs A 0.03 to 0.47 of its acquisition by overlap and a further 0.02 at a ten minute interval; sixteen associations at fixed state leave cue 0 at 0.392. Three carried items: step 5's share law is a silent-background law and misses under `TONIC` because a B-only cell now fires; the off-target ratio is 0.17 to 0.20 from the tonic rest against 12.6 from strength 1 on silence, so it is not a property of the rule alone; and at 5 Hz weak activity MBON05's charge contrast reverses the sign of the strength contrast, so the readout reports a depressed memory as potentiated. The compartment-bank test is next and the odour-driven rows stay deferred.
+**The contrast benchmark is done**, [retention](research/learning/retention.md),
+`data/retention-step7.log`, 56 of 64 bounds, exit 1. The rest holds while the contrast
+contracts: one cue-only read moves the unmodified history's cued gamma-4 strength 0.00000 and
+contracts the contrast 0.01224, and the per-read contraction 0.98778 reproduces step 4's fitted
+34 min read-tau to 4e-5. Interference dominates decay by two orders of magnitude: 0.14% a 25 s
+background or irrelevant cue, 1.2% a retrieval, 25% one new pairing at overlap 1/3. Every
+history's contrast contracts by one per-edge affine factor to 3.4e-13 at the sourced 0.5 Hz
+weak rate and 7.6e-6 at the 5 Hz upper bound, so the closed form is exact where the drives
+match. A then B under `TONIC` costs A 0.03 to 0.47 of its acquisition by overlap and a further
+0.02 at a ten minute interval; sixteen associations at fixed state leave cue 0 at 0.392. Three
+carried items: step 5's share law is a silent-background law and misses under `TONIC` because a
+B-only cell now fires; the off-target ratio is 0.17 to 0.20 from the tonic rest against 12.6
+from strength 1 on silence, so it is not a property of the rule alone; and at 5 Hz weak
+activity MBON05's charge contrast reverses the sign of the strength contrast, so the readout
+reports a depressed memory as potentiated. The compartment-bank test is next and the
+odour-driven rows stay deferred.
 
 **Then the compartment-bank test**, only after the potentiation arm is settled, since a bank
 of stores that each mis-write weakly active cells measures the off-target write and not

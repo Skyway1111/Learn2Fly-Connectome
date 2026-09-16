@@ -494,6 +494,6 @@ session, so the widths are 4, 3 and 17 branches by six seeds.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python retention.py` | 1577 s; contrast 391, sequence 519, stream 589 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
+| `python retention.py` | 1,577 s; contrast 398, sequence 553, stream 611 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
 | `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
 | `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |
