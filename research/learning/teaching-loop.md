@@ -169,4 +169,31 @@ teaching signal instead of shrinking it, and the release is measurable as DAN sp
 per pulse with a silenced-MBON control beside it. Sign, count and laterality are all
 connectome-derived, and none of the three is available to an abstract compartment model.
 
+## Findings
+
+- **A launch-length comparison reads identical arms unless it forces the host rule path.**
+  `Session.run` builds a device view whenever `parallel.RULE_ON_DEVICE` is unset and a launch
+  length is given, and then sets `chunk = steps`, so the kernel advances the rule and nothing is
+  chunked. The first run of this block read 2, 10 and 50 ms bit for bit identical on charge,
+  spikes, DAN counts and mean log strength. `learning.launch_block` already sets the flag to
+  False for its host arms; `teaching.launch_block` does the same and keeps the device block as
+  its own arm.
+- **Two reinforcement probes taken a pairing apart do not share a raster.** `Session.snapshot`
+  carries `experiences`, so every branch from one snapshot draws the same raster, but a snapshot
+  taken after a pairing sits two experiences later and draws a different one. The
+  MBON-output-silenced arm shares those rasters and carries no feedback, so its move between the
+  probes is that drift alone and every reported effect subtracts it.
+- **`conditioning.read`'s third positional parameter is named `cue`.** A caller labelling its
+  rows `cue=` collides with it and raises "read() got multiple values for argument 'cue'".
+  `teaching.pin_block` labels the column `stimulus`.
+- **`lif.reference_leak` re-solves on the full 165,122-cell reference graph whenever any
+  uppercase `lif` table changes.** A grid that switches `ROUTES`, `E_I` or `R_IN` per job pays
+  it per job, and the cache holds one key, so alternating two configurations re-solves both
+  every time. `teaching.pin_block` runs context by context and batches every job inside one.
+- **Hafez 2023's published KC-to-MBON conductance cites Hige 2015 for a locust number.** The
+  eLife text attributes it to "Hige et al., 2015b"; the preprint of the same work states plainly
+  that the 1.58 mV is Cassenaer and Laurent 2007's locust KC to beta-lobe pair and lists the
+  four reasons it is a weak transfer. Its synaptic tau 0.44 ms also matches Su and O'Dowd 2003's
+  rise time, not their decay constant of 1.4 ms.
+
 ## Limitations
