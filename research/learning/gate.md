@@ -39,7 +39,6 @@ Observations, Turner, Bazhenov and Laurent 2008, `data/papers/turner-2008/main.t
 | A response's spike count | "rare and comprised small numbers of spikes (sometimes as few as one per trial)" | Results, Figs 1E to 1H |
 | A reliable responder's count | 4.9 +- 3.0 spikes per odour response in alpha'/beta' KCs, 2.2 +- 1.2 in alpha/beta | Results, Fig 2E |
 | The threshold sample | "odor responses that contained four or fewer action potentials" | Methods |
-| Spontaneous rate | 0.1 +- 0.4 spike/s, n 71 | Results |
 | The odour pulse | "The valves controlling odor flow were opened for 500 ms" | Methods |
 
 Observations, Honegger, Campbell and Turner 2011,
@@ -133,9 +132,8 @@ across the forms that refit, the read at rest tracks `eta_e` at about 0.63 per u
 
 **Hypothesis, untested here.** Gating the potentiation arm alone would not help. The depression
 arm's drive is already the product of the trace and the dopamine, so its gate only sharpens a
-dependence it already has, and removing it would leave `eta_a` near 5.5e-5 while `eta_e` stays at
-the value the backward pin demands. The read at rest is potentiation-dominated, so it would move
-at least as far.
+dependence it has, and removing it leaves `eta_e` at the value the backward pin demands. The
+read at rest is potentiation-dominated, so it would move at least as far.
 
 **The form that could separate them is a nonlinearity on dopamine, not on activity.** The read at
 rest is potentiation from the tonic dopamine level; the backward pin is potentiation from a
@@ -151,12 +149,11 @@ is a direction and not an answer:
 | gate plus read n 3 K 1.5 | 1.4827 | 11 | 1.000 | 0.0000 | 0.951 | 0.063 | 3.084 |
 | read n 2 K 1, no gate | 0.2153 | 14 | 1.159 | 0.0009 | 0.547 | 0.532 | 1.635 |
 
-Beside the gate the cooperative read makes every row worse: it drives `eta_e` past 1 and the
-2 Hz ratio to between 3 and 23. **Aside, off this step's target.** Candidate c alone, the last
-row, keeps candidate b's exact miss set, holds the read at rest at 0.0009 against 0.0033, and
-brings S4 at 40 min from 0.647 to 0.547 against a bound of 0.5. It does not help the off-target
-write, 0.532 against 0.298. Step 9 owns that comparison, and step 4's record should carry the
-row.
+Beside the gate the cooperative read drives `eta_e` past 1 and the 2 Hz ratio to between 3 and
+23. **Aside, off this step's target.** Candidate c alone, the last row, keeps candidate b's
+exact miss set, holds the read at rest at 0.0009 against 0.0033, and brings S4 at 40 min from
+0.647 to 0.547 against a bound of 0.5. It does not help the off-target write, 0.532 against
+0.298. Step 9 owns that comparison.
 
 ## The voltage form
 
@@ -180,26 +177,66 @@ constant gate exactly.
 The same failure as the PN-to-KC shuffle control, and for the same reason: a commanded KC cue
 replaces the circuit's own drive. The voltage form was therefore not implemented. Its
 discriminating test is an odour-driven cue through `interference.train`, where a KC's
-depolarization is the circuit's own, and that waits on step 11's dose model with step 6's other
-carried items.
-
-One observation the probe does supply: the cued group sits 1.35 mV above the weak group in mean
-voltage, and that gap is made entirely by the reset following each forced spike. On this
+depolarization is the circuit's own, and that waits on step 11's dose model with step 6's
+carried items. The probe does supply one further observation: the cued group sits 1.35 mV above
+the weak group in mean voltage, and each forced spike's reset makes all of that gap. On this
 instrument any voltage read of a KC is a function of its own spike train, which is what the
 calcium trace already reads, at a declared and much longer time constant.
 
 ## The network rows
 
+Both runs use `plasticity.RULE` unchanged, `dfacca024c1686ca`, since no form entered it.
+
+| Run | Wall | Verdict | Log |
+|---|---:|---|---|
+| `python interference.py`, six seeds, `WEAK_HZ` 0.5 | 300 s | exit 0, 69 of 69 declared bounds hold | `data/interference-step7-gate.log` |
+| `python learning.py`, six seeds | 451 s | exit 1, 98 of 104, the same six declared misses | `data/learning-step7-gate.log` |
+| `python learning.py --blocks handler,arms --seeds 1` | 69 s | exit 0, 28 of 28 | `data/learning-step7-gate-cheap.log` |
+
+Every one of `learning.py`'s 104 bound outcomes is identical to `data/learning-m8.log`, line for
+line, which is what the gated read log in `Rule.reads` had to cost: nothing when no gate is on.
+
+**At the sourced rate the network's off-target write is 12.6 to 1.** Model results, overlap 1/3
+after A's pairing, the untouched group's mean change times its 13,805 gamma-4 synapses over the
+cued groups' change times their 747:
+
+| Weak rate | A's cued change | Untouched change | Unintended over intended |
+|---:|---:|---:|---:|
+| 0.5 Hz, sourced | -0.421 and -0.432 | +0.291 | 12.6 |
+| 2 Hz, step 5's rate | -0.433 and -0.430 | +1.074 | 46.0 |
+| 5 Hz | -0.436 and -0.455 | +2.235 | 93.2 |
+
+So sourcing the rate cuts the off-target write by 3.7 times and does not remove it. The one-KC
+ratio in the table above, 0.298 at 0.5 Hz, is the same quantity per cell: the network's factor
+of 12.6 is that 0.298 times the 42-fold excess of untouched synapses over cued ones.
+
+**Step 5's gate arms at the sourced rate**, the same six-seed block at 0.5 Hz rather than 2 Hz,
+`data/interference-step7-gate.log`. These are experimental arms at `gate_a` 0.9 matched by one
+scalar, not rule forms:
+
+| Arm | Scale | A's cells | Untouched | Unintended over intended |
+|---|---:|---:|---:|---:|
+| absent | 1.000000000 | -0.421, -0.432 | +0.291 | 12.6 |
+| constant, matched | 10.000000000 | -0.421, -0.432 | +0.291 | 12.6 |
+| voltage, native | 1.000000000 | -0.210, -0.220 | +0.046 | 3.8 |
+| voltage, matched | 2.170123701 | -0.420, -0.435 | +0.098 | 4.3 |
+
+The matched constant arm reproduces the absent arm to 2.0e-15, the matching instrument's own
+test, as at 2 Hz. The voltage arm is more protective at the sourced rate than at 2 Hz, cutting
+the ratio 2.97 times against 1.76, and its native and matched ratios still agree. **It still
+leaves the unintended write outweighing the intended one 4.3 to 1.** That arm is not a rule
+form: at `gate_a` 1.0 and its own half-point of 7 the rule does not refit at all.
+
 ## Limits and open experiments
 
 - The gate's three constants remain assumptions on a two-point EC50 measurement, and
   [interference](interference.md#the-machr-b-comparison) holds their sources. This step adds that
-  Handler's backward pin bounds `gate_k` from above at about 4.5 trace units, which no biology
+  Handler's backward pin bounds `gate_k` from above at about 4.5 trace units, a bound no biology
   chose.
 - The weak rate is sourced but the population is not: every unintended cell fires at the weak
-  responder's rate, where about 11% of KCs are weak responders to a given odour. A row that
-  drew the weak set at Honegger's fraction would cut the network's off-target ratio by roughly
-  nine, and it is the next cheap measurement.
+  responder's rate, where about 11% of KCs are weak responders to a given odour. A row that drew
+  the weak set at Honegger's fraction would cut the network's 12.6 by roughly nine, and it is
+  the next cheap measurement.
 - The voltage form is untested, not refuted. It needs an odour-driven cue.
 - The resting point at 1.005 under a gate is not by itself a failure. It is the rest the model
   has when nothing writes tonically, and it may be the better operating point; the read-at-rest
