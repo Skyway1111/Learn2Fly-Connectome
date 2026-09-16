@@ -476,9 +476,20 @@ def pin_block(
           f"{got / CASSENAER['mv']:.3f} of the target; the other outputs read "
           + ", ".join(f"{t} {v:.3f} mV" for t, v in
                       realised.groupby("output").epsp_mv.mean().items()))  # fmt: skip
-    print(f"\nthe APL-to-MBON weight is the unconstrained one: {apl_syn:.0f} APL synapses onto "
-          f"{PRIMARY} in MaleCNS, and no recording of APL-to-MBON current, conductance or "
-          "voltage exists in any preparation.")  # fmt: skip
+    # A unitary EPSP is the synapse times the cell's resistance, and the primary's resistance is
+    # the anatomy rule's output, not a recording: the only recorded MBON input resistance in
+    # `lif.R_IN` is MBON-alpha3's. The gap the pin closes may be either factor.
+    r_model = float(lif.resistance(circ.sub)[primary])
+    r_recorded = lif.R_IN["MBON-a3"][1] / 1000
+    print(f"\n{PRIMARY}'s input resistance is {r_model:.3f} GOhm from R_X_N over its "
+          f"{circ.sub.in_synapses[primary]:,.0f} input synapses, not from a recording. The one "
+          f"recorded MBON resistance, MBON-a3's {r_recorded:.3f} GOhm (Hafez 2023, n 5), would "
+          f"put the same synapse at about {model_mv * r_recorded / r_model:.3f} mV, "
+          f"{'inside' if CASSENAER['range'][0] <= model_mv * r_recorded / r_model <= CASSENAER['range'][1] else 'outside'}"
+          f" the locust range with no change to the route")  # fmt: skip
+    print(f"the APL-to-MBON weight is the third candidate and the unconstrained one: "
+          f"{apl_syn:.0f} APL synapses onto {PRIMARY} in MaleCNS, and no recording of "
+          "APL-to-MBON current, conductance or voltage exists in any preparation.")  # fmt: skip
     # What a pin on either strength would have to be for the primary to spike, one seed. Each
     # `lif.ROUTES`, `lif.E_I` or `lif.R_IN` change re-solves `lif.reference_leak` on the full
     # graph, so the grid runs context by context and batches every job inside one.
