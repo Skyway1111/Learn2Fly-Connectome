@@ -523,3 +523,47 @@ def test_the_row_blocks_change_no_number_at_any_block_count(
             for pair in np.unique(want[:, 0]):  # each pair's reads keep their time order
                 assert np.array_equal(got[got[:, 0] == pair], want[want[:, 0] == pair])
     assert (one.w != 1).sum() > 10  # the records moved the labelled strengths
+
+
+def test_forked_branches_batch_exactly_as_they_run_one_after_another(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Six intervals in one launch against six sessions: one record, one set of strengths."""
+    # `Session.fork` tiles the state and the rule along the run axis, so every branch carries
+    # the history the fork was taken at and diverges only under its own stimuli. Every branch
+    # runs the same `ms`, since a continued state carries one block phase for all its rows.
+    import conditioning  # noqa: PLC0415 - the circuit and its probe
+    import learning  # noqa: PLC0415 - the cue, the shot and the tonic stimuli
+    import reflexes  # noqa: PLC0415 - PARAMS
+
+    monkeypatch.setattr(parallel, "PRECISION", "f64")
+    circ = conditioning.circuit(full)
+    p, seeds, ms = reflexes.PARAMS, 2, 300.0
+    comp = learning.comps(full, circ)
+    cue = learning.cue_cells(circ)
+    probe = conditioning.probe(circ)
+    groups = [learning.stimuli(cue, circ.dans, learning.RECORD, 120.0, isi, p)
+              for isi in (0.0, None, 60.0, -60.0, 120.0, 30.0)]  # fmt: skip
+    tonic = [learning.tonic_stimuli(comp, circ.sub.n, ms, g) for g in groups]
+
+    def settled() -> session.Session:
+        brain = session.Session(circ.sub, p, range(seeds), Rule.new(comp, seeds))
+        brain.run(150.0, learning.tonic_stimuli(comp, circ.sub.n, 150.0, []))
+        return brain
+
+    batched = settled().fork(len(groups))
+    got = batched.run(ms, tonic, probe=probe)
+    apart, rules = [], []
+    for stims in tonic:
+        brain = settled()
+        apart += brain.run(ms, stims, probe=probe)
+        rules.append(brain.rule)
+    assert len(got) == len(groups) * seeds
+    for a, b in zip(got, apart, strict=True):
+        assert np.array_equal(a.neuron, b.neuron)
+        assert np.array_equal(a.t_ms, b.t_ms)
+        assert np.array_equal(a.v, b.v)
+    want = np.concatenate([r.w for r in rules])
+    assert np.array_equal(batched.rule.w, want)
+    assert np.array_equal(batched.rule.factors, np.concatenate([r.factors for r in rules]))
+    assert (np.abs(want - 1.0) > 1e-6).any()  # the branches moved their strengths

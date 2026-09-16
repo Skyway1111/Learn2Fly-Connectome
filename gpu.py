@@ -269,6 +269,20 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     )  # fmt: skip
 
 
+def tile(state: State, branches: int) -> State:
+    """`branches` copies of a batch's state side by side, branch-major, for `Session.fork`."""
+    # Every copy starts where this one stands, so a forked session's branches share a history
+    # and diverge only under their own stimuli.
+    wide = ("v", "ge", "gi", "gs", "gb", "m", "pending", "pending_b", "pending_s", "x", "x2",
+            "ref")  # fmt: skip
+    rep = lambda name, axis: torch.cat([getattr(state, name)] * branches, dim=axis)  # noqa: E731 - a local alias
+    return replace(
+        state, **{k: rep(k, 1) for k in wide},
+        **{k: rep(k, 0) for k in ("ring", "ring_x", "ring_x2", "ring_n")},
+        gdrive=rep("gdrive", 2), order=np.arange(branches * state.v.shape[1]),
+    )  # fmt: skip
+
+
 def _check(runs: Sequence[Run]) -> None:
     if not 0 < len(runs) <= MAX_RUNS:
         msg = f"{len(runs)} runs; a batch holds 1-{MAX_RUNS}"

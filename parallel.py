@@ -137,6 +137,15 @@ def prepare(
     return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident)
 
 
+def tile(state: object, branches: int) -> object:
+    """`branches` copies of a session's state side by side, branch-major (`Session.fork`)."""
+    if state is None:
+        return None
+    if isinstance(state, gpu.State):
+        return gpu.tile(state, branches)
+    return [s.copy() for _ in range(branches) for s in state]
+
+
 def carries_rule(context: object) -> bool:
     """Whether this context's backend advances the rule itself."""
     return context is not None and context.rule is not None

@@ -27,35 +27,60 @@ class Session:
     """One brain per seed on `c` at `p`, run in lockstep; `run` continues where the last ended."""
 
     def __init__(
-        self, c: Connectome, p: Params, seeds: Sequence[int], rule: Rule | None = None
-    ) -> None:
+        self, c: Connectome, p: Params, seeds: Sequence[int], rule: Rule | None = None,
+        branches: int = 1,
+    ) -> None:  # fmt: skip
         self.c, self.p, self.seeds = c, p, tuple(seeds)
+        # Runs are branch-major: run `g * len(seeds) + k` is branch g on seed k. One branch is
+        # the ordinary session; `fork` makes more, each from this one's state and rule.
+        self.branches = branches
         self.state: object = None  # the backend's, after the last launch
         self.t_ms = 0.0  # session time at the state; the first experience's baseline is negative
         self.experiences = 0
         # The session's plastic efficacy: the rule reads each launch's spikes and hands the next
         # launch its factor per replicate, so `launch_ms` is the resolution of efficacy changes.
         self.rule = rule
-        if rule is not None and rule.w.shape[0] != len(self.seeds):
-            msg = f"the rule holds {rule.w.shape[0]} replicates, the session {len(self.seeds)}"
+        if rule is not None and rule.w.shape[0] != self.runs:
+            msg = f"the rule holds {rule.w.shape[0]} replicates, the session {self.runs}"
             raise ValueError(msg)
+
+    @property
+    def runs(self) -> int:
+        return self.branches * len(self.seeds)
+
+    def fork(self, branches: int) -> Session:
+        """`branches` copies of this session in one batch, each from its state and its rule."""
+        self._check_continuable()
+        out = Session(self.c, self.p, self.seeds, None, branches)
+        out.t_ms, out.experiences = self.t_ms, self.experiences
+        out.state = parallel.tile(self.state, branches)
+        out.rule = None if self.rule is None else self.rule.tile(branches)
+        return out
 
     def run(
         self, ms: float, stimuli: Sequence[Stimulus] = (), probe: Sequence[int] = (),
         launch_ms: float | None = None,
     ) -> list[Spikes]:  # fmt: skip
-        """`ms` of `stimuli` on the session's clock, one Spikes per replicate on session time."""
-        # One raster per replicate, sliced per launch of `launch_ms`; a launch past a cap
-        # ends the experience (docs/simulation/state-and-integration.md).
+        """`ms` of `stimuli` on the session's clock, one Spikes per run on session time."""
+        # One raster per run, sliced per launch of `launch_ms`; a launch past a cap ends the
+        # experience (docs/simulation/state-and-integration.md). A forked session takes one
+        # stimulus list per branch, and every branch runs the same `ms`, so its rows share the
+        # length a continued state needs.
         self._check_continuable()
         c, p = self.c, self.p
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
-        forced, total = lif.forced(c, stimuli, ms, baseline)
+        groups = list(stimuli) if self.branches > 1 else [stimuli]
+        if len(groups) != self.branches:
+            msg = f"{len(groups)} stimulus lists for {self.branches} branches"
+            raise ValueError(msg)
+        per = [lif.forced(c, g, ms, baseline) for g in groups]
+        total = per[0][1]
         steps, trial0 = p.steps(total), p.steps(baseline)
-        drive_idx, drive_g = lif.drive(forced, steps, p.dt)
+        drives = [lif.drive(f, steps, p.dt) for f, _ in per]
         draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
         rasters = [
-            draw(c.n, forced, steps, p.dt, experience_seed(seed, self.experiences))
+            draw(c.n, per[g][0], steps, p.dt, experience_seed(seed, self.experiences))
+            for g in range(self.branches)
             for seed in self.seeds
         ]
         probe = np.asarray(probe, np.int32)
@@ -63,11 +88,12 @@ class Session:
         pieces: list[list[Spikes]] = []
         rule = self.rule
 
-        def run_of(k: int, a: int, b: int) -> lif.Run:
-            ptr, nrn, stimulated = rasters[k]
+        def run_of(r: int, a: int, b: int) -> lif.Run:
+            ptr, nrn, stimulated = rasters[r]
+            drive_idx, drive_g = drives[r // len(self.seeds)]
             return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
                            nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
-                           plastic=None if rule is None else (rule.comp.edges, rule.factor(k)))  # fmt: skip
+                           plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
 
         # The GPU's context holds the whole experience once, its factors as they stand now;
         # each launch then hands it the rule's changes since (`Rule.updates`) and its window.

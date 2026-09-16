@@ -685,6 +685,12 @@ class Rule:
         )  # fmt: skip
         return self._view
 
+    def tile(self, branches: int) -> Rule:
+        """`branches` copies of every replicate's state, branch-major, for a forked session."""
+        arrays = {k: np.concatenate([v] * branches) for k, v in vars(self).items()
+                  if isinstance(v, np.ndarray)}  # fmt: skip
+        return replace(self, samples=[], reads=[], _view=None, **arrays)
+
     def copy(self) -> Rule:
         arrays = {k: v.copy() for k, v in vars(self).items() if isinstance(v, np.ndarray)}
         # the view holds this rule's own arrays, so a copy builds its own on first use
