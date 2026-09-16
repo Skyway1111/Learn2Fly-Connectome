@@ -87,7 +87,8 @@ def series(s1: pd.DataFrame, s2: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["receptor", "odour", "log_dilution", "hz", "hz_1e2", "ceiling"])
 
 
-def hill(hz_1e2: np.ndarray, ceiling: np.ndarray, log_dilution: np.ndarray, n) -> np.ndarray:
+def hill(hz_1e2: np.ndarray, ceiling: np.ndarray, log_dilution: np.ndarray,
+         n: float | np.ndarray) -> np.ndarray:  # fmt: skip
     """The rate `n` decades' worth of dilution below a pair pinned at its 10^-2 rate."""
     y = np.clip(np.asarray(hz_1e2) / np.asarray(ceiling), EPS, 1 - EPS)
     z = np.log10(y / (1 - y)) + np.asarray(n) * (np.asarray(log_dilution) + 2)
