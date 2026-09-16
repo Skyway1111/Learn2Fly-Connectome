@@ -52,7 +52,9 @@ DOOR_CAS = {
 # `dose_rates`' model (research/olfaction/dose-model.md, `build_hallem.py`): each odour-receptor
 # pair's DoOR rate is its position on one saturating curve per receptor, and a decade of
 # dilution shifts it DOSE_HILL in logit10 of the rate over that receptor's DoOR ceiling.
-DOSE_HILL = 0.68  # the slope leave-one-odorant-out picks on Hallem 2006's Table S2, per decade
+# The slope leave-one-odorant-out picks on Hallem 2006's Table S2, per decade. Si 2019 Fig 3A
+# fits one shared coefficient over 21 ORNs and 34 odorants and reads ~0.7 on spike rates.
+DOSE_HILL = 0.68
 DOSE_PIN = -2.0  # DoOR's merged matrix is Hallem's 1:100, so its rates pin this dilution
 DOSE_EPS = 0.002  # the normalised rate is clipped into (DOSE_EPS, 1 - DOSE_EPS) before the logit
 # Hallem's own delivery, 5.9 of 29.9 ml/s of odour flow by Turner 2008's Fig 5 match, is this

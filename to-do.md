@@ -340,7 +340,8 @@ statistics cannot separate them without per-ORN variability.
 `build_hallem.py`, `data/odour-step7-dose-*.log`). Table S2, 24 receptors by 10 odorants by
 four decades, is tabulated from Cell's supplement. The model puts each pair's 1:100 rate on one
 saturating curve per receptor at a shared slope of 0.68 per decade, which leave-one-odorant-out
-prefers to a per-receptor slope, 29.31 Hz against 30.79. The pairs do not read alike at the
+prefers to a per-receptor slope, 29.31 Hz against 30.79, and which Si 2019 reaches
+independently on 21 ORNs and 34 odorants at ~0.7 for spike rates. The pairs do not read alike at the
 recorded dilution, and dilution moves them apart rather than together: a decade below the pin 4
 to 10% of glomeruli stay above 0.9 R_max where the linear scaling left none, the similar pair's
 PN-rate r is 0.897 against that scaling's 0.721, and in the KC code its z rises from 0.916 to

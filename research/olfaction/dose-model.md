@@ -58,6 +58,19 @@ Model result. The slope is shared, `kenyon.DOSE_HILL = 0.68` per decade, fitted 
 over 129 pairs whose 10^-2 rate clears 20 Hz, on 22 receptors. It is shared because the
 held-out check refuses a per-receptor slope.
 
+Observation, Si 2019 Neuron 101:950, PMC6756926, `data/papers/si-2019/`. Twenty-one ORNs
+against 34 odorants under a microfluidic dilution series is the same form, arrived at
+independently: "all ORN-odorant pairs share the same activation or dose-response function: ORN
+activity increases with odorant concentration along the same Hill curve for any odorant, but
+with different sensitivities. Thus, the principal free variable that characterizes the
+interaction between any odorant molecule and any receptor is the sensitivity." Their population
+fit over the 36 saturating pairs takes one shared Hill coefficient at R^2 0.99, Fig 3A and Fig
+S4A, and the per-pair EC50s span orders of magnitude on a power law, Fig 3B to 3D. Their
+coefficient for spike rates is "~0.7", against 1.42 for calcium, checked against Kreher 2008's
+electrophysiology in Figs S4H and S4I. This model's 0.68 on spike rates is that number, fitted
+on a different preparation and a different odorant panel. The position on the curve here is the
+1:100 rate rather than a fitted EC50, which is the same free variable read off one pin.
+
 Assumption. A blend adds its components' doses at one receptor, the competitive-agonist rule,
 so `MIXTURES`' 0.8 and 0.2 move the dilution instead of the rates. Chen's own blends are made
 that way: 4O:1M is OCT at 1:62.5 with MCH at 1:187.5, which is 0.8 and 0.2 of their pure
@@ -205,7 +218,8 @@ per-ORN variability.
 - The blend rule is dose addition at one receptor, untested against any mixture recording. Its
   effect is the two ORN-rate columns above, 0.689 against 0.960 for the similar pair at the pin.
 - The slope is shared across receptors because 3 to 27 dose points per receptor do not identify
-  a per-receptor slope. A larger dose table would test it.
+  a per-receptor slope. Si 2019 reaches the same conclusion on 21 ORNs and 34 odorants, so the
+  shared slope is the published form and not only this table's limit.
 - 3-octanol and 4-methylcyclohexanol carry DoOR's merged consensus, not Hallem's own screen,
   which Hallem never ran. Their positions on their receptors' curves inherit that consensus.
 - The flow correction rests on Turner's statement that his Fig 5 protocol matches Hallem's, not
