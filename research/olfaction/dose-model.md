@@ -211,10 +211,9 @@ Turner's flow-corrected panel: **3.98% +- 1.45% recruited on Turner's criterion,
 0.916 at 0.770, 0.553 and 1.66. Step 7's interference is representation-limited there, more so
 than step 6 declared, not less.
 
-What the dose model does not do is bring the similar pair to Chen's 0.52. The overlap remains
-what step 6 recorded it to be, an input-statistics limit that concentration does not touch, so
-step 11's remaining branch stands: the input statistics cannot separate the labels without
-per-ORN variability.
+What the dose model does not do is bring the similar pair to Chen's 0.52. The overlap remains an
+input-statistics limit that concentration does not touch, so step 11's remaining branch stands:
+the input statistics cannot separate the labels without per-ORN variability.
 
 ## Assumptions and open items
 
@@ -223,8 +222,8 @@ per-ORN variability.
 - The slope is shared across receptors because 3 to 27 dose points per receptor do not identify
   a per-receptor slope. Si 2019 reaches the same conclusion on 21 ORNs and 34 odorants, so the
   shared slope is the published form and not only this table's limit.
-- 3-octanol and 4-methylcyclohexanol carry DoOR's merged consensus, not Hallem's own screen,
-  which Hallem never ran. Their positions on their receptors' curves inherit that consensus.
+- 3-octanol and 4-methylcyclohexanol carry DoOR's merged consensus, which their positions on
+  their receptors' curves inherit, since Hallem never screened them.
 - The flow correction rests on Turner's statement that his Fig 5 protocol matches Hallem's, not
   on Hallem's own methods, which cell.com does not serve. Both axes are reported for that reason.
 - Hallem's 10^-2 block is past the peak for 3 of 129 pairs, which the monotone curve cannot
