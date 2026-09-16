@@ -153,4 +153,20 @@ MBON21 and MBON29 alone separates the three.
 
 ## Branches
 
+## What the comparison models predict here
+
+Springer and Nawrot 2021 build the loop from an **excitatory** MBON onto its compartment's DAN,
+so depressing that MBON shrinks the teaching signal and gives step-like acquisition and
+extinction. Jiang and Litwin-Kumar 2021 meta-learn the output-circuit weights until
+dopamine-gated plasticity solves conditioning, extinction and second-order tasks, so the loop's
+sign is an outcome of training rather than of anatomy, and a reward-prediction-error mode
+emerges across heterogeneously tuned DANs. Neither carries connectome geometry.
+
+The prediction neither can make is this one. In MaleCNS the gamma-4 MBON-to-DAN projection is
+93.3% one glutamatergic cell, 97.7% contralateral, and inhibitory under a receptor prior that
+calls GluClalpha on 78.8% of PAM cells. A depressing compartment therefore **releases** its own
+teaching signal instead of shrinking it, and the release is measurable as DAN spikes per cell
+per pulse with a silenced-MBON control beside it. Sign, count and laterality are all
+connectome-derived, and none of the three is available to an abstract compartment model.
+
 ## Limitations
