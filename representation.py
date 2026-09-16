@@ -354,22 +354,24 @@ def shuffled_pn_to_kc(sub: connectome.Connectome, seed: int) -> connectome.Conne
     return replace(sub, post=post.astype(np.int32), in_synapses=None)
 
 
-def odour_cue(circ: conditioning.Circuit, named: set[str], label: str,
-              cells: np.ndarray) -> interference.Cue:  # fmt: skip
+def odour_cue(circ: conditioning.Circuit, named: set[str], label: str, cells: np.ndarray,
+              dilution: Dilution = None) -> interference.Cue:  # fmt: skip
     """`label` as step 5's Cue: the odour on the boundary PNs, read on its recruited KCs."""
     return interference.Cue(
-        label, cells, lambda t0, _p, _ms: [kenyon.odour_stimulus(circ.sub, named, label, t0)]
+        label,
+        cells,
+        lambda t0, _p, _ms: [kenyon.odour_stimulus(circ.sub, named, label, t0, dilution)],
     )
 
 
-def trained(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params, seeds: int,  # noqa: PLR0913 - the graph, the circuit, the rules, the trials, the APL and the null
-            mohm: float, *, shuffle: bool = False) -> None:  # fmt: skip
+def trained(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params, seeds: int,  # noqa: PLR0913 - the graph, the circuit, the rules, the trials, the APL, the null and the dilution
+            mohm: float, *, shuffle: bool = False, dilution: Dilution = None) -> None:  # fmt: skip
     """Step 5's train on odour-driven cues: B's change against the share this step measured."""
     circ = conditioning.circuit(c, sub=shuffled_pn_to_kc(sub, 0) if shuffle else sub)
     named = kenyon.glomeruli(c)
     labels = (*kenyon.SIMILAR, kenyon.DISSIMILAR[1])
     with conditioning.apl_resistance(mohm):
-        got = run_bank(circ.sub, p, labels, seeds, "independent")
+        got = run_bank(circ.sub, p, labels, seeds, "independent", dilution)
         kc = np.concatenate(list(kenyon.kcs(circ.sub).values()))
         _, called = turner_code(got, kc, labels, seeds, lif.baseline_ms(circ.sub, p))
         cells = {label: kc[called[label].to_numpy()] for label in labels}
@@ -382,7 +384,7 @@ def trained(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,
             if min(cells[label].size for label in pair) == 0:
                 print(f"\n  {name} {pair}: a cue recruits no KC, no training run")
                 continue
-            cues = [odour_cue(circ, named, label, cells[label]) for label in pair]
+            cues = [odour_cue(circ, named, label, cells[label], dilution) for label in pair]
             share = interference.shared_share(circ, cues[0].cells, cues[1].cells)
             runner, changes = interference.train(c, circ, p, seeds, cues, geometry=geometry)
             print(f"\n  {name} {pair}, {'shuffled' if shuffle else 'real'} PN-to-KC, APL "
@@ -503,12 +505,13 @@ def _run(a: argparse.Namespace, labels: tuple[str, ...]) -> int:
             if a.pn:
                 for timing in ("correlated", "jittered"):
                     report(sub, p, f"PN control, {timing}, {at}", labels, a.seeds, timing, d)
+        # `trained` opens the APL resistance itself, so it stays outside that block
+        if a.trained:
+            trained(c, sub, p, a.seeds, a.apl_mohm, shuffle=a.shuffle, dilution=d)
     if a.dry:
         return 0
     if a.apl:
         apl_arms(c, sub, p, labels, a.seeds)
-    if a.trained:
-        trained(c, sub, p, a.seeds, a.apl_mohm, shuffle=a.shuffle)
     return 0
 
 
