@@ -228,7 +228,8 @@ def reliability(got: dict, kc: np.ndarray, labels: tuple[str, ...], seeds: int,
         ]
         rows.append((label, BINARY, np.inf, fisher(*(h.astype(float) for h in split)), np.nan, 1.0))
         for snr in SNRS:
-            drawn = np.array([chen_z(c[i], c[j], snr, i * 97 + j) for i, j in pairs])
+            # reshape, not a bare array: one trial has no pair, and an empty (0,) would index-error
+            drawn = np.array([chen_z(c[i], c[j], snr, i * 97 + j) for i, j in pairs]).reshape(-1, 3)
             rows.append((label, CHEN, snr, float(np.nanmean(drawn[:, 0])),
                          float(np.nanmean(drawn[:, 1])), float(drawn[:, 2].mean())))  # fmt: skip
     return pd.DataFrame(rows, columns=["odour", "axis", "snr", "repeat_z", "draw_sd", "valid"])
