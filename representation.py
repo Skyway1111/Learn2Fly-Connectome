@@ -49,21 +49,30 @@ V_GRADED = (5.0, 20.0)  # the strength arm's effective graded scale beside lif.V
 KC_ROUTE = (("nt", "gaba"), ("class", "Kenyon_Cell"))  # the KC row of lif.GABA_B_ROUTES
 JITTER_MS, LATENCY_GROUPS = 50.0, 10  # the PN timing control's spread and its onset bins
 CORRELATED_CV = 0.5  # the shared gain's coefficient of variation, gamma distributed, mean 1
+# Each protocol's delivered concentration as a log10 dilution of the pure odorant, its liquid
+# dilution times its odour-flow fraction. Turner 2008: 1:100 in paraffin oil, 3.75 of a 37.5
+# ml/s carrier, "a 1:1,000 effective odor dilution". Chen 2026's imaging rig: 1:50 OCT, 1:37.5
+# MCH and 1:1,000 PA in mineral oil, a 0.2 of 2.0 l/min sub-stream; his two blends are
+# MIXTURES' shares of those, which `kenyon.dose_rates` puts on the dilution.
+TURNER_DELIVERED = -3.0
+CHEN_DELIVERED = {"OCT": -2.699, "MCH": -2.574, "PA": -4.0}
+Dilution = float | dict[str, float] | None
 
 
-def rates(sub: connectome.Connectome, named: set[str], label: str) -> np.ndarray:
-    """Per uniglomerular PN of `sub`, its Olsen rate under `label`."""
+def rates(sub: connectome.Connectome, named: set[str], label: str,
+          dilution: Dilution = None) -> np.ndarray:  # fmt: skip
+    """Per uniglomerular PN of `sub`, its Olsen rate under `label` at `dilution`."""
     idx = np.flatnonzero(kenyon.uniglomerular(sub, named))
-    hz = kenyon.odour_rates(label)
+    hz = kenyon.odour_rates(label, dilution)
     orn = np.array([hz.get(t.split("_")[0], 0.0) for t in sub.neurons.type.to_numpy()[idx]])
     return kenyon.pn_rate(orn)
 
 
-def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int,
-            timing: str) -> list[Stimulus]:  # fmt: skip
+def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int,  # noqa: PLR0913 - the graph, its glomeruli, the odour, its trial, the timing arm and the dilution
+            timing: str, dilution: Dilution = None) -> list[Stimulus]:  # fmt: skip
     """`label`'s PN drive: independent, a shared gain, or spread onset; marginals matched."""
     idx = np.flatnonzero(kenyon.uniglomerular(sub, named)).astype(np.int32)
-    hz, t0, t1 = rates(sub, named, label), kenyon.T0, kenyon.T0 + kenyon.ODOUR_MS
+    hz, t0, t1 = rates(sub, named, label, dilution), kenyon.T0, kenyon.T0 + kenyon.ODOUR_MS
     if timing == "correlated":
         # One gamma series of mean 1 per ms shared by every PN: the marginal rate does not move.
         rng = np.random.default_rng(seed + 9_000)
@@ -81,17 +90,55 @@ def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int,
     return [Stimulus(idx, 1.0, t0, t1, scale=hz)]
 
 
-def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...], seeds: int,
-             timing: str) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
+def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...], seeds: int,  # noqa: PLR0913 - the graph, the rules, the bank, its trials, the timing arm and the dilution
+             timing: str, dilution: Dilution = None) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
     """One run per (label, seed); the KC raster is the whole observable, so no probe."""
     named = kenyon.glomeruli(sub.reference)
     duration = kenyon.T0 + kenyon.RESPONSE_MS + 200
     plan = [(label, seed) for label in labels for seed in range(seeds)]
     jobs = [
-        lif.Job(sub, p, duration, stimuli(sub, named, label, seed, timing), seed)
+        lif.Job(sub, p, duration, stimuli(sub, named, label, seed, timing, dilution), seed)
         for label, seed in plan
     ]
     return dict(zip(plan, parallel.run_many(jobs), strict=True))
+
+
+def protocol(spec: str | None) -> Dilution:
+    """A `--dilution`: nothing, a log10 number for the bank, or a recorded protocol's own.
+
+    A protocol's model dilution is its delivered concentration plus `kenyon.HALLEM_FLOW`, since
+    DoOR's matrix is Hallem's own delivery at 1:100. The `-declared` names drop that term and
+    read each study's effective dilution against Hallem's liquid one, the roadmap's axis.
+    """
+    if spec is None:
+        return None
+    if spec not in PROTOCOLS:
+        return float(spec)
+    overrides, flow = PROTOCOLS[spec]
+    rest = TURNER_DELIVERED + flow
+    out = {label: rest for label in (*BANK, *kenyon.ODOURS)}
+    for key, value in overrides.items():
+        out[key] = out[kenyon.ODOURS[key]] = value + flow
+    return rest if not overrides else out
+
+
+def shown(spec: str | None, d: Dilution) -> str:
+    """One dilution for a heading: the number, or a protocol's default and its own odours."""
+    if d is None:
+        return "DoOR's own 1:100"
+    name = f"{spec}, " if spec else ""
+    if not isinstance(d, dict):
+        return f"{name}log10 dilution {d:g}"
+    over = ", ".join(f"{key} {d[key]:g}" for key in kenyon.ODOURS)
+    return f"{name}log10 dilution {d[TURNER_PANEL[0]]:g} with {over}"
+
+
+PROTOCOLS = {
+    "turner": ({}, kenyon.HALLEM_FLOW),
+    "turner-declared": ({}, 0.0),
+    "chen": (CHEN_DELIVERED, kenyon.HALLEM_FLOW),
+    "chen-declared": (CHEN_DELIVERED, 0.0),
+}
 
 
 def counts(s: lif.Spikes, kc: np.ndarray) -> np.ndarray:
@@ -215,12 +262,13 @@ def recruitment(got: dict, kc: np.ndarray, code: tuple[pd.DataFrame, pd.DataFram
                                        "turner_71_cells", "mean_trials_responding"])  # fmt: skip
 
 
-def report(sub: connectome.Connectome, p: lif.Params, arm: str, labels: tuple[str, ...],  # noqa: PLR0913 - the graph, the rules, the arm's name, the bank and its trials
-           seeds: int, timing: str = "independent") -> dict:  # fmt: skip
+def report(sub: connectome.Connectome, p: lif.Params, arm: str, labels: tuple[str, ...],  # noqa: PLR0913 - the graph, the rules, the arm's name, the bank, its trials, the timing arm and the dilution
+           seeds: int, timing: str = "independent", dilution: Dilution = None) -> dict:  # fmt: skip
     """One arm: recruitment on both criteria, reliability first, reuse, then the pairs."""
-    model_identity.print_identity(sub, p, settings={"arm": arm, "timing": timing})
+    settings = {"arm": arm, "timing": timing, "dilution": shown(None, dilution)}
+    model_identity.print_identity(sub, p, settings=settings)
     kc = np.concatenate(list(kenyon.kcs(sub).values()))
-    got = run_bank(sub, p, labels, seeds, timing)
+    got = run_bank(sub, p, labels, seeds, timing, dilution)
     censored = [k for k, s in got.items() if s.censored]
     trials, called = turner_code(got, kc, labels, seeds, lif.baseline_ms(sub, p))
     rel = reliability(got, kc, labels, seeds, lif.baseline_ms(sub, p))
@@ -415,6 +463,8 @@ def main(argv: list[str] | None = None) -> int:
     # The reference 120 MOhm whole cell leaves under 0.03% of KCs recruited on every arm
     # (apl-controls.md), so the bank, claw and PN arms run at the loading control by default.
     ap.add_argument("--apl-mohm", type=float, default=APL_MOHM[1], help="these arms' APL cell")
+    ap.add_argument("--dilution", action="append", help="repeatable: a log10 dilution through "
+                    "the dose model, or one of " + ", ".join(PROTOCOLS))  # fmt: skip
     a = ap.parse_args(argv)
     with kenyon.preparation() if a.held else contextlib.nullcontext():
         return _run(a, BANK[: a.odours])
@@ -431,24 +481,29 @@ def _run(a: argparse.Namespace, labels: tuple[str, ...]) -> int:
           + ", ".join(f"{k} (CAS {v})" for k, v in DROPPED.items()))  # fmt: skip
     print(f"the mushroom body alone: {sub.n - rows.size:,} cells, {rows.size:,} boundary cells at "
           f"{share:.1%} of their input synapses, {a.seeds} trials per odour")  # fmt: skip
-    hz = pd.DataFrame(
-        [(label, *np.percentile(rates(sub, named, label), [50, 90, 100])) for label in labels],
-        columns=["odour", "pn_hz_p50", "pn_hz_p90", "pn_hz_max"],
-    )
-    print("\n  the bank's prescribed PN rates over the circuit's uniglomerular PNs")
-    print("  " + hz.round(1).to_string(index=False).replace("\n", "\n  "))
+    for spec in a.dilution or [None]:
+        d = protocol(spec)
+        hz = pd.DataFrame(
+            [(label, *np.percentile(rates(sub, named, label, d), [50, 90, 100])) for label in labels],
+            columns=["odour", "pn_hz_p50", "pn_hz_p90", "pn_hz_max"],
+        )  # fmt: skip
+        print("\n  the bank's prescribed PN rates over the circuit's uniglomerular PNs, at "
+              + shown(spec, d))  # fmt: skip
+        print("  " + hz.round(1).to_string(index=False).replace("\n", "\n  "))
+        if a.dry:
+            print(f"\n  {len(labels) * a.seeds} runs per arm")
+            continue
+        at = f"APL {a.apl_mohm:g} MOhm" + ("" if d is None else f", dilution {spec}")
+        with conditioning.apl_resistance(a.apl_mohm):
+            if a.bank:
+                report(sub, p, f"reference, {at}", labels, a.seeds, dilution=d)
+            if a.claws:
+                report(per_claw(sub), p, f"per-claw drive, {at}", labels, a.seeds, dilution=d)
+            if a.pn:
+                for timing in ("correlated", "jittered"):
+                    report(sub, p, f"PN control, {timing}, {at}", labels, a.seeds, timing, d)
     if a.dry:
-        print(f"\n  {len(labels) * a.seeds} runs per arm")
         return 0
-    at = f"APL {a.apl_mohm:g} MOhm"
-    with conditioning.apl_resistance(a.apl_mohm):
-        if a.bank:
-            report(sub, p, f"reference, {at}", labels, a.seeds)
-        if a.claws:
-            report(per_claw(sub), p, f"per-claw drive, {at}", labels, a.seeds)
-        if a.pn:
-            for timing in ("correlated", "jittered"):
-                report(sub, p, f"PN control, {timing}, {at}", labels, a.seeds, timing)
     if a.apl:
         apl_arms(c, sub, p, labels, a.seeds)
     if a.trained:

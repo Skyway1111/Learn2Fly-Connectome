@@ -210,6 +210,27 @@ def main() -> int:
 
     live = dose[(dose.hz_1e2 >= FLOOR_HZ) & (dose.log_dilution < -2)].reset_index(drop=True)
     n = fit(live)
+    print("\nwhat the table says before any fit")
+    floor = dose[dose.log_dilution == -8].hz
+    print(f"  the 10^-8 block sits at the floor `door_rates` clips to: mean {floor.mean():.1f}, "
+          f"SD {floor.std():.1f}, range {floor.min():.0f} to {floor.max():.0f} Hz")  # fmt: skip
+    kept = live[live.log_dilution == -4].hz / live[live.log_dilution == -4].hz_1e2
+    print(f"  over two decades a pair keeps a median {kept.median():.2f} of its 10^-2 rate, "
+          f"quartiles {kept.quantile(0.25):.2f} to {kept.quantile(0.75):.2f}, against the 0.01 a "
+          f"linear scaling keeps")  # fmt: skip
+    past = live[(live.log_dilution == -4) & (live.hz > live.hz_1e2)]
+    print(f"  {len(past)} of {(live.log_dilution == -4).sum()} pairs read higher at 10^-4 than at "
+          f"10^-2, median excess {(past.hz - past.hz_1e2).median():.0f} Hz: the 10^-2 point is "
+          f"past their peak and a monotone curve under-predicts them")  # fmt: skip
+    import kenyon  # noqa: PLC0415 - only the ceiling comparison needs DoOR's merged matrix
+
+    door = kenyon._ceilings().reindex(s1.columns) * (1 - kenyon.DOSE_EPS)
+    screen = s1.drop(index=SFR_ROW).max() + s1.loc[SFR_ROW]
+    ratio = door / screen
+    print(f"  the DoOR ceilings `dose_rates` uses against Hallem's own screen maxima on these "
+          f"{len(door)} receptors: r {np.corrcoef(door, screen)[0, 1]:.2f}, median ratio "
+          f"{ratio.median():.2f}, range {ratio.min():.2f} to {ratio.max():.2f}, worst "
+          f"{ratio.idxmin()} at {door[ratio.idxmin()]:.0f} against {screen[ratio.idxmin()]:.0f} Hz")  # fmt: skip
     print(f"\n{len(live)} held points over {live.groupby(['receptor', 'odour']).ngroups} pairs "
           f"whose 10^-2 rate clears {FLOOR_HZ:g} Hz, on {live.receptor.nunique()} receptors; "
           f"fitted slope n = {n:.2f} per decade, retained fraction {fraction(live):.3f}")  # fmt: skip

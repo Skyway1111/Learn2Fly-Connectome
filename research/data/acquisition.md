@@ -74,3 +74,12 @@ of the recorded environment, not permanent properties of external services.
   NCBI Figure 4 blob. The full-resolution image came from the publisher CDN,
   `https://ars.els-cdn.com/content/image/1-s2.0-S0960982221012483-gr4_lrg.jpg`, HTTP 200,
   2,516,664 bytes. Sources are under `data/papers/vrontou-2021/` and `placais-2012/`.
+
+- **cell.com is Cloudflare-blocked, but the Elsevier CDN behind it is not.**
+  `ars.els-cdn.com/content/image/1-s2.0-<PII>-<asset>` serves a Cell paper's figures and its
+  supplement to plain curl with a browser agent, with no cookie and no Playwright. Hallem and
+  Carlson 2006 is PII S0092867406003631: `gr1_lrg.jpg` to `gr8_lrg.jpg` and `mmc1.pdf`, the
+  14-page supplement carrying Table S1 and Table S2, all HTTP 200. `showPdf` on cell.com still
+  returns the "Just a moment" stub, `-main.pdf` on the CDN answers 400, and `mmc2` to `mmc5`
+  are 404, so the supplement is one file. Europe PMC's REST search answered 503 throughout, so
+  no PMC route was available and none was needed.

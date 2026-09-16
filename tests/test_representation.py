@@ -139,3 +139,34 @@ def test_the_shuffle_keeps_every_degree_and_leaves_the_other_edges_alone(full) -
     assert np.array_equal(null.weight, sub.weight)  # a claw's synapse count rides its slot
     assert np.array_equal(null.post[~edge], sub.post[~edge])  # KC-to-MBON edges never move
     assert (null.post[edge] != sub.post[edge]).mean() > 0.9
+
+
+def test_the_recorded_protocols_sit_where_their_methods_put_them() -> None:
+    assert representation.protocol(None) is None
+    assert representation.protocol("-2.5") == -2.5
+    # Turner: 1:100 in paraffin oil into a tenth of the carrier, "a 1:1,000 effective dilution";
+    # Hallem's own delivery sits kenyon.HALLEM_FLOW decades above it
+    assert np.isclose(representation.protocol("turner-declared"), representation.TURNER_DELIVERED)
+    assert np.isclose(representation.protocol("turner"),
+                      representation.TURNER_DELIVERED + kenyon.HALLEM_FLOW)  # fmt: skip
+    chen = representation.protocol("chen")
+    assert set(chen) >= set(representation.BANK) | set(kenyon.ODOURS)
+    for key, name in kenyon.ODOURS.items():  # a blend carries no entry; its components do
+        want = representation.CHEN_DELIVERED[key] + kenyon.HALLEM_FLOW
+        assert np.isclose(chen[key], want)
+        assert np.isclose(chen[name], want)
+    assert np.isclose(chen["acetoin"], representation.protocol("turner"))
+    # in Chen's rig PA is 1:1,000 against OCT's 1:50 and MCH's 1:37.5
+    assert chen["PA"] < chen["OCT"] < chen["MCH"]
+
+
+def test_a_dilution_reaches_the_prescribed_pn_rates_and_the_stimulus(full) -> None:
+    sub, _, _ = kenyon.mushroom_body(full)
+    named = kenyon.glomeruli(full)
+    pin = representation.rates(sub, named, "3-octanol", kenyon.DOSE_PIN)
+    assert np.allclose(pin, representation.rates(sub, named, "3-octanol"))
+    lower = representation.rates(sub, named, "3-octanol", kenyon.DOSE_PIN - 1)
+    assert (lower <= pin + 1e-9).all()
+    assert lower.sum() < pin.sum()
+    st = representation.stimuli(sub, named, "3-octanol", 0, "independent", kenyon.DOSE_PIN - 1)
+    assert np.allclose(st[0].scale, lower)

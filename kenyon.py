@@ -27,7 +27,7 @@ import reflexes
 from lif import Stimulus
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
 TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/inada-2017/kenyon.parquet"
 # 10a: the circuit alone, its boundary's uniglomerular PNs at Turner 2008 Fig 3F's rest and
@@ -49,6 +49,16 @@ DOOR_CAS = {
     "isoamyl acetate": "123-92-2",
     "propionic acid": "79-09-4",
 }
+# `dose_rates`' model (research/olfaction/dose-model.md, `build_hallem.py`): each odour-receptor
+# pair's DoOR rate is its position on one saturating curve per receptor, and a decade of
+# dilution shifts it DOSE_HILL in logit10 of the rate over that receptor's DoOR ceiling.
+DOSE_HILL = 0.68  # the slope leave-one-odorant-out picks on Hallem 2006's Table S2, per decade
+DOSE_PIN = -2.0  # DoOR's merged matrix is Hallem's 1:100, so its rates pin this dilution
+DOSE_EPS = 0.002  # the normalised rate is clipped into (DOSE_EPS, 1 - DOSE_EPS) before the logit
+# Hallem's own delivery, 5.9 of 29.9 ml/s of odour flow by Turner 2008's Fig 5 match, is this
+# many decades of air dilution. A protocol's model dilution is log10 of its liquid dilution
+# times its odour-flow fraction, plus this term; dropping it is the roadmap's declared axis.
+HALLEM_FLOW = 0.705
 ODOUR_MS = 500.0  # Turner 2008: the valve open 500 ms
 RESPONSE_MS = 2000.0  # Turner 2008: a response is read 0 to 2 s after odour onset
 # Withheld, committed in kenyon-cell-benchmark.md "10a" before the run: Turner 2008's KCs
@@ -179,18 +189,70 @@ def _door() -> tuple[dict[str, str], pd.DataFrame, pd.DataFrame]:
     return keys, matrix, mapping[~mapping.glomerulus.str.contains(r"\+")]
 
 
-def door_rates(name: str) -> pd.Series:
-    """An odour's ORN rate in Hz per glomerulus from DoOR's merged matrix on Hallem's scale."""
-    keys, matrix, mapping = _door()
+def _receptor_rates(name: str) -> pd.Series:
+    """Per receptor, an odour's Hz at DoOR's 1:100, the merged matrix on Hallem's scale."""
+    keys, matrix, _ = _door()
     lo, hi = DOOR_SCALE
     key = keys[DOOR_CAS.get(name.lower(), name.lower())]
-    hz = (matrix.loc[key] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
+    return (matrix.loc[key] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
+
+
+def _by_glomerulus(hz: pd.Series) -> pd.Series:
+    """Per glomerulus, the largest rate of the receptors DoOR's mapping puts in it."""
+    _, _, mapping = _door()
     mapping = mapping[mapping.receptor.isin(hz.index)]
     return hz[mapping.receptor].groupby(mapping.glomerulus.to_numpy()).max()
 
 
-def odour_rates(label: str) -> pd.Series:
-    """Per glomerulus, the ORN rate of a MIXTURES blend, an ODOURS key or a DoOR name."""
+@functools.cache
+def _ceilings() -> pd.Series:
+    """Per receptor, DoOR's own largest rate: the ceiling `dose_rates` normalises against."""
+    # The matrix that supplies a pair's 1:100 rate has to supply the ceiling that rate is a
+    # fraction of. Hallem's 110-odorant screen maxima agree with these to r 0.87, median ratio
+    # 0.84, but a screen ceiling below a DoOR rate would put a pair off its own curve.
+    # The ceiling sits DOSE_EPS above DoOR's own maximum, so the strongest pair lands at
+    # 1 - DOSE_EPS and every rate at the pin comes back out of `dose_rates` unchanged.
+    _, matrix, _ = _door()
+    lo, hi = DOOR_SCALE
+    return (matrix.max() * (hi - lo) + lo).fillna(1.0).clip(lower=1.0) / (1 - DOSE_EPS)
+
+
+def door_rates(name: str) -> pd.Series:
+    """An odour's ORN rate in Hz per glomerulus from DoOR's merged matrix on Hallem's scale."""
+    return _by_glomerulus(_receptor_rates(name))
+
+
+def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
+    """Per glomerulus, `label`'s ORN rate at log10 liquid `dilution`, one number or one per odour.
+
+    Each pair's DoOR rate is its position on its receptor's curve, so nothing per pair is
+    fitted. A blend adds its components' doses at one receptor, which puts MIXTURES' shares on
+    the dilution instead of on the rates; Hallem ran no mixture series, so that rule is an
+    assumption (research/olfaction/dose-model.md).
+    """
+    ceiling = _ceilings()
+    dose = 0.0
+    for part, share in MIXTURES.get(label, {label: 1.0}).items():
+        hz = _receptor_rates(ODOURS.get(part, part))
+        y = (hz / ceiling.reindex(hz.index)).clip(0.0, 1 - DOSE_EPS)
+        at = _dilution_of(dilution, part) + np.log10(share) - DOSE_PIN
+        dose = dose + (y / (1 - y)) ** (1 / DOSE_HILL) * 10.0**at
+    return _by_glomerulus(ceiling.reindex(dose.index) / (1 + dose ** -DOSE_HILL))
+
+
+def _dilution_of(dilution: float | Mapping[str, float], label: str) -> float:
+    """`label`'s log10 dilution: one number for the whole bank, or its own entry in a map."""
+    return float(dilution) if isinstance(dilution, int | float) else float(dilution[label])
+
+
+def odour_rates(label: str, dilution: float | Mapping[str, float] | None = None) -> pd.Series:
+    """Per glomerulus, the ORN rate of a MIXTURES blend, an ODOURS key or a DoOR name.
+
+    Without a dilution the rates are DoOR's own 1:100 and a blend is the weighted sum of its
+    components' rates, step 6's convention. With one they go through `dose_rates`.
+    """
+    if dilution is not None:
+        return dose_rates(label, dilution)
     if label not in MIXTURES:
         return door_rates(ODOURS.get(label, label))
     total = sum(share * door_rates(ODOURS[part]) for part, share in MIXTURES[label].items())
@@ -204,10 +266,11 @@ def pn_rate(orn_hz: np.ndarray) -> np.ndarray:
     return r_max * x / (x + sigma**k)
 
 
-def odour_stimulus(sub: connectome.Connectome, named: set[str], label: str, t0: float) -> Stimulus:
+def odour_stimulus(sub: connectome.Connectome, named: set[str], label: str, t0: float,
+                   dilution: float | Mapping[str, float] | None = None) -> Stimulus:  # fmt: skip
     """The circuit's uniglomerular PNs at Olsen's rate for `label`'s ORN rates, ODOUR_MS from t0."""
     idx = np.flatnonzero(uniglomerular(sub, named))
-    hz = odour_rates(label)
+    hz = odour_rates(label, dilution)
     orn = sub.neurons.type.to_numpy()[idx]
     orn = np.array([hz.get(t.split("_")[0], 0.0) for t in orn])
     return Stimulus(idx.astype(np.int32), 1.0, t0, t0 + ODOUR_MS, pn_rate(orn))

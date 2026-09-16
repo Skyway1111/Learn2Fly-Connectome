@@ -125,6 +125,14 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
+- Step 11's dose model, fitted on Hallem 2006's Table S2 tabulated from Cell's supplement: one
+  saturating curve per receptor, each pair's 1:100 rate its position on it, one shared slope of
+  0.68 per decade because leave-one-odorant-out refuses a per-receptor slope. Diluting to
+  Turner's panel neither desaturates this input nor separates the odour labels. A decade below
+  the pin 4 to 10% of glomeruli stay above 0.9 R_max where a linear scaling leaves none, the
+  similar pair's KC-code z rises from 0.916 to 1.219 at 0.983 of its own repeat, and the
+  similar-over-dissimilar ratio rises from 1.66 to 2.08, away from Chen's 1.24. Step 7's
+  odour-driven rows take that row. [The dose model](../olfaction/dose-model.md).
 
 ## Open correctness and identification issues
 
@@ -134,6 +142,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
+| DoOR's scale is now a fitted dose model, but its blend rule is dose addition with no mixture recording behind it, its slope is shared because 3 to 27 points per receptor do not identify one, and 3-octanol and 4-methylcyclohexanol keep DoOR's merged consensus because Hallem never screened them | [The dose model](../olfaction/dose-model.md) |
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the weak rate and the gate's three constants unsourced; fixed-budget retention | [Interference](../learning/interference.md), [Learning experiments](../learning/experiments.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |

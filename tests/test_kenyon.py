@@ -104,3 +104,29 @@ def test_door_resolves_turner_s_panel_by_name_or_cas() -> None:
         assert 40 < len(hz) < 60
         assert hz.max() <= kenyon.DOOR_SCALE[1]
     assert kenyon.odour_rates("OCT").equals(kenyon.odour_rates("3-octanol"))
+
+
+def test_the_dose_model_pins_door_s_1_100_and_is_not_a_scalar() -> None:
+    for name in ("3-octanol", "pentyl acetate", "acetoin"):
+        assert np.allclose(kenyon.dose_rates(name, kenyon.DOSE_PIN), kenyon.door_rates(name))
+    pin = kenyon.door_rates("pentyl acetate")
+    lower = kenyon.dose_rates("pentyl acetate", kenyon.DOSE_PIN - 1)
+    assert (lower <= pin + 1e-9).all()
+    assert (lower[pin == 0] == 0).all()  # nothing at DoOR's floor rises out of it
+    # A decade shifts every pair the same distance in logit10, so a saturated glomerulus keeps
+    # far more of its rate than a weak one. One scalar per decade could not do that.
+    kept = lower[pin > 0] / pin[pin > 0]
+    assert kept.max() > 0.85
+    assert kept.min() < 0.35
+    assert kept.corr(pin[pin > 0]) > 0.5  # the stronger the pair, the more of its rate it keeps
+
+
+def test_a_blend_puts_its_shares_on_the_dilution_and_a_map_reaches_each_component() -> None:
+    same = kenyon.dose_rates("4O:1M", {"OCT": -2.5, "MCH": -2.5})
+    assert np.allclose(same, kenyon.dose_rates("4O:1M", -2.5))
+    # 4O:1M is 0.8 of OCT's own dilution with 0.2 of MCH's, so adding MCH's dose to OCT's
+    # cannot lower a rate, and raising one component's dilution alone raises the blend
+    assert (same >= kenyon.dose_rates("OCT", -2.5 + np.log10(0.8)) - 1e-9).all()
+    shifted = kenyon.dose_rates("4O:1M", {"OCT": -2.0, "MCH": -2.5})
+    assert (shifted >= same - 1e-9).all()
+    assert shifted.max() > same.max()
