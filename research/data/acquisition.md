@@ -74,3 +74,12 @@ of the recorded environment, not permanent properties of external services.
   NCBI Figure 4 blob. The full-resolution image came from the publisher CDN,
   `https://ars.els-cdn.com/content/image/1-s2.0-S0960982221012483-gr4_lrg.jpg`, HTTP 200,
   2,516,664 bytes. Sources are under `data/papers/vrontou-2021/` and `placais-2012/`.
+
+- **Resolve a DOI to a PMCID before fetching, then take PMC's HTML with a browser user agent.**
+  Honegger 2011 is PMC3180869. `https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?ids=<doi>&format=json`
+  answers directly; the old `www.ncbi.nlm.nih.gov/pmc/utils/idconv/v1.0/` path 301s to it and a
+  curl without `-L` reads only the redirect page. `efetch` on `db=pmc` returns metadata alone for
+  a publisher that withholds XML, so `curl -A "Mozilla/5.0 ..."` on the article page is the route
+  that carries the text. jneurosci.org, journals.physiology.org, europepmc.org and
+  pubmed.ncbi.nlm.nih.gov all refuse a plain agent with 403 or a cookie wall. Turner 2008 has no
+  PMC record at all and is local at `data/papers/turner-2008/`, so check `data/papers/` first.
