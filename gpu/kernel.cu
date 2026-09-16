@@ -354,7 +354,8 @@ __device__ void rule_block(const Batch<T>& p, int t0, int K, int live, int blk) 
     // A pair with live dopamine and a warm KC trace accrues depression with no event of its
     // own, so a block crossing the sweep grid advances every pair, as the host rule's
     // `SWEEP_MS` does. Both bound how stale an event-less factor reaches phase E.
-    const double t_start = r.t0_ms + t0 * r.dt_ms, t_end = r.t0_ms + (t0 + K) * r.dt_ms;
+    const double t_start = r.t_ms + (double)(t0 - r.trial_step) * r.dt_ms;
+    const double t_end = r.t_ms + (double)(t0 + K - r.trial_step) * r.dt_ms;
     const bool sweep = r.sweep_ms > 0.0
                        && floor(t_end / r.sweep_ms) > floor(t_start / r.sweep_ms);
     // A warp owns 32 / live whole rows and its lanes tile their runs, as phase I does, so
@@ -365,6 +366,7 @@ __device__ void rule_block(const Batch<T>& p, int t0, int K, int live, int blk) 
     const int di = live <= 32 ? lane / live : 0, b = live <= 32 ? lane % live : lane;
     for (int i = warp * rows + di; i - di < r.pairs.N; i += nwarps * rows) {
         if (i >= r.pairs.N || lane >= rows * live) continue;
+        if (p.overflow[b]) continue;  // a dead run's `fired` is stale: phase I stopped writing it
         unsigned mask = r.fired[(int64_t)i * p.B + b];
         if (r.dan_any[(blk & 1) * p.B + b])  // most blocks carry no dose in this run
             for (int64_t q = r.dose_ptr[i]; q < r.dose_ptr[i + 1]; q++)

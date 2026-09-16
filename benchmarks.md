@@ -434,3 +434,20 @@ sequential sessions in f64, spike, voltage, strength and efficacy identical.
 |---|---|---|
 | `python -m pytest tests`, 182 tests | 447 s | `data/tests-m8.log`; all passed |
 | `python learning.py`, six seeds | 449 s | `data/learning-m8.log`; the eleven blocks 13, 38, 40, 30, 17, 8, 29, 13, 73, 140 and 28 s, the receptor arms' two-interval scans batched; every one of the 104 bound outcomes identical to the run before it |
+
+Audit of the plan's implementation, 2026-09-15, on the recorded RTX 5080, the grid 252 blocks
+in both precisions before and after. The device rule stamped each event as the launch window's
+session time plus a step product, two roundings where the host makes one from the integer
+step; `RuleIn` takes the session time and the integer trial step now. The rule phase skips a
+dead run as phase I does, since its `fired` goes stale, and `learning.branches` restores the
+runner's snapshot before it forks, as `branch` does.
+
+| What | Result | Evidence |
+|---|---|---|
+| a 2 s probed head at six replicates, the kernel's rule against the host rule at one block's `launch_ms` | records and float32 efficacies identical; the KC trace stamps 2.27e-13 apart before, 0 after; max abs dw 3.34e-13 before and after, libm's and the sweep grid's | an ad hoc script beside `tests/test_rule_device.py`'s session check |
+| the host path, a 5 s tonic launch and the 2 s head at 2 ms | the spike record, probe voltages, strengths and efficacies hash the same before and after | the same script |
+| `python gpu_probe.py` | circuit 25 s: kernel 0.63 s, host 0.117, rule 1.03; a 2 ms launch: kernel 0.098 ms, host 0.598, rule 0.771; the head as one launch with the kernel's rule, its last sweep inside the kernel time now: 0.62 s kernel, 0.64 wall; whole brain, eight trials, 0.85 s; floors 7.7, 16.2 and 120.9 us per block | `data/gpu-probe-audit.log`; the probe runs the head both ways |
+| `python -m pytest tests`, 182 tests | 468 s, all passed | `data/tests-audit.log` |
+| `python learning.py --blocks launch,arms` | 78 s, 27 of 27 bounds; every printed row identical to `data/learning-m8.log` outside the identity line | `data/learning-launch-arms-audit.log` |
+| `python conditioning.py` | line-identical to `data/conditioning-m7.log` outside the wall line | `data/conditioning-audit.log` |
+

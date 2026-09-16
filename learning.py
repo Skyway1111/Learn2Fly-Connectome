@@ -380,6 +380,8 @@ def branches(
             branch(runner, isi, arm, post, **key)
             out.append(list(runner.brain.rule.samples))
         return out
+    runner.brain.restore(runner.snapshot)
+    runner.trials = runner.pre_trials
     runner.fork(len(isis))
     if runner.brain.rule is not None:
         runner.brain.rule.samples.clear()  # the branches' own observables from here

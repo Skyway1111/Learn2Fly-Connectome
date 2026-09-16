@@ -104,7 +104,7 @@ class Session:
         context = parallel.prepare(c, whole, self.state, view)
         on_device = parallel.carries_rule(context)
         if on_device:
-            context.rule.t0_ms = -trial0 * p.dt + self.t_ms
+            context.rule.t_ms, context.rule.trial0 = self.t_ms, trial0
             chunk = steps
         updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
         for a in range(0, steps, chunk):

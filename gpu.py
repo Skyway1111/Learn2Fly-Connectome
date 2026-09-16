@@ -313,7 +313,10 @@ class RuleState:
     view: object  # plasticity.DeviceView, kept so the download lands in the same arrays
     tensors: list  # binding.cpp's RuleArg order
     dan_any: torch.Tensor  # the runs' dose steps by block parity, cleared at a launch's start
-    t0_ms: float = 0.0  # session time at the experience's step 0
+    # An event's session time is t_ms + (step - trial0) * dt from its integer step, the one
+    # product and sum the host's record makes, so the two paths stamp the same double.
+    t_ms: float = 0.0  # session time at the trial's first step
+    trial0: int = 0  # that step, from the experience's step 0
     sweep_ms: float = 0.0  # a block crossing this grid advances every pair, as the host does
     camp_on: bool = True
     ip3_on: bool = True
@@ -338,7 +341,8 @@ def download_rule(rs: RuleState) -> None:
     """The advanced state back into the host arrays, in place, after the launches."""
     import plasticity  # noqa: PLC0415 - as above
 
-    for name, tensor in zip(plasticity.DEVICE_STATE, rs.tensors, strict=False):
+    state = rs.tensors[: len(plasticity.DEVICE_STATE)]
+    for name, tensor in zip(plasticity.DEVICE_STATE, state, strict=True):
         rs.view.state[name][...] = tensor.cpu().numpy()
 
 
@@ -406,6 +410,9 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         if state.v.shape[1] != b or (lengths != lengths[0]).any():
             msg = "a state continues only runs of one length, one per state row"
             raise ValueError(msg)
+    if rule is not None and (order != np.arange(b)).any():  # its rows are the caller's runs
+        msg = "a resident rule takes one run per replicate, in its order"
+        raise ValueError(msg)
     runs = [runs[k] for k in order]  # state rows are in sorted order
     dtype = torch.float64 if precision == "f64" else torch.float32
     table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
@@ -532,7 +539,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_edge,
         state.gdrive, ctx.plastic_col, ctx.eff,
         [] if ctx.rule is None else ctx.rule.tensors,
-        0.0 if ctx.rule is None else ctx.rule.t0_ms + a * p0.dt, p0.dt,
+        0.0 if ctx.rule is None else ctx.rule.t_ms,
+        0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
         0.0 if ctx.rule is None else ctx.rule.sweep_ms,
         1 if ctx.rule is None or ctx.rule.camp_on else 0,
         1 if ctx.rule is None or ctx.rule.ip3_on else 0,
@@ -542,7 +550,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
             ctx.rule.tensors,
             ctx.eff,
             b,
-            ctx.rule.t0_ms + b_end * p0.dt,
+            (b_end - ctx.rule.trial0) * p0.dt + ctx.rule.t_ms,
             1 if ctx.rule.camp_on else 0,
             1 if ctx.rule.ip3_on else 0,
         )

@@ -172,6 +172,11 @@ of the recorded environment, not permanent properties of external services.
   dose reads one. The first shape cost 0.261 s per simulated second where the second costs
   0.217, and the report told the difference before any profiler did.
 
+- **A dead run's `fired` goes stale.** Phase I skips a run once its overflow flag is set and
+  so stops writing the block's spike words, and the rule phase would have replayed the last
+  written block's KC spikes and doses at every block after. The rule phase skips a flagged run
+  as phase I does; the run's record is censored either way.
+
 - **`gpu.available()` stats the toolkit, and `parallel.launch` asks it every launch.** The
   `nvcc.exe` existence check was 54 us of a 2 ms launch's 0.8 ms of host time. The answer
   cannot change inside a process and is cached.

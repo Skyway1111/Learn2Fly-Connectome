@@ -57,7 +57,10 @@ struct RuleIn {
     double* w;                // [B][E][C]
     int E;
     const double* consts;  // [13] plasticity.Rule.consts
-    double t0_ms;   // session time at the launch window's step 0
+    // An event's session time is t_ms + (step - trial_step) * dt_ms, one product and one sum
+    // from an integer step as the host's record has it, so both paths stamp the same double.
+    double t_ms;     // session time at the trial's first step
+    int trial_step;  // that step, counted from the launch window's step 0; negative past it
     double dt_ms;
     double sweep_ms;  // plasticity.SWEEP_MS: a block crossing its grid advances every pair
     int camp_on, ip3_on;

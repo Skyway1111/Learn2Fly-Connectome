@@ -333,6 +333,12 @@ of the recorded environment, not permanent properties of external services.
   map, and its composition runs a whole KC row when any of that row's compartments moved,
   because an unmoved pair holds alpha 1 and beta 0. Both follow from the lazy-sweep property
   already recorded here.
+- **An event stamped as a window origin plus a step product rounds twice.** The device rule
+  took the launch window's session time as one double and added `step * dt` to it, where the
+  host stamps `(step - trial0) * dt + t_ms` from the integer step, so the two paths' event
+  times differed in the last bit and the KC trace stamps by 2.3e-13 on a 2 s head. `RuleIn`
+  carries the session time and the integer trial step and forms the same product and sum, and
+  the stamps are bit-identical; the 3.3e-13 left on a strength is libm's and the sweep grid's.
 - **The rule's `prange` was as wide as the batch, not as wide as the machine.** `_observe_all`
   ranged over the replicates, so six of fourteen numba threads worked and the rule's wall was
   flat from one replicate to twelve. A pair's state is its own and a KC's trace belongs to its

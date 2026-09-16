@@ -224,7 +224,7 @@ __device__ inline bool block_events(const RuleIn& r, const Pairs& pb, int i, int
     while (mask) {
         const int k = __ffs((int)mask) - 1;
         mask &= mask - 1;
-        const double t = r.t0_ms + (t0 + k) * r.dt_ms;
+        const double t = r.t_ms + (double)(t0 + k - r.trial_step) * r.dt_ms;
         if ((own >> k) & 1u) {  // a KC spike reads every compartment, so every one advances
             for (int c = 0; c < C; c++)
                 moved |= advance(pb, i, c, t, r.consts, r.camp_on != 0, r.ip3_on != 0);

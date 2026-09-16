@@ -37,17 +37,23 @@ class Clock:
 
     def wrap(self) -> None:
         ext = gpu.ext()
-        run = ext.run
 
-        def timed(*args: object) -> None:
-            start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-            start.record()
-            run(*args)
-            end.record()
-            end.synchronize()
-            self.kernel_ms.append(start.elapsed_time(end))
+        def timed(fn: object, *, add: bool = False) -> object:
+            def wrapped(*args: object) -> None:
+                start = torch.cuda.Event(enable_timing=True)
+                end = torch.cuda.Event(enable_timing=True)
+                start.record()
+                fn(*args)
+                end.record()
+                end.synchronize()
+                if add:  # the rule's last sweep, inside its launch's time
+                    self.kernel_ms[-1] += start.elapsed_time(end)
+                else:
+                    self.kernel_ms.append(start.elapsed_time(end))
 
-        ext.run = timed
+            return wrapped
+
+        ext.run, ext.rule_finish = timed(ext.run), timed(ext.rule_finish, add=True)
         launch = parallel.launch
 
         def walled(*args: object, **kwargs: object) -> tuple:
@@ -194,12 +200,16 @@ def main() -> int:
     records = brain.run(25000.0, stims)
     clock.row("circuit, 25 s, one launch", at)
     traffic(circ.sub, records, 25000.0, p)
-    # 1,500 launches of 2 ms: a probed head under tonic drive with the cue
+    # a probed head under tonic drive with the cue, both ways: 1,500 launches of 2 ms with the
+    # host rule, then one launch with the kernel's, each its own 3 s from where the session stands
     head = learning.stimuli(cue, circ.dans, learning.RECORD, 1000.0, None, p)
     stims = learning.tonic_stimuli(comp, circ.sub.n, 3000.0, head)
-    at = clock.mark()
-    brain.run(3000.0, stims, probe=conditioning.probe(circ), launch_ms=learning.FINE_MS)
-    clock.row("circuit, 3 s probed head at 2 ms", at)
+    for on, what in ((False, "1,500 launches of 2 ms"), (True, "one launch, the kernel's rule")):
+        parallel.RULE_ON_DEVICE = on
+        at = clock.mark()
+        brain.run(3000.0, stims, probe=conditioning.probe(circ), launch_ms=learning.FINE_MS)
+        clock.row(f"circuit, 3 s probed head, {what}", at)
+    parallel.RULE_ON_DEVICE = None
     # the whole brain, one second, eight runs from rest
     jobs = reflexes.trials(c, p, 0)[:1] * 8
     t0 = time.perf_counter()

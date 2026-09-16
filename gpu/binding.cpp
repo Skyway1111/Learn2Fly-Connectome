@@ -21,8 +21,8 @@ enum RuleArg {
     R_SHARE, R_CONSTS, R_COUNT
 };
 
-static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t0_ms, double dt_ms,
-                      double sweep_ms, int camp_on, int ip3_on) {
+static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, int trial_step,
+                      double dt_ms, double sweep_ms, int camp_on, int ip3_on) {
     RuleIn out{};
     out.on = r.empty() ? 0 : 1;
     if (!out.on) return out;
@@ -54,7 +54,8 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t0_ms, 
     out.edge_of = r[R_EDGE_OF].data_ptr<int>();
     out.share = r[R_SHARE].data_ptr<double>();
     out.consts = r[R_CONSTS].data_ptr<double>();
-    out.t0_ms = t0_ms;
+    out.t_ms = t_ms;
+    out.trial_step = trial_step;
     out.dt_ms = dt_ms;
     out.sweep_ms = sweep_ms;
     out.camp_on = camp_on;
@@ -71,7 +72,7 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t0_ms, 
 // The launch's end: every pair swept to `t` and every row it moved composed onto `eff`.
 void rule_finish(std::vector<torch::Tensor> r, torch::Tensor eff, int B, double t, int camp_on,
                  int ip3_on) {
-    const RuleIn in = rule_in(r, B, 0.0, 0.1, 0.0, camp_on, ip3_on);
+    const RuleIn in = rule_in(r, B, 0.0, 0, 0.1, 0.0, camp_on, ip3_on);
     const int err = finish_rule(in, eff.data_ptr<float>(), B, t,
                                 c10::cuda::getCurrentCUDAStream().stream());
     TORCH_CHECK(err == 0, "rule finish failed: ", cudaGetErrorString((cudaError_t)err));
@@ -197,15 +198,16 @@ void run(
     torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g,
     torch::Tensor grad_col, torch::Tensor grad_ptr, torch::Tensor grad_pre,
     torch::Tensor grad_edge, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
-    std::vector<torch::Tensor> rule, double rule_t0_ms, double rule_dt_ms, double sweep_ms,
-    int camp_on, int ip3_on) {
+    std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
+    double sweep_ms, int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
                     m, pending, pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
                     ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n,
                     overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge,
                     gdrive, plastic_col, eff};
     const RuleIn in =
-        rule_in(rule, (int)v.size(1), rule_t0_ms, rule_dt_ms, sweep_ms, camp_on, ip3_on);
+        rule_in(rule, (int)v.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
+                ip3_on);
     if (v.scalar_type() == torch::kFloat64)
         run_typed<double>(x, delay, T_max, t_out, v_graded, step0, in);
     else run_typed<float>(x, delay, T_max, t_out, v_graded, step0, in);
