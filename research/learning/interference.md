@@ -127,6 +127,23 @@ selectivity is a property of the voltage dependence and not of weaker learning.
 still outweighs the intended one 26 to 1. Selective writing as modelled here reduces the
 non-specific write; it does not remove it.
 
+**The gate's steepness is the lever** (model result, `data/probe_gate_sweep.py`,
+`data/probe-gate-sweep.log`: the one-KC toy, the weak cell Poisson over a 17 s trial with the
+frozen pulses, 48 draws, each gate's gains rescaled so the cued write stays the absent arm's
+-0.586 in log strength). The weak cell's log change at 0.5, 2 and 5 Hz:
+
+| Gate (a, n, k_half) | Gain scale | 0.5 Hz | 2 Hz | 5 Hz |
+|---|---:|---:|---:|---:|
+| absent | 1.00 | +0.19 | +0.75 | +1.22 |
+| the run's (0.9, 2, 7) | 2.17 | +0.07 | +0.49 | +1.22 |
+| (1.0, 4, 7) | 2.66 | +0.00 | +0.15 | +1.12 |
+| (1.0, 8, 7) | 2.68 | +0.00 | +0.03 | +0.96 |
+
+A full ceiling with a steep Hill removes the off-target write below about 2 Hz at unchanged
+cued acquisition, and leaves a 5 Hz cell, whose trace sits at the half-point, unprotected. The
+run's constants were too soft, not the mechanism too weak. Which regime the fly is in is the
+weak rate's, which has no source; step 7 tests the gate as a rule form at declared steepness.
+
 Branch 1 holds in every arm, so the gate protects nothing about B's cued cells. It was never
 the mechanism for that: B's cued cells share synapses with A and the roadmap's third branch
 does not arise.

@@ -14,10 +14,14 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 5, 6, 8, and 10 to 12 do not depend on 4 and run
-alongside it, and 7's contrast benchmark runs now on the working rule; the
-[review after steps 3 and 4](research/validation/research-review-2026-09-15-steps-3-4.md)
-set these dependencies. Each step names its test, then what each outcome decides. "Re-evaluate"
+The numbers are the execution order. Steps 1 to 6 are complete; 7 to 9 carry their findings,
+and 8 and 10 to 12 run alongside 7. What the working rule can claim after them: it writes
+locally among cued cells on a silent background and non-specifically across weakly active
+ones, it reproduces Handler only from an explant start, and its odour code overlaps because
+the input saturates. Those three cracks set 7's order. The potentiation arm's activity
+dependence and the input's dose model come before any retention or bank test, since a
+benchmark on silence scores retention of a memory the rule is overwriting everywhere else.
+Each step names its test, then what each outcome decides. "Re-evaluate"
 means the roadmap changes before the next step starts, with the reason recorded in the
 step's topic document. Goal 1 is met circuit by circuit, each under its own recordings with
 a declared boundary, and the whole-brain run is the integration test. "Lower level than
@@ -153,6 +157,18 @@ uncorrected, a `lif.py` proposal. Step 5's train on odour cues: the similar pair
 gamma-4 share is 1.0000, so learning B and reversing A are one write, and the degree-preserving
 PN-to-KC shuffle drops it to 0.75.
 
+**Carried to 7 and 11.** The overlap is an input problem before it is a KC problem: at DoOR's
+1:100 scale 12 to 31% of glomeruli sit above 0.9 of Olsen's ceiling and the similar pair's
+PN-rate r is 0.93 where its ORN-rate r is 0.69; at Turner's tenfold dilution the similar and
+dissimilar pairs read 0.72 and 0.70, so "similar" is a concentration-dependent label on this
+input and step 11's dose model precedes any further overlap reading. The per-family KC
+inhibitory reversal, pinned by Fig 5D at -78.4 mV uncorrected at the model's APL conductance,
+enters `lif.FAMILIES` as a declared preparation value and is retested on Fig 3F, 3H, the PTX
+rows and step 1's loading table before 7's odour-driven rows use the hold. Model KCs have no
+spontaneous rate where Turner reads 0.1 Hz, so his criterion collapsed to any-spike, and
+`learning.TONIC`'s KC rest is the same open constant. Reuse is far from uniform, 82% of KCs
+silent across the bank, a saturation symptom the dose model retests.
+
 Ran alongside 4 and 5. Match KC holding conditions and Inada's per-glomerulus summation
 before interpreting APL. Compare strength, locality at matched loading, and slow persistence
 separately. Match spike, rate, and calcium observables, windows, and populations. Measure KC
@@ -171,21 +187,54 @@ and step 5's trained against unintended synaptic changes are read on an odour-dr
 
 ### 7. Measure retention under tonic activity and continued learning
 
-The contrast benchmark runs now on candidate (b) and repeats after 4's audit and 5: matched
-histories ending depressed, unmodified, and potentiated, with matched state and future
-inputs, under background, irrelevant cues, retrieval of the learned cue, and new learning;
-the contrast's contraction after each event beside the response, on isolated snapshot probes
-and on a cumulative trajectory, with acquisition reported separately. A read from rest cannot
-stand in for it: the affine update holds a rest while contracting a learned difference. Then
-learn A then B under `TONIC` with the reads, vary overlap and interval, then increase the
-association stream at fixed parameters and total persistent-state budget, reporting
-acquisition and retention against load in two accounts, independent adaptive state and
-computational cost. Commanded reinforcement is the entry and
-matches Aso and Rubin's optogenetic training. Then the compartment-bank test: a fast gamma
-and a slow alpha compartment under one rule form with different constants, fed by the same KC
-code, retaining A while learning B at matched total state, against one compartment
-([representation](research/learning/representation.md)). Constraints: Hige's 40 min,
-Handler's Fig S1B, Berry 2012's hours, Aso and Rubin's compartment decays.
+Enters on candidate (b) with three declared parameters from 4 to 6: the fit's silent start,
+the measured shares 0.3867 and 0.6757, and the representation limit, similar z 0.916 at 0.770
+of its own repeat at 4.2% recruited. Every row runs with weak activity in the unintended
+cells as a declared axis, 0.5, 2 and 5 Hz until a source pins the rate, because a benchmark
+on silence scores retention of a memory the rule is overwriting everywhere else
+([interference](research/learning/interference.md)).
+
+**First, the potentiation arm's activity dependence**, before any retention read. The rule
+potentiates on a spike that reads IP3 with no activity requirement of its own; the
+voltage-dependent mAChR-B gate at Manoim's two-point EC50 halves the off-target write, and on
+the one-KC toy a full, steep gate (ceiling 1, Hill 8, half-point 7 in trace units) removes it
+below about 2 Hz at unchanged cued acquisition and leaves a 5 Hz cell unprotected
+([the sweep](research/learning/interference.md#the-machr-b-comparison)). Test the gate as a
+rule form, not an arm: refit on Handler with the gate in, hold every Handler bound, the five
+receptor signs and the off-target ratio together, and read the LIF's own membrane voltage as
+the gate's argument beside the calcium-trace proxy, since the switch is a voltage switch.
+Source the weak rate from Turner 2008's and Honegger 2011's weak-responder spike counts.
+
+- If a steep gate holds every Handler bound with the off-target ratio under 1 at the sourced
+  rate: it enters `RULE` with its hash and the benchmark runs on it.
+- If the Handler bounds and the ratio cannot both hold: the potentiation arm needs a calcium
+  requirement of its own, a form change, tested the same way before the benchmark.
+- If the voltage read and the trace proxy disagree: the voltage form is the candidate.
+
+**Then the contrast benchmark**: matched histories ending depressed, unmodified, and
+potentiated, with matched state and future inputs, under background, irrelevant cues,
+retrieval of the learned cue, and new learning; the contrast's contraction after each event
+beside the response, on isolated snapshot probes and on a cumulative trajectory, with
+acquisition reported separately. A read from rest cannot stand in for it: the affine update
+holds a rest while contracting a learned difference. Then learn A then B under `TONIC` with
+the reads, vary overlap and interval, then increase the association stream at fixed
+parameters and total persistent-state budget, reporting acquisition and retention against
+load in two accounts, independent adaptive state and computational cost. Commanded
+reinforcement is the entry and matches Aso and Rubin's optogenetic training; commanded cues
+at declared overlaps stay the overlap instrument. Odour-driven rows use the dissimilar pairs
+or a second output: on MBON05's gamma-4 readout the similar pair's measured share is 1.0000,
+so learning B and reversing A are one write, and an odour cue reaches the compartment through
+3 to 6 gamma-4 synapses, so every odour-driven row reports its plastic-edge count as a power
+statement and reads MBON21 and MBON29 beside MBON05. Odour-driven rows under Inada's hold
+wait for the per-family KC reversal and step 11's dose model, 6's carried items.
+
+**Then the compartment-bank test**, only after the potentiation arm is settled, since a bank
+of stores that each mis-write weakly active cells measures the off-target write and not
+compartment diversity: a fast gamma and a slow alpha compartment under one rule form with
+different constants, fed by the same KC code, retaining A while learning B at matched total
+state, against one compartment ([representation](research/learning/representation.md)).
+Constraints: Hige's 40 min, Handler's Fig S1B, Berry 2012's hours, Aso and Rubin's
+compartment decays.
 
 - If one compartment at 4's transduction retains 40 min but not hours: run the bank test.
 - If the bank retains A while learning B where one compartment cannot at matched state:
@@ -195,14 +244,19 @@ Handler's Fig S1B, Berry 2012's hours, Aso and Rubin's compartment decays.
   before 9 tests a protected state; teaching, overlap, the observation map, or the tested
   constants can also fail a bank.
 
-**Complete when:** the contrast benchmark, acquisition and retention against load, reversal,
-interference, and actual synaptic changes are reported across independent stimulus sequences
-at a declared budget in both accounts, six seeds, with the bank comparison.
+**Complete when:** the gate's verdict as a rule form is recorded, and the contrast benchmark,
+acquisition and retention against load, reversal, interference, and actual synaptic changes
+are reported across independent stimulus sequences under weak activity at a sourced rate, at
+a declared budget in both accounts, six seeds, with the bank comparison.
 
 ### 8. Close the teaching loop on the frozen circuit
 
 Runs alongside 7's benchmark. Pin the KC-to-MBON transmission or the APL-to-MBON weight so an
-output cell spikes under an odour-scale cue, the open item of step 1. Drive the gamma-4 DANs
+output cell spikes under an odour-scale cue, the open item of step 1. Read the MBON's
+inhibitory reversal first: step 6 refuted `E_I` -60 mV for KCs at Inada's hold, and MBON05's
+APL shunt is read at `HOLD_MV = E_I`, so if the MBON's chloride reversal is also below -60 the
+26.6 nS shunt hyperpolarizes rather than shunts and the choice of weight to pin changes; Hige's
+clamp frame pins it. Drive the gamma-4 DANs
 optically at the half-firing
 level so their membranes integrate MBON feedback. Read the DAN response to a reinforcement
 pulse before and after one pairing beside Cohn 2015. Re-expose the trained cue without
@@ -221,7 +275,16 @@ feedback under the frozen rule, or the loop reads too weak with the missing stre
 
 ### 9. Distinguish persistence, forgetting, and recovery
 
-The induction rows run with 4's audit, the storage and expression rows after 7.
+The induction rows run now, the storage and expression rows after 7. The induction rows carry
+4's audit ([transduction audit](research/learning/transduction-audit.md)): the fit's start,
+since Handler's two pins are unreachable from the tonic rest under `W_MAX` 8, 4.91 of headroom
+against 7.25 needed, so test a raised ceiling, a lower tonic rest through a sourced rate
+distribution, and a per-preparation start, and report which Handler and Hige rows each moves;
+Hige's bounds restated on charge through the paired-cell threshold, forward 69.9%, CS- 8.7 to
+39.3%, one-pulse 6.1 to 28.8%, S4 0.563, beside the declared spike bounds; the conditional
+whole-cell map as the admissible one; per-pulse against per-spike release, since only
+per-spike at 19 spikes flips the -6 s tail; and clearance no slower than the fluorescence
+e-fold, so the sensor-pinned `vmax` is the conservative bound.
 Per-compartment differences as hypotheses: gamma1pedc's backward null at 0.5 s
 beside Aso and Rubin's relief at 20 to 60 s, against gamma4's potentiation peak at 1.2 s, as a
 potentiation window per compartment; Hige's one pulse against alpha2sc's 120 as a dose
@@ -260,6 +323,14 @@ f-V comparisons distinguish recording geometry from candidate active membrane dy
 
 ### 11. Identify ORN-to-PN transmission and input statistics
 
+The dose model comes first: DoOR's matrix is Hallem's 1:100, Turner's panel is 1:1,000, and a
+linear tenfold scaling moves the similar pair's PN-rate r from 0.93 to 0.72 and the dissimilar
+pair's from 0.42 to 0.70 while every glomerulus leaves saturation
+([odour representation](research/mushroom-body/odour-representation.md#the-odour-bank)). Fit
+Hallem 2006's dose-response per receptor, not a scalar, and hand 7 an odour bank at Turner's
+and Chen's declared dilutions. If the similar and dissimilar pairs still read alike at the
+recorded dilution, the odour labels' similarity is Chen's on his own rates, and the input
+statistics cannot separate them without per-ORN variability.
 Constrain absolute conditioned and rested amplitudes, full trains, and recovery within matched
 preparations. Test the 7 Hz discrepancy before attributing failure only to rates above 20 Hz.
 Use actual per-type ORN rates, unequal weights, interval history, and both excitatory components.
@@ -371,7 +442,9 @@ and causal controls that distinguish the neural model from the decoder or body c
 ### 19. Search, integrate, and scale learning
 
 The ensembles, equal-budget nulls, and budget accounts start now, at mechanism selection;
-this step extends them. Search only constants not identified by recordings. Compare
+this step extends them. Step 6's odour-driven shuffle, share 1.00 real against 0.75 rewired on
+one seed, is where the wiring ensembles start: one specimen and one seed cannot say whether
+the excess is Zheng 2022's structured sampling or this graph's. Search only constants not identified by recordings. Compare
 equal-budget null fits and retain ensembles to expose degeneracy and choose discriminating
 measurements. Extend the compartment
 bank of step 7 across the whole mushroom body. Test representation drift and generalization

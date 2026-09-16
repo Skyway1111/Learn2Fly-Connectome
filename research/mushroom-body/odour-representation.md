@@ -19,26 +19,24 @@ Model result. A constant injected current is a leak shift at fixed leak conducta
 leaves v_th, v_reset, tau_m and R_in alone: -0.80, -1.80 and -1.20 pA for a/b, a'/b' and g at
 `reflexes.PARAMS`. `model_identity`'s `rules=` digest hashes every uppercase `lif` name.
 
-Assumption. Nernst at 25 C for 1 mM against 117 mM gives E_Cl = -122.3 mV, `INADA_E_I_MV =
--109.3` in the model's uncorrected frame, assuming the pipette dialyses the KC's synaptic
-chloride completely. The claws and lobe terminals sit far from the soma through thin neurites,
-so the realised reversal is bracketed by the native value and the pipette's.
+Assumption. Nernst at 25 C for 1 mM against 117 mM gives E_Cl -122.3 mV, `INADA_E_I_MV =
+-109.3` in the model's uncorrected frame, if the pipette dialyses the KC's synaptic chloride
+completely; the claws and lobe terminals sit far from the soma, so the realised reversal lies
+between the native value and the pipette's.
 
 Model result. The project's network default, `lif.E_I = -60`, is Wilson and Laurent 2005's PN
 recording under a different pipette, and it is refuted at Inada's hold: a hold at E_I has no
 driving force, so no conductance can produce Fig 5D's -10 mV. A KC-specific reversal is a
 proposal for `lif.py`, not a change made here.
 
-Scope, measured. `E_I` is one network constant, so the preparation is not confined to KCs: the
-`IN_VIVO` families, whose leak is solved from a drive that reads the inhibitory driving force,
-move with it. On the full graph that is 13 cells of 165,122, all ALPN or ALLN, by at most
-0.049 mV, against the 4,061 KCs held by 8 to 18 mV. In the bounded circuit every PN is a forced
-terminal, so the KC code never sees it. `tests/test_kenyon.py` pins the bound.
+Scope, measured. `E_I` is one network constant, so the `IN_VIVO` families, whose solved leak
+reads the inhibitory driving force, move with it: 13 cells of 165,122 on the full graph, all
+ALPN or ALLN, by at most 0.049 mV, against the 4,061 KCs held by 8 to 18 mV. In the bounded
+circuit every PN is a forced terminal, so the KC code never sees it; `tests/test_kenyon.py` pins it.
 
 ## The Inada rows at the hold
 
-Model result, `python kenyon.py --held --circuit`, seed 0, the bounded circuit,
-`data/kenyon-step6-inada.log`. Its unheld counterpart is `data/kenyon-10a-circuit.log`.
+Model result, `python kenyon.py --held --circuit`, seed 0, `data/kenyon-step6-inada.log`; unheld, `data/kenyon-10a-circuit.log`.
 
 | Row | Recorded | Model, native point | Model, held at -60, E_I -109.3 |
 |---|---:|---:|---:|
@@ -50,9 +48,9 @@ Model result, `python kenyon.py --held --circuit`, seed 0, the bounded circuit,
 | Fig 5C PTX plus CGP share | 0.26 +- 0.05 | -0.006 | 0.004 |
 | Fig 3D, 3E unconnected KCs inhibited | 0.5 | 0.783 | 1.000 |
 
-The max over 220 probed KCs and four glomeruli is not Fig S1G's max over nine cells. At matched
-sampling the model reads 9.7 +- 4.9 mV against 15, inside the recorded range; the distribution
-at 150 Hz is median -4.0, p90 7.6, p99 16.8, max 21.1 mV.
+Fig S1G's max is over nine cells, not 220 probed KCs and four glomeruli: at matched sampling the
+model reads 9.7 +- 4.9 mV against 15, inside the range; at 150 Hz the distribution is median
+-4.0, p90 7.6, p99 16.8, max 21.1 mV.
 
 The hold does not move the Fig 1G slope, and passive algebra says it cannot. For a single
 compartment the slope is set by the single-input peak alone: a 10 to 11 mV peak gives 0.85,
@@ -70,10 +68,10 @@ f / (1 - f) = 0.72.
 |---|---:|---:|---:|---:|---:|---:|
 | Fig 5D saturation, mV | -2.48 | -8.57 | -10 by interpolation | -11.07 | -14.88 | -23.32 |
 
-Inada's -10 mV is one equation in two unknowns, the reversal and the conductance. At the model's
-APL conductance it puts the KC's effective inhibitory reversal at -78.4 mV uncorrected, -91.4
-corrected; at the pipette's -109.3 it would instead need the APL-to-KC conductance 3.6 times
-weaker. E_I = -60 is excluded either way, and a per-family table is the proposal's minimal form.
+Inada's -10 mV is one equation in two unknowns. At the model's APL conductance it puts the KC's
+effective inhibitory reversal at -78.4 mV uncorrected, -91.4 corrected; at the pipette's -109.3
+it needs the APL-to-KC conductance 3.6 times weaker. E_I = -60 is excluded either way; a
+per-family table is the proposal's minimal form.
 
 The PTX rows do not move with the reversal, 1.27 to 1.31 against 0.61 at every E_I, and the
 PTX-plus-CGP row stays near zero against 0.26: receptor-selectivity failures, not driving-force
@@ -82,12 +80,19 @@ ones, since the arm scales every GABA weight rather than removing GABA-A.
 ## The odour bank
 
 The bank is Turner 2008's own 25-odorant panel at his 1:1,000 effective dilution, the panel his
-6 +- 5% recruitment bar was measured on, plus Chen 2026's two blends; Chen's three singles are
-already in the panel. DoOR carries 23 of the 25, five of them only through CAS, held in
-`kenyon.DOOR_CAS`. Dropped, never substituted: pentenal, 1576-87-0, and phenylethanol, 98-85-1.
-Declared limit, an open item: the rates come from DoOR on Hallem's 1:100 scale, so every odour
-drives the PN population near Olsen's R_max of 165 Hz, per-odour p90 rates 0 to 162 Hz and
-maxima 158 to 163 Hz. Turner's 1:1,000 and Chen's imaging dilutions are not reproduced.
+6 +- 5% recruitment bar was measured on, plus Chen 2026's two blends. DoOR carries 23 of the 25
+(`kenyon.DOOR_CAS` maps five by CAS); pentenal and phenylethanol are dropped, never substituted.
+The rates come from DoOR on Hallem's 1:100 scale, so every odour drives the PN population near
+Olsen's R_max of 165 Hz, per-odour maxima 158 to 163 Hz; Turner's 1:1,000 and Chen's dilutions
+are not reproduced.
+
+Model result, `data/probe_door_scale.py`, `data/probe-door-scale.log`: the ORN rates scaled
+linearly, one entry per glomerulus, Olsen's transform, Pearson r per pair. At DoOR's scale 12
+to 31% of glomeruli sit above 0.9 R_max and the similar pair's PN-rate r is 0.929 where its
+ORN-rate r is 0.689, the dissimilar pair's 0.416. At a tenfold dilution no glomerulus saturates
+and the pairs read 0.721 and 0.704. Olsen's saturation manufactures the similar pair's excess,
+and "similar" is a concentration-dependent label on this input. A linear scaling is not
+Hallem's dose-response, so the dose model is step 11's, ahead of any further overlap reading.
 
 ## The observation models
 
@@ -118,8 +123,8 @@ Model result, `python representation.py`, 25 stimuli, six trials, 4,061 KCs, the
 control's 15 MOhm whole cell, `data/kenyon-step6-bank.log`. The same odour trial against trial,
 Fisher z, meaned over the bank:
 
-`report` joins each pair z to the repeat z of its own axis and prints `z_over_repeat`; the count
-and dF/F repeats are trial against trial, the binary code's is split-half over the six trials.
+`report` joins each pair z to its axis's repeat z; count and dF/F repeats are trial against
+trial, the binary code's split-half over the six trials.
 
 | Axis | count | binary | dF/F, SNR inf | SNR 3 | SNR 2 | SNR 1 | Chen |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -131,13 +136,12 @@ and dF/F repeats are trial against trial, the binary code's is split-half over t
 | Similar over dissimilar | 2.38 | 1.66 | 1.88 | 1.84 | 1.77 | 1.66 | 1.24 |
 
 This is the observation-model account the step owes, and no SNR closes it. Per-ROI noise lowers
-both pair z values together, so the similar-over-dissimilar ratio is nearly invariant to it:
-1.66 to 1.88 across the scan and 1.66 on the binary code, against Chen's 1.24. At SNR 2 the
-dissimilar pair lands on Chen's, 0.439 against 0.42, while the similar pair sits 1.5 times too
-high, 0.776 against 0.52. The excess is specific to the similar pair, Chen's pattern-separation
-axis, and a per-ROI noise model cannot produce it. Noise lowers the repeat with the pairs too:
-Chen's 0.52 alone is reached near SNR 1.3, where the model's repeat falls to about 0.6, an
-imaging run too noisy to tell a repeat from a similar pair.
+both pair z values together, so the similar-over-dissimilar ratio is nearly invariant: 1.66 to
+1.88 across the scan and 1.66 on the binary code, against Chen's 1.24. At SNR 2 the dissimilar
+pair lands on Chen's, 0.439 against 0.42, while the similar pair sits 1.5 times too high, 0.776
+against 0.52; the excess is specific to Chen's pattern-separation axis. Chen's 0.52 alone is
+reached near SNR 1.3, where the model's repeat falls to about 0.6, too noisy to tell a repeat
+from a similar pair.
 
 ## Recruitment, reuse and overlap by arm
 
@@ -179,14 +183,13 @@ Model result. Per-claw drive is the roadmap's first branch: every PN-to-KC edge 
 claw's worth of conductance, the population mean, instead of its reconstructed synapse count. It
 does not lower the overlap; similar z rises from 0.916 to 1.048 at 4.5% recruited.
 
-An off-GPU sweep predicted this before any run. The circuit already has 5.05 PN claws per KC,
-median 5, p10 2, p90 8, each edge a median 17 synapses, so a claw is already an edge. Equalising
-weight per claw, capping a claw's drive at the p50 to p99 of all claws, and keeping only a KC's
-top 2 to 4 claws move the similar-odour drive r between 0.955 and 0.967 and a top-6% binary r
-between 0.756 and 0.804. The overlap is inherited from the prescribed PN-rate correlation of
-0.958 and no re-weighting of the PN-to-KC map removes it. The PN input-statistics controls do
-not lower it either, at matched marginal rates: a shared gamma gain of CV 0.5 per ms raises
-similar z to 1.050, and onset jitter over ten latency groups spanning 50 ms leaves it at 0.916.
+An off-GPU sweep predicted this: the circuit already has 5.05 PN claws per KC, median 5, each
+edge a median 17 synapses, so a claw is already an edge, and equalising, capping or pruning
+claws moves the similar drive r only between 0.955 and 0.967. The overlap is inherited from the
+prescribed PN-rate correlation of 0.958 and no re-weighting of the PN-to-KC map removes it. The
+PN input-statistics controls do not lower it either, at matched marginal rates: a shared gamma
+gain of CV 0.5 per ms raises similar z to 1.050, and onset jitter over ten latency groups
+spanning 50 ms leaves it at 0.916.
 
 ## The branch taken
 
@@ -197,9 +200,7 @@ is a stated representation limit, carried as a declared parameter of step 7.
 The declared parameter: at the loading control, 4.2% recruited on Turner's criterion, similar z
 0.916 against Chen's 0.52, dissimilar 0.553 against 0.42, ratio 1.66 against 1.24, and the
 similar pair at 0.770 of its own split-half repeat. Step 7's interference is
-representation-limited there, not at Chen's. One comparison, not a claim: the model's noiseless
-similar z sits at Chen's sleep-deprived mean of about 1.05 rather than his normal-sleep 0.55,
-and he reports reduced APL feedback inhibition as that mechanism.
+representation-limited there, not at Chen's.
 
 ## Step 5's trained state on an odour-driven cue
 
@@ -230,9 +231,8 @@ unshared group is untouched by A's own pairing, change -0.0000 at `learn_a`, and
 0.031 under the reversal against the shared group's 0.334. The residual is a sampling limit,
 since an odour cue reaches the compartment through one to four gamma-4 synapses per group.
 
-A commanded cue leaves every untouched strength at exactly 1.0; an odour-driven cue moves 9 to
-10 of 1,122 untouched edges by at most 4.0e-06, because the odour reaches the boundary PNs and
-drives KCs outside the measured cue set.
+An odour-driven cue moves 9 to 10 of 1,122 untouched edges by at most 4.0e-06, where a
+commanded cue moves none: the odour drives KCs outside the measured cue set.
 
 Under an odour-driven cue the PN-to-KC shuffle enters the cue, and it moves the share.
 `representation.shuffled_pn_to_kc` permutes the 20,492 PN-to-KC assignments, keeping every PN's

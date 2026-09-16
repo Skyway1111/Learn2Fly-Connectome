@@ -189,6 +189,10 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/kenyon-step6-trained.log](../../data/kenyon-step6-trained.log) | run record, step 5's train on odour cues | 309,494 |
 | [data/pytest-step6.log](../../data/pytest-step6.log) | run record | 278 |
 | [data/tests-steps-4-5-6.log](../../data/tests-steps-4-5-6.log) | run record, the suite after steps 4, 5 and 6 | 818 |
+| [data/probe_door_scale.py](../../data/probe_door_scale.py) | experiment script, DoOR rates scaled toward Turner's dilution | 1,274 |
+| [data/probe-door-scale.log](../../data/probe-door-scale.log) | run record | 643 |
+| [data/probe_gate_sweep.py](../../data/probe_gate_sweep.py) | experiment script, the mAChR-B gate's steepness on the one-KC toy | 1,935 |
+| [data/probe-gate-sweep.log](../../data/probe-gate-sweep.log) | run record | 660 |
 | [data/learning-candidates.log](../../data/learning-candidates.log) | run record | 21,002 |
 | [data/learning-candidates.parquet](../../data/learning-candidates.parquet) | source/derived dataset | 15,038 |
 | [data/learning-fit-step4-a.log](../../data/learning-fit-step4-a.log) | run record | 1,328 |
