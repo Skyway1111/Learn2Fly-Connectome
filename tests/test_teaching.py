@@ -144,10 +144,14 @@ def test_the_optical_probe_lights_each_pulse_and_forces_no_spike() -> None:
     assert teaching.OPTICAL_NS in conditioning.OPTICAL_NS  # the level circuit-baseline.md read
 
 
-def test_the_half_firing_bound_brackets_the_baseline_s_measured_level() -> None:
+def test_the_half_firing_regime_brackets_the_baseline_s_measured_level() -> None:
     """circuit-baseline.md's table reads 0.50, 0.51, 0.45 and 0.45 spikes per cell at 2 nS."""
-    assert teaching.HALF_FIRING[0] < 0.45
-    assert teaching.HALF_FIRING[1] > 0.51
+    assert teaching.BASELINE_FIRING == (0.45, 0.51)
+    low, high = teaching.HALF_FIRING
+    assert low < teaching.BASELINE_FIRING[0] <= teaching.BASELINE_FIRING[1] < high
+    # A 2.2 ms refractory period outlasts a 1 ms pulse, so no cell can fire twice in one.
+    assert high <= 1.0
+    assert lif.Params(0.0565).refractory > conditioning.PULSE_MS
 
 
 def test_the_probe_seam_adds_dans_without_moving_the_plastic_set(

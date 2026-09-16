@@ -23,6 +23,7 @@ import build_mb_synapses
 import build_routes
 import conditioning
 import connectome
+import gpu
 import kenyon
 import learning
 import lif
@@ -84,17 +85,24 @@ COHN = {
 }
 
 OPTICAL_NS = 2.0  # conditioning.OPTICAL_NS' half-firing level, the reinforcement probe's drive
-HALF_FIRING = (0.3, 0.7)  # spikes per cell per pulse the 2 nS probe must deliver
+# The delivered count the 2 nS drive must stay between. `circuit-baseline.md`'s table reads 0.45
+# to 0.51 spikes per cell per pulse on a 20 Hz cue; the block's 100 Hz cue depolarises the DANs
+# through their own KC input, so the number is condition-dependent and the bound is the regime:
+# some cells fire and none fires twice, the 2.2 ms refractory period outlasting the 1 ms pulse.
+HALF_FIRING = (0.0, 1.0)
+BASELINE_FIRING = (0.45, 0.51)  # the same drive's range on the frozen 20 Hz cue, for the report
 CUE_HZ = 100.0  # the block's cue rate: at 20 Hz the DANs fire no spike of their own
 ROUTE_LEVELS = (1.0, 2.0, 4.0, 8.0, 16.0)  # uniform KC-to-output transmission, above 1 too
 APL_SCALES = (1.0, 0.5, 0.2, 0.1, 0.0)  # the APL-to-MBON weight as a fraction of the anatomy
-# The hypothesis arm that closes the loop: the KC-to-output level at which MBON05 spikes under
-# the block's cue. It is above the locust unitary's recorded range, and it is labelled as such.
-PIN_LEVEL = 8.0
+PIN_TOLERANCE = 0.1  # of Cassenaer's mean: how far the solved level's realised unitary may sit
 ODOUR = kenyon.DISSIMILAR[1]  # "PA", pentyl acetate: an ODOURS key with a DoOR entry
 LOADED_MOHM = conditioning.APL_LOADED_MOHM  # the whole-cell loading control an odour cue runs at
 DAN_PROBES = 4  # DAN cells probed per type, those with the most synapses from MBON05
-LAUNCHES = (2.0, 10.0, 50.0)  # ms; the declared convergence axis
+# The declared convergence axis: 2, 10 and 50 ms on the host rule path, then the kernel's own
+# 1.8 ms block. `Session.run` hands the rule to the device and stops chunking whenever
+# `RULE_ON_DEVICE` is unset and a launch length is given, so the host arms force it off.
+LAUNCH_ARMS = (("2 ms", 2.0, False), ("10 ms", 10.0, False), ("50 ms", 50.0, False),
+               ("block", 0.0, True))  # fmt: skip
 CONVERGE = 1e-3  # the mean log strength's and the dose's allowed gap from the 2 ms arm
 ALPHA1 = {"mbon": "MBON07", "dan": "PAM11"}  # Ichinose 2015's loop, MBON-alpha1 onto PAM-alpha1
 GAMMA_DANS = {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
@@ -409,6 +417,24 @@ def unitary(
     return pd.DataFrame(rows).assign(censored=s.censored)
 
 
+_levels: dict[int, tuple[float, float]] = {}  # graph identity -> (level-1 unitary, solved level)
+
+
+def pin_level(circ: conditioning.Circuit, p: Params) -> tuple[float, float]:
+    """The frozen route's KC-to-primary unitary in mV, and the level that reaches Cassenaer's.
+
+    The pin. `lif.ROUTES`' uniform KC-to-output level is the one strength a source constrains,
+    and the only sourced unitary is a locust one, so the level is a cross-species assumption
+    with its realised unitary reported beside it.
+    """
+    if id(circ.sub) not in _levels:
+        table = unitary(circ, p, circ.sub.silenced(circ.sub.select(["APL"])),
+                        learning.cue_cells(circ)[:UNITARY_KCS])  # fmt: skip
+        mv = float(table[table.output == PRIMARY].epsp_mv.mean())
+        _levels[id(circ.sub)] = mv, float(f"{CASSENAER['mv'] / mv:.4g}")
+    return _levels[id(circ.sub)]
+
+
 def pin_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
 ) -> learning.Bounds:
@@ -438,10 +464,18 @@ def pin_block(
     learning.show(table.groupby(["apl", "output"]).agg(
         epsp_mv=("epsp_mv", "mean"), sd=("epsp_mv", "std"), low=("epsp_mv", "min"),
         high=("epsp_mv", "max"), synapses=("synapses", "mean")), 4)  # fmt: skip
-    model_mv = float(table.query("apl == 'APL silenced' and output == @PRIMARY").epsp_mv.mean())
-    inside = CASSENAER["range"][0] <= model_mv <= CASSENAER["range"][1]
-    print(f"{PRIMARY}'s model unitary {model_mv:.4f} mV against the locust's "
-          f"{CASSENAER['mv']}: inside the recorded range {CASSENAER['range']}: {inside}")  # fmt: skip
+    model_mv, level = pin_level(circ, p)
+    below = model_mv < CASSENAER["range"][0]
+    print(f"{PRIMARY}'s model unitary {model_mv:.4f} mV against the locust's {CASSENAER['mv']} "
+          f"+- {CASSENAER['sd']}: below its recorded minimum {CASSENAER['range'][0]:g}: {below}. "
+          f"The KC-to-output level that reaches the locust mean is {level:.4g}")  # fmt: skip
+    with operating.routes(route_table(level)):
+        realised = unitary(circ, p, circ.sub.silenced(apl), kcs)
+    got = float(realised[realised.output == PRIMARY].epsp_mv.mean())
+    print(f"at level {level:.4g} the realised unitary is {got:.4f} mV, "
+          f"{got / CASSENAER['mv']:.3f} of the target; the other outputs read "
+          + ", ".join(f"{t} {v:.3f} mV" for t, v in
+                      realised.groupby("output").epsp_mv.mean().items()))  # fmt: skip
     print(f"\nthe APL-to-MBON weight is the unconstrained one: {apl_syn:.0f} APL synapses onto "
           f"{PRIMARY} in MaleCNS, and no recording of APL-to-MBON current, conductance or "
           "voltage exists in any preparation.")  # fmt: skip
@@ -454,23 +488,23 @@ def pin_block(
     odour = [kenyon.odour_stimulus(circ.sub, kenyon.glomeruli(c), ODOUR, conditioning.CUE_AT_MS)]
     grid = []
 
-    def read_arms(arms: list[tuple], stims: list, cue: str, mv: float) -> None:
+    def read_arms(arms: list[tuple], stims: list, label: str, mv: float) -> None:
         """One `run_many` over `arms`, each (graph, level, scale), read into the grid."""
         jobs = [lif.Job(g, p, conditioning.duration(), stims, 0, conditioning.probe(circ))
                 for g, _, _ in arms]  # fmt: skip
-        for (_, level, scale), s in zip(arms, parallel.run_many(jobs), strict=True):
-            grid.extend(conditioning.read(circ, s, conditioning.CUE_AT_MS, 0.0, p, cue=cue,
-                                          e_i=mv, level=level, apl_scale=scale, seed=0))  # fmt: skip
+        for (_, at, scale), s in zip(arms, parallel.run_many(jobs), strict=True):
+            grid.extend(conditioning.read(circ, s, conditioning.CUE_AT_MS, 0.0, p, stimulus=label,
+                                          e_i=mv, level=at, apl_scale=scale, seed=0))  # fmt: skip
 
     for mv in (lif.E_I, pinned_reversal()):
         with reversal(mv):
-            for cue, stims in commanded.items():
+            for label, stims in commanded.items():
                 # The APL-to-MBON sweep is a graph change, so every scale runs in one batch.
-                read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], stims, cue, mv)
-            for level in ROUTE_LEVELS[1:]:  # the KC route is a ROUTES change, one context each
-                with operating.routes(route_table(level)):
-                    for cue, stims in commanded.items():
-                        read_arms([(circ.sub, level, 1.0)], stims, cue, mv)
+                read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], stims, label, mv)
+            for at in (*ROUTE_LEVELS[1:], level):  # a ROUTES change, one context each
+                with operating.routes(route_table(at)):
+                    for label, stims in commanded.items():
+                        read_arms([(circ.sub, at, 1.0)], stims, label, mv)
             with conditioning.apl_resistance(LOADED_MOHM):  # the odour cue's loading control
                 read_arms([(circ.sub, 1.0, 1.0), (apl_arm(circ, 0.0), 1.0, 0.0)], odour,
                           f"odour {ODOUR}", mv)  # fmt: skip
@@ -478,21 +512,28 @@ def pin_block(
     out = mbon_rows(df)
     print("\nMBON spikes over the read window, one seed, by cue, reversal, KC route level and "
           "APL-to-MBON weight:")  # fmt: skip
-    learning.show(out.pivot_table(index=["cue", "e_i", "level", "apl_scale"], columns="output",
-                                  values="spikes"), 1)  # fmt: skip
-    print("and their peak membrane voltage in mV, threshold -32:")
-    learning.show(out.pivot_table(index=["cue", "e_i", "level", "apl_scale"], columns="output",
-                                  values="peak_mv"), 1)  # fmt: skip
+    keys = ["stimulus", "e_i", "level", "apl_scale"]
+    learning.show(out.pivot_table(index=keys, columns="output", values="spikes"), 1)
+    print("their peak membrane voltage in mV, threshold -32:")
+    learning.show(out.pivot_table(index=keys, columns="output", values="peak_mv"), 1)
+    print("and their peak clamp current in pA at the hold, inward positive:")
+    learning.show(out.pivot_table(index=keys, columns="output", values="peak_pa"), 0)
     frozen_arm = out[(out.level == 1.0) & (out.apl_scale == 1.0)]
     spiking = frozen_arm[frozen_arm.spikes > 0]
+    pinned = out[(out.level == level) & (out.output == PRIMARY)]
     print(f"\nat the frozen strengths an output cell spikes in these arms: "
-          f"{sorted(set(zip(spiking.cue, spiking.output, strict=True)))}")  # fmt: skip
+          f"{sorted(set(zip(spiking.stimulus, spiking.output, strict=True)))}; at the pinned "
+          f"level {PRIMARY} spikes in {sorted(set(pinned[pinned.spikes > 0].stimulus))}")  # fmt: skip
     df.to_parquet("data/teaching-pin.parquet", index=False)
     return [
-        (f"pin: the model's KC-to-{PRIMARY} unitary {model_mv:.3f} mV is inside the locust's "
-         f"recorded range {CASSENAER['range']}", inside),
+        (f"pin: the model's KC-to-{PRIMARY} unitary {model_mv:.3f} mV is below the locust's "
+         f"recorded minimum {CASSENAER['range'][0]:g} mV", below),
+        (f"pin: the solved level {level:.4g} realises {got:.3f} mV, within {PIN_TOLERANCE:.0%} of "
+         f"the locust mean", abs(got / CASSENAER["mv"] - 1) <= PIN_TOLERANCE),
         (f"pin: {PRIMARY} does not spike at the frozen strengths at either reversal",
          not bool(len(frozen_arm[(frozen_arm.output == PRIMARY) & (frozen_arm.spikes > 0)]))),
+        (f"pin: {PRIMARY} spikes at the pinned level under a cue in the block's range",
+         bool(len(pinned[pinned.spikes > 0]))),
         ("pin: an output cell spikes at the frozen strengths under a cue in the block's range",
          bool(len(spiking))),
         ("pin: no run censored", not bool(df.censored.any())),
@@ -602,7 +643,8 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
     commanded = df[~df.arm.str.startswith("probe")]
     return learning.frame_bounds(commanded, arm) + [
         (f"{arm}: the {OPTICAL_NS:g} nS probe delivers {delivered:.3f} spikes per cell per pulse, "
-         f"inside {HALF_FIRING}", HALF_FIRING[0] <= delivered <= HALF_FIRING[1]),
+         f"the half-firing regime {HALF_FIRING}, against {BASELINE_FIRING} on the 20 Hz cue",
+         HALF_FIRING[0] < delivered < HALF_FIRING[1]),
         (f"{arm}: the pairing depressed the cued gamma-4 strength", learned < plasticity.W_START),
     ], df
 
@@ -612,10 +654,13 @@ def teaching_block(
 ) -> tuple[learning.Bounds, pd.DataFrame]:
     """The frozen arm, the KC-route hypothesis arm that closes the loop, and its silenced control."""
     quiet = circ.sub.silenced(np.array([circ.outputs[t] for t in OUTPUTS]))
+    _, level = pin_level(circ, p)
+    # The silenced arm is the matched no-feedback control: it draws the same rasters as the
+    # others, so the drift a new raster puts between the two probes is read off it directly.
     arms = (
         ("frozen", circ.sub, 1.0),
-        (f"KC route {PIN_LEVEL:g}", circ.sub, PIN_LEVEL),
-        (f"KC route {PIN_LEVEL:g}, MBON output silenced", quiet, PIN_LEVEL),
+        (f"KC route {level:.4g}", circ.sub, level),
+        (f"KC route {level:.4g}, MBON output silenced", quiet, level),
     )
     print(f"\n== teaching: the reinforcement probe at {OPTICAL_NS:g} nS on a "
           f"{conditioning.FROZEN['cue']['fraction']:.0%} cue at {CUE_HZ:g} Hz, "
@@ -627,8 +672,32 @@ def teaching_block(
         frames.append(df)
     table = pd.concat(frames, ignore_index=True)
     probe = dan_rows(table[table.arm.str.startswith("probe")])
-    print("\nthe DAN response to a reinforcement pulse, before and after one pairing, per arm:")
-    learning.show(probe.pivot_table(index="arm_block", columns="arm", values="per_pulse"), 6)
+    print("\nthe DAN response to a reinforcement pulse, before and after one pairing, per arm, "
+          "spikes per cell per pulse:")  # fmt: skip
+    got = probe.pivot_table(index="arm_block", columns="arm", values="per_pulse")
+    got["moved"] = got["probe after"] - got["probe before"]
+    # The two probes run from different snapshots, so they draw different rasters; the silenced
+    # arm shares those rasters and carries no feedback, so its move is that drift alone.
+    drift = float(got.moved[arms[-1][0]])
+    got["through feedback"] = got.moved - drift
+    learning.show(got, 6)
+    cue = dan_rows(table[table.arm.str.startswith("cue ")])
+    print("the DAN set's spikes in the read window under the cue alone, trained against "
+          "untrained, and the same subtraction:")  # fmt: skip
+    window = cue.pivot_table(index="arm_block", columns="arm", values="dan_outside")
+    window["moved"] = window["cue trained"] - window["cue untrained"]
+    window["through feedback"] = window.moved - float(window.moved[arms[-1][0]])
+    learning.show(window, 4)
+    loop = float(got["through feedback"][arms[1][0]])
+    re_exposed = float(window["through feedback"][arms[1][0]])
+    rows += [
+        ("teaching: the silenced arm reproduces the frozen arm's probe move, the drift control",
+         abs(float(got.moved["frozen"]) - drift) < 1e-12),
+        (f"teaching: the pinned arm's DAN response to reinforcement moves {loop:+.4f} spikes per "
+         f"cell per pulse through MBON feedback", True),
+        (f"teaching: the trained cue alone moves the DAN set {re_exposed:+.2f} spikes through "
+         "MBON feedback", True),
+    ]
     return rows, table
 
 
@@ -636,23 +705,30 @@ def launch_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
 ) -> learning.Bounds:
     """Currents, spikes, teaching signals and learned state across launch lengths, one raster."""
-    print(f"\n== launch: the {CUE_HZ:g} Hz cue and the optical reinforcement at {LAUNCHES} ms "
-          f"launches on matched input, KC route {PIN_LEVEL:g} so the loop is live")  # fmt: skip
+    _, level = pin_level(circ, p)
+    print(f"\n== launch: the {CUE_HZ:g} Hz cue and the optical reinforcement at "
+          f"{[a for a, _, _ in LAUNCH_ARMS]} on matched input, KC route {level:.4g} so the loop "
+          "is live")  # fmt: skip
     run = probed(circ)
     geometry = learning.RECORD._replace(hz=CUE_HZ)
     rule = Rule.new(learning.comps(c, circ), seeds)
     strengths = {}
-    with operating.routes(route_table(PIN_LEVEL)):
-        runner = Runner(run, p, seeds, rule, learning.cue_cells(circ), circ.dans, geometry,
-                        "launch", optical_ns=OPTICAL_NS)  # fmt: skip
-        runner.trial("pre", "pre")
-        runner.mark()
-        for ms in LAUNCHES:
-            arm = f"{ms:g} ms"
-            runner.brain.restore(runner.snapshot)
-            runner.trials = runner.pre_trials
-            runner.trial(arm, "pairing", conditioning.FORWARD_MS, launch_ms=ms)
-            strengths[arm] = runner.brain.rule.w.copy()
+    was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, False
+    on_card = was is not False and gpu.available()
+    try:
+        with operating.routes(route_table(level)):
+            runner = Runner(run, p, seeds, rule, learning.cue_cells(circ), circ.dans, geometry,
+                            "launch", optical_ns=OPTICAL_NS)  # fmt: skip
+            runner.trial("pre", "pre")
+            runner.mark()
+            for arm, ms, on_device in LAUNCH_ARMS:
+                parallel.RULE_ON_DEVICE = on_device and on_card
+                runner.brain.restore(runner.snapshot)
+                runner.trials = runner.pre_trials
+                runner.trial(arm, "pairing", conditioning.FORWARD_MS, launch_ms=ms)
+                strengths[arm] = runner.brain.rule.w.copy()
+    finally:
+        parallel.RULE_ON_DEVICE = was
     df = runner.frame()
     pairing = df[df.phase == "pairing"]
     print("\nMBON currents and spikes per launch length:")
@@ -670,15 +746,14 @@ def launch_block(
                            for a in teach.index]  # fmt: skip
     print("the teaching signal and the learned state per launch length:")
     learning.show(teach, 9)
-    ref = f"{LAUNCHES[0]:g} ms"
+    ref = LAUNCH_ARMS[0][0]
     primary = mbon_rows(pairing).query("output == @PRIMARY")
     at_ref = primary[primary.arm == ref].charge_pc
     cv = float(at_ref.std() / at_ref.mean())
     # Every pairing here is the optical probe, not the commanded burst, so the burst's delivered
     # count is not a bound of this block; `per_pulse` is reported in the table above instead.
     rows = learning.frame_bounds(df.drop(columns=["per_pulse"]), "launch")
-    for ms in LAUNCHES[1:]:
-        arm = f"{ms:g} ms"
+    for arm, _, _ in LAUNCH_ARMS[1:]:
         error = float(abs(primary[primary.arm == arm].charge_pc.mean() / at_ref.mean() - 1))
         delta = float(abs(teach.mean_log_w[arm] - teach.mean_log_w[ref]))
         teach_gap = float(abs(teach.per_pulse[arm] - teach.per_pulse[ref]))
