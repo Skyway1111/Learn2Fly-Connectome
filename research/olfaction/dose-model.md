@@ -21,11 +21,10 @@ ethyl butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-buta
 Turner's and Chen's blend components, so their 1:100 rates stay DoOR's merged consensus. That
 substitution is step 6's and is unchanged here.
 
-No source stood in for Table S2 and none had to. DoOR's 42 datasets, `door_dataset_info.csv`,
-carry no dose series: every electrophysiology set is a single concentration, almost all 10^-2,
-and the only concentration-resolved entries are calcium EC50 tables, `Nissler.2007.EC50` and
-`Pelz.2006.ALEC50` and `AntEC50`, on a different observable. Hallem, Ho and Carlson 2004 has no
-supplementary table at all.
+No source stood in for Table S2 and none had to. DoOR's 42 datasets carry no dose series: every
+electrophysiology set is one concentration, almost all 10^-2, and the only concentration-
+resolved entries are calcium EC50 tables on a different observable. Hallem, Ho and Carlson 2004
+has no supplementary table at all.
 
 Calibration, `data/odour-step7-dose-hallem.log`.
 
@@ -65,17 +64,14 @@ over 129 pairs whose 10^-2 rate clears 20 Hz, on 22 receptors. It is shared beca
 held-out check refuses a per-receptor slope.
 
 Observation, Si 2019 Neuron 101:950, PMC6756926, `data/papers/si-2019/`. Twenty-one ORNs
-against 34 odorants under a microfluidic dilution series is the same form, arrived at
-independently: "all ORN-odorant pairs share the same activation or dose-response function: ORN
-activity increases with odorant concentration along the same Hill curve for any odorant, but
-with different sensitivities. Thus, the principal free variable that characterizes the
-interaction between any odorant molecule and any receptor is the sensitivity." Their population
-fit over the 36 saturating pairs takes one shared Hill coefficient at R^2 0.99, Fig 3A and Fig
-S4A, and the per-pair EC50s span orders of magnitude on a power law, Fig 3B to 3D. Their
-coefficient for spike rates is "~0.7", against 1.42 for calcium, checked against Kreher 2008's
-electrophysiology in Figs S4H and S4I. This model's 0.68 on spike rates is that number, fitted
-on a different preparation and a different odorant panel. The position on the curve here is the
-1:100 rate rather than a fitted EC50, which is the same free variable read off one pin.
+against 34 odorants reach this form independently: "all ORN-odorant pairs share the same
+activation or dose-response function ... but with different sensitivities. Thus, the principal
+free variable ... is the sensitivity." Their population fit over the 36 saturating pairs takes
+one shared Hill coefficient at R^2 0.99, Fig 3A, and the per-pair EC50s follow a power law over
+orders of magnitude, Fig 3B to 3D. Their coefficient is "~0.7" for spike rates against 1.42 for
+calcium, checked against Kreher 2008's electrophysiology in Figs S4H and S4I. This model's 0.68
+is that number on a different preparation and panel, and its position on the curve is the 1:100
+rate rather than a fitted EC50, the same free variable read off one pin.
 
 Assumption. A blend adds its components' doses at one receptor, the competitive-agonist rule,
 so `MIXTURES`' 0.8 and 0.2 move the dilution instead of the rates. Chen's own blends are made
