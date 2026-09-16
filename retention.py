@@ -51,10 +51,19 @@ HISTORIES = (("depressed", FORWARD_MS), ("unmodified", None),
 BASE = 1  # of HISTORIES: the unmodified arm every contrast is read against
 EVENTS = ("background", "irrelevant", "retrieval", "new_learning")
 INSTRUMENTS = ("isolated", "cumulative")
-WEAK_HZ, WEAK_SWEEP = interference.WEAK_HZ, interference.WEAK_SWEEP
+# The GATE track sourced the weak rate from Turner 2008's reliable responders (2.2 +/- 1.2
+# spikes, sometimes one per trial) and Honegger 2011's weak cells (one or two of five trials,
+# about 20% active against 9% reliable): 1 to 2 spikes over 0.2 to 0.4 of trials in a 1 s cue.
+# `research/learning/gate.md` is the record. `interference.WEAK_HZ` stays 2.0 on this branch,
+# so the rate is passed as a parameter and 2 and 5 Hz remain the sensitivity.
+WEAK_HZ, WEAK_BRACKET = 0.5, (0.2, 0.8)
+WEAK_SWEEP = interference.WEAK_SWEEP
+# Honegger 2011: about 11% of KCs are the weak population. Drawing the weak set at that
+# fraction is the sourced condition; firing every unintended cell is an upper bound.
+WEAK_FRACTION = 0.11
 NEAR, FAR = 1 / 3, 0.0  # the new-learning cue's overlap with A, and the irrelevant cue's
 INTERVALS = (ITI_MS, 600000.0)  # between A and B: one inter-trial interval and ten minutes
-STREAM_N = 12  # associations; --stream-n declares another, the GPU budget's row
+STREAM_N = 16  # associations; --stream-n declares another, the GPU budget's row
 STREAM_SEED = 20260916  # the stream's independent cue draws from the pattern side
 # tonic-writing.md: a depressed network strength climbs 1.38 to 1.87 over 24 reads at 25 s, a
 # fitted tau of 34 min. It is the nearest measured number to a per-read contraction, not a fit
@@ -86,11 +95,14 @@ class Runner(interference.Runner):
 def tonic_runner(  # noqa: PLR0913 - the graph, the circuit, the brains, the cues and the background
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int,
     cues: Sequence[Cue], weak_hz: float, name: str,
-    geometry: learning.Geometry = learning.RECORD,
+    geometry: learning.Geometry = learning.RECORD, weak_fraction: float | None = None,
 ) -> Runner:  # fmt: skip
     """`learning.tonic_runner`'s run-in on this module's cues: the shared 120 s per block."""
     comp = learning.comps(c, circ)
     weak = np.setdiff1d(circ.kcs, np.concatenate([cue.cells for cue in cues]))
+    if weak_fraction is not None:  # Honegger's weak population, the rest of the side silent
+        size = min(round(weak_fraction * circ.kcs.size), weak.size)
+        weak = np.sort(np.random.default_rng(STREAM_SEED).choice(weak, size, replace=False))
     runner = Runner(circ, p, seeds, learning.at_rest(comp, seeds), cues[0].cells, circ.dans,
                     geometry, name, cues=cues, weak_hz=weak_hz, weak_cells=weak)  # fmt: skip
     if any(s.censored for s in runner.brain.run(RUN_IN_MS,
@@ -201,9 +213,10 @@ EVENT: dict[str, Callable[[Runner, dict[str, Cue]], None]] = {
 
 
 def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int,
-                   weak_hz: float = WEAK_HZ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
+                   weak_hz: float = WEAK_HZ, weak_fraction: float | None = None,
+                   ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Matched histories and matched futures: the contrast after each event, on two instruments."""
-    name = f"contrast {weak_hz:g} Hz"
+    name = f"contrast {weak_hz:g} Hz" + (f" on {weak_fraction:.0%}" if weak_fraction else "")
     a, near = interference.patterns(circ, NEAR)
     _, far = interference.patterns(circ, FAR)
     cues = {"a": commanded("a", a, learning.RECORD),
@@ -212,7 +225,8 @@ def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Para
     print(f"\n== {name}: {len(HISTORIES)} matched histories on one {RUN_IN_MS / 1000:g} s "
           f"run-in, shots {[isi for _, isi in HISTORIES]}; the new-learning cue shares "
           f"{NEAR:.3f} of A's cells, the irrelevant one {FAR:.3f}")  # fmt: skip
-    runner = tonic_runner(c, circ, p, seeds, list(cues.values()), weak_hz, name)
+    runner = tonic_runner(c, circ, p, seeds, list(cues.values()), weak_hz, name,
+                          weak_fraction=weak_fraction)  # fmt: skip
     edges = cued(circ, a)
     weight = circ.plastic[GAMMA4].to_numpy()[edges]
     for _ in range(learning.PRE):
@@ -276,16 +290,18 @@ def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Para
 
 def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the interval and the background
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, overlap: float,
-    interval_ms: float, weak_hz: float = WEAK_HZ,
+    interval_ms: float, weak_hz: float = WEAK_HZ, weak_fraction: float | None = None,
 ) -> tuple[learning.Bounds, pd.DataFrame, pd.DataFrame]:  # fmt: skip
     """Learn A, wait, learn B, reverse A, each cue's contrast carried by its own counterfactual."""
-    name = f"A then B {overlap:.2f} at {interval_ms / 1000:g} s"
+    name = (f"A then B {overlap:.2f} at {interval_ms / 1000:g} s"
+            + (f" on {weak_fraction:.0%}" if weak_fraction else ""))  # fmt: skip
     a, b = interference.patterns(circ, overlap)
     cues = [commanded("a", a, learning.RECORD), commanded("b", b, learning.RECORD)]
     share = interference.shared_share(circ, a, b)
     print(f"\n== {name}: {int(np.isin(b, a).sum())} of {b.size} cells shared, synapse-weighted "
           f"share {share:.4f}, weak activity {weak_hz:g} Hz")  # fmt: skip
-    runner = tonic_runner(c, circ, p, seeds, cues, weak_hz, name)
+    runner = tonic_runner(c, circ, p, seeds, cues, weak_hz, name, weak_fraction=weak_fraction)
+    print(f"weak cells {runner.weak_cells.size} of {circ.kcs.size} on the pattern side")
     edge = {cue.name: cued(circ, cue.cells) for cue in cues}
     weight = {k: circ.plastic[GAMMA4].to_numpy()[sel] for k, sel in edge.items()}
     for _ in range(learning.PRE):
@@ -303,8 +319,10 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
                      [isi, None if cue.name == "a" else isi, None if cue.name == "b" else isi],
                      cells=cue.cells, fine=True, pattern=cue.name, stage=label)  # fmt: skip
         rule = runner.brain.rule
-        changes.append(interference.written(replace(rule, w=rule.w[:seeds]), before[:seeds],
-                                            circ, a, b, stage=label))  # fmt: skip
+        for g, arm in enumerate(arms):  # each branch's own groups: the starting state's share
+            runs = slice(g * seeds, (g + 1) * seeds)
+            changes.append(interference.written(replace(rule, w=rule.w[runs]), before[runs],
+                                                circ, a, b, stage=label, branch=arm))  # fmt: skip
         for other in cues:
             w = strengths(rule, edge[other.name], len(arms))
             rows.append({"stage": label, "cue": other.name,
@@ -328,13 +346,41 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
     ).to_numpy()
     learning.show(table, 5)
     marked = pd.concat(changes, ignore_index=True)
-    print("the labelled gamma-4 strengths on the full branch, per group:")
-    learning.show(marked[marked.compartment == GAMMA4].drop(columns=["compartment"]), 5)
+    g4 = marked[marked.compartment == GAMMA4].drop(columns=["compartment"])
+    print("the labelled gamma-4 strengths per branch and group:")
+    learning.show(g4, 5)
     df = runner.frame()
-    branch, got, want = interference.branch_rows(circ, a, b, marked, name)
-    return learning.frame_bounds(df, name) + branch, table, marked.assign(
-        overlap=overlap, interval_s=interval_ms / 1000, b_change=got, predicted=want
-    )
+    full = marked[marked.branch == "full"].drop(columns=["branch"])
+    branch, got, want = interference.branch_rows(circ, a, b, full, name)
+    # Step 5's share law is a silent-background law: a B-only cell that never fires keeps
+    # strength 1.0 exactly. Under TONIC it fires, so it takes its own write during A's
+    # reversal and B's aggregate change runs above its share. The locality statement that
+    # survives is the branch where B was never learned: there the shared cells carry A's
+    # history alone and must move as A's own cells do.
+    off = off_target(g4, "learn_a")
+    print(f"A's pairing: unintended over intended total gamma-4 change {off:.4g}, step 5's "
+          "ratio under this background")  # fmt: skip
+    at = g4[(g4.stage == "reverse_a") & (g4.branch == "no_b")].set_index("group").change
+    local: learning.Bounds = []
+    if "shared" in at.index:  # at overlap 0 there is no shared group to compare
+        apart = float(abs(at["shared"] - at["a_only"]))
+        print(f"with B never learned, A's reversal moves the shared group {at['shared']:+.5f} "
+              f"and A's own {at['a_only']:+.5f}, apart by {apart:.5f}")  # fmt: skip
+        local = [(f"{name}: with B never learned, A's reversal moves the shared and the A-only "
+                  f"group apart by {apart:.5f}, within {interference.BRANCH_TOL:g} of B's "
+                  f"{got:+.5f}", apart <= interference.BRANCH_TOL * abs(got) + 1e-9)]  # fmt: skip
+    return learning.frame_bounds(df, name) + branch + local, table, marked.assign(
+        overlap=overlap, interval_s=interval_ms / 1000, b_change=got, predicted=want,
+        weak_fraction=weak_fraction or 1.0, off_target=off,
+    )  # fmt: skip
+
+
+def off_target(g4: pd.DataFrame, stage: str) -> float:
+    """Step 5's ratio: each group's mean gamma-4 change times its synapses, unintended over cued."""
+    at = g4[(g4.stage == stage) & (g4.branch == "full")].set_index("group")
+    total = at.change * at.synapses
+    intended = abs(total.reindex(["a_only", "shared"]).sum())
+    return float(abs(total.get("untouched", 0.0)) / intended) if intended else np.nan
 
 
 # Block 3: the association stream at fixed parameters and fixed persistent-state budget.
@@ -433,6 +479,11 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
 
     circ = conditioning.circuit(c, sub=sub)
     named = kenyon.glomeruli(c)
+    # The dose model on master gives `kenyon.odour_stimulus` a `dilution`, and step 7's
+    # declared odour parameter is Turner's flow-corrected dilution, 3.98% +/- 1.45% recruited
+    # (research/olfaction/dose-model.md). Once that merge and the per-family KC reversal in
+    # `lif.FAMILIES` are both in, this block passes `dilution="turner"` through `run_bank` and
+    # `representation.odour_cue`. Until then it runs the bank as this branch has it.
     labels = kenyon.DISSIMILAR  # the similar pair's measured gamma-4 share is 1.0000
     got = representation.run_bank(circ.sub, p, labels, seeds, "independent")
     kc = np.concatenate(list(kenyon.kcs(circ.sub).values()))
@@ -467,6 +518,32 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
     return learning.frame_bounds(df, "odour") + rows, pd.DataFrame(out).assign(block="odour")
 
 
+def sequence_trends(table: pd.DataFrame) -> learning.Bounds:
+    """A's retention after B and B's acquisition across the overlaps and the two intervals."""
+    kept = table.query("cue == 'a' and stage == 'learn_b'").pivot_table(
+        index="interval_s", columns="overlap", values="retained"
+    )
+    print("\nA's retention after B, by overlap and interval; its acquisition is a separate cell:")
+    learning.show(kept, 5)
+    gained = table.query("cue == 'b' and stage == 'learn_b'").pivot_table(
+        index="interval_s", columns="overlap", values="contrast_w"
+    )
+    print("B's acquisition, its own contrast at learn_b:")
+    learning.show(gained, 5)
+    slow, fast = kept.index.max(), kept.index.min()
+    return [
+        (f"sequence: A retains {kept.loc[slow].mean():.4f} across the overlaps after the "
+         f"{slow:g} s interval, at most its {kept.loc[fast].mean():.4f} after {fast:g} s",
+         bool(kept.loc[slow].mean() <= kept.loc[fast].mean())),
+        (f"sequence: B's acquisition {gained[gained.columns.max()].mean():+.5f} at overlap "
+         f"{gained.columns.max():.3f} is smaller in magnitude than its "
+         f"{gained[gained.columns.min()].mean():+.5f} at {gained.columns.min():.3f}, since the "
+         "shared cells are already depressed",
+         bool(abs(gained[gained.columns.max()].mean())
+              < abs(gained[gained.columns.min()].mean()))),
+    ]  # fmt: skip
+
+
 # The report.
 
 
@@ -492,8 +569,20 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None, n: int = STREAM_
         return out
 
     def sequence() -> learning.Bounds:
-        return [row for interval in INTERVALS for overlap in interference.OVERLAPS
-                for row in collect(sequence_block(c, circ, p, seeds, overlap, interval))]  # fmt: skip
+        out, got = [], []
+        # The six overlap-by-interval rows fire every unintended cell, the upper bound; the
+        # seventh draws the weak set at Honegger's fraction, the sourced condition.
+        runs = [(overlap, interval, None) for interval in INTERVALS
+                for overlap in interference.OVERLAPS]  # fmt: skip
+        runs.append((1 / 3, INTERVALS[0], WEAK_FRACTION))
+        for overlap, interval, fraction in runs:
+            rows_, table, marked = sequence_block(c, circ, p, seeds, overlap, interval,
+                                                  WEAK_HZ, fraction)  # fmt: skip
+            out += rows_
+            tables.extend((table, marked))
+            if fraction is None:
+                got.append(table)
+        return out + sequence_trends(pd.concat(got, ignore_index=True))
 
     blocks = (("contrast", contrast), ("sequence", sequence),
               ("stream", lambda: collect(stream_block(c, circ, p, seeds, n))),
