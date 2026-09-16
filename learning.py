@@ -50,7 +50,12 @@ SEEDS = 6
 PRE, POST = 2, 2  # reads before and after one pairing, Handler's two and two
 FRACTION = 0.05  # of the pattern side's KCs, the frozen cue's and the Hige cues'
 OVERLAP = 1 / 3  # the CS- shares this of the CS+'s cells
-FINE_MS = 2.0  # 50 and 10 ms miss MBON05's trial-CV charge bound against 2 ms
+# The probed head's launch length, which is the resolution of the rule's efficacy. One
+# launch for the whole head misses MBON05's trial-CV charge bound by 15x; 50 and 10 ms
+# hold it, and the whole report at 50 ms reproduces all 101 bound outcomes at 446 s
+# against 617 (benchmarks.md). 2 ms stays the declared resolution until the rule advances
+# inside the kernel, which makes it a block, 1.8 ms.
+FINE_MS = 2.0
 FIT_WINDOW_MS = (-7000.0, 10000.0)  # the fit's raster window around the cue onset
 # The declared bounds (docs/plans/2026-09-15-local-learning-rule.md)
 EDGE_SHARE = 0.15  # the change at -6 and +6 s, of the largest magnitude, at most

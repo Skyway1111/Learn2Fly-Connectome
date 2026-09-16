@@ -17,6 +17,7 @@
 #include <cstdlib>
 
 #include "batch.h"
+#include "rule.cuh"
 
 namespace cg = cooperative_groups;
 
@@ -392,6 +393,27 @@ static int launch(const Batch<T>& p, cudaStream_t stream, const char** what) {
         cudaLaunchCooperativeKernel((void*)step_loop<T>, grid, block, args, 0, stream);
     *what = cudaGetErrorString(err);
     return (int)err;
+}
+
+// One thread per (KC row, compartment): the device rule's advance over a whole pair array.
+// tests/test_rule.py holds it against plasticity._advance on the same state.
+__global__ void advance_all(Pairs p, const double* consts, double t, bool camp_on, bool ip3_on,
+                            char* moved) {
+    const int64_t n = (int64_t)p.N * p.C;
+    const int64_t stride = (int64_t)gridDim.x * blockDim.x;
+    for (int64_t q = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; q < n; q += stride) {
+        const bool m = rule::advance(p, q / p.C, (int)(q % p.C), t, consts, camp_on, ip3_on);
+        moved[q] = m ? 1 : 0;
+    }
+}
+
+int advance_pairs(const Pairs& p, const double* consts, double t, bool camp_on, bool ip3_on,
+                  char* moved, cudaStream_t stream) {
+    const int64_t n = (int64_t)p.N * p.C;
+    const int64_t blocks = (n + BLOCK - 1) / BLOCK;
+    advance_all<<<(int)(blocks > 0 ? blocks : 1), BLOCK, 0, stream>>>(
+        p, consts, t, camp_on, ip3_on, moved);
+    return (int)cudaGetLastError();
 }
 
 int launch_f32(const Batch<float>& p, cudaStream_t stream, const char** what) {

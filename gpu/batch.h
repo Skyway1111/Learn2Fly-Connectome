@@ -109,7 +109,17 @@ struct Batch {
     const float* eff;
 };
 
+// One replicate's rule state, laid out [KC row][compartment] as plasticity.Rule holds it,
+// with the KC trace per row. gpu/rule.cuh advances it; plasticity.py's numba loop is the oracle.
+struct Pairs {
+    double *dop, *g, *ip3, *camp, *er, *alpha, *beta, *ts, *coin;
+    double *k, *tk;
+    int N, C;
+};
+
 // Returns a cudaError_t; the launcher in kernel.cu, called from binding.cpp.
+int advance_pairs(const Pairs& p, const double* consts, double t, bool camp_on, bool ip3_on,
+                  char* moved, cudaStream_t stream);
 int grid_blocks(bool f64);  // the cooperative grid this build resolves to, 0 if it does not fit
 int launch_f32(const Batch<float>& p, cudaStream_t stream, const char** what);
 int launch_f64(const Batch<double>& p, cudaStream_t stream, const char** what);

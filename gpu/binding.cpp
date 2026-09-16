@@ -138,12 +138,41 @@ void run(
     else run_typed<float>(x, delay, T_max, t_out, v_graded, step0);
 }
 
+// The device rule over one replicate's pair state, the entry the parity test drives.
+void rule_advance(
+    torch::Tensor dop, torch::Tensor g, torch::Tensor ip3, torch::Tensor camp, torch::Tensor er,
+    torch::Tensor alpha, torch::Tensor beta, torch::Tensor ts, torch::Tensor coin,
+    torch::Tensor k, torch::Tensor tk, torch::Tensor consts, double t, bool camp_on, bool ip3_on,
+    torch::Tensor moved) {
+    Pairs p;
+    p.dop = dop.data_ptr<double>();
+    p.g = g.data_ptr<double>();
+    p.ip3 = ip3.data_ptr<double>();
+    p.camp = camp.data_ptr<double>();
+    p.er = er.data_ptr<double>();
+    p.alpha = alpha.data_ptr<double>();
+    p.beta = beta.data_ptr<double>();
+    p.ts = ts.data_ptr<double>();
+    p.coin = coin.data_ptr<double>();
+    p.k = k.data_ptr<double>();
+    p.tk = tk.data_ptr<double>();
+    p.N = (int)dop.size(0);
+    p.C = (int)dop.size(1);
+    TORCH_CHECK(k.numel() == p.N && tk.numel() == p.N && moved.numel() == (int64_t)p.N * p.C
+                    && consts.numel() >= 13, "rule state layout");
+    const int err = advance_pairs(p, consts.data_ptr<double>(), t, camp_on, ip3_on,
+                                  reinterpret_cast<char*>(moved.data_ptr<int8_t>()),
+                                  c10::cuda::getCurrentCUDAStream().stream());
+    TORCH_CHECK(err == 0, "rule advance failed: ", cudaGetErrorString((cudaError_t)err));
+}
+
 int blocks(bool f64) { return grid_blocks(f64); }
 
 int consts_bytes(bool f64) { return f64 ? (int)sizeof(Consts<double>) : (int)sizeof(Consts<float>); }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("run", &run, "step N brains over one graph in one cooperative launch");
+    m.def("rule_advance", &rule_advance, "advance one replicate's rule pairs to a time");
     m.def("blocks", &blocks, "the cooperative grid this build resolves to on this device");
     m.def("consts_bytes", &consts_bytes, "sizeof(Consts<T>) so Python packs the struct exactly");
 }
