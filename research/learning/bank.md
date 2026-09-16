@@ -69,10 +69,9 @@ and two KC classes.
 | The background | `learning.TONIC` on every KC and every tiling DAN, each column started at its own closed-form resting strength scaled by 0.966039, the measured rest over the closed form at the adopted rule |
 
 Per-compartment constants live in `plasticity.Rule.per_compartment`, a (C, 16) table the event
-loop reads by column. The KC calcium trace and the ceiling stay shared, since the trace is the
-cell's own and `apply` clips on one bound. A uniform table reproduces the single constants
-vector bit for bit on a linear and on a transducing rule across launch splits
-(`tests/test_bank.py`), and a varied rule has no device path, so every arm runs on the host.
+loop reads by column; the KC calcium trace and the ceiling stay shared, since the trace is the
+cell's own and `apply` clips on one bound. A uniform table reproduces the single vector bit for
+bit across launch splits (`tests/test_bank.py`), and a varied rule has no device path.
 
 ## The declared search over the clearance constant
 
@@ -130,24 +129,19 @@ separate from B's own write:
 | one slow | 0.960 | 0.909 | 0.962 | 0.909 |
 
 A column's retention depends on its own constants and nothing else: the bank's gamma column
-reproduces the fast arm's to every printed digit and its alpha column the slow arm's. The
-columns do not interact, which is what makes the readout their average, 0.898 between 0.784 and
-0.909 at gamma4's threefold share of the synapses.
-
+reproduces the fast arm's to every printed digit and its alpha column the slow arm's, so the
+readout is their average, 0.898 between 0.784 and 0.909 at gamma4's threefold synapse share.
 **The bank beats one compartment at the fast constants in every condition, by 0.031, 0.025 and
 0.016, and loses to one at the slow constants by 0.125, 0.097 and 0.062.** Three of the six
-branch bounds hold and the discriminating three miss. The erasing condition is the one in which
-A's memory is genuinely removed, 0.62 to 0.69 against 0.87 to 1.02 under forward training, and
-the three arms keep their order there, so the result is not an artefact of B's valence.
-
-Under a forward B both pairings depress, so B's write on the shared cells deepens A's readout
-depression and its apparent retention rises above 1. That is generalization in the readout, not
-retained information about A, which is why the `a_only` strengths and the erasing condition are
-reported beside it.
+branch bounds hold and the discriminating three miss. Under a forward B both pairings depress,
+so B's write on the shared cells deepens A's readout and its apparent retention rises above 1;
+the erasing condition is the one that removes A's memory, 0.62 to 0.69 against 0.87 to 1.02,
+and the arms keep their order there, so the result is not an artefact of B's valence.
 
 ## The cascade at matched state
 
-Benna and Fusi 2016's coupled multiscale store, their equations verbatim from the preprint (arXiv:1507.07580v1, M.3): `u_i(t+1) = u_i +
+Benna and Fusi 2016's store, their equations verbatim from the preprint (arXiv:1507.07580v1,
+M.3): `u_i(t+1) = u_i +
 n^(-2i+2) a (u_(i-1) - u_i) - n^(-2i+1) a (u_i - u_(i+1))` with `u_1(t+1) = u_1 + I(t) -
 n^(-1) a (u_1 - u_2)`, `n` 2 and `a` 1/4, which is beaker areas `C_k = 2^(k-1)` and tube
 conductances `g_(k,k+1) = 2^(-k-2)`; the last variable leaks by `u_(m+1) = 0`, the efficacy is
@@ -241,16 +235,15 @@ reads MBON05 and MBON07 together, and each is reported beside the sum for that r
 
 The alpha1 constants are a hypothesis with no timing data behind them. The rest correction
 0.966039 transfers one measured relaxation to every column's closed form, since the slow
-column's own relaxation is 18 h and no affordable run reaches it. The cue is one prefix per
-class of the bank circuit's own permutation, not the frozen circuit's gamma prefix.
+column's own is 18 h. The cue is a prefix of the bank circuit's own permutation per class, not
+the frozen circuit's gamma prefix.
 
 ## Sources
 
 The constraints the roadmap names, all in [mechanisms](mechanisms.md): Aso and Rubin 2016's
 compartment decays and gamma1pedc's capacity, Hige 2015's 40 min in gamma1pedc, Handler 2019's
 Fig S1B tens of minutes in gamma4 with Figs 2E and 6E's timing curve and two pins, Berry 2012's
-hour-scale forgetting, and Ichinose 2015's MBON-alpha1 to PAM-alpha1 loop and 24 h memory.
-Benna and Fusi 2016, Nature Neuroscience 19:1697, preprint
-[arXiv:1507.07580](https://arxiv.org/abs/1507.07580).
+hour-scale forgetting, and Ichinose 2015's MBON-alpha1 loop and 24 h memory. Benna and Fusi
+2016, Nature Neuroscience 19:1697, preprint [arXiv:1507.07580](https://arxiv.org/abs/1507.07580).
 [Representation](representation.md#state-sufficiency-and-molecular-abstraction) holds the
 hypothesis.

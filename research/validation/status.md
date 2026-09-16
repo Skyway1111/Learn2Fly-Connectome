@@ -125,6 +125,14 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
+- Step 7's compartment bank, six seeds, 40 of 43 bounds: one gamma-4 compartment keeps 0.266 of
+  a pairing's write at 40 min under 25 s reads and 0.136 at 180 min, and that erasure is
+  read-driven, not time-driven. A fast gamma and a slow alpha compartment under one rule form,
+  fed by the same KC code and read as a sum, beat one compartment at the fast constants by
+  0.031 and lose to one at the slow constants by 0.125 at identical state, since each column's
+  retention depends on its own constants alone and the readout is their average. The coupled
+  multiscale store at matched state keeps 0.11 of its signal on `u_1` at an hour.
+  [The bank](../learning/bank.md).
 
 ## Open correctness and identification issues
 
