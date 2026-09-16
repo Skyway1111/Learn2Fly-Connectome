@@ -211,6 +211,28 @@ Source the weak rate from Turner 2008's and Honegger 2011's weak-responder spike
   requirement of its own, a form change, tested the same way before the benchmark.
 - If the voltage read and the trace proxy disagree: the voltage form is the candidate.
 
+**Outcome: the second branch. The gate does not enter `RULE`, which stays `dfacca024c1686ca`**
+([the record](research/learning/gate.md), `data/learning-step7-gate-forms.log`). Refit as a rule
+form, the gate fails twice. The declared half-point of 7 trace units, and everything above about
+4.5, reaches Handler's two pinned ratios at no gains: the -1.2 s pin fires its burst while the
+cued cell's trace is still zero, so a half-point near the cue's own peak closes the potentiation
+arm over most of the cue and what is left saturates against `W_MAX` before the pin. Every
+half-point that does refit loses the read at rest, 0.065 to 0.285 against the trial CV 0.0155,
+because the gate removes the tonic write and the resting point falls from 3.086 to the
+anatomical 1.005, where a cue-only read writes hard. The sweep's premise does not survive the
+refit either: at half-point 3 the gate cuts the off-target ratio 22-fold at 0.5 Hz but leaves
+2 Hz unchanged, 1.194 against 1.207, since holding the backward pin raises `eta_e` 2.7-fold.
+Read narrowly, the five Handler interval bounds and the ratio under 1 both hold at half-point 3,
+so a narrow reading would adopt it; the read-at-rest row is what refuses it. The form change the
+branch calls for was tested on the same instrument with step 4's cooperative read of dopamine,
+beside the gate and alone, and nothing holds. **The weak rate is now sourced, 0.5 Hz**, from
+Turner 2008's weak-responder spike counts and Honegger 2011's trial reliability, with 0.2 to
+0.8 Hz the bracket and the 0.5, 2 and 5 Hz sweep kept as the sensitivity. The third branch
+cannot be read on a commanded cue: every probed KC sits at or below rest at every step, so a
+rectified `v - v_rest` is zero and a voltage gate is step 5's constant arm, which a gain rescale
+absorbs. The voltage form waits on an odour-driven cue through `interference.train`, with
+step 6's carried items.
+
 **Then the contrast benchmark**: matched histories ending depressed, unmodified, and
 potentiated, with matched state and future inputs, under background, irrelevant cues,
 retrieval of the learned cue, and new learning; the contrast's contraction after each event

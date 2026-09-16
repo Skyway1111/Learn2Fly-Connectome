@@ -487,3 +487,10 @@ The three steps together, after their reviews, at the tree committed with this r
 |---|---|---|
 | `python -m pytest tests`, 224 tests | 457 s | `data/tests-steps-4-5-6.log`; all passed, 28 Brian2 deprecation warnings |
 
+
+Step 7's first block, 2026-09-16, the gate as a rule form. The instrument runs off the card.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python interference.py --gate`, 12 forms | 47 s | `data/learning-step7-gate-forms.log`; each form's two-gain refit, 17 declared rows and three weak rates at 48 draws; 19 of 29 bounds, exit 1 |
+| `python data/probe_gate_voltage.py`, 40 probed KCs over 1,400 ms | 2.4 s | `data/probe-gate-voltage.log`; the CPU kernel, no card |

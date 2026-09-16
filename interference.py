@@ -237,7 +237,19 @@ WEAK_LEAD, WEAK_READ, WEAK_DRAWS = 7000.0, 10000.0, 48
 # (gate_n, gate_k) at ceiling 1.0: the roadmap's half-point 7, the two pins' admissible band
 # below it, and its edge. Handler's -1.2 s pin fires its burst while the cued trace is still
 # zero, so a half-point near the cue's own peak refits at no gains (research/learning/gate.md).
-GATE_FORMS = ((8.0, 3.0), (4.0, 3.0), (12.0, 3.0), (8.0, 2.0), (8.0, 4.0), (8.0, 5.0), (8.0, 7.0))
+GATE_CROSS = ((8.0, 3.0), (4.0, 3.0), (12.0, 3.0), (8.0, 2.0), (8.0, 4.0), (8.0, 5.0), (8.0, 7.0))
+GATE_FORMS = {"absent": {}} | {
+    f"a 1 n {n:g} k {k:g}": {"gate_a": 1.0, "gate_n": n, "gate_k": k} for n, k in GATE_CROSS
+}
+# The roadmap's second branch: a form change on the potentiation arm. Step 4's candidate c is
+# the one the rule already carries, a cooperative read of dopamine, beside the gate and alone.
+STEEP = GATE_FORMS["a 1 n 8 k 3"]  # the steepest form the two pins admit
+GATE_FORMS |= {
+    "n 8 k 3, read n 2 K 0.5": {**STEEP, "n_hill": 2.0, "k_hill": 0.5},
+    "n 8 k 3, read n 2 K 1": {**STEEP, "n_hill": 2.0, "k_hill": 1.0},
+    "n 8 k 3, read n 3 K 1.5": {**STEEP, "n_hill": 3.0, "k_hill": 1.5},
+    "read n 2 K 1, no gate": {"n_hill": 2.0, "k_hill": 1.0},
+}
 CANDIDATE_B = {"tau_k": learning.SCAN_K, **learning.clearance(100.0)}  # the spec `RULE` carries
 OFF_TARGET = 1.0  # the declared bound on |weak change| over |cued change| at WEAK_HZ
 
@@ -256,22 +268,20 @@ def off_target(rule: dict, hz: float, draws: int = WEAK_DRAWS) -> float:
     return float(np.mean(out))
 
 
-def gate_forms(forms: Sequence[tuple[float, float]] = GATE_FORMS,
+def gate_forms(forms: dict[str, dict] = GATE_FORMS,
                rates: Sequence[float] = WEAK_SWEEP) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
-    """Each gate refit on Handler's two pinned ratios, its declared rows, and its off-target
+    """Each form refit on Handler's two pinned ratios, its declared rows, and its off-target
     ratio at each rate, against candidate b through the same instrument and the same refit."""
-    # `learning.candidate_rows` owns the row set, so the gate is read on exactly the rows step 4
+    # `learning.candidate_rows` owns the row set, so a form is read on exactly the rows step 4
     # read the working rule on. Candidate b's three standing misses are the comparison.
-    specs = [("absent", {})]
-    specs += [(f"a 1 n {n:g} k {k:g}", {"gate_a": 1.0, "gate_n": n, "gate_k": k}) for n, k in forms]
     rows, table, base = [], [], None
-    for name, gate in specs:
+    for name, gate in forms.items():
         try:
-            got, measured = learning.candidate_rows(f"gate {name}", {**CANDIDATE_B, **gate})
+            got, measured = learning.candidate_rows(name, {**CANDIDATE_B, **gate})
         except ValueError as failed:  # the two pins are unreachable at any gains under this gate
-            print(f"  gate {name}: {failed}")
-            rows.append((f"gate {name}: the two-gain refit reaches Handler's pinned ratios", False))
-            table.append({"gate": name, "rule": "no refit"})
+            print(f"  {name}: {failed}")
+            rows.append((f"{name}: the two-gain refit reaches Handler's pinned ratios", False))
+            table.append({"form": name, "rule": "no refit"})
             continue
         held = np.array([bool(ok) for _, ok in got])
         rule = {**learning.STEP3, **CANDIDATE_B, **gate,
@@ -281,18 +291,18 @@ def gate_forms(forms: Sequence[tuple[float, float]] = GATE_FORMS,
         if base is None:
             base = held
         else:
-            rows.append((f"gate {name}: the two-gain refit reaches Handler's pinned ratios", True))
-            rows.append((f"gate {name}: no row candidate b holds and it misses, "
+            rows.append((f"{name}: the two-gain refit reaches Handler's pinned ratios", True))
+            rows.append((f"{name}: no row candidate b holds and it misses, "
                          f"{int(held.sum())} of {held.size} against {int(base.sum())}",
                          bool((held >= base).all())))  # fmt: skip
-            rows.append((f"gate {name}: off-target ratio {abs(weak[WEAK_HZ] / cued):.4f} at "
+            rows.append((f"{name}: off-target ratio {abs(weak[WEAK_HZ] / cued):.4f} at "
                          f"{WEAK_HZ:g} Hz under {OFF_TARGET:g}",
                          abs(weak[WEAK_HZ] / cued) < OFF_TARGET))  # fmt: skip
-        table.append({"gate": name, "rule": measured["rule"], "eta_a": measured["eta_a"],
+        table.append({"form": name, "rule": measured["rule"], "eta_a": measured["eta_a"],
                       "eta_e": measured["eta_e"], "held": int(held.sum()), "cued_log": cued,
-                      **{f"weak_{hz:g}Hz": weak[hz] for hz in rates},
                       **{f"ratio_{hz:g}Hz": abs(weak[hz] / cued) for hz in rates},
-                      "rest_31": measured["rest_31"], "s4_40_1": measured["s4_40_1"]})  # fmt: skip
+                      "rest_31": measured["rest_31"], "moved_31": measured["moved_31"],
+                      "s4_40_1": measured["s4_40_1"]})  # fmt: skip
     return rows, pd.DataFrame(table)
 
 

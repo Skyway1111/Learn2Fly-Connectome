@@ -122,6 +122,15 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   by a gain rescale, the voltage-dependent gate halves the unintended write at matched
   acquisition. On odour-driven cues the similar pair's measured share is 1.0000.
   [Interference](../learning/interference.md).
+- Step 7's first block, the gate as a rule form: the roadmap's second branch. A full gate at the
+  declared half-point of 7 trace units reaches Handler's two pinned ratios at no gains, because
+  the -1.2 s pin fires its burst while the cued trace is still zero, and every half-point at or
+  below 4 that does refit loses the read at rest, 0.065 to 0.285 against the trial CV 0.0155,
+  because the gate removes the tonic write that builds the resting point. The gate stays out of
+  `RULE`, which is unchanged at `dfacca024c1686ca`. `interference.WEAK_HZ` is now 0.5 Hz, sourced
+  from Turner 2008's weak-responder spike counts and Honegger 2011's trial reliability. The
+  voltage form is inert under a commanded cue: every probed KC sits at or below rest at every
+  step. [The gate as a rule form](../learning/gate.md).
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
@@ -134,7 +143,8 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
-| The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the weak rate and the gate's three constants unsourced; fixed-budget retention | [Interference](../learning/interference.md), [Learning experiments](../learning/experiments.md) |
+| The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the gate's three constants unsourced, and Handler's backward pin bounds the half-point from above at about 4.5 trace units; fixed-budget retention | [Interference](../learning/interference.md), [The gate as a rule form](../learning/gate.md), [Learning experiments](../learning/experiments.md) |
+| The weak rate is sourced but the population is not: every unintended cell fires at the weak responder's own rate, where about 11% of KCs respond weakly to a given odour. The voltage form is untested rather than refuted, since a commanded cue delivers no depolarization | [The gate as a rule form](../learning/gate.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
