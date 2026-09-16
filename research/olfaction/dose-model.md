@@ -172,7 +172,9 @@ so it cannot be the reason the pair fails to reach Chen's 0.52.
 Model result, `python representation.py --bank --seeds 6` at five dilutions, 25 stimuli, six
 trials, 4,061 KCs, the loading control's 15 MOhm whole cell, `data/odour-step7-dose-bank.log`.
 No run censored on any arm. Pair z is the Turner-binary axis, the reliable-cell code; the
-repeat is its split-half over the six trials. Step 6's row is `data/kenyon-step6-bank.log`.
+repeat is its split-half over the six trials. Step 6's row is `data/kenyon-step6-bank.log`. The
+two Chen arms put his five odours at his own dilutions and the other 20 of Turner's panel at
+Turner's, so their recruitment column mixes the two protocols and their pair z does not.
 
 | Arm | Recruited, Turner's criterion | Repeat z | Similar z | over repeat | Dissimilar z | Ratio | Reuse excess |
 |---|---|---:|---:|---:|---:|---:|---:|
