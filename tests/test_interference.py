@@ -207,3 +207,27 @@ def test_the_comparators_interference_is_the_cell_overlap(circ: conditioning.Cir
     table = interference.comparator(circ)
     assert np.allclose(table.b_over_a, table.cell_overlap)
     assert table.state.nunique() == 1  # one budget across the overlaps
+
+
+# The gate as a rule form.
+
+
+def test_the_off_target_write_is_zero_without_a_weak_spike() -> None:
+    """A cell that never fires keeps its strength through the pairing, at any gate."""
+    for gate in ({}, interference.GATE_FORMS["a 1 n 8 k 3"]):
+        assert interference.off_target({**plasticity.RULE, **gate}, 0.0, draws=1) == 0.0
+
+
+def test_a_steep_gate_cuts_the_off_target_write_at_the_sourced_rate() -> None:
+    """The rate `WEAK_HZ` carries: the gate's whole claim is that it closes this write."""
+    rule = {**plasticity.RULE, **interference.GATE_FORMS["a 1 n 8 k 3"]}
+    absent = interference.off_target(plasticity.RULE, interference.WEAK_HZ, draws=4)
+    gated = interference.off_target(rule, interference.WEAK_HZ, draws=4)
+    assert absent > 0.0
+    assert 0.0 <= gated < 0.1 * absent
+
+
+def test_every_declared_gate_form_names_only_rule_keys() -> None:
+    keys = set(plasticity.RULE) | set(plasticity.GATE)
+    for spec in interference.GATE_FORMS.values():
+        assert set(spec) <= keys

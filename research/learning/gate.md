@@ -18,7 +18,7 @@ model results from `python interference.py --gate`, `data/learning-step7-gate-fo
    cannot reach Handler's two pinned ratios at any gains.** At `gate_n` 8 and `gate_k` 7 the best
    residual is 0.525 in log strength, at `gate_k` 5 it is 0.161.
 2. Where the refit does succeed, `gate_k` 4 and below, **every form loses the read at rest.** A
-   cue-only read moves the strength 0.065 to 0.285 against the trial CV 0.0155, where candidate b
+   cue-only read moves the strength 0.065 to 0.271 against the trial CV 0.0155, where candidate b
    holds it at 0.0033.
 
 The gate does cut the off-target write at the sourced rate, by 22 to 49 times. It does not cut it
@@ -69,7 +69,7 @@ direction.
 
 ## The gate on the one-KC instrument
 
-Model results, `python interference.py --gate`, 31 s, `data/learning-step7-gate-forms.log`.
+Model results, `python interference.py --gate`, 47 s, `data/learning-step7-gate-forms.log`.
 Each row is `learning.candidate_rows` at that gate's constants, so both gains are refit on
 Handler's two pinned ratios with the gate in, and every declared row is read at the refit gains.
 The silent start stays 1, a declared parameter of every fitted gain
@@ -173,7 +173,7 @@ Poisson on the other twenty:
 inert by construction on the instrument that decides the verdict.** `conditioning.commanded`
 forces the cue's spikes on KC terminals, which delivers no synaptic drive; `v_reset` equals
 `v_rest`, so a forced spike returns the cell to rest and nothing pushes it above; APL holds the
-whole population 7 to 10 mV below rest between spikes. A voltage gate on that argument returns
+whole population 8.7 to 10.0 mV below rest on average. A voltage gate on that argument returns
 `1 - gate_a` at every read, which is step 5's constant arm, and a scalar on both gains absorbs a
 constant gate exactly.
 

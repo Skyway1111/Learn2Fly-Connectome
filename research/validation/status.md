@@ -125,7 +125,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - Step 7's first block, the gate as a rule form: the roadmap's second branch. A full gate at the
   declared half-point of 7 trace units reaches Handler's two pinned ratios at no gains, because
   the -1.2 s pin fires its burst while the cued trace is still zero, and every half-point at or
-  below 4 that does refit loses the read at rest, 0.065 to 0.285 against the trial CV 0.0155,
+  below 4 that does refit loses the read at rest, 0.065 to 0.271 against the trial CV 0.0155,
   because the gate removes the tonic write that builds the resting point. The gate stays out of
   `RULE`, which is unchanged at `dfacca024c1686ca`. `interference.WEAK_HZ` is now 0.5 Hz, sourced
   from Turner 2008's weak-responder spike counts and Honegger 2011's trial reliability. The

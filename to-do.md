@@ -217,7 +217,7 @@ form, the gate fails twice. The declared half-point of 7 trace units, and everyt
 4.5, reaches Handler's two pinned ratios at no gains: the -1.2 s pin fires its burst while the
 cued cell's trace is still zero, so a half-point near the cue's own peak closes the potentiation
 arm over most of the cue and what is left saturates against `W_MAX` before the pin. Every
-half-point that does refit loses the read at rest, 0.065 to 0.285 against the trial CV 0.0155,
+half-point that does refit loses the read at rest, 0.065 to 0.271 against the trial CV 0.0155,
 because the gate removes the tonic write and the resting point falls from 3.086 to the
 anatomical 1.005, where a cue-only read writes hard. The sweep's premise does not survive the
 refit either: at half-point 3 the gate cuts the off-target ratio 22-fold at 0.5 Hz but leaves

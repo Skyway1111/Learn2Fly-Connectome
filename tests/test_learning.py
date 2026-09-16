@@ -17,6 +17,11 @@ def test_verdict_fails_on_any_missed_or_missing_block() -> None:
 
 
 STEP3 = learning.STEP3  # the step 3 rule: the closed forms' and the review probe's constants
+# The mAChR-B gate scales `eta_e` per spike, so the stored replay stays valid only because
+# `Rule.reads` logs the gated IP3 (research/learning/gate.md). One gated rule on each path:
+# `RULE`'s transducing quadrature and STEP3's closed form.
+GATED_RULE = {**plasticity.RULE, "gate_a": 1.0, "gate_n": 8.0, "gate_k": 3.0}
+GATED_LINEAR = {**STEP3, "gate_a": 0.9, "gate_n": 2.0, "gate_k": 7.0}
 
 
 def test_regular_train_rest_agrees_with_the_steady_dopamine_limit() -> None:
@@ -148,7 +153,9 @@ def test_the_observation_map_reproduces_hige_s_own_charge_and_spike_pair() -> No
         assert charge > fired  # spikes fall further than charge: the readout expands
 
 
-@pytest.mark.parametrize("constants", [STEP3, plasticity.RULE, SATURABLE])
+@pytest.mark.parametrize(
+    "constants", [STEP3, plasticity.RULE, SATURABLE, GATED_RULE, GATED_LINEAR]
+)
 def test_the_stored_replay_equals_the_event_loop_under_any_gains(constants: dict) -> None:
     # One recording of the traces serves every gain: the closed form on the stored
     # coincidence and IP3 reads equals observe and apply under those gains, pair for pair.
