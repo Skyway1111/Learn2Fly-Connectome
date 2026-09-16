@@ -33,3 +33,16 @@ The canonical repository lint settings are `pyproject.toml`, including 100-colum
 Formatting without project configuration previously used Ruff's 88-column default.
 The historical comment-length hook ran at turn completion, so a successful write did not
 establish that its later lint check would pass.
+
+## Parallel agents on one GPU
+
+Six agents ran steps 7 and 8 in git worktrees under `Learn2Fly-wt/`, each branch
+`campaign/<track>`, with `data/` a junction to the main checkout's directory, since every
+module hard-codes the main checkout's absolute data path. Heavy GPU jobs ran through
+`~/.claude/tools/gpu-run.py`, a directory lock with stale-pid recovery that also gives each
+worktree its own `TORCH_EXTENSIONS_DIR`, so a worktree that edits `gpu/` never rebuilds over
+another's cache. Two findings. The lock is not a queue: a waiter polls every 5 s and can lose
+to a later arrival, and one job waited 79 min for 26 min of compute, so a fair queue is the
+upgrade if this runs again. A script in `data/` that calls `Path(__file__).resolve()` follows
+the junction into the main checkout and imports the main checkout's modules, not the
+worktree's; such probes insert the worktree root on `sys.path` explicitly.
