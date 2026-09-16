@@ -102,6 +102,42 @@ same nominal value reads 19.05 against 21.12 mV of peak and -21.97 against -23.3
 saturation. Under the network arm the APL was itself inhibited harder and suppressed the Kenyon
 cells less. Step 6's scan rows stay as run, and the per-family column is the instrument from here.
 
+## Step 1's loading table
+
+Model result, `python data/record_step7_ei.py`, `conditioning.apl_rows` through its public
+surface, six seeds, both patterns, the three APL arms,
+`data/kenyon-step7-ei-loading.log`, no run censored. `conditioning.HOLD_MV` is `lif.E_I` -60, the
+MBON's hold, and it does not move: the MBON's own reversal is step 8's.
+
+| Pattern | Arm | MBON05 charge, pC, -78.4 | at -60 | Peak, mV | Mean inhibition, nS | Spikes |
+|---|---|---:|---:|---:|---:|---:|
+| 5% at 20 Hz | reference | 29.387 +- 1.422 | 29.387 +- 1.422 | -52.156 | 6.222 | 0 |
+| 5% at 20 Hz | silenced | 29.422 +- 1.409 | 29.422 +- 1.409 | -44.549 | 0.000 | 0 |
+| 5% at 20 Hz | 15 MOhm | 29.387 +- 1.422 | 29.387 +- 1.422 | -47.286 | 0.946 | 0 |
+| 20% at 100 Hz | reference | 577.949 +- 5.836 | 577.949 +- 5.836 | -38.526 | 26.588 | 0 |
+| 20% at 100 Hz | silenced | 448.531 +- 4.203 | 449.023 +- 4.772 | -31.78 | 0.36 | 100.7 |
+| 20% at 100 Hz | 15 MOhm | 576.735 +- 5.860 | 576.735 +- 5.859 | -31.917 | 10.235 | 1.0 |
+
+Model result. MBON05's charge under the commanded cue does not move: four of the six rows are
+identical to the printed precision, peak and mean inhibition with them. The cue is commanded,
+so no inhibition can change it, and the charge readout holds at the MBON's own reversal, which
+nulls the GABA term. This is the invariance the step owed, and it is exact rather than within
+the trial CV.
+
+Model result, what does move. Only the APL-silenced arm at 20% and 100 Hz, where Kenyon cells
+actually fire: 100.667 +- 1.211 spikes against 100.833 +- 1.329 and 448.531 against 449.023 pC,
+0.11%, inside the trial spread. With APL gone, the mushroom body's remaining GABAergic feedback
+onto Kenyon cells is what gained driving force. The reference and 15 MOhm arms do not move at
+all because under the resting PN drive no uncommanded Kenyon cell fires at either reversal, so
+the extra driving force has nothing to act on.
+
+Hypothesis, off this step's question, from the same table. The 22% charge fall on APL silencing
+at 20% and 100 Hz is read in [circuit baseline](../learning/circuit-baseline.md) as the other
+Kenyon cells APL also suppresses. The arithmetic fits the MBON's own refractory input drop
+instead: 100.667 spikes times the 2.2 ms refractory over the 1,000 ms cue is 22.1% of the input
+dropped under `refractory_input="drop"`, against the 22.39% fall. A probe of MBON05's `ge` trace
+with the refractory windows marked would separate the two.
+
 ## The odour representation at the hold
 
 Model result, `python representation.py --bank --apl`, 25 stimuli, six trials, 4,061 KCs,
