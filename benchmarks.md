@@ -342,3 +342,22 @@ The background block's fitted `charge relaxation tau` reads 7476.4194 s at miles
 matches. `learning.relaxation` extrapolates a 7,477 s constant from a 750 s window, so its
 fifth digit is not reproducible; the `g4 tau` fitted beside it on the same trials is identical
 in all three.
+
+The rule's `prange` ranged over the replicates alone, so six of fourteen numba threads worked
+and its wall was flat from one replicate to twelve. A pair's state is its own, so
+`plasticity.partitions` splits a replicate's KC rows into the block count whose job count
+divides evenly over the threads. On the synthetic tonic record above, the same 5 s at six
+replicates, per replicate count:
+
+| replicates | 1 | 2 | 4 | 6 | 8 | 12 | 16 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| the rule before, ms | 296 | 298 | 292 | 300 | 306 | 346 | 620 |
+| after, ms | 29 | 54 | 110 | 156 | 202 | 297 | 405 |
+
+| What | Wall | Evidence |
+|---|---|---|
+| circuit, 25 s, one launch | kernel 0.63 s, host outside it 0.115, the rule 1.05 | `data/gpu-probe-m5.log`; 2.45, 0.08 and 1.61 at milestone 1, so 0.024, 0.004 and 0.040 s per simulated second against 0.094, 0.003 and 0.062 |
+| a 2 ms probed launch | kernel 0.102 ms, host outside it 0.601, the rule 0.793 | the same log; 0.221, 0.797 and 1.218 at milestone 1 |
+| `python learning.py --fit`, after the graph load | 3.5 s | `data/learning-fit-m5.log`; every printed line identical to `data/learning-fit-m4.log` |
+| `python -m pytest tests`, 162 tests | 454 s | `data/tests-m5.log`; all passed |
+| `python learning.py`, six seeds | 617 s; 2,085 s at step 4 | `data/learning-m5.log`; the eleven blocks 20, 38, 40, 36, 29, 8, 38, 40, 161, 163 and 22 s; the same 101 bound outcomes and the same six misses |

@@ -98,8 +98,8 @@ modalities, and the charge readout against its closed form.
 `tests/test_plasticity.py` checks the rule's event loop against scipy's integration of the same
 equations, the order dependence of its two drives, the receptor arms, launch splits at a spike
 and at a pulse, the compartment scatter on the real circuit, the two doses, the efficacy
-factor's closed form on the CPU kernel, the touched-pair composition against the dense one, and
-the session's rule snapshot. The f64 parity of a random efficacy on both kernels is in
+factor's closed form on the CPU kernel, the touched-pair composition against the dense one, that
+its row blocks change no number at any block count, and the session's rule snapshot. The f64 parity of a random efficacy on both kernels is in
 `tests/test_gpu.py`. `tests/test_learning.py` checks the verdict, the rule-alone instruments,
 and the fit's stored replay against the event loop under any gains.
 The remaining test files check specific benchmark instruments and model identity.

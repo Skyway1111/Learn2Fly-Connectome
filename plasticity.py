@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, NamedTuple
 
+import numba
 import numpy as np
 import pandas as pd
 from numba import njit, prange
@@ -68,6 +69,22 @@ GL_W = np.array([
     [1.0, 1.0, 0.0, 0.0, 0.0],
 ])  # fmt: skip
 NEWTON = 60  # iterations at most for the saturable decay's implicit solve
+
+
+def partitions(replicates: int) -> int:
+    """Row blocks per replicate, so the rule's `prange` divides evenly over the machine."""
+    # A pair's state is its own, so a replicate's KC rows split across threads without changing
+    # any pair's arithmetic; six replicates alone left eight of fourteen numba threads idle.
+    # `prange` schedules statically, so the wall is `ceil(jobs / threads)` block times and a
+    # job count off a multiple of the threads leaves a tail thread running alone. Each block
+    # rescans the record, so take the fewest that come within 5% of the best ratio.
+    threads = numba.get_num_threads()
+    wall = [-(-replicates * p // threads) / p for p in range(1, threads + 1)]
+    return next(p for p, w in enumerate(wall, 1) if w <= 1.05 * min(wall))
+
+
+def row_bounds(rows: int, parts: int) -> np.ndarray:
+    return np.linspace(0, rows, parts + 1).astype(np.int64)
 
 
 class Compartments(NamedTuple):
@@ -317,16 +334,19 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
 @njit(cache=True)
 def _observe(  # noqa: PLR0913 - numba takes flat arrays
     t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label, dose,
-    consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits,
+    consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits, lo, hi,
 ):  # fmt: skip
     """The launch's KC (kind 0) and DAN (kind 1) spikes in time order, then every pair to t1."""
+    # Rows outside [lo, hi) belong to another thread's block and are skipped, events and all.
     # `reads` logs each KC spike's IP3 read as (pair, IP3, the pair's coincidence integral so
     # far) when it has room: the stored replay `learning.Replay` solves the gains on.
-    n, ncomp = dop.shape
+    ncomp = dop.shape[1]
     log = reads.shape[0] > 0
     for q in range(t.size):
         if kind[q] == 0:  # a KC spike reads the IP3 each compartment holds, then its trace jumps
             i = row[q]
+            if i < lo or i >= hi:
+                continue
             for c in range(ncomp):
                 _advance(
                     i,
@@ -369,6 +389,8 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
             j = row[q]
             for e in range(ptr[j], ptr[j + 1]):
                 i, c = target[e], label[e]
+                if i < lo or i >= hi:
+                    continue
                 _advance(
                     i,
                     c,
@@ -394,7 +416,7 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                 dop[i, c] += dose[e]
     if not sweep:
         return
-    for i in range(n):
+    for i in range(lo, hi):
         for c in range(ncomp):
             _advance(
                 i, c, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, consts, camp_on, ip3_on,
@@ -405,15 +427,18 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
 @njit(cache=True, parallel=True)
 def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
     ptr_b, t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label,
-    dose, consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits,
+    dose, consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits, bounds,
 ):  # fmt: skip
-    """Every replicate's record, `ptr_b` its slice of the concatenated events, in parallel."""
-    for b in prange(ptr_b.size - 1):
-        lo, hi = ptr_b[b], ptr_b[b + 1]
+    """Every replicate's record over every row block, `ptr_b` its events, one thread each."""
+    parts = bounds.size - 1
+    for job in prange((ptr_b.size - 1) * parts):
+        b, q = job // parts, job % parts
+        a, z = ptr_b[b], ptr_b[b + 1]
         _observe(
-            t[lo:hi], kind[lo:hi], row[lo:hi], t1, k[b], tk[b], dop[b], g[b], ip3[b], camp[b],
+            t[a:z], kind[a:z], row[a:z], t1, k[b], tk[b], dop[b], g[b], ip3[b], camp[b],
             er[b], alpha[b], beta[b], ts[b], ptr, target, label, dose, consts, camp_on, ip3_on,
-            sweep, touched[b], coin[b], reads[b], n_reads[b], hits[b], n_hits[b],
+            sweep, touched[b], coin[b], reads[job], n_reads[job], hits[b, q], n_hits[b, q],
+            bounds[q], bounds[q + 1],
         )  # fmt: skip
 
 
@@ -437,14 +462,14 @@ class Rule:
     ts: np.ndarray
     # (B, N, C) pairs whose affine map moved since `apply`, and only those: a swept pair with
     # no dopamine keeps alpha 1 and beta 0, so composing it is the identity. `hits` holds those
-    # pairs' flat indices and `n_hits` how many, so `apply` costs the pairs that moved and not
-    # the array. Then (B, N, C) the coincidence integral accrued since `reset_reads`, the
+    # pairs' flat indices and `n_hits` how many, per replicate and row block, so `apply` costs
+    # the pairs that moved and not the array. Then (B, N, C) the coincidence integral accrued since `reset_reads`, the
     # stored replay's depression; (B, E) each edge's efficacy, `factor`, kept current by
     # `apply` and `refresh`; (B, E) the edges whose efficacy changed since `updates` handed
     # them to the kernel
     touched: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), bool))
-    hits: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), np.int64))
-    n_hits: np.ndarray = field(default_factory=lambda: np.zeros((0, 1), np.int64))
+    hits: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), np.int64))
+    n_hits: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 1), np.int64))
     coin: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0)))
     factors: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), np.float32))
     dirty: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), bool))
@@ -470,13 +495,15 @@ class Rule:
         consts += (*eta, float(rule["w_max"]))
         consts += tuple(float(rule.get(key, 0.0)) for key in TRANSDUCTION)
         n, c, e = comp.kcs.size, len(COMPARTMENTS), comp.edges.size
+        parts = partitions(replicates)
         zeros = lambda *shape: np.zeros((replicates, *shape))  # noqa: E731 - a local alias
         return cls(
             comp, arm, consts, np.ones((replicates, e, c)), zeros(n),
             np.full((replicates, n), T_START), zeros(n, c), zeros(n, c), zeros(n, c), np.ones((replicates, n, c)),
             zeros(n, c), zeros(n, c), zeros(n, c), np.full((replicates, n, c), T_START),
-            np.zeros((replicates, n, c), bool), np.zeros((replicates, n * c), np.int64),
-            np.zeros((replicates, 1), np.int64), zeros(n, c),
+            np.zeros((replicates, n, c), bool),
+            np.zeros((replicates, parts, -(-n // parts) * c), np.int64),
+            np.zeros((replicates, parts, 1), np.int64), zeros(n, c),
             np.ones((replicates, e), np.float32), np.ones((replicates, e), bool),
         )  # fmt: skip
 
@@ -528,18 +555,23 @@ class Rule:
         row = np.where(is_dan, dan[keep], kc[keep]).astype(np.int64)
         counts = np.bincount(at[keep], minlength=b)
         ptr_b = np.concatenate(([0], np.cumsum(counts))).astype(np.int64)
+        parts = self.hits.shape[1]
+        bounds = row_bounds(self.dop.shape[1], parts)
         cap = int(np.bincount(at[keep][~is_dan], minlength=b).max()) * self.dop.shape[2] \
             if reads else 0  # fmt: skip
-        log = np.empty((b, cap, 3))
-        n_reads = np.zeros((b, 1), np.int64)
+        log = np.empty((b * parts, cap, 3))
+        n_reads = np.zeros((b * parts, 1), np.int64)
         _observe_all(
             ptr_b, t, kind, row, float(t1), self.k, self.tk, self.dop, self.g, self.ip3,
             self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
             comp.label, comp.dose, self.consts, *on, sweep, self.touched, self.coin, log,
-            n_reads, self.hits, self.n_hits,
+            n_reads, self.hits, self.n_hits, bounds,
         )  # fmt: skip
-        if reads:
-            self.reads += [log[r, : n_reads[r, 0]].copy() for r in range(b)]
+        if reads:  # one log per replicate, its row blocks in order, each pair's reads in time
+            self.reads += [
+                np.concatenate([log[r * parts + q, : n_reads[r * parts + q, 0]] for q in
+                                range(parts)]) for r in range(b)  # fmt: skip
+            ]
         if sweep:
             self.swept = float(t1)
         if self.watch is not None:
@@ -567,11 +599,13 @@ class Rule:
         # the touched pairs are composed and clipped, and only their edges' factors refreshed,
         # which equals the dense composition bit for bit (tests/test_plasticity.py).
         ncomp = self.dop.shape[2]
-        counts = self.n_hits[:, 0]
+        counts = self.n_hits[..., 0]
         if not counts.any():
             return
-        b = np.repeat(np.arange(counts.size), counts)
-        pairs = np.concatenate([self.hits[r, : counts[r]] for r in range(counts.size)])
+        b = np.repeat(np.arange(counts.shape[0]), counts.sum(1))
+        pairs = np.concatenate([self.hits[r, q, : counts[r, q]]
+                                for r in range(counts.shape[0])
+                                for q in range(counts.shape[1])])  # fmt: skip
         i, c = pairs // ncomp, pairs % ncomp
         self.n_hits[:] = 0
         ptr, idx = self.edges_of()

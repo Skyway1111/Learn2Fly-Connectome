@@ -485,3 +485,41 @@ def test_apply_composes_the_touched_pairs_alone_and_equals_the_dense_composition
     r.refresh()
     assert np.array_equal(r.factors, dense(r)[1])
     assert r.dirty.all()
+
+
+@pytest.mark.parametrize("rule", [TEST_RULE, SATURABLE])
+def test_the_row_blocks_change_no_number_at_any_block_count(
+    rule: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A replicate's rows split across threads for the wall alone: one block, every row in one
+    # thread, must leave the same strengths, factors, traces and read log as many blocks do.
+    comp = many()
+    rng = np.random.default_rng(2)
+    records, t0 = [], 0.0
+    for t1 in np.cumsum(rng.uniform(5.0, 400.0, 10)):
+        records.append((
+            [spikes(sorted((float(t), int(j)) for t, j in zip(
+                rng.uniform(t0, t1, rng.integers(0, 6)), rng.integers(0, comp.kc_of.size, 6),
+                strict=False,
+            )), comp.kc_of.size) for _ in range(3)],
+            float(t1),
+        ))  # fmt: skip
+        t0 = t1
+    runs = {}
+    for parts in (1, 2, 5, 13):
+        monkeypatch.setattr(plasticity, "partitions", lambda _, p=parts: p)
+        r = Rule.new(comp, 3, rule=rule)
+        assert r.hits.shape[1] == parts
+        for given, t1 in records:
+            r.observe(given, t1, reads=True)
+            r.apply()
+        runs[parts] = r
+    one = runs[1]
+    for parts, r in runs.items():
+        for name in ("w", "factors", "dop", "g", "ip3", "camp", "er", "ts", "k", "tk", "coin"):
+            assert np.array_equal(getattr(r, name), getattr(one, name)), (parts, name)
+        for got, want in zip(r.reads, one.reads, strict=True):
+            assert got.shape == want.shape, (parts, got.shape)
+            for pair in np.unique(want[:, 0]):  # each pair's reads keep their time order
+                assert np.array_equal(got[got[:, 0] == pair], want[want[:, 0] == pair])
+    assert (one.w != 1).sum() > 10  # the records moved the labelled strengths

@@ -318,3 +318,12 @@ of the recorded environment, not permanent properties of external services.
   that start without the upper clip and was red on `master` by exactly `chunk - trial0` steps,
   3,863 here, unnoticed because milestone 1's GPU guards had not been run on the card. A guard
   that reconstructs a backend's convention has to reconstruct all of it.
+- **The rule's `prange` was as wide as the batch, not as wide as the machine.** `_observe_all`
+  ranged over the replicates, so six of fourteen numba threads worked and the rule's wall was
+  flat from one replicate to twelve. A pair's state is its own and a KC's trace belongs to its
+  row, so a replicate's rows split across threads without changing any pair's arithmetic.
+  `plasticity.partitions` picks the block count whose job count divides evenly over the
+  threads, because `prange` schedules statically and a count off a multiple leaves one thread
+  running a second block alone: at six replicates seven blocks beat three by 1.4x. Six
+  replicates cost 156 ms where they cost 300 and one costs 29 where it cost 296, and every
+  record, voltage and strength is bit-identical.
