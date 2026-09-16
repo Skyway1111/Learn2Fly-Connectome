@@ -54,8 +54,8 @@ Observations, Honegger, Campbell and Turner 2011,
 | The odour pulse | "Odor delivery valve opens at t = 0 s and closes at t = 1 s" | Fig 1D |
 
 **The conversion,** a model assumption built on those observations. A weak responder fires on 0.2
-to 0.4 of trials, Honegger's one or two of five. On a trial it does fire, it sits at the bottom of
-Turner's count distribution, one to two spikes, since a weak responder's dF/F is below a reliable
+to 0.4 of trials, Honegger's one or two of five. On a trial it fires at all it sits at the bottom
+of Turner's count distribution, one to two spikes, since a weak responder's dF/F is below a reliable
 one's and a reliable alpha/beta responder averages 2.2. Over the model's 1 s cue the trial-average
 is therefore 0.2 to 0.8 spikes, and `WEAK_HZ` takes the middle of that bracket.
 
