@@ -1,0 +1,678 @@
+"""Step 8: the teaching loop on the frozen circuit, the MBON's reversal, the pin, the DAN read."""
+
+# The record is research/learning/teaching-loop.md, the plan
+# docs/plans/2026-09-16-teaching.md.
+
+# ruff: noqa: T201 - the printed tables are the report
+# file-length-ok: the reversal, the pin, the loop census and the report's blocks share one home
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import sys
+import time
+import traceback
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pandas as pd
+
+import build_mb_synapses
+import conditioning
+import connectome
+import kenyon
+import learning
+import lif
+import operating
+import parallel
+import plasticity
+import reflexes
+from conditioning import GAMMA4, HOLD_MV, OUTPUTS, PRIMARY
+from plasticity import Rule
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+
+    from lif import Params, Stimulus
+
+SEEDS = learning.SEEDS
+
+# Hige 2015 STAR Methods, "In vivo whole-cell recordings", in mM. The saline is the Wilson lab's,
+# the same one Inada used, so the external chloride matches odour-representation.md's 117.
+SALINE = {"NaCl": (103.0, 1), "KCl": (3.0, 1), "CaCl2": (1.5, 2), "MgCl2": (4.0, 2),
+          "NaHCO3": (26.0, 0), "TES": (5.0, 0), "NaH2PO4": (1.0, 0), "trehalose": (10.0, 0),
+          "glucose": (10.0, 0)}  # (mM, chloride ions per formula unit)  # fmt: skip
+# The two pipette solutions of the same section, chloride per formula unit beside each.
+PIPETTES = {
+    # Voltage clamp, the frame HOLD_MV lives in: cesium aspartate 140, HEPES 10, EGTA 1, KCl 1,
+    # Mg-ATP 4, Na-GTP 0.5, biocytin hydrazide 13, QX-314 10. Only KCl is named as a chloride.
+    "voltage clamp, KCl 1": {"KCl": (1.0, 1)},
+    # The same solution if the QX-314 is the chloride salt, which the paper does not state.
+    "voltage clamp, QX-314 chloride": {"KCl": (1.0, 1), "QX-314": (10.0, 1)},
+    # Current clamp, where the spikes are read: L-potassium aspartate 125, HEPES 10, EGTA 1.1,
+    # CaCl2 0.1, Mg-ATP 4, Na-GTP 0.5, biocytin hydrazide 13. CaCl2 is the only chloride.
+    "current clamp, CaCl2 0.1": {"CaCl2": (0.1, 2)},
+}
+PINNED_PIPETTE = "voltage clamp, KCl 1"
+QX_PIPETTE = "voltage clamp, QX-314 chloride"
+CELSIUS = 25.0  # Hige states no recording temperature; Inada's 24 to 25 C is the same rig
+GAS_CONSTANT, FARADAY = 8.314462618, 96485.33212  # J/(mol K), C/mol
+
+# The KC-to-MBON unitary, step 1's named search. No Drosophila unitary or miniature KC-to-MBON
+# current is published: Yamada, Davidson and Hige 2024 (J Physiol, 10.1113/JP285745) state "We
+# were unable to analyze the miniature EPSCs, the size of which could have provided more
+# mechanistic insight, due their small size." The one sourced unitary is a locust one.
+CASSENAER = {"mv": 1.58, "sd": 1.11, "range": (0.55, 4.0), "pairs": 9,
+             "source": "Cassenaer and Laurent 2007 Nature 448:709, locust KC to beta-lobe "
+                       "neuron, sharp electrode in vivo, 2% of tested pairs connected"}  # fmt: skip
+UNITARY_KCS = 24  # KCs forced one at a time, each its own unitary
+UNITARY_GAP_MS = 100.0  # between forced KC spikes: five MBON membrane constants
+UNITARY_READ_MS = 60.0  # the window a unitary's peak is read over
+# Cohn 2015 (PMC4732734), the gamma-4 compartment's own recordings and the sign this step tests.
+COHN = {
+    "mini_pa": (0.0, 7.0),  # Fig S6A, spontaneous EPSC amplitudes in a gamma-4 MBON, control
+    "mini_hold_mv": -70.0,  # "voltage clamp at nominally -70 mV", brain explant, n 6 control
+    "evoked_pa": 2.0,  # Fig 6A, the calycal-stimulation EPSC before DAN activation, n 5
+    # Fig 3D, the sign table: gamma-4 MBON activation onto the DANs of each compartment, with
+    # its paired-t p value. Cohn's DAN traces are min-max normalized per trace, so sign and p
+    # are the whole of the comparable content.
+    "fig3d": {"g2": "inhibited", "g3": "inhibited", "g4": "excited", "g5": "excited"},
+    "fig3d_p": {"g2": 1.61e-4, "g3": 1.57e-3, "g4": 6.61e-6, "g5": 1.30e-5},
+}
+
+OPTICAL_NS = 2.0  # conditioning.OPTICAL_NS' half-firing level, the reinforcement probe's drive
+HALF_FIRING = (0.3, 0.7)  # spikes per cell per pulse the 2 nS probe must deliver
+CUE_HZ = 100.0  # the block's cue rate: at 20 Hz the DANs fire no spike of their own
+ROUTE_LEVELS = (1.0, 2.0, 4.0, 8.0, 16.0)  # uniform KC-to-output transmission, above 1 too
+APL_SCALES = (1.0, 0.5, 0.2, 0.1, 0.0)  # the APL-to-MBON weight as a fraction of the anatomy
+# The hypothesis arm that closes the loop: the KC-to-output level at which MBON05 spikes under
+# the block's cue. It is above the locust unitary's recorded range, and it is labelled as such.
+PIN_LEVEL = 8.0
+ODOUR = kenyon.DISSIMILAR[1]  # "PA", pentyl acetate: an ODOURS key with a DoOR entry
+LOADED_MOHM = conditioning.APL_LOADED_MOHM  # the whole-cell loading control an odour cue runs at
+DAN_PROBES = 4  # DAN cells probed per type, those with the most synapses from MBON05
+LAUNCHES = (2.0, 10.0, 50.0)  # ms; the declared convergence axis
+CONVERGE = 1e-3  # the mean log strength's and the dose's allowed gap from the 2 ms arm
+ALPHA1 = {"mbon": "MBON07", "dan": "PAM11"}  # Ichinose 2015's loop, MBON-alpha1 onto PAM-alpha1
+GAMMA_DANS = {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
+              "PPL101": "g1 and pedc"}  # build_mb_synapses.COMPARTMENT_DANS, the gamma lobe
+
+
+# The reversal.
+
+
+def nernst(inside_mm: float, outside_mm: float, celsius: float = CELSIUS, z: int = -1) -> float:
+    """The equilibrium potential in mV for an ion of valence `z` at those concentrations."""
+    rt_f = GAS_CONSTANT * (celsius + 273.15) / FARADAY * 1000
+    return rt_f / z * np.log(outside_mm / inside_mm)
+
+
+def chloride(solution: dict[str, tuple[float, int]]) -> float:
+    """The solution's total chloride in mM: each salt's concentration times its chloride ions."""
+    return sum(mm * per for mm, per in solution.values())
+
+
+def reversals() -> pd.DataFrame:
+    """Per pipette solution: its chloride, the Nernst reversal, and the model's frame."""
+    # The model works uncorrected, as Hige and Inada do, so the corrected Nernst value shifts by
+    # the junction potential (research/mushroom-body/odour-representation.md "Inada's preparation").
+    out = chloride(SALINE)
+    rows = []
+    for name, pipette in PIPETTES.items():
+        e_cl = nernst(chloride(pipette), out)
+        rows.append({"pipette": name, "cl_in_mm": chloride(pipette), "cl_out_mm": out,
+                     "e_cl_mv": e_cl, "model_frame_mv": e_cl + lif.JUNCTION_MV,
+                     "below_hold": e_cl + lif.JUNCTION_MV < HOLD_MV})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+def pinned_reversal() -> float:
+    """The MBON's inhibitory reversal in the model's frame, PINNED_PIPETTE's Nernst value."""
+    return float(reversals().set_index("pipette").loc[PINNED_PIPETTE, "model_frame_mv"])
+
+
+@contextlib.contextmanager
+def reversal(mv: float | None) -> Iterator[None]:
+    """`lif.E_I` at `mv` for the block; None leaves the network constant alone.
+
+    The seam. `lif.E_I` is one network constant, so this moves every GABA-receiving cell and not
+    the MBON alone, and `scope` measures which. A per-family reversal in `lif.FAMILIES` is the
+    minimal form; the REVERSAL track owns it.
+    """
+    kept = lif.E_I
+    if mv is not None:
+        lif.E_I = mv
+    try:
+        yield
+    finally:
+        lif.E_I = kept
+
+
+def scope(sub: connectome.Connectome) -> pd.DataFrame:
+    """Per class, the cells of `sub` with GABA input: what a change of `lif.E_I` moves."""
+    gaba = (sub.neurons.nt == "gaba").to_numpy()
+    onto = np.bincount(sub.post, np.abs(sub.weight) * gaba[sub.pre], sub.n)
+    labels = sub.neurons["class"].fillna(sub.neurons.type).fillna("unlabelled")
+    hit = onto > 0
+    table = pd.DataFrame({"class": labels[hit].to_numpy(), "gaba": onto[hit]})
+    return table.groupby("class").gaba.agg(cells="size", gaba_synapses="sum").sort_values(
+        "gaba_synapses", ascending=False
+    )
+
+
+# The circuit, its probes and its strengths.
+
+
+def scaled(
+    sub: connectome.Connectome, pre: np.ndarray, post: np.ndarray, factor: float
+) -> connectome.Connectome:
+    """`sub` with the edges from `pre` onto `post` scaled by `factor`; anatomy elsewhere kept."""
+    # `Connectome.silenced`'s idiom at any factor and on a named target: the derived
+    # `in_synapses` stays the parent's, so every cell keeps its reference input resistance.
+    hit = np.isin(sub.pre, pre) & np.isin(sub.post, post)
+    return replace(sub, weight=np.where(hit, sub.weight * factor, sub.weight))
+
+
+def apl_arm(circ: conditioning.Circuit, scale: float) -> connectome.Connectome:
+    """The circuit's graph with every APL-to-output-MBON weight at `scale` of the anatomy."""
+    if scale == 1.0:
+        return circ.sub
+    outputs = np.array([circ.outputs[t] for t in OUTPUTS])
+    return scaled(circ.sub, circ.sub.select(["APL"]), outputs, scale)
+
+
+def route_table(level: float) -> dict:
+    """`lif.ROUTES` with every KC-to-output edge at `level`: `efficacy_scan`'s instrument."""
+    return lif.ROUTES | {(("class", "Kenyon_Cell"), ("type", t)): (level, 0.0) for t in OUTPUTS}
+
+
+def dan_cells(circ: conditioning.Circuit, mbon: int, per_type: int = DAN_PROBES) -> dict[str, int]:
+    """Per DAN type, the `per_type` cells of `circ.dans` taking the most synapses from `mbon`."""
+    types = circ.sub.neurons.type.to_numpy()
+    onto = kenyon.inputs_from(circ.sub, np.array([mbon]))
+    out = {}
+    for t in conditioning.DANS:
+        of_type = circ.dans[types[circ.dans] == t]
+        for k, cell in enumerate(of_type[np.argsort(-onto[of_type])][:per_type]):
+            out[f"{t}#{k}"] = int(cell)
+    return out
+
+
+def probed(circ: conditioning.Circuit, per_type: int = DAN_PROBES) -> conditioning.Circuit:
+    """`circ` with named DAN cells added to the probe registry, the plastic set untouched.
+
+    The seam. `conditioning.probe` reads `Circuit.outputs`, and `Circuit.plastic` was built by
+    `conditioning.circuit` before this call, so the rule's edges and roles do not move.
+    """
+    return circ._replace(outputs={**circ.outputs, **dan_cells(circ, circ.outputs[PRIMARY], per_type)})
+
+
+def dan_rows(df: pd.DataFrame) -> pd.DataFrame:
+    return df[df.output.str.startswith(conditioning.DANS)]
+
+
+def mbon_rows(df: pd.DataFrame) -> pd.DataFrame:
+    return df[df.output.isin(OUTPUTS) & (df.role == "output")]
+
+
+class Runner(learning.Runner):
+    """learning.Runner whose reinforcement is the optical drive instead of the commanded burst."""
+
+    def __init__(self, *args: object, optical_ns: float | None = None, **kw: object) -> None:
+        super().__init__(*args, **kw)
+        self.optical_ns = optical_ns
+
+    def cue_stimuli(  # noqa: PLR0913 - the base signature, which this overrides
+        self, cells: np.ndarray, dans: np.ndarray, geometry: learning.Geometry, cue_at: float,
+        isi: float | None, p: Params, cue_ms: float | None = None,
+    ) -> list[Stimulus]:  # fmt: skip
+        """The cue, then light at `optical_ns` over each pulse where the base forces a burst."""
+        out = super().cue_stimuli(cells, dans, geometry, cue_at, isi, p, cue_ms)
+        if isi is None or self.optical_ns is None:
+            return out
+        onsets = cue_at + isi + np.array(geometry.pulses)
+        return [out[0], *(lif.Stimulus(dans, 0.0, t, t + conditioning.PULSE_MS,
+                                       conductance_ns=self.optical_ns) for t in onsets)]  # fmt: skip
+
+
+def from_snapshot(runner: Runner, arm: str, phase: str, **key: object) -> None:
+    """One trial from the runner's mark, as `learning.branch` does, at the caller's phase."""
+    runner.brain.restore(runner.snapshot)
+    runner.trials = runner.pre_trials
+    runner.trial(arm, phase, **key)
+
+
+def dose(rule: Rule, circ: conditioning.Circuit, cells: np.ndarray) -> float:
+    """The mean gamma-4 dopamine trace the rule holds on the cue's KC rows, over replicates."""
+    rows = rule.comp.kc_of[cells]
+    col = plasticity.COMPARTMENTS.index(GAMMA4)
+    return float(rule.dop[:, rows[rows >= 0], col].mean())
+
+
+def cued_strength(rule: Rule, circ: conditioning.Circuit) -> float:
+    """The mean gamma-4 strength on the cued KC-to-primary edges, the learned state."""
+    col = plasticity.COMPARTMENTS.index(GAMMA4)
+    return float(rule.w[:, learning.cued_edges(circ).to_numpy(), col].mean())
+
+
+# The loops, anatomy.
+
+
+def loops(c: connectome.Connectome) -> pd.DataFrame:
+    """Every MBON-to-compartment-DAN edge of the graph, by type pair, transmitter and sides."""
+    n = c.neurons
+    types = n.type.to_numpy().astype(str)
+    side = n.somaSide.to_numpy().astype(str)
+    dans = sorted({d for by in build_mb_synapses.COMPARTMENT_DANS.values() for d in by})
+    pre = c.pre
+    hit = pd.Series(types).str.startswith("MBON").to_numpy()[pre] & np.isin(types[c.post], dans)
+    df = pd.DataFrame({"mbon": types[pre[hit]], "nt": n.nt.to_numpy()[pre[hit]],
+                       "dan": types[c.post[hit]], "sign": np.sign(c.weight[hit]),
+                       "ipsi": side[pre[hit]] == side[c.post[hit]],
+                       "synapses": np.abs(c.weight[hit])})  # fmt: skip
+    out = df.groupby(["mbon", "nt", "dan"]).agg(
+        edges=("synapses", "size"), synapses=("synapses", "sum"), sign=("sign", "mean"),
+    )  # fmt: skip
+    out["ipsi_synapses"] = df[df.ipsi].groupby(["mbon", "nt", "dan"]).synapses.sum()
+    return out.reset_index().fillna({"ipsi_synapses": 0.0})
+
+
+def loop_summary(table: pd.DataFrame) -> pd.DataFrame:
+    """Per gamma DAN type, the excitatory and inhibitory MBON synapses it receives."""
+    gamma = table[table.dan.isin(GAMMA_DANS)].assign(
+        polarity=lambda t: np.where(t.sign > 0, "excitatory", "inhibitory")
+    )
+    out = gamma.pivot_table(index="dan", columns="polarity", values="synapses", aggfunc="sum",
+                            fill_value=0.0)  # fmt: skip
+    out.insert(0, "compartment", [GAMMA_DANS[d] for d in out.index])
+    return out
+
+
+# The blocks.
+
+
+def reversal_block(
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
+) -> learning.Bounds:
+    """Hige's Nernst arithmetic, then the APL shunt rows at -60 and at the pinned reversal."""
+    del c
+    table = reversals()
+    pinned = pinned_reversal()
+    print(f"\n== the MBON's inhibitory reversal, Hige 2015 STAR Methods, Nernst at {CELSIUS:g} C, "
+          f"external chloride {chloride(SALINE):g} mM, junction potential {lif.JUNCTION_MV:g} mV")  # fmt: skip
+    learning.show(table, 4)
+    print(f"pinned on {PINNED_PIPETTE}: E_I {pinned:.4g} mV in the model's frame against the "
+          f"network's {lif.E_I:g}; at HOLD_MV {HOLD_MV:g} the driving force on the shunt goes "
+          f"from {HOLD_MV - lif.E_I:+.4g} to {HOLD_MV - pinned:+.4g} mV")  # fmt: skip
+    print("the scope of a global E_I change on the bounded circuit, cells with GABA input:")
+    learning.show(scope(circ.sub), 0)
+    patterns = [(conditioning.FROZEN["cue"]["fraction"], conditioning.FROZEN["cue"]["hz"]),
+                (conditioning.FRACTIONS[-1], conditioning.RATES_HZ[-1])]  # fmt: skip
+    frames = []
+    for mv in (lif.E_I, pinned):
+        with reversal(mv):
+            frames.append(conditioning.apl_rows(circ, p, seeds, patterns).assign(e_i=mv))
+    df = pd.concat(frames, ignore_index=True)
+    print(f"\nthe APL rows at both reversals, {seeds} seeds; "
+          "circuit-baseline.md's table is the -60 mV half:")  # fmt: skip
+    print(conditioning.summary(df[df.output == PRIMARY], ["e_i", "fraction", "hz", "apl"],
+                               ("spikes", "charge_pc", "clamp_pc", "peak_mv", "gi_ns")))  # fmt: skip
+    ref = df[(df.output == PRIMARY) & (df.role == "output") & (df.apl == "reference")]
+    top = ref[(ref.fraction == patterns[1][0]) & (ref.hz == patterns[1][1])].groupby("e_i")
+    peak, clamp = top.peak_mv.mean(), top.clamp_pc.mean()
+    charge = ref.groupby(["e_i", "fraction"]).charge_pc.mean().unstack(0)
+    moved = float((charge[pinned] / charge[lif.E_I] - 1).abs().max())
+    print(f"\nat {patterns[1][0]:.0%} of the KCs at {patterns[1][1]:g} Hz the reference APL takes "
+          f"{PRIMARY}'s peak from {peak.loc[lif.E_I]:.2f} to {peak.loc[pinned]:.2f} mV and its "
+          f"mixed clamp charge from {clamp.loc[lif.E_I]:+.1f} to {clamp.loc[pinned]:+.1f} pC; the "
+          f"excitatory charge moves {moved:.2e} of itself, since it carries no GABA term")  # fmt: skip
+    return [
+        (f"reversal: every stated pipette but {QX_PIPETTE} puts E_Cl below {HOLD_MV:g} mV",
+         bool(table[table.pipette != QX_PIPETTE].below_hold.all())),
+        (f"reversal: the pinned reversal lowers {PRIMARY}'s peak against the network's E_I",
+         bool(peak.loc[pinned] < peak.loc[lif.E_I])),
+        (f"reversal: the excitatory charge readout does not move with E_I, {moved:.1e}",
+         moved < 1e-3),
+        ("reversal: no APL run censored", not bool(df.censored.any())),
+    ]
+
+
+def unitary(
+    circ: conditioning.Circuit, p: Params, graph: connectome.Connectome, kcs: np.ndarray
+) -> pd.DataFrame:
+    """One forced spike per KC, UNITARY_GAP_MS apart: each output's peak depolarisation in mV."""
+    onsets = conditioning.CUE_AT_MS + np.arange(kcs.size) * UNITARY_GAP_MS
+    stims = [lif.Stimulus(np.array([kc]), p.force_rate(), t, t + p.dt)
+             for kc, t in zip(kcs, onsets, strict=True)]  # fmt: skip
+    ms = float(onsets[-1] + UNITARY_READ_MS + conditioning.TAIL_MS)
+    s = parallel.run_many([lif.Job(graph, p, ms, stims, 0, conditioning.probe(circ))])[0]
+    rows = []
+    for k, (t, role, cell) in enumerate(conditioning.probed(circ)):
+        if role != "output" or t not in OUTPUTS:
+            continue
+        for kc, at in zip(kcs, onsets, strict=True):
+            a, width = p.steps(at), p.steps(UNITARY_READ_MS)
+            v = s.v[k, a : a + width]
+            rows.append({"output": t, "cell": cell, "kc": int(kc),
+                         "synapses": int(circ.plastic.query("pre == @kc and post == @cell")
+                                         .synapses.sum()),
+                         "epsp_mv": float(v.max() - v[0])})  # fmt: skip
+    return pd.DataFrame(rows).assign(censored=s.censored)
+
+
+def pin_block(
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
+) -> learning.Bounds:
+    """The model's KC-to-MBON unitary against the only sourced one, then what a pin would cost."""
+    del seeds
+    primary = circ.outputs[PRIMARY]
+    onto = circ.plastic[circ.plastic.post == primary]
+    apl = circ.sub.select(["APL"])
+    apl_syn = float(kenyon.inputs_from(circ.sub.silenced(circ.sub.select(
+        [t for t in circ.sub.neurons.type.unique() if t != "APL"])), np.array([primary]))[primary])
+    print(f"\n== the KC-to-{PRIMARY} unitary, step 1's named search")
+    print(f"{CASSENAER['source']}: {CASSENAER['mv']} +- {CASSENAER['sd']} mV, range "
+          f"{CASSENAER['range']}, n {CASSENAER['pairs']} pairs. No Drosophila KC-to-MBON unitary "
+          "or miniature current is published; Yamada, Davidson and Hige 2024 report the minis "
+          "too small to analyse.")  # fmt: skip
+    print(f"the model: {lif.G_SYN:g} nS per contact at gain {p.gain:g}, "
+          f"{onto.synapses.mean():.1f} contacts per KC-to-{PRIMARY} edge on {len(onto)} edges, "
+          f"{lif.resistance(circ.sub)[primary]:.3f} GOhm")  # fmt: skip
+    kcs = onto.sort_values("synapses", ascending=False).pre.to_numpy()[:UNITARY_KCS]
+    frames = []
+    for arm, graph in (("reference", circ.sub), ("APL silenced", circ.sub.silenced(apl))):
+        frames.append(unitary(circ, p, graph, kcs).assign(apl=arm))
+    table = pd.concat(frames, ignore_index=True)
+    print(f"\none forced KC spike, {UNITARY_KCS} KCs {UNITARY_GAP_MS:g} ms apart, the peak "
+          "depolarisation in mV at each output's soma:")  # fmt: skip
+    learning.show(table.groupby(["apl", "output"]).epsp_mv.agg(["mean", "std", "min", "max"]), 4)
+    model_mv = float(table.query("apl == 'APL silenced' and output == @PRIMARY").epsp_mv.mean())
+    inside = CASSENAER["range"][0] <= model_mv <= CASSENAER["range"][1]
+    print(f"{PRIMARY}'s model unitary {model_mv:.4f} mV against the locust's "
+          f"{CASSENAER['mv']}: inside the recorded range {CASSENAER['range']}: {inside}")  # fmt: skip
+    print(f"\nthe APL-to-MBON weight is the unconstrained one: {apl_syn:.0f} APL synapses onto "
+          f"{PRIMARY} in MaleCNS, and no recording of APL-to-MBON current, conductance or "
+          "voltage exists in any preparation.")  # fmt: skip
+    # What a pin on either strength would have to be for the primary to spike, one seed.
+    cells = conditioning.pattern(circ, conditioning.FROZEN["cue"]["fraction"])
+    frozen = [conditioning.commanded(cells, CUE_HZ, conditioning.CUE_AT_MS)]
+    odour = [kenyon.odour_stimulus(circ.sub, kenyon.glomeruli(c), ODOUR, conditioning.CUE_AT_MS)]
+    grid = []
+    for cue, stims, mohm in ((f"frozen 5% {CUE_HZ:g} Hz", frozen, None), (f"odour {ODOUR}", odour, LOADED_MOHM)):
+        for mv in (lif.E_I, pinned_reversal()):
+            for level, scale in [*[(x, 1.0) for x in ROUTE_LEVELS], *[(1.0, x) for x in APL_SCALES]]:
+                with reversal(mv), operating.routes(route_table(level)), \
+                        conditioning.apl_resistance(mohm):  # fmt: skip
+                    jobs = [lif.Job(apl_arm(circ, scale), p, conditioning.duration(), stims, 0,
+                                    conditioning.probe(circ))]  # fmt: skip
+                    s = parallel.run_many(jobs)[0]
+                grid += conditioning.read(circ, s, conditioning.CUE_AT_MS, 0.0, p, cue=cue,
+                                          e_i=mv, level=level, apl_scale=scale, seed=0)  # fmt: skip
+    df = pd.DataFrame(grid)
+    out = mbon_rows(df)
+    print("\nMBON spikes over the read window, one seed, by cue, reversal, KC route level and "
+          "APL-to-MBON weight:")  # fmt: skip
+    learning.show(out.pivot_table(index=["cue", "e_i", "level", "apl_scale"], columns="output",
+                                  values="spikes"), 1)  # fmt: skip
+    print("and their peak membrane voltage in mV, threshold -32:")
+    learning.show(out.pivot_table(index=["cue", "e_i", "level", "apl_scale"], columns="output",
+                                  values="peak_mv"), 1)  # fmt: skip
+    frozen_arm = out[(out.level == 1.0) & (out.apl_scale == 1.0)]
+    spiking = frozen_arm[frozen_arm.spikes > 0]
+    print(f"\nat the frozen strengths an output cell spikes in these arms: "
+          f"{sorted(set(zip(spiking.cue, spiking.output, strict=True)))}")  # fmt: skip
+    df.to_parquet("data/teaching-pin.parquet", index=False)
+    return [
+        (f"pin: the model's KC-to-{PRIMARY} unitary {model_mv:.3f} mV is inside the locust's "
+         f"recorded range {CASSENAER['range']}", inside),
+        (f"pin: {PRIMARY} does not spike at the frozen strengths at either reversal",
+         not bool(len(frozen_arm[(frozen_arm.output == PRIMARY) & (frozen_arm.spikes > 0)]))),
+        ("pin: an output cell spikes at the frozen strengths under a cue in the block's range",
+         bool(len(spiking))),
+        ("pin: no run censored", not bool(df.censored.any())),
+    ]
+
+
+def loop_block(
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
+) -> learning.Bounds:
+    """The MBON-to-DAN census: Ichinose's alpha-1 loop, then gamma4 and the other compartments."""
+    del p, seeds
+    table = loops(c)
+    alpha = table[(table.mbon == ALPHA1["mbon"]) & (table.dan == ALPHA1["dan"])]
+    print(f"\n== the loops, anatomy, not physiology. Ichinose 2015's {ALPHA1['mbon']} onto "
+          f"{ALPHA1['dan']}, MBON-alpha1 onto PAM-alpha1, in MaleCNS:")  # fmt: skip
+    learning.show(alpha, 3)
+    g4 = table[table.mbon.isin(OUTPUTS) & table.dan.isin(conditioning.DANS)]
+    print(f"\ngamma4: {OUTPUTS} onto {conditioning.DANS}:")
+    learning.show(g4.sort_values("synapses", ascending=False), 3)
+    print("\nevery gamma compartment's DAN, the MBON synapses it receives by polarity:")
+    learning.show(loop_summary(table), 0)
+    types = circ.sub.neurons.type.to_numpy()
+    inside = int(np.isin(types, [ALPHA1["mbon"], ALPHA1["dan"]]).sum())
+    inhibitory, total = float(g4[g4.sign < 0].synapses.sum()), float(g4.synapses.sum())
+    ipsi = float(g4.ipsi_synapses.sum() / total)
+    print(f"\n{ALPHA1['mbon']} and {ALPHA1['dan']} cells inside the bounded circuit: {inside}. "
+          f"The gamma-4 MBON-to-DAN projection is {inhibitory:.0f} of {total:.0f} synapses "
+          f"inhibitory, {inhibitory / total:.1%}, all of it {PRIMARY}'s glutamate; "
+          f"{ipsi:.1%} of it is ipsilateral, so the loop crosses the midline")  # fmt: skip
+    print(f"Cohn 2015 Fig 3D on the same projection: the gamma-4 MBON {COHN['fig3d']['g4']} the "
+          f"gamma-4 DANs, p {COHN['fig3d_p']['g4']:.2e}, and Cohn states the effect is "
+          "multisynaptic, so sign is the whole of the comparison")  # fmt: skip
+    table.to_parquet("data/teaching-loops.parquet", index=False)
+    return [
+        (f"loops: {ALPHA1['mbon']} onto {ALPHA1['dan']} is present with ipsilateral synapses",
+         bool(len(alpha)) and float(alpha.ipsi_synapses.sum()) > 0),
+        (f"loops: the gamma-4 MBON-to-DAN projection is dominated by {PRIMARY}",
+         str(g4.sort_values("synapses").iloc[-1].mbon) == PRIMARY),
+        ("loops: the model's gamma-4 MBON-to-DAN sign matches Cohn Fig 3D",
+         (inhibitory / total < 0.5) == (COHN["fig3d"]["g4"] == "excited")),
+    ]
+
+
+def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm and its strengths
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, arm: str,
+    graph: connectome.Connectome, level: float,
+) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
+    """One arm: the DAN response to reinforcement before and after a pairing, and re-exposure."""
+    geometry = learning.RECORD._replace(hz=CUE_HZ)
+    cells = learning.cue_cells(circ)
+    rule = Rule.new(learning.comps(c, circ), seeds)
+    run = probed(circ)._replace(sub=graph)
+    doses = {}
+    with operating.routes(route_table(level)):
+        runner = Runner(run, p, seeds, rule, cells, circ.dans, geometry, arm,
+                        optical_ns=OPTICAL_NS)  # fmt: skip
+        runner.trial("pre", "pre")
+        runner.mark()
+        # The reinforcement probe is itself a pairing, so it runs from the mark and is discarded
+        # (research/methods/evidence.md, "Learning"). The pairing keeps the commanded burst.
+        learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0)
+        doses["probe before"] = dose(runner.brain.rule, circ, cells)
+        from_snapshot(runner, "cue untrained", "post")
+        doses["cue untrained"] = dose(runner.brain.rule, circ, cells)
+        runner.brain.restore(runner.snapshot)
+        runner.trials = runner.pre_trials
+        runner.optical_ns = None
+        runner.trial("pairing", "pairing", conditioning.FORWARD_MS, fine=True)
+        runner.optical_ns = OPTICAL_NS
+        doses["pairing"] = dose(runner.brain.rule, circ, cells)
+        learned = cued_strength(runner.brain.rule, circ)
+        runner.mark()
+        learning.branch(runner, conditioning.FORWARD_MS, "probe after", post=0)
+        doses["probe after"] = dose(runner.brain.rule, circ, cells)
+        from_snapshot(runner, "cue trained", "post")
+        doses["cue trained"] = dose(runner.brain.rule, circ, cells)
+    df = runner.frame().assign(arm_block=arm)
+    print(f"\nthe MBON rows, {arm}:")
+    learning.show(mbon_rows(df).groupby(["arm", "output"])[
+        ["spikes", "charge_pc", "peak_mv", "gi_ns", "roi"]].mean(), 4)  # fmt: skip
+    print(f"the DAN rows, {arm}: probed cells' spikes and voltage, the set's spikes per cell per "
+          "pulse:")  # fmt: skip
+    cols = ["spikes", "per_pulse", "peak_mv", "gi_ns", "charge_pc"]
+    learning.show(dan_rows(df).groupby(["arm", "output"])[cols].mean(), 4)
+    summary = dan_rows(df).groupby("arm")[cols].mean()
+    summary["g4_dose"] = [doses.get(a, np.nan) for a in summary.index]
+    print(f"the DAN set as a whole and the gamma-4 dose the rule holds, {arm}:")
+    learning.show(summary, 6)
+    print(f"the cued gamma-4 strength after the pairing: {learned:.6f} from {plasticity.W_START:g}")
+    per_arm = summary.per_pulse
+    delivered = float(per_arm[per_arm.index.str.startswith("probe")].mean())
+    gap = float(per_arm.get("probe after", np.nan) - per_arm.get("probe before", np.nan))
+    cue_gap = float(summary.spikes.get("cue trained", np.nan)
+                    - summary.spikes.get("cue untrained", np.nan))  # fmt: skip
+    dose_gap = doses["cue trained"] - doses["cue untrained"]
+    print(f"{arm}: the DAN response to reinforcement moves {gap:+.4f} spikes per cell per pulse "
+          f"across one pairing; the trained cue alone moves the probed DANs {cue_gap:+.4f} spikes "
+          f"and the gamma-4 dose {dose_gap:+.3g}")  # fmt: skip
+    commanded = df[~df.arm.str.startswith("probe")]
+    return learning.frame_bounds(commanded, arm) + [
+        (f"{arm}: the {OPTICAL_NS:g} nS probe delivers {delivered:.3f} spikes per cell per pulse, "
+         f"inside {HALF_FIRING}", HALF_FIRING[0] <= delivered <= HALF_FIRING[1]),
+        (f"{arm}: the pairing depressed the cued gamma-4 strength", learned < plasticity.W_START),
+    ], df
+
+
+def teaching_block(
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
+) -> tuple[learning.Bounds, pd.DataFrame]:
+    """The frozen arm, the APL hypothesis arm that closes the loop, and its silenced control."""
+    quiet = circ.sub.silenced(np.array([circ.outputs[t] for t in OUTPUTS]))
+    arms = (
+        ("frozen", circ.sub, 1.0),
+        (f"KC route {PIN_LEVEL:g}", circ.sub, PIN_LEVEL),
+        (f"KC route {PIN_LEVEL:g}, MBON output silenced", quiet, PIN_LEVEL),
+    )
+    print(f"\n== teaching: the reinforcement probe at {OPTICAL_NS:g} nS on a "
+          f"{conditioning.FROZEN['cue']['fraction']:.0%} cue at {CUE_HZ:g} Hz, "
+          f"{len(dan_cells(circ, circ.outputs[PRIMARY]))} DAN cells probed")  # fmt: skip
+    rows, frames = [], []
+    for arm, graph, level in arms:
+        got, df = teaching_arm(c, circ, p, seeds, arm, graph, level)
+        rows += got
+        frames.append(df)
+    table = pd.concat(frames, ignore_index=True)
+    probe = dan_rows(table[table.arm.str.startswith("probe")])
+    print("\nthe DAN response to a reinforcement pulse, before and after one pairing, per arm:")
+    learning.show(probe.pivot_table(index="arm_block", columns="arm", values="per_pulse"), 6)
+    return rows, table
+
+
+def launch_block(
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
+) -> learning.Bounds:
+    """Currents, spikes, teaching signals and learned state across launch lengths, one raster."""
+    print(f"\n== launch: the {CUE_HZ:g} Hz cue and the optical reinforcement at {LAUNCHES} ms "
+          f"launches on matched input, KC route {PIN_LEVEL:g} so the loop is live")  # fmt: skip
+    run = probed(circ)
+    geometry = learning.RECORD._replace(hz=CUE_HZ)
+    rule = Rule.new(learning.comps(c, circ), seeds)
+    strengths, doses = {}, {}
+    with operating.routes(route_table(PIN_LEVEL)):
+        runner = Runner(run, p, seeds, rule, learning.cue_cells(circ), circ.dans, geometry,
+                        "launch", optical_ns=OPTICAL_NS)  # fmt: skip
+        runner.trial("pre", "pre")
+        runner.mark()
+        for ms in LAUNCHES:
+            arm = f"{ms:g} ms"
+            runner.brain.restore(runner.snapshot)
+            runner.trials = runner.pre_trials
+            runner.trial(arm, "pairing", conditioning.FORWARD_MS, launch_ms=ms)
+            strengths[arm] = runner.brain.rule.w.copy()
+            doses[arm] = dose(runner.brain.rule, circ, learning.cue_cells(circ))
+    df = runner.frame()
+    pairing = df[df.phase == "pairing"]
+    print("\nMBON currents and spikes per launch length:")
+    learning.show(mbon_rows(pairing).groupby(["arm", "output"])[
+        ["charge_pc", "spikes", "peak_mv", "gi_ns", "factor", "roi"]].mean(), 6)  # fmt: skip
+    mask = runner.brain.rule.comp.share > 0
+    teach = dan_rows(pairing).groupby("arm")[["spikes", "per_pulse", "peak_mv", "gi_ns"]].mean()
+    teach["g4_dose"] = [doses[a] for a in teach.index]
+    teach["mean_log_w"] = [float(np.log(np.maximum(strengths[a][:, mask],
+                                                   np.finfo(float).tiny)).mean())
+                           for a in teach.index]  # fmt: skip
+    print("the teaching signal and the learned state per launch length:")
+    learning.show(teach, 9)
+    ref = f"{LAUNCHES[0]:g} ms"
+    primary = mbon_rows(pairing).query("output == @PRIMARY")
+    at_ref = primary[primary.arm == ref].charge_pc
+    cv = float(at_ref.std() / at_ref.mean())
+    rows = learning.frame_bounds(df, "launch")
+    for ms in LAUNCHES[1:]:
+        arm = f"{ms:g} ms"
+        error = float(abs(primary[primary.arm == arm].charge_pc.mean() / at_ref.mean() - 1))
+        delta = float(abs(teach.mean_log_w[arm] - teach.mean_log_w[ref]))
+        teach_gap = float(abs(teach.per_pulse[arm] - teach.per_pulse[ref]))
+        dose_gap = float(abs(teach.g4_dose[arm] / teach.g4_dose[ref] - 1))
+        print(f"launch {arm}: {PRIMARY} charge relative error {error:.3g} against trial CV "
+              f"{cv:.3g}; mean log strength delta {delta:.3g}; DAN spikes per cell per pulse gap "
+              f"{teach_gap:.3g}; gamma-4 dose relative gap {dose_gap:.3g}")  # fmt: skip
+        rows += [
+            (f"launch {arm}: {PRIMARY} charge within the {ref} trial CV", error <= cv),
+            (f"launch {arm}: mean log strength within {CONVERGE:g} of {ref}", delta <= CONVERGE),
+            (f"launch {arm}: the gamma-4 dose within {CONVERGE:g} of {ref}", dose_gap <= CONVERGE),
+            (f"launch {arm}: DAN spikes per cell per pulse equal to {ref}", teach_gap == 0.0),
+        ]
+    df.to_parquet("data/teaching-launch.parquet", index=False)
+    return rows
+
+
+def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
+    """Every block under the identity and the rule hash; nonzero on a miss or a failed block."""
+    t0 = time.perf_counter()
+    c = connectome.load()
+    p = reflexes.PARAMS
+    circ = conditioning.circuit(c)
+    conditioning.print_census(circ)
+    rows: learning.Bounds = []
+    tables: list[pd.DataFrame] = []
+
+    def teaching(*args: object) -> learning.Bounds:
+        got, table = teaching_block(*args)
+        tables.append(table)
+        return got
+
+    blocks = (("reversal", reversal_block), ("pin", pin_block), ("loop", loop_block),
+              ("teaching", teaching), ("launch", launch_block))  # fmt: skip
+    for name, block in blocks:
+        if only is not None and name not in only:
+            continue
+        learning.identity(circ, p, plasticity.RULE, block=name, reversal=pinned_reversal(),
+                          optical_ns=OPTICAL_NS, cue_hz=CUE_HZ)  # fmt: skip
+        started = time.perf_counter()
+        try:
+            checks = block(c, circ, p, seeds)
+            if not isinstance(checks, list) or not checks:
+                raise ValueError(f"{name} returned no declared bounds")
+            rows += [(f"{name}: block ran", True), *checks]
+        except Exception:  # noqa: BLE001 - one block's defect must not cost the others' rows
+            traceback.print_exc(file=sys.stdout)
+            rows.append((f"{name}: block ran", False))
+        print(f"{name} block wall {time.perf_counter() - started:.0f}s")
+        sys.stdout.flush()
+    if tables:
+        pd.concat(tables, ignore_index=True).to_parquet("data/teaching-dans.parquet", index=False)
+    result = learning.verdict(rows)
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
+    return result
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--reversal", action="store_true", help="the Nernst table alone, no card")
+    ap.add_argument("--census", action="store_true", help="the MBON-to-DAN loops alone, no card")
+    ap.add_argument("--blocks", nargs="+", help="the blocks to run")
+    ap.add_argument("--seeds", type=int, default=SEEDS)
+    args = ap.parse_args()
+    if args.reversal:
+        learning.show(reversals(), 4)
+        raise SystemExit(0)
+    if args.census:
+        table = loops(connectome.load())
+        learning.show(table.sort_values("synapses", ascending=False).head(40), 3)
+        learning.show(loop_summary(table), 0)
+        raise SystemExit(0)
+    raise SystemExit(main(args.seeds, args.blocks))
