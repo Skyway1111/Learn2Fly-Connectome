@@ -158,12 +158,18 @@ def test_the_probe_seam_adds_dans_without_moving_the_plastic_set(
     assert run.plastic is circ.plastic  # the rule's edges and roles do not move
     assert run.sub is circ.sub
     added = [t for t in run.outputs if t not in circ.outputs]
-    assert len(added) == 2 * teaching.DAN_PROBES
+    gamma4 = [t for t in added if "#" in t]
+    loop = [t for t in added if " " in t]
+    assert len(gamma4) == 2 * teaching.DAN_PROBES
+    assert sorted(t.split()[0] for t in loop) == sorted(teaching.LOOP_DANS)
     types = circ.sub.neurons.type.to_numpy()
-    for name in added:
+    for name in gamma4:
         cell = run.outputs[name]
         assert cell in circ.dans
         assert types[cell] == name.split("#")[0]
+    for name in loop:  # one cell per other compartment, none of them a gamma-4 reinforcement cell
+        assert types[run.outputs[name]] == name.split()[0]
+        assert run.outputs[name] not in circ.dans
     probe = conditioning.probe(run)
     assert len(probe) == len(set(probe)) == len(conditioning.probe(circ)) + len(added)
     assert probe[: len(circ.outputs)] == conditioning.probe(circ)[: len(circ.outputs)]

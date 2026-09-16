@@ -99,6 +99,9 @@ CONVERGE = 1e-3  # the mean log strength's and the dose's allowed gap from the 2
 ALPHA1 = {"mbon": "MBON07", "dan": "PAM11"}  # Ichinose 2015's loop, MBON-alpha1 onto PAM-alpha1
 GAMMA_DANS = {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
               "PPL101": "g1 and pedc"}  # build_mb_synapses.COMPARTMENT_DANS, the gamma lobe
+# The compartments a trained cue's expression could also drive: Ichinose's alpha-1 loop first,
+# then every gamma compartment but the reinforced one. One probed cell per type.
+LOOP_DANS = {"PAM11": "a1", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2", "PPL101": "g1pedc"}
 
 
 # The reversal.
@@ -201,17 +204,40 @@ def dan_cells(circ: conditioning.Circuit, mbon: int, per_type: int = DAN_PROBES)
     return out
 
 
+def loop_probes(circ: conditioning.Circuit) -> dict[str, int]:
+    """Per other-compartment DAN type, the cell of the circuit taking the most MBON synapses."""
+    sub = circ.sub
+    types = sub.neurons.type.to_numpy().astype(str)
+    mbons = np.flatnonzero(pd.Series(types).str.startswith("MBON").to_numpy())
+    onto = kenyon.inputs_from(sub, mbons)
+    out = {}
+    for t, compartment in LOOP_DANS.items():
+        of_type = sub.select([t])
+        if of_type.size:
+            out[f"{t} {compartment}"] = int(of_type[np.argmax(onto[of_type])])
+    return out
+
+
 def probed(circ: conditioning.Circuit, per_type: int = DAN_PROBES) -> conditioning.Circuit:
     """`circ` with named DAN cells added to the probe registry, the plastic set untouched.
 
     The seam. `conditioning.probe` reads `Circuit.outputs`, and `Circuit.plastic` was built by
-    `conditioning.circuit` before this call, so the rule's edges and roles do not move.
+    `conditioning.circuit` before this call, so the rule's edges and roles do not move. The
+    gamma-4 cells carry a `#` in their name and the other compartments' a space, so `dan_rows`
+    and `loop_rows` separate them from the three output MBONs.
     """
-    return circ._replace(outputs={**circ.outputs, **dan_cells(circ, circ.outputs[PRIMARY], per_type)})
+    return circ._replace(outputs={**circ.outputs, **dan_cells(circ, circ.outputs[PRIMARY],
+                                                              per_type), **loop_probes(circ)})  # fmt: skip
 
 
 def dan_rows(df: pd.DataFrame) -> pd.DataFrame:
-    return df[df.output.str.startswith(conditioning.DANS)]
+    """The gamma-4 DAN probe rows, the reinforcement set's own cells."""
+    return df[df.output.str.contains("#", regex=False)]
+
+
+def loop_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """The other compartments' DAN probe rows, one cell per type."""
+    return df[df.output.str.contains(" ", regex=False)]
 
 
 def mbon_rows(df: pd.DataFrame) -> pd.DataFrame:
@@ -419,9 +445,9 @@ def pin_block(
     # `lif.ROUTES`, `lif.E_I` or `lif.R_IN` change re-solves `lif.reference_leak` on the full
     # graph, so the grid runs context by context and batches every job inside one.
     cells = conditioning.pattern(circ, conditioning.FROZEN["cue"]["fraction"])
-    frozen = [conditioning.commanded(cells, CUE_HZ, conditioning.CUE_AT_MS)]
+    commanded = {f"frozen 5% {hz:g} Hz": [conditioning.commanded(cells, hz, conditioning.CUE_AT_MS)]
+                 for hz in (conditioning.FROZEN["cue"]["hz"], CUE_HZ)}  # fmt: skip
     odour = [kenyon.odour_stimulus(circ.sub, kenyon.glomeruli(c), ODOUR, conditioning.CUE_AT_MS)]
-    frozen_cue, odour_cue = f"frozen 5% {CUE_HZ:g} Hz", f"odour {ODOUR}"
     grid = []
 
     def read_arms(arms: list[tuple], stims: list, cue: str, mv: float) -> None:
@@ -434,14 +460,16 @@ def pin_block(
 
     for mv in (lif.E_I, pinned_reversal()):
         with reversal(mv):
-            # The APL-to-MBON sweep is a graph change, so every scale runs in one batch.
-            read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], frozen, frozen_cue, mv)
+            for cue, stims in commanded.items():
+                # The APL-to-MBON sweep is a graph change, so every scale runs in one batch.
+                read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], stims, cue, mv)
             for level in ROUTE_LEVELS[1:]:  # the KC route is a ROUTES change, one context each
                 with operating.routes(route_table(level)):
-                    read_arms([(circ.sub, level, 1.0)], frozen, frozen_cue, mv)
+                    for cue, stims in commanded.items():
+                        read_arms([(circ.sub, level, 1.0)], stims, cue, mv)
             with conditioning.apl_resistance(LOADED_MOHM):  # the odour cue's loading control
                 read_arms([(circ.sub, 1.0, 1.0), (apl_arm(circ, 0.0), 1.0, 0.0)], odour,
-                          odour_cue, mv)  # fmt: skip
+                          f"odour {ODOUR}", mv)  # fmt: skip
     df = pd.DataFrame(grid)
     out = mbon_rows(df)
     print("\nMBON spikes over the read window, one seed, by cue, reversal, KC route level and "
@@ -545,13 +573,18 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
     cols = ["spikes", "per_pulse", "peak_mv", "gi_ns", "charge_pc", "dan_outside"]
     learning.show(dan_rows(df).groupby(["arm", "output"])[cols].mean(), 4)
     summary = dan_rows(df).groupby("arm")[cols].mean()
-    # The whole set's spikes: inside the pulses for the probe arms, outside them for a cue read.
-    summary["set_spikes"] = summary.per_pulse * circ.dans.size * conditioning.PULSES \
+    # The whole set's spikes: the four pulses' where there are pulses, `per_pulse` being nan on a
+    # cue-only read, plus the endogenous ones the read window holds outside them.
+    summary["set_spikes"] = summary.per_pulse.fillna(0.0) * circ.dans.size * conditioning.PULSES \
         + summary.dan_outside  # fmt: skip
     summary["g4_dose"] = [dose(rule, x) for x in summary.set_spikes]
     print(f"the DAN set as a whole and the gamma-4 dose the rule's own doses inject, {arm}:")
     learning.show(summary, 6)
     print(f"the cued gamma-4 strength after the pairing: {learned:.6f} from {plasticity.W_START:g}")
+    print(f"the other compartments' DANs under the same cue, {arm}: does a trained cue's "
+          "expression drive them?")  # fmt: skip
+    learning.show(loop_rows(df).groupby(["arm", "output"])[
+        ["spikes", "dan_outside", "peak_mv", "gi_ns", "charge_pc"]].mean(), 4)  # fmt: skip
     per_arm = summary.per_pulse
     delivered = float(per_arm[per_arm.index.str.startswith("probe")].mean())
     gap = float(per_arm.get("probe after", np.nan) - per_arm.get("probe before", np.nan))
