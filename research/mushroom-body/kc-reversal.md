@@ -12,8 +12,9 @@ Entry, and the -60 mV refutation it follows from:
 
 Assumption. `lif.E_I_FAMILY[("class", "Kenyon_Cell")] = -78.4` mV uncorrected, -91.4 corrected.
 It is one equation in two unknowns, Inada's Fig 5D saturation of -10 mV, solved at the model's
-APL conductance, where the saturation is linear in the reversal at 0.42 mV per mV of driving
-force. It is a preparation value, not a measurement of a Kenyon cell's chloride.
+APL conductance on step 6's network-wide scan, where the saturation is linear in the reversal at
+0.42 mV per mV of driving force. It is a preparation value, not a measurement of a Kenyon cell's
+chloride.
 
 Declared arm, not adopted. The pipette's -109.3 mV, Nernst at 25 C for 1 mM KCl against 117 mM,
 `kenyon.INADA_E_I_MV`. It reaches Fig 5D's -10 mV only with the APL-to-Kenyon-cell conductance
@@ -100,3 +101,49 @@ Model result, the scope matters. A KC-family -109.3 is not step 6's network-wide
 same nominal value reads 19.05 against 21.12 mV of peak and -21.97 against -23.32 mV of
 saturation. Under the network arm the APL was itself inhibited harder and suppressed the Kenyon
 cells less. Step 6's scan rows stay as run, and the per-family column is the instrument from here.
+
+## The odour representation at the hold
+
+Model result, `python representation.py --bank --apl`, 25 stimuli, six trials, 4,061 KCs,
+`data/kenyon-step7-ei-bank.log`, no run censored. Step 6's column is the same command at the
+network `E_I` -60, `data/kenyon-step6-bank.log`. "Similar z" is the Turner-binary axis.
+
+| Arm | Recruited, -78.4 | step 6 | Similar z | step 6 | Dissimilar z | step 6 | Reuse excess | step 6 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Whole APL, 120 MOhm | 0.0000 +- 0.0000 | 0.0001 +- 0.0004 | undefined | undefined | undefined | undefined | 0 | 331 |
+| Whole APL, 15 MOhm, the loading control | 0.0171 +- 0.0073 | 0.0422 +- 0.0152 | 0.889 | 0.916 | 0.470 | 0.553 | 19.5 | 10.3 |
+| 16 APL nodes, 120 MOhm each | 0.0296 +- 0.0106 | 0.0521 +- 0.0183 | 0.980 | 0.982 | 0.525 | 0.593 | 14.4 | 8.9 |
+| APL silenced | 0.3488 +- 0.1381 | 0.3494 +- 0.1385 | 1.193 | 1.190 | 0.830 | 0.828 | 2.0 | 2.0 |
+| 15 MOhm, `V_GRADED` 5 | 0.0020 +- 0.0017 | 0.0112 +- 0.0045 | 0.812 | 0.814 | 0.382 | 0.488 | 89.4 | 29.2 |
+| 15 MOhm, `V_GRADED` 20 | 0.0572 +- 0.0216 | 0.0889 +- 0.0310 | 0.842 | 1.095 | 0.545 | 0.665 | 7.8 | 5.9 |
+| 15 MOhm, KC GABA-B in force | 0.0175 +- 0.0068 | 0.0415 +- 0.0147 | 0.918 | 0.859 | 0.451 | 0.651 | 18.6 | 10.4 |
+
+Model result, the internal control. The APL-silenced arm does not move, 0.3488 against 0.3494
+recruited and z 1.193 against 1.190. With no APL there is no GABA on a Kenyon cell, so the
+reversal is inert there by construction, and its equality is the check that the change acts
+through inhibition alone.
+
+Model result, the declared parameter for step 7's odour-driven rows. At the loading control:
+1.71% recruited on Turner's criterion against step 6's 4.22% and Turner's 6 +- 5%, similar z
+0.889 against 0.916 at 0.828 of its own split-half repeat of 1.075, dissimilar 0.470 against
+0.553, ratio 1.89 against step 6's 1.66 and Chen's 1.24. Reuse is more concentrated, 89.6% of
+Kenyon cells silent across the bank against 82.1% and an excess over the equal-usage null of
+19.5 against 10.3.
+
+Model result, what moved and in which direction. Recruitment falls by 2.5 times and stays inside
+Turner's 1 to 11% band at its lower edge. The similar pair is nearly unmoved, 3% lower. The
+dissimilar pair falls 15%, so the similar-over-dissimilar ratio moves away from Chen's 1.24, to
+1.89. Stronger inhibition sharpens the code without decorrelating it, which is step 6's finding
+restated at a second inhibitory strength: the overlap is inherited from the prescribed PN rates
+and inhibition does not remove it.
+
+Model result, a step 6 conclusion that does not survive. Slow KC GABA-B was the only arm that
+lowered the ratio, to 1.32 at matched recruitment. At the new reversal it reads 2.04, because
+the slow route still reverses at `E_K` while the fast one gained 18.4 mV of driving force, so
+GABA-B's share of the inhibition fell. No arm now approaches Chen's 1.24.
+
+Open, for step 7 and step 11. The APL's strength calibration, `V_GRADED` 10 at the 15 MOhm
+loading control, was chosen at `E_I` -60, and at -78.4 the same cell recruits 1.71%. `V_GRADED`
+20 recruits 5.72%, nearest Turner's 6%, and the 16-node arm 2.96%. No refit is made here: the
+reversal is pinned by Fig 5D and the strength would be fitted to recruitment, a second free
+parameter on one bar.
