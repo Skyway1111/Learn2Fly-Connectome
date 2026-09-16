@@ -46,8 +46,8 @@ ARMS = {"bank": {"g4": FAST_MS, "a1": SLOW_MS},
 # Each condition is B's overlap with A inside each class, the interval B is taught at, and its
 # label. B forward adds to A's depression on the shared cells; B at the reversal's -1200 ms
 # potentiates them, which is where A's memory can be erased (interference.md).
-CONDITIONS = ((0.0, conditioning.FORWARD_MS, "0.00"),
-              (1 / 3, conditioning.FORWARD_MS, "0.33"),
+CONDITIONS = ((1 / 3, conditioning.FORWARD_MS, "0.33"),
+              (0.0, conditioning.FORWARD_MS, "0.00"),
               (1 / 3, interference.REVERSAL_MS, "0.33 erase"))  # fmt: skip
 READS_MIN = (5.0, 10.0, 20.0, 40.0, 60.0)  # after B's pairing, beside the 25 s read
 ENTRY_MIN = (60.0, 90.0, 120.0, 180.0)  # the entry condition's hours, after its 25 s reads
@@ -325,8 +325,8 @@ def bank_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
     print("each column's write from its own rest, by how dense the teaching is (one KC):")
     learning.show(teaching(correction), 4)
     rows, reads, strengths, frames = [], [], [], []
-    for arm, columns in ARMS.items():
-        for overlap, isi_b, label in CONDITIONS:
+    for overlap, isi_b, label in CONDITIONS:  # a cut run still holds every arm of a condition
+        for arm, columns in ARMS.items():
             got, read, strength, df = arm_block(
                 c, circ, p, seeds, arm, overlap, isi_b, label,
                 {k: rules[v] for k, v in columns.items()},

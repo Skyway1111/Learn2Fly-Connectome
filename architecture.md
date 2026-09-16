@@ -42,6 +42,7 @@ source connectomes and recordings
 | Causal propagation and pharmacology | `propagation.py`, `physiology.py` | [Propagation](research/validation/propagation-protocol.md) |
 | Learning mechanisms and experiments | `conditioning.py`, `plasticity.py`, `learning.py` | [Learning](research/learning/README.md) |
 | Interference, selective writing, the mAChR-B gate at experiment level, the sparse comparator | `interference.py`, `plasticity.py` | [Interference](research/learning/interference.md) |
+| The compartment bank: constants by compartment column, two compartments on one KC code, the coupled multiscale comparator | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md) |
 
 ## Boundaries
 
