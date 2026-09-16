@@ -445,7 +445,8 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the brains, the loa
          f"every load", runner.brain.rule.states == state),
         (f"{name}: cue 0 retains {first.iloc[-1]:.4f} of its acquisition at load {n}, at most "
          f"its {first.iloc[0]:.4f} at load 1", bool(first.iloc[-1] <= first.iloc[0])),
-    ], table.assign(weak_hz=weak_hz, block="stream")  # fmt: skip
+    ], table.assign(weak_hz=weak_hz, block="stream",
+                    cue=[cues[k].name for k in table.cue])  # fmt: skip
 
 
 def stream_comparator(circ: conditioning.Circuit, cues: Sequence[Cue],
@@ -604,10 +605,14 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None, n: int = STREAM_
             rows.append((f"{name}: block ran", False))
         print(f"{name} block wall {time.perf_counter() - started:.0f}s")
         sys.stdout.flush()
-    if tables:
-        pd.concat(tables, ignore_index=True).to_parquet(
-            "data/retention-step7-strengths.parquet", index=False
-        )
+    if tables:  # a schema clash must cost the parquet and not the verdict the blocks earned
+        try:
+            pd.concat(tables, ignore_index=True).to_parquet(
+                "data/retention-step7-strengths.parquet", index=False
+            )
+        except Exception:  # noqa: BLE001 - reported as its own failed bound
+            traceback.print_exc(file=sys.stdout)
+            rows.append(("the strengths parquet wrote", False))
     result = learning.verdict(rows)
     print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
           f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
