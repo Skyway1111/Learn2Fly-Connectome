@@ -9,6 +9,7 @@ configuration; current limitations are labeled separately.
 | Delays, pending inputs, reset, refractory semantics, reference leak, probe identity | [Numerical findings](docs/simulation/numerical-findings.md) |
 | Censored continuation, forced-spike collisions, soma side against dendrite side, stimuli outside a run | [Numerical findings](docs/simulation/numerical-findings.md) |
 | CUDA synchronization, event pools, array identity, state ordering, compiler layout | [GPU findings](docs/simulation/gpu-findings.md) |
+| Registers set the cooperative grid and `grid.sync` does not; a graded sender's fan-out does not show in the spike record; a batch narrower than a warp wastes its lanes; a windowed-launch guard must clip the trial start into its window | [GPU findings](docs/simulation/gpu-findings.md), [Numerical findings](docs/simulation/numerical-findings.md) |
 | Windows paths, compilation, redirected output, historical edit hooks | [Environment findings](docs/simulation/environment.md) |
 | Data selection, release differences, schemas, source URLs | [Connectome sources](research/data/connectomes.md) |
 | Source access, supplements, figure acquisition | [Acquisition findings](research/data/acquisition.md) |

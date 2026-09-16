@@ -69,7 +69,9 @@ struct Batch {
     T* ring_x2;
     int* ring_n;
     int cap_ring;
-    // this block's inputs as linked lists per state index: head = generation << 32 | first event
+    // this block's inputs as linked lists per state index: head = generation << 32 | first
+    // event, the generation the block's own kernel time, so a head an earlier launch left
+    // behind reads as empty and no launch has to clear the array
     unsigned long long* head;
     int* ev_next;
     int* ev_k;  // step within the block, | EV_MOD for a modulatory sender, or -(k + 1) if forced
@@ -91,6 +93,16 @@ struct Batch {
     int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 event pool
     const int* drive_col;
     const T* drive_g;  // [driven cells][B][T_max], direct conductance at e_e in nS
+    // graded senders, gathered by their targets instead of fanned out through the pool:
+    // grad_col[neuron] is its row in gdrive or -1, grad_ptr/grad_pre/grad_edge are each
+    // target's graded in-edges by sender and graph edge, and gdrive [2][G][B] holds the drive
+    // a sender last pushed, indexed by the delay block's parity so no block reads its own write
+    const int* grad_col;
+    const int* grad_ptr;
+    const int* grad_pre;
+    const int* grad_edge;
+    int G;
+    T* gdrive;
     // plastic edges: plastic_col[edge] is its row in eff or -1, eff [P][B] the run's float32
     // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic
     const int* plastic_col;
@@ -98,5 +110,6 @@ struct Batch {
 };
 
 // Returns a cudaError_t; the launcher in kernel.cu, called from binding.cpp.
+int grid_blocks(bool f64);  // the cooperative grid this build resolves to, 0 if it does not fit
 int launch_f32(const Batch<float>& p, cudaStream_t stream, const char** what);
 int launch_f64(const Batch<double>& p, cudaStream_t stream, const char** what);

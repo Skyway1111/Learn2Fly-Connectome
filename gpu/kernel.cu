@@ -1,11 +1,14 @@
 // N brains, one graph, one cooperative launch: lif.py's step order on the GPU, K steps at a time.
-// Layout: state index = neuron * B + run; a warp owns one neuron and its lanes stride the runs.
+// Layout: state index = neuron * B + run; a warp owns 32 / B whole neurons and its lanes tile
+// their runs, so a batch narrower than a warp still fills one.
 // Runs are sorted by duration, so at step t only the first live[t] runs are touched.
 // A block of K <= delay steps: every input that lands inside it comes from an event at least
 // delay steps old, so it already sits in the ring. Per block: E build the block's inputs as
 // per-neuron event lists from the ring and the forced raster -> sync -> I load each neuron
-// once, run K steps in registers (integrate, inputs, threshold, reset, ring push, record),
-// store once -> sync. Bit-exact with the CPU kernel's per-step arithmetic. Kernel time is
+// once, gather the graded senders' drive, run K steps in registers (integrate, inputs,
+// threshold, reset, ring push, record), store once -> sync. A graded sender never enters the
+// ring: its targets read one drive each, which was 94% of the pool's traffic on the learning
+// circuit. Bit-exact with the CPU kernel's per-step arithmetic. Kernel time is
 // step0 + t: blocks align with the CPU kernel's delay blocks, so a launch continuing a state
 // starts with a partial block up to the next boundary.
 #include <cooperative_groups.h>
@@ -139,16 +142,26 @@ __device__ inline void push(const Batch<T>& p, int b, int t, int j, T factor, T 
     }
 }
 
-// I: a warp per neuron, lanes over runs; K steps in registers with the block's events applied.
+// I: a warp per `per` neurons, lanes over their runs; K steps in registers with the block's
+// events applied. A batch narrower than a warp tiles whole neurons across the lanes: six
+// replicates put 30 of 32 lanes to work over 30 consecutive state words, against 6 of 32 over 6.
 template <typename T>
 __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, int live, int gen) {
     const int warp = (blockIdx.x * blockDim.x + threadIdx.x) >> 5;
     const int nwarps = (gridDim.x * blockDim.x) >> 5, lane = threadIdx.x & 31;
-    for (int j = warp; j < p.n; j += nwarps) {
+    const int per = p.B <= 32 ? 32 / p.B : 1;  // neurons a warp owns, at least one
+    const int dj = per > 1 ? lane / p.B : 0, b0 = per > 1 ? lane % p.B : lane;
+    const int b_step = per > 1 ? p.B : 32;  // a wider batch than a warp still strides its runs
+    // The graded senders' drive lands on a delay boundary alone, and the block before wrote it.
+    const bool gathering = p.G > 0 && (p.step0 + t0) % p.delay == 0;
+    const int slot = ((((p.step0 + t0) / p.delay) & 1) ^ 1) * p.G;
+    for (int j = warp * per + dj; j - dj < p.n; j += nwarps * per) {
+        if (j >= p.n || lane >= per * p.B) continue;  // the lanes past the last whole neuron
         const int base = j * p.B;
         const int probe = p.probe_col[j];
         const int drive = p.drive_col[j];
-        for (int b = lane; b < live; b += 32) {
+        const int g0 = gathering ? p.grad_ptr[j] : 0, g1 = gathering ? p.grad_ptr[j + 1] : 0;
+        for (int b = b0; b < live; b += b_step) {
             if (t0 >= s.steps[b] || p.overflow[b]) continue;  // an overflowed run is dead
             const int idx = base + b;
             const unsigned long long h = p.head[idx];
@@ -171,10 +184,45 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             // The block's inputs per step, summed in the list's order, plus the forced steps.
             // Per synapse, lif.launch's float order: float32 weight * exc, * inh, * x_i. The
             // modulatory and slow-route inputs land once, at the block's end, as lif._kernel's do.
+            // The per-step accumulators are indexed at run time, so they live in local memory:
+            // a lane with no event this block neither clears them nor reads them, and adding
+            // their zeros is what it skips. Most lane-blocks carry no event (benchmarks.md).
             T acc_e[KMAX], acc_i[KMAX];
             T acc_m = p.pending[idx], acc_b = p.pending_b[idx], acc_s = p.pending_s[idx];
+            // The graded senders' drive of the block before lands on this block's first step,
+            // ahead of that step's own events as lif._kernel's queue puts it. A target reads one
+            // drive per graded sender; the sender's fan-out never enters the pool. The float
+            // order is phase E's and this phase's, in one place: weight x exc, the inhibitory
+            // multiplier by sign, then the drive the ring carried as a factor.
+            T gath_e = 0, gath_i = 0;
+            for (int q = g0; q < g1; q++) {
+                const int i = p.grad_pre[q], e = p.grad_edge[q];
+                const T held = p.gdrive[(slot + p.grad_col[i]) * p.B + b];
+                float w32 = p.weight[e];
+                if (p.plastic_col != nullptr) {
+                    const int col = p.plastic_col[e];
+                    if (col >= 0) w32 *= p.eff[col * p.B + b];
+                }
+                if (w32 != 0.f) {
+                    T w = (T)(w32 * exc);
+                    if (w32 < 0) w *= inh;
+                    w *= held;
+                    if (p.mod_mask[i]) acc_m += w;
+                    else if (w32 < 0) gath_i -= w;
+                    else gath_e += w;
+                }
+                const float ws32 = p.weight_slow[e];
+                if (ws32 != 0.f) {
+                    T ws = (T)(ws32 * exc);
+                    if (ws32 < 0) ws *= inh;
+                    ws *= held;
+                    if (ws32 < 0) acc_b -= ws;
+                    else acc_s += ws;
+                }
+            }
             unsigned forced_at = 0;
-            for (int k = 0; k < KMAX; k++) acc_e[k] = acc_i[k] = 0;
+            const bool events = first >= 0;
+            for (int k = 0; events && k < end; k++) acc_e[k] = acc_i[k] = 0;
             for (int e = first, hops = 0; e >= 0 && hops < p.ev_slice; e = p.ev_next[e], hops++) {
                 const int ek = p.ev_k[e];
                 if (ek < 0) {
@@ -224,8 +272,10 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     g[3 * p.t_out] = gb;
                 }
                 if (graded && (p.step0 + t) % p.delay == 0) {
+                    // what this cell's targets gather one block on, where the ring carried it
                     const T drive = max(v - v_rest, (T)0) / p.v_graded;
-                    push(p, b, t, j, drive, drive);
+                    const int into = (((p.step0 + t) / p.delay) & 1) * p.G;
+                    p.gdrive[(into + p.grad_col[j]) * p.B + b] = drive;
                 }
                 // the reset precedes the step's inputs: a spiking cell is refractory to the
                 // input landing on its spike step (lif._kernel, Brian2's slot order)
@@ -247,8 +297,14 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     }
                 }
                 if (accumulate || r == 0) {
-                    ge += acc_e[k];
-                    gi += acc_i[k];
+                    if (k == 0 && g1 > g0) {  // the graded drive first, as the queue orders it
+                        ge += gath_e;
+                        gi += gath_i;
+                    }
+                    if (events) {
+                        ge += acc_e[k];
+                        gi += acc_i[k];
+                    }
                 }
             }
             if ((p.step0 + t0 + end) % p.delay == 0) {
@@ -273,8 +329,13 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
     }
 }
 
+// Registers, not shared memory, set this kernel's occupancy: at 65,536 registers per SM and
+// 256 threads a block, three resident blocks need 85 each. The bound makes ptxas hit that
+// instead of letting the integrate phase's live range decide it (benchmarks.md, the grid scan).
+constexpr int PER_SM = 3;
+
 template <typename T>
-__global__ void step_loop(Batch<T> p) {
+__global__ void __launch_bounds__(BLOCK, PER_SM) step_loop(Batch<T> p) {
     __shared__ Shared<T> s;
     load_shared(p, s);
     cg::grid_group grid = cg::this_grid();
@@ -284,7 +345,7 @@ __global__ void step_loop(Batch<T> p) {
     for (int t0 = 0, K = p.K - p.step0 % p.K; t0 < p.T_max; t0 += K, K = p.K, blk++) {
         K = min(K, p.T_max - t0);
         const int live = p.live[t0];
-        const int gen = blk + 1;
+        const int gen = p.step0 + t0 + 1;  // kernel time, so an earlier launch's head is stale
         build(p, s, t0, K, live, gen, p.ev_n + (blk & 1) * p.B);
         grid.sync();
         if (tid < p.B) p.ev_n[((blk + 1) & 1) * p.B + tid] = 0;  // the next block's fills, idle now
@@ -297,23 +358,32 @@ __global__ void step_loop(Batch<T> p) {
     }
 }
 
+// The cooperative grid: every SM's full occupancy for this instantiation, or 0 if it does not
+// fit. L2F_GRID, when set, caps it below that for the grid.sync scan of gpu-design.md's
+// milestone 2 (gpu_probe.py --grid); a cooperative launch needs every block resident, so the
+// cap never rises above it. Registers decide `per_sm`, so a kernel edit can move the whole grid.
 template <typename T>
-static int launch(const Batch<T>& p, cudaStream_t stream, const char** what) {
+static int blocks_for() {
     int device = 0, sms = 0, per_sm = 0;
     cudaGetDevice(&device);
     cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device);
     cudaOccupancyMaxActiveBlocksPerMultiprocessor(&per_sm, step_loop<T>, BLOCK, 0);
-    if (per_sm <= 0) {
-        *what = "step_loop does not fit on this device";
-        return 1;
-    }
-    // L2F_GRID, when set, caps the grid below every SM's full occupancy: the grid.sync
-    // scan of gpu-design.md's milestone 2 (gpu_probe.py --grid); a cooperative launch
-    // needs every block resident, so the cap never rises above that.
     int blocks = sms * per_sm;
     if (const char* env = std::getenv("L2F_GRID")) {
         const int want = std::atoi(env);
         if (want > 0 && want < blocks) blocks = want;
+    }
+    return per_sm <= 0 ? 0 : blocks;
+}
+
+int grid_blocks(bool f64) { return f64 ? blocks_for<double>() : blocks_for<float>(); }
+
+template <typename T>
+static int launch(const Batch<T>& p, cudaStream_t stream, const char** what) {
+    const int blocks = blocks_for<T>();
+    if (blocks <= 0) {
+        *what = "step_loop does not fit on this device";
+        return 1;
     }
     const dim3 grid(blocks), block(BLOCK);
     Batch<T> arg = p;

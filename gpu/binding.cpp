@@ -8,7 +8,7 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
     torch::Tensor ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
         m, pending, pending_b, pending_s, x, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head, ev_next,
         ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow,
-        drive_col, drive_g, plastic_col, eff;
+        drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge, gdrive, plastic_col, eff;
 };
 
 template <typename T>
@@ -69,6 +69,12 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.overflow = x.overflow.data_ptr<int>();
     p.drive_col = x.drive_col.data_ptr<int>();
     p.drive_g = x.drive_g.data_ptr<T>();
+    p.grad_col = x.grad_col.data_ptr<int>();
+    p.grad_ptr = x.grad_ptr.data_ptr<int>();
+    p.grad_pre = x.grad_pre.numel() ? x.grad_pre.data_ptr<int>() : nullptr;
+    p.grad_edge = x.grad_edge.numel() ? x.grad_edge.data_ptr<int>() : nullptr;
+    p.G = (int)x.gdrive.size(1);
+    p.gdrive = x.gdrive.numel() ? x.gdrive.data_ptr<T>() : nullptr;
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
     p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
     TORCH_CHECK((size_t)x.consts.nbytes() == sizeof(Consts<T>) * p.B, "consts layout mismatch");
@@ -99,6 +105,9 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
                 "conductance probe layout");
     TORCH_CHECK(x.drive_col.numel() == p.n && x.drive_g.size(1) == p.B
                     && x.drive_g.size(2) == T_max, "drive layout");
+    TORCH_CHECK(x.grad_col.numel() == p.n && x.grad_ptr.numel() == p.n + 1
+                    && x.grad_pre.numel() == x.grad_edge.numel() && x.gdrive.size(0) == 2
+                    && x.gdrive.size(2) == p.B, "graded gather layout");
     const char* what = "";
     const int err = std::is_same<T, double>::value
         ? launch_f64(*reinterpret_cast<const Batch<double>*>(&p), c10::cuda::getCurrentCUDAStream().stream(), &what)
@@ -118,18 +127,23 @@ void run(
     torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n, torch::Tensor probe_col,
     torch::Tensor v_out, torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn,
     torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g,
-    torch::Tensor plastic_col, torch::Tensor eff) {
+    torch::Tensor grad_col, torch::Tensor grad_ptr, torch::Tensor grad_pre,
+    torch::Tensor grad_edge, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
                     m, pending, pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
                     ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n,
-                    overflow, drive_col, drive_g, plastic_col, eff};
+                    overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge,
+                    gdrive, plastic_col, eff};
     if (v.scalar_type() == torch::kFloat64) run_typed<double>(x, delay, T_max, t_out, v_graded, step0);
     else run_typed<float>(x, delay, T_max, t_out, v_graded, step0);
 }
+
+int blocks(bool f64) { return grid_blocks(f64); }
 
 int consts_bytes(bool f64) { return f64 ? (int)sizeof(Consts<double>) : (int)sizeof(Consts<float>); }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("run", &run, "step N brains over one graph in one cooperative launch");
+    m.def("blocks", &blocks, "the cooperative grid this build resolves to on this device");
     m.def("consts_bytes", &consts_bytes, "sizeof(Consts<T>) so Python packs the struct exactly");
 }

@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass, field
 
 import numpy as np
+import pandas as pd
 import torch
 
 import conditioning
@@ -76,15 +77,16 @@ class Clock:
         print(
             f"{what}: {launches} launches; per launch median kernel {np.median(k):.3f} ms, "
             f"launch wall {np.median(w):.3f} ms, host outside the kernel "
-            f"{np.median(w - k):.3f} ms, rule {np.median(r):.3f} ms; totals kernel {k.sum() / 1000:.2f} s, "
-            f"wall {w.sum() / 1000:.2f} s, rule {r.sum() / 1000:.2f} s"
+            f"{np.median(w - k):.3f} ms, rule {np.median(r):.3f} ms; totals kernel "
+            f"{k.sum() / 1000:.2f} s, wall {w.sum() / 1000:.2f} s, rule {r.sum() / 1000:.2f} s"
         )
 
 
 def device() -> None:
     d = torch.cuda.get_device_properties(0)
     print(f"device {d.name}: {d.multi_processor_count} SMs, L2 {d.L2_cache_size >> 20} MB, "
-          f"{d.total_memory >> 30} GB; L2F_GRID {os.environ.get('L2F_GRID', 'unset')}")  # fmt: skip
+          f"{d.total_memory >> 30} GB; L2F_GRID {os.environ.get('L2F_GRID', 'unset')}, grid "
+          f"{gpu.ext().blocks(False)} f32 and {gpu.ext().blocks(True)} f64")  # fmt: skip
 
 
 def census(c: connectome.Connectome, name: str, probed: np.ndarray) -> None:
@@ -103,6 +105,57 @@ def census(c: connectome.Connectome, name: str, probed: np.ndarray) -> None:
         f"out-degree {out[apl].tolist()}, {out[apl].sum()} pushes per block; forced terminals "
         f"{terminal.sum()}; modulatory senders {int(c.modulatory.sum())}"
     )
+
+
+def fan_out(c: connectome.Connectome) -> np.ndarray:
+    """Events a sender puts in the pool when it fires: its nonzero fast and slow route weights."""
+    fast, slow = lif.routed(c)
+    return np.bincount(c.pre, (fast != 0) + (slow != 0.0), c.n)
+
+
+def traffic(c: connectome.Connectome, records: list, ms: float, p: lif.Params) -> None:
+    """The launch's event pool traffic, split into the spike-driven share and the graded push."""
+    # The graded senders push unconditionally every delay block, so their fan-out is exact; the
+    # rest is one event per nonzero route weight of every spike the launch recorded.
+    deg = fan_out(c)
+    graded = np.flatnonzero(lif.rules(c, p)["graded"] != 0)
+    blocks = ms / p.delay
+    pushed = float(deg[graded].sum()) * blocks
+    spikes = sum(float(deg[s.neuron].sum()) for s in records) / len(records)
+    total = spikes + pushed
+    print(
+        f"event traffic per replicate over {ms / 1000:.0f} s: {total / 1e6:.2f} M, of which the "
+        f"graded senders' {pushed / 1e6:.2f} M ({100 * pushed / total:.0f}%) over {blocks:.0f} "
+        f"blocks and the spike-driven {spikes / 1e6:.2f} M; "
+        f"{sum(s.neuron.size for s in records) / len(records) / 1e3:.0f} k spikes recorded"
+    )
+
+
+def isolated(n: int) -> connectome.Connectome:
+    """`n` cells with no edges and no rate: a graph whose phase E has nothing to build."""
+    neurons = pd.DataFrame({"bodyId": np.arange(n), "type": "none", "nt": "acetylcholine"})
+    return connectome.Connectome(
+        np.zeros(n + 1, np.int64), np.empty(0, np.int32), np.empty(0, np.float32), neurons,
+        np.full(n, lif.R_X_N / 0.075),
+    )  # fmt: skip
+
+
+def floors(clock: Clock, seeds: int, sizes: tuple[int, ...], ms: float = 25000.0) -> None:
+    """The cooperative loop, the two grid syncs and phase I alone, against the circuit's launch."""
+    # Neither nsys nor ncu ships with this toolkit install, so the plan's E, I and sync split is
+    # measured by differencing real launches: an isolated cell never enters a ring, so its lane
+    # costs the integrate pass and nothing else, and n = 2 is the per-block floor.
+    p = reflexes.PARAMS
+    for n in sizes:
+        c = isolated(n)
+        total = ms + lif.baseline_ms(c, p)
+        session.Session(c, p, range(seeds)).run(ms)
+        k, blocks = clock.kernel_ms[-1], total / p.delay
+        print(
+            f"isolated {n} cells, {seeds} replicates, {total / 1000:.1f} s: kernel "
+            f"{k / 1000:.3f} s, {1000 * k / blocks:.1f} us per block, "
+            f"{1e6 * k / (blocks * n * seeds):.2f} ns per lane-block"
+        )
 
 
 def main() -> int:
@@ -133,8 +186,9 @@ def main() -> int:
     # one 25 s launch on the circuit with the rule: the intertrial interval's shape
     brain = session.Session(circ.sub, p, range(args.seeds), Rule.new(comp, args.seeds))
     stims = learning.tonic_stimuli(comp, circ.sub.n, 25000.0, [])
-    brain.run(25000.0, stims)
+    records = brain.run(25000.0, stims)
     clock.row("circuit, 25 s, one launch", 1)
+    traffic(circ.sub, records, 25000.0, p)
     # 1,500 launches of 2 ms: a probed head under tonic drive with the cue
     head = learning.stimuli(cue, circ.dans, learning.RECORD, 1000.0, None, p)
     stims = learning.tonic_stimuli(comp, circ.sub.n, 3000.0, head)
@@ -145,8 +199,7 @@ def main() -> int:
     t0 = time.perf_counter()
     parallel.run_many(jobs)
     print(f"whole brain, eight gate trials in one launch: {time.perf_counter() - t0:.2f} s wall")
-    print("profiles: nsys profile --stats=true python gpu_probe.py --census; "
-          "ncu --set full --launch-count 1 python -c 'import gpu_probe; ...' on one launch")  # fmt: skip
+    floors(clock, args.seeds, (2, circ.sub.n, c.n))
     return 0
 
 

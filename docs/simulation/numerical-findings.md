@@ -303,3 +303,18 @@ of the recorded environment, not permanent properties of external services.
   under clearance reads 0.77 where the others read 0.53, and 1.26 against 0.49 under the
   cooperative read. A one-cell instrument must average many draws, and a resting point with a
   323 min tau must be run to convergence, not fit over 30 min from three starts.
+- **A swept pair whose map did not move is not a touched pair.** `_advance` marked every pair
+  it decayed, so each 50 ms sweep handed `Rule.apply` all 16,317 pairs of every replicate and
+  a `np.unique` over their edges became the largest host cost of a 2 ms launch. A pair with no
+  dopamine has `exp(-eta_a acc)` exactly 1 and takes no read, so its affine map is exactly the
+  identity and composing it is a no-op: the mark now happens where alpha or beta actually
+  moves, and `apply` reads a compact list of those pairs instead of scanning `(B, N, C)`. The
+  strengths, the factors and the report's hashes are unchanged; the dense-composition test
+  states the contract, that every pair whose map moved is touched.
+- **A window's trial start is clipped into the window, and a check of it must clip too.**
+  `gpu.launch` returns `t_ms` against `clip(trial0 - a, 0, b - a)`, so a launch lying wholly
+  inside the baseline carries its own width, not the trial's distance, and `session.run`
+  composes the same clip back out. `tests/test_gpu.py`'s windowed-context check reconstructed
+  that start without the upper clip and was red on `master` by exactly `chunk - trial0` steps,
+  3,863 here, unnoticed because milestone 1's GPU guards had not been run on the card. A guard
+  that reconstructs a backend's convention has to reconstruct all of it.

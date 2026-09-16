@@ -59,6 +59,7 @@ digitized approximations and model-generated plots have different evidence roles
 | `python learning.py --scan` | Twenty gain refits across dopamine/calcium kinetics; withheld bounds and unpaired coupling |
 | `python learning.py --rest` | Sixty-minute Poisson trajectories from three starts, their equilibria and relaxation, rate grid and 40-minute contour |
 | `python learning.py --candidates` | Step 4's transduction candidates on the one-KC instrument: each refit on the pinned ratios, every declared row at both tilings, the summary table |
+| `python gpu_probe.py` | Where a launch's time goes: the inert and graded census on both graphs, the kernel, host and rule split of a 25 s launch and of a 2 ms probed head, and the per-block floors a graph with no edges gives. `--census` skips the launches, `--grid N` caps the cooperative grid |
 | `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python heldout.py` | Shiu activation and silencing assays |
 | `python waveform.py` | GF voltage shape across speeds and conditions |
@@ -87,7 +88,9 @@ ceases to be independent validation.
 `tests/test_lif.py` checks the step recurrence, Brian2 comparison, slow/graded routes,
 release resources, terminals, probes, and session continuation.
 `tests/test_gpu.py` checks float64 parity, float32 gate outcomes, mixed batches, split launches,
-and an experience's context launched in windows with its efficacy scattered in place.
+and an experience's context launched in windows with its efficacy scattered in place. Its
+windowed-context check reconstructs `gpu.launch`'s trial-start convention, which includes the
+clip into the window.
 `tests/test_rules.py` checks family precedence, forced inputs, and steady initialization.
 `tests/test_connectome.py` checks graph transformations and null invariants.
 `tests/test_conditioning.py` checks the learning circuit's selection, the two reinforcement

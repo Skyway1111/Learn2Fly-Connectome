@@ -1,6 +1,6 @@
 # GPU implementation findings
 
-Findings from recorded development and validation runs through 2026-09-14.
+Findings from recorded development and validation runs through 2026-09-15.
 Historical parameter values and timings describe those runs. Current behavior is stated where
 a prior implementation was corrected. Source-specific acquisition failures are observations
 of the recorded environment, not permanent properties of external services.
@@ -118,3 +118,44 @@ of the recorded environment, not permanent properties of external services.
 - **The GPU `Consts` struct is packed by hand.** Dropping a field moves the format string in
   `gpu._consts` and the tuple index in `lif._kernel` together; the numba typing error names
   the `consts[k]` line, the CUDA side fails the `consts layout mismatch` check.
+
+- **Occupancy, not `grid.sync`, sets this kernel's ceiling.** Capping the cooperative grid at
+  84, 168 and 252 blocks gave 4.01, 2.83 and 2.47 s on one 25 s circuit launch, so more blocks
+  was strictly better and the two grid syncs per block were never the ceiling. Then eight more
+  live registers in phase I moved ptxas from 80 to 138 and the resolved grid from 252 blocks to
+  84, which cost 2.3x and hid what the change had bought. `step_loop` carries
+  `__launch_bounds__(BLOCK, PER_SM)`, and `gpu.ext().blocks(f64)` prints the grid a build
+  resolves to: read it after any kernel edit, before reading a wall.
+
+- **Nsight ships separately from the compiler-only CUDA toolkit.** Neither `ncu` nor `nsys` is
+  installed here, so the phase split is measured by differencing real launches instead:
+  `gpu_probe.floors` runs a graph of isolated cells, whose lanes pay the integrate pass and
+  nothing else, and two such cells give the per-block floor of the loop and the two syncs.
+
+- **Two graded cells were 94% of the event pool's traffic.** APL pushes its 5,784 edges every
+  1.8 ms block whatever the network does: 72.4 M of the learning circuit's 76.9 M events over
+  25 s at six replicates, against 4.6 M spike-driven. Phase E fanned each sender out on one
+  warp. Its targets gather one drive each now (`gpu.graded_gather`) and the fan-out never
+  enters the pool. Count a graded sender's out-degree times the blocks before believing an
+  event budget: the spike record does not show it.
+
+- **The inert-lane skip pays nothing on the graph the learning report runs.** A zero-rate,
+  unprobed, non-graded terminal is 0 of the learning circuit's 16,157 cells, whose 226
+  terminals all carry a spontaneous rate, and 11,838 of the whole brain's 165,122 (7.2%). The
+  row was designed against an estimate of 11,652 on the circuit and is not implemented.
+
+- **A batch narrower than a warp wasted 26 of its 32 lanes.** The state is `(neuron, run)` and
+  a warp owned one neuron, so six replicates put six lanes to work and each load covered 24
+  bytes of a 128-byte sector. A warp owns `32 / B` whole neurons now: phase I alone, measured
+  on isolated cells, went from 74.3 to 17.8 us per block at 16,157 cells, bit-identically,
+  because only the thread mapping changed.
+
+- **Most lane-blocks carry no event at all, and the per-step accumulators are local memory.**
+  `acc_e[KMAX]` and `acc_i[KMAX]` are indexed at run time, so they never reach registers;
+  clearing 64 of them per lane per block cost more than the events they held. About 0.35
+  events land per lane-block on the circuit under tonic drive, so a lane with an empty list
+  now neither clears the accumulators nor reads them, which is exact: it is adding zeros.
+
+- **`gpu.available()` stats the toolkit, and `parallel.launch` asks it every launch.** The
+  `nvcc.exe` existence check was 54 us of a 2 ms launch's 0.8 ms of host time. The answer
+  cannot change inside a process and is cached.

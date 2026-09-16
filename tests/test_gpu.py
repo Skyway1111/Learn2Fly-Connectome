@@ -325,8 +325,10 @@ def test_a_context_launched_in_windows_matches_one_launch_and_scatters_efficacy(
     assert ctx.launches == 3 and ctx.state.step == run.steps
     for k, want in enumerate(whole):
         got = []
-        for a, piece in zip(cuts[:-1], pieces, strict=True):
-            trial0 = int(np.clip(run.trial0 - a, 0, None))  # the window's own trial start
+        for a, b, piece in zip(cuts[:-1], cuts[1:], pieces, strict=True):
+            # the window's own trial start, clipped into it as `gpu.launch` and `run_of` clip it:
+            # a window wholly inside the baseline carries its whole width, not the trial's distance
+            trial0 = int(np.clip(run.trial0 - a, 0, b - a))
             got += [(int(t), int(i)) for t, i in zip(
                 np.rint(piece[k].t_ms / P.dt).astype(int) + trial0 + a - run.trial0,
                 piece[k].neuron, strict=True,

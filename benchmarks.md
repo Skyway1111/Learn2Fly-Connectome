@@ -262,3 +262,83 @@ had become the report's bottleneck: 0.06 s per replicate-second sequential again
 | Full-compartment 60-minute rest, after graph load | 190 s; 1,277 s sequential | `data/learning-rest-step4.log`; 202.5 s at step 3 |
 | `python learning.py`, six seeds, 2 ms heads | 2,085 s; 4,015 s sequential with the per-launch sweep | `data/learning-step4.log`; 95/101 bounds, exit 1 for six declared misses; blocks 91, 162, 175, 142, 152, 27, 148, 127, 491, 478, 54 s, the tonic blocks half of it; the first run `data/learning-step4-attempt1.log` delivered 12 of 16 burst spikes |
 | `python -m pytest tests`, 152 tests | 629 s at 148 tests | `data/tests-step4-learning.log`; all passed, 28 Brian2 deprecation warnings |
+
+GPU plan milestones 2 to 4, 2026-09-15, on the recorded RTX 5080: 84 SMs, 64 MB L2, 16 GB,
+cooperative grid 252 blocks (three of 256 threads per SM at 80 registers). The instrument is
+`python gpu_probe.py`; `data/gpu-probe-m4.log` holds the rows below and `data/gpu-probe.log`
+the milestone-1 run they are measured against. Every kernel change here is bit-identical on
+the learning circuit: a 5 s tonic launch and a 2 s probed head at 2 ms hash the same spike
+record, probe voltages and rule strengths before and after.
+
+Milestone 2's census, both graphs at `PARAMS`:
+
+| Graph | cells | edges | inert lanes | graded senders, out-degree | pushes per block | forced terminals |
+|---|---:|---:|---:|---|---:|---:|
+| whole brain | 165,122 | 25,563,197 | 11,838 (7.2%) | 2 APL, 2,914 and 2,932 | 5,846 | 15,912 |
+| learning circuit | 16,157 | 3,120,441 | 0 (0.0%) | 2 APL, 2,864 and 2,920 | 5,784 | 226 |
+
+Event pool traffic, the circuit over 25 s at six replicates: 76.93 M per replicate, of which
+the two graded senders' 72.38 M (94%) over 13,889 blocks and the spike-driven 4.56 M, with
+35 k spikes recorded. The graded fan-out does not appear in the spike record.
+
+The cooperative grid on the milestone-1 kernel, one 25 s circuit launch
+(`python gpu_probe.py --grid N`, `data/gpu-probe-grid*.log`): 4.01 s at 84 blocks, 2.83 at
+168, 2.47 at 252, which is the default. More blocks is strictly better, so the two `grid.sync`
+per block were never the ceiling; the grid itself is set by registers.
+
+The per-block split by differencing real launches, since a compiler-only CUDA install ships
+neither `ncu` nor `nsys`. A graph of isolated cells never enters a ring, so its lanes pay the
+integrate pass and nothing else, and two isolated cells give the loop and the two syncs.
+
+| us per 1.8 ms block, circuit, six replicates | milestone 1 | milestones 3 and 4 |
+|---|---:|---:|
+| the launch | 169.8 | 49.8 |
+| the cooperative loop and its two grid syncs, 2 isolated cells | 8.1 | 8.3 |
+| phase I's integrate pass, 16,157 isolated cells less the floor | 66.2 | 9.5 |
+| phase E and the event consumption, the remainder | 95.5 | 32.0 |
+
+The kernel and its callers, medians over the probe's launches:
+
+| What | milestone 1 | milestones 3 and 4 |
+|---|---:|---:|
+| circuit, 25 s, one launch, kernel | 2.45 s | 0.72 s |
+| the same per simulated second | 0.094 s | 0.028 s |
+| a 2 ms probed launch, kernel | 0.221 ms | 0.115 ms |
+| the same, host outside the kernel | 0.797 ms | 0.624 ms |
+| the same, the rule | 1.218 ms | 0.977 ms |
+| whole brain, eight gate trials in one launch | 1.46 s | 0.91 s |
+| phase I alone, 16,157 isolated cells | 74.3 us per block | 17.8 |
+| phase I alone, 165,122 isolated cells | 657.1 us per block | 131.1 |
+
+The kernel's three changes are the graded gather, a warp owning `32 / B` whole neurons instead
+of one, and skipping the run-time-indexed accumulators on a lane with no event. Occupancy
+gated all of them: the gather's registers moved ptxas from 80 to 138 and the grid from 252
+blocks to 84 until `__launch_bounds__(BLOCK, 3)` pinned it back.
+
+The host per 2 ms launch, attributed by cProfile over 500 launches of a 1 s probed head, whose
+total fell from 1.502 to 1.037 s. `Rule.apply` fell from 0.507 to 0.097 s once a pair is
+marked only where its affine map moves and `apply` reads a compact list instead of scanning
+`(B, N, C)`; `Rule.observe` from 0.330 to 0.267 s once the batch is filtered and sorted once
+rather than per replicate. The probe's own per-launch numbers above are the measurement;
+cProfile is the attribution.
+
+The rule's split, on a synthetic Poisson record at the `TONIC` rates over 5 s at six
+replicates (894 KC and 685 DAN spikes per replicate): the DAN doses cost 336 ms of 338, the KC
+reads 2 ms and a full sweep 1 ms. A DAN spike advances a mean of 592 pairs, so the rule pays
+81,000 pair-advances per simulated second per replicate. That is what an intertrial interval
+costs, and it does not run on the GPU.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests`, 162 tests | 472 s | `data/tests-m4.log`; all passed |
+| `python learning.py --fit`, after the graph load | 4.4 s | `data/learning-fit-m4.log`; the stored replay 1.11e-16 from the exact event loop at the solved constants, the constants equal `RULE` |
+| `python conditioning.py` | 43 s | `data/conditioning-m4.log`; line-identical to `data/conditioning-step3.log` outside the identity and wall lines |
+| `python reflexes.py --no-null --seeds 6` | 32 s, warm 0.166 to 0.175 s per simulated s per candidate | `data/reflexes-m4.log`; 0.241 to 0.248 at step 3, the same 17 check outcomes |
+| `python learning.py --blocks background` | 225 s against 290 s at milestone 1 | `data/learning-blocks-m4.log` against `data/learning-background-head.log`; every printed row identical |
+| `python learning.py`, six seeds | 760 s; 2,085 s at step 4 | `data/learning-m4.log`; the eleven blocks 33, 44, 48, 44, 31, 8, 40, 45, 197, 215 and 29 s against step 4's 91, 162, 175, 142, 152, 27, 148, 127, 491, 478 and 54; every one of the 101 declared bound outcomes identical, the same six misses, exit 1 |
+
+The background block's fitted `charge relaxation tau` reads 7476.4194 s at milestone 1,
+7477.1581 here and 7476.5622 in `data/learning-step4.log`, while every other printed row
+matches. `learning.relaxation` extrapolates a 7,477 s constant from a 750 s window, so its
+fifth digit is not reproducible; the `g4 tau` fitted beside it on the same trials is identical
+in all three.

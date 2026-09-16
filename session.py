@@ -71,18 +71,20 @@ class Session:
 
         # The GPU's context holds the whole experience once, its factors as they stand now;
         # each launch then hands it the rule's changes since (`Rule.updates`) and its window.
-        context = parallel.prepare(
-            c, [run_of(k, 0, steps) for k in range(len(rasters))], self.state
-        )
+        whole = [run_of(k, 0, steps) for k in range(len(rasters))]
+        context = parallel.prepare(c, whole, self.state)
         updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
         for a in range(0, steps, chunk):
             b = min(a + chunk, steps)
-            runs = [run_of(k, a, b) for k in range(len(rasters))]
+            # A launch on a context runs its window of the resident experience and reads nothing
+            # off the runs; only this process's kernel needs one cut to the window.
+            runs = whole if context is not None else [run_of(k, a, b) for k in range(len(rasters))]
             got, self.state = parallel.launch(
                 c, runs, self.state, context=context, window=(a, b),
                 eff_updates=None if a == 0 else updates,
             )  # fmt: skip
-            offset = a + runs[0].trial0 - trial0  # launch step to trial step
+            at = int(np.clip(trial0 - a, 0, b - a))  # the window's trial start, as a backend clips it
+            offset = a + at - trial0  # launch step to trial step
             pieces.append(
                 [  # one product from the step, as `lif.launch` makes it
                     replace(
