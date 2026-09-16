@@ -207,13 +207,13 @@ cued groups' change times their 747:
 | 2 Hz, step 5's rate | -0.433 and -0.430 | +1.074 | 46.0 |
 | 5 Hz | -0.436 and -0.455 | +2.235 | 93.2 |
 
-So sourcing the rate cuts the off-target write by 3.7 times and does not remove it. The one-KC
-ratio in the table above, 0.298 at 0.5 Hz, is the same quantity per cell: the network's factor
-of 12.6 is that 0.298 times the 42-fold excess of untouched synapses over cued ones.
+Sourcing the rate cuts the off-target write 3.7 times and does not remove it. The instrument's
+0.298 at 0.5 Hz is the same quantity per cell: the network's 12.6 is that 0.298 times the
+42-fold excess of untouched synapses over cued ones.
 
 **Step 5's gate arms at the sourced rate**, the same six-seed block at 0.5 Hz rather than 2 Hz,
-`data/interference-step7-gate.log`. These are experimental arms at `gate_a` 0.9 matched by one
-scalar, not rule forms:
+`data/interference-step7-gate.log`. These are arms at `gate_a` 0.9 matched by one scalar, not
+rule forms:
 
 | Arm | Scale | A's cells | Untouched | Unintended over intended |
 |---|---:|---:|---:|---:|
@@ -230,14 +230,12 @@ form: at `gate_a` 1.0 and its own half-point of 7 the rule does not refit at all
 
 ## Limits and open experiments
 
-- The gate's three constants remain assumptions on a two-point EC50 measurement, and
-  [interference](interference.md#the-machr-b-comparison) holds their sources. This step adds that
-  Handler's backward pin bounds `gate_k` from above at about 4.5 trace units, a bound no biology
-  chose.
+- The gate's three constants remain assumptions on a two-point EC50 measurement, whose sources
+  are in [interference](interference.md#the-machr-b-comparison). This step adds that Handler's
+  backward pin bounds `gate_k` above at about 4.5 trace units, a bound no biology chose.
 - The weak rate is sourced but the population is not: every unintended cell fires at the weak
-  responder's rate, where about 11% of KCs are weak responders to a given odour. A row that drew
-  the weak set at Honegger's fraction would cut the network's 12.6 by roughly nine, and it is
-  the next cheap measurement.
+  responder's rate, where about 11% of KCs respond weakly to a given odour. Drawing the weak set
+  at Honegger's fraction would cut the network's 12.6 by roughly nine, the next cheap row.
 - The voltage form is untested, not refuted. It needs an odour-driven cue.
 - The resting point at 1.005 under a gate is not by itself a failure. It is the rest the model
   has when nothing writes tonically, and it may be the better operating point; the read-at-rest
