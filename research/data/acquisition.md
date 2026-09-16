@@ -82,4 +82,7 @@ of the recorded environment, not permanent properties of external services.
   14-page supplement carrying Table S1 and Table S2, all HTTP 200. `showPdf` on cell.com still
   returns the "Just a moment" stub, `-main.pdf` on the CDN answers 400, and `mmc2` to `mmc5`
   are 404, so the supplement is one file. Europe PMC's REST search answered 503 throughout, so
-  no PMC route was available and none was needed.
+  no PMC route was available and none was needed. Hallem, Ho and Carlson 2004, PII
+  S0092867404004982, serves its figures the same way but answers 404 for every `mmc` file, so
+  it has no supplementary dose table; DoOR's `Hallem.2004.EN` and `.WT` carry no concentration
+  tag either, and the dose series in this project are Hallem 2006's Table S2 alone.
