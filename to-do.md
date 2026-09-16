@@ -351,7 +351,10 @@ dilution: 3.98% +- 1.45% recruited on Turner's criterion, similar z 1.182 at 0.9
 repeat, dissimilar z 0.627, ratio 1.89. Turner's 1:1,000 is an effective dilution and DoOR's
 1:100 a liquid one, so the tenfold gap above counts Hallem's own air dilution twice; both axes
 are reported. The model does not reach Chen's 0.52, so the branch stands: the input statistics
-cannot separate the labels without per-ORN variability.
+cannot separate the labels without per-ORN variability. Open: dilution raises the similar pair's
+z while lowering recruitment, 1.102 at 4.25% to 1.219 at 3.30%, and the reading to test is that
+a sparser code keeps the cells the similar pair shares. The control is step 6's matched-loading
+instrument at the diluted input, recruitment returned to 4.25% before the pair z is re-read.
 
 Constrain absolute conditioned and rested amplitudes, full trains, and recovery within matched
 preparations. Test the 7 Hz discrepancy before attributing failure only to rates above 20 Hz.

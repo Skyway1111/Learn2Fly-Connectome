@@ -230,6 +230,13 @@ per-ORN variability.
   on Hallem's own methods, which cell.com does not serve. Both axes are reported for that reason.
 - Hallem's 10^-2 block is past the peak for 3 of 129 pairs, which the monotone curve cannot
   express; it under-predicts those by a median 27 Hz at 10^-4.
+- **Open experiment.** Dilution raises the similar pair's z while lowering recruitment, 1.102 at
+  4.25% to 1.219 at 3.30%, and reuse does not move with it, 10.4 to 10.2 times the null with
+  82.0% to 81.5% of KCs silent. The reading to test is that a sparser code keeps the most
+  strongly driven cells, which are the ones the similar pair shares. The control is step 6's own
+  matched-loading instrument: raise `V_GRADED` or lower `--apl-mohm` at the diluted input until
+  recruitment returns to 4.25%, then re-read the pair z. If the z falls back, the rise is
+  recruitment and not concentration.
 
 ## Rerun
 
