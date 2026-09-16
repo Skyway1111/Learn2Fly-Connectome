@@ -495,3 +495,5 @@ short report is dominated by the queue and only the times below were taken with 
 | `python -m pytest tests/test_gpu.py`, 13 tests, after the neuron table gained field 17 | 474 s | `data/kenyon-step7-ei-gpu-tests.log`; `ext().blocks()` 252 at both precisions |
 | `python kenyon.py --held --circuit`, three reversals back to back | 4 min for all three, the first carrying the imports and the graph load | `data/kenyon-step7-ei-inada.log`, `-60.log`, `-109.log` |
 | `python representation.py --bank --apl`, 7 arms of 150 runs plus the nested Inada figures | about 5 min | `data/kenyon-step7-ei-bank.log` |
+| `python data/record_step7_ei.py`, step 1 APL rows at two reversals | about 2 min | `data/kenyon-step7-ei-loading.log` |
+| `python -m pytest tests`, 227 tests, 3 new | 541 s | `data/kenyon-step7-ei-pytest.log`; all passed, 28 Brian2 deprecation warnings |
