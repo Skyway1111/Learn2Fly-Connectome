@@ -237,8 +237,9 @@ per-ORN variability.
         --bank --seeds 6 --dilution=-2.0 --dilution turner --dilution turner-declared \
         --dilution chen --dilution chen-declared
 
-One command, five arms, at the loading control, about 4 min of GPU. Rerun it once the
-per-family KC inhibitory reversal lands in `lif.FAMILIES`, adding `--held` to run under Inada's
-preparation.
+One command, five arms, at the loading control. Rerun it once the per-family KC inhibitory
+reversal lands in `lif.FAMILIES`, adding `--held` to run under Inada's preparation. Step 5's
+train on odour-driven cues takes the same flag, `--trained --dilution turner`, so step 7's
+odour-driven rows train on the odours they report.
 
 [Olfaction index](README.md) · [Odour representation](../mushroom-body/odour-representation.md)
