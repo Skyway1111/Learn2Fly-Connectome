@@ -729,7 +729,8 @@ class Rule:
             # The device rule stays exactly as step 4 froze it, so the gate and the
             # per-compartment constants are host-only; a device arm would silently run
             # ungated on one vector (plans 2026-09-16, 2026-09-16-bank).
-            msg = "the gate and per-compartment constants need parallel.RULE_ON_DEVICE = False"
+            msg = ("the gate and per-compartment constants have no device path: set "
+                   "parallel.RULE_ON_DEVICE = False")  # fmt: skip
             raise ValueError(msg)
         if self._view is not None:
             return self._view
