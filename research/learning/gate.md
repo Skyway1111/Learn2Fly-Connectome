@@ -5,7 +5,7 @@ as an experimental arm, and source the weak rate the whole step runs on. Step 5 
 setting a caller hands `Rule.new`
 ([the mAChR-B comparison](interference.md#the-machr-b-comparison)); the plan is
 [2026-09-16-gate](../../docs/plans/2026-09-16-gate.md). Evidence: `data/probe-gate-voltage.log`
-and the four `data/*step7-gate*` logs. The working rule is unchanged, `dfacca024c1686ca`.
+and the five `data/*step7-gate*` logs. The working rule is unchanged, `dfacca024c1686ca`.
 
 ## The verdict
 
