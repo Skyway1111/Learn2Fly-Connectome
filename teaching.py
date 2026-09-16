@@ -641,8 +641,7 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
           "expression drive them?")  # fmt: skip
     learning.show(loop_rows(df).groupby(["arm", "output"])[
         ["spikes", "dan_outside", "peak_mv", "gi_ns", "charge_pc"]].mean(), 4)  # fmt: skip
-    per_arm = summary.per_pulse
-    delivered = float(per_arm[per_arm.index.str.startswith("probe")].mean())
+    per_arm = summary.per_pulse  # over the burst's 230 ms window, the loop readout
     gap = float(per_arm.get("probe after", np.nan) - per_arm.get("probe before", np.nan))
     cue_gap = float(summary.dan_outside.get("cue trained", np.nan)
                     - summary.dan_outside.get("cue untrained", np.nan))  # fmt: skip
@@ -653,11 +652,26 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
           f"the read window and the gamma-4 dose {dose_gap:+.4g} pulse units")  # fmt: skip
     commanded = df[~df.arm.str.startswith("probe")]
     return learning.frame_bounds(commanded, arm) + [
-        (f"{arm}: the {OPTICAL_NS:g} nS probe delivers {delivered:.3f} spikes per cell per pulse, "
-         f"the half-firing regime {HALF_FIRING}, against {BASELINE_FIRING} on the 20 Hz cue",
-         HALF_FIRING[0] < delivered < HALF_FIRING[1]),
         (f"{arm}: the pairing depressed the cued gamma-4 strength", learned < plasticity.W_START),
     ], df
+
+
+def optical_delivery(circ: conditioning.Circuit, p: Params, seeds: int) -> pd.DataFrame:
+    """The 2 nS drive's spikes per DAN per pulse in `conditioning`'s own 5 ms pulse windows.
+
+    `learning.dan_timing` counts over the commanded burst's 230 ms window, which is the right
+    window for a loop readout and the wrong one for a delivered count, so the roadmap's
+    verification runs here against `circuit-baseline.md`'s table on its own 5 ms windows.
+    """
+    cue, first = conditioning.CUE_AT_MS, conditioning.CUE_AT_MS + conditioning.FORWARD_MS
+    rows = []
+    for hz in (conditioning.FROZEN["cue"]["hz"], CUE_HZ):
+        jobs = [j._replace(stimuli=[*j.stimuli, *conditioning.optical(circ.dans, first, OPTICAL_NS)])
+                for j in conditioning.cue_jobs(circ, p, seeds, conditioning.FROZEN["cue"]["fraction"], hz)]  # fmt: skip
+        for seed, s in enumerate(parallel.run_many(jobs)):
+            rows.append({"cue_hz": hz, "seed": seed, "censored": s.censored,
+                         **conditioning.dan([s], circ.dans, first, cue)})  # fmt: skip
+    return pd.DataFrame(rows)
 
 
 def teaching_block(
@@ -676,7 +690,25 @@ def teaching_block(
     print(f"\n== teaching: the reinforcement probe at {OPTICAL_NS:g} nS on a "
           f"{conditioning.FROZEN['cue']['fraction']:.0%} cue at {CUE_HZ:g} Hz, "
           f"{len(dan_cells(circ, circ.outputs[PRIMARY]))} DAN cells probed")  # fmt: skip
-    rows, frames = [], []
+    pulses = [f"pulse{k + 1}" for k in range(conditioning.PULSES)]
+    delivery = optical_delivery(circ, p, seeds)
+    print(f"the drive's delivered count in {conditioning.PULSE_WINDOW_MS:g} ms windows, the "
+          f"window circuit-baseline.md's {BASELINE_FIRING} row uses, by cue rate:")  # fmt: skip
+    learning.show(delivery.groupby("cue_hz")[[*pulses, "dan_outside", "censored"]].mean(), 4)
+    at_20 = delivery[delivery.cue_hz == conditioning.FROZEN["cue"]["hz"]][pulses].to_numpy().mean()
+    at_cue = delivery[delivery.cue_hz == CUE_HZ][pulses].to_numpy().mean()
+    print(f"{at_20:.4f} spikes per cell per pulse on the frozen {conditioning.FROZEN['cue']['hz']:g} "
+          f"Hz cue against {BASELINE_FIRING}, and {at_cue:.4f} on the block's {CUE_HZ:g} Hz cue, "
+          "which depolarises the DANs through their own KC input")  # fmt: skip
+    rows: learning.Bounds = [
+        (f"teaching: the {OPTICAL_NS:g} nS drive delivers {at_20:.3f} spikes per cell per pulse "
+         f"on the 20 Hz cue, inside {BASELINE_FIRING}",
+         BASELINE_FIRING[0] <= at_20 <= BASELINE_FIRING[1]),
+        (f"teaching: the same drive delivers {at_cue:.3f} on the {CUE_HZ:g} Hz cue, the "
+         f"half-firing regime {HALF_FIRING}", HALF_FIRING[0] < at_cue < HALF_FIRING[1]),
+        ("teaching: no delivery run censored", not bool(delivery.censored.any())),
+    ]
+    frames = []
     for arm, graph, level in arms:
         got, df = teaching_arm(c, circ, p, seeds, arm, graph, level)
         rows += got
@@ -684,14 +716,14 @@ def teaching_block(
     table = pd.concat(frames, ignore_index=True)
     probe = dan_rows(table[table.arm.str.startswith("probe")])
     print("\nthe DAN response to a reinforcement pulse, before and after one pairing, per arm, "
-          "spikes per cell per pulse:")  # fmt: skip
-    got = probe.pivot_table(index="arm_block", columns="arm", values="per_pulse")
-    got["moved"] = got["probe after"] - got["probe before"]
+          "spikes per cell over each pulse's 230 ms window:")  # fmt: skip
+    probes = probe.pivot_table(index="arm_block", columns="arm", values="per_pulse")
+    probes["moved"] = probes["probe after"] - probes["probe before"]
     # The two probes run from different snapshots, so they draw different rasters; the silenced
     # arm shares those rasters and carries no feedback, so its move is that drift alone.
-    drift = float(got.moved[arms[-1][0]])
-    got["through feedback"] = got.moved - drift
-    learning.show(got, 6)
+    drift = float(probes.moved[arms[-1][0]])
+    probes["through feedback"] = probes.moved - drift
+    learning.show(probes, 6)
     cue = dan_rows(table[table.arm.str.startswith("cue ")])
     print("the DAN set's spikes in the read window under the cue alone, trained against "
           "untrained, and the same subtraction:")  # fmt: skip
@@ -699,11 +731,11 @@ def teaching_block(
     window["moved"] = window["cue trained"] - window["cue untrained"]
     window["through feedback"] = window.moved - float(window.moved[arms[-1][0]])
     learning.show(window, 4)
-    loop = float(got["through feedback"][arms[1][0]])
+    loop = float(probes["through feedback"][arms[1][0]])
     re_exposed = float(window["through feedback"][arms[1][0]])
     rows += [
         ("teaching: the silenced arm reproduces the frozen arm's probe move, the drift control",
-         abs(float(got.moved["frozen"]) - drift) < 1e-12),
+         abs(float(probes.moved["frozen"]) - drift) < 1e-12),
         (f"teaching: the pinned arm's DAN response to reinforcement moves {loop:+.4f} spikes per "
          f"cell per pulse through MBON feedback", True),
         (f"teaching: the trained cue alone moves the DAN set {re_exposed:+.2f} spikes through "
