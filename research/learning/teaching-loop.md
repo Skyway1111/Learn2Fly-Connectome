@@ -9,9 +9,9 @@ graph=27e368cac915e7ba`, rule `dfacca024c1686ca`, the frozen appetitive gamma-4 
 
 **The finding.** The gamma-4 teaching signal is under MBON feedback, the feedback is inhibitory, and
 at the frozen strengths it is silent: MBON05 carries 93.3% of the compartment's MBON-to-DAN synapses
-and fires no spike under any cue tested. Given the one strength a source constrains the loop closes
-and runs backwards from the published models' assumption: depressing the compartment **releases**
-its own DANs, so the response to a predicted cue's reinforcement rises.
+and fires no spike under any cue tested. Given the one strength a source constrains, the loop closes
+and runs backwards from the published models: depressing the compartment **releases** its own DANs,
+so the response to a predicted cue's reinforcement rises.
 
 ## The MBON's inhibitory reversal
 
@@ -69,10 +69,8 @@ clamp and state: "We were unable to analyze the miniature EPSCs, the size of whi
 provided more mechanistic insight, due their small size." The search closes against a recorded
 negative from the lab that would make it. Cohn 2015 Fig S6A is the closest read in this compartment,
 spontaneous EPSCs in a gamma-4 MBON at -70 mV in explant, control amplitudes about 0 to 7 pA off the
-figure axis.
-
-Observation, the one sourced unitary, cross-species. Cassenaer and Laurent 2007 (Nature 448:709),
-locust KC to beta-lobe neuron, sharp-electrode paired recording in vivo: "Unitary EPSPs were large
+figure axis. The one sourced unitary is cross-species: Cassenaer and Laurent 2007 (Nature 448:709),
+locust KC to beta-lobe neuron, sharp-electrode paired recording in vivo, "Unitary EPSPs were large
 (1.58 mV +- 1.11, n = 9 pairs)", range 0.55 to 4 mV, in about 2% of tested pairs.
 
 Model result. One forced spike in each of 24 cue KCs, 100 ms apart, APL silenced: MBON05 **0.228 +-
@@ -146,8 +144,8 @@ list omits, or his driver could recruit the cholinergic MBON21 and MBON29 beside
 ## The teaching loop under the frozen rule
 
 **The loop is open at the frozen strengths.** Across the pin grid, at both reversals, no output cell
-fires one spike under the frozen 5% cue at 20 Hz, under the same cue at 100 Hz, or under an
-odour-driven PA cue at the 15 MOhm loading control, whose peak clamp current is 3 to 5 pA.
+fires one spike under the frozen 5% cue at 20 or 100 Hz or under an odour-driven PA cue at the
+15 MOhm loading control, whose peak clamp current is 3 to 5 pA.
 
 Model result, the optical drive, `conditioning`'s own 5 ms pulse windows. At the frozen 20 Hz cue
 the 2 nS pulse delivers **0.4772 spikes per cell per pulse**, inside `circuit-baseline.md`'s 0.45 to
@@ -157,12 +155,10 @@ not of the light.
 
 At the pinned level the loop closes and it is inhibitory. Under the 5% 100 Hz cue before any pairing
 the DAN set fires 10.67 spikes in the read window with MBON output live against 12.83 with it
-silenced: **MBON feedback suppresses its own compartment's DANs by 2.17 spikes, 17%**, with no
-learning involved.
-
-The DAN response to a reinforcement pulse before and after one pairing, on snapshot branches, read
-over each pulse's 230 ms window. The silenced arm shares the probes' rasters and carries no
-feedback, so its move is the raster drift and the last column subtracts it.
+silenced: **MBON feedback suppresses its own compartment's DANs by 2.17 spikes, 17%**, before any
+learning. The DAN response to a reinforcement pulse before and after one pairing, on snapshot
+branches, over each pulse's 230 ms window; the silenced arm shares the probes' rasters and carries
+no feedback, so its move is the raster drift and the last column subtracts it.
 
 | Arm | Probe before | Probe after | Moved | Through feedback |
 |---|---:|---:|---:|---:|
@@ -208,37 +204,32 @@ arms advance the rule on the host; `block` is the kernel advancing it at its own
 | block | 1006.302 | 14.00 | 0.686828 | 75.50 | 0.174760 | 0.001008 |
 
 Against the 2 ms arm, with a trial CV of 0.0186 on the charge: 10 ms moves the charge 0.00106 and
-the mean log strength 1.5e-08 with the teaching signal and the dose identical; the device block
-moves them 7.8e-06 and 6.2e-15, also identical; 50 ms moves the charge 0.00178 and the strength
-1.4e-06, both inside their bounds, but **its teaching signal does not converge**: a sixth of a DAN
-spike appears, 0.00134 per cell per pulse, and the dose moves 0.00186 against the declared 1e-3.
-**The four columns converge together at 10 ms and at the kernel's block, and not at 50 ms.** The
-currents and the learned state would have passed 50 ms on their own, which is the roadmap's point:
-exact trace integration is not convergence of the loop, and a loop claim on this circuit is evidence
-at a launch length of 10 ms or shorter.
+the mean log strength 1.5e-08 with the teaching signal and the dose identical, the device block
+7.8e-06 and 6.2e-15 and also identical; 50 ms moves the charge 0.00178 and the strength 1.4e-06,
+both inside their bounds, but **its teaching signal does not converge**: a sixth of a DAN spike
+appears, 0.00134 per cell per pulse, and the dose moves 0.00186 against the declared 1e-3. **The
+four columns converge together at 10 ms and at the kernel's block, and not at 50 ms**, where the
+currents and the learned state would have passed on their own. Exact trace integration is not
+convergence of the loop, and a loop claim here is evidence at 10 ms or shorter.
 
 ## Branches
 
-- **"Too weak at the frozen strengths: name the missing strength and pin it before 14."** Taken.
-  Three candidates, one with a source: the KC-to-MBON transmission, 0.228 mV against a locust
-  1.58, reached at route level 6.936; MBON05's input resistance, 0.208 GOhm from the anatomy rule
-  against MBON-alpha3's recorded 926 MOhm, which closes most of the same gap alone; and the
-  APL-to-MBON weight, which nothing constrains.
-- **"The DANs respond with the wrong sign: audit the routes and transmitters before 14."** Taken,
-  above. The sign survives the audit and disagrees with Cohn Fig 3D.
-- **"The DAN response to a predicted cue's reinforcement falls through MBON feedback: 14's
-  entry."** Not as written: at the pinned level the response **rises**, because the feedback is
-  inhibitory and depression releases it.
+- **"Too weak at the frozen strengths: name the missing strength."** Taken. Three candidates, one
+  with a source: the KC-to-MBON transmission, 0.228 mV against a locust 1.58, reached at route
+  level 6.936; MBON05's input resistance, 0.208 GOhm from the anatomy rule against MBON-alpha3's
+  recorded 926 MOhm, which closes most of the same gap alone; and the APL-to-MBON weight.
+- **"The DANs respond with the wrong sign: audit the routes and transmitters."** Taken, above.
+  The sign survives the audit and disagrees with Cohn Fig 3D.
+- **"The DAN response to a predicted cue's reinforcement falls through MBON feedback."** Not as
+  written: at the pinned level it **rises**, the feedback being inhibitory.
 
-Step 14's entry line is written into [the roadmap](../../to-do.md) at step 14, which is its one
-home: the loop is inhibitory, the rise is the entry, the missing strength is named and pinned,
-and 14's first perturbation is the sign test that separates Cohn's three readings.
+Step 14's entry line is written into [the roadmap](../../to-do.md) at step 14, its one home.
 
 **The comparison models.** Springer and Nawrot 2021 build the loop from an **excitatory** MBON onto
 its compartment's DAN, so depressing that MBON shrinks the teaching signal; Jiang and Litwin-Kumar
-2021 meta-learn the output-circuit weights, so the sign is an outcome of training rather than of
-anatomy. Neither carries connectome geometry, so neither predicts the sign, count or laterality of
-the projection. This step does, and predicts the opposite of both.
+2021 meta-learn the output-circuit weights, so the sign is an outcome of training and not of
+anatomy. Neither carries connectome geometry, so neither predicts the projection's sign, count or
+laterality. This step does, and predicts the opposite of both.
 
 ## Findings
 
@@ -249,11 +240,11 @@ the projection. This step does, and predicts the opposite of both.
 - **Two reinforcement probes taken a pairing apart do not share a raster.** `Session.snapshot`
   carries `experiences`, so branches from one snapshot match and a snapshot two experiences later
   does not. The silenced arm supplies the drift and every reported effect subtracts it.
-- **`learning.dan_timing` counts over the burst's 230 ms window, `conditioning.dan` over 5 ms**,
-  so a delivered count compared to `circuit-baseline.md` must use the second.
-- **`conditioning.read`'s third positional parameter is named `cue`**, so a `cue=` label collides.
-- **`lif.reference_leak` re-solves on the full 165,122-cell graph whenever any uppercase `lif`
-  table changes**, and caches one key, so an alternating grid re-solves twice per switch.
+- Three call-site traps: **`learning.dan_timing` counts over the burst's 230 ms window and
+  `conditioning.dan` over 5 ms**, so a delivered count compared to `circuit-baseline.md` must use
+  the second; **`conditioning.read`'s third positional parameter is named `cue`**, so a `cue=`
+  label collides; and **`lif.reference_leak` re-solves on the full 165,122-cell graph whenever any
+  uppercase `lif` table changes** and caches one key, so an alternating grid re-solves per switch.
 - **Hafez 2023's published KC-to-MBON conductance cites Hige 2015 for a locust number**, where its
   preprint says plainly the 1.58 mV is Cassenaer and Laurent's; its synaptic tau 0.44 ms is Su and
   O'Dowd 2003's rise time, not their 1.4 ms decay.
@@ -262,8 +253,7 @@ the projection. This step does, and predicts the opposite of both.
 
 - The cue is commanded on KC terminals, so the APL cannot shape it: the GATE track measured that
   every KC's membrane stays at rest there. Nothing here reads a KC's voltage, but the APL arms
-  cannot test inhibition of the cue itself and the pin grid's odour row is the only place they
-  could.
+  cannot test inhibition of the cue itself and the pin grid's odour row is the only place they could.
 - The reversal seam moves `lif.E_I` for every GABA-receiving cell; the scope is measured above and
   a per-family reversal in `lif.FAMILIES` is the minimal form, which the REVERSAL track owns.
 - The pin is a cross-species assumption and is not written into `lif.ROUTES`.
