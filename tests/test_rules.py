@@ -169,6 +169,29 @@ def test_the_leak_puts_an_in_vivo_family_at_its_recorded_rest(
     assert abs(s.v[0].mean() - rest) < 1.0
 
 
+def test_a_family_reversal_moves_that_family_s_solved_leak_and_invalidates_the_cache(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`E_I_FAMILY` is in `reference_leak`'s key, so an IN_VIVO leak reading it re-solves."""
+    monkeypatch.setattr(lif, "SPONTANEOUS", {("class", "olfactory"): 200.0})
+    # the whole GABA weight on the fast route, so the drive reads `e_i` and not E_K
+    monkeypatch.setattr(lif, "ROUTES", {(("class", "olfactory"), ("class", "ALPN")): (1.0, 0.0)})
+    k = 4
+    neurons = pd.DataFrame({
+        "bodyId": range(k + 1), "type": ["o"] * k + ["p"], "class": ["olfactory"] * k + ["ALPN"],
+        "nt": ["gaba"] * k + ["acetylcholine"],
+    })  # fmt: skip
+    ptr, post = np.arange(k + 2).clip(max=k), np.full(k, k, np.int32)
+    c = connectome.Connectome(ptr, post, np.full(k, -30.0, np.float32), neurons,
+                              np.full(k + 1, TEST_SYNAPSES))  # fmt: skip
+    before = lif.operating_point(c, P)[0][k]
+    assert lif.depolarisation(c, P)[k] < 0  # GABA at -60 below the PN's recorded rest
+    monkeypatch.setattr(lif, "E_I_FAMILY", {("class", "ALPN"): -85.0})
+    after = lif.operating_point(c, P)[0][k]
+    assert lif.rules(c, P)["e_i"].tolist() == [lif.E_I] * k + [-85.0]
+    assert after > before  # a lower reversal hyperpolarises more, so the solved leak sits higher
+
+
 def test_by_family_applies_rows_by_specificity_and_conjunctions() -> None:
     neurons = pd.DataFrame({
         "bodyId": range(4), "superclass": ["s"] * 4, "class": ["c", "c", "d", "c"],

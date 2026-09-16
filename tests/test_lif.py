@@ -36,11 +36,12 @@ def steps_of(spikes: lif.Spikes, neuron: int) -> np.ndarray:
 
 def euler(  # noqa: PLR0913 - the step
     v: float, ge: float, gi: float, p: lif.Params, r: float, tau_m: float, gb: float = 0.0,
-    gs: float = 0.0,
+    gs: float = 0.0, e_i: float | None = None,
 ) -> float:  # fmt: skip
     """One exponential-Euler step of v with the conductances frozen, the kernel's expression."""
+    e_i = lif.E_I if e_i is None else e_i  # the cell's own reversal, the network's by default
     total = r * (ge + gi + gb + gs)
-    v_inf = (p.v_rest + r * ((ge + gs) * lif.E_E + gi * lif.E_I + gb * lif.E_K)) / (1 + total)
+    v_inf = (p.v_rest + r * ((ge + gs) * lif.E_E + gi * e_i + gb * lif.E_K)) / (1 + total)
     return v_inf + (v - v_inf) * np.exp(-p.dt / tau_m) * np.exp(-p.dt / tau_m * total)
 
 
@@ -63,6 +64,7 @@ def slow_response(  # noqa: PLR0913 - the events, the cell and the two decays
 def response(  # noqa: PLR0913 - the impulse, the cell, where it starts and what lands later
     ge0: float, gi0: float, p: lif.Params, r: float, steps: int, v0: float | None = None,
     inputs: dict[int, tuple[float, float]] | None = None, accumulate: bool = False,  # noqa: FBT001, FBT002 - the rule
+    e_i: float | None = None,
 ) -> tuple[np.ndarray, list[int]]:  # fmt: skip
     """v per step as the probe sees it after an impulse (ge0, gi0) at v0, and the crossing steps."""
     # The kernel's step: v held R - 1 steps with g decaying, input dropped from the spike step on
@@ -73,7 +75,7 @@ def response(  # noqa: PLR0913 - the impulse, the cell, where it starts and what
     for t in range(steps):
         ref = max(ref - 1, 0)
         if ref == 0:
-            v = euler(v, ge, gi, p, r, p.tau_m)
+            v = euler(v, ge, gi, p, r, p.tau_m, e_i=e_i)
         ge, gi = ge * ag, gi * ag
         out.append(v)
         if ref == 0 and v > p.v_th:
@@ -145,6 +147,25 @@ def test_inh_ratio_scales_the_inhibitory_conductance_only(
     want, crossings = response(ge0, gi0, p, r, 300)
     assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
     assert steps_of(s, 2).tolist() == [DELIVERED + 1 + k for k in crossings]
+
+
+def test_a_family_reversal_sets_that_cell_s_inhibitory_driving_force(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`E_I_FAMILY`'s row is the target's `e_i` column; every other cell keeps the network's."""
+    monkeypatch.setattr(lif, "E_I_FAMILY", {("type", "c"): -85.0})
+    c = fan_in([200, -200])
+    assert lif.rules(c, P)["e_i"].tolist() == [lif.E_I, lif.E_I, -85.0]
+    force = lif.Stimulus(np.array([0, 1]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = probe_after(c, P, 2, [force])
+    r = lif.resistance(c)[2]
+    ge0, gi0 = 200 * P.gain * lif.G_SYN, 200 * P.gain * lif.G_SYN
+    want, crossings = response(ge0, gi0, P, r, 300, e_i=-85.0)
+    assert not crossings
+    assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
+    # 25 mV more driving force at the -52 mV rest: the network's -60 no longer describes the cell
+    at_default = response(ge0, gi0, P, r, 300)[0]
+    assert (want < at_default).all()
 
 
 def test_per_ms_rate_array_forces_the_named_milliseconds_only(fan_in: Callable) -> None:
@@ -653,6 +674,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     # state; the slow routes, metabotropic, land once per delay block at its last step's end.
     eqs = """
     dv/dt = (v_rest - v + r * ((ge + gs) * (e_e - v) + gi * (e_i - v) + gb * (e_k - v))) / tau_m : volt (unless refractory)
+    e_i : volt (constant)
     dge/dt = -ge / tau_s : 1
     dgi/dt = -gi / tau_s : 1
     dgb/dt = -gb / tau_gb : 1
@@ -675,10 +697,11 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
         reset="v = v_reset",
         refractory="rfc", method="exponential_euler",
         namespace={
-            "e_e": lif.E_E * b2.mV, "e_i": lif.E_I * b2.mV, "e_k": lif.E_K * b2.mV, "stim": stim,
+            "e_e": lif.E_E * b2.mV, "e_k": lif.E_K * b2.mV, "stim": stim,
         },
     )  # fmt: skip
     group.v = rules["v_rest"] * b2.mV
+    group.e_i = rules["e_i"] * b2.mV  # the cell's own GABA-A reversal (lif.E_I_FAMILY)
     group.v_rest = rules["v_rest"] * b2.mV
     group.v_reset = rules["v_reset"] * b2.mV
     group.r = rules["r"]
@@ -737,6 +760,7 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     })  # fmt: skip
     monkeypatch.setattr(lif, "GS", {("nt", "acetylcholine"): 120.0})
     monkeypatch.setattr(lif, "TAU_S", {("nt", "gaba"): 9.3})  # a family's own fast decay
+    monkeypatch.setattr(lif, "E_I_FAMILY", {("nt", "gaba"): -85.0})  # and its own reversal
     duration = 300.0
     c = sub5k
     assert c.n <= 5000

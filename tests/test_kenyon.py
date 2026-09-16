@@ -73,9 +73,12 @@ def test_the_preparation_injects_a_holding_current_and_restores_every_table(full
     p = lif.Params(gain=lif.NETWORK_GAIN)
     before = lif.operating_point(full, p)
     r = lif.resistance(full)
+    kc_reversal = lif.E_I_FAMILY[kenyon.KC_FAMILY]
+    assert kc_reversal != lif.E_I, "step 6 refuted the network E_I for a KC at Inada's hold"
     with kenyon.preparation():
         rest, v_th, reset, tau = lif.operating_point(full, p)
-        assert lif.E_I == kenyon.INADA_E_I_MV
+        assert lif.E_I == -60.0  # the preparation is the KCs' alone: the network constant holds
+        assert lif.E_I_FAMILY[kenyon.KC_FAMILY] == kc_reversal
         for idx in kenyon.kcs(full).values():
             assert np.allclose(rest[idx], kenyon.INADA_HOLD_MV)
             # v_th, v_reset, tau_m and R_in belong to the cell: a DC hold moves none of them
@@ -85,17 +88,31 @@ def test_the_preparation_injects_a_holding_current_and_restores_every_table(full
             assert np.allclose(r[idx], lif.resistance(full)[idx])
             # the hold is hyperpolarising, as Inada's methods state, at this many pA
             assert (kenyon.INADA_HOLD_MV - np.median(before[0][idx])) / np.median(r[idx]) < 0
-        # `lif.E_I` is one network constant, so the IN_VIVO families, whose leak is solved from
-        # a drive that reads it, move too. Nothing else does, and they move under 0.05 mV.
-        outside = ~np.isin(np.arange(full.n), np.concatenate(list(kenyon.kcs(full).values())))
-        drifted = outside & ~np.isclose(rest, before[0])
-        assert drifted.sum() < 20
-        assert np.abs(rest[drifted] - before[0][drifted]).max() < 0.05
-        in_vivo = np.any([lif.family(full, key) for key in lif.IN_VIVO], axis=0)
-        assert not (drifted & ~in_vivo).any()
-    assert lif.E_I == -60.0
+        # The reversal is a KC family row, not the network constant, so no cell outside the
+        # Kenyon cells moves at all: the whole-brain gate cannot see this arm.
+        held = np.zeros(full.n, bool)
+        held[np.concatenate(list(kenyon.kcs(full).values()))] = True
+        assert (rest[~held] == before[0][~held]).all()
+        # The reversal is the class's, so it reaches the three Kenyon cells whose type is
+        # unlabelled and which therefore take no FAMILIES row and no holding current.
+        kc = lif.family(full, kenyon.KC_FAMILY)
+        assert (kc & ~held).sum() == 3
+        e_i = lif.rules(full, p)["e_i"]
+        assert (e_i[kc] == kc_reversal).all()
+        assert (e_i[~kc] == lif.E_I).all()
     restored = zip(lif.operating_point(full, p), before, strict=True)
     assert all(np.allclose(a, b) for a, b in restored)
+
+
+def test_the_preparation_sweeps_the_kc_reversal_and_restores_the_declared_one(full) -> None:
+    p = lif.Params(gain=lif.NETWORK_GAIN)
+    declared = lif.E_I_FAMILY[kenyon.KC_FAMILY]
+    kc = lif.family(full, kenyon.KC_FAMILY)
+    with kenyon.preparation(kenyon.INADA_E_I_MV):
+        e_i = lif.rules(full, p)["e_i"]
+        assert (e_i[kc] == kenyon.INADA_E_I_MV).all()
+        assert (e_i[~kc] == lif.E_I).all()
+    assert lif.E_I_FAMILY[kenyon.KC_FAMILY] == declared
 
 
 def test_door_resolves_turner_s_panel_by_name_or_cas() -> None:

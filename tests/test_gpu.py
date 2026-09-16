@@ -83,12 +83,20 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
 def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
     full: connectome.Connectome, p: lif.Params, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With both slow routes in force: GABA-B, the terminals' division, the ORN's two components."""
+    """With both slow routes in force: GABA-B, the terminals' division, the ORN's two components.
+
+    Three distinct inhibitory reversals across the graph, the Kenyon cells' declared one among
+    them, so the `E_I` table field is held against the CPU column at a value that is not E_I.
+    """
     monkeypatch.setattr(lif, "ROUTES", lif.ROUTES | lif.GABA_B_ROUTES | {
         (("class", "olfactory"), ("class", "ALPN")): (1.4, 0.6)
     })  # fmt: skip
     monkeypatch.setattr(lif, "GS", {("class", "ALPN"): 120.0})
     monkeypatch.setattr(lif, "DEPRESSION", {("class", "olfactory"): (0.23, 1006.0, 0.09, 629.0)})
+    monkeypatch.setattr(lif, "E_I_FAMILY", lif.E_I_FAMILY | {("class", "ALPN"): -85.0})
+    e_i = lif.rules(full, p)["e_i"]
+    assert sorted(np.unique(e_i).tolist()) == [-85.0, lif.E_I_FAMILY[("class", "Kenyon_Cell")],
+                                               lif.E_I]  # fmt: skip
     assert (lif.routed(full)[1] < 0).sum() > 100_000
     assert (lif.routed(full)[1] > 0).sum() > 30_000  # the 33,821 ORN-to-PN edges
     assert lif.baseline_ms(full, p) == 5 * lif.TAU_GB
