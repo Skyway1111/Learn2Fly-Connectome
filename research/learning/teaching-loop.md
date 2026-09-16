@@ -115,6 +115,38 @@ by inhibition.
 
 ## The transmitter audit
 
+Observation, Cohn 2015 Fig 3D. Activating the gamma-4 MBON with ATP on P2X2 excites the gamma-4
+DANs, p 6.61e-6, and the gamma-5 DANs, p 1.30e-5, and inhibits the gamma-2 and gamma-3 DANs,
+p 1.61e-4 and 1.57e-3. Every DAN trace in that paper is min-max normalised per trace, so the
+sign and the paired-t p value are the whole of the comparable content: there is no rate, no
+dF/F and no percent change for any DAN anywhere in it. Cohn states the influence is
+multisynaptic and does not claim a monosynaptic connection.
+
+Model result. The monosynaptic route carries the opposite sign. `connectome.SIGN` maps
+glutamate to -1 on the Shiu convention, and MBON05's glutamate is 93.3% of the gamma-4
+MBON-to-DAN projection, so the model's gamma-4 MBON inhibits its own compartment's DANs.
+
+Model result, the receptor prior, Davie 2018 through `build_routes.GENES`, read by
+`teaching.receptor_prior`.
+
+| Cluster | Cells | GluClalpha fraction | mean | mGluR fraction | VGlut fraction |
+|---|---:|---:|---:|---:|---:|
+| PAM | 222 | 0.788 | 1.658 | 0.036 | 0.171 |
+| Dopaminergic | 125 | 0.728 | 1.342 | 0.208 | 0.312 |
+| MBON | 257 | 0.646 | 1.421 | 0.249 | 0.323 |
+
+The inhibitory glutamate receptor is called on the PAM cluster well above
+`build_routes.EXPRESSED` 0.5, so the model's sign carries a receptor prior and is not an
+artifact of the transmitter table alone. The gene list holds no ionotropic excitatory glutamate
+receptor, so it cannot exclude one, and atlas expression is a prior rather than evidence that an
+unobserved receptor is absent.
+
+Three readings remain open and they are 14's first experiment. Cohn's net excitation could come
+from the multisynaptic path he names; the PAM cells could carry an excitatory glutamate receptor
+the gene list omits; or his gamma-4 MBON driver could recruit the cholinergic MBON21 and MBON29
+beside MBON05, whose 44 synapses are excitatory in the model. Silencing MBON05 alone against
+MBON21 and MBON29 alone separates the three.
+
 ## The teaching loop under the frozen rule
 
 ## Launch-length convergence
