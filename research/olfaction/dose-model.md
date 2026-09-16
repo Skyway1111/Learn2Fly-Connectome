@@ -2,7 +2,7 @@
 
 Step 11's first paragraph, run for step 7's odour-driven rows. Instruments: `build_hallem.py`,
 `kenyon.dose_rates`, `data/probe_dose_scale.py`, `representation.py --dilution`. Logs:
-`data/odour-step7-dose-hallem.log`, `-dilution.log`, `-bank.log`. Plan:
+`data/odour-step7-dose-hallem.log`, `-dilution.log`, `-bank.log`, `-bank-rerun.log`. Plan:
 [2026-09-16-dose-model](../../docs/plans/2026-09-16-dose-model.md). It replaces the linear
 tenfold scaling step 6 carried in
 [the odour bank](../mushroom-body/odour-representation.md#the-odour-bank).
@@ -15,11 +15,11 @@ paraffin oil, spikes/s above spontaneous, 4 to 6 trials per cell by Turner 2008'
 the same data. It is Figure 7C's source. The numbers are tabulated from the PDF's own text
 layer, not digitized, so they carry no scale error.
 
-All ten dose odorants are in Turner's 25-odour panel: ethyl acetate, pentyl acetate,
-ethyl butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-butanedione,
-2-heptanone, geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol,
-Turner's and Chen's blend components, so their 1:100 rates stay DoOR's merged consensus. That
-substitution is step 6's and is unchanged here.
+All ten dose odorants are in Turner's 25-odour panel: ethyl acetate, pentyl acetate, ethyl
+butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-butanedione, 2-heptanone,
+geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol, Turner's and
+Chen's blend components, so their 1:100 rates stay DoOR's merged consensus, step 6's
+substitution unchanged.
 
 No source stood in for Table S2 and none had to. DoOR's 42 datasets carry no dose series: every
 electrophysiology set is one concentration, almost all 10^-2, and its only concentration-tagged
@@ -91,12 +91,12 @@ odorant's 10^-4, 10^-6 and 10^-8 predicted from its 10^-2 pin alone, 387 points.
 | One retained fraction per decade | 28.84 | 8.08 | 4.36 | 39.50 | 29.75 | 7.09 |
 | Linear in the dilution, step 6's | 36.90 | 4.00 | -10.52 | 54.78 | 32.37 | 5.95 |
 
-A per-receptor slope loses, 30.79 against 29.31: with 3 to 27 points per receptor two of the
-22 fitted slopes run into the grid's 3.0 cap, Or19a and Or43a, so the slope is not identified
-per receptor on this table. The constant-fraction form ties on rms and loses on the median and
-on bias, and it is the null the step exists to replace: one fraction per decade is a scalar on
-the ORN vector, so it moves no ORN correlation and has no ceiling above 10^-2. The linear
-scaling loses on every column and under-predicts by 10.5 Hz.
+A per-receptor slope loses, 30.79 against 29.31: with 3 to 27 points per receptor two of the 22
+fitted slopes run into the grid's 3.0 cap, Or19a and Or43a, so the slope is not identified per
+receptor here. The constant-fraction form ties on rms and loses on the median and on bias, and
+it is the null the step exists to replace: one fraction per decade is a scalar on the ORN
+vector, so it moves no ORN correlation and has no ceiling above 10^-2. The linear scaling loses
+on every column and under-predicts by 10.5 Hz.
 
 Model result, per receptor, the shared slope's residual in Hz rms. Five receptors carry most of
 its error: Or85b 61.4, Or82a 51.4, Or19a 44.3, Or7a 43.2, Or35a 36.8. Twelve sit under 11 Hz.
@@ -136,8 +136,8 @@ On the flow-corrected axis Chen's two alcohols sit at Hallem's own concentration
 
 Model result, `data/probe_dose_scale.py`, `data/odour-step7-dose-dilution.log`: one entry per
 glomerulus shared by the three stimuli, Olsen's transform, Pearson r per pair, off GPU. The
-linear arm reproduces step 6's recorded run exactly, 0.689 and 0.929 at the pin and 0.721 and
-0.704 a decade below.
+linear arm reproduces step 6's run exactly, 0.689 and 0.929 at the pin, 0.721 and 0.704 a
+decade below.
 
 | Arm and dilution | above 0.9 R_max, 4O:1M / 1O:4M / PA | ORN r sim | PN r sim | ORN r dis | PN r dis |
 |---|---|---:|---:|---:|---:|
@@ -230,12 +230,11 @@ per-ORN variability.
 - Hallem's 10^-2 block is past the peak for 3 of 129 pairs, which the monotone curve cannot
   express; it under-predicts those by a median 27 Hz at 10^-4.
 - **Open experiment.** Dilution raises the similar pair's z while lowering recruitment, 1.102 at
-  4.25% to 1.219 at 3.30%, and reuse does not move with it, 10.4 to 10.2 times the null with
-  82.0% to 81.5% of KCs silent. The reading to test is that a sparser code keeps the most
-  strongly driven cells, which are the ones the similar pair shares. The control is step 6's own
-  matched-loading instrument: raise `V_GRADED` or lower `--apl-mohm` at the diluted input until
-  recruitment returns to 4.25%, then re-read the pair z. If the z falls back, the rise is
-  recruitment and not concentration.
+  4.25% to 1.219 at 3.30%, and reuse does not move with it, 10.4 to 10.2 times the null at 82.0%
+  to 81.5% silent. The reading to test is that a sparser code keeps the most strongly driven
+  cells, which are the ones the similar pair shares. The control is step 6's matched-loading
+  instrument: raise `V_GRADED` or lower `--apl-mohm` at the diluted input until recruitment
+  returns to 4.25%, then re-read the pair z. If it falls back, the rise is recruitment.
 
 ## Rerun
 
