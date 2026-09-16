@@ -58,6 +58,9 @@ PREDICTED = {40.0: 0.39, 60.0: 0.18, 90.0: 0.03, 120.0: -0.03}
 ENTRY_TOL = 0.15  # the network within this of each predicted point
 ENTRY_HOLDS = (0.25, 0.10)  # retains at least this at 40 min, at most this at 180 min
 DRIFT = 0.05  # a column no cue drives moves less than this in strength over a run
+CASCADE_DRAWS = 32  # background streams the cascade's signal and noise are measured over
+CASCADE_STREAMS = ("random memories", "our reads")  # what one trial writes, both declared
+READ_WRITE = 0.01  # of a pairing: one cue-only read's write back under TONIC (tonic-writing.md)
 
 
 def circuit(c: connectome.Connectome, sub: connectome.Connectome | None = None
@@ -369,6 +372,22 @@ def branch_rows(table: pd.DataFrame) -> learning.Bounds:
     return rows
 
 
+def trial_drive(stream: str, phi: dict[str, np.ndarray], k: int, steps: int,  # noqa: PLR0913
+                rng: np.random.Generator, cells: int, size: int) -> np.ndarray:  # fmt: skip
+    """What one 25 s step writes in the cascade's currency, under the declared stream."""
+    # Two mappings, both declared. Their own benchmark stores a fresh random memory every step.
+    # Ours stores nothing new: the protocol's only writes in an interval are the two cue-only
+    # reads that end it, each worth about READ_WRITE of a pairing back towards the resting
+    # strength (tonic-writing.md), and the tonic background has no analogue in their currency.
+    if stream == "our reads":
+        if k < steps - 2:
+            return np.zeros(cells)
+        return READ_WRITE * phi["a" if k == steps - 2 else "b"]
+    drive = np.zeros(cells)
+    drive[rng.choice(cells, size, replace=False)] = -1.0
+    return drive
+
+
 class Cascade:
     """Benna and Fusi 2016's coupled multiscale store, their equations, one chain per unit."""
 
@@ -408,40 +427,53 @@ def cascade_block(c: connectome.Connectome,
     """The cascade at our state budget on the same codes, one time step per writing trial."""
     # Our reads are writes under TONIC, so each trial is one of their stored memories: A, then
     # B, then a random pattern per read. The background's size is our own cue's, an assumption.
-    comp = learning.comps(c, circ)
-    rule = Rule.new(comp, 1)
-    units = len({(int(comp.kc_row[e]), int(col)) for e, col in np.argwhere(comp.share > 0)})
-    depth = rule.states // units
-    print(f"\n== the cascade: Benna and Fusi 2016 at {units:,} units by {depth} variables, "
-          f"{units * depth:,} states against the rule's {rule.states:,}")  # fmt: skip
+    rule = Rule.new(learning.comps(c, circ), 1)
     kcs = np.unique(circ.plastic.pre.to_numpy())
     index = {int(cell): q for q, cell in enumerate(kcs)}
-    rng = np.random.default_rng(0)
+    # One chain per KC and compartment. Both take the same drive here, so the two are identical
+    # and one is simulated; the budget counts both against the rule's states.
+    depth = rule.states // (2 * kcs.size)
+    state = 2 * kcs.size * depth
+    print(f"\n== the cascade: Benna and Fusi 2016 at {kcs.size:,} KCs by two compartments by "
+          f"{depth} variables, {state:,} states against the rule's {rule.states:,}; the signal "
+          f"and the noise over {CASCADE_DRAWS} background streams")  # fmt: skip
     rows = []
     for overlap, isi_b, label in CONDITIONS:
         a, b = patterns(circ, overlap)
-        phi = {name: np.zeros(kcs.size) for name in ("a", "b")}
+        phi = {}
         for name, cells in (("a", a), ("b", b)):
+            phi[name] = np.zeros(kcs.size)
             phi[name][[index[int(cell)] for cell in cells if int(cell) in index]] = 1.0
-        fly = Cascade(kcs.size, depth)
-        fly.step(-phi["a"])  # an appetitive pairing depresses the cue's synapses
-        got = fly.read(phi["a"])
-        fly.step(-phi["b"] if isi_b > 0 else phi["b"])  # the erase arm potentiates B's cells
-        done = 0
-        for minute in READS_MIN:
-            steps = int(minute * 60000 / conditioning.ITI_MS) - done
-            done += steps
-            for _ in range(steps):
-                draw = np.zeros(kcs.size)
-                draw[rng.choice(kcs.size, a.size, replace=False)] = 1.0
-                fly.step(-draw)
-            rows.append({"condition": label, "arm": "cascade", "cue": "a",
-                         "stage": f"{minute:g} min", "retained": fly.read(phi["a"]) / got,
-                         "state": fly.state})  # fmt: skip
+        control = np.zeros(kcs.size)  # a cue of A's size that is never stored: their noise
+        control[np.random.default_rng(1).choice(kcs.size, a.size, replace=False)] = 1.0
+        for stream in CASCADE_STREAMS:
+            got = {"a": [], "control": []}
+            for draw in range(CASCADE_DRAWS):
+                rng = np.random.default_rng(draw)
+                fly = Cascade(kcs.size, depth)
+                fly.step(-phi["a"])  # an appetitive pairing depresses the cue's synapses
+                fly.step(-phi["b"] if isi_b > 0 else phi["b"])  # the erase arm potentiates B's
+                reads, done = [], 0
+                for minute in (0.0, *READS_MIN):
+                    steps = int(minute * 60000 / conditioning.ITI_MS) - done
+                    for k in range(steps):  # a trial under TONIC writes: one memory each
+                        fly.step(trial_drive(stream, phi, k, steps, rng, kcs.size, a.size))
+                    done += steps
+                    reads.append((fly.read(phi["a"]), fly.read(control)))
+                got["a"].append([x for x, _ in reads])
+                got["control"].append([y for _, y in reads])
+            signal = np.mean(got["a"], 0) - np.mean(got["control"], 0)
+            noise = np.std(got["control"], 0)
+            rows += [{"condition": label, "arm": "cascade", "stream": stream, "cue": "a",
+                      "stage": f"{minute:g} min", "retained": signal[q] / signal[0],
+                      "snr": abs(signal[q]) / noise[q] if noise[q] > 1e-9 else np.nan, "state": state}
+                     for q, minute in enumerate((0.0, *READS_MIN))]  # fmt: skip
     table = pd.DataFrame(rows)
-    learning.show(table.pivot_table(index="condition", columns="stage", values="retained",
-                                    sort=False), 4)  # fmt: skip
-    return [("cascade: its state budget is at most the rule's", units * depth <= rule.states)], table
+    for value in ("retained", "snr"):
+        print(f"  the cascade's {value}; its noise is the never-stored cue's read:")
+        learning.show(table.pivot_table(index=["stream", "condition"], columns="stage",
+                                        values=value, sort=False), 4)  # fmt: skip
+    return [("cascade: its state budget is at most the rule's", state <= rule.states)], table
 
 
 def state_block(c: connectome.Connectome, circ: conditioning.Circuit) -> learning.Bounds:
