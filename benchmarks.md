@@ -493,6 +493,6 @@ Step 11's dose model, 2026-09-16, the bounded circuit at the 15 MOhm loading con
 |---|---|---|
 | `python build_hallem.py`, the tabulation, its calibration checks, the fit, the held-out table and the overlay | 18 s, CPU | `data/odour-step7-dose-hallem.log`; checks pass, exit 0 |
 | `python data/probe_dose_scale.py`, three arms over eleven dilutions | 5 s, CPU | `data/odour-step7-dose-dilution.log`; the linear arm reproduces step 6's 0.929 and 0.416 at the pin and its 0.721 and 0.704 a decade below |
-| `python representation.py --bank --seeds 6` at five dilutions, 750 runs | | `data/odour-step7-dose-bank.log`, reproduced in `-bank-rerun.log`; no run censored |
+| `python representation.py --bank --seeds 6` at five dilutions, 750 runs | 145 s | `data/odour-step7-dose-bank.log`; `-bank-rerun.log` reproduces every printed number, the two differing only in the wrapper's wait lines and the arm's identity digest, which hashes the settings dict; no run censored |
 | `python -m pytest tests` | | `data/odour-step7-dose-pytest.log` |
 
