@@ -49,7 +49,7 @@ ARMS = {"bank": {"g4": FAST_MS, "a1": SLOW_MS},
 CONDITIONS = ((1 / 3, conditioning.FORWARD_MS, "0.33"),
               (0.0, conditioning.FORWARD_MS, "0.00"),
               (1 / 3, interference.REVERSAL_MS, "0.33 erase"))  # fmt: skip
-READS_MIN = (5.0, 10.0, 20.0, 40.0, 60.0)  # after B's pairing, beside the 25 s read
+READS_MIN = (10.0, 20.0, 40.0, 60.0)  # after B's pairing, beside the 25 s read
 ENTRY_MIN = (60.0, 90.0, 120.0, 180.0)  # the entry condition's hours, after its 25 s reads
 ENTRY_READS = 96  # cue-only reads at ITI_MS: 40 min of them
 RUN_IN_MS = 120000.0  # the tonic run-in, learning.tonic_runner's
@@ -265,7 +265,7 @@ def ratios(df: pd.DataFrame, cue: str) -> pd.DataFrame:
     rows = []
     for stage, g in out[out.phase == "post"].groupby("arm", sort=False):
         post = g.pivot_table(index="seed", columns="output", values="charge_pc")
-        summed = post.sum(1) / pre.sum(1)
+        summed = post.sum(axis=1) / pre.sum(axis=1)
         rows.append({"cue": cue, "stage": stage,
                      **{cell: float((post[cell] / pre[cell]).mean()) for cell in COLUMN.values()},
                      "sum": float(summed.mean()), "sum_sd": float(summed.std())})  # fmt: skip
@@ -281,12 +281,20 @@ def retained(table: pd.DataFrame, acquired: str) -> pd.DataFrame:
     return out
 
 
+KEY = ["output", "compartment", "group"]  # a compartment's rows repeat on both output cells
+
+
 def trace_left(strengths: pd.DataFrame) -> pd.DataFrame:
     """Add `left`: each group and column's move as a share of what A's pairing wrote there."""
     # The readout cannot separate A's trace from B's write on the shared cells; this can.
-    key = pd.MultiIndex.from_frame(strengths[["compartment", "group"]])
-    wrote = strengths[strengths.stage == "learn_a"].set_index(["compartment", "group"]).change
+    key = pd.MultiIndex.from_frame(strengths[KEY])
+    wrote = strengths[strengths.stage == "learn_a"].set_index(KEY).change
     return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+
+
+def own(strengths: pd.DataFrame) -> pd.DataFrame:
+    """The rows where a compartment is read on the output cell that carries it."""
+    return strengths[strengths.output == strengths.compartment.map(COLUMN)]
 
 
 def arm_block(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm and its overlap
@@ -334,18 +342,15 @@ def arm_block(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm an
     print("the charge over pre, each output and the two summed, and the change left of the cue's"
           " own acquisition:")  # fmt: skip
     learning.show(reads.drop(columns=["arm", "condition"]), 4)
-    print("the labelled strengths of the two banked columns against the pre-pairing state:")
-    learning.show(strengths[strengths.compartment.isin(COLUMN)]
-                  .pivot_table(index=["compartment", "group"], columns="stage", values="w_after",
-                               sort=False), 4)  # fmt: skip
+    print("each column's labelled strengths on its own output cell, against the pre-pairing state:")
+    learning.show(own(strengths).pivot_table(index=["compartment", "group"], columns="stage",
+                                             values="w_after", sort=False), 4)  # fmt: skip
     print("of what A's pairing wrote in each group and column, the share left:")
-    learning.show(strengths[strengths.compartment.isin(COLUMN)]
-                  .pivot_table(index=["compartment", "group"], columns="stage", values="left",
-                               sort=False), 4)  # fmt: skip
+    learning.show(own(strengths).pivot_table(index=["compartment", "group"], columns="stage",
+                                             values="left", sort=False), 4)  # fmt: skip
     rows = learning.frame_bounds(df, block)
-    drift = strengths[(strengths.stage == f"{READS_MIN[-1]:g} min")
-                      & (strengths.group == "untouched")
-                      & strengths.compartment.isin(COLUMN)]  # fmt: skip
+    kept = own(strengths)
+    drift = kept[(kept.stage == f"{READS_MIN[-1]:g} min") & (kept.group == "untouched")]
     rows.append((f"{block}: the untouched cells' banked columns move under {DRIFT} over the run",
                  bool((drift.change.abs() < DRIFT).all())))  # fmt: skip
     return rows, reads, strengths.assign(block=block), df
@@ -368,11 +373,16 @@ def bank_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
     rows, reads, strengths, frames = [], [], [], []
     for overlap, isi_b, label in CONDITIONS:  # a cut run still holds every arm of a condition
         for arm, columns in ARMS.items():
-            got, read, strength, df = arm_block(
-                c, circ, p, seeds, arm, overlap, isi_b, label,
-                {k: rules[v] for k, v in columns.items()},
-                {k: rests[v] for k, v in columns.items()}, common,
-            )
+            try:  # one arm's defect must not cost the hours the others ran for
+                got, read, strength, df = arm_block(
+                    c, circ, p, seeds, arm, overlap, isi_b, label,
+                    {k: rules[v] for k, v in columns.items()},
+                    {k: rests[v] for k, v in columns.items()}, common,
+                )
+            except Exception:  # noqa: BLE001 - the verdict records the arm as a miss
+                traceback.print_exc(file=sys.stdout)
+                rows.append((f"{arm} {label}: the arm ran", False))
+                continue
             rows += got
             reads.append(read)
             strengths.append(strength)
@@ -383,7 +393,8 @@ def bank_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
     learning.show(table[table.cue == "a"].pivot_table(index=["condition", "arm"], columns="stage",
                                                       values="retained", sort=False), 4)  # fmt: skip
     print("the same on the strengths A's pairing wrote in the cells B never drives:")
-    learning.show(moved[(moved.group == "a_only") & moved.compartment.isin(COLUMN)]
+    kept = own(moved)
+    learning.show(kept[kept.group == "a_only"]
                   .pivot_table(index=["condition", "arm", "compartment"], columns="stage",
                                values="left", sort=False), 4)  # fmt: skip
     print("acquisition, reported apart from retention: the summed charge over pre at the read "
