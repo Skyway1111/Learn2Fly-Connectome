@@ -192,6 +192,7 @@ Both runs use `plasticity.RULE` unchanged, `dfacca024c1686ca`, since no form ent
 | `python interference.py`, six seeds, `WEAK_HZ` 0.5 | 300 s | exit 0, 69 of 69 declared bounds hold | `data/interference-step7-gate.log` |
 | `python learning.py`, six seeds | 451 s | exit 1, 98 of 104, the same six declared misses | `data/learning-step7-gate.log` |
 | `python learning.py --blocks handler,arms --seeds 1` | 69 s | exit 0, 28 of 28 | `data/learning-step7-gate-cheap.log` |
+| `python -m pytest tests` | 517 s | 229 passed, five of them gated | `data/tests-step7-gate.log` |
 
 Every one of `learning.py`'s 104 bound outcomes is identical to `data/learning-m8.log`, line for
 line, which is what the gated read log in `Rule.reads` had to cost: nothing when no gate is on.

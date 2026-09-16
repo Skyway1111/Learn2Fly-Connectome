@@ -497,3 +497,4 @@ Step 7's first block, 2026-09-16, the gate as a rule form. The instrument runs o
 | `python interference.py`, six seeds, `WEAK_HZ` 0.5 | 300 s; silent 37, weak 72, gate 161, dense 14 s | `data/interference-step7-gate.log`; 69 of 69 bounds, exit 0 |
 | `python learning.py`, six seeds | 451 s; the eleven blocks 13, 37, 39, 30, 17, 8, 29, 13, 74, 142 and 29 s | `data/learning-step7-gate.log`; 98 of 104, exit 1, every bound outcome identical to `data/learning-m8.log` line for line |
 | `python learning.py --blocks handler,arms --seeds 1` | 69 s | `data/learning-step7-gate-cheap.log`; 28 of 28 bounds, exit 0 |
+| `python -m pytest tests`, 229 tests | 517 s | `data/tests-step7-gate.log`; all passed, 28 Brian2 deprecation warnings |
