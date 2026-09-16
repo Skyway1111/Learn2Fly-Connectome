@@ -245,11 +245,16 @@ def from_snapshot(runner: Runner, arm: str, phase: str, **key: object) -> None:
     runner.trial(arm, phase, **key)
 
 
-def dose(rule: Rule, circ: conditioning.Circuit, cells: np.ndarray) -> float:
-    """The mean gamma-4 dopamine trace the rule holds on the cue's KC rows, over replicates."""
-    rows = rule.comp.kc_of[cells]
+def dose(rule: Rule, dan_spikes: float) -> float:
+    """The gamma-4 D the rule's own doses inject on a cued KC row for `dan_spikes` DAN spikes.
+
+    `Rule.dop` decays with `km / vmax`, so a read after the 25 s interval is spent whatever the
+    trial delivered. `Compartments.dose` is the per-spike increment the kernel adds, and the
+    measured DAN spike count times it is the dose the rule saw, in pulse units.
+    """
+    comp = rule.comp
     col = plasticity.COMPARTMENTS.index(GAMMA4)
-    return float(rule.dop[:, rows[rows >= 0], col].mean())
+    return float(dan_spikes * comp.dose[comp.label == col].mean())
 
 
 def cued_strength(rule: Rule, circ: conditioning.Circuit) -> float:
@@ -513,7 +518,6 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
     cells = learning.cue_cells(circ)
     rule = Rule.new(learning.comps(c, circ), seeds)
     run = probed(circ)._replace(sub=graph)
-    doses = {}
     with operating.routes(route_table(level)):
         runner = Runner(run, p, seeds, rule, cells, circ.dans, geometry, arm,
                         optical_ns=OPTICAL_NS)  # fmt: skip
@@ -522,43 +526,42 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
         # The reinforcement probe is itself a pairing, so it runs from the mark and is discarded
         # (research/methods/evidence.md, "Learning"). The pairing keeps the commanded burst.
         learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0)
-        doses["probe before"] = dose(runner.brain.rule, circ, cells)
         from_snapshot(runner, "cue untrained", "post")
-        doses["cue untrained"] = dose(runner.brain.rule, circ, cells)
         runner.brain.restore(runner.snapshot)
         runner.trials = runner.pre_trials
         runner.optical_ns = None
         runner.trial("pairing", "pairing", conditioning.FORWARD_MS, fine=True)
         runner.optical_ns = OPTICAL_NS
-        doses["pairing"] = dose(runner.brain.rule, circ, cells)
         learned = cued_strength(runner.brain.rule, circ)
         runner.mark()
         learning.branch(runner, conditioning.FORWARD_MS, "probe after", post=0)
-        doses["probe after"] = dose(runner.brain.rule, circ, cells)
         from_snapshot(runner, "cue trained", "post")
-        doses["cue trained"] = dose(runner.brain.rule, circ, cells)
     df = runner.frame().assign(arm_block=arm)
     print(f"\nthe MBON rows, {arm}:")
     learning.show(mbon_rows(df).groupby(["arm", "output"])[
         ["spikes", "charge_pc", "peak_mv", "gi_ns", "roi"]].mean(), 4)  # fmt: skip
     print(f"the DAN rows, {arm}: probed cells' spikes and voltage, the set's spikes per cell per "
           "pulse:")  # fmt: skip
-    cols = ["spikes", "per_pulse", "peak_mv", "gi_ns", "charge_pc"]
+    cols = ["spikes", "per_pulse", "peak_mv", "gi_ns", "charge_pc", "dan_outside"]
     learning.show(dan_rows(df).groupby(["arm", "output"])[cols].mean(), 4)
     summary = dan_rows(df).groupby("arm")[cols].mean()
-    summary["g4_dose"] = [doses.get(a, np.nan) for a in summary.index]
-    print(f"the DAN set as a whole and the gamma-4 dose the rule holds, {arm}:")
+    # The whole set's spikes: inside the pulses for the probe arms, outside them for a cue read.
+    summary["set_spikes"] = summary.per_pulse * circ.dans.size * conditioning.PULSES \
+        + summary.dan_outside  # fmt: skip
+    summary["g4_dose"] = [dose(rule, x) for x in summary.set_spikes]
+    print(f"the DAN set as a whole and the gamma-4 dose the rule's own doses inject, {arm}:")
     learning.show(summary, 6)
     print(f"the cued gamma-4 strength after the pairing: {learned:.6f} from {plasticity.W_START:g}")
     per_arm = summary.per_pulse
     delivered = float(per_arm[per_arm.index.str.startswith("probe")].mean())
     gap = float(per_arm.get("probe after", np.nan) - per_arm.get("probe before", np.nan))
-    cue_gap = float(summary.spikes.get("cue trained", np.nan)
-                    - summary.spikes.get("cue untrained", np.nan))  # fmt: skip
-    dose_gap = doses["cue trained"] - doses["cue untrained"]
+    cue_gap = float(summary.dan_outside.get("cue trained", np.nan)
+                    - summary.dan_outside.get("cue untrained", np.nan))  # fmt: skip
+    dose_gap = float(summary.g4_dose.get("cue trained", np.nan)
+                     - summary.g4_dose.get("cue untrained", np.nan))  # fmt: skip
     print(f"{arm}: the DAN response to reinforcement moves {gap:+.4f} spikes per cell per pulse "
-          f"across one pairing; the trained cue alone moves the probed DANs {cue_gap:+.4f} spikes "
-          f"and the gamma-4 dose {dose_gap:+.3g}")  # fmt: skip
+          f"across one pairing; the trained cue alone moves the DAN set {cue_gap:+.2f} spikes in "
+          f"the read window and the gamma-4 dose {dose_gap:+.4g} pulse units")  # fmt: skip
     commanded = df[~df.arm.str.startswith("probe")]
     return learning.frame_bounds(commanded, arm) + [
         (f"{arm}: the {OPTICAL_NS:g} nS probe delivers {delivered:.3f} spikes per cell per pulse, "
@@ -601,7 +604,7 @@ def launch_block(
     run = probed(circ)
     geometry = learning.RECORD._replace(hz=CUE_HZ)
     rule = Rule.new(learning.comps(c, circ), seeds)
-    strengths, doses = {}, {}
+    strengths = {}
     with operating.routes(route_table(PIN_LEVEL)):
         runner = Runner(run, p, seeds, rule, learning.cue_cells(circ), circ.dans, geometry,
                         "launch", optical_ns=OPTICAL_NS)  # fmt: skip
@@ -613,15 +616,16 @@ def launch_block(
             runner.trials = runner.pre_trials
             runner.trial(arm, "pairing", conditioning.FORWARD_MS, launch_ms=ms)
             strengths[arm] = runner.brain.rule.w.copy()
-            doses[arm] = dose(runner.brain.rule, circ, learning.cue_cells(circ))
     df = runner.frame()
     pairing = df[df.phase == "pairing"]
     print("\nMBON currents and spikes per launch length:")
     learning.show(mbon_rows(pairing).groupby(["arm", "output"])[
         ["charge_pc", "spikes", "peak_mv", "gi_ns", "factor", "roi"]].mean(), 6)  # fmt: skip
     mask = runner.brain.rule.comp.share > 0
-    teach = dan_rows(pairing).groupby("arm")[["spikes", "per_pulse", "peak_mv", "gi_ns"]].mean()
-    teach["g4_dose"] = [doses[a] for a in teach.index]
+    teach = dan_rows(pairing).groupby("arm")[
+        ["spikes", "per_pulse", "peak_mv", "gi_ns", "dan_outside"]].mean()  # fmt: skip
+    teach["g4_dose"] = [dose(rule, x * circ.dans.size * conditioning.PULSES + y)
+                        for x, y in zip(teach.per_pulse, teach.dan_outside, strict=True)]  # fmt: skip
     teach["mean_log_w"] = [float(np.log(np.maximum(strengths[a][:, mask],
                                                    np.finfo(float).tiny)).mean())
                            for a in teach.index]  # fmt: skip
