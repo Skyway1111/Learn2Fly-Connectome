@@ -55,9 +55,9 @@ agree with Hallem's own screen maxima to r 0.87, median ratio 0.84 over a range 
 off its own curve, so the DoOR ceiling is the one used. The model reproduces `door_rates`
 exactly at d = -2, to 3e-14 Hz.
 
-Observation. Hallem's own pairs keep a median 0.11 of their 10^-2 rate over two decades,
-quartiles 0.02 to 0.28, where a linear scaling keeps 0.01. That spread across pairs at one
-dilution is what a scalar cannot express and what the curve's position carries.
+Observation. Hallem's pairs keep a median 0.11 of their 10^-2 rate over two decades, quartiles
+0.02 to 0.28, where a linear scaling keeps 0.01. That spread at one dilution is what a scalar
+cannot express and what the curve's position carries.
 
 Model result. The slope is shared, `kenyon.DOSE_HILL = 0.68` per decade, fitted on 387 points
 over 129 pairs whose 10^-2 rate clears 20 Hz, on 22 receptors. It is shared because the
@@ -98,25 +98,24 @@ on bias, and it is the null the step exists to replace: one fraction per decade 
 the ORN vector, so it moves no ORN correlation and has no ceiling above 10^-2. The linear
 scaling loses on every column and under-predicts by 10.5 Hz.
 
-Model result, per receptor, the shared slope's residual against its own fitted slope's, in Hz
-rms. Five receptors carry most of the shared slope's error: Or85b 61.4, Or82a 51.4, Or19a 44.3,
-Or7a 43.2, Or35a 36.8. Twelve sit under 11 Hz. The full table with each receptor's ceiling,
-point count and own slope is in `data/odour-step7-dose-hallem.log`; the overlay of every point
-against its fitted curve is `data/hallem-2006/overlay-table-s2.png`.
+Model result, per receptor, the shared slope's residual in Hz rms. Five receptors carry most of
+its error: Or85b 61.4, Or82a 51.4, Or19a 44.3, Or7a 43.2, Or35a 36.8. Twelve sit under 11 Hz.
+The full table with each receptor's ceiling, point count and own slope is in
+`data/odour-step7-dose-hallem.log`, and the overlay of every point against its fitted curve,
+with each pair's pin as an open circle, is `data/hallem-2006/overlay-table-s2.png`.
 
 ## The concentration axis
 
 Observation, Turner 2008 Methods. His panel is "1:100 in paraffin oil", one tenth of a 37.5
 ml/s carrier, "a 1:1,000 effective odor dilution". His Fig 5 protocol keeps the same 1:100
 liquid dilution and raises the odour flow to 5.9 of 29.9 ml/s "to match that in the study of
-Hallem and Carlson (2006)". Hallem's own delivery is therefore about 0.705 decades of air
-dilution, `kenyon.HALLEM_FLOW`, not zero.
+Hallem and Carlson (2006)", so Hallem's own delivery is about 0.705 decades of air dilution,
+`kenyon.HALLEM_FLOW`, and not zero.
 
 Model result. The roadmap's tenfold gap between DoOR's 1:100 and Turner's 1:1,000 compares
-Hallem's liquid dilution with Turner's effective one and counts Hallem's own air dilution
-twice. On Turner's own arithmetic his panel sits 0.295 decades below Hallem's delivery, a
-factor of 2, not 10. Both axes are run and reported: `turner` corrects for the flow and
-`turner-declared` does not.
+Hallem's liquid dilution with Turner's effective one and counts Hallem's air dilution twice. On
+Turner's own arithmetic his panel sits 0.295 decades below Hallem's delivery, a factor of 2.
+Both axes run: `turner` corrects for the flow and `turner-declared` does not.
 
 Observation, Chen 2026 STAR Methods, the imaging rig: 1:37.5 MCH, 1:50 OCT and 1:1,000 PA in
 mineral oil, with a 0.2 of 2.0 l/min sub-stream. His two blends are 1:46.875 MCH with 1:250
