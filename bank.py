@@ -58,6 +58,10 @@ PREDICTED = {40.0: 0.39, 60.0: 0.18, 90.0: 0.03, 120.0: -0.03}
 ENTRY_TOL = 0.15  # the network within this of each predicted point
 ENTRY_HOLDS = (0.25, 0.10)  # retains at least this at 40 min, at most this at 180 min
 DRIFT = 0.05  # a column no cue drives moves less than this in strength over a run
+# Step 4's candidate c, not the adopted rule: under a cooperative read the tiling count sets
+# the resting point, the one per-compartment difference the anatomy pins (tonic-writing.md).
+COOPERATIVE = {"n_hill": 2.0, "k_hill": 1.0}
+TILINGS = {"g4": 31, "a1": 8, "gamma1pedc": 1}  # cells tiling each compartment on the cued side
 CASCADE_DRAWS = 32  # background streams the cascade's signal and noise are measured over
 CASCADE_STREAMS = ("random memories", "our reads")  # what one trial writes, both declared
 READ_WRITE = 0.01  # of a pairing: one cue-only read's write back under TONIC (tonic-writing.md)
@@ -135,6 +139,34 @@ def teaching(correction: float) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def horizon(rule: dict, w0: float, dans: int, seeds: int = 8) -> tuple[float, list[float]]:
+    """One KC: two pre reads, A's pairing, then A read at each horizon point; the write left."""
+    kc = learning.OneKC(rule, dans=dans)
+    at = [RUN_IN_MS + k * conditioning.ITI_MS for k in range(3)]  # two pre reads, then A
+    at += [at[2] + m for m in (conditioning.ITI_MS, *(60000.0 * v for v in READS_MIN))]
+    events = [e for t in at for e in kc.cue(t)]
+    events += kc.pulses(at[2] + conditioning.FORWARD_MS, learning.RECORD)
+    heads = [t + learning.WINDOW_MS + conditioning.TAIL_MS for t in at]
+    w = kc.run(events, heads, w0=w0, tonic=True, seeds=seeds, seed=700).mean(0)
+    pre, wrote = w[:2].mean(), w[3]
+    return float(pre - wrote), [float((pre - v) / (pre - wrote)) for v in w[3:]]
+
+
+def tiling(correction: float) -> pd.DataFrame:
+    """Under a cooperative read the tiling count alone sets each compartment's resting point."""
+    # The anatomy's own per-compartment difference, with no fitted constant: hypothesis 4 of
+    # tonic-writing.md, which the linear read leaves inert. Candidate c is not the adopted rule.
+    rows = []
+    for name, cells in TILINGS.items():
+        rule = learning.OneKC({**plasticity.RULE, **COOPERATIVE}, dans=cells).solve()
+        rest, hours = learning.OneKC(rule, dans=cells).rest()
+        wrote, left = horizon(rule, rest * correction, cells)
+        rows.append({"compartment": name, "tiling cells": cells, "rest": rest * correction,
+                     "settled_h": hours, "write": wrote,
+                     **{f"{m:g} min": v for m, v in zip(READS_MIN, left[1:], strict=True)}})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
 def grid() -> pd.DataFrame:
     """The declared search over the clearance constant, the one-KC instrument's rows."""
     rows = []
@@ -192,6 +224,12 @@ def prepared(  # noqa: PLR0913 - the circuit, the brains, the rule, the cues and
     cues: Sequence[interference.Cue], block: str,
 ) -> Runner:  # fmt: skip
     """The tonic run-in, then `learning.PRE` cue-only reads of both cues."""
+    # `Session.run` builds a device view whenever a launch length is given and the flag is
+    # unset, and the device rule reads one constants vector, so every arm runs on the host:
+    # a varied rule raises there, but a uniform one would silently take the other path.
+    if parallel.RULE_ON_DEVICE is not False:
+        msg = "the bank's arms are host-only: set parallel.RULE_ON_DEVICE = False"
+        raise ValueError(msg)
     runner = Runner(circ, p, seeds, rule, cues[0].cells, circ.dans, learning.RECORD, block,
                     cues=cues, weak_hz=0.0, weak_cells=np.empty(0, np.int64))  # fmt: skip
     runner.tonic = True
@@ -590,6 +628,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--grid", action="store_true", help="the clearance grid, no card")
+    ap.add_argument("--tiling", action="store_true", help="the cooperative read's tiling, no card")
     ap.add_argument("--blocks", nargs="+", help="the blocks to run")
     ap.add_argument("--seeds", type=int, default=SEEDS)
     args = ap.parse_args()
@@ -597,5 +636,10 @@ if __name__ == "__main__":
         print(f"the declared search over km / vmax, gains refit on Handler's pins, "
               f"TONIC {learning.TONIC}:")  # fmt: skip
         learning.show(grid(), 6)
+        raise SystemExit(0)
+    if args.tiling:
+        print(f"the cooperative read {COOPERATIVE} on the adopted rule's clearance, the gains "
+              "refit at each tiling count; of A's write, the share left:")  # fmt: skip
+        learning.show(tiling(scale()), 4)
         raise SystemExit(0)
     raise SystemExit(main(args.seeds, args.blocks))
