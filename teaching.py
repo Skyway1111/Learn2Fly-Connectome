@@ -426,14 +426,18 @@ def pin_block(
     print(f"the model: {lif.G_SYN:g} nS per contact at gain {p.gain:g}, "
           f"{onto.synapses.mean():.1f} contacts per KC-to-{PRIMARY} edge on {len(onto)} edges, "
           f"{lif.resistance(circ.sub)[primary]:.3f} GOhm")  # fmt: skip
-    kcs = onto.sort_values("synapses", ascending=False).pre.to_numpy()[:UNITARY_KCS]
+    # The cue's own cells, `PATTERN_SEED`'s order, not the best-connected: Cassenaer sampled
+    # connected pairs, so a top-of-the-distribution draw would read high by construction.
+    kcs = learning.cue_cells(circ)[:UNITARY_KCS]
     frames = []
     for arm, graph in (("reference", circ.sub), ("APL silenced", circ.sub.silenced(apl))):
         frames.append(unitary(circ, p, graph, kcs).assign(apl=arm))
     table = pd.concat(frames, ignore_index=True)
-    print(f"\none forced KC spike, {UNITARY_KCS} KCs {UNITARY_GAP_MS:g} ms apart, the peak "
-          "depolarisation in mV at each output's soma:")  # fmt: skip
-    learning.show(table.groupby(["apl", "output"]).epsp_mv.agg(["mean", "std", "min", "max"]), 4)
+    print(f"\none forced KC spike, {UNITARY_KCS} of the cue's KCs {UNITARY_GAP_MS:g} ms apart, "
+          "the peak depolarisation in mV at each output's soma:")  # fmt: skip
+    learning.show(table.groupby(["apl", "output"]).agg(
+        epsp_mv=("epsp_mv", "mean"), sd=("epsp_mv", "std"), low=("epsp_mv", "min"),
+        high=("epsp_mv", "max"), synapses=("synapses", "mean")), 4)  # fmt: skip
     model_mv = float(table.query("apl == 'APL silenced' and output == @PRIMARY").epsp_mv.mean())
     inside = CASSENAER["range"][0] <= model_mv <= CASSENAER["range"][1]
     print(f"{PRIMARY}'s model unitary {model_mv:.4f} mV against the locust's "
