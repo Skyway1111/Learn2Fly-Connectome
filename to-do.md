@@ -253,7 +253,7 @@ at the fast constants by 0.031, 0.025 and 0.016 at overlap 1/3, at overlap 0 and
 erasing B, and loses to one compartment at the slow constants by 0.125, 0.097 and 0.062, at an
 identical 104,979 states. Each column's retention depends on its own constants alone, so an
 independent bank's readout is the average of its columns and cannot beat the better one. The
-cascade at 98,700 states retains 0.11 of A's signal at an hour on `u_1`. **9 gets no
+cascade at 98,700 states retains 0.12 of A's signal at 40 min on `u_1`. **9 gets no
 per-compartment constants from this test.** Where a bank could still pay is teaching: the slow
 column takes 0.154 of a one-pulse write against the fast column's 0.260, and this protocol's
 four-pulse train is dense enough for both, so a single-pulse pairing over the same horizon is

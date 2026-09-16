@@ -3,7 +3,7 @@
 Roadmap step 7's third part. Every number is a model result from `python bank.py` at six seeds
 unless labelled otherwise. Evidence: `data/bank-step7-entry.log` and `.parquet`,
 `data/bank-step7.log`, `data/bank-step7-changes.parquet`, `data/bank-step7-reads.parquet`,
-`data/bank-step7-grid.log`, `data/bank-step7-tiling.log`, the plan
+`data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log`, the plan
 [2026-09-16-bank](../../docs/plans/2026-09-16-bank.md). Identity
 `code=e3423e2e9ccfc0da graph=27e368cac915e7ba`, rule `dfacca024c1686ca`, step 4's candidate b
 unchanged: the [gate record](gate.md) settled the potentiation arm on the roadmap's second
@@ -153,11 +153,11 @@ At 3,525 KCs by two compartments by 14 variables it holds 98,700 states against 
 every 25 s, their own benchmark, and our own trials, where an interval writes only the two
 cue-only reads that end it, each worth 1% of a pairing. Of A's signal, the share left:
 
-| Stream | 5 min | 10 min | 20 min | 40 min | 60 min |
-|---|---:|---:|---:|---:|---:|
-| Random memories, overlap 1/3 | 0.393 | 0.289 | 0.208 | 0.122 | 0.113 |
-| Our reads, overlap 1/3 | 0.384 | 0.278 | 0.196 | 0.134 | 0.107 |
-| Random memories, SNR | 6.16 | 6.11 | 4.61 | 2.72 | 2.96 |
+| Stream, overlap 1/3 | 10 min | 20 min | 40 min |
+|---|---:|---:|---:|
+| Random memories | 0.289 | 0.208 | 0.122 |
+| Our reads | 0.282 | 0.198 | 0.136 |
+| Random memories, their SNR | 6.11 | 4.61 | 2.72 |
 
 Their readout is `u_1` alone, so a memory that has sunk into the slower beakers leaves the
 efficacy the postsynaptic cell sees, which is the quantity our strengths report. Their
@@ -171,14 +171,14 @@ point, since a spontaneous spike from one of 8 cells doses more than one of 31 a
 read amplifies that. `python bank.py --tiling`, `data/bank-step7-tiling.log`, the gains refit
 at each count. Candidate c is **not** the adopted rule; step 9 owns this row.
 
-| Compartment | Tiling cells | Rest | One pairing's write | Left at 40 min | at 60 min |
-|---|---:|---:|---:|---:|---:|
-| gamma4 | 31 | 1.120 | 0.544 | 0.966 | 0.950 |
-| alpha1 | 8 | 1.374 | 0.751 | 0.963 | 0.946 |
-| gamma1pedc | 1 | 2.497 | 1.680 | 0.923 | 0.888 |
+| Compartment | Tiling cells | Rest | One pairing's write | Left at 40 min |
+|---|---:|---:|---:|---:|
+| gamma4 | 31 | 1.120 | 0.544 | 0.966 |
+| alpha1 | 8 | 1.374 | 0.751 | 0.963 |
+| gamma1pedc | 1 | 2.497 | 1.680 | 0.923 |
 
 The anatomy separates the operating point and the write threefold from 31 cells to 1 and
-leaves retention nearly common, 0.95, 0.95 and 0.89 at an hour. It also orders the compartments
+leaves retention nearly common, 0.966, 0.963 and 0.923 at 40 min. It also orders the compartments
 the wrong way for a bank: fewest tiling cells writes most and forgets fastest, which matches
 gamma1pedc in Aso and Rubin and Hige, and does not give alpha1 the slow store.
 

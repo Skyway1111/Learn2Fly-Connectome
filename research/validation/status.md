@@ -131,7 +131,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   fed by the same KC code and read as a sum, beat one compartment at the fast constants by
   0.031 and lose to one at the slow constants by 0.125 at identical state, since each column's
   retention depends on its own constants alone and the readout is their average. The coupled
-  multiscale store at matched state keeps 0.11 of its signal on `u_1` at an hour.
+  multiscale store at matched state keeps 0.12 of its signal on `u_1` at 40 min.
   [The bank](../learning/bank.md).
 
 ## Open correctness and identification issues
