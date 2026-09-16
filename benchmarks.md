@@ -487,3 +487,14 @@ The three steps together, after their reviews, at the tree committed with this r
 |---|---|---|
 | `python -m pytest tests`, 224 tests | 457 s | `data/tests-steps-4-5-6.log`; all passed, 28 Brian2 deprecation warnings |
 
+
+Step 7's bank, 2026-09-16, six seeds. Every arm runs the host rule path, since the
+per-compartment constants table is host-only, and the tonic blocks are read trials at 2 ms
+launches, which set the cost: the entry condition's 106 trials and 180 min of background are
+its 1,120 s.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python bank.py --blocks entry` | 1,120 s | `data/bank-step7-entry.log` and `.parquet`; 7 of 10 bounds, exit 1 |
+| `python bank.py --blocks bank`, nine arms | 379 s an arm | `data/bank-step7.log`, `-changes.parquet`, `-reads.parquet` |
+| `python bank.py --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `data/bank-step7.log` |
