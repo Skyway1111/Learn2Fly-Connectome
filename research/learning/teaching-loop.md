@@ -60,19 +60,12 @@ in a gamma-4 MBON, whole cell at -70 mV in explant, control amplitudes about 0 t
 calycal-stimulation EPSC is about 2 pA before DAN activation, latency 3.8 +- 0.1 ms. Cohn
 publishes no amplitude in text, so the pA figures are axis read-offs.
 
-Aside, an error in a comparison model. Hafez 2023 (eLife 12:e77578) sets its KC-to-MBON
-conductance from "the value determined to achieve the target MBON depolarization from
-monosynaptic KC innervation (Hige et al., 2015b)". Hige 2015 contains no such measurement. The
-preprint of the same work states the number is Cassenaer and Laurent's locust 1.58 mV and says
-so plainly. The published citation lost the species.
-
-## The APL-to-MBON weight
-
 Observation, a second negative. No recording of APL-to-MBON current, conductance or voltage
 exists in any preparation. Inada 2017 is the only electrophysiological APL study and it records
 APL onto KCs, reporting amplitudes on figure axes alone. Lin 2014, Amin 2020 and Prisco 2021 are
-calcium imaging. Hige 2015 and Yamada 2024, the only MBON voltage-clamp papers, do not mention
-APL or GABA.
+calcium imaging, and neither MBON voltage-clamp paper mentions APL or GABA. The APL-to-MBON05
+weight is therefore free, and the model's 596 APL synapses onto MBON05 set it by contact count
+alone.
 
 ## The loops, anatomy
 
@@ -160,43 +153,38 @@ MBON21 and MBON29 alone separates the three.
 Springer and Nawrot 2021 build the loop from an **excitatory** MBON onto its compartment's DAN,
 so depressing that MBON shrinks the teaching signal and gives step-like acquisition and
 extinction. Jiang and Litwin-Kumar 2021 meta-learn the output-circuit weights until
-dopamine-gated plasticity solves conditioning, extinction and second-order tasks, so the loop's
-sign is an outcome of training rather than of anatomy, and a reward-prediction-error mode
-emerges across heterogeneously tuned DANs. Neither carries connectome geometry.
+dopamine-gated plasticity solves the tasks, so the loop's sign is an outcome of training rather
+than of anatomy. Neither carries connectome geometry.
 
 The prediction neither can make is this one. In MaleCNS the gamma-4 MBON-to-DAN projection is
 93.3% one glutamatergic cell, 97.7% contralateral, and inhibitory under a receptor prior that
 calls GluClalpha on 78.8% of PAM cells. A depressing compartment therefore **releases** its own
-teaching signal instead of shrinking it, and the release is measurable as DAN spikes per cell
-per pulse with a silenced-MBON control beside it. Sign, count and laterality are all
-connectome-derived, and none of the three is available to an abstract compartment model.
+teaching signal instead of shrinking it. Sign, count and laterality are all connectome-derived
+and none is available to an abstract compartment model.
 
 ## Findings
 
 - **A launch-length comparison reads identical arms unless it forces the host rule path.**
   `Session.run` builds a device view whenever `parallel.RULE_ON_DEVICE` is unset and a launch
-  length is given, and then sets `chunk = steps`, so the kernel advances the rule and nothing is
-  chunked. The first run of this block read 2, 10 and 50 ms bit for bit identical on charge,
-  spikes, DAN counts and mean log strength. `learning.launch_block` already sets the flag to
-  False for its host arms; `teaching.launch_block` does the same and keeps the device block as
-  its own arm.
+  length is given, then sets `chunk = steps`, so the kernel advances the rule and nothing is
+  chunked. The first run read 2, 10 and 50 ms bit for bit identical on charge, spikes, DAN
+  counts and mean log strength. `teaching.launch_block` sets the flag False for its host arms,
+  as `learning.launch_block` does, and keeps the device block as its own arm.
 - **Two reinforcement probes taken a pairing apart do not share a raster.** `Session.snapshot`
-  carries `experiences`, so every branch from one snapshot draws the same raster, but a snapshot
-  taken after a pairing sits two experiences later and draws a different one. The
-  MBON-output-silenced arm shares those rasters and carries no feedback, so its move between the
-  probes is that drift alone and every reported effect subtracts it.
-- **`conditioning.read`'s third positional parameter is named `cue`.** A caller labelling its
-  rows `cue=` collides with it and raises "read() got multiple values for argument 'cue'".
-  `teaching.pin_block` labels the column `stimulus`.
+  carries `experiences`, so branches from one snapshot draw the same raster, but a snapshot
+  taken after a pairing sits two experiences later. The MBON-output-silenced arm shares those
+  rasters and carries no feedback, so its move between the probes is that drift alone and every
+  reported effect subtracts it.
+- **`conditioning.read`'s third positional parameter is named `cue`**, so a caller labelling its
+  rows `cue=` collides with it. `teaching.pin_block` labels the column `stimulus`.
 - **`lif.reference_leak` re-solves on the full 165,122-cell reference graph whenever any
-  uppercase `lif` table changes.** A grid that switches `ROUTES`, `E_I` or `R_IN` per job pays
-  it per job, and the cache holds one key, so alternating two configurations re-solves both
-  every time. `teaching.pin_block` runs context by context and batches every job inside one.
+  uppercase `lif` table changes**, and its cache holds one key, so alternating two
+  configurations re-solves both every time. The pin grid runs context by context.
 - **Hafez 2023's published KC-to-MBON conductance cites Hige 2015 for a locust number.** The
-  eLife text attributes it to "Hige et al., 2015b"; the preprint of the same work states plainly
-  that the 1.58 mV is Cassenaer and Laurent 2007's locust KC to beta-lobe pair and lists the
-  four reasons it is a weak transfer. Its synaptic tau 0.44 ms also matches Su and O'Dowd 2003's
-  rise time, not their decay constant of 1.4 ms.
+  eLife text attributes it to "Hige et al., 2015b"; the preprint states plainly that the 1.58 mV
+  is Cassenaer and Laurent 2007's locust KC to beta-lobe pair and lists four reasons the
+  transfer is weak. Its synaptic tau 0.44 ms is Su and O'Dowd 2003's rise time, not their decay
+  constant of 1.4 ms.
 
 ## Limitations
 
