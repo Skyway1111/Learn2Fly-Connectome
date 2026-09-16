@@ -22,9 +22,9 @@ Turner's and Chen's blend components, so their 1:100 rates stay DoOR's merged co
 substitution is step 6's and is unchanged here.
 
 No source stood in for Table S2 and none had to. DoOR's 42 datasets carry no dose series: every
-electrophysiology set is one concentration, almost all 10^-2, and the only concentration-
-resolved entries are calcium EC50 tables on a different observable. Hallem, Ho and Carlson 2004
-has no supplementary table at all.
+electrophysiology set is one concentration, almost all 10^-2, and its only concentration-tagged
+entries are calcium EC50 tables on a different observable. Hallem, Ho and Carlson 2004 has no
+supplementary table at all.
 
 Calibration, `data/odour-step7-dose-hallem.log`.
 
