@@ -30,12 +30,12 @@ al. 2004 and states no junction-potential correction, as Inada does, so his fram
 
 Assumption. The pin is the voltage-clamp solution as the paper states it, -109.35 mV in the model's
 frame, which is Inada's KC number to 0.05 mV because both pipettes carry 1 mM KCl against the same
-saline. At `HOLD_MV` the driving force on the shunt goes from 0 to +49.35 mV. `lif.E_I`
--60 mV is Wilson and Laurent 2005's PN pipette and is refuted for this MBON at Hige's own hold,
-as step 6 refuted it for KCs at Inada's. The open item is QX-314, sold as the chloride and as the
-bromide salt with Hige naming neither: at 11 mM the reversal is -47.74 mV, above the hold, and the
-conclusion flips. The current-clamp solution settles the arm that matters for spikes, with no QX-314
-at all and -150.70 mV.
+saline. At `HOLD_MV` the driving force on the shunt goes from 0 to +49.35 mV. `lif.E_I` -60 mV is
+Wilson and Laurent 2005's PN pipette and is refuted for this MBON at Hige's own hold, as step 6
+refuted it for KCs at Inada's. The open item is QX-314, sold as the chloride and as the bromide salt
+with Hige naming neither: at 11 mM the reversal is -47.74 mV, above the hold, and the conclusion
+flips. The current-clamp solution settles the arm that matters for spikes, with no QX-314 and
+-150.70 mV.
 
 ## What the reversal does to the APL shunt
 
@@ -84,20 +84,17 @@ three inside the locust range. It is reported and not written into `lif.ROUTES`:
 cross-species transfer from another cell class and a sharp electrode, and at that level MBON05's
 peak clamp current on the frozen 5% 100 Hz cue reaches about 1,800 pA against Hige's recorded
 "typically exceeded 200 pA". **Two sources pull opposite ways on one level at this connectome's
-contact counts.**
-
-Model result, the alternative reading. A unitary EPSP is the synapse times the cell's resistance,
-and MBON05's 0.208 GOhm is `R_X_N` over its 20,613 input synapses, not a recording. The only
-recorded MBON input resistance, MBON-alpha3's 926 +- 55 MOhm (Hafez 2023, n 5), puts the same
-synapse at **1.012 mV, inside the locust range with no change to the route**. The missing strength
-may be the MBON's input resistance rather than its synapse, and no recorded resistance for
-MBON-gamma4 or MBON-gamma1pedc exists to decide it.
+contact counts.** The alternative reading is the cell, not the synapse: a unitary EPSP is the
+synapse times the resistance, and MBON05's 0.208 GOhm is `R_X_N` over its 20,613 input synapses,
+not a recording. The only recorded MBON input resistance, MBON-alpha3's 926 +- 55 MOhm (Hafez 2023,
+n 5), puts the same synapse at **1.012 mV, inside the locust range with no change to the route**,
+and no recorded resistance for MBON-gamma4 or MBON-gamma1pedc exists to decide between them.
 
 Observation, a third negative. No recording of APL-to-MBON current, conductance or voltage exists in
 any preparation: Inada 2017, the only electrophysiological APL study, records APL onto KCs with
 amplitudes on figure axes alone, Lin 2014, Amin 2020 and Prisco 2021 are calcium imaging, and
-neither MBON voltage-clamp paper mentions APL or GABA. The model's 596 APL synapses onto MBON05 set
-that weight by contact count alone.
+neither MBON voltage-clamp paper mentions APL or GABA, so the model's 596 APL synapses onto MBON05
+set that weight by contact count alone.
 
 ## The loops, anatomy
 
@@ -119,12 +116,11 @@ MBON05 carries 612 of the 656 gamma-4 MBON-to-DAN synapses, 93.3%, all inhibitor
 `connectome.SIGN`, and the cholinergic pair supplies the 44 excitatory ones. Only 5.9% is
 ipsilateral, so the frozen circuit's loop runs from the left-soma MBON05, the cell that receives the
 right gamma KCs, onto the right-soma PAM cells it reinforces: selection by synaptic partner already
-put both ends in the circuit. Every gamma compartment's DAN receives MBON synapses and all but
-gamma-3's are dominated by inhibition, excitatory against inhibitory: PPL101 (g1, pedc) 312 / 613,
-PPL103 (g2) 179 / 463, PAM12 (g3) 412 / 226, PAM07 (g4) 175 / 937, PAM08 (g4) 292 / 787, PAM01 (g5)
-63 / 320.
+put both ends in the circuit. Every gamma DAN receives MBON synapses and all but gamma-3's are
+dominated by inhibition, excitatory against inhibitory: PPL101 (g1, pedc) 312 / 613, PPL103 (g2)
+179 / 463, PAM12 (g3) 412 / 226, PAM07 (g4) 175 / 937, PAM08 (g4) 292 / 787, PAM01 (g5) 63 / 320.
 
-## The transmitter audit
+### The transmitter audit
 
 Observation, Cohn 2015 Fig 3D. Activating the gamma-4 MBON with ATP on P2X2 excites the gamma-4
 DANs, p 6.61e-6, and the gamma-5 DANs, p 1.30e-5, and inhibits the gamma-2 and gamma-3 DANs, p
@@ -149,34 +145,28 @@ fires one spike under the frozen 5% cue at 20 or 100 Hz or under an odour-driven
 
 Model result, the optical drive, `conditioning`'s own 5 ms pulse windows. At the frozen 20 Hz cue
 the 2 nS pulse delivers **0.4772 spikes per cell per pulse**, inside `circuit-baseline.md`'s 0.45 to
-0.51. At 100 Hz it delivers 0.6747, pulses 1 and 2 at 0.88 and 0.91 and pulses 3 and 4 at 0.4516:
-the cue's own KC drive depolarises the DANs, so the delivered count is a property of the condition,
-not of the light.
+0.51; at 100 Hz it delivers 0.6747, pulses 1 and 2 at 0.88 and 0.91 and pulses 3 and 4 at 0.4516,
+the cue's own KC drive depolarising the DANs, so the delivered count is a property of the condition
+and not of the light.
 
 At the pinned level the loop closes and it is inhibitory. Under the 5% 100 Hz cue before any pairing
 the DAN set fires 10.67 spikes in the read window with MBON output live against 12.83 with it
 silenced: **MBON feedback suppresses its own compartment's DANs by 2.17 spikes, 17%**, before any
 learning. The DAN response to a reinforcement pulse before and after one pairing, on snapshot
-branches, over each pulse's 230 ms window; the silenced arm shares the probes' rasters and carries
-no feedback, so its move is the raster drift and the last column subtracts it.
+branches, over each pulse's 230 ms window, beside re-exposure without reinforcement read as the DAN
+set's spikes in the read window. The silenced arm shares the probes' rasters and carries no
+feedback, so its move is the raster drift and each `via feedback` column subtracts it.
 
-| Arm | Probe before | Probe after | Moved | Through feedback |
-|---|---:|---:|---:|---:|
-| frozen | 0.697581 | 0.709677 | +0.012097 | 0.000000 |
-| KC route 6.936 | 0.686828 | 0.711022 | +0.024194 | **+0.012097** |
-| KC route 6.936, MBON output silenced | 0.697581 | 0.709677 | +0.012097 | 0.000000 |
+| Arm | probe before | after | moved | via feedback | cue untrained | trained | moved | via feedback |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| frozen | 0.697581 | 0.709677 | +0.012097 | 0.000000 | 11.00 | 11.67 | +0.67 | 0.00 |
+| route 6.936 | 0.686828 | 0.711022 | +0.024194 | **+0.012097** | 9.00 | 11.83 | +2.83 | **+2.17** |
+| route 6.936, MBON silent | 0.697581 | 0.709677 | +0.012097 | 0.000000 | 11.00 | 11.67 | +0.67 | 0.00 |
 
 **The DAN response to a predicted cue's reinforcement rises; it does not fall.** One pairing takes
 the cued gamma-4 strength from 1.0 to 0.0453 and MBON05's charge from 148.4 to 27.2 pC, a 81.7%
 fall, and the DANs that reinforced it answer the next pulse with 1.8% more spikes per cell, exactly
-doubling the arm's move over its own no-feedback control. Re-exposure without reinforcement, the
-same subtraction on the DAN set's window spikes:
-
-| Arm | Cue untrained | Cue trained | Moved | Through feedback |
-|---|---:|---:|---:|---:|
-| frozen | 11.00 | 11.67 | +0.67 | 0.00 |
-| KC route 6.936 | 9.00 | 11.83 | +2.83 | **+2.17** |
-| KC route 6.936, MBON output silenced | 11.00 | 11.67 | +0.67 | 0.00 |
+doubling the arm's move over its own no-feedback control.
 
 In dose units the pinned arm goes from 0.017574 to 0.023106 against the control's 0.021479 to
 0.022781, so the trained cue raises the gamma-4 dose the rule's own `Compartments.dose` injects by
@@ -184,17 +174,17 @@ In dose units the pinned arm goes from 0.017574 to 0.023106 against the control'
 re-exposure, and more than before.
 
 The other compartments, one probed cell each: none of PAM11 (alpha1), PAM01 (gamma5), PAM12
-(gamma3), PPL103 (gamma2) or PPL101 (gamma1, pedc) fires a spike, trained or untrained. Their input
-moves: PPL101's excitatory charge falls from 45.08 pC untrained to 38.19 trained and PAM12's from
-2.45 to 1.09, carried by the cholinergic MBON21 and MBON29 whose 143 and 43 synapses onto PPL101 are
-depressed with the rest, while PAM11 reads 0.17 pC either way because the cue is a gamma-lobe cue.
-**A trained cue's expression reaches the slower compartments' DANs as subthreshold current and fires
-none of them.**
+(gamma3), PPL103 (gamma2) or PPL101 (gamma1, pedc) fires a spike, trained or untrained, while their
+input moves. PPL101's excitatory charge falls from 45.08 pC untrained to 38.19 trained and PAM12's
+from 2.45 to 1.09, carried by the cholinergic MBON21 and MBON29 whose 143 and 43 synapses onto
+PPL101 are depressed with the rest; PAM11 reads 0.17 pC either way, the cue being a gamma-lobe one.
+**A trained cue's expression reaches the slower compartments' DANs as subthreshold current and
+fires none of them.**
 
 ## Launch-length convergence
 
-Model result, one snapshot, matched raster, the loop live at the pinned level. The 2, 10 and 50 ms
-arms advance the rule on the host; `block` is the kernel advancing it at its own 1.8 ms block.
+Model result, one snapshot, matched raster, the loop live at the pinned level; the 2, 10 and 50 ms
+arms advance the rule on the host and `block` is the kernel advancing it at its own 1.8 ms block.
 
 | Arm | MBON05 charge, pC | MBON05 spikes | DAN per pulse | Endogenous DAN spikes | gamma-4 dose | Mean log strength |
 |---|---:|---:|---:|---:|---:|---:|
@@ -218,12 +208,11 @@ convergence of the loop, and a loop claim here is evidence at 10 ms or shorter.
   with a source: the KC-to-MBON transmission, 0.228 mV against a locust 1.58, reached at route
   level 6.936; MBON05's input resistance, 0.208 GOhm from the anatomy rule against MBON-alpha3's
   recorded 926 MOhm, which closes most of the same gap alone; and the APL-to-MBON weight.
-- **"The DANs respond with the wrong sign: audit the routes and transmitters."** Taken, above.
-  The sign survives the audit and disagrees with Cohn Fig 3D.
+- **"The DANs respond with the wrong sign: audit the routes and transmitters."** Taken, above: the
+  sign survives the audit and disagrees with Cohn Fig 3D.
 - **"The DAN response to a predicted cue's reinforcement falls through MBON feedback."** Not as
-  written: at the pinned level it **rises**, the feedback being inhibitory.
-
-Step 14's entry line is written into [the roadmap](../../to-do.md) at step 14, its one home.
+  written: at the pinned level it **rises**, the feedback being inhibitory. Step 14's entry line is
+  in [the roadmap](../../to-do.md) at step 14, its one home.
 
 **The comparison models.** Springer and Nawrot 2021 build the loop from an **excitatory** MBON onto
 its compartment's DAN, so depressing that MBON shrinks the teaching signal; Jiang and Litwin-Kumar
@@ -231,7 +220,7 @@ its compartment's DAN, so depressing that MBON shrinks the teaching signal; Jian
 anatomy. Neither carries connectome geometry, so neither predicts the projection's sign, count or
 laterality. This step does, and predicts the opposite of both.
 
-## Findings
+## Findings and limitations
 
 - **A launch-length comparison reads identical arms unless it forces the host rule path.**
   `Session.run` builds a device view whenever `parallel.RULE_ON_DEVICE` is unset and a launch
@@ -249,7 +238,7 @@ laterality. This step does, and predicts the opposite of both.
   preprint says plainly the 1.58 mV is Cassenaer and Laurent's; its synaptic tau 0.44 ms is Su and
   O'Dowd 2003's rise time, not their 1.4 ms decay.
 
-## Limitations
+Limitations of the step:
 
 - The cue is commanded on KC terminals, so the APL cannot shape it: the GATE track measured that
   every KC's membrane stays at rest there. Nothing here reads a KC's voltage, but the APL arms
@@ -257,5 +246,5 @@ laterality. This step does, and predicts the opposite of both.
 - The reversal seam moves `lif.E_I` for every GABA-receiving cell; the scope is measured above and
   a per-family reversal in `lif.FAMILIES` is the minimal form, which the REVERSAL track owns.
 - The pin is a cross-species assumption and is not written into `lif.ROUTES`.
-- Cohn 2015's DAN traces are min-max normalised per trace, so the comparison is by sign and p
-  alone, and the paper measures no DAN response before against after pairing.
+- Cohn 2015's DAN traces are min-max normalised per trace, so the comparison is by sign and p alone,
+  and the paper measures no DAN response before against after pairing.

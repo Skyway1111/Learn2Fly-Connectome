@@ -409,20 +409,16 @@ required-silencing failures, picrotoxin, nulls, and the circuits used for learni
 
 ### 14. Test autonomous teaching signals
 
-**From 8.** The gamma-4 teaching signal is under MBON feedback and the feedback is inhibitory.
-MBON05's glutamate carries 612 of the 656 gamma-4 MBON-to-DAN synapses, 94% of them
-contralateral, so depressing the KC-to-MBON05 drive releases the gamma-4 DANs instead of
-silencing them: one pairing raises the DAN response to the next reinforcement pulse by +0.0121
-spikes per cell per pulse and the trained cue's own dose by 24%, both against a silenced-MBON
-drift control on the same rasters. At the frozen strengths MBON05 fires no spike and the loop is
-open, so 14 enters with the strength named and pinned at a KC-to-output level of 6.936, the level
-that reaches Cassenaer and Laurent 2007's locust unitary and that Hige's own 200 pA baseline
-argues against. 14's first perturbation is the sign test: silence MBON05 alone against MBON21 and
-MBON29 alone and read the gamma-4 DAN response, since Cohn 2015 Fig 3D reads the compartment's
-net MBON-to-DAN influence as excitatory where this projection is inhibitory and states his effect
-is multisynaptic. Felsenberg's parallel opposing trace is a gamma-5 read, and PAM01's MBON input
-is 63 excitatory against 320 inhibitory, so the same sign question decides it. A loop claim needs
-a launch length of 10 ms or shorter ([teaching loop](research/learning/teaching-loop.md)).
+**From 8**, whose numbers are in [the teaching loop](research/learning/teaching-loop.md). 14 enters
+on a contested pin: the KC-to-output level 6.936 is the level that reaches the only recorded
+KC-to-MBON unitary, a locust one, and Hige's own 200 pA baseline and MBON05's unrecorded input
+resistance both argue against it, so every 14 row runs at the frozen strengths beside it. The
+feedback is inhibitory, so 14 inherits a rise where its branches expect a fall. Its first
+perturbation is therefore the sign test: silence MBON05 alone against MBON21 and MBON29 alone and
+read the gamma-4 DAN response, which separates Cohn 2015 Fig 3D's multisynaptic reading from an
+excitatory receptor the atlas gene list omits from a driver that recruited the cholinergic pair.
+Felsenberg's parallel opposing trace is a gamma-5 read and PAM01 carries the same sign question.
+A loop claim needs a launch length of 10 ms or shorter.
 
 Its minimal form, step 8's re-exposure read, starts with 7's benchmark. The full step connects
 an identified sensory reinforcement pathway to the learning circuit, entering through step
