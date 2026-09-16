@@ -209,7 +209,8 @@ def _ceilings() -> pd.Series:
     """Per receptor, DoOR's own largest rate: the ceiling `dose_rates` normalises against."""
     # The matrix that supplies a pair's 1:100 rate has to supply the ceiling that rate is a
     # fraction of. Hallem's 110-odorant screen maxima agree with these to r 0.87, median ratio
-    # 0.84, but a screen ceiling below a DoOR rate would put a pair off its own curve. The
+    # 0.84, but on some receptors a screen maximum sits below a DoOR rate and would put that
+    # pair off its own curve, so the ceiling comes from the matrix the rates come from. The
     # ceiling sits DOSE_EPS above DoOR's maximum, so the strongest pair lands at 1 - DOSE_EPS
     # and every rate at the pin comes back out of `dose_rates` unchanged.
     _, matrix, _ = _door()

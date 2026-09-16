@@ -50,10 +50,10 @@ normalised scale y = r / R_max(receptor):
 The pair's 1:100 rate is its **position** on its receptor's curve, so nothing per pair is
 fitted. `R_max` is the receptor's own DoOR maximum, `kenyon._ceilings`, because the matrix that
 supplies a pair's rate must supply the ceiling that rate is a fraction of. The DoOR ceilings
-agree with Hallem's own screen maxima to r 0.87, median ratio 0.84 over a range of 0.46 to
-1.43, worst Or67c at 136 against 294 Hz; a screen ceiling below a DoOR rate would put that pair
-off its own curve, so the DoOR ceiling is the one used. The model reproduces `door_rates`
-exactly at d = -2, to 3e-14 Hz.
+agree with Hallem's own screen maxima to r 0.87, median ratio 0.84, range 0.46 to 1.43. Above
+1.0 the screen maximum sits below a DoOR rate, which would put that pair off its own curve, so
+the DoOR ceiling is the one used. The model reproduces `door_rates` exactly at d = -2, to
+3e-14 Hz.
 
 Observation. Hallem's pairs keep a median 0.11 of their 10^-2 rate over two decades, quartiles
 0.02 to 0.28, where a linear scaling keeps 0.01. That spread at one dilution is what a scalar
