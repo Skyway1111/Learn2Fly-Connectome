@@ -125,6 +125,14 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
+- Step 8, six seeds, 46 of 50 bounds: Hige's own voltage-clamp pipette puts the MBON's chloride
+  reversal at -109.35 mV in the model's frame, so the 26.6 nS APL shunt hyperpolarizes and the
+  frozen cue drives MBON05 below its own rest. The gamma-4 MBON-to-DAN loop is 93.3% MBON05's
+  glutamate and inhibitory, against Cohn 2015 Fig 3D's net excitation, and it is silent at the
+  frozen strengths because MBON05 never spikes. Pinned on the only recorded KC-to-MBON unitary,
+  a locust one, the loop closes and runs backwards from the comparison models: one pairing
+  raises the DAN response to reinforcement by +0.0121 spikes per cell per pulse and the trained
+  cue's dose by 24%, against a silenced-MBON control. [Teaching loop](../learning/teaching-loop.md).
 
 ## Open correctness and identification issues
 
@@ -137,6 +145,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the weak rate and the gate's three constants unsourced; fixed-budget retention | [Interference](../learning/interference.md), [Learning experiments](../learning/experiments.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
+| The KC-to-MBON unitary search closed negative for Drosophila, so the level rests on a locust recording that Hige's own 200 pA baseline contradicts; MBON05's input resistance is the anatomy rule's output and the only recorded MBON resistance would close most of the same gap; the APL-to-MBON weight is unconstrained by any recording; the MBON's chloride reversal turns on QX-314's unnamed salt; the model's gamma-4 MBON-to-DAN sign disagrees with Cohn 2015 Fig 3D | [Teaching loop](../learning/teaching-loop.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, the
 2026-09-15 reviews' probes verified the rule findings on the loaded circuit, and the review

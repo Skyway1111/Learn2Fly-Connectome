@@ -487,3 +487,13 @@ The three steps together, after their reviews, at the tree committed with this r
 |---|---|---|
 | `python -m pytest tests`, 224 tests | 457 s | `data/tests-steps-4-5-6.log`; all passed, 28 Brian2 deprecation warnings |
 
+
+Step 8, 2026-09-16, the frozen gamma-4 circuit, six seeds. The pin grid runs one seed per arm by
+construction. Every `lif.ROUTES`, `lif.E_I` or `lif.R_IN` change re-solves `lif.reference_leak`
+on the full graph, so the grid batches every job inside one context.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python teaching.py`, six seeds | 90 s; reversal 8, pin 27, loop 4, teaching 25, launch 9 s | `data/teaching-step8.log`; 46 of 50 bounds, exit 1 for four declared misses |
+| `python teaching.py --reversal` and `--census` | seconds, no card | `data/teaching-step8-reversal.log`, `data/teaching-step8-census.log` |
+| `python -m pytest tests`, 240 tests | 490 s | `data/teaching-step8-tests.log`; all passed, 28 Brian2 deprecation warnings |
