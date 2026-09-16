@@ -135,9 +135,10 @@ On the flow-corrected axis Chen's two alcohols sit at Hallem's own concentration
 ## The pairs per dilution
 
 Model result, `data/probe_dose_scale.py`, `data/odour-step7-dose-dilution.log`: one entry per
-glomerulus shared by the three stimuli, Olsen's transform, Pearson r per pair, off GPU. The
-linear arm reproduces step 6's run exactly, 0.689 and 0.929 at the pin, 0.721 and 0.704 a
-decade below.
+glomerulus shared by the three stimuli, Olsen's transform, Pearson r per pair, off GPU. Each
+row puts all three stimuli at the one dilution it names, where the bank arms below give each
+odour its protocol's own. The linear arm reproduces step 6's run exactly, 0.689 and 0.929 at
+the pin, 0.721 and 0.704 a decade below.
 
 | Arm and dilution | above 0.9 R_max, 4O:1M / 1O:4M / PA | ORN r sim | PN r sim | ORN r dis | PN r dis |
 |---|---|---:|---:|---:|---:|
@@ -148,7 +149,7 @@ decade below.
 | dose, dose-addition blend, at the pin -2.000 | 0.24 / 0.22 / 0.31 | 0.960 | 0.979 | 0.665 | 0.414 |
 | dose, dose-addition blend, Turner -2.295 | 0.24 / 0.18 / 0.24 | 0.946 | 0.979 | 0.608 | 0.467 |
 | dose, dose-addition blend, Turner declared -3.000 | 0.10 / 0.06 / 0.10 | 0.891 | 0.967 | 0.397 | 0.619 |
-| dose, dose-addition blend, Chen PA -3.295 | 0.10 / 0.06 / 0.08 | 0.859 | 0.958 | 0.308 | 0.674 |
+| dose, dose-addition blend, -3.295, Chen PA's | 0.10 / 0.06 / 0.08 | 0.859 | 0.958 | 0.308 | 0.674 |
 
 Model result. Dilution does not desaturate this input the way a linear scaling said it did. A
 full decade below the pin, on the declared axis, the fitted model still leaves 4 to 10% of
