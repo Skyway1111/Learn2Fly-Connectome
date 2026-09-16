@@ -30,6 +30,7 @@ DOSES = ("uniform", "anatomical")
 # Time constants from step 2 and step 4's candidate b (docs/plans/2026-09-15-tonic-phasic.md);
 # the bounded gains from data/learning-fit-step4.log.
 W_MAX = 8.0  # declared ceiling, checked against the fitted backward point's floor
+W_START = 1.0  # every strength's start, a declared parameter of the gains (transduction-audit.md)
 RULE = {
     "w_max": W_MAX,
     "tau_k": 1000.0,  # the KC calcium trace's decay: the step 3 scan's candidate, Fig 5E 0.23
@@ -48,6 +49,9 @@ RULE = {
     "k_hill": 0.0,
 }
 TRANSDUCTION = ("km", "vmax", "n_hill", "k_hill")
+# Step 5's mAChR-B gate, a setting a caller hands `Rule.new` and never a `RULE` key, so a gated
+# arm carries its own hash (docs/plans/2026-09-16-interference.md). `gate_a` 0 is the absent arm.
+GATE = ("gate_a", "gate_k", "gate_n")
 T_START = -1e9  # ms, every trace's stamp before its first event: finite, so no inf arithmetic
 MAJORITY = 0.5  # a DAN sits on the right when this share of its KC targets' somas do
 FLUSH = 1e-10  # pulse units: below this a dopamine trace on the transduction path is spent
@@ -210,6 +214,16 @@ def _touch(i, c, touched, hits, n_hits) -> None:  # noqa: ANN001 - numba takes f
 
 
 @njit(cache=True)
+def _gate(k: float, a: float, k_half: float, n: float) -> float:
+    """mAChR-B's scale on both gains at trace `k`: `1 - a` at rest, 1 driven, `n` 0 the mutant."""
+    if a == 0.0:
+        return 1.0
+    if n == 0.0 or k <= 0.0:
+        return 1.0 - a
+    return 1.0 - a / (1.0 + (k / k_half) ** n)
+
+
+@njit(cache=True)
 def _lag(x: float, y: float, dt: float) -> float:
     """int_0^dt exp(-y (dt - s)) exp(-x s) ds: a decaying input through a decaying state."""
     if x == y:
@@ -266,6 +280,7 @@ def _transduced(  # noqa: PLR0913 - numba takes flat arrays
     # a(D(s)), integrated on sub-intervals of half the shortest constant (numerical-findings.md).
     tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = consts[:7]
     km, vmax, n_hill, k_hill = consts[9:13]
+    gate_a, gate_k, gate_n = consts[13:16]
     tau_low = km / vmax if km > 0.0 else tau_d
     h = 0.5 * min(tau_low, tau_i, tau_k, tau_a)
     r, ra, rk = 1.0 / tau_i, 1.0 / tau_a, 1.0 / tau_k
@@ -280,7 +295,9 @@ def _transduced(  # noqa: PLR0913 - numba takes flat arrays
             w = 0.5 * hh * GL_W[q, j]
             ds = _cleared(d, s - a, km, vmax) if km > 0.0 else d * np.exp(-(s - a) / tau_d)
             x = _read(ds, n_hill, k_hill)
-            kx = k0 * np.exp(-s * rk) * x
+            kk = k0 * np.exp(-s * rk)
+            # The gate scales the coincidence at every node, where the trace is already exact.
+            kx = _gate(kk, gate_a, gate_k, gate_n) * kk * x
             back = dt - s
             e_i = np.exp(-back * r)
             acc += w * kx
@@ -329,6 +346,9 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     d, r, kd = 1.0 / tau_d, 1.0 / tau_i, 1.0 / tau_k + 1.0 / tau_d
     a_d, a_i = np.exp(-dt * d), np.exp(-dt * r)
     acc = k0 * d0 * -np.expm1(-dt * kd) / kd  # the coincidence integral over the interval
+    # The gate at the interval's start: a no-op under a transducing rule, which spends `d0`
+    # above, and the linear path's declared approximation (research/learning/interference.md).
+    acc *= _gate(k0, consts[13], consts[14], consts[15])
     coin[i, c] += acc
     f = np.exp(-eta_a * acc)
     if f != 1.0:  # only a factor off 1 moves the map; a pair with no dopamine keeps alpha 1
@@ -366,6 +386,12 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
             i = row[q]
             if i < lo or i >= hi:
                 continue
+            # The gate reads the trace this spike leaves, so a cell's first spike is still weak
+            # and a driven cell's later ones are not; the jump itself is applied after the loop.
+            ee = consts[7] * _gate(
+                k[i] * np.exp(-(t[q] - tk[i]) / consts[0]) + 1.0, consts[13], consts[14],
+                consts[15],
+            )  # fmt: skip
             for c in range(ncomp):
                 _advance(
                     i,
@@ -396,11 +422,11 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                         reads[m, 0] = i * ncomp + c
                         reads[m, 1] = ip3[i, c]
                         reads[m, 2] = coin[i, c]  # the coincidence integral so far
-                f = np.exp(-consts[7] * ip3[i, c])
-                if consts[7] * ip3[i, c] != 0.0:
+                f = np.exp(-ee * ip3[i, c])
+                if ee * ip3[i, c] != 0.0:
                     _touch(i, c, touched, hits, n_hits)
                 alpha[i, c] *= f
-                beta[i, c] = beta[i, c] * f + consts[8] * -np.expm1(-consts[7] * ip3[i, c])
+                beta[i, c] = beta[i, c] * f + consts[8] * -np.expm1(-ee * ip3[i, c])
                 er[i, c] += ip3[i, c]
             k[i] = k[i] * np.exp(-(t[q] - tk[i]) / consts[0]) + 1.0
             tk[i] = t[q]
@@ -512,12 +538,12 @@ class Rule:
                                                      "beta"))  # fmt: skip
         eta = (0.0 if arm == "dopr1" else float(rule["eta_a"]), float(rule["eta_e"]))
         consts += (*eta, float(rule["w_max"]))
-        consts += tuple(float(rule.get(key, 0.0)) for key in TRANSDUCTION)
+        consts += tuple(float(rule.get(key, 0.0)) for key in (*TRANSDUCTION, *GATE))
         n, c, e = comp.kcs.size, len(COMPARTMENTS), comp.edges.size
         parts = partitions(replicates)
         zeros = lambda *shape: np.zeros((replicates, *shape))  # noqa: E731 - a local alias
         return cls(
-            comp, arm, consts, np.ones((replicates, e, c)), zeros(n),
+            comp, arm, consts, np.full((replicates, e, c), W_START), zeros(n),
             np.full((replicates, n), T_START), zeros(n, c), zeros(n, c), zeros(n, c), np.ones((replicates, n, c)),
             zeros(n, c), zeros(n, c), zeros(n, c), np.full((replicates, n, c), T_START),
             np.zeros((replicates, n, c), bool),
@@ -604,6 +630,11 @@ class Rule:
     def ceiling(self) -> float:
         return self.consts[8]
 
+    @property
+    def gated(self) -> bool:
+        """Whether the mAChR-B gate is on: the absent arm multiplies both gains by one."""
+        return self.consts[13] != 0.0
+
     def edges_of(self) -> tuple[np.ndarray, np.ndarray]:
         """CSR from KC row to its plastic edges: `idx[ptr[i]:ptr[i + 1]]`."""
         if self._csr is None:
@@ -659,6 +690,11 @@ class Rule:
         """This rule for a backend that advances it in the launch (gpu-design.md, milestone 5)."""
         # The maps follow the compartments and the arm, both fixed for a rule's life, and the
         # state entries are the rule's own arrays, so one view serves every experience.
+        if self.gated:
+            # The device rule stays exactly as step 4 froze it, so the gate is host-only and
+            # a gated arm on the device would silently run ungated (plans 2026-09-16).
+            msg = "the mAChR-B gate has no device path: set parallel.RULE_ON_DEVICE = False"
+            raise ValueError(msg)
         if self._view is not None:
             return self._view
         # A DAN's doses are regrouped by the KC row they land on, ascending DAN inside a row,
@@ -669,10 +705,12 @@ class Rule:
         at = np.lexsort((dan, comp.target))
         dose_ptr = np.searchsorted(comp.target[at], np.arange(n + 1)).astype(np.int64)
         edge_ptr, edge_of = self.edges_of()
-        rule_row = np.where(comp.kc_of >= 0, comp.kc_of,
-                            np.where(comp.dan_of >= 0, n + comp.dan_of, -1)).astype(np.int32)  # fmt: skip
+        rule_row = np.where(
+            comp.kc_of >= 0, comp.kc_of, np.where(comp.dan_of >= 0, n + comp.dan_of, -1)
+        ).astype(np.int32)
         self._view = DeviceView(
-            {name: getattr(self, name) for name in DEVICE_STATE}, np.array(self.consts),
+            # the 13 the kernel reads: the gate above it is host-only and never reaches a launch
+            {name: getattr(self, name) for name in DEVICE_STATE}, np.array(self.consts[:13]),
             rule_row, dose_ptr, (n + dan[at]).astype(np.int32),
             comp.label[at].astype(np.int32), comp.dose[at], edge_ptr.astype(np.int64),
             edge_of.astype(np.int32), comp.share, n + comp.dans.size,

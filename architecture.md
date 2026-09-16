@@ -34,12 +34,14 @@ source connectomes and recordings
 | Rest, sugar, bitter, odor, nulls, fits | `reflexes.py`, `fit.py`, `heldout.py` | [Validation](research/validation/README.md) |
 | ORN synapse, PN, inhibition, rest | `operating.py`, `kazama.py`, `pn.py` | [Olfaction](research/olfaction/README.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
-| KC physiology, APL, odor representation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
+| KC physiology, APL, Inada's preparation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
+| Odour bank, observation models, reliability, reuse, the PN controls, step 5's odour read | `representation.py` | [Odour representation](research/mushroom-body/odour-representation.md) |
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Gain refit, kinetics scan, resting point, the one-KC candidate screen, and network report | `learning.py`, `build_handler.py`, `build_vrontou.py`, `build_hige.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |
 | Causal propagation and pharmacology | `propagation.py`, `physiology.py` | [Propagation](research/validation/propagation-protocol.md) |
 | Learning mechanisms and experiments | `conditioning.py`, `plasticity.py`, `learning.py` | [Learning](research/learning/README.md) |
+| Interference, selective writing, the mAChR-B gate at experiment level, the sparse comparator | `interference.py`, `plasticity.py` | [Interference](research/learning/interference.md) |
 
 ## Boundaries
 

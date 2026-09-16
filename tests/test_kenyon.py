@@ -67,3 +67,40 @@ def test_apl_splits_into_graded_nodes_that_keep_every_contact(full) -> None:
     assert (split.in_synapses[apl] > 0).sum() >= apl.size - 2
     kc = split.select(["KCg-m"])[0]
     assert (split.post[split.ptr[kc] : split.ptr[kc + 1]] >= sub.n).any()  # a KC reaches a node
+
+
+def test_the_preparation_injects_a_holding_current_and_restores_every_table(full) -> None:
+    p = lif.Params(gain=lif.NETWORK_GAIN)
+    before = lif.operating_point(full, p)
+    r = lif.resistance(full)
+    with kenyon.preparation():
+        rest, v_th, reset, tau = lif.operating_point(full, p)
+        assert lif.E_I == kenyon.INADA_E_I_MV
+        for idx in kenyon.kcs(full).values():
+            assert np.allclose(rest[idx], kenyon.INADA_HOLD_MV)
+            # v_th, v_reset, tau_m and R_in belong to the cell: a DC hold moves none of them
+            assert np.allclose(v_th[idx], before[1][idx])
+            assert np.allclose(reset[idx], before[2][idx])
+            assert np.allclose(tau[idx], before[3][idx])
+            assert np.allclose(r[idx], lif.resistance(full)[idx])
+            # the hold is hyperpolarising, as Inada's methods state, at this many pA
+            assert (kenyon.INADA_HOLD_MV - np.median(before[0][idx])) / np.median(r[idx]) < 0
+        # `lif.E_I` is one network constant, so the IN_VIVO families, whose leak is solved from
+        # a drive that reads it, move too. Nothing else does, and they move under 0.05 mV.
+        outside = ~np.isin(np.arange(full.n), np.concatenate(list(kenyon.kcs(full).values())))
+        drifted = outside & ~np.isclose(rest, before[0])
+        assert drifted.sum() < 20
+        assert np.abs(rest[drifted] - before[0][drifted]).max() < 0.05
+        in_vivo = np.any([lif.family(full, key) for key in lif.IN_VIVO], axis=0)
+        assert not (drifted & ~in_vivo).any()
+    assert lif.E_I == -60.0
+    restored = zip(lif.operating_point(full, p), before, strict=True)
+    assert all(np.allclose(a, b) for a, b in restored)
+
+
+def test_door_resolves_turner_s_panel_by_name_or_cas() -> None:
+    for name in kenyon.DOOR_CAS:
+        hz = kenyon.odour_rates(name)
+        assert 40 < len(hz) < 60
+        assert hz.max() <= kenyon.DOOR_SCALE[1]
+    assert kenyon.odour_rates("OCT").equals(kenyon.odour_rates("3-octanol"))

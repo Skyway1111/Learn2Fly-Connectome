@@ -6,9 +6,12 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import functools
 import sys
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -23,6 +26,9 @@ import propagation
 import reflexes
 from lif import Stimulus
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 TARGETS = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/inada-2017/kenyon.parquet"
 # 10a: the circuit alone, its boundary's uniglomerular PNs at Turner 2008 Fig 3F's rest and
 # Olsen 2010 Eq 1 under an odour, Rmax, sigma and the exponent (kenyon-cell-benchmark.md "10a").
@@ -34,6 +40,15 @@ ODOURS = {"OCT": "3-octanol", "MCH": "4-methylcyclohexanol", "PA": "pentyl aceta
 MIXTURES = {"4O:1M": {"OCT": 0.8, "MCH": 0.2}, "1O:4M": {"OCT": 0.2, "MCH": 0.8}}
 DOOR = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/hallem-2006/"
 DOOR_SCALE = (-24.0, 294.0)  # door_response_range.csv, Hallem.2006.EN
+# Odorants DoOR's `Name` column does not carry under the name their recording uses; `_door`
+# indexes CAS as well, so these resolve through it (Turner 2008's panel, `representation.BANK`).
+DOOR_CAS = {
+    "acetoin": "513-86-0",
+    "butyl butyrate": "109-21-7",
+    "trans-2-hexenal": "6728-26-3",
+    "isoamyl acetate": "123-92-2",
+    "propionic acid": "79-09-4",
+}
 ODOUR_MS = 500.0  # Turner 2008: the valve open 500 ms
 RESPONSE_MS = 2000.0  # Turner 2008: a response is read 0 to 2 s after odour onset
 # Withheld, committed in kenyon-cell-benchmark.md "10a" before the run: Turner 2008's KCs
@@ -72,6 +87,36 @@ APL_NS = (1.0, operating.APL_NS, 16.0, 64.0)  # effective conductance; nS-to-mW 
 PROBES = 20  # KCs per class probed per condition
 T0 = 200.0
 PTX = {"gaba": propagation.GABA_B_SHARE}  # Fig 5C's picrotoxin; plus CGP is every GABA weight
+# Inada's preparation, two protocol facts of the recording, never the network's defaults
+# (research/mushroom-body/odour-representation.md "Inada's preparation").
+INADA_HOLD_MV = -60.0  # "Cells were held at around -60 mV by injecting a hyperpolarizing current"
+# Nernst at 25 C for the pipette's 1 mM KCl against the saline's 117 mM chloride: -122.3 mV,
+# which is this in the uncorrected frame the model works in ("Voltages were uncorrected").
+INADA_E_I_MV = -109.3
+
+
+@contextlib.contextmanager
+def preparation(e_i_mv: float = INADA_E_I_MV) -> Iterator[None]:
+    """Inada's holding current and chloride reversal for the block, printing the pA it injects."""
+    # A constant injected current is a leak shift at fixed leak conductance, so the hold is the
+    # KC families' rest; v_th, v_reset, tau_m and R_in are the cell's and do not move.
+    kept_families, kept_e_i = dict(lif.FAMILIES), lif.E_I
+    gohm = lif.R_IN["KC"][1] / 1000
+    pa = ", ".join(
+        f"{name} {(INADA_HOLD_MV - kept_families['type', types[0]][0]) / gohm:+.2f} pA"
+        for name, types in CLASSES.items()
+    )
+    for key, row in kept_families.items():
+        if key[0] == "type" and str(key[1]).startswith("KC"):
+            lif.FAMILIES[key] = (INADA_HOLD_MV, *row[1:])
+    lif.E_I = e_i_mv
+    print(f"Inada's preparation: KCs held at {INADA_HOLD_MV:g} mV ({pa}), E_I {e_i_mv:g} mV")
+    try:
+        yield
+    finally:
+        lif.FAMILIES.clear()
+        lif.FAMILIES.update(kept_families)
+        lif.E_I = kept_e_i
 
 
 def kcs(c: connectome.Connectome) -> dict[str, np.ndarray]:
@@ -118,25 +163,36 @@ def mushroom_body(c: connectome.Connectome) -> tuple[connectome.Connectome, np.n
     return replace(sub, neurons=sub.neurons.assign(spontaneous_hz=own)), rows, share
 
 
-def door_rates(name: str) -> pd.Series:
-    """An odour's ORN rate in Hz per glomerulus from DoOR's merged matrix on Hallem's scale."""
+@functools.cache
+def _door() -> tuple[dict[str, str], pd.DataFrame, pd.DataFrame]:
+    """DoOR's name and CAS index, its merged matrix and its receptor-to-glomerulus mapping."""
+    # Read once: the odour bank asks for 25 odours and the 50-odd Or*.csv files do not change.
     keys = {}
     for path in Path(DOOR).glob("Or*.csv"):
         d = pd.read_csv(path, sep=";")
-        for odour, key in zip(d.Name.astype(str), d.InChIKey.astype(str), strict=True):
-            keys.setdefault(odour.lower(), key)
+        cols = (d.Name.astype(str), d.CAS.astype(str), d.InChIKey.astype(str))
+        for name, cas, key in zip(*cols, strict=True):
+            keys.setdefault(name.lower(), key)
+            keys.setdefault(cas, key)
     matrix = pd.read_csv(DOOR + "door_response_matrix.csv", sep=";", index_col=0)
-    lo, hi = DOOR_SCALE
-    hz = (matrix.loc[keys[name.lower()]] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
     mapping = pd.read_csv(DOOR + "door_mappings.csv", sep=";").dropna(subset=["glomerulus"])
-    mapping = mapping[mapping.receptor.isin(hz.index) & ~mapping.glomerulus.str.contains(r"\+")]
+    return keys, matrix, mapping[~mapping.glomerulus.str.contains(r"\+")]
+
+
+def door_rates(name: str) -> pd.Series:
+    """An odour's ORN rate in Hz per glomerulus from DoOR's merged matrix on Hallem's scale."""
+    keys, matrix, mapping = _door()
+    lo, hi = DOOR_SCALE
+    key = keys[DOOR_CAS.get(name.lower(), name.lower())]
+    hz = (matrix.loc[key] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
+    mapping = mapping[mapping.receptor.isin(hz.index)]
     return hz[mapping.receptor].groupby(mapping.glomerulus.to_numpy()).max()
 
 
 def odour_rates(label: str) -> pd.Series:
-    """Per glomerulus, the ORN rate of an odour or a mixture of ODOURS."""
-    if label in ODOURS:
-        return door_rates(ODOURS[label])
+    """Per glomerulus, the ORN rate of a MIXTURES blend, an ODOURS key or a DoOR name."""
+    if label not in MIXTURES:
+        return door_rates(ODOURS.get(label, label))
     total = sum(share * door_rates(ODOURS[part]) for part, share in MIXTURES[label].items())
     return total.clip(upper=DOOR_SCALE[1])
 
@@ -341,7 +397,9 @@ def responses(
     ]  # fmt: skip
     got = dict(zip(plan, spikes, strict=True))
     return {
-        "censored": pd.concat([pd.Series({k: s.censored for k, s in got.items()}), apl["censored"]]),
+        "censored": pd.concat(
+            [pd.Series({k: s.censored for k, s in got.items()}), apl["censored"]]
+        ),
         **tables(c, p, got, dict(zip(plan, probes, strict=True))),
         "apl": apl["apl"],
     }
@@ -366,8 +424,8 @@ def apl_responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict:
     got = parallel.run_many(jobs)
     rows = []
     for (_, condition, g), s in zip(plan, got, strict=True):
-        base = s.v[:, p.steps(T0 - 100):p.steps(T0)].mean(1)
-        dip = s.v[:, p.steps(T0 + APL_LIGHT_MS - 100):p.steps(T0 + APL_LIGHT_MS)].mean(1) - base
+        base = s.v[:, p.steps(T0 - 100) : p.steps(T0)].mean(1)
+        dip = s.v[:, p.steps(T0 + APL_LIGHT_MS - 100) : p.steps(T0 + APL_LIGHT_MS)].mean(1) - base
         rows += [(condition, g, label[int(i)], float(v)) for i, v in zip(probe, dip, strict=True)]
     return {
         "apl": pd.DataFrame(rows, columns=["condition", "apl_ns", "kc_class", "dip_mv"]),
@@ -394,8 +452,9 @@ def tables(  # noqa: C901 - one block per figure
             s = got["single", g, hz]
             at = rest[which["single", g, hz]]
             peak = s.v[:, round(T0 / 0.1) : round((T0 + LIGHT_MS) / 0.1)].max(1) - at
-            rows += [(g, hz, float(v)) for v in peak]
-    out["single"] = pd.DataFrame(rows, columns=["glomerulus", "pn_hz", "peak_mv"])
+            probe = which["single", g, hz]
+            rows += [(g, hz, int(i), float(v)) for i, v in zip(probe, peak, strict=True)]
+    out["single"] = pd.DataFrame(rows, columns=["glomerulus", "pn_hz", "kc", "peak_mv"])
     a, b, ab = (
         depolarisation(got["sum", k], T0, T0 + LIGHT_MS, rest[which["sum", k]])
         for k in ("A", "B", "AB")
@@ -459,8 +518,13 @@ def predictions(t: dict[str, pd.DataFrame]) -> pd.DataFrame:
     un = mz[~mz.connected]
     if len(un):
         rows.append(("unconnected_inhibited_fraction", "all", float((un.after_mv < -1).mean())))
-    return pd.concat([pd.DataFrame(rows, columns=["observable", "kc_class", "predicted"]),
-                      apl_predictions(t["apl"])], ignore_index=True)
+    return pd.concat(
+        [
+            pd.DataFrame(rows, columns=["observable", "kc_class", "predicted"]),
+            apl_predictions(t["apl"]),
+        ],
+        ignore_index=True,
+    )
 
 
 def apl_predictions(apl: pd.DataFrame) -> pd.DataFrame:
@@ -519,9 +583,18 @@ def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: li
           f"{similar > dissimilar}")  # fmt: skip
 
 
-def main(  # noqa: PLR0913 - the benchmark's four settings
+def main(  # noqa: PLR0913 - the benchmark's five settings
     seed: int, gain: float | None = None, *, circuit: bool = False, compartments: bool = False,
-    odours: bool = False, apl_only: bool = False,
+    odours: bool = False, apl_only: bool = False, held: bool = False, e_i: float = INADA_E_I_MV,
+) -> int:  # fmt: skip
+    with preparation(e_i) if held else contextlib.nullcontext():
+        return _run(seed, gain, circuit=circuit, compartments=compartments, odours=odours,
+                    apl_only=apl_only)  # fmt: skip
+
+
+def _run(  # noqa: PLR0913 - main's settings, inside the preparation
+    seed: int, gain: float | None, *, circuit: bool, compartments: bool, odours: bool,
+    apl_only: bool,
 ) -> int:  # fmt: skip
     c = connectome.load()
     p = reflexes.PARAMS if gain is None else replace(reflexes.PARAMS, gain=gain)
@@ -558,6 +631,7 @@ def main(  # noqa: PLR0913 - the benchmark's four settings
     single = t["single"].groupby(["glomerulus", "pn_hz"]).peak_mv.agg(["mean", "max"])
     print("\n  calibration, Fig 1D and S1G: one glomerulus's PNs, peak KC depolarisation in mV")
     print(single.round(2).to_string())
+    print_s1g(t["single"], seed)
     print_table("withheld figures", pred, rec)
     mz = t["mz19"].groupby(["kc_class", "connected"])[["during_mv", "after_mv", "spikes"]].mean()
     print("\n  Fig 3: the Mz19 PNs at 200 Hz, mean over probed KCs")
@@ -569,11 +643,35 @@ def main(  # noqa: PLR0913 - the benchmark's four settings
     return 0
 
 
+S1G_KCS = 9  # Fig S1G reads 67 ROIs from this many KCs; the model's max is over PROBES x 3
+
+
+def print_s1g(single: pd.DataFrame, seed: int, draws: int = 200) -> None:
+    """Fig S1G's 0 to 15 mV range at its own sampling: the peak's spread, and 9 KCs' max."""
+    # The max over 60 probed KCs and four glomeruli is not Inada's max over nine cells.
+    top = single[single.pn_hz == PN_HZ[-1]]
+    rng = np.random.default_rng(seed)
+    cells = top.kc.unique()
+    peak = top.groupby("kc").peak_mv.max().to_numpy()
+    drawn = [peak[rng.choice(peak.size, S1G_KCS, replace=False)].max() for _ in range(draws)]
+    q = np.percentile(top.peak_mv, [50, 90, 99])
+    print(f"  at {PN_HZ[-1]:.0f} Hz over {cells.size} KCs: median {q[0]:.1f}, p90 {q[1]:.1f}, p99 "
+          f"{q[2]:.1f}, max {top.peak_mv.max():.1f} mV; the max of {S1G_KCS} drawn KCs "
+          f"{np.mean(drawn):.1f} +- {np.std(drawn):.1f} against Fig S1G's 15")  # fmt: skip
+
+
 def print_apl(apl: pd.DataFrame) -> None:
-    print("\n  Fig 5: KC last-100-ms voltage minus pre-light baseline, mV; effective light"
-          " conductance in nS (optical intensity calibration unmeasured)")
-    print(apl.groupby(["condition", "apl_ns", "kc_class"]).dip_mv.mean().unstack("kc_class")
-          .round(2).to_string())
+    print(
+        "\n  Fig 5: KC last-100-ms voltage minus pre-light baseline, mV; effective light"
+        " conductance in nS (optical intensity calibration unmeasured)"
+    )
+    print(
+        apl.groupby(["condition", "apl_ns", "kc_class"])
+        .dip_mv.mean()
+        .unstack("kc_class")
+        .round(2)
+        .to_string()
+    )
 
 
 if __name__ == "__main__":
@@ -584,6 +682,18 @@ if __name__ == "__main__":
     ap.add_argument("--compartments", action="store_true", help="the circuit with APL split (15c)")
     ap.add_argument("--odours", action="store_true", help="the recruitment and overlap rows")
     ap.add_argument("--apl-only", action="store_true", help="only Fig 5C/D's graded-light runs")
+    ap.add_argument("--held", action="store_true", help="Inada's holding current and E_I (step 6)")
+    ap.add_argument("--e-i", type=float, default=INADA_E_I_MV, help="the held arm's E_I in mV")
     a = ap.parse_args()
-    sys.exit(main(a.seed, a.gain, circuit=a.circuit, compartments=a.compartments, odours=a.odours,
-                  apl_only=a.apl_only))
+    sys.exit(
+        main(
+            a.seed,
+            a.gain,
+            circuit=a.circuit,
+            compartments=a.compartments,
+            odours=a.odours,
+            apl_only=a.apl_only,
+            held=a.held,
+            e_i=a.e_i,
+        )
+    )

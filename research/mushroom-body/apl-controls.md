@@ -87,27 +87,11 @@ Every acute intervention retains the reference cell's intrinsic leak and identit
 
 ## Representation experiment
 
-The following is the unrun step-4 design, not a completed result.
-
-1. Match Inada's holding current and voltage frame before calibrating PN-to-KC drive.
-2. Compare Fig 1D and 1G together: 15 mV under one glomerulus at 150 Hz and summation slope 0.85.
-3. Match PN and KC population definitions, stimulus histories, trial windows, and observation models.
-4. Report repeated-odor reliability and each KC's use across an odor bank.
-5. Separate APL strength, locality, and persistence using the controls below.
-
-The developmental prediction is recruitment within 6 +/- 5%, similar r moving from about 0.85 toward 0.48,
-and dissimilar r near 0.4, on six stimulus seeds.
-Similar r below 0.6 is provisional until the observation match is established.
-A biological pass requires recruitment and overlap within declared comparison bounds under that match.
-Six stimulus seeds do not represent six animals.
-
-Prescribed PN rates, stochastic PN counts, KC counts, and calcium are different axes.
-Finite-count noise lowers an observed correlation even without circuit decorrelation.
-The ORN vector gives one entry per glomerulus. The PN vector weights glomeruli by PN multiplicity.
-Compare rates and counts on the same population and estimate repeat reliability before attributing a difference to a circuit.
-PN spike timing and shared fluctuations are candidate contributors to KC coincidence detection.
-Compare independent and correlated PN trains with matched marginal rates and histories before adding a KC-specific mechanism.
-This is an untested input-statistics experiment, not an identified cause of the current overlap mismatch.
+Step 6 ran this design. Its holding conditions, observation models, odour bank, reuse,
+reliability and overlap live in [odour representation](odour-representation.md). The
+predictions it entered on: recruitment within 6 +/- 5%, similar r moving from about 0.85
+toward 0.48, dissimilar r near 0.4, on six stimulus seeds. Six stimulus seeds do not
+represent six animals. The APL assignments the design asked for stay below.
 
 ## Strength, locality, and persistence
 
@@ -118,6 +102,28 @@ This is an untested input-statistics experiment, not an identified cause of the 
 | Persistence | Put the KC row of `GABA_B_ROUTES` in force and read early inhibition, decay, and late offset | A 500 ms offset cannot distinguish weak inhibition from fast decay by itself. |
 | Coupling | Add axial coupling only if matched loading leaves a locality-specific residual | An exponential attenuation length is not an electrical conductance. |
 | Combined mechanisms | Read early response, decay, and offset with locality and slow inhibition together | Known coexisting mechanisms need not rescue every row individually. |
+
+Step 6's assignments, over its 25-odour bank at the loading control
+([odour representation](odour-representation.md), `data/kenyon-step6-bank.log`). "Similar z" is
+the Turner-binary axis; the reference arm reads 4.22% recruited and z 0.916.
+
+- **Strength.** `V_GRADED` moves recruitment and overlap together and cannot separate them: 5
+  gives 1.1% recruited and similar z 0.814, 20 gives 8.9% and 1.095. Reaching Chen's 0.52 by
+  strength alone would leave recruitment far below Turner's bar. A global rescue identifies
+  effective inhibition, not spatial computation.
+- **Locality at matched loading.** Sixteen nodes at 120 MOhm each recruit 5.21% and read
+  similar z 0.982. Locality does not lower the overlap at matched loading; it slightly raises
+  it. The recruitment agreement between the two preparations is reproduced and, as recorded
+  above, does not establish a need for locality.
+- **Persistence.** The KC row of `GABA_B_ROUTES` in force lowers similar z to 0.859 at matched
+  recruitment, 4.15%, and is the only arm that lowers the overlap without moving recruitment.
+  Its Inada rows, read at the 120 MOhm reference cell with the route still in force, fail the
+  offset bound outright: Fig 4C reads -0.000, -0.002 and -0.001 mV per KC spike for a'/b', a/b
+  and g against the recorded -1.1, -0.2 and -0.1, and every unconnected KC is inhibited against
+  Fig 3D and 3E's half. Slow inhibition raises the summation slope from 0.612 to 0.667 and
+  leaves Fig 5D at -22.9 mV. It does not supply Inada's post-spike offset.
+- **Unresolved.** The Fig 5C PTX and PTX-plus-CGP shares fail in every arm and at every
+  inhibitory reversal: a receptor-selectivity question the transmitter-wide blocker cannot answer.
 
 Assign each Inada failure to a strength, locality, or persistence constraint, or record the unresolved alternatives.
 A passive network of identical 20 ms APL nodes supplies no intrinsic 500 ms memory.

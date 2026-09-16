@@ -165,11 +165,30 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/learning-step3-attempt1.log](../../data/learning-step3-attempt1.log) | run record | 28,418 |
 | [data/learning-step3-attempt2.log](../../data/learning-step3-attempt2.log) | run record | 5,047 |
 | [data/learning-step3.log](../../data/learning-step3.log) | run record | 30,430 |
-| [build_hige.py](../../build_hige.py) | maintained builder/digitizer | 7,913 |
+| [build_hige.py](../../build_hige.py) | maintained builder/digitizer | 13,195 |
 | [data/hige-2015/figure-s2.png](../../data/hige-2015/figure-s2.png) | source figure | 65,068 |
-| [data/hige-2015/hige.parquet](../../data/hige-2015/hige.parquet) | source/derived dataset | 3,558 |
+| [data/hige-2015/figure-4.png](../../data/hige-2015/figure-4.png) | source figure, `main.pdf` page 7 | 711,204 |
+| [data/hige-2015/hige.parquet](../../data/hige-2015/hige.parquet) | source/derived dataset, S2 and the Fig 4E and 4H pairs | 3,704 |
 | [data/hige-2015/overlay-fig-s2.png](../../data/hige-2015/overlay-fig-s2.png) | derived figure/overlay | 49,597 |
-| [data/build-hige.log](../../data/build-hige.log) | run record | 1,550 |
+| [data/hige-2015/overlay-fig-4.png](../../data/hige-2015/overlay-fig-4.png) | derived figure/overlay | 696,231 |
+| [data/build-hige.log](../../data/build-hige.log) | run record | 2,364 |
+| [data/learning-audit.log](../../data/learning-audit.log) | run record, step 4's audit | 50,768 |
+| [data/learning-audit.parquet](../../data/learning-audit.parquet) | source/derived dataset | 16,970 |
+| [data/learning-fit-audit.log](../../data/learning-fit-audit.log) | run record, the fit with its start in the identity | 1,403 |
+| [data/tests-step4-audit.log](../../data/tests-step4-audit.log) | run record | 1,607 |
+| [interference.py](../../interference.py) | maintained experiment, step 5 | 23,668 |
+| [data/interference-step5.log](../../data/interference-step5.log) | run record | 48,544 |
+| [data/interference-changes.parquet](../../data/interference-changes.parquet) | source/derived dataset, per-group strength changes | 16,430 |
+| [data/interference-match.log](../../data/interference-match.log) | run record, the matching scalars | 305 |
+| [data/interference-tests.log](../../data/interference-tests.log) | run record | 3,922 |
+| [data/learning-launch-arms-step5.log](../../data/learning-launch-arms-step5.log) | run record | 10,476 |
+| [representation.py](../../representation.py) | maintained experiment, step 6 | 25,436 |
+| [data/kenyon-step6-inada.log](../../data/kenyon-step6-inada.log) | run record, the Inada figures at the hold | 4,816 |
+| [data/kenyon-step6-ei.log](../../data/kenyon-step6-ei.log) | run record, the reversal sweep | 1,686 |
+| [data/kenyon-step6-bank.log](../../data/kenyon-step6-bank.log) | run record, the odour bank and its arms | 65,035 |
+| [data/kenyon-step6-trained.log](../../data/kenyon-step6-trained.log) | run record, step 5's train on odour cues | 309,494 |
+| [data/pytest-step6.log](../../data/pytest-step6.log) | run record | 278 |
+| [data/tests-steps-4-5-6.log](../../data/tests-steps-4-5-6.log) | run record, the suite after steps 4, 5 and 6 | 818 |
 | [data/learning-candidates.log](../../data/learning-candidates.log) | run record | 21,002 |
 | [data/learning-candidates.parquet](../../data/learning-candidates.parquet) | source/derived dataset | 15,038 |
 | [data/learning-fit-step4-a.log](../../data/learning-fit-step4-a.log) | run record | 1,328 |

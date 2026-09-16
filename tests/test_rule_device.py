@@ -156,6 +156,10 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
 
     host, got_h = run(on_device=False)
     dev, got_d = run(on_device=True)
+    # Step 5 widened `consts` with the mAChR-B gate, which `rule.cuh` never reads: the absent
+    # arm must stay the recorded rule on both paths, which the strength check below proves.
+    assert not host.gated
+    assert host.consts[13:] == (0.0, 0.0, 0.0)
     assert (np.abs(host.w - 1.0) > 1e-6).any()  # the experience moved the strengths
     for a, b in zip(got_h, got_d, strict=True):
         assert np.array_equal(a.neuron, b.neuron)

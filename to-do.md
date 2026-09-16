@@ -57,7 +57,7 @@ matter: a learned change relaxes within minutes, and under tonic activity every 
 rewrites the cued strengths, where Hige's in-vivo CS+ holds through four reads over 40 min
 ([tonic writing](research/learning/tonic-writing.md)). Charge convergence needs 2 ms launches.
 
-### 4. Separate tonic from phasic dopamine. Complete, on the fourth branch
+### 4. Separate tonic from phasic dopamine. Complete, on the fourth branch, audited
 
 Recorded in [tonic writing](research/learning/tonic-writing.md), the plan
 [2026-09-15-tonic-phasic](docs/plans/2026-09-15-tonic-phasic.md), `data/learning-candidates.log`,
@@ -88,18 +88,34 @@ is filed and none is ruled out. Candidate (b) is the working rule, hash
 one-pulse and S4 rows need is step 9's. Step 7 enters on this rule with the transfer gap
 declared.
 
-**Open, the audit:** the burst count on Handler's pulse over the digitized 12 to 18 range and
-the 13-to-10 decline within a train; the tonic rates' distribution and correlation, not the
-means alone; a forward sensor model between clearance and the 1.9 s fluorescence e-fold,
-against release and uptake-plus-diffusion alternatives; the whole-cell map with the undosed
-contacts' baseline weight; the silent fits' start at 1 against the tonic rest; strength,
-charge and spike criteria matched through Hige's synaptic currents. A refit compartment
-constant can otherwise absorb any of these
-([tonic writing](research/learning/tonic-writing.md#after-step-4-the-review-checked)).
+**Audited** ([transduction audit](research/learning/transduction-audit.md),
+`data/learning-audit.log`): the burst count, the tonic rates' distribution and correlation,
+and a forward sensor model are each absorbed by the two-gain refit with candidate (b) intact,
+the -6 s tail flipping only at 19 spikes per commanded pulse under per-spike release; the
+whole-cell map's fixed share cannot express Hige's 90% charge fall, so only the conditional
+map is admissible; Hige's bounds all sit on spikes where the model predicts charge, and one
+threshold fitted on his paired cells (Figs 4E and 4H) restates them without flipping a
+verdict. The silent fits' start at 1 is load-bearing: Handler's two pins are unreachable from
+the tonic rest at any gains under `W_MAX` 8 (4.91 of headroom against 7.25 needed), so the
+start is a declared parameter of every fitted gain and the tonic-rest refit goes to step 9's
+induction rows.
 
-### 5. Test interference and selective writing on the silent background
+### 5. Test interference and selective writing on the silent background. Complete, branch 1 with a fourth outcome
 
-Runs alongside 4, with 6. The silent background is Handler's explant condition, where the
+Recorded in [interference](research/learning/interference.md), `data/interference-step5.log`,
+69 of 69 bounds. Branch 1 at every overlap: B's gamma-4 change under A's reversal is its
+synapse-weighted shared share (0.3867 and 0.6757, not the nominal cell overlaps) times A's,
+and a cell that never fires keeps strength 1.0 exactly; the write is local and the
+interference representation-limited, so 6 and 7 carry the measured shares. The branch set did
+not name the outcome that matters: with weak activity in unintended cells the rule
+potentiates them, a sparse spike reading IP3 after the burst, 46 to 1 over the intended write
+at 2 Hz and compounding across stages. A constant mAChR-B gate is absorbed exactly by a gain
+rescale and changes nothing at matched acquisition; the voltage-dependent gate halves the
+unintended write at unchanged acquisition and leaves it 26 to 1. Shen 2023's comparator
+follows cell overlap where the model follows synapse share and has no weakly active cell to
+mis-write. The PN-to-KC shuffle is inert under commanded cues and ran in 6's odour-driven read.
+
+Ran alongside 4, with 6. The silent background is Handler's explant condition, where the
 rule holds.
 Learn A, learn B at declared overlaps 0, 1/3 (Hige's CS-) and 2/3, reverse A, test B, on
 snapshot branches for every probe, six seeds. Measure which strengths changed beside the
@@ -120,9 +136,24 @@ protective by weakening all learning.
 **Complete when:** the A, B, and reversal table with actual synaptic changes at three
 overlaps, six seeds, beside the comparator.
 
-### 6. Establish representation fidelity
+### 6. Establish representation fidelity. Complete, on the third branch
 
-Runs alongside 4 and 5. Match KC holding conditions and Inada's per-glomerulus summation
+Recorded in [odour representation](research/mushroom-body/odour-representation.md) and the
+[APL assignments](research/mushroom-body/apl-controls.md#strength-locality-and-persistence),
+`data/kenyon-step6-*.log`. Neither per-claw drive at Inada's hold nor APL locality at matched
+loading brings the similar-odour correlation inside Chen's 0.48: the overlap is inherited from
+the prescribed PN rates and no re-weighting of the PN-to-KC map removes it. The observation
+model carries the absolute gap and not the ratio: per-ROI noise lowers both pairs together, so
+similar over dissimilar stays 1.66 to 1.88 against Chen's 1.24, and only slow KC GABA-B moves
+it, to 1.32 at matched recruitment, while failing Inada's post-spike offset outright. The
+declared parameter for 7: 4.2% recruited on Turner's criterion, similar z 0.916 at 0.770 of its
+own split-half repeat, dissimilar 0.553. At the hold, `E_I` -60 mV is refuted, since a hold at
+the reversal has no driving force; Fig 5D pins the effective KC reversal at -78.4 mV
+uncorrected, a `lif.py` proposal. Step 5's train on odour cues: the similar pair's measured
+gamma-4 share is 1.0000, so learning B and reversing A are one write, and the degree-preserving
+PN-to-KC shuffle drops it to 0.75.
+
+Ran alongside 4 and 5. Match KC holding conditions and Inada's per-glomerulus summation
 before interpreting APL. Compare strength, locality at matched loading, and slow persistence
 separately. Match spike, rate, and calcium observables, windows, and populations. Measure KC
 reuse, repeated-odour reliability, and overlap, with a PN timing and covariance control at

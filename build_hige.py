@@ -1,4 +1,4 @@
-"""Hige 2015's Fig S2 digitized: spikes per 1 ms light pulse and the burst's extent, the dose."""
+"""Hige 2015 digitized: Fig S2's burst per light pulse, and Fig 4's spikes against its charge."""
 
 # ruff: noqa: T201 - the printed table is the gate
 
@@ -18,8 +18,12 @@ D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/"
 PDF = D + "papers/hige-2015/NIHMS736536-supplement.pdf"
 PAGE = 3  # Figure S2's page; its one embedded image is the figure at 2,175 px wide
 FIGURE = D + "hige-2015/figure-s2.png"
+MAIN_PDF = D + "papers/hige-2015/main.pdf"
+MAIN_PAGE = 7  # Figure 4's page, Neuron 88 p991; its one embedded image is 2,033 px wide
+FIGURE4 = D + "hige-2015/figure-4.png"
 OUT = D + "hige-2015/hige.parquet"
 OVERLAY = D + "hige-2015/overlay-fig-s2.png"
+OVERLAY4 = D + "hige-2015/overlay-fig-4.png"
 # S2D: the spike count one 1 ms pulse evokes per cell, one column per driver, by cell type.
 S2D_BOX = (1780, 60, 2140, 580)  # x0, y0, x1, y1 on the figure
 S2D_TICKS = (0.0, 5.0, 10.0, 15.0, 20.0)
@@ -43,18 +47,35 @@ TICK_ROWS, TICK_WIDE = (3, 16), 5
 TRIAL_PX = 3  # ticks within this many rows share a trial
 BAR_TOLERANCE = 0.10  # the scale bar's 200 ms against the pulse spacing's calibration
 CELLS_PER_DRIVER, G1PEDC_CELLS = 9, 4  # S2D's legend: n 9 per driver; the magenta markers
+# Fig 4E and 4H: spike count and EPSC charge from the same six cells, the observation map's
+# pin (transduction-audit.md). Per entry: the CS+ box, the CS- box, the y ticks bottom to top.
+FIG4 = {
+    "spikes": ((880, 700, 1070, 900), (1090, 700, 1280, 900), (0.0, 50.0, 100.0, 150.0)),
+    "charge pC": ((1505, 700, 1750, 900), (1765, 700, 2000, 900), (0.0, 100.0, 200.0, 300.0)),
+}
+FILL = {"pre": (78, 54, 255), "post": (255, 127, 1)}  # each bar's fill, blue then orange
+FILL_TONE = 40  # a fill pixel lies within this of its colour on every channel
+OUTLINE_PX = 2.5  # the black edge over a bar's fill; the value is that edge's centre
+BAR_INSET = 6  # of a bar's width, the columns at each end a grey per-fly line may notch
+F1F_PRE_SPIKES = 118.0  # Fig 1F's pre-pairing count, n 7; Fig 4E's n 6 within SPIKE_TOLERANCE
+SPIKE_TOLERANCE = 0.10
+# 4H has no pre-charge number in Hige's text. Its only external anchor is the order of
+# magnitude: EPSCs "typically exceeded 200 pA" sustained over the 0 to 1.4 s counting window.
+F3_PRE_CHARGE_PC = 280.0
+CHARGE_TOLERANCE = 2.0  # a factor, not a fraction: the anchor is an order of magnitude
+THRESHOLD_TOLERANCE = 0.05  # the two odours' fitted thresholds agree within this
 
 
-def figure() -> np.ndarray:
-    """The page's native image, extracted once from the supplement PDF."""
-    if not Path(FIGURE).exists():
+def figure(pdf: str, page: int, out: str) -> np.ndarray:
+    """The page's native image, extracted once from the PDF."""
+    if not Path(out).exists():
         import fitz  # noqa: PLC0415 - pymupdf, only when the extraction runs
 
-        doc = fitz.open(PDF)
-        xref = doc[PAGE - 1].get_images()[0][0]
-        Path(FIGURE).parent.mkdir(parents=True, exist_ok=True)
-        fitz.Pixmap(fitz.csRGB, fitz.Pixmap(doc, xref)).save(FIGURE)
-    return np.asarray(Image.open(FIGURE).convert("RGB")).astype(int)
+        doc = fitz.open(pdf)
+        xref = doc[page - 1].get_images()[0][0]
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        fitz.Pixmap(fitz.csRGB, fitz.Pixmap(doc, xref)).save(out)
+    return np.asarray(Image.open(out).convert("RGB")).astype(int)
 
 
 def s2d(im: np.ndarray) -> tuple[list[dict], list[tuple[int, float]]]:
@@ -121,8 +142,54 @@ def s2a(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]], float]:
     return out, [(x0 + line, y0) for line in lines], bar / px_per_ms
 
 
-def overlay(rows: list[dict], ticks: list, lines: list) -> None:
-    im = Image.open(FIGURE).convert("RGB")
+def bars(im: np.ndarray, box: tuple[int, int, int, int], ticks: tuple[float, ...]) -> tuple:
+    """One panel's pre and post bar heights in its own units, and the pixels each read used."""
+    x0, y0, x1, y1 = box
+    panel = im[y0:y1, x0:x1]
+    ink = bh.axis_ink(panel)
+    col = bh.axis_column(ink, "left")
+    rows = bh.tick_rows(ink, col)
+    if len(rows) == len(ticks) - 1:  # the zero tick coincides with the axis line's own end
+        rows = [*rows, float(bh.longest_run(ink[:, col])[1] - 1)]
+    a, b = bh.calibrate(rows, ticks[::-1])  # rows grow downward: the top tick first
+    out = {}
+    for phase, colour in FILL.items():
+        fill = (np.abs(panel - np.array(colour)) <= FILL_TONE).all(2)
+        wide = np.flatnonzero(fill.any(0))
+        inset = max(1, (wide[-1] - wide[0]) // BAR_INSET)
+        tops = [np.flatnonzero(fill[:, x])[0] for x in range(wide[0] + inset, wide[-1] - inset)]
+        top = float(np.median(tops)) - OUTLINE_PX
+        out[phase] = (a + b * top, (x0 + (wide[0] + wide[-1]) / 2, y0 + top))
+    return out, [(x0 + col, y0 + r) for r in rows]
+
+
+def fig4(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]]]:
+    """Each observable's pre and post bar per odour, the CS+ panel then the CS- panel."""
+    out, ticks = [], []
+    for unit, (plus, minus, values) in FIG4.items():
+        for odour, box in (("cs+", plus), ("cs-", minus)):
+            read, marks = bars(im, box, values)
+            ticks += marks
+            out += [{"panel": "4E" if unit == "spikes" else "4H", "series": f"{odour} {unit}",
+                     "x": phase, "value": value, "sem": np.nan, "px": px}
+                    for phase, (value, px) in read.items()]  # fmt: skip
+    return out, ticks
+
+
+def threshold(df: pd.DataFrame, odour: str) -> tuple[float, float, float]:
+    """Post over pre on each observable, and the spike threshold on the charge axis it implies."""
+    # Hige counts spikes above a threshold the charge must cross, so the normalized spike
+    # count is (c - t) / (1 - t) in the normalized charge c: one t solves each odour.
+    ratio = {}
+    for panel in ("4E", "4H"):
+        bar = df[(df.panel == panel) & df.series.str.startswith(odour)].set_index("x").value
+        ratio[panel] = bar["post"] / bar["pre"]
+    spikes, charge = ratio["4E"], ratio["4H"]
+    return spikes, charge, (charge - spikes) / (1 - spikes)
+
+
+def overlay(source: str, out: str, rows: list[dict], ticks: list, lines: list = ()) -> None:
+    im = Image.open(source).convert("RGB")
     draw = ImageDraw.Draw(im)
     for x, y in ticks:
         draw.line((x - 6, y, x + 6, y), fill="red")
@@ -132,19 +199,24 @@ def overlay(rows: list[dict], ticks: list, lines: list) -> None:
         x, y = r["px"]
         if r["panel"] == "S2D":
             draw.ellipse((x - 8, y - 8, x + 8, y + 8), outline="red", width=2)
-    im.save(OVERLAY)
+        elif r["panel"] in ("4E", "4H"):
+            draw.line((x - 30, y, x + 30, y), fill="red", width=3)
+    im.save(out)
 
 
 def main() -> int:
     """Nonzero unless MB320C shows nine markers, four of them g1pedc, and the scale bar agrees."""
-    im = figure()
+    im = figure(PDF, PAGE, FIGURE)
     points, ticks = s2d(im)
     bursts, lines, bar_ms = s2a(im)
-    rows = points + bursts
+    main_im = figure(MAIN_PDF, MAIN_PAGE, FIGURE4)
+    paired, ticks4 = fig4(main_im)
+    rows = points + bursts + paired
     df = pd.DataFrame([{k: v for k, v in r.items() if k != "px"} for r in rows])
     Path(OUT).parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT, index=False)
-    overlay(rows, ticks, lines)
+    overlay(FIGURE, OVERLAY, rows, ticks, lines)
+    overlay(FIGURE4, OVERLAY4, paired, ticks4)
     pd.set_option("display.width", 200)
     print(df.round(3).to_string(index=False))
     per_driver = df[df.panel == "S2D"].groupby("x").size()
@@ -160,8 +232,26 @@ def main() -> int:
         f"burst's last spike at {burst.round(0).tolist()} ms, mean {burst.mean():.0f} ms; "
         f"the 200 ms bar reads {bar_ms:.0f} ms by the pulse spacing"
     )
+    fitted = {odour: threshold(df, odour) for odour in ("cs+", "cs-")}
+    pre = {panel: df[(df.panel == panel) & df.series.str.startswith("cs+") & (df.x == "pre")]
+           .value.iloc[0] for panel in ("4E", "4H")}  # fmt: skip
+    for odour, (spikes, charge, t) in fitted.items():
+        print(
+            f"Fig 4 {odour}: spikes fall {1 - spikes:.1%} and charge {1 - charge:.1%} in the "
+            f"same six cells; the spike threshold on the charge axis is {t:.3f}"
+        )
+    spikes_off, charge_factor = pre["4E"] / F1F_PRE_SPIKES, pre["4H"] / F3_PRE_CHARGE_PC
+    print(
+        f"Fig 4 anchors: 4E's pre {pre['4E']:.1f} spikes is {spikes_off:.3f} of Fig 1F's "
+        f"{F1F_PRE_SPIKES:g}, within {SPIKE_TOLERANCE:.0%}; 4H has no pre-charge number in the "
+        f"text, so its {pre['4H']:.0f} pC is checked against 200 pA sustained over 1.4 s, "
+        f"{F3_PRE_CHARGE_PC:g} pC, to a factor of {CHARGE_TOLERANCE:g}: {charge_factor:.2f}"
+    )
     ok = per_driver.get("MB320C", 0) == CELLS_PER_DRIVER and g1.size == G1PEDC_CELLS
     ok &= g1.min() <= first.iloc[0] <= g1.max() and abs(bar_ms / BAR_MS - 1) <= BAR_TOLERANCE
+    ok &= abs(fitted["cs+"][2] - fitted["cs-"][2]) <= THRESHOLD_TOLERANCE
+    ok &= abs(spikes_off - 1) <= SPIKE_TOLERANCE
+    ok &= 1 / CHARGE_TOLERANCE <= charge_factor <= CHARGE_TOLERANCE
     print(f"declared: PULSE_SPIKES {round(g1.mean())}, BURST_MS {10 * round(burst.mean() / 10):g}; "
           f"{'checks pass' if ok else 'CHECKS FAIL'}")  # fmt: skip
     return 0 if ok else 1

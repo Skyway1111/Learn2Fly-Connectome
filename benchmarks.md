@@ -451,3 +451,39 @@ runner's snapshot before it forks, as `branch` does.
 | `python learning.py --blocks launch,arms` | 78 s, 27 of 27 bounds; every printed row identical to `data/learning-m8.log` outside the identity line | `data/learning-launch-arms-audit.log` |
 | `python conditioning.py` | line-identical to `data/conditioning-m7.log` outside the wall line | `data/conditioning-audit.log` |
 
+Step 4's audit, 2026-09-16, on the CPU one-KC instrument: 23 variants over the six
+stimulation-to-measurement items, each frozen at candidate b's gains and refit on Handler's
+two pins, 17 rows, two tilings, 24 background draws (48 where the rates are resampled), rests
+to 16 h. No constant the network reads moved, so the network report did not rerun.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python learning.py --audit` | 91.5 s | `data/learning-audit.log` and `.parquet` |
+| `python build_hige.py`, with the Fig 4E and 4H digitizer | 0.9 s | `data/build-hige.log` |
+| `python learning.py --fit`, the start in the identity | 3.3 s | `data/learning-fit-audit.log`; every line matches `data/learning-fit-step4.log` outside the identity line and the milestone 4 replay line |
+| `python -m pytest tests`, 217 tests | 455 s | `data/tests-step4-audit.log`; one failure in `tests/test_kenyon.py` under step 6's in-flight edit, green in step 6's own run |
+
+Step 5, 2026-09-16, on the frozen gamma-4 circuit, six seeds. The four gated arms run the host
+rule path, since the gate lives in `plasticity.py` alone.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python interference.py` | 305 s; silent 37, weak 74, gate 163, dense 15 s | `data/interference-step5.log` and `-changes.parquet`; 69 of 69 bounds, exit 0 |
+| `python interference.py --match` and `--comparator` | seconds, CPU | `data/interference-match.log` |
+| `python learning.py --blocks launch,arms`, after `Runner.cue_stimuli` and `background` replaced the module globals | 78 s | `data/learning-launch-arms-step5.log`; every printed row identical to `data/learning-launch-arms-audit.log` outside the wall line |
+
+Step 6, 2026-09-16, the bounded circuit at the 15 MOhm loading control unless the arm says otherwise.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python kenyon.py --held --circuit` | about 2 min | `data/kenyon-step6-inada.log`; `--apl-only --e-i X` sweep in `data/kenyon-step6-ei.log` |
+| `python representation.py --bank --claws --pn --apl`, 11 arms of 150 runs | about 190 s | `data/kenyon-step6-bank.log` |
+| `python representation.py --trained`, two odour pairs, real and shuffled | | `data/kenyon-step6-trained.log` |
+| `python -m pytest tests`, 217 tests | | `data/pytest-step6.log`; all passed |
+
+The three steps together, after their reviews, at the tree committed with this record:
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests`, 224 tests | 457 s | `data/tests-steps-4-5-6.log`; all passed, 28 Brian2 deprecation warnings |
+

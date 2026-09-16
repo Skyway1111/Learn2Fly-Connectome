@@ -93,6 +93,61 @@ def test_clearance_is_pinned_by_the_low_level_constant_and_the_train_decay() -> 
         assert abs(after / d - np.exp(-1)) < 1e-9  # the train's e-fold at Handler's 1.9 s
 
 
+def test_a_uniform_count_delivers_the_same_train_as_the_burst_default() -> None:
+    # Audit item 1: per-spike release at a uniform count is the burst with a different
+    # normalizer, so the two readings part only through the spontaneous spike's share.
+    rule = {**STEP3, "tau_k": learning.SCAN_K, **learning.clearance(100.0)}
+    per_spike = learning.OneKC(rule, counts=(learning.PULSE_SPIKES,))
+    assert per_spike.pulses(0.0, learning.HANDLER) == learning.OneKC(rule).pulses(
+        0.0, learning.HANDLER
+    )
+    short = learning.OneKC(rule, counts=(12,))
+    assert len(short.pulses(0.0, learning.HANDLER)) == 12 * len(learning.HANDLER.pulses) * 31
+    declining = learning.OneKC(rule, counts=learning.AUDIT_TRAIN)
+    counts = [declining.count(k) for k in range(len(learning.HANDLER.pulses))]
+    assert counts == [*learning.AUDIT_TRAIN, learning.AUDIT_TRAIN[-1]]  # the last repeats
+
+
+def test_the_drawn_rates_keep_their_declared_mean_and_correlate_as_shared_sets() -> None:
+    rng = np.random.default_rng(0)
+    for cv, shared in ((0.5, 0.0), (0.0, 1.0), (1.0, 0.5)):
+        draws = np.array([learning.gamma_rates(rng, 0.888657, 31, cv, shared) for _ in range(4000)])
+        assert abs(draws.mean() / 0.888657 - 1) < 0.02
+        want = shared**2 / ((1 + shared**2) * (1 + cv**2) - 1)
+        got = np.corrcoef(draws[:, 0], draws[:, 1])[0, 1]
+        assert abs(got - want) < 0.05
+
+
+def test_the_sensor_pin_e_folds_the_fluorescence_where_clearance_e_folds_dopamine() -> None:
+    # Audit item 3: a sensor held above its half-saturating dopamine stretches the observed
+    # decay, so the same 1.9 s fluorescence e-fold needs faster clearance.
+    fast, slow = learning.sensor(100.0, 0.05), learning.sensor(100.0, 10.0)
+    direct = learning.clearance(100.0)
+    for pinned in (fast, slow, direct):
+        assert abs(pinned["km"] / pinned["vmax"] - 100.0) < 1e-6
+    assert fast["vmax"] > slow["vmax"] > direct["vmax"]
+
+
+def test_the_two_whole_cell_maps_agree_at_a_resting_strength_of_one() -> None:
+    for ratio in (0.1, 0.55, 1.0, 2.0):
+        assert learning.whole_cell(ratio, 1.0) == pytest.approx(learning.whole_cell(ratio))
+    # Audit item 4: the fixed share cannot express Hige's 90% charge fall; the conditional map
+    # at the gamma1pedc rest can, because the dosed contacts carry more than their anatomy.
+    assert 1 - learning.whole_cell(0.0) == pytest.approx(learning.DOSED_SHARE)
+    assert 1 - learning.whole_cell(0.0, 3.118) > 0.90  # Hige Fig 3D reads 90% of the charge
+
+
+def test_the_observation_map_reproduces_hige_s_own_charge_and_spike_pair() -> None:
+    # Audit item 6: one threshold on the normalized charge axis fits both odours of Fig 4.
+    df = pd.read_parquet(build_hige.OUT)
+    fitted = {odour: build_hige.threshold(df, odour) for odour in ("cs+", "cs-")}
+    thresholds = [t for *_, t in fitted.values()]
+    assert abs(thresholds[0] - thresholds[1]) <= build_hige.THRESHOLD_TOLERANCE
+    for fired, charge, t in fitted.values():
+        assert (charge - t) / (1 - t) == pytest.approx(fired)
+        assert charge > fired  # spikes fall further than charge: the readout expands
+
+
 @pytest.mark.parametrize("constants", [STEP3, plasticity.RULE, SATURABLE])
 def test_the_stored_replay_equals_the_event_loop_under_any_gains(constants: dict) -> None:
     # One recording of the traces serves every gain: the closed form on the stored

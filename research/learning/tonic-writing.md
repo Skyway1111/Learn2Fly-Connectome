@@ -194,20 +194,19 @@ The [review after steps 3 and 4](../validation/research-review-2026-09-15-steps-
   linear instrument.
 - **The burst on Handler's pulse is transferred** (assumption). Hige's 16 is a light-pulse count;
   Handler's GCaMP counts nothing, and the digitized counts fall from 13 to 10 across pulses.
-  Under saturable clearance dense and sparse trains differ through release, timing, adaptation
-  and uptake, some of it absorbed by a gain refit. Uniform dosing makes the weak tiling
-  dependence partly by normalization, and `TONIC` puts one PPL1 rate on PAM cells. Vary the
-  measured range, the attenuation, and the rates' distribution, not their means alone.
+  `TONIC` puts one PPL1 rate on PAM cells and uniform dosing normalizes the tiling dependence.
+  Audited: the refit absorbs the count over 12 to 16 and the rates move no silent row; the
+  -6 s tail flips at 19 ([items 1 and 2](transduction-audit.md#item-1-the-burst-count-and-the-decline-within-a-train)).
 - **`vmax` is pinned to fluorescence** (assumption). A forward sensor `ds/dt = k_on D (1 - s) -
   k_off s` read as fluorescence separates clearance from the optical signal; Vickrey 2013's
-  transporter kinetics are larval and do not pin 100 ms. Five instantaneous pulses against 16
-  spikes over each 100 ms window move the e-fold by 44 ms, the reviewer's check.
+  transporter kinetics are larval and do not pin 100 ms. Audited: a sensor can only make
+  clearance faster, the refit absorbs it, and candidate b is the conservative choice
+  ([item 3](transduction-audit.md#item-3-a-forward-sensor-between-clearance-and-the-19-s-e-fold)).
 - **The whole-cell map weights anatomy, not baseline current** (assumption). With dosed contacts
-  resting at `s` and undosed at 1 the ratio is `(0.22 + 0.78 s r) / (0.22 + 0.78 s)`: at `s` 4.3
-  a fixed-share 0.51 reads 0.41. The silent fits start at 1 and the tonic rows at the rest, so
-  headroom and normalized acquisition differ. Hige's spike criteria are read as strength or
-  charge; a threshold readout maps input 0.65 to spikes 0.35 at threshold 0.46, so the map
-  needs Hige's synaptic currents as a constraint.
+  resting at `s` and undosed at 1 the ratio is `(0.22 + 0.78 s r) / (0.22 + 0.78 s)`. Audited:
+  only that map can express Hige's 90% charge fall, Hige's bounds all sit on spikes where the
+  model predicts charge, and the fit's silent start at 1 is load-bearing, since no refit reaches
+  Handler's pins from the tonic rest ([items 4 to 6](transduction-audit.md#item-4-the-whole-cell-map)).
 - **cAMP and ER calcium are observers.** Depression runs on the coincidence integral and
   potentiation on IP3, so an observer's constant cannot show a causal effect; added chemistry
   earns its place by predicting a curve the simpler rule cannot, through an intermediate.

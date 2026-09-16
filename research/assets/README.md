@@ -38,7 +38,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | [build_kazama.py](../../build_kazama.py) | Kazama synaptic and Gouwens resting-voltage panels | [data/kazama-2008](../../data/kazama-2008) |
 | [build_handler.py](../../build_handler.py) | Handler timing, messenger, receptor and behaviour panels | [data/handler-2019](../../data/handler-2019) |
 | [build_vrontou.py](../../build_vrontou.py) | Vrontou Figure 4 PPL1 rate traces and baselines | [data/vrontou-2021](../../data/vrontou-2021) |
-| [build_hige.py](../../build_hige.py) | Hige Fig S2 spikes per light pulse and the burst's extent, from the supplement PDF | [data/hige-2015](../../data/hige-2015) |
+| [build_hige.py](../../build_hige.py) | Hige Fig S2 spikes per light pulse and the burst's extent, from the supplement PDF; Figs 4E and 4H paired spike and charge ratios, from the paper | [data/hige-2015](../../data/hige-2015) |
 
 ## Additional source interfaces
 

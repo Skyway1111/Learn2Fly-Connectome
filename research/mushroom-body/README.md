@@ -6,6 +6,7 @@ Historical stage labels identify the experiment sequence at the time. The
 [current execution order](../../to-do.md) governs future work.
 
 - [APL controls and unresolved mechanisms](apl-controls.md).
+- [Odour representation: holding conditions, observation models, and the KC overlap](odour-representation.md).
 - [Mushroom-body circuit and odor history](circuit.md).
 - [Kenyon benchmark model history](model-history.md).
 - [Kenyon-cell measurements and calibration](physiology.md).

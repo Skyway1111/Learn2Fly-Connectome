@@ -9,6 +9,8 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The timing rule: its fit, the interval scans, the receptor arms, the Hige transfers](timing-rule.md).
 - [Bounded compartment strengths, tonic assumptions, and resting measurements](bounded-rule.md).
 - [Tonic dopamine, read-induced writing, and the transduction candidates](tonic-writing.md).
+- [The transduction audit: the six assumptions between Handler's pulse and Hige's spikes](transduction-audit.md).
+- [Interference and selective writing on the silent background](interference.md).
 - [Learning experiment contract and implementation state](experiments.md).
 - [Local learning mechanisms and biological constraints](mechanisms.md).
 - [Representation, interference, and research hypotheses](representation.md).

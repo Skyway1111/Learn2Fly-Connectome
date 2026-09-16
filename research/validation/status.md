@@ -59,8 +59,12 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 
 - Signed anatomy predicts 32 of 43 optic-lobe polarity labels, balanced agreement 0.741.
   This is a static anatomical result, not a validation of the network dynamics.
-- APL loading-matched configurations recruit KCs within the stated experimental range.
-  Similar-odor count correlations remain about 0.84–0.86, with unresolved observation matching.
+- APL loading-matched configurations recruit KCs within Turner's range, 4.2% on his 3.5 SD
+  criterion over his 25-odour panel. The similar-odour overlap is a declared representation
+  limit: binary similar z 0.916 against Chen's 0.52 at 0.770 of its own repeat, and the
+  similar-over-dissimilar ratio 1.66 to 1.88 against 1.24 under every observation model and
+  every APL arm but slow KC GABA-B, which reaches 1.32 and fails Inada's post-spike offset.
+  [Odour representation](../mushroom-body/odour-representation.md).
 - The full passive PN cable improves waveform and clamp-frame comparisons.
   The reduced model's numerical and threshold interpretation prevent a definitive firing verdict.
 - The simulator implements durable electrical, short-term resource, and bounded plastic state.
@@ -103,6 +107,24 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   audit. "Induction transfer, not retention" is the best-supported reading among the tested
   candidates, not a diagnosis. [Review](research-review-2026-09-15-steps-3-4.md),
   [tonic writing](../learning/tonic-writing.md#after-step-4-the-review-checked).
+- Step 4's audit, on the one-KC instrument: candidate b survives five of the six items, the
+  -6 s tail flipping only at 19 spikes per commanded pulse; the burst count, the tonic rates'
+  spread and correlation and a forward sensor model are absorbed by the two-gain refit; only
+  the conditional whole-cell map can express Hige's 90% charge fall; Hige's bounds sit on
+  spikes where the model predicts charge, and one fitted threshold restates them without a
+  flip. The open item is the fit's silent start, which no refit reaches from the tonic rest
+  under `W_MAX` 8, so the start is a declared parameter of every fitted gain.
+  [Transduction audit](../learning/transduction-audit.md).
+- Step 5, on the silent background, six seeds, 69 of 69 bounds: the write is local, B's
+  gamma-4 change under A's reversal equals its synapse-weighted shared share times A's, and an
+  unfired cell keeps strength 1.0 exactly. With weak activity in unintended cells the rule
+  potentiates them 46 to 1 over the intended write at 2 Hz; a constant mAChR-B gate is absorbed
+  by a gain rescale, the voltage-dependent gate halves the unintended write at matched
+  acquisition. On odour-driven cues the similar pair's measured share is 1.0000.
+  [Interference](../learning/interference.md).
+- At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
+  -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
+  proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
 
 ## Open correctness and identification issues
 
@@ -111,9 +133,9 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Assumed SIZ threshold mislabeled as somatic; reduced cable depends strongly on step size | [PN mechanisms](../olfaction/pn-mechanisms.md) |
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
-| Holding conditions, calcium/spike observation, APL strength/locality/persistence | [APL controls](../mushroom-body/apl-controls.md) |
-| Selective writing, fixed-budget retention | [Learning experiments](../learning/experiments.md) |
-| Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the burst count's transfer to Handler's pulse, the sensor-pinned clearance, the whole-cell map's baseline weighting and the silent fits' start; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
+| The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
+| The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the weak rate and the gate's three constants unsourced; fixed-budget retention | [Interference](../learning/interference.md), [Learning experiments](../learning/experiments.md) |
+| Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, the
