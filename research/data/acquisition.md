@@ -83,3 +83,14 @@ of the recorded environment, not permanent properties of external services.
   that carries the text. jneurosci.org, journals.physiology.org, europepmc.org and
   pubmed.ncbi.nlm.nih.gov all refuse a plain agent with 403 or a cookie wall. Turner 2008 has no
   PMC record at all and is local at `data/papers/turner-2008/`, so check `data/papers/` first.
+- **cell.com is Cloudflare-blocked, but the Elsevier CDN behind it is not.**
+  `ars.els-cdn.com/content/image/1-s2.0-<PII>-<asset>` serves a Cell paper's figures and its
+  supplement to plain curl with a browser agent, with no cookie and no Playwright. Hallem and
+  Carlson 2006 is PII S0092867406003631: `gr1_lrg.jpg` to `gr8_lrg.jpg` and `mmc1.pdf`, the
+  14-page supplement carrying Table S1 and Table S2, all HTTP 200. `showPdf` on cell.com still
+  returns the "Just a moment" stub, `-main.pdf` on the CDN answers 400, and `mmc2` to `mmc5`
+  are 404, so the supplement is one file. Europe PMC's REST search answered 503 throughout, so
+  no PMC route was available and none was needed. Hallem, Ho and Carlson 2004, PII
+  S0092867404004982, serves its figures the same way but answers 404 for every `mmc` file, so
+  it has no supplementary dose table; DoOR's `Hallem.2004.EN` and `.WT` carry no concentration
+  tag either, and the dose series in this project are Hallem 2006's Table S2 alone.

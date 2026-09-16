@@ -19,6 +19,10 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/hallem-2006/door_response_range.csv](../../data/hallem-2006/door_response_range.csv) | source/derived dataset | 1,550 |
 | [data/hallem-2006/munch-2016.xml](../../data/hallem-2006/munch-2016.xml) | source morphology/model | 172,310 |
 | [data/hallem-2006/odour.parquet](../../data/hallem-2006/odour.parquet) | source/derived dataset | 4,462 |
+| [data/hallem-2006/dose.parquet](../../data/hallem-2006/dose.parquet) | source/derived dataset, Table S2's dose series with the fitted slope | 7,406 |
+| [data/hallem-2006/overlay-table-s2.png](../../data/hallem-2006/overlay-table-s2.png) | derived figure/overlay | 382,795 |
+| [data/papers/hallem-carlson-2006/mmc1.pdf](../../data/papers/hallem-carlson-2006/mmc1.pdf) | source supplement, Tables S1 and S2 and Figures S1 to S6 | 7,368,487 |
+| [data/papers/si-2019/main.txt](../../data/papers/si-2019/main.txt) | source text, the shared ORN activation function | 97,028 |
 | [data/hallem-2006/Or10a.csv](../../data/hallem-2006/Or10a.csv) | source/derived dataset | 76,265 |
 | [data/hallem-2006/Or13a.csv](../../data/hallem-2006/Or13a.csv) | source/derived dataset | 70,282 |
 | [data/hallem-2006/Or19a.csv](../../data/hallem-2006/Or19a.csv) | source/derived dataset | 63,226 |

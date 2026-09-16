@@ -43,6 +43,7 @@ source connectomes and recordings
 | Learning mechanisms and experiments | `conditioning.py`, `plasticity.py`, `learning.py` | [Learning](research/learning/README.md) |
 | Interference, selective writing, the mAChR-B gate at experiment level, the sparse comparator | `interference.py`, `plasticity.py` | [Interference](research/learning/interference.md) |
 | A candidate rule form screened by refit: `interference.gate_forms` over `learning.candidate_rows`, beside the one-KC off-target write | `interference.py`, `learning.py` | [The gate as a rule form](research/learning/gate.md) |
+| Hallem's dose series, the per-receptor dose model, the bank at a declared dilution | `build_hallem.py`, `kenyon.dose_rates`, `representation.py --dilution` | [The dose model](research/olfaction/dose-model.md) |
 
 ## Boundaries
 

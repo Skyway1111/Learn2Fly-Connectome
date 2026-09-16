@@ -94,6 +94,11 @@ and the pairs read 0.721 and 0.704. Olsen's saturation manufactures the similar 
 and "similar" is a concentration-dependent label on this input. A linear scaling is not
 Hallem's dose-response, so the dose model is step 11's, ahead of any further overlap reading.
 
+Step 11's dose model, since fitted on Hallem's Table S2, reads that tenfold row differently:
+under one saturating curve per receptor the similar pair's PN-rate r falls only to 0.897 over
+the decade and 4 to 10% of glomeruli stay above 0.9 R_max, so the convergence to 0.721 and
+0.704 is the linear scaling's and not the input's ([the dose model](../olfaction/dose-model.md)).
+
 ## The observation models
 
 Three axes, reported side by side and never mixed.

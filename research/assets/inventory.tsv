@@ -798,3 +798,7 @@ mushroom-body	session.py	maintained module	5695	5d01b1cfe9dcc90d5eb74f53ff2c26ee
 mushroom-body	tests/test_conditioning.py	maintained test	7169	43cae14e205e08e7b696bca552b10cec8b9adbf36f119984621e0d06fbf354a0
 mushroom-body	tests/test_gpu.py	maintained test	14137	4f244e25a55223a9de4bb37cb46d6c1938e3f24b1fdaebcddd2e3c03bdd39492
 mushroom-body	tests/test_rules.py	maintained test	13836	c865946f0a5905dc02e8e405d6fe303938bae3e20f2a1e36d9152848b07da3d2
+olfaction-circuits	data/hallem-2006/dose.parquet	source/derived dataset	7406	
+olfaction-circuits	data/hallem-2006/overlay-table-s2.png	derived figure/overlay	382795	
+olfaction-circuits	data/papers/hallem-carlson-2006/mmc1.pdf	source supplement	7368487	
+olfaction-circuits	data/papers/si-2019/main.txt	source text	97028	

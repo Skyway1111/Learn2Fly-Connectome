@@ -248,7 +248,11 @@ or a second output: on MBON05's gamma-4 readout the similar pair's measured shar
 so learning B and reversing A are one write, and an odour cue reaches the compartment through
 3 to 6 gamma-4 synapses, so every odour-driven row reports its plastic-edge count as a power
 statement and reads MBON21 and MBON29 beside MBON05. Odour-driven rows under Inada's hold
-wait for the per-family KC reversal and step 11's dose model, 6's carried items.
+wait for the per-family KC reversal and step 11's dose model, 6's carried items. Step 11's dose
+model has landed: the odour-driven rows run at Turner's flow-corrected panel dilution,
+`python representation.py --bank --dilution turner`, where the declared parameter is 3.98% +-
+1.45% recruited, similar z 1.182 at 0.978 of its own repeat and dissimilar z 0.627, and the
+bank reruns in one command once the reversal lands ([the dose model](research/olfaction/dose-model.md)).
 
 **Then the compartment-bank test**, only after the potentiation arm is settled, since a bank
 of stores that each mis-write weakly active cells measures the off-target write and not
@@ -353,6 +357,27 @@ Hallem 2006's dose-response per receptor, not a scalar, and hand 7 an odour bank
 and Chen's declared dilutions. If the similar and dissimilar pairs still read alike at the
 recorded dilution, the odour labels' similarity is Chen's on his own rates, and the input
 statistics cannot separate them without per-ORN variability.
+
+**The dose model is complete** ([the dose model](research/olfaction/dose-model.md),
+`build_hallem.py`, `data/odour-step7-dose-*.log`). Table S2, 24 receptors by 10 odorants by
+four decades, is tabulated from Cell's supplement. The model puts each pair's 1:100 rate on one
+saturating curve per receptor at a shared slope of 0.68 per decade, which leave-one-odorant-out
+prefers to a per-receptor slope, 29.31 Hz against 30.79, and which Si 2019 reaches
+independently on 21 ORNs and 34 odorants at ~0.7 for spike rates. The pairs do not read alike at the
+recorded dilution, and dilution moves them apart rather than together: a decade below the pin 4
+to 10% of glomeruli stay above 0.9 R_max where the linear scaling left none, the similar pair's
+PN-rate r is 0.897 against that scaling's 0.721, and in the KC code its z rises from 0.916 to
+1.219 at 0.983 of its own repeat while the ratio rises from 1.66 to 2.08, away from Chen's
+1.24. The declared parameter for 7's odour-driven rows, Turner's panel at his flow-corrected
+dilution: 3.98% +- 1.45% recruited on Turner's criterion, similar z 1.182 at 0.978 of its own
+repeat, dissimilar z 0.627, ratio 1.89. Turner's 1:1,000 is an effective dilution and DoOR's
+1:100 a liquid one, so the tenfold gap above counts Hallem's own air dilution twice; both axes
+are reported. The model does not reach Chen's 0.52, so the branch stands: the input statistics
+cannot separate the labels without per-ORN variability. Open: dilution raises the similar pair's
+z while lowering recruitment, 1.102 at 4.25% to 1.219 at 3.30%, and the reading to test is that
+a sparser code keeps the cells the similar pair shares. The control is step 6's matched-loading
+instrument at the diluted input, recruitment returned to 4.25% before the pair z is re-read.
+
 Constrain absolute conditioned and rested amplitudes, full trains, and recovery within matched
 preparations. Test the 7 Hz discrepancy before attributing failure only to rates above 20 Hz.
 Use actual per-type ORN rates, unequal weights, interval history, and both excitatory components.

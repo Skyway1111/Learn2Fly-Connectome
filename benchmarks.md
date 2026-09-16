@@ -498,3 +498,12 @@ Step 7's first block, 2026-09-16, the gate as a rule form. The instrument runs o
 | `python learning.py`, six seeds | 451 s; the eleven blocks 13, 37, 39, 30, 17, 8, 29, 13, 74, 142 and 29 s | `data/learning-step7-gate.log`; 98 of 104, exit 1, every bound outcome identical to `data/learning-m8.log` line for line |
 | `python learning.py --blocks handler,arms --seeds 1` | 69 s | `data/learning-step7-gate-cheap.log`; 28 of 28 bounds, exit 0 |
 | `python -m pytest tests`, 229 tests | 517 s | `data/tests-step7-gate.log`; all passed, 28 Brian2 deprecation warnings |
+Step 11's dose model, 2026-09-16, the bounded circuit at the 15 MOhm loading control.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python build_hallem.py`, the tabulation, its calibration checks, the fit, the held-out table and the overlay | 18 s, CPU | `data/odour-step7-dose-hallem.log`; checks pass, exit 0 |
+| `python data/probe_dose_scale.py`, three arms over eleven dilutions | 5 s, CPU | `data/odour-step7-dose-dilution.log`; the linear arm reproduces step 6's 0.929 and 0.416 at the pin and its 0.721 and 0.704 a decade below |
+| `python representation.py --bank --seeds 6` at five dilutions, 750 runs | 145 s | `data/odour-step7-dose-bank.log`; `-bank-rerun.log` reproduces every printed number, the two differing only in the wrapper's wait lines and the arm's identity digest, which hashes the settings dict; no run censored |
+| `python -m pytest tests`, 228 tests | 494 s | `data/odour-step7-dose-pytest.log`; all passed, 28 warnings, with another track holding 8 cores for the run |
+
