@@ -29,7 +29,7 @@ constexpr int BLOCK = 256;
 // rare, and 512 runs of them would push the f64 struct past 48 KB.
 template <typename T>
 struct Shared {
-    T e_e[MAX_B], e_i[MAX_B], e_k[MAX_B], amod[MAX_B], inh[MAX_B];
+    T e_e[MAX_B], e_k[MAX_B], amod[MAX_B], inh[MAX_B];
     float exc[MAX_B];
     int accumulate[MAX_B], steps[MAX_B], trial0[MAX_B], table_col[MAX_B];
 };
@@ -39,7 +39,6 @@ __device__ void load_shared(const Batch<T>& p, Shared<T>& s) {
     for (int b = threadIdx.x; b < p.B; b += blockDim.x) {
         const Consts<T>& c = p.consts[b];
         s.e_e[b] = c.e_e;
-        s.e_i[b] = c.e_i;
         s.e_k[b] = c.e_k;
         s.amod[b] = c.amod;
         s.inh[b] = c.inh;
@@ -172,13 +171,13 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             T v = p.v[idx], ge = p.ge[idx], gi = p.gi[idx], gs = p.gs[idx], gb = p.gb[idx], m = p.m[idx];
             T x = p.x[idx], x2 = p.x2[idx];
             short r = p.ref[idx];
-            const T e_e = s.e_e[b], e_i = s.e_i[b], e_k = s.e_k[b], amod = s.amod[b];
+            const T e_e = s.e_e[b], e_k = s.e_k[b], amod = s.amod[b];
             const T* rule = p.table + (j * p.C + s.table_col[b]) * FIELDS;
             const T rin = rule[R], v_th = rule[V_TH], am = rule[AM], dt_tau = rule[DT_TAU];
             const T ag = rule[AG];  // the fast decay is the cell's family's (lif.TAU_S)
             const T release = rule[RELEASE], ad = rule[AD], agb = rule[AGB];
             const T release2 = rule[RELEASE2], ad2 = rule[AD2], ags = rule[AGS];
-            const T v_rest = rule[V_REST], v_reset = rule[V_RESET];
+            const T v_rest = rule[V_REST], v_reset = rule[V_RESET], e_i = rule[E_I];
             const bool graded = rule[GRADED] != (T)0, presyn = rule[PRESYN] != (T)0;
             const bool accumulate = s.accumulate[b];
             const float exc = s.exc[b];

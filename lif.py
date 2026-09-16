@@ -28,6 +28,14 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 # Synapses are conductances with reversal potentials; each constant's recording and the
 # reasons for it are in research/olfaction/physiology-sources.md "Conductances".
 E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
+# The GABA-A reversal per postsynaptic family, mV, the network's E_I elsewhere: a recorded
+# preparation's own chloride, read per neuron by `rules` so both kernels take the cell's.
+E_I_FAMILY = {
+    # Inada 2017 Fig 5D's -10 mV saturation solved at the model's APL conductance, uncorrected,
+    # -91.4 corrected: an assumption from one equation in two unknowns, with the pipette's
+    # -109.3 the declared alternative (research/mushroom-body/kc-reversal.md).
+    ("class", "Kenyon_Cell"): -78.4,
+}
 # mV: the slow GABA-B route's reversal, potassium, by calculation for the recording solutions
 # (Gouwens and Wilson 2009); no fly GABA-B reversal has been measured.
 E_K = -97.0
@@ -292,10 +300,12 @@ class Spikes:
         return float(t.min()) if t.size else np.inf
 
 
-def clamp_current(g: np.ndarray, hold_mv: float) -> np.ndarray:
+def clamp_current(g: np.ndarray, hold_mv: float, e_i: float | None = None) -> np.ndarray:
     """pA, inward negative: a probe's (ge, gi, gs, gb) held at `hold_mv`, a voltage clamp's read."""
+    # `e_i` is the probed cell's own reversal (`rules["e_i"]`), the network's where None.
     ge, gi, gs, gb = g
-    return -((ge + gs) * (E_E - hold_mv) + gi * (E_I - hold_mv) + gb * (E_K - hold_mv))
+    e_i = E_I if e_i is None else e_i
+    return -((ge + gs) * (E_E - hold_mv) + gi * (e_i - hold_mv) + gb * (E_K - hold_mv))
 
 
 # A family key is one (column, value) pair or a tuple of pairs, a conjunction; a table's rows
@@ -434,7 +444,8 @@ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
     gs = np.bincount(post, np.maximum(slow, 0) * per_ms2, c.n) * by_family(c, GS, TAU_GS)
     gb = np.bincount(post, np.maximum(-slow, 0) * per_ms2, c.n) * by_family(c, GABA_B, TAU_GB)
     rest = by_family(c, {k: row[0] for k, row in FAMILIES.items() if row[0] is not None}, np.nan)
-    dv = resistance(c) * ((ge + gs) * (E_E - rest) + gi * (E_I - rest) + gb * (E_K - rest))
+    e_i = by_family(c, E_I_FAMILY, E_I)
+    dv = resistance(c) * ((ge + gs) * (E_E - rest) + gi * (e_i - rest) + gb * (E_K - rest))
     return np.where(family_mask(c, IN_VIVO), dv, 0.0)
 
 
@@ -449,7 +460,8 @@ def reference_leak(c: Connectome, p: Params) -> np.ndarray:
     """The cell's leak solved on its reference wiring, retained through acute interventions."""
     ref = c.reference
     tables = (FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN, ROUTES, GS,
-              GABA_B, TAU_S, E_E, E_I, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB, SPECIFICITY)  # fmt: skip
+              GABA_B, TAU_S, E_E, E_I, E_I_FAMILY, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB,
+              SPECIFICITY)  # fmt: skip
     key = repr(tables)
     if id(ref) not in _leaks:
         weakref.finalize(ref, _leaks.pop, id(ref), None)
@@ -508,6 +520,7 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         "x0": x0,
         "x20": x20,
         "ag": np.exp(-p.dt / by_family(c, TAU_S, p.tau_s)),
+        "e_i": by_family(c, E_I_FAMILY, E_I),
     }
 
 
@@ -774,7 +787,7 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     s = new_state(c, p) if state is None else state
     frozen = np.full(c.n, p.steps(p.refractory), np.int32)
     frozen[run.stimulated | (c.terminal if hasattr(c, "terminal") else terminals(c))] = 0
-    consts = (E_E, E_I, np.exp(-p.dt / TAU_MOD), E_K, PRE_HALF * p.gain)
+    consts = (E_E, np.exp(-p.dt / TAU_MOD), E_K, PRE_HALF * p.gain)
     table = np.stack(list(rules(c, p).values()), 1)
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
     # nan, not empty: a censored run stops before its last step, so every sample it never
@@ -807,7 +820,8 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
 
 
 # The kernels take flat arrays and a constants tuple, which numba compiles well; the table's
-# columns are `rules`' keys in that order (r, v_th, am, dt_tau, release, ad, graded, agb, ...).
+# columns are `rules`' keys in that order (r, v_th, am, dt_tau, release, ad, graded, agb, ...,
+# e_i last), and gpu/batch.h's `Field` enum names the same order for the device.
 
 
 @njit(parallel=True, cache=True)
@@ -818,7 +832,7 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
     # voltage, and nothing else, so a 49 GOhm ORN terminal cannot fire on a cholinergic LN.
-    e_e, e_i, amod, e_k, _ = consts
+    e_e, amod, e_k, _ = consts
     n = v.size
     chunk = (n + CHUNKS - 1) // CHUNKS
     for ci in prange(CHUNKS):
@@ -843,9 +857,9 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             r = table[i, 0]
             ge_now = ge[i] + (drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0)
             total = r * (ge_now + gi[i] + gb_now + gs_now)
-            v_inf = (table[i, 9] + r * ((ge_now + gs_now) * e_e + gi[i] * e_i + gb_now * e_k)) / (
-                1.0 + total
-            )
+            v_inf = (
+                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi[i] * table[i, 17] + gb_now * e_k)
+            ) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
             ge[i] *= ag
             gi[i] *= ag
@@ -899,7 +913,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
     """Brian2's step order on kernel time step0 + t: integrate, threshold, deliver, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt) with g decaying; without
     # accumulate the input landing then is dropped, Brian2's `unless refractory` on the write.
-    pre_half = consts[4]
+    pre_half = consts[3]
     n = frozen.size
     scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
     crossed = np.zeros(n, np.bool_)

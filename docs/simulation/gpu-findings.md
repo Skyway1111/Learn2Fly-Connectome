@@ -117,7 +117,10 @@ of the recorded environment, not permanent properties of external services.
 
 - **The GPU `Consts` struct is packed by hand.** Dropping a field moves the format string in
   `gpu._consts` and the tuple index in `lif._kernel` together; the numba typing error names
-  the `consts[k]` line, the CUDA side fails the `consts layout mismatch` check.
+  the `consts[k]` line, the CUDA side fails the `consts layout mismatch` check. With `e_i`
+  moved out of `Consts` into neuron-table field 17, `consts_bytes` reads 64 at f64 and 44 at
+  f32, and `ext().blocks()` stays at 252 for both precisions: the extra table read cost no
+  registers.
 
 - **Occupancy, not `grid.sync`, sets this kernel's ceiling.** Capping the cooperative grid at
   84, 168 and 252 blocks gave 4.01, 2.83 and 2.47 s on one 25 s circuit launch, so more blocks

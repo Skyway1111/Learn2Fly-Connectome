@@ -460,7 +460,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trained", action="store_true", help="step 5's train on odour-driven cues")
     ap.add_argument("--shuffle", action="store_true", help="--trained on shuffled PN-to-KC edges")
     ap.add_argument("--dry", action="store_true", help="the bank's rates and job count, no launch")
-    ap.add_argument("--held", action="store_true", help="Inada's holding current and E_I")
+    ap.add_argument("--held", action="store_true", help="Inada's holding current")
     ap.add_argument("--seeds", type=int, default=SEEDS)
     ap.add_argument("--odours", type=int, default=len(BANK), help="the first N of the bank")
     # The reference 120 MOhm whole cell leaves under 0.03% of KCs recruited on every arm

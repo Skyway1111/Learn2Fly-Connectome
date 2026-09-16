@@ -101,16 +101,22 @@ PTX = {"gaba": propagation.GABA_B_SHARE}  # Fig 5C's picrotoxin; plus CGP is eve
 # (research/mushroom-body/odour-representation.md "Inada's preparation").
 INADA_HOLD_MV = -60.0  # "Cells were held at around -60 mV by injecting a hyperpolarizing current"
 # Nernst at 25 C for the pipette's 1 mM KCl against the saline's 117 mM chloride: -122.3 mV,
-# which is this in the uncorrected frame the model works in ("Voltages were uncorrected").
+# which is this in the uncorrected frame the model works in ("Voltages were uncorrected"). The
+# declared arm, not the model's value: `lif.E_I_FAMILY` carries the KC reversal Fig 5D pins.
 INADA_E_I_MV = -109.3
+KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-i` sweeps
 
 
 @contextlib.contextmanager
-def preparation(e_i_mv: float = INADA_E_I_MV) -> Iterator[None]:
-    """Inada's holding current and chloride reversal for the block, printing the pA it injects."""
+def preparation(e_i_mv: float | None = None) -> Iterator[None]:
+    """Inada's holding current for the block, printing the pA it injects; `e_i_mv` sweeps the KCs'.
+
+    None keeps `lif.E_I_FAMILY`'s declared Kenyon-cell reversal. The network `lif.E_I` never
+    moves, so no family outside the mushroom body sees the arm.
+    """
     # A constant injected current is a leak shift at fixed leak conductance, so the hold is the
     # KC families' rest; v_th, v_reset, tau_m and R_in are the cell's and do not move.
-    kept_families, kept_e_i = dict(lif.FAMILIES), lif.E_I
+    kept_families, kept_e_i = dict(lif.FAMILIES), dict(lif.E_I_FAMILY)
     gohm = lif.R_IN["KC"][1] / 1000
     pa = ", ".join(
         f"{name} {(INADA_HOLD_MV - kept_families['type', types[0]][0]) / gohm:+.2f} pA"
@@ -119,14 +125,18 @@ def preparation(e_i_mv: float = INADA_E_I_MV) -> Iterator[None]:
     for key, row in kept_families.items():
         if key[0] == "type" and str(key[1]).startswith("KC"):
             lif.FAMILIES[key] = (INADA_HOLD_MV, *row[1:])
-    lif.E_I = e_i_mv
-    print(f"Inada's preparation: KCs held at {INADA_HOLD_MV:g} mV ({pa}), E_I {e_i_mv:g} mV")
+    if e_i_mv is not None:
+        lif.E_I_FAMILY[KC_FAMILY] = e_i_mv
+    held = lif.E_I_FAMILY.get(KC_FAMILY, lif.E_I)
+    print(f"Inada's preparation: KCs held at {INADA_HOLD_MV:g} mV ({pa}), KC reversal "
+          f"{held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
     try:
         yield
     finally:
         lif.FAMILIES.clear()
         lif.FAMILIES.update(kept_families)
-        lif.E_I = kept_e_i
+        lif.E_I_FAMILY.clear()
+        lif.E_I_FAMILY.update(kept_e_i)
 
 
 def kcs(c: connectome.Connectome) -> dict[str, np.ndarray]:
@@ -649,7 +659,7 @@ def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: li
 
 def main(  # noqa: PLR0913 - the benchmark's five settings
     seed: int, gain: float | None = None, *, circuit: bool = False, compartments: bool = False,
-    odours: bool = False, apl_only: bool = False, held: bool = False, e_i: float = INADA_E_I_MV,
+    odours: bool = False, apl_only: bool = False, held: bool = False, e_i: float | None = None,
 ) -> int:  # fmt: skip
     with preparation(e_i) if held else contextlib.nullcontext():
         return _run(seed, gain, circuit=circuit, compartments=compartments, odours=odours,
@@ -746,8 +756,9 @@ if __name__ == "__main__":
     ap.add_argument("--compartments", action="store_true", help="the circuit with APL split (15c)")
     ap.add_argument("--odours", action="store_true", help="the recruitment and overlap rows")
     ap.add_argument("--apl-only", action="store_true", help="only Fig 5C/D's graded-light runs")
-    ap.add_argument("--held", action="store_true", help="Inada's holding current and E_I (step 6)")
-    ap.add_argument("--e-i", type=float, default=INADA_E_I_MV, help="the held arm's E_I in mV")
+    ap.add_argument("--held", action="store_true", help="Inada's holding current (step 6)")
+    ap.add_argument("--e-i", type=float, default=None,
+                    help="the KCs' inhibitory reversal in mV; the declared one when absent")  # fmt: skip
     a = ap.parse_args()
     sys.exit(
         main(

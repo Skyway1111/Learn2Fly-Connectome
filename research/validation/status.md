@@ -150,6 +150,15 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   a locust one, the loop closes and runs backwards from the comparison models: one pairing
   raises the DAN response to reinforcement by +0.0121 spikes per cell per pulse and the trained
   cue's dose by 24%, against a silenced-MBON control. [Teaching loop](../learning/teaching-loop.md).
+- The reversal is now `lif.E_I_FAMILY`'s one row, -78.4 mV for the Kenyon-cell class, read per
+  neuron by both kernels and by the Brian2 oracle; no cell outside the Kenyon cells moves, so
+  the whole-brain gate does not. At the hold it puts connected KCs under the Mz19 PNs at -1.65
+  to -6.31 mV against Fig 3B's about -5 and the unconnected cells' 500 ms offset at -4.83 to
+  -9.31 mV inside Fig 3D and 3E's -1 to -9 band, where -60 mV gives excitation and no inhibition
+  at all and the pipette's -109.3 gives -18 to -30. Fig 5D reads -9.755 against -10. It costs
+  the Fig 1G slope, 0.677 to 0.654 against 0.85, and it lowers recruitment at the loading
+  control from 4.22% to 1.71% while moving the similar-over-dissimilar ratio away from Chen's
+  1.24, 1.66 to 1.89. [KC reversal](../mushroom-body/kc-reversal.md).
 
 ## Open correctness and identification issues
 
@@ -162,6 +171,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the gate's three constants unsourced, and Handler's backward pin bounds the half-point from above at about 4.5 trace units; fixed-budget retention | [Interference](../learning/interference.md), [The gate as a rule form](../learning/gate.md), [Learning experiments](../learning/experiments.md) |
 | The weak rate is sourced but the population is not: every unintended cell fires at the weak responder's own rate, where about 11% of KCs respond weakly to a given odour. The voltage form is untested rather than refuted, since a commanded cue delivers no depolarization | [The gate as a rule form](../learning/gate.md) |
 | DoOR's scale is now a fitted dose model, but its blend rule is dose addition with no mixture recording behind it, its slope is shared because 3 to 27 points per receptor do not identify one, and 3-octanol and 4-methylcyclohexanol keep DoOR's merged consensus because Hallem never screened them | [The dose model](../olfaction/dose-model.md) |
+| The Kenyon cells' reversal is one equation's solution at the model's APL conductance, not a measurement, and it reads -9.755 where Fig 5D reads -10; inhibiting every unconnected KC or none against Inada's half; the APL strength calibration was chosen at `E_I` -60 and recruits 1.71% at -78.4 | [KC reversal](../mushroom-body/kc-reversal.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 | The KC-to-MBON unitary search closed negative for Drosophila, so the level rests on a locust recording that Hige's own 200 pA baseline contradicts; MBON05's input resistance is the anatomy rule's output and the only recorded MBON resistance would close most of the same gap; the APL-to-MBON weight is unconstrained by any recording; the MBON's chloride reversal turns on QX-314's unnamed salt; the model's gamma-4 MBON-to-DAN sign disagrees with Cohn 2015 Fig 3D | [Teaching loop](../learning/teaching-loop.md) |

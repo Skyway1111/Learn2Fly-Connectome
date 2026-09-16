@@ -47,6 +47,7 @@ FIELDS = (
     "x0",
     "x20",
     "ag",
+    "e_i",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
@@ -194,13 +195,13 @@ def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the w
 ) -> torch.Tensor:  # fmt: skip
     """The per-run Consts struct, packed exactly as the kernel lays it out, for one launch."""
     size = ext().consts_bytes(f64)
-    fmt = "<6dfiiiii" if f64 else "<6ffiiiii"
+    fmt = "<5dfiiiii" if f64 else "<5ffiiiii"
     rows = []
     for k, r in enumerate(runs):
         p = r.p
         exc = float(np.float32(p.gain * lif.G_SYN))  # lif.launch's float32 weight factor
         row = struct.pack(
-            fmt, lif.E_E, lif.E_I, np.exp(-p.dt / lif.TAU_MOD),
+            fmt, lif.E_E, np.exp(-p.dt / lif.TAU_MOD),
             p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
             p.steps(p.refractory), p.refractory_input == "accumulate", int(steps[k]),
             int(trial0[k]), int(table_col[k]),

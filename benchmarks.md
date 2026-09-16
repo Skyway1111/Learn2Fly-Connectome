@@ -516,3 +516,13 @@ on the full graph, so the grid batches every job inside one context.
 | `python teaching.py`, six seeds | 90 s; reversal 8, pin 27, loop 4, teaching 25, launch 9 s | `data/teaching-step8.log`; 46 of 50 bounds, exit 1 for four declared misses |
 | `python teaching.py --reversal` and `--census` | seconds, no card | `data/teaching-step8-reversal.log`, `data/teaching-step8-census.log` |
 | `python -m pytest tests`, 240 tests | 490 s | `data/teaching-step8-tests.log`; all passed, 28 Brian2 deprecation warnings |
+Step 7's Kenyon-cell reversal, 2026-09-16, one RTX 5080 shared by six agents, so the wall of a
+short report is dominated by the queue and only the times below were taken with the lock held.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests/test_gpu.py`, 13 tests, after the neuron table gained field 17 | 474 s | `data/kenyon-step7-ei-gpu-tests.log`; `ext().blocks()` 252 at both precisions |
+| `python kenyon.py --held --circuit`, three reversals back to back | 4 min for all three, the first carrying the imports and the graph load | `data/kenyon-step7-ei-inada.log`, `-60.log`, `-109.log` |
+| `python representation.py --bank --apl`, 7 arms of 150 runs plus the nested Inada figures | about 5 min | `data/kenyon-step7-ei-bank.log` |
+| `python data/record_step7_ei.py`, step 1 APL rows at two reversals | about 2 min | `data/kenyon-step7-ei-loading.log` |
+| `python -m pytest tests`, 227 tests, 3 new | 541 s | `data/kenyon-step7-ei-pytest.log`; all passed, 28 Brian2 deprecation warnings |
