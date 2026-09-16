@@ -179,6 +179,8 @@ def overlay(live: pd.DataFrame, n: float) -> None:
             line = ax.plot(grid, hill(np.full_like(grid, pin), np.full_like(grid, ceiling),
                                       grid, n), lw=1)  # fmt: skip
             ax.plot(s.log_dilution, s.hz, "o", ms=3, color=line[0].get_color(), label=odour)
+            # the 10^-2 point is the pin, not a fitted point: open circles, never filled
+            ax.plot(-2, pin, "o", ms=5, mfc="none", color=line[0].get_color())
         ax.set_title(f"{receptor}, R_max {g.ceiling.iloc[0]:.0f} Hz", fontsize=8)
         ax.tick_params(labelsize=7)
     for ax in axes.ravel()[len(names) :]:

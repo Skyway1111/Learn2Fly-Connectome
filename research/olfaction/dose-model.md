@@ -11,10 +11,11 @@ tenfold scaling step 6 carried in
 
 Observation, Hallem and Carlson 2006 Table S2, Cell's supplement `mmc1.pdf` page 5. Twenty-four
 receptors in the empty neuron against ten odorants at 10^-2, 10^-4, 10^-6 and 10^-8 v/v in
-paraffin oil, spikes/s above spontaneous, n 4 to 6. It is Figure 7C's source. The numbers are
-tabulated from the PDF's own text layer, not digitized, so they carry no scale error.
+paraffin oil, spikes/s above spontaneous, 4 to 6 trials per cell by Turner 2008's account of
+the same data. It is Figure 7C's source. The numbers are tabulated from the PDF's own text
+layer, not digitized, so they carry no scale error.
 
-Ten of the twelve dose odorants are in Turner's 25-odour panel: ethyl acetate, pentyl acetate,
+All ten dose odorants are in Turner's 25-odour panel: ethyl acetate, pentyl acetate,
 ethyl butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-butanedione,
 2-heptanone, geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol,
 Turner's and Chen's blend components, so their 1:100 rates stay DoOR's merged consensus. That
@@ -144,8 +145,8 @@ linear one, so the separation step 6 read at a tenfold scaling is an artefact of
 
 Model result. The blend rule is the larger of the two changes at the pin, where the dose
 response is by construction inert: dose addition takes the similar pair's ORN-rate r from 0.689
-to 0.960 and its PN-rate r from 0.929 to 0.979. Its direction is the one that matters, since it
-makes the similar pair more alike, not less.
+to 0.960 and its PN-rate r from 0.929 to 0.979. It makes the similar pair more alike, not less,
+so it cannot be the reason the pair fails to reach Chen's 0.52.
 
 ## The bank at the recorded dilutions
 
@@ -162,7 +163,7 @@ repeat is its split-half over the six trials. Step 6's row is `data/kenyon-step6
 | Turner's panel, declared, -3.000 | 0.0330 +- 0.0141 | 1.240 | 1.219 | 0.983 | 0.587 | 2.08 | 10.2 |
 | Chen's own dilutions | 0.0398 +- 0.0141 | 1.213 | 1.197 | 0.987 | 0.674 | 1.78 | 10.4 |
 | Chen's own, declared axis | 0.0326 +- 0.0137 | 1.239 | 1.127 | 0.909 | 0.618 | 1.82 | 10.3 |
-| Chen 2026, normal sleep | 0.06 +- 0.05 (Turner) | not reported | 0.52 | unknown | 0.42 | 1.24 | |
+| the bars: Turner 2008 recruitment, Chen 2026 normal sleep | 0.06 +- 0.05 | not reported | 0.52 | unknown | 0.42 | 1.24 | |
 
 Model result. At the pin the dose model's only change from step 6 is the blend rule, since the
 dose response is inert there by construction: recruitment and the repeat reproduce step 6 to
@@ -186,8 +187,9 @@ dose addition, against the dissimilar pair's 0.467, and in the KC code the simil
 1.182 against 0.627. The tenfold linear scaling's apparent convergence, 0.721 against 0.704,
 was an artefact of over-diluting an input whose saturation a scalar cannot express.
 
-The fitted dose model therefore separates the pairs, and step 7's odour-driven rows take the
-declared parameter at the dilution they run at, from the table above. The recommended row is
+The fitted dose model keeps the pairs distinct at every recorded dilution, where the linear
+scaling collapsed them, so step 7's odour-driven rows take the declared parameter at the
+dilution they run at, from the table above. The recommended row is
 Turner's flow-corrected panel: **3.98% +- 1.45% recruited on Turner's criterion, similar z
 1.182 at 0.978 of its own repeat, dissimilar z 0.627, ratio 1.89**, against step 6's 4.2%,
 0.916 at 0.770, 0.553 and 1.66. Step 7's interference is representation-limited there, more so
@@ -213,10 +215,12 @@ per-ORN variability.
 
 ## Rerun
 
-    python representation.py --bank --seeds 6 --dilution=-2.0 --dilution turner \
-        --dilution turner-declared --dilution chen --dilution chen-declared
+    python C:/Users/skywa/.claude/tools/gpu-run.py --label dose -- python representation.py \
+        --bank --seeds 6 --dilution=-2.0 --dilution turner --dilution turner-declared \
+        --dilution chen --dilution chen-declared
 
-One command, five arms, at the loading control. Rerun it once the per-family KC inhibitory
-reversal lands in `lif.FAMILIES`, adding `--held` to run under Inada's preparation.
+One command, five arms, at the loading control, about 4 min of GPU. Rerun it once the
+per-family KC inhibitory reversal lands in `lif.FAMILIES`, adding `--held` to run under Inada's
+preparation.
 
 [Olfaction index](README.md) · [Odour representation](../mushroom-body/odour-representation.md)
