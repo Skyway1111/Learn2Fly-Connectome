@@ -2,7 +2,8 @@
 
 Roadmap step 7's contrast benchmark, its A-then-B table and its association stream. Every
 number is a model result from `python retention.py` at six seeds unless labelled otherwise.
-Evidence: `data/retention-step7.log`, `data/retention-step7-strengths.parquet`, the plan
+Evidence: `data/retention-step7.log`, 1,577 s, exit 1, 56 of 64 declared bounds, the blocks
+398, 553 and 611 s; `data/retention-step7-strengths.parquet`; the plan
 [2026-09-16-retention](../../docs/plans/2026-09-16-retention.md). Rule `dfacca024c1686ca`,
 the frozen appetitive gamma-4 circuit `conditioning.FROZEN`, `learning.TONIC`, from the
 measured resting point `w* = 3.2677`. The step 5 record is [interference](interference.md)
@@ -34,10 +35,17 @@ one as a drift of a single history and one as a contrast between four.
 
 **The affine closed form is exact on the network.** Under identical drives every update
 composes to `w' = a w + b`, so each history's contrast against the unmodified arm must
-contract by the same per-edge factor. Measured over every event, instrument, weak rate, edge
-and seed, the largest disagreement between the three histories' per-edge factors is 1.5e-13.
-That is also the instrument's own test that the futures matched: the histories' delivered cue
-rates spread exactly 0 Hz.
+contract by the same per-edge factor. Over every event, instrument, edge and seed the largest
+disagreement between the three histories' factors is 3.4e-13 at 0.5 Hz and 2.2e-13 at 2 Hz.
+The histories' delivered cue rates spread exactly 0 Hz within a seed at every rate, which is
+the instrument's own test that the futures matched.
+
+At 5 Hz the residual is 7.6e-6 and misses its 1e-6 bound, on the isolated new-learning event
+alone. **Hypothesis**, with its discriminating read: during B's pairing, A's unshared cells
+are driven rather than forced, so their own inputs can fire them, and that firing runs through
+strengths the histories differ in. At 5 Hz the circuit is excited enough for the difference to
+land. The read that would settle it is A's cells' spike counts per branch during the
+new-learning trial, which this report does not record.
 
 ## The contrast benchmark
 
@@ -126,14 +134,17 @@ never learned it. The 600 s interval costs about 2 points of A's retention beyon
 one at every overlap, against the 20 to 44 points that learning B costs.
 
 **Step 5's share law is a silent-background law and misses here.** B's gamma-4 change under
-A's reversal runs above its synapse-weighted share of A's at every overlap: +0.59546 against
-+0.44703 predicted at 1/3, +1.15441 against +0.95349 at 2/3, and +0.06682 against +0.00000 at
+A's reversal runs above its synapse-weighted share of A's at every overlap: +0.63906 against
++0.45904 predicted at 1/3, +1.07889 against +0.91671 at 2/3, and +0.07076 against +0.00000 at
 overlap 0, where on silence a B-only cell keeps strength 1.0 bit for bit. Under `TONIC` that
 cell fires, so it takes its own write during A's reversal and B's aggregate change is no
-longer A's change times a share. The locality statement that survives is the counterfactual:
-with B never learned, A's reversal moves the shared and the A-only groups apart by 0.011 at
-the 11% weak set, inside 5% of B's change. At the all-cells upper bound the same comparison
-sits at 0.041 to 0.072 and misses its bound.
+longer A's change times a share.
+
+**The write is still local.** The counterfactual says so: with B never learned, A's reversal
+moves the shared and the A-only groups apart by 0.0048 to 0.0084 at the all-cells rows and
+0.0292 at the 11% weak set, all inside 5% of B's change. The shared cells carry A's history
+alone there and move as A's own do. What breaks the aggregate law is the third group, not the
+second.
 
 **The off-target ratio is a property of the starting point, not of the rule.** Step 5 measured
 the unintended over intended total gamma-4 change at 12.6 to 1 at 0.5 Hz from strength 1 on a
@@ -187,7 +198,9 @@ derivation is in `research/learning/gate.md` on the campaign's gate branch.
 Firing every unintended cell is an upper bound and Honegger's weak population is about 11% of
 KCs; only one sequence row ran at that fraction.
 
-The compartment-bank test, step 7's third paragraph, is not here. The benchmark it needed is.
+The eight declared misses are seven share-law rows and the 5 Hz affine residual, both
+explained above. The compartment-bank test, step 7's third paragraph, is not here. The
+benchmark it needed is.
 
 The four histories differ by one shot on one cue. A history that differs in its whole
 experience is a different question and this instrument does not answer it: the affine

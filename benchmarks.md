@@ -487,3 +487,13 @@ The three steps together, after their reviews, at the tree committed with this r
 |---|---|---|
 | `python -m pytest tests`, 224 tests | 457 s | `data/tests-steps-4-5-6.log`; all passed, 28 Brian2 deprecation warnings |
 
+
+Step 7's contrast benchmark, 2026-09-16, on the frozen gamma-4 circuit under `learning.TONIC`,
+six seeds. Each block shares one 120 s run-in and runs its matched histories as branches of one
+session, so the widths are 4, 3 and 17 branches by six seeds.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python retention.py` | 1577 s; contrast 391, sequence 519, stream 589 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
+| `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
+| `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |

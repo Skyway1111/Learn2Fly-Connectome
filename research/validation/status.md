@@ -122,6 +122,14 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   by a gain rescale, the voltage-dependent gate halves the unintended write at matched
   acquisition. On odour-driven cues the similar pair's measured share is 1.0000.
   [Interference](../learning/interference.md).
+- Step 7's contrast benchmark, six seeds, 56 of 64 bounds: a cue-only read at 25 s moves the
+  unmodified history's cued gamma-4 strength 0.00000 and contracts the learned contrast
+  0.01224, so the inert read at rest scored the operating point and not retention. The
+  contrast's per-25 s contraction is 0.9986 under background or an irrelevant cue, 0.98778
+  under one retrieval, which reproduces step 4's independently fitted 34 min read-tau to
+  4e-5, and 0.7476 under one new pairing at overlap 1/3. Every history's contrast contracts
+  by one per-edge affine factor to 1.5e-13. Cue 0 of a sixteen-association stream keeps 0.392
+  of its acquisition at fixed persistent state. [Retention](../learning/retention.md).
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
@@ -134,6 +142,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
+| The off-target write's ratio depends on the start: 12.6 to 1 from strength 1 on silence against 0.17 to 0.20 from the tonic rest at the same 0.5 Hz; step 5's share law does not hold under `TONIC`; MBON05's charge contrast reverses sign at 5 Hz weak activity; the compartment-bank test and the odour-driven rows are unrun | [Retention](../learning/retention.md), [Interference](../learning/interference.md) |
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the weak rate and the gate's three constants unsourced; fixed-budget retention | [Interference](../learning/interference.md), [Learning experiments](../learning/experiments.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
