@@ -97,8 +97,13 @@ def test_the_device_advance_matches_the_numba_loop(rule: dict, on: tuple[bool, b
         for name in (*FIELDS, "k", "tk"):
             a, b = got[name], want[name]
             scale = np.maximum(np.abs(b), 1.0)
-            assert np.abs(a - b).max() <= TOL * scale.max(), (rule.get("km"), on, t, name,
-                                                              float(np.abs(a - b).max()))
+            assert np.abs(a - b).max() <= TOL * scale.max(), (
+                rule.get("km"),
+                on,
+                t,
+                name,
+                float(np.abs(a - b).max()),
+            )
         given = want  # the next step continues the oracle's state, so errors would compound
 
 
@@ -134,7 +139,7 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
     import parallel  # noqa: PLC0415 - the switch under test
     import reflexes  # noqa: PLC0415 - PARAMS
     import session  # noqa: PLC0415 - the session is the thing under test
-    from plasticity import Rule  # noqa: PLC0415
+    from plasticity import Rule  # noqa: PLC0415 - the rule the session carries
 
     circ = conditioning.circuit(full)
     p, seeds, ms = reflexes.PARAMS, 2, 600.0

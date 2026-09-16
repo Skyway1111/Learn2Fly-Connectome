@@ -78,7 +78,7 @@ class Clock:
         launches = len(self.wall_ms) - since[0]
         k, w = np.array(self.kernel_ms[-launches:]), np.array(self.wall_ms[-launches:])
         # the rule runs on the host only where the session keeps it there, so count its own
-        r = np.array(self.rule_ms[since[1]:]) if len(self.rule_ms) > since[1] else np.zeros(1)
+        r = np.array(self.rule_ms[since[1] :]) if len(self.rule_ms) > since[1] else np.zeros(1)
         print(
             f"{what}: {launches} launches; per launch median kernel {np.median(k):.3f} ms, "
             f"launch wall {np.median(w):.3f} ms, host outside the kernel "
@@ -147,9 +147,8 @@ def isolated(n: int) -> connectome.Connectome:
 
 def floors(clock: Clock, seeds: int, sizes: tuple[int, ...], ms: float = 25000.0) -> None:
     """The cooperative loop, the two grid syncs and phase I alone, against the circuit's launch."""
-    # Neither nsys nor ncu ships with this toolkit install, so the plan's E, I and sync split is
-    # measured by differencing real launches: an isolated cell never enters a ring, so its lane
-    # costs the integrate pass and nothing else, and n = 2 is the per-block floor.
+    # Neither nsys nor ncu ships with this toolkit install, so the split is differenced from
+    # real launches: an isolated cell never enters a ring, so its lane pays phase I alone.
     p = reflexes.PARAMS
     for n in sizes:
         c = isolated(n)

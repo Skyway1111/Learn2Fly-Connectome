@@ -73,11 +73,8 @@ NEWTON = 60  # iterations at most for the saturable decay's implicit solve
 
 def partitions(replicates: int) -> int:
     """Row blocks per replicate, so the rule's `prange` divides evenly over the machine."""
-    # A pair's state is its own, so a replicate's KC rows split across threads without changing
-    # any pair's arithmetic; six replicates alone left eight of fourteen numba threads idle.
-    # `prange` schedules statically, so the wall is `ceil(jobs / threads)` block times and a
-    # job count off a multiple of the threads leaves a tail thread running alone. Each block
-    # rescans the record, so take the fewest that come within 5% of the best ratio.
+    # A pair's state is its own, so rows split across threads without changing any arithmetic.
+    # `prange` is static, so take the fewest blocks within 5% of the best jobs-per-thread ratio.
     threads = numba.get_num_threads()
     wall = [-(-replicates * p // threads) / p for p in range(1, threads + 1)]
     return next(p for p, w in enumerate(wall, 1) if w <= 1.05 * min(wall))
@@ -360,9 +357,8 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
     consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits, lo, hi,
 ):  # fmt: skip
     """The launch's KC (kind 0) and DAN (kind 1) spikes in time order, then every pair to t1."""
-    # Rows outside [lo, hi) belong to another thread's block and are skipped, events and all.
-    # `reads` logs each KC spike's IP3 read as (pair, IP3, the pair's coincidence integral so
-    # far) when it has room: the stored replay `learning.Replay` solves the gains on.
+    # Rows outside [lo, hi) belong to another thread's block. `reads` logs each KC spike's read
+    # as (pair, IP3, the coincidence so far) when it has room, for `learning.Replay`'s solve.
     ncomp = dop.shape[1]
     log = reads.shape[0] > 0
     for q in range(t.size):
@@ -483,18 +479,17 @@ class Rule:
     camp: np.ndarray  # (B, N, C) the observables beside them: cAMP and ER calcium release
     er: np.ndarray
     ts: np.ndarray
-    # (B, N, C) pairs whose affine map moved since `apply`, and only those: a swept pair with
-    # no dopamine keeps alpha 1 and beta 0, so composing it is the identity. `hits` holds those
-    # pairs' flat indices and `n_hits` how many, per replicate and row block, so `apply` costs
-    # the pairs that moved and not the array. Then (B, N, C) the coincidence integral accrued since `reset_reads`, the
-    # stored replay's depression; (B, E) each edge's efficacy, `factor`, kept current by
-    # `apply` and `refresh`; (B, E) the edges whose efficacy changed since `updates` handed
-    # them to the kernel
+    # (B, N, C) the pairs whose affine map moved since `apply`, and only those: a swept pair
+    # with no dopamine keeps alpha 1 and beta 0, so composing it is the identity.
     touched: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), bool))
+    # (B, blocks, pairs) those pairs' flat indices, so `apply` reads a list and scans no array
     hits: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), np.int64))
     n_hits: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 1), np.int64))
+    # (B, N, C) the coincidence integral accrued since `reset_reads`, the replay's depression
     coin: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0)))
+    # (B, E) each edge's efficacy, `factor`, kept current by `apply` and `refresh`
     factors: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), np.float32))
+    # (B, E) the edges whose efficacy changed since `updates` handed them to the kernel
     dirty: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), bool))
     watch: tuple[np.ndarray, int] | None = None  # (KC rows, compartment column) sampled per launch
     samples: list = field(default_factory=list)  # (t1, mean cAMP, mean ER) per replicate per launch
@@ -564,9 +559,8 @@ class Rule:
         comp = self.comp
         on = (self.arm != "dopr1", self.arm not in ("dopr2", "gq"))
         sweep = sweep or self.watch is not None or t1 - self.swept >= SWEEP_MS
-        # The batch filtered and sorted once: a 2 ms launch carries a handful of events, so ten
-        # numpy calls per replicate cost more than the event loop they feed. `lexsort` is
-        # stable, so events at one time keep the record's order, as the per-replicate sort did.
+        # One filter and one sort for the batch: a 2 ms launch carries a handful of events, so
+        # ten numpy calls a replicate cost more than the loop. `lexsort` is stable, as before.
         b = len(spikes)
         at = np.repeat(np.arange(b), [rec.neuron.size for rec in spikes])
         nrn = np.concatenate([rec.neuron for rec in spikes])
@@ -593,8 +587,10 @@ class Rule:
         )  # fmt: skip
         if reads:  # one log per replicate, its row blocks in order, each pair's reads in time
             self.reads += [
-                np.concatenate([log[r * parts + q, : n_reads[r * parts + q, 0]] for q in
-                                range(parts)]) for r in range(b)  # fmt: skip
+                np.concatenate(
+                    [log[r * parts + q, : n_reads[r * parts + q, 0]] for q in range(parts)]
+                )
+                for r in range(b)  # fmt: skip
             ]
         if sweep:
             self.swept = float(t1)
@@ -619,9 +615,8 @@ class Rule:
 
     def apply(self) -> None:
         """Compose the event-ordered map on the touched pairs' labelled strengths, then reset it."""
-        # An untouched pair holds alpha 1 and beta 0, so composing it is the identity: only
-        # the touched pairs are composed and clipped, and only their edges' factors refreshed,
-        # which equals the dense composition bit for bit (tests/test_plasticity.py).
+        # An untouched pair holds alpha 1 and beta 0, so composing it is the identity: the
+        # touched ones alone equal the dense composition bit for bit (tests/test_plasticity.py).
         ncomp = self.dop.shape[2]
         counts = self.n_hits[..., 0]
         if not counts.any():

@@ -26,11 +26,8 @@ WORKERS, THREADS = 7, 2
 # GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
 # spike-identical to lif.run and what the parity tests set. benchmarks.md.
 PRECISION = "f32"
-# Who advances the plasticity rule. None lets `session.Session.run` decide: the kernel where
-# a launch would otherwise be cut into chunks for the rule, the host where one launch already
-# covers the experience, since the kernel's phase costs a fixed amount per 1.8 ms block
-# whatever fires (benchmarks.md). True and False force it, which the parity test and the launch
-# block's arms need; the host path is the parity oracle and the only one without a card.
+# Who advances the plasticity rule: None lets `session.Session.run` decide, True and False
+# force it. The host path is the parity oracle and the only one without a card. benchmarks.md.
 RULE_ON_DEVICE = None
 MAPPED = 16  # graphs a worker keeps mapped; a mapping holds the parent's block open
 
@@ -127,10 +124,8 @@ def prepare(
     c: Connectome, runs: Sequence[lif.Run], state: object = None, rule: object = None
 ) -> object:
     """An experience's launch context on the GPU, built once for its launches; None on the CPU."""
-    # The rule table, the raster, the light drive, the efficacy and the pools upload or
-    # allocate once per experience; each launch then slices its window on the device. With a
-    # `rule` (a `plasticity.DeviceView`) the kernel advances the rule itself and the session
-    # never sees a launch's spikes (gpu-design.md, milestone 5).
+    # The table, raster, drive, efficacy and pools land once per experience and a launch slices
+    # its window. With a `rule` the kernel advances it, and no launch's spikes reach the host.
     if not gpu.available():
         return None
     resident = None if rule is None else gpu.prepare_rule(rule, len(runs))
@@ -165,10 +160,8 @@ def launch(  # noqa: PLR0913 - the graph, the runs, the state and the context's 
     window: tuple[int, int] | None = None, eff_updates: Sequence | None = None,
 ) -> tuple[list, object]:  # fmt: skip
     """`runs` from `state` (rest when None) on the GPU when present, else this process's kernel."""
-    # The state is the backend's: `gpu.State` for the batch, or one `lif.State` per run. A
-    # session carries it between launches; `snapshot` copies it. On the GPU a session's
-    # launches run on its experience's `context` over `window` steps of it, with the rule's
-    # changed efficacies `eff_updates` scattered into the resident copy first.
+    # The state is the backend's: `gpu.State` for the batch, or one `lif.State` per run. On the
+    # GPU a launch runs `window` steps of its experience's `context`, `eff_updates` first.
     if gpu.available():
         return gpu.launch(c, runs, state=state, precision=PRECISION, context=context,
                           window=window, eff_updates=eff_updates)  # fmt: skip

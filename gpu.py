@@ -143,10 +143,8 @@ _graded: dict[int, tuple[np.ndarray, ...]] = {}  # graph identity -> its graded 
 
 def graded_gather(c: Connectome) -> tuple[np.ndarray, ...]:
     """The graded senders' row per neuron, and each target's graded in-edges as a CSR."""
-    # A graded cell sends one drive per delay block to every target, 94% of the event pool's
-    # traffic on the learning circuit; its targets read that drive instead of its 2,900 pushes
-    # (gpu-design.md, milestone 3). `lif.rules`' graded column is the same call, so the
-    # kernel's per-neuron flag and `col` here name the same cells.
+    # A graded cell drives every target once a block, 94% of the pool's traffic on the circuit.
+    # `lif.by_family` is `lif.rules`' own call, so the kernel's flag and `col` name one set.
     if id(c) not in _graded:
         rows = np.flatnonzero(lif.by_family(c, lif.GRADED, 0.0))
         col = np.full(c.n, -1, np.int32)
@@ -310,10 +308,8 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
 class RuleState:
     """One `plasticity.Rule` resident on the card while a session's launches advance it."""
 
-    # The kernel owns the rule for the length of an experience: `prepare_rule` uploads the
-    # state and the maps once, every launch's rule phase advances it and rewrites the efficacy
-    # in place, and `download_rule` writes the state back into the host arrays it came from
-    # (gpu-design.md, milestone 5). The host rule never sees a launch's spikes.
+    # The kernel owns the rule for an experience: uploaded once, advanced and composed where it
+    # sits every block, written back by `download_rule`. The host rule sees no launch's spikes.
     view: object  # plasticity.DeviceView, kept so the download lands in the same arrays
     tensors: list  # binding.cpp's RuleArg order
     dan_any: torch.Tensor  # the runs' dose steps by block parity, cleared at a launch's start
@@ -351,8 +347,7 @@ class Context:
     """One experience's launch context: what its launches share, resident on the device."""
 
     # A session runs an experience as many short launches (gpu-design.md, milestone 1): the
-    # raster, the light drive, the terminal mask, the rule table, the efficacy and every pool
-    # upload or allocate once here, and a launch slices its window of them on the device.
+    # raster, drive, masks, table, efficacy and pools land once, and a launch slices its window.
     c: Connectome
     runs: list  # the experience's runs in state-row order
     order: np.ndarray  # caller's run index per state row
@@ -478,9 +473,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     eff_updates: Sequence[tuple[np.ndarray, np.ndarray] | None] | None = None,
 ) -> tuple[list[lif.Spikes], State]:  # fmt: skip
     """`runs` in one launch from `state` (every cell at rest when None); the state after."""
-    # With a `context` the launch is its `window` of steps, [a, b), and `runs` are read for
-    # their `p` alone; `eff_updates`, per run in the caller's order, land in the resident
-    # efficacy first. Without one the context is built for this launch and dropped.
+    # With a `context` the launch is its `window` of steps, [a, b), and `runs` go unread;
+    # without one the context is built here and dropped. `eff_updates` land in `eff` first.
     if context is None:
         context = prepare(c, runs, state=state, precision=precision, prepared_rules=prepared_rules)
         window = (0, context.t_max)
@@ -515,9 +509,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     drive_g = ctx.drive_g[:, :, a:b_end].contiguous()
     live = ctx.live[a:b_end]
     probes, probe_col = ctx.probes, ctx.probe_col
-    # nan, not empty: a run the kernel stops early never writes the rest of its trace, and
-    # an absent sample must read as absent rather than as whatever the allocation held. One
-    # buffer holds v and the four conductances, so one copy brings both back.
+    # nan, not empty: a run the kernel stops early never writes the rest of its trace, and an
+    # absent sample must read as absent. One buffer holds v and the four g, so one copy back.
     n_v = len(probes) * b * t_out
     probe_buf = torch.full((5 * n_v,), np.nan, dtype=dtype, device="cuda")
     v_out, g_out = (
@@ -545,8 +538,14 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         1 if ctx.rule is None or ctx.rule.ip3_on else 0,
     )  # fmt: skip
     if ctx.rule is not None:  # the launch's last events, then every pair swept to its end
-        ext().rule_finish(ctx.rule.tensors, ctx.eff, b, ctx.rule.t0_ms + b_end * p0.dt,
-                          1 if ctx.rule.camp_on else 0, 1 if ctx.rule.ip3_on else 0)
+        ext().rule_finish(
+            ctx.rule.tensors,
+            ctx.eff,
+            b,
+            ctx.rule.t0_ms + b_end * p0.dt,
+            1 if ctx.rule.camp_on else 0,
+            1 if ctx.rule.ip3_on else 0,
+        )
     torch.cuda.synchronize()
     ctx.launches += 1
     # Three copies back per launch: the counts and flags, then the records they size, and the

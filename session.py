@@ -63,9 +63,7 @@ class Session:
     ) -> list[Spikes]:  # fmt: skip
         """`ms` of `stimuli` on the session's clock, one Spikes per run on session time."""
         # One raster per run, sliced per launch of `launch_ms`; a launch past a cap ends the
-        # experience (docs/simulation/state-and-integration.md). A forked session takes one
-        # stimulus list per branch, and every branch runs the same `ms`, so its rows share the
-        # length a continued state needs.
+        # experience. A fork takes one stimulus list per branch, all of them the same `ms`.
         self._check_continuable()
         c, p = self.c, self.p
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
@@ -95,15 +93,11 @@ class Session:
                            nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
                            plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
 
-        # The GPU's context holds the whole experience once, its factors as they stand now;
-        # each launch then hands it the rule's changes since (`Rule.updates`) and its window.
-        # A backend that advances the rule itself takes it whole and needs no chunking: the
-        # efficacy then moves every 1.8 ms block, finer than any `launch_ms` (gpu-design.md).
+        # The GPU's context holds the whole experience once and each launch hands it the rule's
+        # changes since (`Rule.updates`); a backend advancing the rule needs no chunking at all.
         whole = [run_of(k, 0, steps) for k in range(len(rasters))]
-        # The kernel advances the rule only where the launch would otherwise be cut up for it.
-        # Its phase costs a fixed amount per 1.8 ms block whatever fires, so one long launch is
-        # cheaper with the rule on the host, and a probed head cut into 2 ms launches is not
-        # (benchmarks.md, the rule's two shapes). `parallel.RULE_ON_DEVICE` forces either side.
+        # Its phase costs a fixed amount per block whatever fires, so the kernel takes the rule
+        # only where the launch would be chunked anyway; `RULE_ON_DEVICE` forces either side.
         want = parallel.RULE_ON_DEVICE
         able = rule is not None and rule.watch is None
         view = rule.device_view() if able and (chunk < steps if want is None else want) else None
@@ -122,7 +116,7 @@ class Session:
                 c, runs, self.state, context=context, window=(a, b),
                 eff_updates=None if a == 0 or on_device else updates,
             )  # fmt: skip
-            at = int(np.clip(trial0 - a, 0, b - a))  # the window's trial start, as a backend clips it
+            at = int(np.clip(trial0 - a, 0, b - a))  # the window's trial start, clipped
             offset = a + at - trial0  # launch step to trial step
             pieces.append(
                 [  # one product from the step, as `lif.launch` makes it

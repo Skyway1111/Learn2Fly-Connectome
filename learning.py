@@ -52,11 +52,8 @@ SEEDS = 6
 PRE, POST = 2, 2  # reads before and after one pairing, Handler's two and two
 FRACTION = 0.05  # of the pattern side's KCs, the frozen cue's and the Hige cues'
 OVERLAP = 1 / 3  # the CS- shares this of the CS+'s cells
-# The probed head's launch length, which is the resolution of the rule's efficacy. One
-# launch for the whole head misses MBON05's trial-CV charge bound by 15x; 50 and 10 ms
-# hold it, and the whole report at 50 ms reproduces all 101 bound outcomes at 446 s
-# against 617 (benchmarks.md). 2 ms stays the declared resolution until the rule advances
-# inside the kernel, which makes it a block, 1.8 ms.
+# The probed head's launch length where the host advances the rule, and the resolution of its
+# efficacy there; the kernel's own rule makes that a block, 1.8 ms. benchmarks.md has the rows.
 FINE_MS = 2.0
 FIT_WINDOW_MS = (-7000.0, 10000.0)  # the fit's raster window around the cue onset
 # The declared bounds (docs/plans/2026-09-15-local-learning-rule.md)
@@ -235,7 +232,8 @@ class Runner:
             cut = [
                 conditioning.within(
                     [replace(s, t0_ms=s.t0_ms - origin, t1_ms=s.t1_ms - origin) for s in stims],
-                    0.0, ms,
+                    0.0,
+                    ms,
                 )  # fmt: skip
                 for stims in per
             ]
@@ -367,13 +365,13 @@ def branches(
     runner: Runner, isis: Sequence[float | None], arms: Sequence[str], post: int = POST,
     **key: object,
 ) -> list[list]:  # fmt: skip
-    """Every interval from the runner's state; one batch where their timelines agree. Their
-    watched samples come back one list per branch."""
-    # A batch's rows share one length, so branches whose leads or heads differ would have to be
-    # padded up to the longest, and the probe trace every run then carries costs more than the
-    # batch saves: the six Handler intervals went from 38 s to 57 that way, while the two
-    # pinned intervals of a receptor arm, whose shapes already agree, went from 36 to 33
-    # (benchmarks.md). Unequal shapes stay sequential.
+    """Every interval from the runner's state; one batch where their timelines agree.
+
+    A batch's rows share one length, so branches whose leads or heads differ would be padded up
+    to the longest and every run would carry a probe trace as long as that. It costs more than
+    the batch saves, so unequal shapes stay sequential (benchmarks.md, milestone 6). The watched
+    samples come back one list per branch.
+    """
     geometry = runner.geometry
     shapes = {(lead_ms(i), head_ms(geometry, i, geometry.cue_ms)) for i in isis}
     if len(shapes) > 1:
@@ -390,8 +388,10 @@ def branches(
         runner.trial(list(arms), "post", cue_ms=runner.geometry.read_ms, **key)
     seeds = len(runner.brain.seeds)
     return [
-        [(t, camp[g * seeds : (g + 1) * seeds], er[g * seeds : (g + 1) * seeds])
-         for t, camp, er in runner.brain.rule.samples]  # fmt: skip
+        [
+            (t, camp[g * seeds : (g + 1) * seeds], er[g * seeds : (g + 1) * seeds])
+            for t, camp, er in runner.brain.rule.samples
+        ]  # fmt: skip
         for g in range(len(isis))
     ]
 
@@ -544,9 +544,8 @@ def store(rule: Rule, pairs: np.ndarray) -> Stored:
 
 def replayed(stored: Stored, eta_a: float, eta_e: float, w_max: float) -> np.ndarray:
     """The strengths (B, P) the event loop leaves from one, under the gains, in closed form."""
-    # Depression multiplies the map by exp(-eta_a acc) per advance and a read by exp(-eta_e
-    # I), so alpha is exp of the sums; each read adds w_max (1 - exp(-eta_e I)) to beta, which
-    # every later factor then scales: the coincidence and the reads after it.
+    # Depression multiplies the map by exp(-eta_a acc) per advance and a read by exp(-eta_e I),
+    # so alpha is exp of the sums; each read's w_max (1 - exp(-eta_e I)) is scaled by what follows.
     alpha = np.exp(-eta_a * stored.coin - eta_e * stored.ip3_sum)
     later_a = stored.coin[stored.rep, stored.pos] - stored.at
     term = -np.expm1(-eta_e * stored.ip3) * np.exp(-eta_a * later_a - eta_e * stored.after)
@@ -1238,8 +1237,11 @@ def scan_trials(  # noqa: PLR0913 - the block's circuit, rule, cue, shot, arm an
     runner = prepared(circ, p, seeds, rule, cells, circ.dans, geometry, block)
     names = [f"isi{isi:g}" for isi in isis]
     peaks = [
-        {"arm": name, "camp": max(s[1].mean() for s in samples),
-         "er": max(s[2].mean() for s in samples)}  # fmt: skip
+        {
+            "arm": name,
+            "camp": max(s[1].mean() for s in samples),
+            "er": max(s[2].mean() for s in samples),
+        }  # fmt: skip
         for name, samples in zip(names, branches(runner, list(isis), names), strict=True)
     ]
     df = runner.frame()
@@ -1667,9 +1669,8 @@ def launch_block(
 ) -> Bounds:
     print(f"\n== launch: 5% KC cue at 100 Hz, TONIC {TONIC}, one shared raster")
     print(f"selected FINE_MS {FINE_MS:g} ms; the declared 50 ms bounds remain in the verdict")
-    # The launch lengths compare the host rule's resolution against itself, so those arms run
-    # on that path; `block` is the kernel advancing the rule inside the launch at its own 1.8 ms
-    # block, which is what every other block of the report runs on (gpu-design.md, milestone 5).
+    # The launch lengths compare the host rule against itself, so those arms run on that path;
+    # `block` is the kernel advancing the rule at its own 1.8 ms block (gpu-design.md).
     was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, False
     on_card = was is not False and gpu.available()
     runner = tonic_runner(c, circ, p, seeds, RECORD._replace(hz=100.0), "launch")

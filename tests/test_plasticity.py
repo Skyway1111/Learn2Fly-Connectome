@@ -451,9 +451,8 @@ def dense(r: Rule) -> tuple[np.ndarray, np.ndarray]:
 def test_apply_composes_the_touched_pairs_alone_and_equals_the_dense_composition(
     rule: dict,
 ) -> None:
-    # Random records on three replicates through lazy and eager launches: every apply equals
-    # the composition over all pairs bit for bit, the factors too, and only the touched
-    # pairs' edges come back as updates for the kernel.
+    # Random records on three replicates through lazy and eager launches: every apply equals the
+    # dense composition bit for bit, and only the touched pairs' edges come back as updates.
     comp = many()
     r = Rule.new(comp, 3, rule=rule)
     rng = np.random.default_rng(1)
@@ -529,9 +528,8 @@ def test_forked_branches_batch_exactly_as_they_run_one_after_another(
     full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Six intervals in one launch against six sessions: one record, one set of strengths."""
-    # `Session.fork` tiles the state and the rule along the run axis, so every branch carries
-    # the history the fork was taken at and diverges only under its own stimuli. Every branch
-    # runs the same `ms`, since a continued state carries one block phase for all its rows.
+    # `Session.fork` tiles the state and the rule along the run axis, so a branch carries the
+    # history the fork was taken at. All of them run the same `ms`: one state, one block phase.
     import conditioning  # noqa: PLC0415 - the circuit and its probe
     import learning  # noqa: PLC0415 - the cue, the shot and the tonic stimuli
     import reflexes  # noqa: PLC0415 - PARAMS
