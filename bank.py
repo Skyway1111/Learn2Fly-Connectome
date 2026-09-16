@@ -49,7 +49,7 @@ ARMS = {"bank": {"g4": FAST_MS, "a1": SLOW_MS},
 CONDITIONS = ((1 / 3, conditioning.FORWARD_MS, "0.33"),
               (0.0, conditioning.FORWARD_MS, "0.00"),
               (1 / 3, interference.REVERSAL_MS, "0.33 erase"))  # fmt: skip
-READS_MIN = (10.0, 20.0, 40.0, 60.0)  # after B's pairing, beside the 25 s read
+READS_MIN = (10.0, 20.0, 40.0)  # after B's pairing, beside the 25 s read
 ENTRY_MIN = (60.0, 90.0, 120.0, 180.0)  # the entry condition's hours, after its 25 s reads
 ENTRY_READS = 96  # cue-only reads at ITI_MS: 40 min of them
 RUN_IN_MS = 120000.0  # the tonic run-in, learning.tonic_runner's
