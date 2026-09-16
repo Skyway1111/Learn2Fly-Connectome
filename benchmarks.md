@@ -507,3 +507,12 @@ Step 11's dose model, 2026-09-16, the bounded circuit at the 15 MOhm loading con
 | `python representation.py --bank --seeds 6` at five dilutions, 750 runs | 145 s | `data/odour-step7-dose-bank.log`; `-bank-rerun.log` reproduces every printed number, the two differing only in the wrapper's wait lines and the arm's identity digest, which hashes the settings dict; no run censored |
 | `python -m pytest tests`, 228 tests | 494 s | `data/odour-step7-dose-pytest.log`; all passed, 28 warnings, with another track holding 8 cores for the run |
 
+Step 8, 2026-09-16, the frozen gamma-4 circuit, six seeds. The pin grid runs one seed per arm by
+construction. Every `lif.ROUTES`, `lif.E_I` or `lif.R_IN` change re-solves `lif.reference_leak`
+on the full graph, so the grid batches every job inside one context.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python teaching.py`, six seeds | 90 s; reversal 8, pin 27, loop 4, teaching 25, launch 9 s | `data/teaching-step8.log`; 46 of 50 bounds, exit 1 for four declared misses |
+| `python teaching.py --reversal` and `--census` | seconds, no card | `data/teaching-step8-reversal.log`, `data/teaching-step8-census.log` |
+| `python -m pytest tests`, 240 tests | 490 s | `data/teaching-step8-tests.log`; all passed, 28 Brian2 deprecation warnings |

@@ -275,7 +275,36 @@ acquisition and retention against load, reversal, interference, and actual synap
 are reported across independent stimulus sequences under weak activity at a sourced rate, at
 a declared budget in both accounts, six seeds, with the bank comparison.
 
-### 8. Close the teaching loop on the frozen circuit
+### 8. Close the teaching loop on the frozen circuit. Complete, on the second and third branches
+
+Recorded in [the teaching loop](research/learning/teaching-loop.md), `data/teaching-step8.log`,
+46 of 50 bounds, exit 1 for four scientific misses. **The MBON's reversal.** Hige's own
+voltage-clamp pipette, 1 mM KCl against the saline's 117 mM, gives -109.35 mV in the model's
+uncorrected frame, Inada's KC number to 0.05 mV, so `lif.E_I` -60 mV is refuted for this MBON at
+his own hold as step 6 refuted it for KCs at Inada's. The 26.6 nS APL shunt then hyperpolarizes:
+at the frozen cue MBON05's peak falls from -52.16 to -61.00 mV, below its own rest, and the mixed
+clamp read at the -60 mV hold turns from +29.4 pC inward to -355.1 pC outward. QX-314's unnamed
+salt is the open item, the only reading that would put the reversal above the hold.
+**The pin.** Step 1's named search closes negative: no Drosophila KC-to-MBON unitary or miniature
+current is published and Yamada, Davidson and Hige 2024 record the minis as too small to analyse.
+Against the one sourced unitary, Cassenaer and Laurent 2007's locust 1.58 +- 1.11 mV, the model
+reads 0.228 +- 0.160 mV, below its recorded minimum, and the KC-to-output level reaching it is
+6.936. That level is not adopted: it puts MBON05's peak clamp current nine times above Hige's
+recorded 200 pA, and MBON05's 0.208 GOhm input resistance is the anatomy rule's output where
+MBON-alpha3's recorded 926 MOhm would give 1.012 mV with no route change. The APL-to-MBON weight
+stays free, since no recording of it exists in any preparation.
+**The loop.** Second branch: at the frozen strengths no output cell spikes under any cue tested,
+so MBON05's 612 gamma-4 synapses deliver nothing and the loop is open. Third branch: the model's
+gamma-4 MBON-to-DAN projection is 93.3% MBON05's glutamate and inhibitory, against Cohn 2015
+Fig 3D reading the same projection as net excitatory; the audit finds GluClalpha called on 78.8%
+of PAM cells, so the sign survives it, and the gene list carries no excitatory glutamate receptor
+to exclude one. At the pinned level the loop closes and runs the other way from the comparison
+models: MBON feedback suppresses its own DANs by 17% before learning, and one pairing **raises**
+the DAN response to the next reinforcement pulse by +0.0121 spikes per cell per pulse and the
+trained cue's own gamma-4 dose by 24%, both against a silenced-MBON control on the same rasters.
+Currents, spikes, the teaching signal and the learned state converge together at 2 and 10 ms
+launches and at the kernel's block, and not at 50 ms, where the currents and strengths converge
+alone; a loop claim on this circuit needs 10 ms or shorter.
 
 Runs alongside 7's benchmark. Pin the KC-to-MBON transmission or the APL-to-MBON weight so an
 output cell spikes under an odour-scale cue, the open item of step 1. Read the MBON's
@@ -426,6 +455,17 @@ bilateral dose is an open choice for the gamma1pedc and alpha2sc compartments.
 required-silencing failures, picrotoxin, nulls, and the circuits used for learning.
 
 ### 14. Test autonomous teaching signals
+
+**From 8**, whose numbers are in [the teaching loop](research/learning/teaching-loop.md). 14 enters
+on a contested pin: the KC-to-output level 6.936 is the level that reaches the only recorded
+KC-to-MBON unitary, a locust one, and Hige's own 200 pA baseline and MBON05's unrecorded input
+resistance both argue against it, so every 14 row runs at the frozen strengths beside it. The
+feedback is inhibitory, so 14 inherits a rise where its branches expect a fall. Its first
+perturbation is therefore the sign test: silence MBON05 alone against MBON21 and MBON29 alone and
+read the gamma-4 DAN response, which separates Cohn 2015 Fig 3D's multisynaptic reading from an
+excitatory receptor the atlas gene list omits from a driver that recruited the cholinergic pair.
+Felsenberg's parallel opposing trace is a gamma-5 read and PAM01 carries the same sign question.
+A loop claim needs a launch length of 10 ms or shorter.
 
 Its minimal form, step 8's re-exposure read, starts with 7's benchmark. The full step connects
 an identified sensory reinforcement pathway to the learning circuit, entering through step
