@@ -162,9 +162,14 @@ PN-to-KC shuffle drops it to 0.75.
 PN-rate r is 0.93 where its ORN-rate r is 0.69; at Turner's tenfold dilution the similar and
 dissimilar pairs read 0.72 and 0.70, so "similar" is a concentration-dependent label on this
 input and step 11's dose model precedes any further overlap reading. The per-family KC
-inhibitory reversal, pinned by Fig 5D at -78.4 mV uncorrected at the model's APL conductance,
-enters `lif.FAMILIES` as a declared preparation value and is retested on Fig 3F, 3H, the PTX
-rows and step 1's loading table before 7's odour-driven rows use the hold. Model KCs have no
+inhibitory reversal is **done**: -78.4 mV uncorrected is a declared value in `lif.E_I_FAMILY`,
+one Kenyon-cell class row read per neuron by both kernels, and nothing outside the Kenyon cells
+moves. It buys the two amplitude rows, connected KCs at -1.65 to -6.31 mV against Fig 3B's about
+-5 and the unconnected 500 ms offset inside Fig 3D and 3E's -1 to -9 band, where -60 gives
+excitation and the pipette's -109.3 gives -18 to -30; it costs the Fig 1G slope, 0.677 to 0.654
+against 0.85, leaves the PTX rows flat, and takes recruitment at the loading control from 4.22%
+to 1.71% with the ratio moving away from Chen's 1.24, 1.66 to 1.89
+([KC reversal](research/mushroom-body/kc-reversal.md)). Model KCs have no
 spontaneous rate where Turner reads 0.1 Hz, so his criterion collapsed to any-spike, and
 `learning.TONIC`'s KC rest is the same open constant. Reuse is far from uniform, 82% of KCs
 silent across the bank, a saturation symptom the dose model retests.
@@ -226,7 +231,11 @@ or a second output: on MBON05's gamma-4 readout the similar pair's measured shar
 so learning B and reversing A are one write, and an odour cue reaches the compartment through
 3 to 6 gamma-4 synapses, so every odour-driven row reports its plastic-edge count as a power
 statement and reads MBON21 and MBON29 beside MBON05. Odour-driven rows under Inada's hold
-wait for the per-family KC reversal and step 11's dose model, 6's carried items.
+wait for step 11's dose model alone: the per-family KC reversal is in
+([KC reversal](research/mushroom-body/kc-reversal.md)), and its declared parameters for these
+rows are 1.71% recruited on Turner's criterion, similar z 0.889 at 0.828 of its own repeat and
+dissimilar 0.470, replacing 6's 4.2%, 0.916 and 0.553. The APL strength that recruitment reads
+was calibrated at `E_I` -60, so a row that depends on the recruited fraction states which.
 
 **Then the compartment-bank test**, only after the potentiation arm is settled, since a bank
 of stores that each mis-write weakly active cells measures the off-target write and not

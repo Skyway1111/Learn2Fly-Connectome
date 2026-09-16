@@ -487,3 +487,11 @@ The three steps together, after their reviews, at the tree committed with this r
 |---|---|---|
 | `python -m pytest tests`, 224 tests | 457 s | `data/tests-steps-4-5-6.log`; all passed, 28 Brian2 deprecation warnings |
 
+Step 7's Kenyon-cell reversal, 2026-09-16, one RTX 5080 shared by six agents, so the wall of a
+short report is dominated by the queue and only the times below were taken with the lock held.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests/test_gpu.py`, 13 tests, after the neuron table gained field 17 | 474 s | `data/kenyon-step7-ei-gpu-tests.log`; `ext().blocks()` 252 at both precisions |
+| `python kenyon.py --held --circuit`, three reversals back to back | 4 min for all three, the first carrying the imports and the graph load | `data/kenyon-step7-ei-inada.log`, `-60.log`, `-109.log` |
+| `python representation.py --bank --apl`, 7 arms of 150 runs plus the nested Inada figures | about 5 min | `data/kenyon-step7-ei-bank.log` |

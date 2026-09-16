@@ -125,6 +125,15 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
+- The reversal is now `lif.E_I_FAMILY`'s one row, -78.4 mV for the Kenyon-cell class, read per
+  neuron by both kernels and by the Brian2 oracle; no cell outside the Kenyon cells moves, so
+  the whole-brain gate does not. At the hold it puts connected KCs under the Mz19 PNs at -1.65
+  to -6.31 mV against Fig 3B's about -5 and the unconnected cells' 500 ms offset at -4.83 to
+  -9.31 mV inside Fig 3D and 3E's -1 to -9 band, where -60 mV gives excitation and no inhibition
+  at all and the pipette's -109.3 gives -18 to -30. Fig 5D reads -9.755 against -10. It costs
+  the Fig 1G slope, 0.677 to 0.654 against 0.85, and it lowers recruitment at the loading
+  control from 4.22% to 1.71% while moving the similar-over-dissimilar ratio away from Chen's
+  1.24, 1.66 to 1.89. [KC reversal](../mushroom-body/kc-reversal.md).
 
 ## Open correctness and identification issues
 
@@ -134,6 +143,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
+| The Kenyon cells' reversal is one equation's solution at the model's APL conductance, not a measurement, and it reads -9.755 where Fig 5D reads -10; inhibiting every unconnected KC or none against Inada's half; the APL strength calibration was chosen at `E_I` -60 and recruits 1.71% at -78.4 | [KC reversal](../mushroom-body/kc-reversal.md) |
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the weak rate and the gate's three constants unsourced; fixed-budget retention | [Interference](../learning/interference.md), [Learning experiments](../learning/experiments.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
