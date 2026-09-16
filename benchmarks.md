@@ -536,3 +536,14 @@ session, so the widths are 4, 3 and 17 branches by six seeds.
 | `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
 | `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |
 | `python -m pytest tests`, 235 tests | 513 s | `data/retention-step7-tests.log`; all passed, 28 Brian2 deprecation warnings, so `learning.at_rest` and the run-in through `Runner.background` change no existing number |
+Step 7's bank, 2026-09-16, six seeds. Every arm runs the host rule path, since the
+per-compartment constants table is host-only, and the tonic blocks are read trials at 2 ms
+launches, which set the cost: the entry condition's 106 trials and 180 min of background are
+its 1,120 s.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python bank.py --blocks entry` | 1,120 s | `data/bank-step7-entry.log` and `.parquet`; 7 of 10 bounds, exit 1 |
+| `python bank.py --blocks bank`, nine arms | 379 s an arm | `data/bank-step7.log`, `-changes.parquet`, `-reads.parquet` |
+| `python bank.py --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log` |
+| `python -m pytest tests`, 239 tests | 505 s | `data/bank-step7-tests.log`; all passed, the 15 new ones in `tests/test_bank.py` |

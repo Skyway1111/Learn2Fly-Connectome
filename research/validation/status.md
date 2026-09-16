@@ -167,6 +167,14 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   the Fig 1G slope, 0.677 to 0.654 against 0.85, and it lowers recruitment at the loading
   control from 4.22% to 1.71% while moving the similar-over-dissimilar ratio away from Chen's
   1.24, 1.66 to 1.89. [KC reversal](../mushroom-body/kc-reversal.md).
+- Step 7's compartment bank, six seeds, 40 of 43 bounds: one gamma-4 compartment keeps 0.266 of
+  a pairing's write at 40 min under 25 s reads and 0.136 at 180 min, and that erasure is
+  read-driven, not time-driven. A fast gamma and a slow alpha compartment under one rule form,
+  fed by the same KC code and read as a sum, beat one compartment at the fast constants by
+  0.031 and lose to one at the slow constants by 0.125 at identical state, since each column's
+  retention depends on its own constants alone and the readout is their average. The coupled
+  multiscale store at matched state keeps 0.12 of its signal on `u_1` at 40 min.
+  [The bank](../learning/bank.md).
 
 ## Open correctness and identification issues
 

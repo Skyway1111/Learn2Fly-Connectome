@@ -46,6 +46,7 @@ source connectomes and recordings
 | Hallem's dose series, the per-receptor dose model, the bank at a declared dilution | `build_hallem.py`, `kenyon.dose_rates`, `representation.py --dilution` | [The dose model](research/olfaction/dose-model.md) |
 | The MBON's chloride reversal, the KC-to-MBON pin, the MBON-to-DAN teaching loop | `teaching.py` | [Teaching loop](research/learning/teaching-loop.md) |
 | Matched-history contrasts under tonic activity, A then B, the association stream | `retention.py`, `interference.py` | [Retention](research/learning/retention.md) |
+| The compartment bank: constants by compartment column, two compartments on one KC code, the coupled multiscale comparator | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md) |
 
 ## Boundaries
 

@@ -46,7 +46,7 @@ def by_numba(given: dict, t: float, rule: dict, on: tuple[bool, bool]) -> dict:
     """`plasticity._advance` over every pair, the arrays it takes beside them."""
     got = {k: v.copy() for k, v in given.items()}
     n, c = got["dop"].shape
-    consts = np.array(plasticity.Rule.new(_toy(n, c), 1, rule=rule).consts)
+    consts = plasticity.Rule.new(_toy(n, c), 1, rule=rule).by_col  # (C, 16), read by column
     touched = np.zeros((n, c), bool)
     hits, n_hits = np.zeros(n * c, np.int64), np.zeros(1, np.int64)
     for i in range(n):

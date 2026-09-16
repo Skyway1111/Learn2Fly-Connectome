@@ -278,9 +278,12 @@ def _transduced(  # noqa: PLR0913 - numba takes flat arrays
     """(i, c) over dt with D exact at every node and the drives by composite Gauss-Legendre."""
     # The coincidence integral, the cascade and cAMP are linear functionals of the read
     # a(D(s)), integrated on sub-intervals of half the shortest constant (numerical-findings.md).
-    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = consts[:7]
-    km, vmax, n_hill, k_hill = consts[9:13]
-    gate_a, gate_k, gate_n = consts[13:16]
+    cs = consts[c]  # this compartment's column of the constants table (`Rule.per_compartment`)
+    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = (
+        cs[0], cs[1], cs[2], cs[3], cs[4], cs[5], cs[6],
+    )  # fmt: skip
+    km, vmax, n_hill, k_hill = cs[9], cs[10], cs[11], cs[12]
+    gate_a, gate_k, gate_n = cs[13], cs[14], cs[15]
     tau_low = km / vmax if km > 0.0 else tau_d
     h = 0.5 * min(tau_low, tau_i, tau_k, tau_a)
     r, ra, rk = 1.0 / tau_i, 1.0 / tau_a, 1.0 / tau_k
@@ -328,7 +331,10 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     coin, hits, n_hits,
 ):  # fmt: skip
     """(i, c) from its stamp to t in closed form: the drives and the observables accrue."""
-    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = consts[:7]
+    cs = consts[c]  # this compartment's column of the constants table (`Rule.per_compartment`)
+    tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = (
+        cs[0], cs[1], cs[2], cs[3], cs[4], cs[5], cs[6],
+    )  # fmt: skip
     dt = t - ts[i, c]
     if dt <= 0.0:
         return
@@ -337,7 +343,7 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     if d0 == 0.0 and g0 == 0.0 and ip3[i, c] == 0.0 and camp[i, c] == 0.0 and er[i, c] == 0.0:
         return  # nothing to decay and nothing to accrue
     k0 = k[i] * np.exp(-(ts[i, c] - dt - tk[i]) / tau_k)  # the KC trace at the interval's start
-    if consts[9] > 0.0 or consts[11] > 0.0:  # the transduction: no closed form while D lasts
+    if cs[9] > 0.0 or cs[11] > 0.0:  # the transduction: no closed form while D lasts
         if d0 > FLUSH:
             _transduced(i, c, dt, k0, d0, g0, dop, g, ip3, camp, er, alpha, beta, consts,
                         camp_on, ip3_on, coin, touched, hits, n_hits)  # fmt: skip
@@ -348,7 +354,7 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     acc = k0 * d0 * -np.expm1(-dt * kd) / kd  # the coincidence integral over the interval
     # The gate at the interval's start: a no-op under a transducing rule, which spends `d0`
     # above, and the linear path's declared approximation (research/learning/interference.md).
-    acc *= _gate(k0, consts[13], consts[14], consts[15])
+    acc *= _gate(k0, cs[13], cs[14], cs[15])
     coin[i, c] += acc
     f = np.exp(-eta_a * acc)
     if f != 1.0:  # only a factor off 1 moves the map; a pair with no dopamine keeps alpha 1
@@ -388,14 +394,15 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
             i = row[q]
             if i < lo or i >= hi:
                 continue
-            # The gate reads the trace this spike leaves, so a cell's first spike is still weak
-            # and a driven cell's later ones are not; the jump itself is applied after the loop.
-            scale = _gate(
-                k[i] * np.exp(-(t[q] - tk[i]) / consts[0]) + 1.0, consts[13], consts[14],
-                consts[15],
-            )  # fmt: skip
-            ee = consts[7] * scale
             for c in range(ncomp):
+                # The gate reads the trace this spike leaves, so a cell's first spike is still
+                # weak and a driven cell's later ones are not; the jump itself comes after the
+                # loop. The trace is the KC's own, so `tau_k` is column 0's for every column.
+                scale = _gate(
+                    k[i] * np.exp(-(t[q] - tk[i]) / consts[c, 0]) + 1.0, consts[c, 13],
+                    consts[c, 14], consts[c, 15],
+                )  # fmt: skip
+                ee = consts[c, 7] * scale
                 _advance(
                     i,
                     c,
@@ -429,9 +436,9 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
                 if ee * ip3[i, c] != 0.0:
                     _touch(i, c, touched, hits, n_hits)
                 alpha[i, c] *= f
-                beta[i, c] = beta[i, c] * f + consts[8] * -np.expm1(-ee * ip3[i, c])
+                beta[i, c] = beta[i, c] * f + consts[c, 8] * -np.expm1(-ee * ip3[i, c])
                 er[i, c] += ip3[i, c]
-            k[i] = k[i] * np.exp(-(t[q] - tk[i]) / consts[0]) + 1.0
+            k[i] = k[i] * np.exp(-(t[q] - tk[i]) / consts[0, 0]) + 1.0
             tk[i] = t[q]
         else:  # a DAN spike doses each of its targets
             j = row[q]
@@ -526,6 +533,9 @@ class Rule:
     # per replicate, `observe(reads=True)`'s log per KC spike: (pair, the gated IP3 read, the
     # coincidence so far), so `eta_e` times the second column is the update's own exponent
     reads: list = field(default_factory=list)
+    # (C, 16) the constants by compartment column, `consts` on every column until
+    # `per_compartment` gives a column its own (research/learning/bank.md)
+    _by_col: np.ndarray | None = field(default=None, repr=False, compare=False)
     _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
     _view: DeviceView | None = field(default=None, repr=False, compare=False)
 
@@ -612,7 +622,7 @@ class Rule:
         _observe_all(
             ptr_b, t, kind, row, float(t1), self.k, self.tk, self.dop, self.g, self.ip3,
             self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
-            comp.label, comp.dose, self.consts, *on, sweep, self.touched, self.coin, log,
+            comp.label, comp.dose, self.by_col, *on, sweep, self.touched, self.coin, log,
             n_reads, self.hits, self.n_hits, bounds,
         )  # fmt: skip
         if reads:  # one log per replicate, its row blocks in order, each pair's reads in time
@@ -633,6 +643,31 @@ class Rule:
     @property
     def ceiling(self) -> float:
         return self.consts[8]
+
+    @property
+    def by_col(self) -> np.ndarray:
+        """(C, 16) the constants the event loop reads by compartment column."""
+        if self._by_col is None:
+            self._by_col = np.tile(np.array(self.consts), (self.dop.shape[2], 1))
+        return self._by_col
+
+    @property
+    def varied(self) -> bool:
+        """Whether any compartment column carries constants of its own."""
+        return self._by_col is not None and not (self._by_col == self._by_col[0]).all()
+
+    def per_compartment(self, rules: dict[str, dict]) -> None:
+        """Give each named compartment column its own constants, `Rule.new`'s keys and arm."""
+        # One rule form, different constants per compartment (research/learning/bank.md). The
+        # KC calcium trace is the cell's own and the ceiling bounds `apply`, so both are shared.
+        table = np.tile(np.array(self.consts), (self.dop.shape[2], 1))
+        for name, rule in rules.items():
+            table[COMPARTMENTS.index(name)] = Rule.new(self.comp, 1, self.arm, rule).consts
+        for at, what in ((0, "tau_k, the KC's own calcium trace"), (8, "the ceiling `apply` clips")):
+            if (table[:, at] != self.consts[at]).any():
+                msg = f"{what} is one value for every compartment, not a per-compartment constant"
+                raise ValueError(msg)
+        self._by_col = table
 
     @property
     def gated(self) -> bool:
@@ -694,10 +729,12 @@ class Rule:
         """This rule for a backend that advances it in the launch (gpu-design.md, milestone 5)."""
         # The maps follow the compartments and the arm, both fixed for a rule's life, and the
         # state entries are the rule's own arrays, so one view serves every experience.
-        if self.gated:
-            # The device rule stays exactly as step 4 froze it, so the gate is host-only and
-            # a gated arm on the device would silently run ungated (plans 2026-09-16).
-            msg = "the mAChR-B gate has no device path: set parallel.RULE_ON_DEVICE = False"
+        if self.gated or self.varied:
+            # The device rule stays exactly as step 4 froze it, so the gate and the
+            # per-compartment constants are host-only; a device arm would silently run
+            # ungated on one vector (plans 2026-09-16, 2026-09-16-bank).
+            msg = ("the gate and per-compartment constants have no device path: set "
+                   "parallel.RULE_ON_DEVICE = False")  # fmt: skip
             raise ValueError(msg)
         if self._view is not None:
             return self._view
@@ -725,7 +762,7 @@ class Rule:
     def tile(self, branches: int) -> Rule:
         """`branches` copies of every replicate's state, branch-major, for a forked session."""
         arrays = {k: np.concatenate([v] * branches) for k, v in vars(self).items()
-                  if isinstance(v, np.ndarray)}  # fmt: skip
+                  if isinstance(v, np.ndarray) and k != "_by_col"}  # fmt: skip
         return replace(self, samples=[], reads=[], _view=None, **arrays)
 
     def copy(self) -> Rule:

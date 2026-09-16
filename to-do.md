@@ -296,6 +296,21 @@ compartment decays.
   before 9 tests a protected state; teaching, overlap, the observation map, or the tested
   constants can also fail a bank.
 
+**The bank test is complete, on the third branch** ([the bank](research/learning/bank.md),
+`data/bank-step7.log` and `-entry.log`). The entry condition holds at 40 min, 0.266 of the
+write left under 25 s reads, and misses the hours side at 0.136 at 180 min, since the erasure
+is read-driven and the reads stop at 40 min. With gamma4 at the adopted 100 ms clearance and
+alpha1 at 30 ms, gains refit on Handler's pins, A's retention at 40 min beats one compartment
+at the fast constants by 0.031, 0.025 and 0.016 at overlap 1/3, at overlap 0 and under an
+erasing B, and loses to one compartment at the slow constants by 0.125, 0.097 and 0.062, at an
+identical 104,979 states. Each column's retention depends on its own constants alone, so an
+independent bank's readout is the average of its columns and cannot beat the better one. The
+cascade at 98,700 states retains 0.12 of A's signal at 40 min on `u_1`. **9 gets no
+per-compartment constants from this test.** Where a bank could still pay is teaching: the slow
+column takes 0.154 of a one-pulse write against the fast column's 0.260, and this protocol's
+four-pulse train is dense enough for both, so a single-pulse pairing over the same horizon is
+the open experiment, beside step 9's dose-response.
+
 **Complete when:** the gate's verdict as a rule form is recorded, and the contrast benchmark,
 acquisition and retention against load, reversal, interference, and actual synaptic changes
 are reported across independent stimulus sequences under weak activity at a sourced rate, at
@@ -370,6 +385,12 @@ Per-compartment differences as hypotheses: gamma1pedc's backward null at 0.5 s
 beside Aso and Rubin's relief at 20 to 60 s, against gamma4's potentiation peak at 1.2 s, as a
 potentiation window per compartment; Hige's one pulse against alpha2sc's 120 as a dose
 sigmoid; the tiling count as the physical difference to test before any fitted constant.
+The bank test hands 9 no fitted per-compartment constants and two measured rows instead
+([the bank](research/learning/bank.md)): the dose sigmoid is where compartments separate, since
+at the adopted 100 ms clearance a single pulse writes 0.260 where 30 ms writes 0.154 while the
+dense train separates them by under 1%; and under step 4's cooperative read the tiling count
+alone sets the resting point, 1.12 at 31 cells, 1.37 at 8 and 2.50 at 1, with retention nearly
+common, so the anatomy separates operating points and not timescales.
 Test whether the potentiation arm under tonic dopamine at 4's transduction is Berry's
 DAMB-dependent forgetting at hours, with Handler's Fig S3A explant decay as the passive
 constraint. Use Zhao's interference dissociations and Yang's reminder pathways as distinct
