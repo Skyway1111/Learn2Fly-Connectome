@@ -10,6 +10,7 @@ configuration; current limitations are labeled separately.
 | Censored continuation, forced-spike collisions, soma side against dendrite side, stimuli outside a run | [Numerical findings](docs/simulation/numerical-findings.md) |
 | CUDA synchronization, event pools, array identity, state ordering, compiler layout | [GPU findings](docs/simulation/gpu-findings.md) |
 | Registers set the cooperative grid and `grid.sync` does not; a graded sender's fan-out does not show in the spike record; a batch narrower than a warp wastes its lanes; a windowed-launch guard must clip the trial start into its window | [GPU findings](docs/simulation/gpu-findings.md), [Numerical findings](docs/simulation/numerical-findings.md) |
+| A rule phase inside a cooperative launch is latency-bound at 0.35 events a block, and a dose advances one compartment and not the row; padding unequal branches so they batch costs more than the batch saves | [GPU findings](docs/simulation/gpu-findings.md), [Numerical findings](docs/simulation/numerical-findings.md) |
 | Windows paths, compilation, redirected output, historical edit hooks | [Environment findings](docs/simulation/environment.md) |
 | Data selection, release differences, schemas, source URLs | [Connectome sources](research/data/connectomes.md) |
 | Source access, supplements, figure acquisition | [Acquisition findings](research/data/acquisition.md) |
