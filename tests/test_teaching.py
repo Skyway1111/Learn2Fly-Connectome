@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
+import build_routes
 import conditioning
 import kenyon
 import lif
@@ -182,6 +183,17 @@ def test_scaled_moves_only_the_named_edges_and_keeps_the_reference_anatomy(
     assert np.array_equal(arm.in_synapses, circ.sub.in_synapses)
     assert np.array_equal(lif.resistance(arm), lif.resistance(circ.sub))
     assert teaching.apl_arm(circ, 1.0) is circ.sub
+
+
+def test_the_pam_cluster_carries_the_inhibitory_glutamate_receptor_prior() -> None:
+    """The wrong-sign audit: Davie 2018 calls GluClalpha on PAM above `build_routes.EXPRESSED`."""
+    out = teaching.receptor_prior()
+    assert out.loc[out.index.get_level_values("cluster") == "PAM", ("GluClalpha", "fraction")].iloc[
+        0
+    ] > build_routes.EXPRESSED
+    assert set(out.columns.get_level_values(0)) == {"GluClalpha", "VGlut", "mGluR"}
+    # The gene list holds no ionotropic excitatory glutamate receptor, so a low call is silence.
+    assert not any("Nmdar" in g or "Kai" in g for gs in build_routes.GENES.values() for g in gs)
 
 
 def test_the_scope_of_a_global_reversal_change_names_the_kenyon_cells(

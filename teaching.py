@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 import build_mb_synapses
+import build_routes
 import conditioning
 import connectome
 import kenyon
@@ -279,6 +280,21 @@ def loops(c: connectome.Connectome) -> pd.DataFrame:
     return out.reset_index().fillna({"ipsi_synapses": 0.0})
 
 
+def receptor_prior(clusters: Sequence[str] = ("PAM", "Dopaminergic", "MBON")) -> pd.DataFrame:
+    """Davie 2018's glutamate-receptor calls on the DAN and MBON clusters: the route's prior.
+
+    `build_routes.GENES` carries GluClalpha and mGluR and no ionotropic excitatory glutamate
+    receptor, so a low call is silence about the gene list, not evidence of no route
+    (research/methods/evidence.md, "Anatomy and model resolution").
+    """
+    df = pd.read_parquet(build_routes.TARGETS)
+    genes = [*build_routes.GENES["glucl"], *build_routes.GENES["mglur"], "VGlut"]
+    hit = (df.atlas == "davie") & df.cluster.isin(clusters) & df.gene.isin(genes)
+    out = df[hit].pivot_table(index=["cluster", "cells"], columns="gene",
+                              values=["mean", "fraction"])  # fmt: skip
+    return out.reorder_levels([1, 0], axis=1).sort_index(axis=1)
+
+
 def loop_summary(table: pd.DataFrame) -> pd.DataFrame:
     """Per gamma DAN type, the excitatory and inhibitory MBON synapses it receives."""
     gamma = table[table.dan.isin(GAMMA_DANS)].assign(
@@ -370,8 +386,7 @@ def pin_block(
     primary = circ.outputs[PRIMARY]
     onto = circ.plastic[circ.plastic.post == primary]
     apl = circ.sub.select(["APL"])
-    apl_syn = float(kenyon.inputs_from(circ.sub.silenced(circ.sub.select(
-        [t for t in circ.sub.neurons.type.unique() if t != "APL"])), np.array([primary]))[primary])
+    apl_syn = circ.sub.synapses(apl, np.array([primary]))
     print(f"\n== the KC-to-{PRIMARY} unitary, step 1's named search")
     print(f"{CASSENAER['source']}: {CASSENAER['mv']} +- {CASSENAER['sd']} mV, range "
           f"{CASSENAER['range']}, n {CASSENAER['pairs']} pairs. No Drosophila KC-to-MBON unitary "
@@ -395,21 +410,33 @@ def pin_block(
     print(f"\nthe APL-to-MBON weight is the unconstrained one: {apl_syn:.0f} APL synapses onto "
           f"{PRIMARY} in MaleCNS, and no recording of APL-to-MBON current, conductance or "
           "voltage exists in any preparation.")  # fmt: skip
-    # What a pin on either strength would have to be for the primary to spike, one seed.
+    # What a pin on either strength would have to be for the primary to spike, one seed. Each
+    # `lif.ROUTES`, `lif.E_I` or `lif.R_IN` change re-solves `lif.reference_leak` on the full
+    # graph, so the grid runs context by context and batches every job inside one.
     cells = conditioning.pattern(circ, conditioning.FROZEN["cue"]["fraction"])
     frozen = [conditioning.commanded(cells, CUE_HZ, conditioning.CUE_AT_MS)]
     odour = [kenyon.odour_stimulus(circ.sub, kenyon.glomeruli(c), ODOUR, conditioning.CUE_AT_MS)]
+    frozen_cue, odour_cue = f"frozen 5% {CUE_HZ:g} Hz", f"odour {ODOUR}"
     grid = []
-    for cue, stims, mohm in ((f"frozen 5% {CUE_HZ:g} Hz", frozen, None), (f"odour {ODOUR}", odour, LOADED_MOHM)):
-        for mv in (lif.E_I, pinned_reversal()):
-            for level, scale in [*[(x, 1.0) for x in ROUTE_LEVELS], *[(1.0, x) for x in APL_SCALES]]:
-                with reversal(mv), operating.routes(route_table(level)), \
-                        conditioning.apl_resistance(mohm):  # fmt: skip
-                    jobs = [lif.Job(apl_arm(circ, scale), p, conditioning.duration(), stims, 0,
-                                    conditioning.probe(circ))]  # fmt: skip
-                    s = parallel.run_many(jobs)[0]
-                grid += conditioning.read(circ, s, conditioning.CUE_AT_MS, 0.0, p, cue=cue,
-                                          e_i=mv, level=level, apl_scale=scale, seed=0)  # fmt: skip
+
+    def read_arms(arms: list[tuple], stims: list, cue: str, mv: float) -> None:
+        """One `run_many` over `arms`, each (graph, level, scale), read into the grid."""
+        jobs = [lif.Job(g, p, conditioning.duration(), stims, 0, conditioning.probe(circ))
+                for g, _, _ in arms]  # fmt: skip
+        for (_, level, scale), s in zip(arms, parallel.run_many(jobs), strict=True):
+            grid.extend(conditioning.read(circ, s, conditioning.CUE_AT_MS, 0.0, p, cue=cue,
+                                          e_i=mv, level=level, apl_scale=scale, seed=0))  # fmt: skip
+
+    for mv in (lif.E_I, pinned_reversal()):
+        with reversal(mv):
+            # The APL-to-MBON sweep is a graph change, so every scale runs in one batch.
+            read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], frozen, frozen_cue, mv)
+            for level in ROUTE_LEVELS[1:]:  # the KC route is a ROUTES change, one context each
+                with operating.routes(route_table(level)):
+                    read_arms([(circ.sub, level, 1.0)], frozen, frozen_cue, mv)
+            with conditioning.apl_resistance(LOADED_MOHM):  # the odour cue's loading control
+                read_arms([(circ.sub, 1.0, 1.0), (apl_arm(circ, 0.0), 1.0, 0.0)], odour,
+                          odour_cue, mv)  # fmt: skip
     df = pd.DataFrame(grid)
     out = mbon_rows(df)
     print("\nMBON spikes over the read window, one seed, by cue, reversal, KC route level and "
@@ -461,6 +488,11 @@ def loop_block(
     print(f"Cohn 2015 Fig 3D on the same projection: the gamma-4 MBON {COHN['fig3d']['g4']} the "
           f"gamma-4 DANs, p {COHN['fig3d_p']['g4']:.2e}, and Cohn states the effect is "
           "multisynaptic, so sign is the whole of the comparison")  # fmt: skip
+    print("\nthe route's transmitter audit, Davie 2018's calls through build_routes.GENES:")
+    learning.show(receptor_prior(), 3)
+    print(f"connectome.SIGN maps glutamate to -1, and GluClalpha is called on the PAM cluster, "
+          f"so the model's inhibitory {PRIMARY}-to-PAM route carries a receptor prior; the gene "
+          "list holds no ionotropic excitatory glutamate receptor, so it cannot exclude one")  # fmt: skip
     table.to_parquet("data/teaching-loops.parquet", index=False)
     return [
         (f"loops: {ALPHA1['mbon']} onto {ALPHA1['dan']} is present with ipsilateral synapses",
@@ -599,7 +631,9 @@ def launch_block(
     primary = mbon_rows(pairing).query("output == @PRIMARY")
     at_ref = primary[primary.arm == ref].charge_pc
     cv = float(at_ref.std() / at_ref.mean())
-    rows = learning.frame_bounds(df, "launch")
+    # Every pairing here is the optical probe, not the commanded burst, so the burst's delivered
+    # count is not a bound of this block; `per_pulse` is reported in the table above instead.
+    rows = learning.frame_bounds(df.drop(columns=["per_pulse"]), "launch")
     for ms in LAUNCHES[1:]:
         arm = f"{ms:g} ms"
         error = float(abs(primary[primary.arm == arm].charge_pc.mean() / at_ref.mean() - 1))
