@@ -26,13 +26,13 @@ between the native value and the pipette's.
 
 Model result. The project's network default, `lif.E_I = -60`, is Wilson and Laurent 2005's PN
 recording under a different pipette, and it is refuted at Inada's hold: a hold at E_I has no
-driving force, so no conductance can produce Fig 5D's -10 mV. A KC-specific reversal is a
-proposal for `lif.py`, not a change made here.
+driving force, so no conductance can produce Fig 5D's -10 mV. The KC-specific reversal this step
+proposed is now `lif.E_I_FAMILY`'s row at -78.4 mV ([KC reversal](kc-reversal.md)).
 
-Scope, measured. `E_I` is one network constant, so the `IN_VIVO` families, whose solved leak
-reads the inhibitory driving force, move with it: 13 cells of 165,122 on the full graph, all
-ALPN or ALLN, by at most 0.049 mV, against the 4,061 KCs held by 8 to 18 mV. In the bounded
-circuit every PN is a forced terminal, so the KC code never sees it; `tests/test_kenyon.py` pins it.
+Scope, measured, as this step ran it. `E_I` is one network constant, so the `IN_VIVO` families
+move with it: 13 cells of 165,122, all ALPN or ALLN, by at most 0.049 mV, against the 4,061 KCs
+held by 8 to 18 mV; in the bounded circuit every PN is a forced terminal, so the KC code never
+sees it. The per-family column that replaced this arm moves nothing outside the Kenyon cells.
 
 ## The Inada rows at the hold
 
@@ -70,8 +70,8 @@ f / (1 - f) = 0.72.
 
 Inada's -10 mV is one equation in two unknowns. At the model's APL conductance it puts the KC's
 effective inhibitory reversal at -78.4 mV uncorrected, -91.4 corrected; at the pipette's -109.3
-it needs the APL-to-KC conductance 3.6 times weaker. E_I = -60 is excluded either way; a
-per-family table is the proposal's minimal form.
+it needs the APL-to-KC conductance 3.6 times weaker. E_I = -60 is excluded either way, and the
+per-family table the proposal named is `lif.E_I_FAMILY`, where -78.4 reads -9.76.
 
 The PTX rows do not move with the reversal, 1.27 to 1.31 against 0.61 at every E_I, and the
 PTX-plus-CGP row stays near zero against 0.26: receptor-selectivity failures, not driving-force

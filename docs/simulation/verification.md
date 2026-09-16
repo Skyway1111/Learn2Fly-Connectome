@@ -17,6 +17,7 @@ Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md
 | Bounded timing rule and its instruments | `python learning.py --candidates`, `--audit`, `--fit`, `--scan`, `--rest`, then `python learning.py`; `--blocks handler,hige` runs a subset while developing | Every candidate's rows print; the audit prints each item's variants beside candidate b and its refit control on every declared row; fit constants equal `RULE`; every declared bound appears in the verdict; scientific misses retain exit 1; no run censors |
 | Interference, the mAChR-B gate, the comparator | `python interference.py --match`, `--comparator`, then `python interference.py` | The constant arm's scalar equals `1 / (1 - gate_a)`; every declared bound in the verdict, the matched constant arm reproducing the absent one within 1e-12; no run censors |
 | KC odour representation, Inada's preparation | `python kenyon.py --held --circuit`, `python representation.py --bank --apl` | Reliability printed before every pair z; recruitment on Turner's criterion; no run censored |
+| The Kenyon cells' inhibitory reversal | `python kenyon.py --held --circuit --e-i X` | The Fig 5D saturation is linear in the reversal; outside the Kenyon cells no leak moves (`tests/test_kenyon.py`) |
 | Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
 | ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
 | A digitizer or source mapping | Its builder below | Calibration and source checks pass |
@@ -64,7 +65,7 @@ digitized approximations and model-generated plots have different evidence roles
 | `python learning.py --audit` | Step 4's audit: the six stimulation-to-measurement items, each variant frozen and refit beside candidate b on the candidate table's rows, the Hige bounds restated on charge |
 | `python interference.py` | Step 5: A, B and A's reversal at three overlaps on the silent background and under weak activity, the per-group strength changes, the three mAChR-B arms matched and native, the dense control, the Shen 2023 comparator in two budget accounts |
 | `python representation.py` | Step 6: the 25-odour bank on three observation models, reliability first, recruitment on Turner's criterion, reuse, the APL, per-claw and PN-statistics arms (`--bank --claws --pn --apl`), and step 5's train on odour cues (`--trained`) |
-| `python kenyon.py --held` | The Inada figures under `kenyon.preparation()`: the -60 mV hold and the pipette's chloride reversal; `--e-i X` sweeps the reversal |
+| `python kenyon.py --held` | The Inada figures under `kenyon.preparation()`: the -60 mV hold at the Kenyon cells' declared reversal; `--e-i X` sweeps that reversal, the pipette's -109.3 among the arms |
 | `python gpu_probe.py` | Where a launch's time goes: the inert and graded census on both graphs, the kernel, host and rule split of a 25 s launch and of a 3 s probed head both ways, and the per-block floors a graph with no edges gives. `--census` skips the launches, `--grid N` caps the cooperative grid |
 | `python reflexes.py` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python heldout.py` | Shiu activation and silencing assays |
