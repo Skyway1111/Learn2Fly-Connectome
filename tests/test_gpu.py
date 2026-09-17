@@ -83,11 +83,9 @@ def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
 def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
     full: connectome.Connectome, p: lif.Params, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With both slow routes in force: GABA-B, the terminals' division, the ORN's two components.
-
-    Three distinct inhibitory reversals across the graph, the Kenyon cells' declared one among
-    them, so the `E_I` table field is held against the CPU column at a value that is not E_I.
-    """
+    """With both slow routes in force: GABA-B, the terminals' division, the ORN's two components."""
+    # Three distinct inhibitory reversals across the graph, the Kenyon cells' declared one among
+    # them, so the `E_I` table field is held against the CPU column at a value that is not E_I.
     monkeypatch.setattr(lif, "ROUTES", lif.ROUTES | lif.GABA_B_ROUTES | {
         (("class", "olfactory"), ("class", "ALPN")): (1.4, 0.6)
     })  # fmt: skip

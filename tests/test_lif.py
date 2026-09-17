@@ -179,7 +179,7 @@ def test_a_family_reversal_sets_that_cell_s_inhibitory_driving_force(
     want, crossings = response(ge0, gi0, P, r, 300, e_i=-85.0)
     assert not crossings
     assert np.allclose(s.v[0][DELIVERED + 1 : DELIVERED + 1 + want.size], want, atol=1e-9)
-    # 25 mV more driving force at the -52 mV rest: the network's -60 no longer describes the cell
+    # 25 mV more driving force at the -52 mV rest: the network's -60 does not describe the cell
     at_default = response(ge0, gi0, P, r, 300)[0]
     assert (want < at_default).all()
 

@@ -89,9 +89,8 @@ INKS = {  # an ink's red, green and blue bounds
     "dark": ((0, 69), (0, 69), (0, 69)),
 }
 ONSET = 0.1  # the stimulus starts where the 200 Hz trace first passes this share of its peak
-# The traces' charge ratios are gated on Fig 9D alone, inside its 2 SEM. On Fig 9C they are
-# printed: the panel averages each cell's ratio, the traces are averaged first, and 20 and 50 Hz
-# read 0.10 and 0.12 over it. A tolerance wide enough to pass that would be fitted to the miss.
+# The traces' charge ratios are gated on Fig 9D alone, inside its 2 SEM, and printed on Fig 9C,
+# which averages per-cell ratios where the traces are averaged first (digitization.md).
 FIG9B_GATE = "9D charge 500 ms"
 
 

@@ -381,8 +381,10 @@ def hold_panel() -> tuple[pd.DataFrame, dict]:
         mv = axis_mv[0] - (mid - rows_ax.min()) / per_mv
         sd = 1.4826 * np.median(np.abs(mv - np.median(mv)))
         spikes = int((tall > SPIKE_MV * per_mv).sum())
-        rows += [(f"voltage at {hold_pa:.0f} pA", "DM1", float(np.median(mv)), sd, len(cols), "mV"),
-                 (f"spike columns at {hold_pa:.0f} pA", "DM1", spikes, np.nan, len(cols), "")]
+        rows += [
+            (f"voltage at {hold_pa:.0f} pA", "DM1", float(np.median(mv)), sd, len(cols), "mV"),
+            (f"spike columns at {hold_pa:.0f} pA", "DM1", spikes, np.nan, len(cols), ""),
+        ]
         reads.append((ax, [rows_ax.min() + (axis_mv[0] - np.median(mv)) * per_mv]))
     df = pd.DataFrame(rows, columns=["observable", "glomerulus", "value", "sem", "n", "unit"])
     return df.assign(source="Gouwens and Wilson 2009 Fig 1C"), {"path": path, "columns": reads}

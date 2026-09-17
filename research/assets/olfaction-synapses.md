@@ -154,7 +154,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/census-step11.log](../../data/census-step11.log) | run record | 13,756 |
 | [data/synapse-step11.parquet](../../data/synapse-step11.parquet) | source/derived dataset | 6,073 |
 | [data/census-step11.parquet](../../data/census-step11.parquet) | source/derived dataset | 13,391 |
-| [traces.py](../../traces.py) | maintained experiment, step 12 | 12,056 |
+| [traces.py](../../traces.py) | maintained experiment, step 12 | 11,827 |
 | [data/traces-step12.log](../../data/traces-step12.log) | run record | 2,520 |
 | [data/traces-step12.parquet](../../data/traces-step12.parquet) | source/derived dataset | 5,900 |
 | [data/build-trains-step12.log](../../data/build-trains-step12.log) | run record | 23,167 |

@@ -19,17 +19,15 @@ OUT = synapse.D + "traces-step12.parquet"
 STEP_MS, SPAN_MS = 0.5, (-20.0, 680.0)  # the model's grid, and the span of a trace it is read on
 DEVELOPMENT, HELD_OUT = (20.0, 100.0), (50.0, 200.0)
 PLATEAU_MS = (300.0, 500.0)  # a trace's plateau: its mean current over the train's late part
+OBSERVATION = ("amplitude", "latency", "tau_r")  # what K frees: the recording alone
 # A form's free constants over PINNED. F1 and F2 are the plan's: the fast component's receptors
-# desensitize by `delta` per release and recover over `tau_d`, and in F2 the slow current
-# saturates at `ceiling` pA. K frees only the observation: the amplitude, the latency, the rise.
-OBSERVATION = ("amplitude", "latency", "tau_r")
+# desensitize by `delta` per release and recover over `tau_d`; F2's slow current saturates.
 FORMS = {  # sightline-ok: 26 - every form frees OBSERVATION beside the constants it lists
     "K": OBSERVATION,
     "F1": (*OBSERVATION, "u", "tau", "delta", "tau_d"),
     "F2": (*OBSERVATION, "u", "tau", "delta", "tau_d", "ceiling"),
-    # Not in the plan. It entered after F1 and F2's first read: lif's slow component carries
-    # 0.2 pA at 50 Hz where the recorded plateau is 5, so the slow component's own constants
-    # and a facilitation `phi` decaying over `tau_phi` are freed. The traces selected it.
+    # Not in the plan: it entered after F1 and F2's first read, so the traces selected it. It
+    # frees the slow component's own constants and a facilitation `phi` decaying over `tau_phi`.
     "T3": (*OBSERVATION, "u", "tau", "delta", "tau_d", "u2", "tau2", "weight", "tau_s", "phi",
            "tau_phi"),
 }  # fmt: skip
@@ -40,9 +38,8 @@ PINNED = {
     "tau2": synapse.SLOW[1], "weight": synapse.slow_weight(), "tau_s": synapse.TAU_SLOW,
     "phi": 0.0, "tau_phi": 200.0, "ceiling": np.inf, "tau_f": synapse.TAU_FAST,
 }  # fmt: skip
-# A constant fitted on the logit of its interval; every other one is fitted on the log. The
-# observation's two are bounded by the recording: an EPSC rises in under 3 ms (Fig 2A) and
-# follows its nerve pulse within 5. Unbounded, the rise ran to 16 to 34 ms and smeared the train.
+# A constant fitted on the logit of its interval, every other one on the log. Fig 2A bounds the
+# rise under 3 ms and the latency under 5; unbounded, the rise ran to 34 ms and smeared the train.
 BOUNDED = {"u": (0.0, 1.0), "u2": (0.0, 1.0), "delta": (0.0, 1.0), "latency": (0.0, 5.0),
            "tau_r": (0.3, 3.0)}  # fmt: skip
 STARTS, SEED = 16, 0

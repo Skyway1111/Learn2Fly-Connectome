@@ -65,8 +65,11 @@ def step(red: pn.Reduction, mean_g: np.ndarray, rest_m: float, kind: float | str
     e_l, rest = pn.leak_reduced(red, mean_g, rest_m, unit * shift)
     how = {"v_th": red.siz @ rest + distance, "refractory": siz.REFRACTORY, "delta_t": delta_t,
            "siz_ns": unit, "v_reset": red.arm @ rest / red.arm.sum()}  # fmt: skip
-    flat = lambda ms: pn.prepare(red, np.tile(mean_g[:, None], (1, round(ms / DT))), DT,  # noqa: E731
-                                 seal=True, substeps=siz.SUB)  # fmt: skip
+
+    def flat(ms: float) -> pn.Drive:  # the mean conductances held for `ms`, the seal on
+        g = np.tile(mean_g[:, None], (1, round(ms / DT)))
+        return pn.prepare(red, g, DT, seal=True, substeps=siz.SUB)
+
     settled = pn.fire(flat(SETTLE_MS), e_l, **how, v0=rest)
     v0 = np.array([settled[k][-1] for k in "dam"])
     drive = flat(STEP_MS)
@@ -213,8 +216,10 @@ def print_sodium(red: pn.Reduction, mean_g: np.ndarray) -> list[dict]:
               f"{'identified' if ok else 'not identified'}")  # fmt: skip
         rows.append({"block": "sodium", "row": name, "lo": lo, "hi": hi, "open": open_,
                      "identified": ok})  # fmt: skip
-    print(f"    persistent sodium is {'identified' if identified else 'not identified'}: "
-          + ("the held-out rows open" if identified else "it stays out of the generator rows"))
+    print(
+        f"    persistent sodium is {'identified' if identified else 'not identified'}: "
+        + ("the held-out rows open" if identified else "it stays out of the generator rows")
+    )
     return rows
 
 

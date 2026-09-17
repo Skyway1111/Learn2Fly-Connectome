@@ -95,8 +95,8 @@ def delivered(sub: connectome.Connectome, p: lif.Params, hz: np.ndarray) -> np.n
 
 
 def excitation_share(g: np.ndarray, rule: dict[str, float]) -> tuple[float, float]:
-    """What rests a PN at REST_MV under its mean conductances: the share of its excitation at
-    the leak in force, and the leak in mV at the excitation it has."""
+    """The excitation share and the leak in mV that each alone rest a PN at REST_MV."""
+    # Both at the PN's mean conductances: the share at the leak in force, the leak at the share 1.
     ge, gi, gs, gb = g
     v, r = REST_MV, rule["r"]
     inhibition = gi * (v - rule["e_i"]) + gb * (v - lif.E_K)
