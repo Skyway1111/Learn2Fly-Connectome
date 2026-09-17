@@ -95,6 +95,20 @@ def test_a_release_reading_keeps_the_mean_and_has_the_binomial_variance(reading:
     assert got.var() / got.mean() ** 2 == pytest.approx(cv2, rel=2e-2)
 
 
+@pytest.mark.parametrize("reading", census.RELEASE[1:])
+@pytest.mark.parametrize("sites", [0.4, 1.8, 7.3])
+def test_a_weak_orn_with_a_fraction_of_a_site_keeps_its_mean(reading: str, sites: float) -> None:
+    got = census.released(np.random.default_rng(2), np.full(800_000, 0.2), sites, reading)
+    assert got.mean() == pytest.approx(0.2, rel=2e-2)
+
+
+def test_the_recursion_is_operatings_train_curve_under_its_protocol() -> None:
+    for hz, n in ((20.0, 10), (15.0, 8)):
+        got = synapse.amplitudes("S1", (0.2243, 3507.5), synapse.after(np.arange(n) * 1000 / hz))
+        got = got[synapse.CONDITION.size :]
+        assert np.allclose(got / got[0], operating.train_curve(0.2243, 3507.5, hz, n))
+
+
 def test_the_renewal_train_meets_its_rate_at_any_scale() -> None:
     edges = np.arange(5.0, 505.0, 10.0)
     p = np.exp(-edges / 120.0)

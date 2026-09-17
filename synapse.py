@@ -109,7 +109,7 @@ def _amplitudes(form: int, q: np.ndarray, times: np.ndarray) -> np.ndarray:
 
 def amplitudes(form: str, q: tuple, times: np.ndarray) -> np.ndarray:
     """`_amplitudes` by name: a fixed arm is S1 at its constants."""
-    kind = FORMS.get(form, FORMS["S1"])[0]
+    kind = S1 if form in FIXED else FORMS[form][0]
     return _amplitudes(kind, np.asarray(q, float), np.asarray(times, float))
 
 
@@ -260,7 +260,7 @@ def print_forms(panels: dict) -> tuple[dict[str, tuple], pd.DataFrame]:
     qs = FIXED | {form: fit(form, panels) for form in FORMS}
     rows = []
     for form, q in qs.items():
-        names = FORMS.get(form, FORMS["S1"])[1]
+        names = FORMS["S1" if form in FIXED else form][1]
         rows.append(score(form, q, panels, nagel))
         dev = rows[-1][rows[-1].set.isin(DEVELOPMENT)]
         chi2 = float((dev.rms**2 * dev.rows).sum() / dev.rows.sum())
@@ -274,7 +274,7 @@ def print_forms(panels: dict) -> tuple[dict[str, tuple], pd.DataFrame]:
     print("\nper set: the share of rows inside 2 SEM, the mean signed residual in SEM, the verdict")
     cell = [f"{r.share:.2f} {r.bias:+.2f} {'holds' if r.holds else 'MISS'}"
             for r in table.itertuples()]  # fmt: skip
-    wide = table.assign(cell=cell).set_index(["set", "form"]).cell.unstack("form")  # noqa: PD010
+    wide = table.assign(cell=cell).pivot_table("cell", "set", "form", aggfunc="first")
     print(wide[list(qs)].to_string())
     table.to_parquet(OUT, index=False)
     return qs, table
@@ -284,20 +284,23 @@ def print_release(panels: dict) -> str:
     """Fig 8G against the two readings over the cloud's own span; the reading it takes."""
     # Every reading passes through the first pulse's (1, 1), so a line drawn to it hides the
     # difference. The recording's line is carried by the cloud, and so is each reading's here.
-    g = panels["8G CV squared ratio on amplitude ratio"]
-    slope, intercept = g.value.iloc[1] - g.value.iloc[0], g.value.iloc[0]
-    a = np.linspace(g.x.iloc[3], g.x.iloc[4], 50)
+    g = panels["8G CV squared ratio on amplitude ratio"].set_index("x_unit")
+    slope, intercept = g.value["line at 1"] - g.value["line at 0"], g.value["line at 0"]
+    centre = g.loc["the cloud's ink centroid"]
+    a = np.linspace(g.x["the cloud's left edge"], g.x["the cloud's right edge"], 50)
     print(f"\nFig 8G: the grey line has slope {slope:.3f} and intercept {intercept:.3f}; the "
-          f"cloud's ink centres on ({g.x.iloc[2]:.3f}, {g.value.iloc[2]:.3f}) and spans "
+          f"cloud's ink centres on ({centre.x:.3f}, {centre.value:.3f}) and spans "
           f"{a[0]:.3f} to {a[-1]:.3f}")  # fmt: skip
     taken = []
     for reading in READINGS:
         got = np.polyfit(a, cv2_ratio(a, reading), 1)
-        at_cloud = float(cv2_ratio(np.array([g.x.iloc[2]]), reading)[0])
+        at_cloud = float(cv2_ratio(np.array([centre.x]), reading)[0])
         ok = abs(got[0] - slope) <= SLOPE_BAR
         taken += [reading] if ok else []
-        print(f"  {reading}: slope {got[0]:.3f}, intercept {got[1]:.3f}, {at_cloud:.3f} at the "
-              f"cloud's amplitude: {'inside' if ok else 'outside'} {SLOPE_BAR} of the line")
+        print(
+            f"  {reading}: slope {got[0]:.3f}, intercept {got[1]:.3f}, {at_cloud:.3f} at the "
+            f"cloud's amplitude: {'inside' if ok else 'outside'} {SLOPE_BAR} of the line"
+        )
     return taken[0] if len(taken) == 1 else "mean"
 
 
@@ -315,12 +318,15 @@ def report(c: connectome.Connectome) -> tuple[dict[str, tuple], str, str, bool]:
     mine = vm2[vm2.form == best]
     held = bool(mine.holds.all())
     seven = table[table.set.isin(SEVEN_HZ)].groupby("form").holds.all()
+    dm4 = table[table.set.isin(DM4)].groupby("form").holds.all()
     print(f"\nbranch 1, adopt: {best} {'holds' if held else 'misses'} the held-out VM2 sets ("
           + ", ".join(f"{r.set} {'holds' if r.holds else 'MISS'}" for r in mine.itertuples())
           + ")")  # fmt: skip
     print("branch 2, the census and the interval history are the variable: the 7 Hz rows hold "
           "under " + (", ".join(f for f in DECLARED if seven[f]) or "no declared form")
-          + "; K and KW hold DM4's 4 Hz train and miss them")  # fmt: skip
+          + "; DM4's 4 Hz train holds under " + (", ".join(f for f in qs if dm4[f]) or "none")
+          + ", and all three 7 Hz rows with it under "
+          + (", ".join(f for f in qs if dm4[f] and seven[f]) or "none"))  # fmt: skip
     return qs, best, reading, held
 
 

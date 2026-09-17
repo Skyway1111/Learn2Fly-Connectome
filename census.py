@@ -10,6 +10,7 @@ import time
 import numpy as np
 import pandas as pd
 from numba import njit
+from scipy import signal
 
 import connectome
 import kazama
@@ -27,6 +28,7 @@ PAIR_R, EVENT_HZ, DM4_HZ = (0.64, 0.1), (74.9, 8.6), 3.44
 UEPSC_PA = (41.0, 4.0)  # Kazama and Wilson 2008 Fig 4A, DM4's rested uEPSC
 VOLTAGE_SD = 3.4  # Gouwens and Wilson 2009 Fig 7A, DM1 whole-cell; the tonic is kazama.TONIC_MV
 SIM_S, BURN_S, DT_MS, SEED = 60.0, 30.0, 0.1, 0
+WARM_STEPS = 10_000  # 1 s of DT_MS, twelve slow decays, dropped from every voltage read
 LEAK_STEP_MV = 50.0  # the second leak of the two that solve the affine voltage for its rest
 
 
@@ -54,8 +56,13 @@ def released(rng: np.random.Generator, a: np.ndarray, sites: float, reading: str
     """Each event's amplitude over its rested mean under one reading of the depression `a`."""
     if reading == "mean":
         return a
-    n, p = ((np.rint(sites * a).astype(int), synapse.P_RELEASE) if reading == "depleted sites"
-            else (np.full(a.size, round(sites)), synapse.P_RELEASE * a))  # fmt: skip
+    # a weak ORN has a fraction of a site: the count is rounded at random, or the probability
+    # carries the remainder, so either reading keeps the mean at `a`
+    if reading == "depleted sites":
+        n, p = np.floor(sites * a + rng.random(a.size)).astype(int), synapse.P_RELEASE
+    else:
+        n = max(round(sites), 1)
+        p = np.minimum(synapse.P_RELEASE * a * sites / n, 1.0)
     k = rng.binomial(n, p)
     quanta = k + synapse.QUANTAL_CV * np.sqrt(k) * rng.standard_normal(a.size)
     return np.maximum(quanta, 0) / (sites * synapse.P_RELEASE)
@@ -82,9 +89,12 @@ def inputs(c: connectome.Connectome, pn: int, side: str | None = None,
                         pa=ns * fast * (lif.E_E - kazama.HOLD_MV))  # fmt: skip
 
 
-def events(arm: tuple, reading: str, feeds: list[pd.DataFrame], shape: tuple | None) -> pd.DataFrame:
+def events(
+    arm: tuple, reading: str, feeds: list[pd.DataFrame], shape: tuple | None
+) -> pd.DataFrame:
     """Per ORN spike past the burn-in: time, ORN, the slow factor, and per PN the fast one."""
-    rng = np.random.default_rng(SEED)
+    # two streams: a release reading draws more numbers and must not move a spike
+    rng, rng_release = np.random.default_rng(SEED).spawn(2)
     orns = pd.concat(feeds).drop_duplicates("orn").set_index("orn").hz
     rows = []
     for orn, hz in orns.items():
@@ -97,15 +107,15 @@ def events(arm: tuple, reading: str, feeds: list[pd.DataFrame], shape: tuple | N
             mine = feed[feed.orn == orn]
             sites = float(mine.pa.iloc[0]) / (synapse.P_RELEASE * QUANTUM_PA) if len(mine) else 0.0
             # release is drawn per PN: the sites differ, the history and so `a` is shared
-            row[f"x{k}"] = released(rng, a, sites, reading) if sites >= 1 else 0 * a
+            row[f"x{k}"] = released(rng_release, a, sites, reading) if sites else 0 * a
         rows.append(pd.DataFrame(row))
     return pd.concat(rows, ignore_index=True).sort_values("t", ignore_index=True)
 
 
 @njit(cache=True)
 def _voltage(at: np.ndarray, fast: np.ndarray, slow: np.ndarray, cell: np.ndarray) -> np.ndarray:
-    """A passive point PN under the two conductances, the kernel's exact step; `cell` is
-    its steps, resistance in GOhm, membrane constant and leak."""
+    """A passive point PN's voltage per step under the two conductances, the kernel's update."""
+    # `cell` is the step count, the resistance in GOhm, the membrane constant and the leak
     steps, r, tau_m, leak = int(cell[0]), cell[1], cell[2], cell[3]
     v, ge, gs, k = leak, 0.0, 0.0, 0
     out = np.empty(steps)
@@ -134,6 +144,7 @@ def voltage(c: connectome.Connectome, pn: int, feed: pd.DataFrame, ev: pd.DataFr
     # the voltage is affine in the leak, so two runs solve the leak that puts the mean at rest
     lo, hi = (_voltage(at, fast, slow, np.array([steps, lif.resistance(c)[pn], tau_m, leak]))
               for leak in (rest - LEAK_STEP_MV, rest))  # fmt: skip
+    lo, hi = lo[WARM_STEPS:], hi[WARM_STEPS:]  # the climb from the leak is no fluctuation
     w = (rest - lo.mean()) / (hi.mean() - lo.mean())
     return float(LEAK_STEP_MV * (1 - w)), float((lo + w * (hi - lo)).std())
 
@@ -141,11 +152,7 @@ def voltage(c: connectome.Connectome, pn: int, feed: pd.DataFrame, ev: pd.DataFr
 def current(pa: np.ndarray, t_ms: np.ndarray) -> np.ndarray:
     """The fast clamp current in pA per ms that events of `pa` make, for `kazama.detect`."""
     kick = np.bincount(np.floor(t_ms).astype(int), pa, int(SIM_S * 1000))
-    out, level, decay = np.empty(kick.size), 0.0, np.exp(-1 / synapse.TAU_FAST)
-    for i, k in enumerate(kick):
-        level = level * decay + k
-        out[i] = -level
-    return out
+    return -signal.lfilter([1.0], [1.0, -np.exp(-1 / synapse.TAU_FAST)], kick)
 
 
 def pair_row(feeds: list[pd.DataFrame], ev: pd.DataFrame) -> dict[str, float]:
@@ -179,14 +186,18 @@ def print_pairs(c: connectome.Connectome, arms: dict[str, tuple], shape: tuple) 
             feeds = [inputs(c, pn, side, own_hz) for pn in dm4]
             for pn, feed in zip(dm4, feeds, strict=True):
                 own = feed[feed.own]
-                print(f"  antenna {side}, PN {pn}: {len(own)} DM4 ORNs at {own.hz.mean():.2f} Hz "
-                      f"of {len(feed)} connected, census {feed.hz.sum():.1f} arrivals/s "
-                      f"({own.hz.sum():.1f} cognate), rested uEPSC {own.pa.mean():.1f} +- "
-                      f"{own.pa.std():.1f} pA (recorded {UEPSC_PA[0]} +- {UEPSC_PA[1]})")
+                print(
+                    f"  antenna {side}, PN {pn}: {len(own)} DM4 ORNs at {own.hz.mean():.2f} Hz "
+                    f"of {len(feed)} connected, census {feed.hz.sum():.1f} arrivals/s "
+                    f"({own.hz.sum():.1f} cognate), rested uEPSC {own.pa.mean():.1f} +- "
+                    f"{own.pa.std():.1f} pA (recorded {UEPSC_PA[0]} +- {UEPSC_PA[1]})"
+                )
             shared = feeds[0][feeds[0].own].merge(feeds[1], on="orn")
             r = np.corrcoef(shared.contacts_x, shared.contacts_y)[0, 1]
-            print(f"  antenna {side}: {len(shared)} DM4 ORNs reach both PNs, their contact counts "
-                  f"correlated {r:.2f}")
+            print(
+                f"  antenna {side}: {len(shared)} DM4 ORNs reach both PNs, their contact counts "
+                f"correlated {r:.2f}"
+            )
             label = {"DM4 Hz": feeds[0].hz[feeds[0].own].mean(), "antenna": side}
             rows += [label | {"arm": name, "release": reading,
                               **pair_row(feeds, events(arm, reading, feeds, shape))}

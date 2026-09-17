@@ -240,8 +240,8 @@ def fig8g(pen: ImageDraw.ImageDraw) -> pd.DataFrame:
     dark, grey = dark[y0:y1, x0:x1], grey[y0:y1, x0:x1]
     row0, col0 = int(np.argmax(dark.sum(1))), int(np.argmax(dark.sum(0)))  # the axes
     one = max(m for m in filled(dark) if m[0] > col0 + DOT_PX and m[1] < row0 - DOT_PX)
-    to_x = lambda c: (c - col0) / (one[0] - col0)  # noqa: E731
-    to_y = lambda r: (row0 - r) / (row0 - one[1])  # noqa: E731
+    to_x = lambda c: (c - col0) / (one[0] - col0)  # noqa: E731 - the panel's x axis
+    to_y = lambda r: (row0 - r) / (row0 - one[1])  # noqa: E731 - the panel's y axis
     rows, cols = np.nonzero(grey)
     line = (to_x(cols) > LINE_SPAN[0]) & (to_x(cols) < LINE_SPAN[1]) & (to_y(rows) > LINE_SPAN[0])
     slope, intercept = np.polyfit(to_x(cols[line]), to_y(rows[line]), 1)
@@ -249,8 +249,10 @@ def fig8g(pen: ImageDraw.ImageDraw) -> pd.DataFrame:
     cloud = opened(dark)
     cloud[:, : col0 + DOT_PX], cloud[row0 - DOT_PX :] = False, False
     cr, cc = np.nonzero(cloud & (to_x(np.arange(dark.shape[1]))[None, :] < CLOUD_X))
-    ends = [(x0 + col0, y0 + row0 - intercept * (row0 - one[1])),
-            (x0 + one[0], y0 + row0 - (intercept + slope) * (row0 - one[1]))]
+    ends = [
+        (x0 + col0, y0 + row0 - intercept * (row0 - one[1])),
+        (x0 + one[0], y0 + row0 - (intercept + slope) * (row0 - one[1])),
+    ]
     pen.line(ends, fill=(255, 0, 0))
     return pd.DataFrame({
         "panel": "8G CV squared ratio on amplitude ratio", "glomerulus": "VM2",
@@ -281,7 +283,11 @@ def interval_tail(curve: pd.DataFrame, hz: float) -> tuple[float, float]:
     inside = float((curve.x * curve.value).sum() / curve.value.sum())
     density = float(curve.value.iloc[-5:].mean() / curve.value.sum() / np.diff(curve.x).mean())
     past = lambda m: m / ((1 - m) * density)  # noqa: E731 - the tail's mean, by continuity
-    gap = lambda m: (1 - m) * inside + m * (curve.x.max() + past(m)) - 1000 / hz  # noqa: E731
+
+    def gap(m: float) -> float:
+        """The mean interval at tail share `m`, less the one the rate needs."""
+        return (1 - m) * inside + m * (curve.x.max() + past(m)) - 1000 / hz
+
     share = optimize.brentq(gap, 1e-6, 1 - 1e-6)
     return float(share), float(past(share))
 
@@ -296,12 +302,29 @@ def fig5c() -> pd.DataFrame:
     # the outline runs out along one edge of the stroke and back along the other
     edges = pd.DataFrame({"t": np.round(to_x(pts[:, 0]) / BIN_MS) * BIN_MS, "p": to_y(pts[:, 1])})
     curve = edges.groupby("t").p.mean().clip(lower=0).reset_index()
-    curve = pd.DataFrame({"panel": "5c interspike interval", "glomerulus": "DM4", "x": curve.t,
-                          "value": curve.p, "sem": 0.0, "x_unit": "ms", "unit": "probability"})
+    curve = pd.DataFrame(
+        {
+            "panel": "5c interspike interval",
+            "glomerulus": "DM4",
+            "x": curve.t,
+            "value": curve.p,
+            "sem": 0.0,
+            "x_unit": "ms",
+            "unit": "probability",
+        }
+    )
     share, past = interval_tail(curve, ORN_HZ)
-    tail = pd.DataFrame({"panel": "5c interval tail", "glomerulus": "DM4", "x": curve.x.max(),
-                         "value": [share, past], "sem": 0.0,
-                         "x_unit": "ms, the axis's end", "unit": ["share", "mean ms past the end"]})
+    tail = pd.DataFrame(
+        {
+            "panel": "5c interval tail",
+            "glomerulus": "DM4",
+            "x": curve.x.max(),
+            "value": [share, past],
+            "sem": 0.0,
+            "x_unit": "ms, the axis's end",
+            "unit": ["share", "mean ms past the end"],
+        }
+    )
     return pd.concat([curve, tail], ignore_index=True)
 
 
@@ -333,42 +356,58 @@ def main() -> int:
     fit, _ = optimize.curve_fit(lambda s, a, tau: 1 - a * np.exp(-s / tau), d.x / 1000, d.value,
                                 p0=(0.5, 5.0))  # fmt: skip
     ok &= abs(fit[1] - RECOVERY_S[0]) <= RECOVERY_S[1]
-    print(f"  S8D: {len(d)} points, 1 - {fit[0]:.3f} exp(-t / {fit[1]:.2f} s) against the stated "
-          f"{RECOVERY_S[0]} s; the 7 Hz steady state {1 - fit[0]:.3f} of the first event")
+    print(
+        f"  S8D: {len(d)} points, 1 - {fit[0]:.3f} exp(-t / {fit[1]:.2f} s) against the stated "
+        f"{RECOVERY_S[0]} s; the 7 Hz steady state {1 - fit[0]:.3f} of the first event"
+    )
     b = at["S8B recovery after 50 to 200 Hz"]
     fit_b, _ = optimize.curve_fit(lambda s, a, tau: a * (1 - np.exp(-s / tau)), b.x / 1000,
                                   b.value, p0=(2.5, 0.4))  # fmt: skip
     ok &= abs(np.diff(b.x).mean() - 1000 / STIMULUS_HZ) < PULSE_MS
-    print(f"  S8B: {len(b)} points every {np.diff(b.x).mean():.1f} ms, the 7 Hz test pulses; "
-          f"{fit_b[0]:.2f} pA (1 - exp(-t / {fit_b[1] * 1000:.0f} ms))")
+    print(
+        f"  S8B: {len(b)} points every {np.diff(b.x).mean():.1f} ms, the 7 Hz test pulses; "
+        f"{fit_b[0]:.2f} pA (1 - exp(-t / {fit_b[1] * 1000:.0f} ms))"
+    )
     s2 = at["S2a train 4 Hz"]
     ok &= abs(np.diff(s2.x).mean() - 1000 / build_kazama.operating.RESTING_HZ) < PULSE_MS
-    print(f"  Supplementary Fig 2a: {len(s2)} points every {np.diff(s2.x).mean():.1f} ms, the "
-          f"first {s2.value.iloc[0]:.3f}, the last three {s2.value.iloc[-3:].mean():.3f}")
+    print(
+        f"  Supplementary Fig 2a: {len(s2)} points every {np.diff(s2.x).mean():.1f} ms, the "
+        f"first {s2.value.iloc[0]:.3f}, the last three {s2.value.iloc[-3:].mean():.3f}"
+    )
     eight = at["8D train 7 Hz"]
     ok &= len(eight) == FIG8D[5]
     ok &= abs(np.median(np.diff(eight.x)) - 1000 / STIMULUS_HZ) < PULSE_MS
     ok &= abs(trace.attrs["bar"] - 1) < BAR_DRIFT
     for name, train in (("Fig 8D", eight), ("S8C", at["S8C train 7 Hz"])):
-        print(f"  {name}: {len(train)} events, the first {train.value.iloc[0]:.2f} pA, from event "
-              f"{STEADY + 1} on {steady(train):.3f} of it")
-    print(f"  S8C: its 1 s bar reads {trace.attrs['bar']:.3f} s on the 7 Hz clock; the pause "
-          f"{np.diff(at['S8C train 7 Hz'].x).max():.0f} ms")
+        print(
+            f"  {name}: {len(train)} events, the first {train.value.iloc[0]:.2f} pA, from event "
+            f"{STEADY + 1} on {steady(train):.3f} of it"
+        )
+    print(
+        f"  S8C: its 1 s bar reads {trace.attrs['bar']:.3f} s on the 7 Hz clock; the pause "
+        f"{np.diff(at['S8C train 7 Hz'].x).max():.0f} ms"
+    )
     r = float(np.corrcoef(pairs.epsc1_pa, pairs.epsc2_pa)[0, 1])
     ok &= abs(r - FIG5A_R[0]) <= FIG5A_R[1]
-    print(f"  Fig 5a: {len(pairs)} pairs, r {r:.3f} against the printed {FIG5A_R[0]}; amplitudes "
-          f"{pairs.epsc1_pa.mean():.1f} +- {pairs.epsc1_pa.std():.1f} and "
-          f"{pairs.epsc2_pa.mean():.1f} +- {pairs.epsc2_pa.std():.1f} pA")
+    print(
+        f"  Fig 5a: {len(pairs)} pairs, r {r:.3f} against the printed {FIG5A_R[0]}; amplitudes "
+        f"{pairs.epsc1_pa.mean():.1f} +- {pairs.epsc1_pa.std():.1f} and "
+        f"{pairs.epsc2_pa.mean():.1f} +- {pairs.epsc2_pa.std():.1f} pA"
+    )
     c, tail = at["5c interspike interval"], at["5c interval tail"].value.to_numpy()
     inside = float((c.x * c.value).sum() / c.value.sum())
-    print(f"  Fig 5c: {len(c)} bins sum to {c.value.sum():.3f}, the mode "
-          f"{c.x[c.value.idxmax()]:.0f} ms, the mean inside {inside:.0f} ms; {ORN_HZ} Hz puts "
-          f"{tail[0]:.3f} of the intervals past the axis, {tail[1]:.0f} ms past it in the mean")
+    print(
+        f"  Fig 5c: {len(c)} bins sum to {c.value.sum():.3f}, the mode "
+        f"{c.x[c.value.idxmax()]:.0f} ms, the mean inside {inside:.0f} ms; {ORN_HZ} Hz puts "
+        f"{tail[0]:.3f} of the intervals past the axis, {tail[1]:.0f} ms past it in the mean"
+    )
     g = at["8G CV squared ratio on amplitude ratio"]
-    print(f"  Fig 8G: the grey line runs {g.value.iloc[0]:.3f} to {g.value.iloc[1]:.3f}, slope "
-          f"{g.value.iloc[1] - g.value.iloc[0]:.3f}; the cloud's ink centres on amplitude ratio "
-          f"{g.x.iloc[2]:.3f}, CV-squared ratio {g.value.iloc[2]:.3f}, and spans "
-          f"{g.x.iloc[3]:.3f} to {g.x.iloc[4]:.3f}")
+    print(
+        f"  Fig 8G: the grey line runs {g.value.iloc[0]:.3f} to {g.value.iloc[1]:.3f}, slope "
+        f"{g.value.iloc[1] - g.value.iloc[0]:.3f}; the cloud's ink centres on amplitude ratio "
+        f"{g.x.iloc[2]:.3f}, CV-squared ratio {g.value.iloc[2]:.3f}, and spans "
+        f"{g.x.iloc[3]:.3f} to {g.x.iloc[4]:.3f}"
+    )
     for name in FIG9_PANELS:
         t = at[name]
         ok &= len(t) == len(FIG9_HZ)
