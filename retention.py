@@ -536,12 +536,19 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
                               "plastic_edges": int(sel.sum()),
                               "g4_synapses": int(g4_col[sel].sum()),
                               "shared_share": shared})  # fmt: skip
-            rows.append((f"odour {output}: the dissimilar pair's gamma-4 share {shared:.4f} is "
-                         "under one, so the pair separates on this output", shared < 1.0))
+            rows.append(
+                (
+                    f"odour {output}: the dissimilar pair's gamma-4 share {shared:.4f} is "
+                    "under one, so the pair separates on this output",
+                    shared < 1.0,
+                )
+            )
         learning.show(pd.DataFrame(power), 4)
         if min(cells[label].size for label in labels) == 0:
-            return ([*rows, ("odour: both cues recruit a KC", False)],
-                    pd.DataFrame(power).assign(block="odour"))
+            return (
+                [*rows, ("odour: both cues recruit a KC", False)],
+                pd.DataFrame(power).assign(block="odour"),
+            )
         cues = [representation.odour_cue(circ, named, label, cells[label], dilution)
                 for label in labels]  # fmt: skip
         geometry = learning.Geometry(kenyon.ODOUR_MS, 20.0, learning.RECORD.pulses)
@@ -549,8 +556,12 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
             c, circ, p, seeds, interference.shared_share(circ, cues[0].cells, cues[1].cells),
             ITI_MS, weak_hz, cues=cues, geometry=geometry, name="odour dissimilar",
         )  # fmt: skip
-    return (rows + got_rows, pd.DataFrame(power).assign(block="odour"),
-            table.assign(block="odour"), marked.assign(block="odour"))
+    return (
+        rows + got_rows,
+        pd.DataFrame(power).assign(block="odour"),
+        table.assign(block="odour"),
+        marked.assign(block="odour"),
+    )
 
 
 def sequence_trends(table: pd.DataFrame) -> learning.Bounds:

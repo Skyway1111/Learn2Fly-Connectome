@@ -296,8 +296,12 @@ carried items: step 5's share law is a silent-background law and misses under `T
 B-only cell now fires; the off-target ratio is 0.17 to 0.20 from the tonic rest against 12.6
 from strength 1 on silence, so it is not a property of the rule alone; and at 5 Hz weak
 activity MBON05's charge contrast reverses the sign of the strength contrast, so the readout
-reports a depressed memory as potentiated. The compartment-bank test is next and the
-odour-driven rows stay deferred.
+reports a depressed memory as potentiated. The odour-driven rows ran in the declared
+preparation, `data/retention-step7-odour.log`, 5 of 9 bounds: the dissimilar pair separates on
+MBON05 at share 0.6667 where the similar pair reads 1.0000, MBON21 and MBON29 carry no gamma-4
+plastic synapse from either cue, so no second output exists, and the pair reaches the
+compartment through 5 and 6 gamma-4 synapses against the commanded cue's 747, so the two
+step-5 bounds miss on power and not on a mechanism.
 
 **Then the compartment-bank test**, only after the potentiation arm is settled, since a bank
 of stores that each mis-write weakly active cells measures the off-target write and not
