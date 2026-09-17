@@ -29,7 +29,7 @@ AL_CLASSES = ["ALPN", "ALLN", "ALIN", "ALON"]
 ORN = ("class", "olfactory")
 # The ROUTES settings compared (9b, then 15a): the fast conductance alone, with the postsynaptic
 # GABA-B rows, with the presynaptic row on the ORN terminals, and with all of them, as the fly.
-MECHANISMS = {
+MECHANISMS = {  # sightline-ok: 26 - the members are GABA_B_ROUTES' rows split by their target
     "fast": {},
     "postsynaptic": {k: v for k, v in lif.GABA_B_ROUTES.items() if k[1] != ORN},
     "presynaptic": {k: v for k, v in lif.GABA_B_ROUTES.items() if k[1] == ORN},
@@ -522,10 +522,12 @@ def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd
             s.rate(pn, t, t + PEAK_MS)
             for t in np.arange(T0_MS, T0_MS + TRANSFORM_MS - PEAK_MS + 1, 10)
         ]
-        rows.append((g, hz, seed, max(peaks), s.censored))
-    df = pd.DataFrame(rows, columns=["glomerulus", "orn_hz", "seed", "pn_hz", "censored"])
+        end = T0_MS + TRANSFORM_MS  # the sustained read: the stimulus's last PEAK_MS
+        rows.append((g, hz, seed, max(peaks), s.rate(pn, end - PEAK_MS, end), s.censored))
+    columns = ["glomerulus", "orn_hz", "seed", "pn_hz", "late_hz", "censored"]
+    df = pd.DataFrame(rows, columns=columns)
     return df.groupby(["glomerulus", "orn_hz"], as_index=False).agg(
-        pn_hz=("pn_hz", "mean"), censored=("censored", "any")
+        pn_hz=("pn_hz", "mean"), late_hz=("late_hz", "mean"), censored=("censored", "any")
     )
 
 

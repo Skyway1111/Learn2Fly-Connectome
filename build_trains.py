@@ -77,6 +77,22 @@ FIG9_UNIT_HZ = 100.0  # each panel is normalized to its own value here
 ORIGIN_PX = 6  # the grey dots' 0 Hz sits this near the y axis
 DOT_PX = 5  # an opening that keeps a filled marker and removes a whisker, a curve and an axis
 RECOVERY_S = (7.5, 1.0)  # S8D's stated constant and the tolerance its refit must meet
+# Fig 9B, four averaged currents by colour: the traces' box, the L bar's box with its 2 pA and
+# 100 ms, and the boxes cut out, the bar with its labels and the legend. 50 Hz is the dark ink.
+FIG9B = ((1140, 90, 1870, 650), (1415, 530, 1540, 635), 2.0, 100.0,
+         ((1415, 520, 1600, 650), (1640, 430, 1909, 650)))  # fmt: skip
+FIG9B_HZ = {20.0: "magenta", 50.0: "dark", 100.0: "blue", 200.0: "green"}
+INKS = {  # an ink's red, green and blue bounds
+    "magenta": ((151, 255), (0, 89), (81, 255)),
+    "blue": ((0, 119), (0, 255), (151, 255)),
+    "green": ((0, 119), (121, 255), (0, 119)),
+    "dark": ((0, 69), (0, 69), (0, 69)),
+}
+ONSET = 0.1  # the stimulus starts where the 200 Hz trace first passes this share of its peak
+# The traces' charge ratios are gated on Fig 9D alone, inside its 2 SEM. On Fig 9C they are
+# printed: the panel averages each cell's ratio, the traces are averaged first, and 20 and 50 Hz
+# read 0.10 and 0.12 over it. A tolerance wide enough to pass that would be fitted to the miss.
+FIG9B_GATE = "9D charge 500 ms"
 
 
 def drawings(path: str, page: int, clip: tuple) -> list[dict]:
@@ -233,6 +249,47 @@ def fig9(name: str, pen: ImageDraw.ImageDraw) -> pd.DataFrame:
                         x_unit="Hz", unit="of the charge at 100 Hz")[COLUMNS]  # fmt: skip
 
 
+def inks(im: np.ndarray) -> dict[str, np.ndarray]:
+    """Fig 9B's four inks by INKS' channel bounds; the 50 Hz trace shares the dark ink."""
+    return {name: np.all([(im[..., k] >= lo) & (im[..., k] <= hi)
+                          for k, (lo, hi) in enumerate(bounds)], 0)
+            for name, bounds in INKS.items()}  # fmt: skip
+
+
+def fig9b(pen: ImageDraw.ImageDraw) -> pd.DataFrame:
+    """The four averaged currents in pA, inward positive, against ms from the stimulus's start."""
+    box, bar_box, bar_pa, bar_ms, cuts = FIG9B
+    im = build_kazama.image(FIG9)
+    ink = inks(im)
+    px_v, px_h, _, _ = build_kazama.scale_bar(ink["dark"], bar_box)
+    traces = {}
+    for hz, colour in FIG9B_HZ.items():
+        xs, ys = build_kazama.trace(ink[colour], box, list(cuts), "mean")
+        head = max(3, round(xs.size * build_kazama.HEAD))
+        traces[hz] = xs, (ys - ys[:head].mean()) * bar_pa / px_v, ys  # down is inward
+    xs, pa, _ = traces[max(traces)]
+    x_on = xs[np.argmax(pa > ONSET * pa.max())]
+    rows = []
+    for hz, (xs, pa, ys) in traces.items():
+        # a trace hidden under another has no ink in those columns: the grid interpolates them
+        grid = np.arange(xs[0], xs[-1] + 1)
+        value = np.interp(grid, xs, pa)
+        rows.append(pd.DataFrame({"panel": f"9B current {hz:.0f} Hz", "glomerulus": "VM2",
+                                  "x": (grid - x_on) * bar_ms / px_h, "value": value, "sem": 0.0,
+                                  "x_unit": "ms", "unit": "pA"}))  # fmt: skip
+        pen.point(list(zip(xs.tolist(), (ys - 2).tolist(), strict=True)), fill=(255, 0, 0))
+    return pd.concat(rows, ignore_index=True)
+
+
+def charge_ratios(traces: pd.DataFrame, ms: float) -> dict[float, float]:
+    """Each Fig 9B trace's charge in its first `ms` over the 100 Hz trace's, Fig 9C's read."""
+    total = {}
+    for name, t in traces.groupby("panel"):
+        inside = t[(t.x >= 0) & (t.x < ms)]
+        total[float(name.split()[2])] = float(np.trapezoid(inside.value, inside.x))
+    return {hz: q / total[FIG9_UNIT_HZ] for hz, q in total.items()}
+
+
 def fig8g(pen: ImageDraw.ImageDraw) -> pd.DataFrame:
     """The grey regression line of the CV-squared ratio on the amplitude ratio, and the cloud."""
     x0, y0, x1, y1 = FIG8G
@@ -341,7 +398,8 @@ def main() -> int:
     tables = [marker_panel(name) for name in MARKER_PANELS]
     tables += [trace, fig8d(ImageDraw.Draw(sheet)), fig8g(ImageDraw.Draw(sheet)), fig5c()]
     tables += [fig9(name, ImageDraw.Draw(sheet9)) for name in FIG9_PANELS]
-    table = pd.concat(tables, ignore_index=True)
+    currents = fig9b(ImageDraw.Draw(sheet9))
+    table = pd.concat([*tables, currents], ignore_index=True)
     pairs = fig5a()
     table.to_parquet(OUT, index=False)
     pairs.to_parquet(PAIRS, index=False)
@@ -349,7 +407,7 @@ def main() -> int:
     both.paste(sheet, (0, 0))
     both.paste(sheet9, (sheet.width, 0))
     both.save(OVERLAY)
-    print(table.round(3).to_string(index=False))
+    print(table[~table.panel.str.startswith("9B")].round(3).to_string(index=False))
     at = dict(tuple(table.groupby("panel")))
     ok = all(len(at[name]) == panel[-1] for name, panel in MARKER_PANELS.items())
     d = at["S8D recovery after 7 Hz"]
@@ -408,13 +466,32 @@ def main() -> int:
         f"{g.x.iloc[2]:.3f}, CV-squared ratio {g.value.iloc[2]:.3f}, and spans "
         f"{g.x.iloc[3]:.3f} to {g.x.iloc[4]:.3f}"
     )
+    ok &= check_fig9(at, currents)
+    print(f"-> {OUT}, {PAIRS}; check {OVERLAY}: {'ok' if ok else 'DRIFT'}")
+    return 0 if ok else 1
+
+
+def check_fig9(at: dict[str, pd.DataFrame], currents: pd.DataFrame) -> bool:
+    """Fig 9C and 9D's seven points each, and Fig 9B's traces' charges on those panels."""
+    ok = True
     for name in FIG9_PANELS:
         t = at[name]
         ok &= len(t) == len(FIG9_HZ)
         print(f"  Fig {name}: " + ", ".join(f"{q.x:.0f} Hz {q.value:.2f} +- {q.sem:.2f}"
                                            for q in t.itertuples()))  # fmt: skip
-    print(f"-> {OUT}, {PAIRS}; check {OVERLAY}: {'ok' if ok else 'DRIFT'}")
-    return 0 if ok else 1
+        # Fig 9B's traces are the same four cells' means, so their charges must land on the panel
+        ratios = charge_ratios(currents, float(name.split()[2]))
+        point = t.set_index("x")
+        inside = all(abs(q - point.value[hz]) <= 2 * point["sem"][hz] for hz, q in ratios.items())
+        ok &= inside or name != FIG9B_GATE
+        print("    Fig 9B's traces over the same window: "
+              + ", ".join(f"{hz:.0f} Hz {q:.2f}" for hz, q in ratios.items())
+              + f": {'inside' if inside else 'outside'} 2 SEM"
+              + ("" if name == FIG9B_GATE else ", printed and not gated"))  # fmt: skip
+    peaks = currents.groupby("panel").value.max()
+    print("  Fig 9B: " + ", ".join(f"{k.split()[2]} Hz peaks {v:.2f} pA" for k, v in peaks.items())
+          + f"; {len(currents) // len(peaks)} columns a trace")  # fmt: skip
+    return bool(ok)
 
 
 if __name__ == "__main__":

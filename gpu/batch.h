@@ -8,11 +8,12 @@ constexpr int KMAX = 32;    // steps per block at most, so delay <= 3.2 ms at dt
 
 // Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables),
 // in lif.rules' order.
-constexpr int FIELDS = 18;
+constexpr int FIELDS = 19;
 enum Field {
     R = 0, V_TH = 1, AM = 2, DT_TAU = 3, RELEASE = 4, AD = 5, GRADED = 6, AGB = 7, PRESYN = 8,
     V_REST = 9, V_RESET = 10, RELEASE2 = 11, AD2 = 12, AGS = 13, X0 = 14, X20 = 15, AG = 16,
-    E_I = 17  // the cell's GABA-A reversal (lif.E_I_FAMILY), per neuron, not per run
+    E_I = 17,  // the cell's GABA-A reversal (lif.E_I_FAMILY), per neuron, not per run
+    AGI = 18   // gi's decay (lif.TAU_I), ge's where no row names one
 };
 constexpr int EV_MOD = 256;   // ev_k bit: the event comes from a MODULATORY sender, lands in m
 constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, gb or gs by sign

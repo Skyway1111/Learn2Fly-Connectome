@@ -94,6 +94,7 @@ def test_f64_matches_cpu_on_the_full_graph_for_the_gate_trials(
     monkeypatch.setattr(lif, "GS", {("class", "ALPN"): 120.0})
     monkeypatch.setattr(lif, "DEPRESSION", {("class", "olfactory"): (0.23, 1006.0, 0.09, 629.0)})
     monkeypatch.setattr(lif, "E_I_FAMILY", lif.E_I_FAMILY | {("class", "ALPN"): -85.0})
+    monkeypatch.setattr(lif, "TAU_I", {("class", "ALPN"): 20.0})  # `agi` apart from `ag`
     e_i = lif.rules(full, p)["e_i"]
     assert sorted(np.unique(e_i).tolist()) == [-85.0, lif.E_I_FAMILY[("class", "Kenyon_Cell")],
                                                lif.E_I]  # fmt: skip

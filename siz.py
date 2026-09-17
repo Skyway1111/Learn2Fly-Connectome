@@ -113,7 +113,7 @@ def on_tuft(
     unit = pr.g_orn[q] * unit_event(dt)
     u_point = pn.point_epsp(unit.sum(0), rule["r"], dt / rule["dt_tau"], dt).max()
     u_red = pn.fire(pn.prepare(red, unit, dt), v0=np.zeros(3))["m"].max()
-    decays = np.array([rule["ag"], rule["ag"], rule["ags"], rule["agb"]])[:, None]
+    decays = np.array([rule["ag"], rule["agi"], rule["ags"], rule["agb"]])[:, None]
     return red, [s.g[q] * (u_point / u_red) / decays for s in pr.spikes]
 
 

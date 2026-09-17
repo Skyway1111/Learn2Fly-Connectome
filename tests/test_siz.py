@@ -24,7 +24,7 @@ def test_a_probes_conductance_is_its_record_over_the_decay(fan_in: Callable) -> 
              lif.Stimulus(np.array([1]), 25.0, 0.0, 200.0)]  # fmt: skip
     s = lif.run(c, p, 200.0, stimuli=force, seed=3, probe=[2])
     rule = {k: float(v[2]) for k, v in lif.rules(c, p).items()}
-    ge, gi = s.g[0][0] / rule["ag"], s.g[0][1] / rule["ag"]
+    ge, gi = s.g[0][0] / rule["ag"], s.g[0][1] / rule["agi"]
     gs, gb = s.g[0][2] / rule["ags"], s.g[0][3] / rule["agb"]
     v, ref, got = s.v[0][0], 0, s.v[0].copy()
     for k in range(1, ge.size):
@@ -68,8 +68,8 @@ def _probe(seeds: int = 2, steps: int = 20000) -> siz.Probe:
         for k in range(1, steps):
             g[:, k] = (g[:, k - 1] + kicks[:, k]) * decay
         spikes.append(SimpleNamespace(g=g[None], v=np.zeros((1, steps))))
-    rules = {"r": [0.6], "dt_tau": [0.1 / 21.6], "ag": [decay[0]], "ags": [decay[2]],
-             "agb": [decay[3]]}  # fmt: skip
+    rules = {"r": [0.6], "dt_tau": [0.1 / 21.6], "ag": [decay[0]], "agi": [decay[1]],
+             "ags": [decay[2]], "agb": [decay[3]]}  # fmt: skip
     rules = {k: np.array(v) for k, v in rules.items()}
     return siz.Probe(np.array([0]), np.array(["DM1_lPN"]), rules, spikes, np.array([1.0]),
                      np.array([0.2]))  # fmt: skip

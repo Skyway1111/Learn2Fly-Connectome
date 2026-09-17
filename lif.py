@@ -75,6 +75,9 @@ TAU_GS = 80.0
 # The fast synaptic decay in ms per postsynaptic family, `ge` and `gi` alike: Nagel 2015's tau_g
 # for the PN's nicotinic current, the faster exponential of the IMI EPSC; others take Params'.
 TAU_S = {("class", "ALPN"): 9.3}
+# The GABA-A decay in ms per postsynaptic family where a source or an experiment names one; a
+# family without a row keeps its TAU_S value, so `gi` decays as `ge` does (antennal-lobe.md).
+TAU_I: dict[tuple, float] = {}
 # The share of a first ORN spike's charge the slow, curare-resistant component carries, Nagel
 # 2015 Fig 2f's curare remainder (build_nagel.py); `orn_shares` turns it into increment shares.
 ORN_SLOW_CHARGE = 0.198
@@ -438,15 +441,22 @@ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
     fast, slow = conductances(c, p)
     per_ms, per_ms2 = (hz * x0)[pre[sel]], (hz * x20)[pre[sel]]  # spikes per ms times x
     fast, slow, post = fast[sel], slow[sel], post[sel]
-    tau_s = by_family(c, TAU_S, p.tau_s)
+    tau_s, tau_i = fast_decays(c, p)
     ge = np.bincount(post, np.maximum(fast, 0) * per_ms, c.n) * tau_s
-    gi = np.bincount(post, np.maximum(-fast, 0) * per_ms, c.n) * tau_s
+    gi = np.bincount(post, np.maximum(-fast, 0) * per_ms, c.n) * tau_i
     gs = np.bincount(post, np.maximum(slow, 0) * per_ms2, c.n) * by_family(c, GS, TAU_GS)
     gb = np.bincount(post, np.maximum(-slow, 0) * per_ms2, c.n) * by_family(c, GABA_B, TAU_GB)
     rest = by_family(c, {k: row[0] for k, row in FAMILIES.items() if row[0] is not None}, np.nan)
     e_i = by_family(c, E_I_FAMILY, E_I)
     dv = resistance(c) * ((ge + gs) * (E_E - rest) + gi * (e_i - rest) + gb * (E_K - rest))
     return np.where(family_mask(c, IN_VIVO), dv, 0.0)
+
+
+def fast_decays(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
+    """Per neuron, the decay in ms of `ge` and of `gi`: TAU_S, and TAU_I where it names one."""
+    tau_s = by_family(c, TAU_S, p.tau_s)
+    tau_i = by_family(c, TAU_I, np.nan)
+    return tau_s, np.where(np.isnan(tau_i), tau_s, tau_i)
 
 
 def family_mask(c: Connectome, keys: set[tuple]) -> np.ndarray:
@@ -460,7 +470,7 @@ def reference_leak(c: Connectome, p: Params) -> np.ndarray:
     """The cell's leak solved on its reference wiring, retained through acute interventions."""
     ref = c.reference
     tables = (FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN, ROUTES, GS,
-              GABA_B, TAU_S, E_E, E_I, E_I_FAMILY, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB,
+              GABA_B, TAU_S, TAU_I, E_E, E_I, E_I_FAMILY, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB,
               SPECIFICITY)  # fmt: skip
     key = repr(tables)
     if id(ref) not in _leaks:
@@ -502,6 +512,7 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
     release, tau_rec, release2, tau_rec2 = depression(c, p)
     rest, v_th, reset, tau_m = operating_point(c, p)
     x0, x20 = steady_release(c, p)
+    tau_s, tau_i = fast_decays(c, p)
     return {
         "r": resistance(c),
         "v_th": v_th,
@@ -519,8 +530,9 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         "ags": np.exp(-p.dt / by_family(c, GS, TAU_GS)),
         "x0": x0,
         "x20": x20,
-        "ag": np.exp(-p.dt / by_family(c, TAU_S, p.tau_s)),
+        "ag": np.exp(-p.dt / tau_s),
         "e_i": by_family(c, E_I_FAMILY, E_I),
+        "agi": np.exp(-p.dt / tau_i),
     }
 
 
@@ -528,7 +540,8 @@ def baseline_ms(c: Connectome, p: Params) -> float:
     """Five times the slowest postsynaptic time constant a run reads, at least BASELINE_MS."""
     # The resources start at their steady state (`steady_release`), so their recovery constants
     # cost nothing; m is step 10's. The slow decays count only where a route feeds them.
-    slow = [p.tau_m, p.tau_s, *TAU_S.values(), *(f[3] for f in FAMILIES.values() if f[3])]
+    slow = [p.tau_m, p.tau_s, *TAU_S.values(), *TAU_I.values()]
+    slow += [f[3] for f in FAMILIES.values() if f[3]]
     inhibitory, excitatory = slow_routes(c)
     if inhibitory:
         slow += [TAU_GB, *GABA_B.values()]
@@ -820,7 +833,7 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
 
 
 # The kernels take flat arrays and a constants tuple, which numba compiles well. The table's
-# columns are `rules`' keys in order, e_i last, and gpu/batch.h's `Field` enum names the same.
+# columns are `rules`' keys in order, agi last, and gpu/batch.h's `Field` enum names the same.
 
 
 @njit(parallel=True, cache=True)
@@ -846,12 +859,12 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             gb_now, gs_now = gb[i], gs[i]
             gb[i] *= table[i, 7]
             gs[i] *= table[i, 13]
-            ag = table[i, 16]  # the fast decay is the cell's family's (TAU_S)
+            ag, agi = table[i, 16], table[i, 18]  # the cell's family's (TAU_S, TAU_I)
             if ref[i] > 0:  # ref counts steps until integration resumes; v held while > 0 after
                 ref[i] -= 1
                 if ref[i] > 0:
                     ge[i] *= ag  # a receptor decays whatever the cell does
-                    gi[i] *= ag
+                    gi[i] *= agi
                     continue
             r = table[i, 0]
             ge_now = ge[i] + (drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0)
@@ -861,7 +874,7 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             ) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
             ge[i] *= ag
-            gi[i] *= ag
+            gi[i] *= agi
             v[i] = vi
             if vi > table[i, 1] and table[i, 6] == 0.0 and frozen[i] > 0:
                 scratch[lo + k] = i

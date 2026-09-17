@@ -134,6 +134,22 @@ def test_a_family_decays_its_fast_conductance_at_its_own_constant_and_the_probe_
     assert lif.baseline_ms(c, P) == lif.BASELINE_MS  # 9.3 ms is not the slowest constant
 
 
+def test_a_tau_i_row_decays_gi_alone_and_no_row_leaves_it_on_ge_s_constant(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`TAU_I` names `gi`'s decay per family; without a row `agi` is `ag`, bit for bit."""
+    monkeypatch.setattr(lif, "TAU_S", {("type", "b"): 9.3})
+    c = fan_in([-400])
+    rules = lif.rules(c, P)
+    assert (rules["agi"] == rules["ag"]).all()
+    monkeypatch.setattr(lif, "TAU_I", {("type", "b"): 20.0})
+    assert (lif.rules(c, P)["ag"] == rules["ag"]).all()
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 10.0 + P.dt)
+    s = probe_after(c, P, 1, [force])
+    decayed = 400 * P.gain * lif.G_SYN * np.exp(-P.dt / 20.0) ** np.arange(1, 101)
+    assert np.allclose(s.g[0, 1, DELIVERED + 1 : DELIVERED + 101], decayed, rtol=1e-12)
+
+
 @pytest.mark.parametrize("inh_ratio", [0.5, 1.0, 4.0])
 def test_inh_ratio_scales_the_inhibitory_conductance_only(
     inh_ratio: float, fan_in: Callable
@@ -690,7 +706,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     dv/dt = (v_rest - v + r * ((ge + gs) * (e_e - v) + gi * (e_i - v) + gb * (e_k - v))) / tau_m : volt (unless refractory)
     e_i : volt (constant)
     dge/dt = -ge / tau_s : 1
-    dgi/dt = -gi / tau_s : 1
+    dgi/dt = -gi / tau_i : 1
     dgb/dt = -gb / tau_gb : 1
     dgs/dt = -gs / tau_gs : 1
     pending : 1
@@ -698,6 +714,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     r : 1 (constant)
     tau_m : second (constant)
     tau_s : second (constant)
+    tau_i : second (constant)
     tau_gb : second (constant)
     tau_gs : second (constant)
     v_rest : volt (constant)
@@ -721,6 +738,7 @@ def brian2_steps(  # noqa: PLR0913 - the graph, its forced raster and the per-ne
     group.r = rules["r"]
     group.tau_m = SUB.dt / rules["dt_tau"] * b2.ms
     group.tau_s = -SUB.dt / np.log(rules["ag"]) * b2.ms
+    group.tau_i = -SUB.dt / np.log(rules["agi"]) * b2.ms
     group.tau_gb = -SUB.dt / np.log(rules["agb"]) * b2.ms
     group.tau_gs = -SUB.dt / np.log(rules["ags"]) * b2.ms
     group.v_th = rules["v_th"] * b2.mV
@@ -774,6 +792,7 @@ def test_kernel_matches_brian2_on_sugar_subgraph(
     })  # fmt: skip
     monkeypatch.setattr(lif, "GS", {("nt", "acetylcholine"): 120.0})
     monkeypatch.setattr(lif, "TAU_S", {("nt", "gaba"): 9.3})  # a family's own fast decay
+    monkeypatch.setattr(lif, "TAU_I", {("nt", "acetylcholine"): 14.0})  # and a GABA-A decay
     monkeypatch.setattr(lif, "E_I_FAMILY", {("nt", "gaba"): -85.0})  # and its own reversal
     duration = 300.0
     c = sub5k

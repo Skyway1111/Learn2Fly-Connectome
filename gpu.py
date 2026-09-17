@@ -1,5 +1,7 @@
 """N brains, one graph, one CUDA launch: the batched backend behind `parallel.run_many`."""
 
+# file-length-ok: the build, the batch's packing, the launch and the resident rule are one backend
+
 from __future__ import annotations
 
 import functools
@@ -48,6 +50,7 @@ FIELDS = (
     "x20",
     "ag",
     "e_i",
+    "agi",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096

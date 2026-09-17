@@ -1,6 +1,7 @@
-"""Kazama and Wilson 2008 Fig 2A, 2C, 4A, 4B, 8F, S2 and Gouwens 2009 Fig 7A and 7C, digitized."""
+"""Kazama and Wilson 2008 Fig 2A, 2C, 4A, 4B, 8C, 8F, S2 and Gouwens 2009 Fig 1C, 7A, 7C."""
 
 # ruff: noqa: T201 - the printed table is the gate
+# file-length-ok: one reader per panel kind over one overlay and one table of targets
 
 from __future__ import annotations
 
@@ -76,6 +77,14 @@ COLUMN_PANELS = {  # the 0 tick lies on the x axis; the x ticks run every 10 mV 
     "7C rate": (FIG7C, (40.0, 30.0, 20.0, 10.0), tuple(range(-90, -20, 10)),
                 (-65.0, -60.0, -55.0, -50.0, -45.0, -40.0)),
 }  # fmt: skip
+# Gouwens Fig 1C, one PN's spontaneous activity under three holds: the traces' columns, the y
+# axis's ends in mV, and per holding current in pA its ink's channel bounds. His frame, corrected.
+FIG1 = PAPERS + "gouwens-wilson-2009/zns9990964740001.jpg"
+HOLD_ROWS = 320  # the traces lie above this row; the 500 ms bar and its label lie below it
+HOLD_PANEL = (FIG1, (328, 552), (-30.0, -90.0),  # the columns end before the `I hold` labels
+              {0.0: ((0, 0, 0), (89, 89, 89)), -20.0: ((171, 0, 91), (255, 109, 255)),
+               -40.0: ((0, 81, 151), (109, 255, 255))})  # fmt: skip
+SPIKE_MV = 8.0  # a column whose ink stands taller than this holds a spike
 CROSSINGS = 4  # curves a column must cross for its read to count; four start below -65 mV
 # Raster panels on the publisher's 2,075 px Fig 8: the time axis's rows and ticks in ms, then
 # the panel's rows (`raster`). 8C is one PN at one unstated current; 8B is the reader's control.
@@ -351,6 +360,34 @@ def raster(name: str) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     return df, spikes, {"path": path, "spikes": draw}
 
 
+def hold_panel() -> tuple[pd.DataFrame, dict]:
+    """Gouwens Fig 1C: one PN's voltage under three holding currents, per ink."""
+    # A column's median ink row ignores a spike one pixel wide; the SD is the columns' MAD, and
+    # a spike count is a floor, since 9 ms a pixel merges any two spikes nearer than that.
+    path, (x0, x1), axis_mv, inks = HOLD_PANEL
+    im = image(path)
+    dark = (im < INK).all(-1)
+    ax = x0 - 40 + int(np.argmax(dark[:, x0 - 40 : x0].sum(0)))
+    rows_ax = np.flatnonzero(dark[:, ax])
+    per_mv = (rows_ax.max() - rows_ax.min()) / (axis_mv[0] - axis_mv[1])
+    rows, reads = [], []
+    for hold_pa, (lo, hi) in inks.items():
+        ink = np.all([(im[..., k] >= a) & (im[..., k] <= b)
+                      for k, (a, b) in enumerate(zip(lo, hi, strict=True))], 0)  # fmt: skip
+        ink[HOLD_ROWS:] = False
+        cols = [x for x in range(x0, x1) if ink[:, x].any()]
+        mid = np.array([np.median(np.flatnonzero(ink[:, x])) for x in cols])
+        tall = np.array([np.ptp(np.flatnonzero(ink[:, x])) for x in cols])
+        mv = axis_mv[0] - (mid - rows_ax.min()) / per_mv
+        sd = 1.4826 * np.median(np.abs(mv - np.median(mv)))
+        spikes = int((tall > SPIKE_MV * per_mv).sum())
+        rows += [(f"voltage at {hold_pa:.0f} pA", "DM1", float(np.median(mv)), sd, len(cols), "mV"),
+                 (f"spike columns at {hold_pa:.0f} pA", "DM1", spikes, np.nan, len(cols), "")]
+        reads.append((ax, [rows_ax.min() + (axis_mv[0] - np.median(mv)) * per_mv]))
+    df = pd.DataFrame(rows, columns=["observable", "glomerulus", "value", "sem", "n", "unit"])
+    return df.assign(source="Gouwens and Wilson 2009 Fig 1C"), {"path": path, "columns": reads}
+
+
 def summary(traces: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """The observables the traces give, one row each, beside the text's numbers."""
     rows = []
@@ -442,6 +479,7 @@ def main() -> int:
         bar_tables[name], bar_draws[name] = markers(name)
     for name in COLUMN_PANELS:
         bar_tables[name], bar_draws[name] = columns(name)
+    bar_tables["1C holds"], bar_draws["1C holds"] = hold_panel()
     spikes = {}
     for name in RASTER_PANELS:
         bar_tables[name], spikes[name], bar_draws[name] = raster(name)
