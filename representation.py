@@ -284,6 +284,11 @@ def report(sub: connectome.Connectome, p: lif.Params, arm: str, labels: tuple[st
           f"KCs; Turner's bar {kenyon.TURNER_RECRUITMENT[0]:.0%} +- "
           f"{kenyon.TURNER_RECRUITMENT[1]:.0%} across odours")  # fmt: skip
     print("  " + rec.round(4).to_string(index=False).replace("\n", "\n  "))
+    # Per class: the operating points differ by class and a plastic readout is class-specific
+    # (research-review-2026-09-16.md "The odour pathway").
+    by_class = pd.DataFrame({k: called.loc[idx].sum() for k, idx in kenyon.kcs(sub).items()})
+    print(f"  {arm}: recruited per KC class on Turner's criterion, cells\n  "
+          + by_class.to_string().replace("\n", "\n  "))  # fmt: skip
     print(f"  across the bank, mean +- SD: any spike on one trial "
           f"{rec.any_spike_1_trial.mean():.4f} +- {rec.any_spike_1_trial.std():.4f}, Turner's "
           f"criterion {rec.turner_criterion.mean():.4f} +- {rec.turner_criterion.std():.4f}, "

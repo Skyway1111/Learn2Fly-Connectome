@@ -49,6 +49,26 @@ regulated dynamically beside Dop1R1 in the same neurons. The similar labels name
 receptors, so evidence tables use the unambiguous name.
 [Hiramatsu 2025](https://doi.org/10.7554/eLife.98358.3)
 
+## The causal chain as implemented
+
+Four stages separate dopamine from an expressed efficacy. The working rule, `plasticity.RULE`,
+models some transitions mechanically and represents others by fitted gains. The table names
+which, so that a new state enters only where an intervention shows the boundary is wrong.
+
+| Stage | In the rule | Kind |
+|---|---|---|
+| Dopamine delivery | A DAN spike adds `Compartments.dose` to `D` on its compartment's KC rows; `D` clears saturably at `km`, `vmax` | Mechanistic form, constants fitted; a pulse unit is a normalised population pulse, not a concentration |
+| Receptor and transduction state | The KC trace `k`, the coincidence integral `k D`, and the cascade `D -> G -> IP3` at `tau_i` | Mechanistic form; the receptor arms delete a branch each |
+| Induction | Depression `exp(-eta_a * coincidence)`, potentiation `exp(-eta_e * IP3)` at a KC spike | Fitted gains on Handler's two pins; no explicit induction machinery |
+| Expressed efficacy | `w` per pair and compartment, clipped to `[0, W_MAX]`, mixed linearly into the kernel's factor | Presynaptic, one variable; no postsynaptic state |
+
+`camp` and `er` are observables fitted to Handler's Fig 5 shapes. `er` is incremented after the
+potentiation factor is applied and decays without reading anything back, and no update reads
+`camp`. A messenger intervention the rule can predict only by refitting `eta_a` and `eta_e`
+names the state the reduction lacks, roadmap 9's row 2. Pribbenow 2022's postsynaptic
+requirements are row 4: one presynaptic efficacy can express "not dependent on postsynaptic
+spikes" but not "entirely presynaptic storage".
+
 ## KC-to-MBON transmission and postsynaptic scope
 
 Measured biology: Hige's gamma-1pedc protocol pairs a 1 s odor with four 1 ms light pulses at 2 Hz.

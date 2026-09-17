@@ -30,6 +30,49 @@ before" means a named comparison model and a prediction it cannot make: Shiu 202
 whole brain, Jiang and Litwin-Kumar 2021 and Springer and Nawrot 2021 for the mushroom body
 ([published models](research/methods/published-models.md)).
 
+The steps from 9 converge on one milestone, set by the
+[review of e6fe6ae](research/validation/research-review-2026-09-16.md): **one sensory pathway,
+one validated learning compartment, one functional output and one interpretable feedback
+route under one frozen physiological configuration.** That circuit acquires an association from
+a single declared experience, answers a lure correctly, acquires a later association without
+indiscriminate rewriting, shows a predicted change under a targeted intervention, and does so
+with no reset between experiences. 9's induction rows and 14's sign-and-gain rows run now, 10
+to 12 alongside them, and 19's accounts from the start. Nothing waits on 13's scorecard, and
+no local learning change may degrade it unreported. The plan for the first block is
+[2026-09-16-induction](docs/plans/2026-09-16-induction.md).
+
+## Requirements every step from 9 carries
+
+Each was a caveat in a completed step's record. The review made them conditions of the next
+result, and a row that cannot meet one says so in its verdict.
+
+- **Interventions are as local as their source.** A recording preparation is one family's row
+  (`teaching.reversal`, `kenyon.preparation`), a network constant is a declared comparison arm,
+  and every block prints the cells its change reaches
+  ([evidence](research/methods/evidence.md#interventions)).
+- **Pins keep their conditions.** A reversal solved from a pipette is a prediction for that
+  preparation. A reversal or conductance fitted from one current at one hold is conditional on
+  the other unknown. A cross-species unitary is labelled so. None enters `lif` as a measurement.
+- **The closed loop converges as a loop.** Any change to the MBON-to-DAN routes, the launch
+  length, or a rule read inside the loop reruns `python teaching.py --blocks launch`: currents,
+  spikes, the teaching signal, the dose and the learned state together, at 10 ms and the block.
+- **Retention has four axes,** reported apart: elapsed time, retrieval count, interfering
+  associations, and background activity. At the measured 0.98778 per read, four reads keep 95%
+  of a contrast and ninety-six keep 31%, so "40 min" says nothing without the reads.
+- **Weak activity is a population, not a rate.** Every row states the fraction of cells, the
+  trial reliability, the timing and the spike-count distribution it drew. The mean rate alone is
+  neither a measurement nor a conservative bound in a nonlinear recurrent circuit.
+- **Memory is judged by usable information.** Stores are compared on one discrimination
+  criterion at matched acquisition, never on retained amplitude or a weight's survival alone.
+- **Two accounts, and a capacity.** Independent adaptive state, `interference.budget`'s drivers
+  and bytes, apart from the simulator's cost, and a declared association count at which the
+  acquisition, retention and interference trade-off is scored.
+- **Probes share their inputs.** A probe taken before and after training draws its raster from
+  a named stream, `Session.run(key=...)`, so a drift control is a check and not a subtraction.
+- **Every headline result is bundled.** `python model_identity.py --bundle` after the report:
+  the log, the tables, their digests, the identity lines and the environment, versioned under
+  `research/assets/bundles/`. Its instrument lives in the repository, never under `data/`.
+
 ### 1. Establish a continuous, measurable learning circuit. Complete
 
 Recorded in [circuit baseline](research/learning/circuit-baseline.md),
@@ -302,7 +345,10 @@ preparation, `data/retention-step7-odour.log`, 5 of 9 bounds: the dissimilar pai
 MBON05 at share 0.6667 where the similar pair reads 1.0000, MBON21 and MBON29 carry no gamma-4
 plastic synapse from either cue, so no second output exists, and the pair reaches the
 compartment through 5 and 6 gamma-4 synapses against the commanded cue's 747, so the two
-step-5 bounds miss on power and not on a mechanism.
+step-5 bounds miss on power and not on a mechanism. Re-read on 2026-09-16
+([retention](research/learning/retention.md#the-odour-driven-rows)): the recruited cells are
+all alpha/beta and alpha'/beta' cells and the plastic readout is gamma-only, so the miss is a
+class-specific operating point and not power. Step 12's entry.
 
 **Then the compartment-bank test**, only after the potentiation arm is settled, since a bank
 of stores that each mis-write weakly active cells measures the off-target write and not
@@ -343,20 +389,25 @@ a declared budget in both accounts, six seeds, with the bank comparison.
 ### 8. Close the teaching loop on the frozen circuit. Complete, on the second and third branches
 
 Recorded in [the teaching loop](research/learning/teaching-loop.md), `data/teaching-step8.log`,
-46 of 50 bounds, exit 1 for four scientific misses. **The MBON's reversal.** Hige's own
-voltage-clamp pipette, 1 mM KCl against the saline's 117 mM, gives -109.35 mV in the model's
-uncorrected frame, Inada's KC number to 0.05 mV, so `lif.E_I` -60 mV is refuted for this MBON at
-his own hold as step 6 refuted it for KCs at Inada's. The 26.6 nS APL shunt then hyperpolarizes:
-at the frozen cue MBON05's peak falls from -52.16 to -61.00 mV, below its own rest, and the mixed
-clamp read at the -60 mV hold turns from +29.4 pC inward to -355.1 pC outward. QX-314's unnamed
-salt is the open item, the only reading that would put the reversal above the hold.
+46 of 50 bounds, exit 1 for four scientific misses. **The MBON's reversal**, a prediction for
+the whole-cell voltage-clamp preparation and not an intact-fly value. Hige's own voltage-clamp
+pipette, 1 mM KCl against the saline's 117 mM, gives -109.35 mV in the model's uncorrected
+frame, Inada's KC number to 0.05 mV, so `lif.E_I` -60 mV is refuted for this MBON at his own
+hold as step 6 refuted it for KCs at Inada's. The 26.6 nS APL shunt then hyperpolarizes. On
+MBON05's own family row, the seam since the review, the frozen cue takes its peak from -52.16 to
+-62.80 mV, below its own rest, and the mixed clamp read at the -60 mV hold from +29.4 pC inward
+to -400.5 pC outward; the network arm read -61.00 mV and -355.1 pC because it hyperpolarized
+the APL too. QX-314's unnamed salt is the open item, the only reading that would put the
+reversal above the hold, and the spike dataset pools cell-attached recordings whose chloride is
+the cell's own.
 **The pin.** Step 1's named search closes negative: no Drosophila KC-to-MBON unitary or miniature
 current is published and Yamada, Davidson and Hige 2024 record the minis as too small to analyse.
 Against the one sourced unitary, Cassenaer and Laurent 2007's locust 1.58 +- 1.11 mV, the model
 reads 0.228 +- 0.160 mV, below its recorded minimum, and the KC-to-output level reaching it is
-6.936. That level is not adopted: it puts MBON05's peak clamp current nine times above Hige's
-recorded 200 pA, and MBON05's 0.208 GOhm input resistance is the anatomy rule's output where
-MBON-alpha3's recorded 926 MOhm would give 1.012 mV with no route change. The APL-to-MBON weight
+6.936. That level is not adopted, but it is uncalibrated rather than refuted: it puts MBON05's
+peak clamp current near 1,800 pA where Hige's gamma1pedc odour EPSCs "typically exceeded
+200 pA", a floor on another cell type; and MBON05's 0.208 GOhm input resistance is the anatomy
+rule's output where MBON-alpha3's recorded 926 MOhm would give 1.012 mV with no route change. The APL-to-MBON weight
 stays free, since no recording of it exists in any preparation.
 **The loop.** Second branch: at the frozen strengths no output cell spikes under any cue tested,
 so MBON05's 612 gamma-4 synapses deliver nothing and the loop is open. Third branch: the model's
@@ -395,7 +446,12 @@ feedback under the frozen rule, or the loop reads too weak with the missing stre
 
 ### 9. Distinguish persistence, forgetting, and recovery
 
-The induction rows run now, the storage and expression rows after 7. The induction rows carry
+Six rows in order, the induction rows first and the storage and expression rows after them,
+plan [2026-09-16-induction](docs/plans/2026-09-16-induction.md). A protected, slow or second
+state enters only on a failed row 5, or on a messenger intervention in row 2 that the fitted
+gains cannot express. It never enters because a weight decays.
+
+**Row 1, induction.** The induction rows carry
 4's audit ([transduction audit](research/learning/transduction-audit.md)): the fit's start,
 since Handler's two pins are unreachable from the tonic rest under `W_MAX` 8, 4.91 of headroom
 against 7.25 needed, so test a raised ceiling, a lower tonic rest through a sourced rate
@@ -415,6 +471,38 @@ at the adopted 100 ms clearance a single pulse writes 0.260 where 30 ms writes 0
 dense train separates them by under 1%; and under step 4's cooperative read the tiling count
 alone sets the resting point, 1.12 at 31 cells, 1.37 at 8 and 2.50 at 1, with retention nearly
 common, so the anatomy separates operating points and not timescales.
+
+**Row 2, the causal chain.** [Mechanisms](research/learning/mechanisms.md#the-causal-chain-as-implemented)
+names the four stages, dopamine delivery, receptor and transduction state, induction, and
+expressed efficacy, and which transitions the rule models and which it fits. Depression is an
+integrated coincidence and potentiation an IP3 read at a KC spike, while cAMP and ER calcium
+are observables that drive no update. The test: hold Handler's rasters fixed, delete or scale
+one messenger branch, the receptor arms `dopr1`, `dopr2` and `gq` and a cAMP or ER
+intervention, and predict both the messenger traces and the plasticity from the wild-type
+gains with no refit. A row that needs a refit under the arm names the state the reduction lacks.
+
+**Row 3, dopamine units and the sensor.** A pulse unit is a normalised population pulse, not
+a concentration. Contact counts, release per spike, extracellular volume, uptake and receptor
+sensitivity are not separable from it, so the tiling count's rows read as operating points and
+not as doses. The fluorescence decay is dopamine through GRAB-DA1m's kinetics: fit or bracket
+a sensor observation model, Sun 2018's 0.7 s in cells and about 3 s in slices, and carry the
+bracket through every induction comparison instead of letting the gains absorb it.
+
+**Row 4, the postsynaptic side.** Pribbenow 2022's appetitive induction needs postsynaptic
+nAChR alpha5, its expression alpha2 and Dlg, and plasticity traces form without KC output. One
+presynaptic efficacy cannot express all of that. Map each intervention to an operation on the
+model, predict which the rule can express, and declare the observation that would require a
+postsynaptic state before one is added.
+
+**Row 5, state sufficiency.** Build histories with matched present efficacy and matched fast
+variables, `Rule.w`, `k`, `dop`, `g` and `ip3` run out to equality, from different prior
+learning, then apply one subsequent input. If a biological target needs different future
+plasticity or retention across them, Zhao's interval-dependent interference, Yang's reminder
+recovery, Hige's CS+ held across reads, the model lacks a state. Then localize it, at the
+synapse or elsewhere in the recurrent circuit, at matched state. `retention.py --sufficiency`
+is the instrument.
+
+**Row 6, storage against expression.**
 Test whether the potentiation arm under tonic dopamine at 4's transduction is Berry's
 DAMB-dependent forgetting at hours, with Handler's Fig S3A explant decay as the passive
 constraint. Use Zhao's interference dissociations and Yang's reminder pathways as distinct
@@ -427,9 +515,12 @@ when they discriminate. Recovery probes run on snapshot branches and never train
   own intervention.
 - If Yang's recovery needs a state the model lacks: test circuit-distributed storage against
   a slow synaptic variable at matched state.
+- If row 5 finds no missing state and rows 2 to 4 hold: no protected state is filed.
+  Forgetting is the write rule on background and interference, and 14's loop is next.
 
 **Complete when:** acquisition controls and timed perturbations distinguish storage from
-expression and parallel encoding from transfer.
+expression and parallel encoding from transfer, row 2's messenger predictions and row 5's
+sufficiency verdict are recorded, and each block is bundled.
 
 ### 10. Correct the PN measurement and numerical comparison
 
@@ -437,6 +528,8 @@ Runs alongside 4 to 9. Use a converged coupled solver for the reduced cable. Res
 assumed SIZ threshold's location and uncertainty. Match somatic holding current, seal
 effects, and voltage frames. Compare hard and soft spike generation on the same inputs. Keep
 physiological and numerical calibration separate; retain the full cable as the observation reference.
+Fit conductance, reversal, membrane dynamics and the measurement conditions jointly where the
+data allow: one current at one hold fixes neither a conductance nor a reversal.
 
 - If the converged solver fires the PN at 1 to 5 Hz under the recorded voltage SD: adopt the
   reduction as the PN family's kernel row.
@@ -495,6 +588,22 @@ distribution, temporal structure, and held-out trains. Effective event rates are
 
 ### 12. Test the joint antennal-lobe circuit
 
+**Entry, the odour pathway's audit**, before any odour-driven learning row and before the
+milestone's sensory pathway is chosen. In step 7's declared preparation an odour cue writes no
+gamma-4 synapse, and the 2026-09-16 probe says why
+([retention](research/learning/retention.md#the-odour-driven-rows)): the 31 and 39 recruited
+cells are alpha/beta and alpha'/beta' cells and not one is a gamma cell, while the frozen plastic
+set is the gamma lobe's. `lif.FAMILIES` rests the gamma classes 40 mV below their Chen 2026
+ramp threshold, the alpha'/beta' classes 10 mV and the alpha/beta classes 32 mV, so the declared
+operating points decide which class an odour recruits before the mapping does. The audit in
+order: recruitment per class under one odour (`representation.report` prints it) against each
+class's operating point and the recorded per-class responses, Turner 2008 Fig 2E's counts and
+any gamma recording the search finds; laterality; the output and compartment selection;
+receptor-to-ORN mapping; PN recruitment; and the overlap of the recruited set with the
+compartment's plastic edges. Classify the zero as input physiology, mapping, or an unsuitable
+readout, and hand the milestone a readout the odour reaches. Ruled out already: the mapping and
+the readout are not the first failure, the class operating point is.
+
 Separate fast excitatory and inhibitory kinetics. Compare postsynaptic GABA-A and GABA-B and
 presynaptic GABA-B, individually and jointly, under a constrained reference leak. Add eLN
 electrical coupling with independently justified endpoints and conductance. Retest persistent
@@ -512,8 +621,10 @@ bounded failures remain explicit. No scalar correction or failed combination ide
 
 ### 13. Resolve recurrent circuits and publish one frozen physiology row
 
-Test central-complex resting activity, then LgAG1, WG4, FR1, and other active unresolved
-loops. Use receptor atlases as priors, preserve uncertain routes explicitly, and assess
+The gamma compartments' MBON-to-DAN routes come first, since 14's loop needs them, and no
+adoption from 9 or 14 lands without `python physiology.py` at the frozen identity beside it,
+any moved row reported with the adoption. Then test central-complex resting activity, then
+LgAG1, WG4, FR1, and other active unresolved loops. Use receptor atlases as priors, preserve uncertain routes explicitly, and assess
 mapping coverage. A stated zero is an exclusion assumption, not physiological validation.
 Every PPL1 cell is bilateral and the hemisphere rule sides it by a small majority, so a
 bilateral dose is an open choice for the gamma1pedc and alpha2sc compartments.
@@ -528,15 +639,24 @@ required-silencing failures, picrotoxin, nulls, and the circuits used for learni
 ### 14. Test autonomous teaching signals
 
 **From 8**, whose numbers are in [the teaching loop](research/learning/teaching-loop.md). 14 enters
-on a contested pin: the KC-to-output level 6.936 is the level that reaches the only recorded
-KC-to-MBON unitary, a locust one, and Hige's own 200 pA baseline and MBON05's unrecorded input
-resistance both argue against it, so every 14 row runs at the frozen strengths beside it. The
-feedback is inhibitory, so 14 inherits a rise where its branches expect a fall. Its first
-perturbation is therefore the sign test: silence MBON05 alone against MBON21 and MBON29 alone and
-read the gamma-4 DAN response, which separates Cohn 2015 Fig 3D's multisynaptic reading from an
-excitatory receptor the atlas gene list omits from a driver that recruited the cholinergic pair.
-Felsenberg's parallel opposing trace is a gamma-5 read and PAM01 carries the same sign question.
-A loop claim needs a launch length of 10 ms or shorter.
+on an uncalibrated pin: the KC-to-output level 6.936 reaches the only recorded KC-to-MBON
+unitary, a locust one, and nothing refutes it, since Hige's "typically exceeded 200 pA" is a
+floor on gamma1pedc odour EPSCs and MBON05's input resistance is unrecorded. Every 14 row
+therefore runs at the frozen strengths beside it. The feedback is inhibitory, so 14 inherits a
+rise where its branches expect a fall. Its two narrow experiments run now, plan
+[2026-09-16-induction](docs/plans/2026-09-16-induction.md). **The sign test**: silence MBON05
+alone against MBON21 and MBON29 alone, and read the gamma-4 DANs twice, the monosynaptic read
+of their input from the silenced cell and the network read with every other cell live. That
+separates Cohn 2015 Fig 3D's multisynaptic reading from an excitatory receptor the atlas gene
+list omits and from a driver that recruited the cholinergic pair. **The gain test**: the
+KC-to-MBON conductance, the MBON's input resistance, the APL loading and the observation
+geometry, discriminated together against Hige's gamma1pedc trace at matched cell type, cue and
+hold, never against 200 pA as a universal target, so that a larger synapse does not stand in
+for the wrong membrane. No DAN has to be a scalar prediction-error neuron: Jiang and
+Litwin-Kumar's error is a population mode, and a DAN response that rises after learning is
+wrong only if the whole pattern writes the wrong next update. Probes before and after a
+pairing draw one keyed raster. Felsenberg's parallel opposing trace is a gamma-5 read and
+PAM01 carries the same sign question. A loop claim needs a launch length of 10 ms or shorter.
 
 Its minimal form, step 8's re-exposure read, starts with 7's benchmark. The full step connects
 an identified sensory reinforcement pathway to the learning circuit, entering through step
@@ -585,6 +705,9 @@ the downstream circuit constraints without output-specific encoder refitting.
 
 Select FlyGym or flybody interfaces for the required feedback, validate the Windows runtime,
 and connect VNC output and sensory feedback with stated timing. Revisit the welfare policy.
+Start with a minimal closed environment before full embodiment. Success has to come through
+the modelled sensory and motor pathways, not through a hand-authored interface that supplies
+the answer.
 
 **Complete when:** the selected feedback or control behaviour depends on the modelled
 pathways and survives timing controls. Chemical-only GF motor output does not validate escape.
@@ -607,6 +730,17 @@ equal-budget null fits and retain ensembles to expose degeneracy and choose disc
 measurements. Extend the compartment
 bank of step 7 across the whole mushroom body. Test representation drift and generalization
 separately from fixed-code associative storage.
+
+The benchmark is behavioural
+([experiments](research/learning/experiments.md#the-continual-learning-benchmark)): correct
+responses to old cues, new cues and novel lures; different outcomes and contingencies; reversal
+and context change; learning under sensory variability; acquisition, false associations,
+retrieval errors and forgetting reported apart, at a declared capacity where the target is a
+favourable acquisition, retention and interference trade-off and not zero forgetting.
+Representation drift is its own criterion, since a protected weight at a moved address is not a
+memory. PC-ALM ([published models](research/methods/published-models.md#credit-assignment-comparators))
+is a credit-assignment comparator at the same task and budget, not a memory candidate: its
+duals reset on every inference.
 
 **Complete when:** gains survive new physiology and task conditions, ongoing learning remains
 within a declared state and compute budget, and each claimed biological or algorithmic advance

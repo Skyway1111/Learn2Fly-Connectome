@@ -549,6 +549,20 @@ def test_a_session_carries_pending_inputs_and_restores_them(
         np.testing.assert_allclose(value, state_arrays(split)[name], rtol=0, atol=1e-12)
 
 
+def test_a_keyed_stream_draws_the_same_raster_at_any_experience_count() -> None:
+    """Two probes a pairing apart share a raster under one key; the counter's streams do not."""
+    import session  # noqa: PLC0415 - the session is the thing under test
+
+    seed = session.experience_seed
+    assert seed(3, 0, "probe") == seed(3, 7, "probe") == seed(3, 7, key="probe")
+    assert seed(3, 0, "probe") != seed(3, 0)
+    assert seed(3, 0, "probe") != seed(3, 7)
+    assert seed(3, 0, "probe") != seed(3, 0, "reinforcement")
+    assert seed(3, 0, "probe") != seed(4, 0, "probe")
+    assert seed(3, 0, 11) == seed(3, 5, 11) != seed(3, 0, 12)
+    assert seed(3, 0) == 3 and seed(3, 1) != 3
+
+
 @pytest.mark.parametrize("backend", ["cpu", "f64"])
 def test_a_censored_launch_ends_the_session_until_a_snapshot_is_restored(
     fan_in: Callable, monkeypatch: pytest.MonkeyPatch, backend: str

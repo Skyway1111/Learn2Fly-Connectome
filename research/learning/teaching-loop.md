@@ -3,7 +3,8 @@
 Roadmap step 8's record. Every number is a model result from `python teaching.py` at six seeds
 unless labelled otherwise. Evidence: `data/teaching-step8.log`, 90 s, 46 of 50 declared bounds, exit
 1 for four scientific misses; `data/teaching-step8-{census,reversal,tests}.log` and
-`data/teaching-{pin,loops,dans,launch}.parquet`. Identity `code=e54cadd2a7a5b8c4
+`data/teaching-{pin,loops,dans,launch}.parquet`, bundle `teaching-step8`; the reversal on MBON05's
+own family row is `data/teaching-step8-local.log`, bundle `teaching-step8-local`. Identity `code=e54cadd2a7a5b8c4
 graph=27e368cac915e7ba`, rule `dfacca024c1686ca`, the frozen appetitive gamma-4 circuit
 `conditioning.FROZEN`. Plan [2026-09-16-teaching](../../docs/plans/2026-09-16-teaching.md).
 
@@ -34,14 +35,15 @@ saline. At `HOLD_MV` the driving force on the shunt goes from 0 to +49.35 mV. `l
 Wilson and Laurent 2005's PN pipette and is refuted for this MBON at Hige's own hold, as step 6
 refuted it for KCs at Inada's. The open item is QX-314, sold as the chloride and as the bromide salt
 with Hige naming neither: at 11 mM the reversal is -47.74 mV, above the hold, and the conclusion
-flips. The current-clamp solution settles the arm that matters for spikes, with no QX-314 and
--150.70 mV.
+flips. Every row is a prediction for its pipette, not an intact-fly value, and the current-clamp
+row, -150.70 mV, is not the condition of every spike observation: Hige pools cell-attached
+recordings, n 1 or 2 per figure, whose chloride is the cell's own.
 
 ## What the reversal does to the APL shunt
 
-Model result, the reference APL unless the row says otherwise. The -60 mV rows reproduce
-`circuit-baseline.md`'s table to its printed digits. `charge_pc` is the excitatory charge and
-carries no GABA term; `clamp_pc` is the mixed voltage-clamp read at `HOLD_MV`, inward positive.
+Model result, the reference APL unless the row says otherwise; the -60 mV rows reproduce
+`circuit-baseline.md`'s table to its printed digits. `charge_pc` is the excitatory charge with
+no GABA term, `clamp_pc` the mixed voltage-clamp read at `HOLD_MV`, inward positive.
 
 | Pattern | APL | E_I | Spikes | charge, pC | clamp, pC | Peak, mV | gi, nS |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -60,6 +62,14 @@ reports, and the 15 MOhm loading control loses its one spike. Silencing APL is t
 GABA conductance the reversal cannot matter, and 94.3 against 100.8 spikes is the residual GABA from
 other cells. Scope of the swap on the bounded circuit: 4,064 Kenyon cells take 236,149 GABA
 synapses, 97 MBONs 38,216, 340 DANs 19,899, APL 3,612, DPM 1,750.
+
+**On MBON05's own family row the shunt hyperpolarizes more.** `teaching.reversal` sets the
+type's `lif.E_I_FAMILY` row, 2 cells with 1,307 GABA synapses, beside the network swap as the
+comparison arm (`data/teaching-step8-local.log`, six seeds). At the frozen cue the peak falls to
+-62.80 mV and the mixed clamp read to -400.5 pC, at the largest pattern to -52.01 mV and
+-1259.1 pC, with `gi` at the -60 arm's 6.222 and 26.588 nS. The network swap above understated
+the effect, since it hyperpolarized the APL too, 0.66 and 0.84 nS less delivered. The pin grid
+moves only on MBON05, still silent at the pinned level at -109.35.
 
 ## The KC-to-MBON unitary, step 1's named search
 
@@ -82,19 +92,20 @@ Assumption, the pin. The uniform `lif.ROUTES` KC-to-output level reaching Cassen
 **6.936**, realising 1.542 mV, 0.976 of the target, with MBON21 at 1.225 and MBON29 at 0.790, all
 three inside the locust range. It is reported and not written into `lif.ROUTES`: it is a
 cross-species transfer from another cell class and a sharp electrode, and at that level MBON05's
-peak clamp current on the frozen 5% 100 Hz cue reaches about 1,800 pA against Hige's recorded
-"typically exceeded 200 pA". **Two sources pull opposite ways on one level at this connectome's
-contact counts.** The alternative reading is the cell, not the synapse: a unitary EPSP is the
+peak clamp current on the frozen 5% 100 Hz cue reaches about 1,800 pA where Hige's gamma1pedc
+odour EPSCs "typically exceeded 200 pA". That phrase is a floor on another cell type under an
+odour, not a ceiling on a gamma-4 cell under a commanded cue, so it does not refute the level.
+**The level is uncalibrated, and only a matched trace, the same cell type, cue and hold, can
+decide it**, roadmap 14's gain test. The alternative reading is the cell, not the synapse: a unitary EPSP is the
 synapse times the resistance, and MBON05's 0.208 GOhm is `R_X_N` over its 20,613 input synapses,
 not a recording. The only recorded MBON input resistance, MBON-alpha3's 926 +- 55 MOhm (Hafez 2023,
 n 5), puts the same synapse at **1.012 mV, inside the locust range with no change to the route**,
 and no recorded resistance for MBON-gamma4 or MBON-gamma1pedc exists to decide between them.
 
 Observation, a third negative. No recording of APL-to-MBON current, conductance or voltage exists in
-any preparation: Inada 2017, the only electrophysiological APL study, records APL onto KCs with
-amplitudes on figure axes alone, Lin 2014, Amin 2020 and Prisco 2021 are calcium imaging, and
-neither MBON voltage-clamp paper mentions APL or GABA, so the model's 596 APL synapses onto MBON05
-set that weight by contact count alone.
+any preparation: Inada 2017 records APL onto KCs with amplitudes on figure axes alone, Lin 2014,
+Amin 2020 and Prisco 2021 are calcium imaging, and neither MBON voltage-clamp paper mentions APL
+or GABA, so the model's 596 APL synapses onto MBON05 set that weight by contact count alone.
 
 ## The loops, anatomy
 
@@ -204,28 +215,20 @@ convergence of the loop, and a loop claim here is evidence at 10 ms or shorter.
 
 ## Branches
 
-- **"Too weak at the frozen strengths: name the missing strength."** Taken. Three candidates, one
-  with a source: the KC-to-MBON transmission, 0.228 mV against a locust 1.58, reached at route
-  level 6.936; MBON05's input resistance, 0.208 GOhm from the anatomy rule against MBON-alpha3's
-  recorded 926 MOhm, which closes most of the same gap alone; and the APL-to-MBON weight.
-- **"The DANs respond with the wrong sign: audit the routes and transmitters."** Taken, above: the
-  sign survives the audit and disagrees with Cohn Fig 3D.
-- **"The DAN response to a predicted cue's reinforcement falls through MBON feedback."** Not as
-  written: at the pinned level it **rises**, the feedback being inhibitory. Step 14's entry line is
-  in [the roadmap](../../to-do.md) at step 14, its one home.
-
-**The comparison models.** Springer and Nawrot 2021 build the loop from an **excitatory** MBON onto
-its compartment's DAN, so depressing that MBON shrinks the teaching signal; Jiang and Litwin-Kumar
-2021 meta-learn the output-circuit weights, so the sign is an outcome of training and not of
-anatomy. Neither carries connectome geometry, so neither predicts the projection's sign, count or
-laterality. This step does, and predicts the opposite of both.
+The roadmap's second and third branches are taken: "too weak at the frozen strengths" with the
+three candidate strengths named above, and "the wrong sign" surviving the transmitter audit
+against Cohn Fig 3D. The first, "falls through MBON feedback", is not as written, since at the
+pinned level the response **rises**. Step 14's entry line is in [the roadmap](../../to-do.md).
+The comparison models predict the fall: Springer and Nawrot 2021 build the loop from an
+excitatory MBON, so depressing it shrinks the teaching signal, and Jiang and Litwin-Kumar 2021
+meta-learn the output weights, so the sign is an outcome of training. Neither carries connectome
+geometry, and this step predicts the opposite of both.
 
 ## Findings and limitations
 
 - **A launch-length comparison reads identical arms unless it forces the host rule path.**
   `Session.run` builds a device view whenever `parallel.RULE_ON_DEVICE` is unset and a launch
-  length is given, then sets `chunk = steps`. The first run read 2, 10 and 50 ms bit for bit
-  identical on every column.
+  length is given, then sets `chunk = steps`, so the first run read every arm bit for bit identical.
 - **Two reinforcement probes taken a pairing apart do not share a raster.** `Session.snapshot`
   carries `experiences`, so branches from one snapshot match and a snapshot two experiences later
   does not. The silenced arm supplies the drift and every reported effect subtracts it.
@@ -240,11 +243,8 @@ laterality. This step does, and predicts the opposite of both.
 
 Limitations of the step:
 
-- The cue is commanded on KC terminals, so the APL cannot shape it: the GATE track measured that
-  every KC's membrane stays at rest there. Nothing here reads a KC's voltage, but the APL arms
-  cannot test inhibition of the cue itself and the pin grid's odour row is the only place they could.
-- The reversal seam moves `lif.E_I` for every GABA-receiving cell; the scope is measured above and
-  a per-family reversal in `lif.FAMILIES` is the minimal form, which the REVERSAL track owns.
-- The pin is a cross-species assumption and is not written into `lif.ROUTES`.
-- Cohn 2015's DAN traces are min-max normalised per trace, so the comparison is by sign and p alone,
-  and the paper measures no DAN response before against after pairing.
+- The cue is commanded on KC terminals, so the APL cannot shape it and every KC stays at rest
+  ([gate](gate.md)); only the pin grid's odour row tests inhibition of the cue itself.
+- The reversal is MBON05's family row in `lif.E_I_FAMILY`, both cells of the type, with the
+  network swap as the declared comparison arm. A cell row waits for a recording that needs one.
+- Cohn 2015 measures no DAN response before against after pairing, so sign is the only axis.

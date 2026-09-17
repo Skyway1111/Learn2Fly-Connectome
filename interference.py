@@ -268,6 +268,34 @@ def off_target(rule: dict, hz: float, draws: int = WEAK_DRAWS) -> float:
     return float(np.mean(out))
 
 
+VOLTAGE_CELLS, VOLTAGE_MS, VOLTAGE_CUE_AT = 20, 1400.0, 200.0
+
+
+def voltage_probe(circ: conditioning.Circuit, p: Params) -> pd.DataFrame:
+    """Each probed KC's membrane against rest under the commanded cue: the voltage gate's read."""
+    # `conditioning.commanded` forces the cue on KC terminals and drives no synapse, so this is
+    # what a voltage gate could see on the deciding instrument (gate.md "The voltage form").
+    cue = learning.cue_cells(circ)
+    weak = np.setdiff1d(circ.kcs, cue)
+    probe = np.concatenate([cue[:VOLTAGE_CELLS], weak[:VOLTAGE_CELLS]])
+    rest = lif.rules(circ.sub, p)["v_rest"][probe]
+    stims = [conditioning.commanded(cue, learning.RECORD.hz, VOLTAGE_CUE_AT,
+                                    learning.RECORD.cue_ms)]  # fmt: skip
+    rates = np.zeros(circ.sub.n)
+    rates[weak] = WEAK_HZ
+    stims += [replace(s, driven=True) for s in lif.background(rates, stims, VOLTAGE_MS)]
+    record = lif.simulate(circ.sub, p, stims, VOLTAGE_MS, 0.0, 0, probe=probe)
+    rows = []
+    for name, sel in (("cued", slice(0, VOLTAGE_CELLS)), ("weak", slice(VOLTAGE_CELLS, None))):
+        d = record.v[sel] - rest[sel, None]
+        rows.append({"cells": name, "kcs": int(d.shape[0]),
+                     "spikes": int(np.isin(record.neuron, probe[sel]).sum()),
+                     "max_mv": float(d.max()), "mean_mv": float(d.mean()),
+                     "min_mv": float(d.min()), "steps_above_rest": int((d > 0).sum()),
+                     "steps": int(d.size)})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
 def gate_forms(forms: dict[str, dict] = GATE_FORMS,
                rates: Sequence[float] = WEAK_SWEEP) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Each form refit on Handler's two pinned ratios, its declared rows, and its off-target
@@ -342,10 +370,12 @@ def budget(graph: connectome.Connectome, circ: conditioning.Circuit,
     rule = Rule.new(comp, 1)
     labelled = int(np.count_nonzero(comp.share))
     drivers = len({(int(comp.kc_row[e]), int(col)) for e, col in np.argwhere(comp.share > 0)})
-    return pd.DataFrame([{"rule_states": rule.states, "labelled": labelled, "drivers": drivers,
+    return pd.DataFrame([{"rule_states": rule.states, "rule_bytes": rule.nbytes,
+                          "labelled": labelled, "drivers": drivers,
                           "edges": int(comp.edges.size), "kc_rows": int(comp.kcs.size),
                           "compartments": len(plasticity.COMPARTMENTS),
-                          "comparator_state": fly.state}])  # fmt: skip
+                          "comparator_state": fly.state,
+                          "comparator_bytes": int(fly.w.nbytes)}])  # fmt: skip
 
 
 def comparator(circ: conditioning.Circuit) -> pd.DataFrame:
@@ -546,9 +576,21 @@ if __name__ == "__main__":
     ap.add_argument("--match", action="store_true", help="the matched-acquisition scalars, no card")
     ap.add_argument("--gate", action="store_true", help="the gate as a rule form, no card")
     ap.add_argument("--comparator", action="store_true", help="the sparse comparator, no card")
+    ap.add_argument(
+        "--voltage",
+        action="store_true",
+        help="the KC membrane under the commanded cue, the voltage gate's read",
+    )
     ap.add_argument("--blocks", nargs="+", help="the blocks to run")
     ap.add_argument("--seeds", type=int, default=SEEDS)
     args = ap.parse_args()
+    if args.voltage:
+        t0 = time.perf_counter()
+        got = voltage_probe(conditioning.circuit(connectome.load()), reflexes.PARAMS)
+        print(f"v - v_rest per probed KC under the commanded cue, {WEAK_HZ:g} Hz weak activity, "
+              f"{VOLTAGE_MS:g} ms, wall {time.perf_counter() - t0:.1f}s")  # fmt: skip
+        learning.show(got, 6)
+        raise SystemExit(0)
     if args.match:
         base = acquisition(plasticity.RULE)
         print(f"the absent arm's one-KC acquisition {base:.9f}")

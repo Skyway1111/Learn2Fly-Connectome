@@ -151,29 +151,37 @@ def pinned_reversal() -> float:
     return float(reversals().set_index("pipette").loc[PINNED_PIPETTE, "model_frame_mv"])
 
 
-@contextlib.contextmanager
-def reversal(mv: float | None) -> Iterator[None]:
-    """`lif.E_I` at `mv` for the block; None leaves the network constant alone.
+REVERSAL_SCOPE = ("type", PRIMARY)  # the recorded cell's family: Hige's pipette, not the network
+HEMISPHERES = 2  # a type's cells: one per hemisphere
 
-    The seam. `lif.E_I` is one network constant, so this moves every GABA-receiving cell and not
-    the MBON alone, and `scope` measures which. A per-family reversal in `lif.FAMILIES` is the
-    minimal form; the REVERSAL track owns it.
+
+@contextlib.contextmanager
+def reversal(mv: float | None, scope: tuple | None = REVERSAL_SCOPE) -> Iterator[None]:
+    """The GABA-A reversal at `mv` on `scope`'s family for the block; `mv` None changes nothing.
+
+    A recording preparation is one family's `lif.E_I_FAMILY` row, read per neuron by both
+    kernels and by the clamp read. `scope` None moves the network constant `lif.E_I` instead,
+    every GABA-receiving cell at once: the declared comparison arm, whose reach `scope()` counts.
     """
-    kept = lif.E_I
-    if mv is not None:
+    kept, rows = lif.E_I, dict(lif.E_I_FAMILY)
+    if mv is not None and scope is None:
         lif.E_I = mv
+    elif mv is not None:
+        lif.E_I_FAMILY[scope] = mv
     try:
         yield
     finally:
         lif.E_I = kept
+        lif.E_I_FAMILY.clear()
+        lif.E_I_FAMILY.update(rows)
 
 
-def scope(sub: connectome.Connectome) -> pd.DataFrame:
-    """Per class, the cells of `sub` with GABA input: what a change of `lif.E_I` moves."""
+def scope(sub: connectome.Connectome, key: tuple | None = None) -> pd.DataFrame:
+    """Per class, the cells of `sub` with GABA input a reversal on `key` moves; None, all."""
     gaba = (sub.neurons.nt == "gaba").to_numpy()
     onto = np.bincount(sub.post, np.abs(sub.weight) * gaba[sub.pre], sub.n)
     labels = sub.neurons["class"].fillna(sub.neurons.type).fillna("unlabelled")
-    hit = onto > 0
+    hit = (onto > 0) & (True if key is None else lif.family(sub, key))
     table = pd.DataFrame({"class": labels[hit].to_numpy(), "gaba": onto[hit]})
     return (
         table.groupby("class")
@@ -369,36 +377,48 @@ def reversal_block(
     print(f"pinned on {PINNED_PIPETTE}: E_I {pinned:.4g} mV in the model's frame against the "
           f"network's {lif.E_I:g}; at HOLD_MV {HOLD_MV:g} the driving force on the shunt goes "
           f"from {HOLD_MV - lif.E_I:+.4g} to {HOLD_MV - pinned:+.4g} mV")  # fmt: skip
-    print("the scope of a global E_I change on the bounded circuit, cells with GABA input:")
+    local = scope(circ.sub, REVERSAL_SCOPE)
+    print(f"the recording preparation's scope, {REVERSAL_SCOPE} cells with GABA input:")
+    learning.show(local, 0)
+    print("the network arm's scope, every cell of the bounded circuit with GABA input:")
     learning.show(scope(circ.sub), 0)
     patterns = [(conditioning.FROZEN["cue"]["fraction"], conditioning.FROZEN["cue"]["hz"]),
                 (conditioning.FRACTIONS[-1], conditioning.RATES_HZ[-1])]  # fmt: skip
+    arms = (("network -60", None, None), (f"{PRIMARY} {pinned:.4g}", pinned, REVERSAL_SCOPE),
+            (f"network {pinned:.4g}", pinned, None))  # fmt: skip
     frames = []
-    for mv in (lif.E_I, pinned):
-        with reversal(mv):
-            frames.append(conditioning.apl_rows(circ, p, seeds, patterns).assign(e_i=mv))
+    for arm, mv, key in arms:
+        with reversal(mv, key):
+            frames.append(conditioning.apl_rows(circ, p, seeds, patterns).assign(arm=arm))
     df = pd.concat(frames, ignore_index=True)
-    print(f"\nthe APL rows at both reversals, {seeds} seeds; "
-          "circuit-baseline.md's table is the -60 mV half:")  # fmt: skip
-    print(conditioning.summary(df[df.output == PRIMARY], ["e_i", "fraction", "hz", "apl"],
+    print(f"\nthe APL rows at the three arms, {seeds} seeds; circuit-baseline.md's table is the "
+          "network -60 arm, and the family arm is the recording preparation:")  # fmt: skip
+    print(conditioning.summary(df[df.output == PRIMARY], ["arm", "fraction", "hz", "apl"],
                                ("spikes", "charge_pc", "clamp_pc", "peak_mv", "gi_ns")))  # fmt: skip
     ref = df[(df.output == PRIMARY) & (df.role == "output") & (df.apl == "reference")]
-    top = ref[(ref.fraction == patterns[1][0]) & (ref.hz == patterns[1][1])].groupby("e_i")
+    top = ref[(ref.fraction == patterns[1][0]) & (ref.hz == patterns[1][1])].groupby("arm")
     peak, clamp = top.peak_mv.mean(), top.clamp_pc.mean()
-    charge = ref.groupby(["e_i", "fraction"]).charge_pc.mean().unstack(0)
-    moved = float((charge[pinned] / charge[lif.E_I] - 1).abs().max())
+    base, family, network = (arm for arm, _, _ in arms)
+    charge = ref.groupby(["arm", "fraction"]).charge_pc.mean().unstack(0)
+    moved = float((charge[family] / charge[base] - 1).abs().max())
     print(f"\nat {patterns[1][0]:.0%} of the KCs at {patterns[1][1]:g} Hz the reference APL takes "
-          f"{PRIMARY}'s peak from {peak.loc[lif.E_I]:.2f} to {peak.loc[pinned]:.2f} mV and its "
-          f"mixed clamp charge from {clamp.loc[lif.E_I]:+.1f} to {clamp.loc[pinned]:+.1f} pC; the "
-          f"excitatory charge moves {moved:.2e} of itself, since it carries no GABA term")  # fmt: skip
+          f"{PRIMARY}'s peak from {peak.loc[base]:.2f} to {peak.loc[family]:.2f} mV on its own "
+          f"family and to {peak.loc[network]:.2f} on the network arm, its mixed clamp charge from "
+          f"{clamp.loc[base]:+.1f} to {clamp.loc[family]:+.1f} and {clamp.loc[network]:+.1f} pC; "
+          f"the excitatory charge moves {moved:.2e} of itself, since it carries no GABA term")  # fmt: skip
     return [
         (
             f"reversal: every stated pipette but {QX_PIPETTE} puts E_Cl below {HOLD_MV:g} mV",
             bool(table[table.pipette != QX_PIPETTE].below_hold.all()),
         ),
         (
-            f"reversal: the pinned reversal lowers {PRIMARY}'s peak against the network's E_I",
-            bool(peak.loc[pinned] < peak.loc[lif.E_I]),
+            f"reversal: the preparation's row reaches {REVERSAL_SCOPE} alone, "
+            f"{int(local.cells.sum())} cells",
+            set(local.index) <= {"MBON"} and int(local.cells.sum()) <= HEMISPHERES,
+        ),
+        (
+            f"reversal: the pinned reversal on its own family lowers {PRIMARY}'s peak",
+            bool(peak.loc[family] < peak.loc[base]),
         ),
         (
             f"reversal: the excitatory charge readout does not move with E_I, {moved:.1e}",
@@ -521,18 +541,19 @@ def pin_block(
             grid.extend(conditioning.read(circ, s, conditioning.CUE_AT_MS, 0.0, p, stimulus=label,
                                           e_i=mv, level=at, apl_scale=scale, seed=0))  # fmt: skip
 
-    for mv in (lif.E_I, pinned_reversal()):
+    for mv in (None, pinned_reversal()):  # the network's -60, then the preparation's own row
+        e_i = lif.E_I if mv is None else mv
         with reversal(mv):
             for label, stims in commanded.items():
                 # The APL-to-MBON sweep is a graph change, so every scale runs in one batch.
-                read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], stims, label, mv)
+                read_arms([(apl_arm(circ, x), 1.0, x) for x in APL_SCALES], stims, label, e_i)
             for at in (*ROUTE_LEVELS[1:], level):  # a ROUTES change, one context each
                 with operating.routes(route_table(at)):
                     for label, stims in commanded.items():
-                        read_arms([(circ.sub, at, 1.0)], stims, label, mv)
+                        read_arms([(circ.sub, at, 1.0)], stims, label, e_i)
             with conditioning.apl_resistance(LOADED_MOHM):  # the odour cue's loading control
                 read_arms([(circ.sub, 1.0, 1.0), (apl_arm(circ, 0.0), 1.0, 0.0)], odour,
-                          f"odour {ODOUR}", mv)  # fmt: skip
+                          f"odour {ODOUR}", e_i)  # fmt: skip
     df = pd.DataFrame(grid)
     out = mbon_rows(df)
     print("\nMBON spikes over the read window, one seed, by cue, reversal, KC route level and "
@@ -880,7 +901,8 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
         if only is not None and name not in only:
             continue
         learning.identity(circ, p, plasticity.RULE, block=name, reversal=pinned_reversal(),
-                          optical_ns=OPTICAL_NS, cue_hz=CUE_HZ)  # fmt: skip
+                          reversal_scope=REVERSAL_SCOPE, optical_ns=OPTICAL_NS,
+                          cue_hz=CUE_HZ)  # fmt: skip
         started = time.perf_counter()
         try:
             checks = block(c, circ, p, seeds)

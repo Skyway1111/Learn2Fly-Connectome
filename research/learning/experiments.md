@@ -123,6 +123,43 @@ An ablation need not fail retention by definition.
 If it prevents acquisition, it has not isolated retention.
 A shuffle preserving sparse expansion tests wiring, not the necessity of sparsity.
 
+## The continual-learning benchmark
+
+Counterfactual weight differences show what a write left behind. They do not show that one
+behaving system retrieves the right association without those counterfactuals, and a
+comparator's signal can rise after later training. From step 19 the benchmark is behavioural,
+at a declared capacity, and reports each of these apart:
+
+| Measure | Read |
+|---|---|
+| Old cues, new cues, novel lures | The response to each, and the false-association rate on lures |
+| Different outcomes and contingencies | Two reinforcers, and a cue whose outcome changes |
+| Reversal and context change | The response after reversal, and after a context shift |
+| Sensory variability | Acquisition and retrieval when the cue varies in concentration and trial |
+| Acquisition, retrieval errors, forgetting | Each its own column, never a combined score |
+
+The target at the declared capacity is a favourable acquisition, retention and interference
+trade-off, not zero forgetting. Representation drift is its own criterion, tested apart from
+fixed-code storage: a protected weight at a moved address is not a memory.
+
+## Two accounts
+
+`interference.budget` reports both. The information account counts what can carry learned
+information: the labelled strengths, and among them the drivers, pairs of KC row and compartment
+that take distinct updates. The memory account, `Rule.nbytes`, counts every byte a backend
+carries per replicate. The two differ by role:
+
+| Array | Role | Carries learned information across experiences |
+|---|---|---|
+| `w` | efficacy per pair and compartment | yes, the drivers among the labelled strengths |
+| `k`, `tk` | the KC calcium trace and its stamp | no, a trace of seconds |
+| `dop`, `g`, `ip3` | dopamine and the cascade per pair and compartment | no, traces of seconds |
+| `camp`, `er` | observables | no |
+| `alpha`, `beta`, `ts`, `coin` | the affine map since `apply`, bookkeeping | no |
+| `factors` | the kernel's read of `w` | no, derived |
+
+The computational account is the report's wall time, stated beside both.
+
 ## Reminder and persistence branches
 
 A read or reminder can itself change memory.

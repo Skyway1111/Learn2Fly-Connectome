@@ -62,19 +62,34 @@ def test_the_driving_force_at_the_hold_does_not_depend_on_the_frame() -> None:
     assert uncorrected > 0  # at Hige's hold the shunt carries an outward current
 
 
-def test_the_reversal_seam_restores_the_network_constant(full: connectome.Connectome) -> None:
-    del full
-    kept = lif.E_I
-    with teaching.reversal(teaching.pinned_reversal()):
-        assert lif.E_I == pytest.approx(teaching.pinned_reversal())
-        # The clamp read follows the module constant, so no second clamp function is needed.
+def test_the_reversal_seam_is_one_family_row_and_restores_both_tables(
+    full: connectome.Connectome,
+) -> None:
+    """The preparation is `E_I_FAMILY`'s MBON05 row; the network arm is `lif.E_I`; both restore."""
+    circ = conditioning.circuit(full)
+    kept, rows = lif.E_I, dict(lif.E_I_FAMILY)
+    pinned = teaching.pinned_reversal()
+    mbon05, apl = circ.outputs[conditioning.PRIMARY], circ.sub.select(["APL"])[0]
+    with teaching.reversal(pinned):
+        assert lif.E_I == kept
+        assert lif.E_I_FAMILY[teaching.REVERSAL_SCOPE] == pytest.approx(pinned)
+        e_i = lif.by_family(circ.sub, lif.E_I_FAMILY, lif.E_I)
+        assert e_i[mbon05] == pytest.approx(pinned)
+        assert e_i[apl] == kept  # the APL, and every cell outside the family, keeps the network's
+        # The clamp read takes the probed cell's own reversal, as `conditioning.read` hands it.
         g = np.array([[0.0], [1.0], [0.0], [0.0]])
-        assert lif.clamp_current(g, conditioning.HOLD_MV)[0] == pytest.approx(
-            -(lif.E_I - conditioning.HOLD_MV)
+        assert lif.clamp_current(g, conditioning.HOLD_MV, e_i[mbon05])[0] == pytest.approx(
+            -(pinned - conditioning.HOLD_MV)
         )
+    assert lif.E_I == kept
+    assert lif.E_I_FAMILY == rows
+    with teaching.reversal(pinned, None):  # the declared comparison arm moves the constant
+        assert lif.E_I == pytest.approx(pinned)
+        assert lif.E_I_FAMILY == rows
     assert lif.E_I == kept
     with teaching.reversal(None):
         assert lif.E_I == kept
+        assert lif.E_I_FAMILY == rows
 
 
 # The loop census, against the graph it is read from.
@@ -207,10 +222,8 @@ def test_the_pam_cluster_carries_the_inhibitory_glutamate_receptor_prior() -> No
     assert not any("Nmdar" in g or "Kai" in g for gs in build_routes.GENES.values() for g in gs)
 
 
-def test_the_scope_of_a_global_reversal_change_names_the_kenyon_cells(
-    full: connectome.Connectome,
-) -> None:
-    """`lif.E_I` is one network constant: the block must report who else moves."""
+def test_the_scope_of_each_reversal_arm_is_counted(full: connectome.Connectome) -> None:
+    """The network arm reaches every GABA-receiving cell; the preparation reaches MBON05 alone."""
     circ = conditioning.circuit(full)
     out = teaching.scope(circ.sub)
     assert "Kenyon_Cell" in out.index
@@ -219,3 +232,6 @@ def test_the_scope_of_a_global_reversal_change_names_the_kenyon_cells(
     onto = np.bincount(circ.sub.post, np.abs(circ.sub.weight) * gaba[circ.sub.pre], circ.sub.n)
     assert out.cells.sum() == (onto > 0).sum()
     assert out.gaba_synapses.sum() == pytest.approx(onto.sum())
+    local = teaching.scope(circ.sub, teaching.REVERSAL_SCOPE)
+    assert set(local.index) == {"MBON"}
+    assert local.cells.sum() == lif.family(circ.sub, teaching.REVERSAL_SCOPE).sum() <= 2

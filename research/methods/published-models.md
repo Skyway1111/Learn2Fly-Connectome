@@ -92,3 +92,22 @@ background, a biochemical cascade fit on recordings, or the crepine's contacts.
   excitatory MBON; a sigmoid DAN rate encodes the prediction error, so DAN-gated depression
   of the MBON drive that feeds the DAN makes the teaching signal shrink as the association is
   learned, giving single-trial step-like acquisition and extinction as a parallel opposing trace.
+
+## Credit-assignment comparators
+
+### Seely and Gould 2026, "Augmented Lagrangian Predictive Coding", arXiv:2605.31022
+- Paper: https://arxiv.org/abs/2605.31022 ; code: https://github.com/SakanaAI/pc-alm (MIT, JAX).
+- Method: predictive coding whose per-layer residual `r_l = h_l - f_l(h_{l-1})` accumulates
+  into a layer-local multiplier, `lambda_l <- lambda_l + alpha r_l`, so inference carries credit
+  through the depth and the weight update approaches backpropagation's. Proposition 3's linear
+  convergence holds for linear networks at fixed weights. The nonlinear case is empirical.
+- Checked on the code, 2026-09-16: `run_pcalm` initialises the hidden states from a forward
+  pass and the duals as zeros on every call. `stop_gradient` is applied to the inferred states
+  and duals before the augmented objective is differentiated with respect to the weights. The
+  optimizer is Adam, batches are shuffled, and every headline run is one epoch of MNIST or
+  Fashion-MNIST on residual MLPs.
+- Role here: a credit-assignment comparator for step 19's learned-representation rows, at the
+  same sequential task, memory budget and old-memory tests as the rule. Its duals persist
+  within one inference and never across experiences, so the method stores nothing between
+  them and is not a candidate memory mechanism. A biological reading would first have to name
+  the residual's physical route and an intervention that separates it from simpler mechanisms.

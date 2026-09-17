@@ -189,17 +189,18 @@ def optical(dans: np.ndarray, first: float, ns: float) -> list[Stimulus]:
 
 
 def mbon(  # noqa: PLR0913 - the record, the probe row, the cell, the window, the probe's origin
-    s: lif.Spikes, k: int, cell: int, t0: float, origin: float, p: lif.Params
-) -> dict[str, float]:
+    s: lif.Spikes, k: int, cell: int, t0: float, origin: float, p: lif.Params,
+    e_i: float | None = None,
+) -> dict[str, float]:  # fmt: skip
     """Spikes over the window less the pre-window's; the charge at HOLD_MV; the mixed read."""
-    # Charge is (ge + gs) times the driving force over the window in pC; the probe's
-    # conductances ignore the cell's own spikes, so one run gives spikes and charge.
+    # Charge is (ge + gs) times the driving force over the window in pC, the probe's conductances
+    # ignoring the cell's own spikes; the mixed read takes the cell's own reversal `e_i`.
     a, width = p.steps(t0 - origin), p.steps(WINDOW_MS)
     if a < 0 or a + width > s.g.shape[2]:  # a truncated window reads a silently smaller charge
         msg = f"the {WINDOW_MS:g} ms window at {t0 - origin:g} ms is outside the trial's probe"
         raise ValueError(msg)
     g = s.g[k, :, a : a + width]
-    clamp = lif.clamp_current(g, HOLD_MV)  # pA, inward negative
+    clamp = lif.clamp_current(g, HOLD_MV, e_i)  # pA, inward negative
     idx = np.array([cell])
     return {
         "spikes": s.count(idx, t0, t0 + WINDOW_MS) - s.count(idx, t0 - WINDOW_MS, t0),
@@ -243,10 +244,12 @@ def read(  # noqa: PLR0913 - the record, its window, and the labels the caller h
     # `censored` overrides the record's flag where the caller knows more: the protocol's
     # trial spans two launches, and either one censoring makes the whole trial partial.
     flag = s.censored if censored is None else censored
+    e_i = lif.by_family(circ.sub, lif.E_I_FAMILY, lif.E_I)  # each probed cell's own reversal
     return [
-        {**key, "output": t, "role": role, **mbon(s, k, i, cue, origin, p), "censored": flag}
+        {**key, "output": t, "role": role, **mbon(s, k, i, cue, origin, p, float(e_i[i])),
+         "censored": flag}
         for k, (t, role, i) in enumerate(probed(circ))
-    ]
+    ]  # fmt: skip
 
 
 def duration() -> float:

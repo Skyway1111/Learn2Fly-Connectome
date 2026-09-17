@@ -6,9 +6,8 @@ unless labelled otherwise. Evidence: `data/bank-step7-entry.log` and `.parquet`,
 `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log`, the plan
 [2026-09-16-bank](../../docs/plans/2026-09-16-bank.md). Identity `graph=27e368cac915e7ba`,
 `code=e3423e2e9ccfc0da` for the entry condition and `0b49aaf5e97e384b` for the bank, rule
-`dfacca024c1686ca`: the [gate record](gate.md) settled the potentiation arm on the roadmap's
-second branch, so the bank ran on the rule as step 4 froze it. The suite passes 239 tests,
-`data/bank-step7-tests.log`.
+`dfacca024c1686ca`, the rule as step 4 froze it since the [gate record](gate.md) settled the
+potentiation arm on the roadmap's second branch. Bundle `bank-step7`.
 
 ## The finding
 
@@ -163,6 +162,9 @@ cue-only reads that end it, each worth 1% of a pairing. Of A's signal, the share
 Their readout is `u_1` alone, so a memory that has sunk into the slower beakers leaves the
 efficacy the postsynaptic cell sees, which is the quantity our strengths report. Their
 signal-to-noise ratio stays above 1 throughout, because the noise decays with the signal.
+Retained amplitude ranks nothing: 0.12 at an SNR of 2.72 and 0.266 under reads are not on one
+scale, and which store remembers better is decided on one discrimination criterion at matched
+acquisition, every store comparison's requirement from step 9 on ([roadmap](../../to-do.md)).
 
 ## The tiling count: the anatomy's own per-compartment difference
 
@@ -225,26 +227,24 @@ single store is better at every time.
 
 ## Limits
 
-Weak activity in unintended cells is absent by design. The roadmap orders the bank after the
-potentiation arm because a bank of stores that each mis-write weakly active cells measures the
-off-target write; the arm is settled without a gate, so that write is still in the rule, and at
-the sourced 0.5 Hz it outweighs the cued write 12.7 to 1
+Weak activity in unintended cells is absent by design: a bank of stores that each mis-write
+weakly active cells measures the off-target write, which is still in the rule and at the sourced
+0.5 Hz outweighs the cued write 12.7 to 1
 ([interference](interference.md#weak-activity-in-unintended-cells)). Every row here is
-therefore compartment diversity under commanded cues on a tonic background, and the bank under
-weak activity is an open experiment. The summed readout is a declared observation map: no cell
+compartment diversity under commanded cues on a tonic background, and the bank under weak
+activity is an open experiment. The summed readout is a declared observation map: no cell
 reads MBON05 and MBON07 together, and each is reported beside the sum for that reason.
 
 The alpha1 constants are a hypothesis with no timing data behind them. The rest correction
 0.966039 transfers one measured relaxation to every column's closed form, since the slow
-column's own is 18 h. The cue is a prefix of the bank circuit's own permutation per class, not
-the frozen circuit's gamma prefix.
+column's own is 18 h. The cue is the bank circuit's own per-class prefix, not the frozen gamma one.
 
 ## Sources
 
 The constraints the roadmap names, all in [mechanisms](mechanisms.md): Aso and Rubin 2016's
 compartment decays and gamma1pedc's capacity, Hige 2015's 40 min in gamma1pedc, Handler 2019's
-Fig S1B tens of minutes in gamma4 with Figs 2E and 6E's timing curve and two pins, Berry 2012's
-hour-scale forgetting, and Ichinose 2015's MBON-alpha1 loop and 24 h memory. Benna and Fusi
-2016, Nature Neuroscience 19:1697, preprint [arXiv:1507.07580](https://arxiv.org/abs/1507.07580).
+Fig S1B, timing curve and two pins, Berry 2012's hour-scale forgetting, and Ichinose 2015's
+MBON-alpha1 loop. Benna and Fusi 2016, Nature Neuroscience 19:1697, preprint
+[arXiv:1507.07580](https://arxiv.org/abs/1507.07580).
 [Representation](representation.md#state-sufficiency-and-molecular-abstraction) holds the
 hypothesis.

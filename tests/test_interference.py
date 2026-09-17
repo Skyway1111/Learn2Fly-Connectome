@@ -231,3 +231,26 @@ def test_every_declared_gate_form_names_only_rule_keys() -> None:
     keys = set(plasticity.RULE) | set(plasticity.GATE)
     for spec in interference.GATE_FORMS.values():
         assert set(spec) <= keys
+
+
+def test_the_budget_counts_bytes_beside_states_and_the_comparator_s() -> None:
+    """The memory account: every array the backend advances plus the factor, per replicate."""
+    r = observed([(100.0, 1), (350.0, 0)], 500.0, rule=TEST_RULE)
+    c = r.dop.shape[2]
+    arrays = [getattr(r, name) for name in (*plasticity.DEVICE_STATE, "factors")]
+    assert r.nbytes == sum(a.nbytes for a in arrays) // r.w.shape[0]
+    assert r.nbytes == (9 * c + 2) * 8 + c * 8 + 4  # (N, C) f64 traces, k and tk, w, f32 factor
+    fly = interference.Fly(5)
+    assert fly.w.nbytes == 5 * 2 * 8
+
+
+def test_the_voltage_probe_reads_every_kc_at_or_below_rest_under_a_commanded_cue(
+    circ: conditioning.Circuit,
+) -> None:
+    """gate.md "The voltage form": a commanded cue delivers no depolarisation to read."""
+    got = interference.voltage_probe(circ, reflexes.PARAMS)
+    assert got.cells.tolist() == ["cued", "weak"]
+    assert (got.kcs == interference.VOLTAGE_CELLS).all()
+    assert got.spikes.loc[0] > 0  # the cue's own forced spikes are recorded
+    assert (got.max_mv <= 0.0).all()
+    assert (got.steps_above_rest == 0).all()

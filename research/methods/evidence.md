@@ -21,6 +21,13 @@ Record graph release and selection, source revision/hash, live rules, input prot
 observation model, precision, seed count, and censoring. Module-level tables can change the
 model while `Params` remains unchanged. `model_identity.py` records these inputs.
 
+Bundle a headline result after its report: `python model_identity.py --bundle <label>
+<log> <tables...>` writes `research/assets/bundles/<label>.json` with each file's SHA-256,
+the identity and rule lines the log printed, the seed count and the environment.
+`--check <label>` recomputes the digests. The files stay under the ignored `data/`, the
+manifest is versioned, and the record cites its label. An instrument a record or a required
+check invokes lives in the repository, never under `data/`.
+
 Record sex, age, genotype, temperature, saline, junction-potential convention, recording
 site, holding current, and input history when the source supplies them. MaleCNS is one male
 specimen; physiology often comes from other specimens and preparations. A missing field
@@ -56,6 +63,15 @@ An intervention that rescues a result identifies an effective manipulation. Caus
 attribution requires an additional observable or perturbation that distinguishes alternatives.
 Mechanisms known to coexist can be tested jointly, with controlled comparisons to identify
 their contributions. A failed joint intervention does not identify the failed component.
+
+An intervention's scope is part of its contract. A recording preparation is one family's row
+(`teaching.reversal`, `kenyon.preparation`). A network constant is a separate declared arm.
+The block prints the population each reaches (`teaching.scope`). A cell-level override
+enters when a recording needs one. A reversal or conductance solved from one current at one
+hold is conditional on the other unknown until a second hold or an independent measurement
+fixes it. Diagnostic probes taken before and after a learning event draw their inputs from a
+named stream, `Session.run(key=...)`, so a drift control checks the match rather than
+subtracting a difference.
 
 ## Anatomy and model resolution
 

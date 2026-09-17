@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -18,8 +19,14 @@ if TYPE_CHECKING:
     from plasticity import Rule
 
 
-def experience_seed(seed: int, k: int) -> int:
+def experience_seed(seed: int, k: int, key: int | str | None = None) -> int:
     """A replicate's k-th experience seed: its own for the first, so that launch is `lif.run`."""
+    # `key` names an independent stream instead: one key draws one raster at any experience
+    # count, so probes a pairing apart share their inputs (evidence.md). A str key is hashed.
+    if key is not None:
+        if isinstance(key, str):
+            key = int.from_bytes(hashlib.blake2b(key.encode(), digest_size=4).digest(), "little")
+        return int(np.random.SeedSequence([seed, key], spawn_key=(1,)).generate_state(1)[0])
     return seed if k == 0 else int(np.random.SeedSequence([seed, k]).generate_state(1)[0])
 
 
@@ -59,11 +66,11 @@ class Session:
 
     def run(
         self, ms: float, stimuli: Sequence[Stimulus] = (), probe: Sequence[int] = (),
-        launch_ms: float | None = None,
+        launch_ms: float | None = None, key: int | str | None = None,
     ) -> list[Spikes]:  # fmt: skip
         """`ms` of `stimuli` on the session's clock, one Spikes per run on session time."""
-        # One raster per run, sliced per launch of `launch_ms`; a launch past a cap ends the
-        # experience. A fork takes one stimulus list per branch, all of them the same `ms`.
+        # One raster per run, sliced per launch of `launch_ms`, drawn from `key`'s stream if given;
+        # a launch past a cap ends the experience; a fork takes one stimulus list per branch.
         self._check_continuable()
         c, p = self.c, self.p
         baseline = lif.baseline_ms(c, p) if self.state is None else 0.0
@@ -77,7 +84,7 @@ class Session:
         drives = [lif.drive(f, steps, p.dt) for f, _ in per]
         draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
         rasters = [
-            draw(c.n, per[g][0], steps, p.dt, experience_seed(seed, self.experiences))
+            draw(c.n, per[g][0], steps, p.dt, experience_seed(seed, self.experiences, key))
             for g in range(self.branches)
             for seed in self.seeds
         ]

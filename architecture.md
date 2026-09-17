@@ -21,9 +21,9 @@ source connectomes and recordings
 | Graph, signs, counts, derived graphs | `connectome.py`, `build_graph.py` | [Connectome](docs/simulation/connectome.md) |
 | Dynamics, stimuli, probes, release | `lif.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Batch execution and device state | `gpu.py`, `gpu/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
-| Persistent experiences and branches | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
+| Persistent experiences and branches, probe rasters from a named stream through `run(key=...)` | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Bounded rule: compartments, doses, traces, affine maps, strengths; the transduction's saturable clearance and cooperative read | `plasticity.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
-| Model identity | `model_identity.py` | [Evidence conventions](research/methods/evidence.md) |
+| Model identity, a headline result's bundle and its check | `model_identity.py`, `research/assets/bundles/` | [Evidence conventions](research/methods/evidence.md) |
 | Test and benchmark commands | `tests/`, benchmark entry points | [Verification](docs/simulation/verification.md) |
 | Performance measurements | CPU and GPU kernels | [Benchmarks](benchmarks.md) |
 
@@ -44,7 +44,8 @@ source connectomes and recordings
 | Interference, selective writing, the mAChR-B gate at experiment level, the sparse comparator | `interference.py`, `plasticity.py` | [Interference](research/learning/interference.md) |
 | A candidate rule form screened by refit: `interference.gate_forms` over `learning.candidate_rows`, beside the one-KC off-target write | `interference.py`, `learning.py` | [The gate as a rule form](research/learning/gate.md) |
 | Hallem's dose series, the per-receptor dose model, the bank at a declared dilution | `build_hallem.py`, `kenyon.dose_rates`, `representation.py --dilution` | [The dose model](research/olfaction/dose-model.md) |
-| The MBON's chloride reversal, the KC-to-MBON pin, the MBON-to-DAN teaching loop | `teaching.py` | [Teaching loop](research/learning/teaching-loop.md) |
+| The MBON's chloride reversal as one family's row with its scope printed, the KC-to-MBON pin, the MBON-to-DAN teaching loop | `teaching.py` | [Teaching loop](research/learning/teaching-loop.md) |
+| The voltage gate's argument under a commanded cue | `interference.py --voltage` | [The gate as a rule form](research/learning/gate.md) |
 | Matched-history contrasts under tonic activity, A then B, the association stream | `retention.py`, `interference.py` | [Retention](research/learning/retention.md) |
 | The compartment bank: constants by compartment column, two compartments on one KC code, the coupled multiscale comparator | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md) |
 

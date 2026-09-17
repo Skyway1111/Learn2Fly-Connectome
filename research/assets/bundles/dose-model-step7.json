@@ -1,0 +1,37 @@
+{
+ "label": "dose-model-step7",
+ "written": "2026-09-17T01:54:52+00:00",
+ "seeds": 6,
+ "files": {
+  "data/odour-step7-dose-bank.log": "41e9e3f73feed55f2f659b102d6bcee38c34c6368daee55d0e19ba99f7030cd3",
+  "data/odour-step7-dose-bank-held.log": "c5ee0c773bc20afb1eec12118fc950f688a346d907423d2698d8a80a25917f14",
+  "data/odour-step7-dose-dilution.log": "d5f8e86c3b12d4797ee6e7be7cc7415d4b759e7dc82ed8ddda86e0a86e53e3fa",
+  "data/odour-step7-dose-hallem.log": "80fbf3c7ab32531b44b8e56285cda382e44d2fb3243c1f95d037e47f896470f2",
+  "data/odour-step7-dose-pin-held.log": "72f6afa4be5d560caaa3a28251559d21f0b67ac522b9c594f44d57ab1371d065",
+  "data/odour-step7-dose-pin-unheld.log": "e59d1ed2054fddf1166e04f6e8a054c2fdc783d959533048df39a344d73bbc5c"
+ },
+ "identity": [
+  "model: revision=425952818d877e9bcbf9bb75d004c315e5b823b4+dirty code=1da1cedb40411814 graph=27e368cac915e7ba rules=041c35adfb28f9ce",
+  "model: revision=425952818d877e9bcbf9bb75d004c315e5b823b4+dirty code=1da1cedb40411814 graph=27e368cac915e7ba rules=37a5974b75dbb9c8",
+  "model: revision=425952818d877e9bcbf9bb75d004c315e5b823b4+dirty code=1da1cedb40411814 graph=27e368cac915e7ba rules=55ab9fc5182f485c",
+  "model: revision=425952818d877e9bcbf9bb75d004c315e5b823b4+dirty code=1da1cedb40411814 graph=27e368cac915e7ba rules=6957e11470752796",
+  "model: revision=425952818d877e9bcbf9bb75d004c315e5b823b4+dirty code=1da1cedb40411814 graph=27e368cac915e7ba rules=7b9e19990b66d136",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=5a81b46b3146ccff",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=7c75764fcf7045d7",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=97990c273448508f",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=9a4632dc6a4e9d57",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=b986731940cc7ca0",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=cfa45f6047d27a06",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=d92710bc92051cb2",
+  "model: revision=9938c61ebfb3b1a9b35def9bf05dd207fce85988+dirty code=c4778200bf7fb879 graph=27e368cac915e7ba rules=dc66d97c0700b501"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ }
+}

@@ -569,6 +569,13 @@ class Rule:
         n, c = self.dop.shape[1:]
         return n + 3 * n * c + int(np.count_nonzero(self.comp.share))
 
+    @property
+    def nbytes(self) -> int:
+        """Bytes per replicate a backend carries: every DEVICE_STATE array and the factor."""
+        # The memory account beside `states`, the information one (experiments.md "Two accounts").
+        b = self.w.shape[0]
+        return sum(getattr(self, name).nbytes for name in (*DEVICE_STATE, "factors")) // b
+
     def factor(self, b: int) -> np.ndarray:
         """Replicate b's efficacy per plastic edge, float32, the kernels' factor: read-only."""
         # Kept current by `apply`; a direct write to `w` is followed by `refresh`.

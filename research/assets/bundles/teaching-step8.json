@@ -1,0 +1,37 @@
+{
+ "label": "teaching-step8",
+ "written": "2026-09-17T01:54:48+00:00",
+ "seeds": 6,
+ "files": {
+  "data/teaching-step8.log": "6590160e912d6e1d534655194daa8f98d1d1688f81b9ae3c2f1bb1b7d862aa53",
+  "data/teaching-step8-census.log": "5c1ca852fe1f1cb22bb4f61c7f8281e9e5abffc1e15094287b652dcb3923b794",
+  "data/teaching-step8-reversal.log": "0aa13c7b1f8eaa4e80e2536d3e72cc4c5cb45e67d9397dcad335f27095914fdb",
+  "data/teaching-step8-tests.log": "f11cbf436a11556747c17ace98e3cd368eb6fdfacbc8532a1358830e97fa9d96",
+  "data/teaching-loops.parquet": "6cc78f1b64e029856b19c87dc98205f3ac64564493065b71912453354fb1fca3",
+  "data/teaching-dans.parquet": "37d8e295ca39d8ea7af7813da908035740a8e01a938d4c91559cc63cf460505f",
+  "data/teaching-launch.parquet": "e1ed40603d9e7c85a898b8d15da852cd55232d0159098ccabcf9c565394d9af7"
+ },
+ "identity": [
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=41c9c13e911c82ae",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=4f98d3e019826d86",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=760c677ba9b8a973",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=92d2fc4e1e92da50",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=9c77d825ee1f5a9e",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=b48b3b9792e52082",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=d37176b961494721",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=e99c72565459cf80",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=27e368cac915e7ba rules=fc0e2a2c453c0cd4",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=cce51e449bb36162 rules=82faf377454b34ae",
+  "model: revision=6331acca6a0faeac50570a03b57d68fbd2368063 code=e54cadd2a7a5b8c4 graph=cce51e449bb36162 rules=efcb60fdeca6de34",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ }
+}

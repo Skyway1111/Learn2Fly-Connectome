@@ -1,0 +1,28 @@
+{
+ "label": "bank-step7",
+ "written": "2026-09-17T01:54:50+00:00",
+ "seeds": 6,
+ "files": {
+  "data/bank-step7.log": "1f6c5830e1e316d71ff681a0a71888312de7549007ef93ff9632b830c696ba7b",
+  "data/bank-step7-entry.log": "0131e7e2f8625cda65be0f9c55cd7ba82ac9a33a6c711f97a7e7806fcedb5e23",
+  "data/bank-step7-tiling.log": "c870854a4cd1a22843bc534966f0f484aa6a6375f1b60226c27285396e2ef561",
+  "data/bank-step7-state-cascade.log": "3f84e40ea99febfa5860f63cd1bdbe0c6151d4a4e2b366a14fde413bdd6fbd7a",
+  "data/bank-step7-tests.log": "7fcb2dca84f2a930c3a674107bb8d931c9753fea4bce739a247fae7743d0063f"
+ },
+ "identity": [
+  "model: revision=2f8b2ba6a3a5c651b1d7d277f89894ad526b1783 code=e3423e2e9ccfc0da graph=27e368cac915e7ba rules=c49af2372bf2d299",
+  "model: revision=9751be0c460de97626e478ec04cff446c3b9fb4c code=25fb29e4878d8b8e graph=27e368cac915e7ba rules=8f177fd5d5431cb9",
+  "model: revision=9751be0c460de97626e478ec04cff446c3b9fb4c code=25fb29e4878d8b8e graph=27e368cac915e7ba rules=93f39dbb6881e6c4",
+  "model: revision=b3eded58969007d69da13405c2e9ecb8339d4928 code=0b49aaf5e97e384b graph=27e368cac915e7ba rules=1819ea9024115c28",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ }
+}

@@ -19,6 +19,13 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | validation | 91 | [Files](validation.md) |
 | vision | 38 | [Files](vision.md) |
 
+## Result bundles
+
+`bundles/<label>.json` is a headline result's manifest: each file's SHA-256 under the ignored
+`data/`, the identity and rule lines its log printed, the seed count and the environment.
+`python model_identity.py --bundle <label> <files...>` writes one and `--check <label>`
+recomputes its digests ([evidence](../methods/evidence.md#identity-and-experimental-frame)).
+
 ## Maintained builders
 
 | Script | Source | Output location |

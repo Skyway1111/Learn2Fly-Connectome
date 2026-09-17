@@ -515,6 +515,8 @@ on the full graph, so the grid batches every job inside one context.
 | What | Wall | Evidence |
 |---|---|---|
 | `python teaching.py`, six seeds | 90 s; reversal 8, pin 27, loop 4, teaching 25, launch 9 s | `data/teaching-step8.log`; 46 of 50 bounds, exit 1 for four declared misses |
+| `python teaching.py --blocks reversal pin`, six seeds, the reversal as MBON05's own family row beside the network arm | 54 s; reversal 11, pin 27 s | `data/teaching-step8-local.log`, bundle `teaching-step8-local`; 12 of 13 bounds, exit 1 for the frozen-strength miss |
+| `python interference.py --voltage`, 40 probed KCs over 1,400 ms, versioned from `data/probe_gate_voltage.py` | 15 s on cores shared with a GPU job, 2.4 s alone as the probe | max `v - v_rest` 0 on every cell at the family KC reversal |
 | `python teaching.py --reversal` and `--census` | seconds, no card | `data/teaching-step8-reversal.log`, `data/teaching-step8-census.log` |
 | `python -m pytest tests`, 240 tests | 490 s | `data/teaching-step8-tests.log`; all passed, 28 Brian2 deprecation warnings |
 Step 7's Kenyon-cell reversal, 2026-09-16, one RTX 5080 shared by six agents, so the wall of a

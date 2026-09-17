@@ -24,9 +24,8 @@ at 2 Hz once both gains are refit, and it costs the resting point.
 
 ## The weak rate
 
-**0.5 Hz, with 0.2 to 0.8 Hz as the bracket its sources support.** `interference.WEAK_HZ` carries
-it; the roadmap's 0.5, 2 and 5 Hz sweep stays as the declared sensitivity. Step 5 ran this axis
-at 2.0 with no source and its record keeps that rate.
+**0.5 Hz, with 0.2 to 0.8 Hz as the bracket its sources support**, `interference.WEAK_HZ`. The
+0.5, 2 and 5 Hz sweep stays the declared sensitivity, and step 5's record keeps its unsourced 2.0.
 
 Observations, Turner, Bazhenov and Laurent 2008, `data/papers/turner-2008/main.txt`:
 
@@ -155,31 +154,28 @@ exact miss set, holds the read at rest at 0.0009 against 0.0033, and brings S4 a
 
 ## The voltage form
 
-Model result, `python data/probe_gate_voltage.py`, `data/probe-gate-voltage.log`. Forty KCs of
-the frozen circuit probed over 1,400 ms at `p.dt`, the commanded cue on twenty of them and weak
-Poisson on the other twenty:
+Model result, `python interference.py --voltage`, `data/probe-gate-voltage.log` at the network
+-60 mV and a rerun at the Kenyon cells' -78.4 mV family row, the same spikes and the same zero.
+Forty KCs of the frozen circuit probed over 1,400 ms at `p.dt`, the commanded cue on twenty of
+them and weak Poisson on the other twenty:
 
-| Group | Spikes | `max(v - v_rest)` | Mean | Steps above rest |
-|---|---:|---:|---:|---:|
-| cued, 20 KCs | 394 | +0.000000 mV | -8.67 mV | 0 of 280,000 |
-| weak, 20 KCs | 16 | +0.000000 mV | -10.02 mV | 0 of 280,000 |
+| Group | Spikes | `max(v - v_rest)` | Mean at -60 | Mean at -78.4 | Steps above rest |
+|---|---:|---:|---:|---:|---:|
+| cued, 20 KCs | 394 | +0.000000 mV | -8.67 mV | -21.97 mV | 0 of 280,000 |
+| weak, 20 KCs | 16 | +0.000000 mV | -10.02 mV | -25.38 mV | 0 of 280,000 |
 
 **A rectified `v - v_rest` reads zero on every probed KC at every step, so the voltage form is
 inert by construction on the instrument that decides the verdict.** `conditioning.commanded`
 forces the cue's spikes on KC terminals, which delivers no synaptic drive; `v_reset` equals
-`v_rest`, so a forced spike returns the cell to rest and nothing pushes it above; APL holds the
-whole population 8.7 to 10.0 mV below rest on average. A voltage gate on that argument returns
-`1 - gate_a` at every read, which is step 5's constant arm, and a scalar on both gains absorbs a
-constant gate exactly.
+`v_rest`, so a forced spike returns the cell to rest and nothing pushes it above; APL holds every
+cell below rest. A voltage gate on that argument returns `1 - gate_a` at every read, which is
+step 5's constant arm, and a scalar on both gains absorbs a constant gate exactly.
 
-The same failure as the PN-to-KC shuffle control, and for the same reason: a commanded KC cue
-replaces the circuit's own drive. The voltage form was therefore not implemented. Its
-discriminating test is an odour-driven cue through `interference.train`, where a KC's
-depolarization is the circuit's own, and that waits on step 11's dose model with step 6's
-carried items. The probe does supply one further observation: the cued group sits 1.35 mV above
-the weak group in mean voltage, and each forced spike's reset makes all of that gap. On this
-instrument any voltage read of a KC is a function of its own spike train, which is what the
-calcium trace already reads, at a declared and much longer time constant.
+The same failure as the PN-to-KC shuffle control: a commanded KC cue replaces the circuit's own
+drive, so the voltage form was not implemented. Its discriminating test is an odour-driven cue
+through `interference.train`, where a KC's depolarization is the circuit's own. On this
+instrument any voltage read of a KC is a function of its own spike train, which the calcium
+trace already reads at a declared and much longer time constant.
 
 ## The network rows
 
@@ -228,23 +224,27 @@ form: at `gate_a` 1.0 and its own half-point of 7 the rule does not refit at all
 
 ## Limits and open experiments
 
-- The gate's three constants remain assumptions on a two-point EC50 measurement, whose sources
-  are in [interference](interference.md#the-machr-b-comparison). This step adds that Handler's
-  backward pin bounds `gate_k` above at about 4.5 trace units, a bound no biology chose.
+- The gate's three constants remain assumptions on a two-point EC50 measurement
+  ([interference](interference.md#the-machr-b-comparison)); Handler's backward pin bounds
+  `gate_k` above at about 4.5 trace units, a bound no biology chose.
 - The weak rate is sourced but the population is not: every unintended cell fires at the weak
   responder's rate, where about 11% of KCs respond weakly to a given odour. Drawing the weak set
-  at Honegger's fraction would cut the network's 12.6 by roughly nine, the next cheap row.
-- The voltage form is untested, not refuted. It needs an odour-driven cue.
-- The resting point at 1.005 under a gate is not by itself a failure. It is the rest the model
-  has when nothing writes tonically, and it may be the better operating point; the read-at-rest
-  bound was declared against a rest that tonic writing maintains
-  ([tonic writing](tonic-writing.md)). Step 9 owns that question.
+  at Honegger's fraction would cut the network's 12.6 by roughly nine, the next cheap row. The
+  0.5 Hz is a conversion, not a measured rate, and one mean spread over more cells and a longer
+  interval can change a write's sign in a recurrent circuit, so every row from step 9 on states
+  the fraction, reliability, timing and spike-count distribution it drew ([roadmap](../../to-do.md)).
+- The voltage form is untested, not refuted. It needs an odour-driven cue and the receptor's own
+  argument in its smallest faithful form, a driven axonal voltage or a compartment-local
+  presynaptic calcium as Cohn 2015 measured it, coupled to the transduction branch the receptor
+  acts on. A Hill function of the spike-count trace on both gains is not Manoim Wolkovitz's claim.
+- The resting point at 1.005 under a gate is not by itself a failure: it is the rest when nothing
+  writes tonically and may be the better operating point, where the read-at-rest bound was
+  declared against a rest tonic writing maintains ([tonic writing](tonic-writing.md)). Step 9 owns it.
 
 ## Sources
 
 Turner GC, Bazhenov M, Laurent G 2008, J Neurophysiol 99(2):734-746, doi
 10.1152/jn.01283.2007, local full text and figures in `data/papers/turner-2008/`. Honegger KS,
 Campbell RAA, Turner GC 2011, J Neurosci 31(33):11772-11785,
-[PMC3180869](https://pmc.ncbi.nlm.nih.gov/articles/PMC3180869/). The gate's own sources, Manoim
-2022 and Manoim Wolkovitz 2026, are in
-[interference](interference.md#the-machr-b-comparison).
+[PMC3180869](https://pmc.ncbi.nlm.nih.gov/articles/PMC3180869/). Manoim 2022 and Manoim
+Wolkovitz 2026 are in [interference](interference.md#the-machr-b-comparison).

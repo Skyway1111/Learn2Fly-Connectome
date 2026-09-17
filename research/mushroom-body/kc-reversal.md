@@ -15,7 +15,8 @@ Assumption. `lif.E_I_FAMILY[("class", "Kenyon_Cell")] = -78.4` mV uncorrected, -
 It is one equation in two unknowns, Inada's Fig 5D saturation of -10 mV, solved at the model's
 APL conductance on step 6's network-wide scan, where the saturation is linear in the reversal at
 0.42 mV per mV of driving force. It is a preparation value, not a measurement of a Kenyon cell's
-chloride.
+chloride. One current at one hold fixes neither a conductance nor a reversal: -78.4 is conditional
+on the model's APL conductance, and a second hold or a measured conductance is step 12's joint fit.
 
 Declared arm, not adopted. The pipette's -109.3 mV, Nernst at 25 C for 1 mM KCl against 117 mM,
 `kenyon.INADA_E_I_MV`. It reaches Fig 5D's -10 mV only with the APL-to-Kenyon-cell conductance
@@ -27,9 +28,8 @@ reversal, so no conductance produces a 10 mV dip.
 ## Scope
 
 The value is a class row, so it covers all 4,064 Kenyon cells of the graph, 3 more than the
-4,061 the hold reaches: three cells carry no Kenyon-cell type label and so take no `FAMILIES`
-operating point. No other family has a row, so every other neuron keeps the network `E_I` -60
-and its solved leak is unchanged. `IN_VIVO` is ALPN, ALLN and EPG, none of them Kenyon cells,
+4,061 the hold reaches, since three cells carry no Kenyon-cell type label and so take no
+`FAMILIES` operating point. Every other neuron keeps the network `E_I` -60 and its solved leak. `IN_VIVO` is ALPN, ALLN and EPG, none of them Kenyon cells,
 so the whole-brain gate cannot see the change. `tests/test_kenyon.py` pins this exactly, where
 step 6's arm moved 13 cells by up to 0.049 mV because it patched the network constant.
 
