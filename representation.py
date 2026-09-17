@@ -468,8 +468,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apl-mohm", type=float, default=APL_MOHM[1], help="these arms' APL cell")
     ap.add_argument("--dilution", action="append", help="repeatable: a log10 dilution through "
                     "the dose model, or one of " + ", ".join(PROTOCOLS))  # fmt: skip
+    ap.add_argument("--graded", type=float, help="these arms' `lif.V_GRADED`, the graded APL's "
+                    "output scale; the default is lif.V_GRADED itself")  # fmt: skip
     a = ap.parse_args(argv)
-    with kenyon.preparation() if a.held else contextlib.nullcontext():
+    held = kenyon.preparation() if a.held else contextlib.nullcontext()
+    scale = graded(a.graded) if a.graded else contextlib.nullcontext()
+    with held, scale:
         return _run(a, BANK[: a.odours])
 
 
@@ -496,7 +500,8 @@ def _run(a: argparse.Namespace, labels: tuple[str, ...]) -> int:
         if a.dry:
             print(f"\n  {len(labels) * a.seeds} runs per arm")
             continue
-        at = f"APL {a.apl_mohm:g} MOhm" + ("" if d is None else f", dilution {spec}")
+        at = f"APL {a.apl_mohm:g} MOhm, V_GRADED {lif.V_GRADED:g}"
+        at += "" if d is None else f", dilution {spec}"
         with conditioning.apl_resistance(a.apl_mohm):
             if a.bank:
                 report(sub, p, f"reference, {at}", labels, a.seeds, dilution=d)
