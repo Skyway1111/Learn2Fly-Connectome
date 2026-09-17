@@ -48,6 +48,8 @@ source connectomes and recordings
 | The voltage gate's argument under a commanded cue | `interference.py --voltage` | [The gate as a rule form](research/learning/gate.md) |
 | Matched-history contrasts under tonic activity, A then B, the association stream | `retention.py`, `interference.py` | [Retention](research/learning/retention.md) |
 | The compartment bank: constants by compartment column, two compartments on one KC code, the coupled multiscale comparator | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md) |
+| The induction rows: the ceiling's homogeneity, the sourced tonic rates, the per-preparation start, the dose and window curves, the sensor bracket, the receptor arms against Handler's messenger panels | `induction.py`, `learning.OneKC` | [Induction](research/learning/induction.md) |
+| Matched histories at one state, proactive interference against age, reminder recovery, Berry's rate windows, the explant's reads, the outputs silenced | `persistence.py`, `retention.py` | [Persistence](research/learning/persistence.md) |
 
 ## Boundaries
 

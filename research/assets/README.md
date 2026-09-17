@@ -43,7 +43,7 @@ recomputes its digests ([evidence](../methods/evidence.md#identity-and-experimen
 | [build_odour.py](../../build_odour.py) | DoOR odor rates and receptor/glomerulus mapping | [data/hallem-2006](../../data/hallem-2006) |
 | [build_bhandawat.py](../../build_bhandawat.py) | Bhandawat ORN-to-PN transform panels | [data/bhandawat-2007](../../data/bhandawat-2007) |
 | [build_kazama.py](../../build_kazama.py) | Kazama synaptic and Gouwens resting-voltage panels | [data/kazama-2008](../../data/kazama-2008) |
-| [build_handler.py](../../build_handler.py) | Handler timing, messenger, receptor and behaviour panels | [data/handler-2019](../../data/handler-2019) |
+| [build_handler.py](../../build_handler.py) | Handler timing, messenger, receptor and behaviour panels, and Fig S3A's explant traces from the supplement's rendered page | [data/handler-2019](../../data/handler-2019) |
 | [build_vrontou.py](../../build_vrontou.py) | Vrontou Figure 4 PPL1 rate traces and baselines | [data/vrontou-2021](../../data/vrontou-2021) |
 | [build_hige.py](../../build_hige.py) | Hige Fig S2 spikes per light pulse and the burst's extent, from the supplement PDF; Figs 4E and 4H paired spike and charge ratios, from the paper | [data/hige-2015](../../data/hige-2015) |
 | [build_hallem.py](../../build_hallem.py) | Hallem Table S2's dose series and Table S1's screen, tabulated from Cell's supplement PDF, with the dose model fitted on them and its overlay | [data/hallem-2006](../../data/hallem-2006) |

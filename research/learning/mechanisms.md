@@ -37,11 +37,17 @@ larva and shows that the diffusion assumption changes the inferred kinetics. Sat
 is plausible; the adult mushroom body's 100 ms low-level constant is a declared model value.
 [Vickrey 2013](https://doi.org/10.1021/cn400019q)
 
-Measured biology: Handler notes that DopR1 and DopR2 differ in dopamine sensitivity in vitro,
-citing Berry 2012 and Himmelreich 2017, and shows that forward and backward pairing release
-equal dopamine. Tonic and phasic release were not compared in that work. His DANs were driven
-by five 100 ms ATP pulses on P2X2 with no spike count reported, so one spike per pulse is the
-model's assumption. The [tonic-writing record](tonic-writing.md) carries the consequence.
+Measured biology: Handler shows that forward and backward pairing release equal dopamine, and
+did not compare tonic with phasic release. His DANs were driven by five 100 ms ATP pulses on
+P2X2 with no spike count reported, so one spike per pulse is the model's assumption. The
+[tonic-writing record](tonic-writing.md) carries the consequence.
+
+Measured biology: the receptors' dopamine sensitivities sit an order of magnitude apart and each
+has more than one pathway. DAMB reaches half its Gq response at 56.7 nM against dDA1's 0.61 uM
+at Gs, raises cAMP at about half dDA1's level, and "signals primarily through GqG at low levels
+of DA". The model reads one dopamine variable through one curve on every branch, so it carries
+neither ([induction](induction.md)).
+[Himmelreich 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168074/)
 
 Receptor identity: Handler's DopR2 is Dop1R2, DAMB, a D1-like receptor and Berry 2012's
 forgetting receptor. Hiramatsu 2025's Dop2R is the D2-like receptor, enriched at synapses and
@@ -94,7 +100,11 @@ Measured biology: Pribbenow 2022 identifies postsynaptic nAChR alpha5 requiremen
 Alpha2 and the scaffold Dlg contribute to expression and later memory.
 The appetitive and aversive requirements differ.
 A presynaptic-only model is therefore an initial reduction, not a universal biological conclusion.
-Postsynaptic calcium plasticity can be induced with dopamine and acetylcholine while bypassing KC output.
+Postsynaptic calcium plasticity can be induced with dopamine and acetylcholine while bypassing
+KC output: an explant under TTX, focal acetylcholine onto the M6 dendrites with optogenetic PAM
+dopamine, no KC axonal calcium and no KC release, and alpha2 knockdown blocks it (Fig 3h).
+Blocking KC output during training abolishes appetitive memory and leaves aversive memory
+intact. [Persistence](persistence.md) maps each intervention to an operation.
 [Pribbenow 2022](https://elifesciences.org/articles/80445)
 
 ## Activity and selective modification
@@ -137,12 +147,14 @@ required assumption of any retention experiment, not an optional one.
 [Cohn 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4732734/),
 [Zolin 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8556349/)
 
-Berry 2012 is the planned tonic-dopamine forgetting constraint.
-The study reports ongoing MP1/MV1 activity and distinct dDA1 (Dop1R1) acquisition and DAMB (Dop1R2, Handler's DopR2) forgetting requirements.
-`learning.TONIC` declares the rate assumption; the [bounded rule](bounded-rule.md) records its consequences.
-An active forgetting pathway differs from passive decay and from a vanished behavioral response.
-The receptor intervention and training protocol must be mapped before its constants enter.
-[Berry 2012](https://doi.org/10.1016/j.neuron.2012.04.007)
+Measured biology: Berry 2012 is the tonic-dopamine forgetting constraint. One trial, 1 min of
+odour with 12 shocks at 90 V, tested at 3, 6, 16 and 24 h. Blocking dopamine-neuron output for
+40 min or more after training raises the 3 h score; 20 min of stimulation brings it to zero.
+damb (Dop1R2, Handler's DopR2) mutants keep more at 3, 6 and 24 h with normal acquisition, which
+dDA1 (Dop1R1) carries. Ongoing MP1 and MV1 activity is reported with no rate and no time
+constant. `learning.TONIC` declares the rate assumption, the [bounded rule](bounded-rule.md)
+records its consequences, and [persistence](persistence.md) maps each operation to a rate.
+[Berry 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC4083655/)
 
 Measured biology: nitric oxide cotransmission in a subset of DANs diversifies retention and updating.
 NO can oppose dopamine, shorten retention, and facilitate updating.
@@ -183,12 +195,16 @@ It limits a universal prediction-error claim without excluding error coding in o
 Measured biology: Yang 2026 uses mild single-trial aversive conditioning.
 A 1 min paired odor and shock is followed by 45 s clean air and 1 min unpaired odor.
 Expression becomes undetectable after 24 h, but context-and-odor reminders can restore it, including one week later.
+The reminders are three 1 min presentations of the paired odour 15 min apart in the training
+chamber: performance runs -0.408 immediately, -0.048 at 24 h without them and -0.219 after
+three, and a smooth tube, darkness, a novel odour or context alone all fail.
 Recovery requires appropriate reminder inputs and PPL1-alpha'2alpha2 DAN activity during reminders.
-A behaviorally neutral MBON-alpha2sc pathway carries a silent-trace constraint distinct from the expressed pathway.
-Protein-synthesis blockade prevents later recovery.
-The findings do not identify two timescales inside one synapse.
-A fast-to-slow transfer model and parallel storage with changing expression remain different hypotheses.
-The precise recovery signal is unresolved.
+A behaviorally neutral MBON-alpha2sc pathway carries a silent-trace constraint distinct from
+the expressed pathway, absent 1 min after training and present at 6 h, so both traces begin at
+training and differ in when they establish.
+Protein-synthesis blockade, ricin in Kenyon cells, prevents later recovery.
+The findings do not identify two timescales inside one synapse, and Yang reads the two traces
+as parallel rather than transferred. The precise recovery signal is unresolved.
 [Yang 2026](https://www.nature.com/articles/s41593-026-02381-2)
 
 ## Molecular persistence and consolidation
@@ -219,11 +235,14 @@ A reduced consolidation gate can be tested before molecular metabolism is simula
 ## Molecular interference constraints
 
 Measured biology: Zhao 2023 dissociates proactive and retroactive interference by interval and molecular perturbation.
-Proactive interference is significant through 15 min but not from 20 min in the reported test.
+Proactive interference is significant through 15 min but not from 20 min: his index falls from
+75.0 with no first task to 48.8, 50.4, 54.5, 59.2 and 64.4 at 0, 5, 10, 15 and 20 min, and a
+first task in a different context costs nothing.
 Retroactive interference remains significant across the tested 0 to 60 min intervals.
 Rac1 manipulations alter retroactive interference without the corresponding proactive effect.
-CSW-Raf-MAPK supplies the contrasting pathway constraint.
-Single-task acquisition controls separate these effects from general learning impairment.
+CSW-Raf-MAPK supplies the contrasting pathway constraint: overexpressing CSW in gamma neurons
+abolishes proactive interference while single-task learning and 3 h memory stay intact, so the
+state that carries it is not the stored strength ([persistence](persistence.md)).
 Naming two fitted decay constants after these molecules does not explain the dissociation.
 [Zhao 2023](https://elifesciences.org/articles/83516)
 

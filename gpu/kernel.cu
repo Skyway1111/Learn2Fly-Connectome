@@ -358,27 +358,34 @@ __device__ void rule_block(const Batch<T>& p, int t0, int K, int live, int blk) 
     const bool sweep = r.sweep_ms > 0.0
                        && floor(t_end / r.sweep_ms) > floor(t_start / r.sweep_ms);
     // A warp owns 32 / live whole rows and its lanes tile their runs, as phase I does, so
-    // the walk costs two integer divisions a thread rather than two an item.
+    // the walk costs two integer divisions a thread rather than two an item. A lane cannot
+    // hold more than one run, so above 32 live runs the warp walks them in groups of 32:
+    // without that loop every run past the thirty-second keeps a stale efficacy.
     const int tid = blockIdx.x * blockDim.x + threadIdx.x;
     const int warp = tid >> 5, nwarps = stride >> 5, lane = threadIdx.x & 31;
     const int rows = live <= 32 ? 32 / live : 1;
-    const int di = live <= 32 ? lane / live : 0, b = live <= 32 ? lane % live : lane;
-    for (int i = warp * rows + di; i - di < r.pairs.N; i += nwarps * rows) {
-        if (i >= r.pairs.N || lane >= rows * live) continue;
-        if (p.overflow[b]) continue;  // a dead run's `fired` is stale: phase I stopped writing it
-        unsigned mask = r.fired[(int64_t)i * p.B + b];
-        if (r.dan_any[(blk & 1) * p.B + b])  // most blocks carry no dose in this run
-            for (int64_t q = r.dose_ptr[i]; q < r.dose_ptr[i + 1]; q++)
-                mask |= r.fired[(int64_t)r.dose_dan[q] * p.B + b];
-        if (!mask && !sweep) continue;
-        const Pairs pb = rule::at(r.pairs, b);
-        bool moved = mask != 0 && rule::block_events(r, pb, i, b, p.B, mask, t0);
-        if (sweep)  // a pair with no dopamine accrues nothing, so its map cannot move: its
-            for (int c = 0; c < r.pairs.C; c++)  // stamp waits for its next event, exactly
-                if (pb.dop[(int64_t)i * r.pairs.C + c] > 0.0)
-                    moved |= rule::advance(pb, i, c, t_end, r.consts, r.camp_on != 0,
-                                           r.ip3_on != 0);  // fmt: skip
-        if (moved) rule::compose(r, pb, i, b, p.B, p.eff);
+    const int di = live <= 32 ? lane / live : 0;
+    const int groups = live <= 32 ? 1 : (live + 31) >> 5;
+    for (int g = 0; g < groups; g++) {
+        const int b = live <= 32 ? lane % live : (g << 5) + lane;
+        if (b >= live) continue;  // the last group's spare lanes own no run
+        for (int i = warp * rows + di; i - di < r.pairs.N; i += nwarps * rows) {
+            if (i >= r.pairs.N || lane >= rows * live) continue;
+            if (p.overflow[b]) continue;  // a dead run's `fired` is stale: phase I stopped it
+            unsigned mask = r.fired[(int64_t)i * p.B + b];
+            if (r.dan_any[(blk & 1) * p.B + b])  // most blocks carry no dose in this run
+                for (int64_t q = r.dose_ptr[i]; q < r.dose_ptr[i + 1]; q++)
+                    mask |= r.fired[(int64_t)r.dose_dan[q] * p.B + b];
+            if (!mask && !sweep) continue;
+            const Pairs pb = rule::at(r.pairs, b);
+            bool moved = mask != 0 && rule::block_events(r, pb, i, b, p.B, mask, t0);
+            if (sweep)  // a pair with no dopamine accrues nothing, so its map cannot move: its
+                for (int c = 0; c < r.pairs.C; c++)  // stamp waits for its next event, exactly
+                    if (pb.dop[(int64_t)i * r.pairs.C + c] > 0.0)
+                        moved |= rule::advance(pb, i, c, t_end, r.consts, r.camp_on != 0,
+                                               r.ip3_on != 0);  // fmt: skip
+            if (moved) rule::compose(r, pb, i, b, p.B, p.eff);
+        }
     }
     // the parity the next block's phase I will OR into, idle now and read by nobody
     for (int q = blockIdx.x * blockDim.x + threadIdx.x; q < p.B; q += stride)

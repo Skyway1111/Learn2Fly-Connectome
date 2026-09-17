@@ -1,19 +1,19 @@
 {
  "label": "retention-step7",
- "written": "2026-09-17T01:54:49+00:00",
+ "written": "2026-09-17T06:03:44+00:00",
  "seeds": 6,
  "files": {
-  "data/retention-step7.log": "08d3f3e3ba8a2bcfa5d278bdfa5f9387ab1b9440743decce57d1ae91ff306702",
-  "data/retention-step7-strengths.parquet": "b365c1bc84a3005dcb9ff07f8dfd61507200a4ee3142cfb9b8c6bd440459117f",
+  "data/retention-step7.log": "837567a2a94f43106bb020b9040ded6854dd5e99a3160836975646af65b85511",
+  "data/retention-step7-strengths.parquet": "b49d2847fdb29bd21e8623448c2d81c6a4f2c6f16e6a97169f2cbfa1ef602168",
   "data/retention-step7-odour.log": "925fef94f13448702606b681662987a24e8ac49c840ff92af6f32592b9d4c946",
   "data/retention-step7-odour-graded20.log": "afe4a159bb8cfc64d8c2a0d4879867ddd3e21937b90c84593fc5acf59f68ba1f",
   "data/retention-step7-tests.log": "f0d441c7041a771dc3eaf9bb1d58db21af2568ac56ca7d1f3903abedc2c8f5ca"
  },
  "identity": [
+  "model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=896d500caa2b7c8d",
+  "model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=e16928f4e2905be3",
+  "model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=f42bc2fd8d2601bf",
   "model: revision=141bb4a5c3415eaf5a9be4b99bc63c2713e60b8f code=5b9bee1325c39c31 graph=27e368cac915e7ba rules=d7a20de4635abc11",
-  "model: revision=161dd0f815886bec1f6dd584f4021283ae144de2 code=8c64fed722917355 graph=27e368cac915e7ba rules=9636e52005faa9cc",
-  "model: revision=161dd0f815886bec1f6dd584f4021283ae144de2 code=8c64fed722917355 graph=27e368cac915e7ba rules=c5b6288012140828",
-  "model: revision=161dd0f815886bec1f6dd584f4021283ae144de2 code=8c64fed722917355 graph=27e368cac915e7ba rules=f1baf58045e2e648",
   "model: revision=9ad9f35963d55d3030f0898195cb04d5c5160c5f+dirty code=f8ccabe6a8fb6557 graph=27e368cac915e7ba rules=3386f62fc25ec289",
   "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
  ],

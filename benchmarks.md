@@ -570,3 +570,14 @@ Steps 7 and 8 merged, 2026-09-16, master after the six campaign branches.
 |---|---|---|
 | `python -m pytest tests`, 278 tests, the six tracks' files merged | 519 s | `data/tests-steps-7-8.log`; all passed, 28 Brian2 deprecation warnings |
 | `python -m pytest tests/test_plasticity.py tests/test_learning.py tests/test_bank.py tests/test_retention.py tests/test_interference.py`, the rule-side files after the gate and bank hunks met | 61 s, CPU | `data/tests-campaign-merge-cpu.log`; 134 passed |
+
+Step 9's induction and persistence rows, 2026-09-16, one RTX 5080 with no other agent. The rule
+phase's fix past 32 runs is in every wall below, and the retention rerun measures its cost.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python induction.py`, seven blocks | 145 s, CPU | `data/induction-step9.log` and `.parquet`, bundle `induction-step9`; 30 of 46 bounds, exit 1. The reachability scan's 25 resting measurements are most of it |
+| `python persistence.py`, five groups | 628 s; matched and interference 524, the rest under 30 s each | `data/persistence-step9.log` and `.parquet`, bundle `persistence-step9`; 30 of 37 bounds, exit 1 |
+| `python learning.py --blocks handler,arms` | 91 s | `data/learning-step9-arms-network.log`; the network's messenger rows, bit identical before and after the kernel fix, which its watched rule keeps off the device |
+| `python retention.py`, rerun on the fix | 1,524 s; contrast 389, sequence 513, stream 619 s | `data/retention-step7.log`; 56 of 64 bounds, exit 1, every block but the stream reproducing to five decimals |
+| `python -m pytest tests`, 291 tests | 119 s CPU and 425 s GPU | the 8 new ones in `tests/test_induction.py` and `tests/test_persistence.py`, and `tests/test_rule_device.py`'s session parity at 33 seeds as well as 2 |

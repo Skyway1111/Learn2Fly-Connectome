@@ -128,12 +128,13 @@ def test_the_device_advance_holds_a_long_chain_of_doses() -> None:
     assert (np.abs(oracle["coin"]) > 0).any()  # the chain actually drove the rule
 
 
+@pytest.mark.parametrize("seeds", [2, 33])
 def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
-    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int
 ) -> None:
     """The same experience both ways at block resolution: one network, one set of strengths."""
-    # The host rule applies its efficacy after each launch and the kernel's after each block, so
-    # at `launch_ms` of one block the two schedules line up and the records must agree exactly.
+    # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
+    # exactly. 33 runs cross the warp width the rule phase once gave one run a lane of.
     import conditioning  # noqa: PLC0415 - the circuit and its probe
     import learning  # noqa: PLC0415 - the tonic stimuli and the cue
     import parallel  # noqa: PLC0415 - the switch under test
@@ -142,7 +143,7 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
     from plasticity import Rule  # noqa: PLC0415 - the rule the session carries
 
     circ = conditioning.circuit(full)
-    p, seeds, ms = reflexes.PARAMS, 2, 600.0
+    p, ms = reflexes.PARAMS, 600.0
     comp = learning.comps(full, circ)
     head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
     block_ms = p.delay  # one kernel block

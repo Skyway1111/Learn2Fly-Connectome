@@ -14,14 +14,15 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 1 to 8 are complete, with step 11's dose model and
-step 6's Kenyon-cell reversal in; 9 carries their findings, and 10 to 12 run alongside it. What
-the working rule can claim after them: it writes locally among cued cells and non-specifically
-across weakly active ones at a sourced 0.5 Hz, where no activity gate on the potentiation arm
-holds Handler's pins; a cue-only read holds the rest and contracts a learned contrast 1.2%,
-one new pairing 25%, so interference and not decay is the loss; an independent compartment
-bank averages its columns; and the gamma-4 teaching loop is inhibitory and open at the frozen
-strengths. Those set 9's order: the induction rows first, then storage against expression.
+The numbers are the execution order. Steps 1 to 9 are complete, with step 11's dose model and
+step 6's Kenyon-cell reversal in, and 10 to 12 run alongside what follows. What the working
+rule can claim after them: it writes locally among cued cells and non-specifically across
+weakly active ones at a sourced 0.5 Hz, where no activity gate on the potentiation arm holds
+Handler's pins; a cue-only read holds the rest and contracts a learned contrast 1.2%, one new
+pairing 25%, so interference and not decay is the loss; an independent compartment bank
+averages its columns; the gamma-4 teaching loop is inhibitory and open at the frozen strengths;
+and its only memory is one strength per pair, which every read writes and no reminder restores.
+9's rows name what the next state has to do: **write without a KC spike, and survive a read.**
 Each step names its test, then what each outcome decides. "Re-evaluate"
 means the roadmap changes before the next step starts, with the reason recorded in the
 step's topic document. Goal 1 is met circuit by circuit, each under its own recordings with
@@ -36,10 +37,12 @@ one validated learning compartment, one functional output and one interpretable 
 route under one frozen physiological configuration.** That circuit acquires an association from
 a single declared experience, answers a lure correctly, acquires a later association without
 indiscriminate rewriting, shows a predicted change under a targeted intervention, and does so
-with no reset between experiences. 9's induction rows and 14's sign-and-gain rows run now, 10
-to 12 alongside them, and 19's accounts from the start. Nothing waits on 13's scorecard, and
-no local learning change may degrade it unreported. The plan for the first block is
-[2026-09-16-induction](docs/plans/2026-09-16-induction.md).
+with no reset between experiences. 14's sign-and-gain rows run now, 10 to 12 alongside them,
+and 19's accounts from the start. Nothing waits on 13's scorecard, and no local learning change
+may degrade it unreported. Step 9's plans were
+[2026-09-16-induction](docs/plans/2026-09-16-induction.md) and
+[2026-09-16-persistence](docs/plans/2026-09-16-persistence.md); the state its rows call for
+gets its own.
 
 ## Requirements every step from 9 carries
 
@@ -444,12 +447,23 @@ loop is evidence; exact trace integration alone is not that.
 **Complete when:** the DAN response to a predicted cue's reinforcement changes through MBON
 feedback under the frozen rule, or the loop reads too weak with the missing strength named.
 
-### 9. Distinguish persistence, forgetting, and recovery
+### 9. Distinguish persistence, forgetting, and recovery. Complete, on the third branch
 
 Six rows in order, the induction rows first and the storage and expression rows after them,
-plan [2026-09-16-induction](docs/plans/2026-09-16-induction.md). A protected, slow or second
+plans [2026-09-16-induction](docs/plans/2026-09-16-induction.md) and
+[2026-09-16-persistence](docs/plans/2026-09-16-persistence.md). A protected, slow or second
 state enters only on a failed row 5, or on a messenger intervention in row 2 that the fitted
 gains cannot express. It never enters because a weight decays.
+
+**Outcome: the third branch.** Rows 1 to 3 are [the induction rows](research/learning/induction.md),
+`data/induction-step9.log`, 30 of 46 bounds; rows 4 to 6 are
+[persistence](research/learning/persistence.md), `data/persistence-step9.log`. Row 5 finds no
+state hidden in the circuit and three biological targets that need one the rule has no variable
+for, and row 2's DopR1 arm cannot be refit, so both conditions for a new state are met. They
+name one requirement between them: **a write that does not need a KC spike, and a store that a
+read does not erase.** Neither is a decay constant. The next experiment is this step's own third
+branch, circuit-distributed storage against a slow synaptic variable at matched state, with its
+own plan.
 
 **Row 1, induction.** The induction rows carry
 4's audit ([transduction audit](research/learning/transduction-audit.md)): the fit's start,
@@ -472,6 +486,23 @@ dense train separates them by under 1%; and under step 4's cooperative read the 
 alone sets the resting point, 1.12 at 31 cells, 1.37 at 8 and 2.50 at 1, with retention nearly
 common, so the anatomy separates operating points and not timescales.
 
+**Row 1's outcome.** The ceiling is a scale and not headroom: the map is homogeneous of degree
+one in the strength and `W_MAX` together, so from a common share of the ceiling the pinned
+ratios are identical at 8, 16 and 32, and the rest is a share of whatever ceiling it is given.
+The resting share is the gain ratio `eta_e / (eta_e + eta_a tau_k)`, so Vrontou's six baselines,
+0.29 to 2.19 Hz, move it 0.8% while the relaxation constant tracks 1/rate: **a tonic rate sets
+the clock and not the resting point.** Read from each rule's own rest, Handler's backward pin is
+unreachable at every gain, best 0.99 against 2.35, because the -1.2 s pairing's own fixed point
+lies below the rest in every row: a dense cue accrues more coincidence per potentiating read
+than isolated tonic spikes do. The per-preparation start is the one item that moves a row, and
+it moves the two preparations opposite ways: Handler's explant needs the silent start, where the
+rest costs his zero crossing and drops the Spearman to 0.54, and Hige's in vivo rows improve at
+the rest, forward whole-cell 35.1% to 53.3% and backward 4.39 to 1.62 against his null. The dose
+is one saturating curve with no threshold and no separation between gamma1pedc and alpha2sc,
+which tile with one cell each, so Hige's one pulse against alpha2sc's 120 has no expression
+here; the potentiation window peaks at a 2 s lead and is exactly zero at Aso and Rubin's 20 to
+60 s relief.
+
 **Row 2, the causal chain.** [Mechanisms](research/learning/mechanisms.md#the-causal-chain-as-implemented)
 names the four stages, dopamine delivery, receptor and transduction state, induction, and
 expressed efficacy, and which transitions the rule models and which it fits. Depression is an
@@ -481,6 +512,17 @@ one messenger branch, the receptor arms `dopr1`, `dopr2` and `gq` and a cAMP or 
 intervention, and predict both the messenger traces and the plasticity from the wild-type
 gains with no refit. A row that needs a refit under the arm names the state the reduction lacks.
 
+**Row 2's outcome.** The DopR2 arm predicts Handler's mutant with no refit: plasticity 0.356 and
+0.385 against Fig 6G's 0.425 and 0.367, and its cAMP and ER shares of wild type within
+tolerance. The DopR1 arm fails three ways and no refit reaches it. Its forward ratio is exactly
+1.00000 where Fig 6F reads 1.230, since the potentiation arm reads IP3 at a KC spike and
+Handler's 500 ms cue ends before the train. Its backward ratio is 5.267 where Fig 6F reads
+1.698, and deleting a depression gain can only raise a potentiation ratio, so the arm sits above
+wild type at every gain and no pair holds Figs 6E and 6F together. Its cAMP is zero where a
+quarter of the signal survives, which Himmelreich 2017 sources: DAMB couples to Gs at about half
+dDA1's cAMP and reaches half its Gq response at 56.7 nM against dDA1's 0.61 uM, an eleven-fold
+sensitivity gap that the kernel's single shared read of `D` cannot carry.
+
 **Row 3, dopamine units and the sensor.** A pulse unit is a normalised population pulse, not
 a concentration. Contact counts, release per spike, extracellular volume, uptake and receptor
 sensitivity are not separable from it, so the tiling count's rows read as operating points and
@@ -488,19 +530,49 @@ not as doses. The fluorescence decay is dopamine through GRAB-DA1m's kinetics: f
 a sensor observation model, Sun 2018's 0.7 s in cells and about 3 s in slices, and carry the
 bracket through every induction comparison instead of letting the gains absorb it.
 
+**Row 3's outcome.** Sun's slice constant is refuted by Handler's own trace: a sensor cannot
+decay faster than its off constant, so the largest that pins any clearance against his 1.9 s
+train decay is 1,755 ms at a half-saturating dopamine of 0.05 pulse units and 1,796 ms at 10.
+The admissible bracket is his cultured-cell 0.7 s to about 1.8 s, where clearance becomes
+instantaneous. Under it the refit absorbs the sensor on every Handler bound, all three arms
+holding the same 14 rows of 17, while the resting point moves 3.09 to 1.12 and the gamma1pedc
+rows worsen in the direction that already misses, Hige forward 35.1% to 30.7% and S4 0.647 to
+0.758. The bracket is the sensor's uncertainty on every induction row, and the adopted rule
+applies no sensor model.
+
 **Row 4, the postsynaptic side.** Pribbenow 2022's appetitive induction needs postsynaptic
 nAChR alpha5, its expression alpha2 and Dlg, and plasticity traces form without KC output. One
 presynaptic efficacy cannot express all of that. Map each intervention to an operation on the
 model, predict which the rule can express, and declare the observation that would require a
 postsynaptic state before one is added.
 
+**Row 4's outcome.** Two of Pribbenow's six interventions map to an operation this model can
+express ([persistence](research/learning/persistence.md)). The declared observation that needs
+a postsynaptic state is his Fig 3h: acetylcholine paired with dopamine under TTX, with no KC
+axonal calcium and no KC release, raises the M6 dendrite's response, where the model's write
+from a dopamine burst with no KC spike is exactly zero. Row 2's DopR1 forward row names the
+same missing operation from Handler's side.
+
 **Row 5, state sufficiency.** Build histories with matched present efficacy and matched fast
 variables, `Rule.w`, `k`, `dop`, `g` and `ip3` run out to equality, from different prior
 learning, then apply one subsequent input. If a biological target needs different future
 plasticity or retention across them, Zhao's interval-dependent interference, Yang's reminder
 recovery, Hige's CS+ held across reads, the model lacks a state. Then localize it, at the
-synapse or elsewhere in the recurrent circuit, at matched state. `retention.py --sufficiency`
-is the instrument.
+synapse or elsewhere in the recurrent circuit, at matched state. `persistence.py --blocks
+sufficiency` is the instrument, and step 7's report stays frozen.
+
+**Row 5's outcome: the model lacks a state, and not one hidden in the circuit.** Three histories
+that differ by one shot, then take the same pairing eleven times, come within 6.4e-7 per edge of
+each other from 4.73 apart, their fast variables agree exactly at every step, and one subsequent
+pairing later their futures differ by 2.8e-7 and MBON05's charge by 0.11 pC. `Rule.w` carries
+the whole history. Against that, three targets need what it has not got. Zhao's proactive
+interference falls from 0.651 of an untrained fly's index at 0 min to 0.859 at 20 min; the model
+reproduces its size, B's write 0.744 of a never-trained branch's at 0 min against his 0.651, and
+loses only 0.090 of that interference by 20 min where he loses 0.596, since the only state
+carrying A is a strength that relaxes at 288 min. Yang's three reminders raise a 24 h memory from 0.118 to 0.537 of
+acquisition, where the model reads 0.0031 before and 0.0024 after, because every read contracts
+a contrast under an affine update. Hige's CS+ holds at 0.18 to 0.35 of pre across four reads
+where the model's rise to 0.548.
 
 **Row 6, storage against expression.**
 Test whether the potentiation arm under tonic dopamine at 4's transduction is Berry's
@@ -508,6 +580,22 @@ DAMB-dependent forgetting at hours, with Handler's Fig S3A explant decay as the 
 constraint. Use Zhao's interference dissociations and Yang's reminder pathways as distinct
 constraints, map each molecular intervention to an operation, and test NO and thyrostimulin
 when they discriminate. Recovery probes run on snapshot branches and never train the stream.
+
+**Row 6's outcome.** Berry's operations are rates in this model and all three of his signs
+reproduce: of one pairing's contrast, 3 h of background leaves 0.494, a 40 or 80 min block of
+dopamine leaves 0.569 and 0.668, 5 or 20 min of drive at ten times the rate leaves 0.383 and
+0.160, and the DopR2 arm leaves 0.667. **What refuses is the receptor mapping**: the arm deletes
+the only branch balancing tonic depression, so its baseline falls to 0.034 of the wild-type arm
+in a day and to zero in four, where Handler's DopR2 explant reads 0.827 of wild type before any
+pairing and Berry's damb mutants acquire normally. Himmelreich's eleven-fold Gq against Gs
+sensitivity is the sourced way out and a transduction row, not a second process. Handler's own
+Fig S3A, now digitized, disagrees with the tonic rate: his explant's ten reads at 0.5 min rise
+from 0.179 to 0.514 of baseline, keeping 0.592 of the depression, where the model keeps 1.000 on
+a silent background and 0.892 at `TONIC`; the rate reproducing his recovery is 3.57 Hz per
+tiling cell, **4.02 times `TONIC`'s**. With every output silenced through a pairing and the
+interval after it, the rule's strengths are bit identical to the live arm's, so expression
+drives no write here and every compartment encodes in parallel, which leaves Ichinose's 1 h
+block of MBON-alpha1 inexpressible.
 
 - If tonic potentiation reproduces Berry's forgetting rate and its DopR2 dependence:
   forgetting is the write rule on background; no new mechanism.

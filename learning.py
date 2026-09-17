@@ -34,7 +34,7 @@ from conditioning import CUE_AT_MS, FROZEN, ITI_MS, WINDOW_MS
 from plasticity import Rule
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Callable, Iterator, Sequence
 
     from lif import Params, Spikes, Stimulus
 
@@ -83,6 +83,9 @@ SCAN_K = 1000.0  # the step 3 scan's calcium trace: the only tau_k with unpaired
 STEP3 = {**plasticity.RULE, "tau_k": 3000.0, "eta_a": 2.15428e-05, "eta_e": 0.0277321,
          "km": 0.0, "vmax": 0.0, "n_hill": 0.0, "k_hill": 0.0}  # fmt: skip
 TILINGS = (31, 1)  # gamma4's PAM cells on the cued side, and gamma1pedc's one PPL1 cell
+# The graph's own counts by compartment, `--blocks alpha2sc` printing PPL105 cell 1292. A count
+# divides the dose per spike, so only the background's granularity moves with it.
+TILING = {"gamma4": TILINGS[0], "gamma1pedc": TILINGS[1], "alpha2sc": 1}
 # The one-KC rest runs until a 40 min window moves the mean under REST_TOL, at most
 # REST_HOURS; the tonic rows average TONIC_SEEDS draws where the network averages its cells.
 REST_HOURS, REST_TOL, TONIC_SEEDS = 16, 0.01, 24
@@ -944,6 +947,43 @@ def verdict(rows: Bounds) -> int:
     return 0 if rows and all(ok for _, ok in rows) else 1
 
 
+def report(groups: dict, only: Sequence[str] | None, parquet: str,
+           identity_of: Callable[[str], None]) -> int:  # fmt: skip
+    """Run each named group of blocks under its identity, write their tables, print the verdict."""
+    # A failed block costs its own rows and no others, and a schema clash costs the parquet
+    # alone. `identity_of(name)` prints the line, since a block's settings are the caller's.
+    t0 = time.perf_counter()
+    rows: Bounds = []
+    tables: list[pd.DataFrame] = []
+    for name, blocks in groups.items():
+        if only is not None and name not in only:
+            continue
+        identity_of(name)
+        started = time.perf_counter()
+        for block in blocks:
+            try:
+                got, table = block()
+                rows += [(f"{name}: block ran", True), *got]
+                tables.append(table.assign(block=name))
+            except Exception:  # noqa: BLE001 - one block's defect must not cost the others' rows
+                traceback.print_exc(file=sys.stdout)
+                rows.append((f"{name}: block ran", False))
+        print(f"{name} block wall {time.perf_counter() - started:.0f}s")
+        sys.stdout.flush()
+    if tables:  # a schema clash must cost the parquet and not the verdict the blocks earned
+        try:
+            pd.concat(tables, ignore_index=True).to_parquet(parquet, index=False)
+        except Exception:  # noqa: BLE001 - reported as its own failed bound
+            traceback.print_exc(file=sys.stdout)
+            rows.append((f"the tables wrote to {parquet}", False))
+    result = verdict(rows)
+    print(
+        f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+        f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold"
+    )
+    return result
+
+
 # The one-KC instrument: the kernel on one KC and N tiling cells, every candidate's rows.
 
 
@@ -1034,9 +1074,12 @@ class OneKC:
     """The kernel on one KC and `dans` tiling cells: regular trains, Poisson background."""
 
     def __init__(self, rule: dict, dans: int = TILINGS[0], spikes: int = PULSE_SPIKES,
-                 counts: tuple[int, ...] = (), rates: tuple = ()) -> None:  # fmt: skip
+                 counts: tuple[int, ...] = (), rates: tuple = (),
+                 background: dict | None = None) -> None:  # fmt: skip
         self.rule, self.dans, self.spikes = rule, dans, spikes
         self.counts, self.rates = counts, rates
+        self.tonic_rates = background or TONIC  # the rates a tonic run draws, TONIC's by default
+        self.last: Rule | None = None  # the rule the last `run` advanced, for a block reading it
         self.comp = one_kc(dans, spikes)
         self.col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
 
@@ -1055,9 +1098,14 @@ class OneKC:
     def run(  # noqa: PLR0913 - the record, its reads, the start, the arm and the background
         self, events: list[tuple[float, int]], reads: Sequence[float], w0: float = 1.0,
         arm: str = "wt", tonic: bool = False, seeds: int = 1, seed: int = 0,
+        watch: bool = False,
     ) -> np.ndarray:  # fmt: skip
-        """Strengths (seeds, reads) at each read time; `tonic` draws TONIC over the whole run."""
+        """Strengths (seeds, reads) at each read time; `tonic` draws the background rates."""
+        # `watch` samples cAMP and ER on the pair per read, `self.last` keeps the rule advanced.
         rule = Rule.new(self.comp, seeds, arm, self.rule)
+        self.last = rule
+        if watch:
+            rule.watch = (np.zeros(1, np.int64), self.col)
         rule.w[:, 0, self.col] = w0
         t = np.array([t for t, _ in events], float)
         cell = np.array([j for _, j in events], np.int32)
@@ -1070,8 +1118,8 @@ class OneKC:
                     self.dans + 1,
                     reads[-1] / 1000,
                     seed + b,
-                    TONIC["kc_hz"],
-                    TONIC["dan_hz"],
+                    self.tonic_rates["kc_hz"],
+                    self.tonic_rates["dan_hz"],
                     self.rates,
                 )
                 tb, nb = np.concatenate((t, bg.t_ms)), np.concatenate((cell, bg.neuron))

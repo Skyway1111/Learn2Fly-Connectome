@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 from pathlib import Path
 from typing import NamedTuple
@@ -18,6 +19,22 @@ D = "C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/"
 FIGURE = D + "papers/handler-2019/nihms-1739428-f000{}.jpg"  # the PMC render, 1,050 px wide
 OUT = D + "handler-2019/handler.parquet"
 OVERLAY = D + "handler-2019/overlay-fig{}.png"
+# Fig S3A lives in the supplement, whose traces are vector art: the page is rasterized once.
+S3_PDF = D + "papers/handler-2019/NIHMS1739428-supplement-Figure_S3.pdf"
+S3_RENDER = D + "handler-2019/figure-s3.png"
+S3_OVERLAY = D + "handler-2019/overlay-fig-s3.png"
+S3_DPI = 200
+# The explant's KC-evoked gamma-4 MBON traces: two baselines and ten reads at 0.5 min after one
+# forward pairing. The post-backward pair rises into the schematics' rows and is not read.
+S3A_BAND = (200, 268)  # rows: below the schematics, down to the traces' shared pre level
+S3A_SCALE = (230, 200, 320, 280)  # y0, x0, y1, x1: the box holding the scale bar's two arms
+S3A_PER_V = 1.0  # the vertical arm's dF/F; its length in px calibrates every peak
+S3A_WIDTH = 40  # px: a trace group is at least this wide, a schematic's stroke narrower
+S3A_PRE = 8  # columns of a trace that set its own pre-stimulus level
+S3A_LABELS = ("-1 min", "-0.5 min", "0.5 min", "1 min", "1.5 min", "2 min", "2.5 min", "3 min",
+              "3.5 min", "4 min", "4.5 min", "5 min")  # fmt: skip
+S3A_BASELINE_TOL = 0.05  # the two baseline traces read within this of each other
+MAGENTA_S3 = ((150, 0, 120), (255, 140, 255))  # the trace colour on the supplement's render
 ISIS = (-6.0, -1.2, -0.6, 0.0, 0.5, 6.0)  # Fig 2E and 5E: DAN start minus KC start, s
 BEHAVIOUR_ISIS = (-6.0, -2.0, 0.0, 1.0, 6.0)  # Fig 2A and 2B: DAN start minus odour start, s
 # Fig 2E's legend: the change is significant at -1.2, 0 and 0.5 s and not at the other three.
@@ -371,7 +388,58 @@ def digitize() -> tuple[pd.DataFrame, dict[int, list]]:
             rows.append({"panel": name, "series": "trace", "x": x, "isi_s": np.nan,
                          "value": value, "sem": np.nan})  # fmt: skip
         marks[spec.figure].append((spec, df))
-    return pd.DataFrame(rows), marks
+    got, peaks = s3a(render_s3())
+    overlay_s3(peaks)
+    return pd.DataFrame(rows + got), marks
+
+
+def render_s3() -> np.ndarray:
+    """The supplement's page as pixels, rasterized once: Fig S3A's traces are vector art."""
+    if not Path(S3_RENDER).exists():
+        import fitz  # noqa: PLC0415 - pymupdf, only when the extraction runs
+
+        Path(S3_RENDER).parent.mkdir(parents=True, exist_ok=True)
+        fitz.open(S3_PDF)[0].get_pixmap(dpi=S3_DPI).save(S3_RENDER)
+    return np.asarray(Image.open(S3_RENDER).convert("RGB")).astype(int)
+
+
+def s3a(im: np.ndarray) -> tuple[list[dict], list[tuple[int, int]]]:
+    """Fig S3A's twelve traces: each peak in dF/F over its own pre level, and the peak's pixel."""
+    # The scale bar is the largest black blob in its box, drawn as one L: its rows are the
+    # 1 dF/F arm and its columns the 4 s arm, so the panel calibrates itself.
+    y0, x0, y1, x1 = S3A_SCALE
+    blobs, count = ndimage.label((im[y0:y1, x0:x1] < INK).all(2))
+    arm = max(ndimage.find_objects(blobs), key=lambda sl: int((blobs[sl] > 0).sum()))
+    per_v = arm[0].stop - arm[0].start
+    top, bottom = S3A_BAND
+    band = ((im[top:bottom] >= np.array(MAGENTA_S3[0])).all(2)
+            & (im[top:bottom] <= np.array(MAGENTA_S3[1])).all(2))  # fmt: skip
+    groups, _ = ndimage.label(band.any(0))
+    rows, marks = [], []
+    spans = [sl[0] for sl in ndimage.find_objects(groups) if sl[0].stop - sl[0].start >= S3A_WIDTH]
+    for span, label in zip(spans, S3A_LABELS, strict=False):
+        trace = band[:, span]
+        pre = [np.flatnonzero(trace[:, x]) for x in range(min(S3A_PRE, span.stop - span.start))]
+        base = float(np.median([column.max() for column in pre if column.size]))
+        peak = int(np.flatnonzero(trace.any(1)).min())
+        rows.append({"panel": "S3A", "series": "g4 MBON GCaMP dF/F", "x": label,
+                     "isi_s": np.nan, "value": (base - peak) * S3A_PER_V / per_v,
+                     "sem": np.nan})  # fmt: skip
+        marks.append((span.start + int(np.flatnonzero(trace[peak]).mean()), peak + top))
+    print(
+        f"Fig S3A: {count} black blobs in the scale box, the bar {per_v} px per "
+        f"{S3A_PER_V:g} dF/F, {len(spans)} traces of {len(S3A_LABELS)} labelled"
+    )
+    return rows, marks
+
+
+def overlay_s3(marks: list[tuple[int, int]]) -> None:
+    """Each S3A peak drawn back on the supplement's render."""
+    im = Image.open(S3_RENDER).convert("RGB")
+    draw = ImageDraw.Draw(im)
+    for x, y in marks:
+        draw.ellipse((x - 5, y - 5, x + 5, y + 5), outline="red")
+    im.save(S3_OVERLAY)
 
 
 def overlay(marks: dict[int, list]) -> None:
@@ -420,7 +488,17 @@ def main() -> int:
         print(f"Fig 6E wild type {arm}: {wt[f'{arm} pre']:.3f} -> {wt[f'{arm} post']:.3f}, ratio "
               f"{ratio:.3f} against the eyeball {EYEBALL[arm]:.3f}: "
               f"{'within' if within else 'OUTSIDE'} {RATIO_TOLERANCE:.0%}")  # fmt: skip
-    print(f"-> {OUT}, overlays {OVERLAY.format('*')}: {'ok' if ok else 'DRIFT'}")
+    s3 = df[df.panel == "S3A"].set_index("x").value
+    baselines = [float(s3[label]) for label in S3A_LABELS[:2]]
+    agree = abs(baselines[0] / baselines[1] - 1) <= S3A_BASELINE_TOL
+    after = [float(s3[label]) for label in S3A_LABELS[2:]]
+    rising = all(b >= a for a, b in itertools.pairwise(after))
+    ok &= agree and rising and len(s3) == len(S3A_LABELS)
+    print(f"Fig S3A baselines {baselines[0]:.3f} and {baselines[1]:.3f} dF/F: "
+          f"{'within' if agree else 'OUTSIDE'} {S3A_BASELINE_TOL:.0%}; the ten post-pairing reads "
+          f"{'rise' if rising else 'DO NOT rise'} from {after[0] / np.mean(baselines):.3f} to "
+          f"{after[-1] / np.mean(baselines):.3f} of baseline")  # fmt: skip
+    print(f"-> {OUT}, overlays {OVERLAY.format('*')} and {S3_OVERLAY}: {'ok' if ok else 'DRIFT'}")
     return 0 if ok else 1
 
 

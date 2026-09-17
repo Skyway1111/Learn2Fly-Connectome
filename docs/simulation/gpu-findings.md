@@ -183,3 +183,16 @@ of the recorded environment, not permanent properties of external services.
 - **`gpu.available()` stats the toolkit, and `parallel.launch` asks it every launch.** The
   `nvcc.exe` existence check was 54 us of a 2 ms launch's 0.8 ms of host time. The answer
   cannot change inside a process and is cached.
+
+- **A lane of the rule phase's warp owns one run, so a batch wider than 32 runs lost the rest.**
+  `rule_block` tiled `32 / live` whole KC rows across a warp and gave each lane one run, which
+  covers every run only while `live` is at most 32. Above that the lane index was the run index,
+  so runs 32 and up were never advanced: their pairs took no write at all and their edges kept
+  the efficacy they entered the launch with, with no censoring and no warning. The phase now
+  walks the runs in groups of 32, and `tests/test_rule_device.py` runs its session parity at 33
+  seeds as well as 2, which is what would have caught it. A report is affected when three
+  things hold together: its branches times its seeds passes 32, it launches in chunks, and its
+  rule watches no observable, since `Session.run` keeps a watched rule on the host. That is
+  `retention.py`'s seventeen-branch stream alone. The six-interval blocks of `learning.py` fork
+  36 runs and were checked: they watch cAMP and ER, so they ran on the host throughout and
+  reproduce bit for bit against the fix.

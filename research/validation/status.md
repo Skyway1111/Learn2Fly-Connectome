@@ -189,6 +189,26 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   the Fig 1G slope, 0.677 to 0.654 against 0.85, and it lowers recruitment at the loading
   control from 4.22% to 1.71% while moving the similar-over-dissimilar ratio away from Chen's
   1.24, 1.66 to 1.89. [KC reversal](../mushroom-body/kc-reversal.md).
+- Step 9's induction rows, 30 of 46 bounds: the ceiling is a scale, since every update is
+  homogeneous of degree one in the strength and `W_MAX` together, and the resting share is the
+  gain ratio, which Vrontou's six sourced baselines move 0.8% while the relaxation tracks
+  1/rate. From the rule's own rest Handler's backward pin is unreachable at every gain, best
+  0.99 against 2.35. The per-preparation start moves Handler's rows and Hige's opposite ways;
+  the dose is one saturating curve that separates neither compartment; the potentiation window
+  is exactly zero at Aso and Rubin's relief; and Handler's 1.9 s decay caps an admissible
+  sensor at about 1.8 s, refuting Sun's slice constant. With no refit the DopR2 arm predicts
+  Fig 6G, and the DopR1 arm misses three ways no refit reaches, the last of which Himmelreich
+  2017's eleven-fold Gq against Gs sensitivity sources. [Induction](../learning/induction.md).
+- Step 9's persistence rows: matched histories reach 6.4e-7 per edge with their fast variables
+  equal exactly and their futures then 2.8e-7 apart, so `Rule.w` carries the whole history and
+  the circuit adds nothing. Three targets need a state it has not got: Zhao's proactive
+  interference, whose size the model reproduces, 0.744 of a never-trained branch's write against
+  his 0.651, while losing 0.090 of it over 20 min where he loses 0.596; Yang's three reminders,
+  contracted from 0.0031 to 0.0024 of acquisition where the fly recovers to 0.537;
+  and Hige's four reads. Berry's three operations reproduce in sign, while the DopR2 arm's
+  baseline collapses to zero in four days against Handler Fig 6G's 0.827 and his own Fig S3A
+  explant recovery needs 4.02 times `TONIC`. Every output silenced leaves the strengths bit
+  identical, so expression drives no write. [Persistence](../learning/persistence.md).
 - Step 7's compartment bank, six seeds, 40 of 43 bounds: one gamma-4 compartment keeps 0.266 of
   a pairing's write at 40 min under 25 s reads and 0.136 at 180 min, and that erasure is
   read-driven, not time-driven. A fast gamma and a slow alpha compartment under one rule form,
@@ -215,6 +235,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 | The KC-to-MBON unitary search closed negative for Drosophila, so the level rests on a locust recording that no matched trace calibrates; MBON05's input resistance is the anatomy rule's output and the only recorded MBON resistance would close most of the same gap; the APL-to-MBON weight is unconstrained by any recording; the MBON's chloride reversal is a prediction for Hige's pipette and turns on QX-314's unnamed salt; the model's gamma-4 MBON-to-DAN sign disagrees with Cohn 2015 Fig 3D | [Teaching loop](../learning/teaching-loop.md) |
 | An odour cue at the declared operating points recruits no gamma cell, so the gamma-only plastic readout has nothing to write; the per-class thresholds are Chen 2026's ex vivo ramp thresholds and no gamma recording checks them under an odour | [Retention](../learning/retention.md#the-odour-driven-rows), [Review](research-review-2026-09-16.md) |
+| No write without a KC spike, so Handler's DopR1 forward potentiation and Pribbenow's acetylcholine-and-dopamine induction are both inexpressible; no store a read does not erase, so Yang's reminder recovery is impossible under the affine update; the DopR1 arm's backward ratio sits above wild type at every gain, against Fig 6F; one shared read of `D` cannot carry Himmelreich's eleven-fold branch sensitivity, and the DopR2 arm's lifetime baseline collapses; Handler's Fig S3A explant recovery needs 4.02 times the assumed tonic rate; gamma1pedc and alpha2sc tile with one cell each, so no dose row separates them | [Induction](../learning/induction.md), [Persistence](../learning/persistence.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, the
 2026-09-15 reviews' probes verified the rule findings on the loaded circuit, and the review

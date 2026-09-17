@@ -2,8 +2,8 @@
 
 Roadmap step 7's contrast benchmark, its A-then-B table and its association stream. Every
 number is a model result from `python retention.py` at six seeds unless labelled otherwise.
-Evidence: `data/retention-step7.log`, 1,577 s, exit 1, 56 of 64 declared bounds, the blocks
-398, 553 and 611 s; `data/retention-step7-strengths.parquet`; the plan
+Evidence: `data/retention-step7.log`, 1,524 s, exit 1, 56 of 64 declared bounds, the blocks
+389, 513 and 619 s; `data/retention-step7-strengths.parquet`; the plan
 [2026-09-16-retention](../../docs/plans/2026-09-16-retention.md). Rule `dfacca024c1686ca`,
 the frozen appetitive gamma-4 circuit `conditioning.FROZEN`, `learning.TONIC`, from the
 measured resting point `w* = 3.2677`. The step 5 record is [interference](interference.md)
@@ -166,11 +166,19 @@ and learning parameters at every load.
 | Cue 0, this rule | 1.0000 | 0.9379 | 0.8124 | 0.5873 | 0.4861 | 0.3919 |
 | Cue 0, Shen 2023 | 1.0000 | 1.0526 | 1.1579 | 1.4211 | 1.5263 | 1.6842 |
 
-Cue 0 keeps 0.392 of its acquisition after fifteen further associations, and the loss per
-association is not uniform: cues 0 to 3 fall to 0.29 to 0.48 while cues 4 to 15 hold 0.76 to
-0.97 over the same loads. Acquisition also moves with load, from -1.898 at load 1 to -2.141
-at load 16, because the later cues are learned from a background the earlier ones have
-already depressed.
+Cue 0 keeps 0.392 of its acquisition after fifteen further associations. At load 16 the retained
+share falls with a cue's age and with nothing else: 0.392, 0.441, 0.296, 0.482, 0.565, 0.557,
+0.574, 0.606, 0.653, 0.662, 0.723, 0.820, 0.809, 0.858, 0.972 and 1.000 for cues 0 to 15.
+Acquisition falls with load too, from -1.898 to -1.368, since each later cue is learned from a
+background the earlier ones have depressed.
+
+**The report was rerun on 2026-09-16 against a kernel fix** and only this block moved. Its
+seventeen branches at six seeds are 102 runs, and the rule phase gave each warp lane one run, so
+every run past the thirty-second kept a stale efficacy
+([GPU findings](../../docs/simulation/gpu-findings.md)). Cue 0 reads branches 0 and 1 and
+reproduces to four decimals; every cue from 4 on had read as a plateau at 0.76 to 0.97, and
+acquisition as growing with load. No other block forks past 32 runs, and the contrast and
+sequence blocks reproduce to five decimals.
 
 The comparator grows instead of falling. Shen 2023's rule at alpha 0 adds `beta phi` to the
 target column and never subtracts, so an earlier cue's read only increases as overlapping
