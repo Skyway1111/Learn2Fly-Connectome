@@ -16,9 +16,8 @@ same data. It is Figure 7C's source, tabulated from the PDF's own text layer, no
 
 All ten dose odorants are in Turner's 25-odour panel: ethyl acetate, pentyl acetate, ethyl
 butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-butanedione, 2-heptanone,
-geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol, Turner's and
-Chen's blend components, so their 1:100 rates stay DoOR's merged consensus, step 6's
-substitution unchanged.
+geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol, Chen's blend
+components, so their 1:100 rates stay DoOR's merged consensus, step 6's substitution unchanged.
 
 No source stood in for Table S2 and none had to. DoOR's 42 datasets carry no dose series, only
 calcium EC50 tables on another observable, and Hallem 2004 has no supplementary table at all.
