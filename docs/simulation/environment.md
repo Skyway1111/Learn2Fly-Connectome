@@ -51,4 +51,4 @@ Removing a worktree that holds the junction: unlink the junction first with
 `cmd /c rmdir <worktree>\data`, which drops the link and never its target, where `rmdir /s`,
 `Remove-Item -Recurse` and any recursive delete follow it into the shared data. Check the main
 checkout's `data/` file count, then `git worktree remove`, `git branch -d` and the empty
-`Learn2Fly-wt/`. Each worktree also leaves a build cache under `~/.claude/tools/torch-ext/<name>`.
+`Learn2Fly-wt/`, and the worktree's build cache under `~/.claude/tools/torch-ext/<name>`.
