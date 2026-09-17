@@ -61,6 +61,11 @@ WEAK_SWEEP = interference.WEAK_SWEEP
 # Honegger 2011: about 11% of KCs are the weak population. Drawing the weak set at that
 # fraction is the sourced condition; firing every unintended cell is an upper bound.
 WEAK_FRACTION = 0.11
+# Step 7's declared odour preparation, `research/olfaction/dose-model.md`: Inada's hold at the
+# per-family Kenyon-cell reversal, the loading control, the graded APL's own output scale and
+# Turner's flow-corrected dilution. 3.64% +/- 1.82% recruited on Turner's criterion there.
+ODOUR_DILUTION, ODOUR_GRADED = "turner", 20.0
+ODOUR_APL_MOHM = conditioning.APL_LOADED_MOHM
 NEAR, FAR = 1 / 3, 0.0  # the new-learning cue's overlap with A, and the irrelevant cue's
 INTERVALS = (ITI_MS, 600000.0)  # between A and B: one inter-trial interval and ten minutes
 STREAM_N = 16  # associations; --stream-n declares another, the GPU budget's row
@@ -116,10 +121,20 @@ def tonic_runner(  # noqa: PLR0913 - the graph, the circuit, the brains, the cue
 # Reading a contrast: the strengths off the rule, the response off a snapshot branch.
 
 
-def cued(circ: conditioning.Circuit, cells: np.ndarray) -> np.ndarray:
-    """Bool per plastic edge: from one of `cells` onto the primary output, the read's edges."""
+def cued(circ: conditioning.Circuit, cells: np.ndarray, output: str = PRIMARY) -> np.ndarray:
+    """Bool per plastic edge: from one of `cells` onto `output`, the edges that read carries."""
     table = circ.plastic
-    return np.isin(table.pre.to_numpy(), cells) & (table.post.to_numpy() == circ.outputs[PRIMARY])
+    return np.isin(table.pre.to_numpy(), cells) & (table.post.to_numpy() == circ.outputs[output])
+
+
+def shared_onto(circ: conditioning.Circuit, a: np.ndarray, b: np.ndarray,
+                output: str = PRIMARY) -> float:  # fmt: skip
+    """`interference.shared_share` on any output: of B's gamma-4 read, the share A also drives."""
+    g4 = circ.plastic[GAMMA4].to_numpy()
+    onto = cued(circ, b, output)
+    total = g4[onto].sum()
+    return float(g4[onto & np.isin(circ.plastic.pre.to_numpy(), a)].sum() / total) if total \
+        else np.nan  # fmt: skip
 
 
 def strengths(rule: Rule, edges: np.ndarray, branches: int) -> np.ndarray:
@@ -293,19 +308,24 @@ def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Para
 # Block 2: A then B under TONIC, at three overlaps and two intervals.
 
 
-def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the interval and the background
+def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the interval, the cues and the background
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, overlap: float,
     interval_ms: float, weak_hz: float = WEAK_HZ, weak_fraction: float | None = None,
+    cues: Sequence[Cue] | None = None, geometry: learning.Geometry = learning.RECORD,
+    name: str | None = None,
 ) -> tuple[learning.Bounds, pd.DataFrame, pd.DataFrame]:  # fmt: skip
     """Learn A, wait, learn B, reverse A, each cue's contrast carried by its own counterfactual."""
-    name = (f"A then B {overlap:.2f} at {interval_ms / 1000:g} s"
-            + (f" on {weak_fraction:.0%}" if weak_fraction else ""))  # fmt: skip
-    a, b = interference.patterns(circ, overlap)
-    cues = [commanded("a", a, learning.RECORD), commanded("b", b, learning.RECORD)]
+    # `cues` given, the odour-driven entry: any two Cues run the same stages on the same reads.
+    name = name or (f"A then B {overlap:.2f} at {interval_ms / 1000:g} s"
+                    + (f" on {weak_fraction:.0%}" if weak_fraction else ""))  # fmt: skip
+    if cues is None:
+        cues = [commanded(label, cells, geometry) for label, cells
+                in zip("ab", interference.patterns(circ, overlap), strict=True)]  # fmt: skip
+    a, b = cues[0].cells, cues[1].cells
     share = interference.shared_share(circ, a, b)
     print(f"\n== {name}: {int(np.isin(b, a).sum())} of {b.size} cells shared, synapse-weighted "
           f"share {share:.4f}, weak activity {weak_hz:g} Hz")  # fmt: skip
-    runner = tonic_runner(c, circ, p, seeds, cues, weak_hz, name, weak_fraction=weak_fraction)
+    runner = tonic_runner(c, circ, p, seeds, cues, weak_hz, name, geometry, weak_fraction)
     print(f"weak cells {runner.weak_cells.size} of {circ.kcs.size} on the pattern side")
     edge = {cue.name: cued(circ, cue.cells) for cue in cues}
     weight = {k: circ.plastic[GAMMA4].to_numpy()[sel] for k, sel in edge.items()}
@@ -314,14 +334,15 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
             runner.trial("pre", "pre", cells=cue.cells, pattern=cue.name)
     # Three branches: the whole sequence, and one counterfactual per cue that sees every trial
     # with that cue's own shots omitted. A cue's contrast is the full branch minus its own.
-    arms, shot = ("full", "no_a", "no_b"), {"a": 1, "b": 2}
+    arms = ("full", *(f"no_{cue.name}" for cue in cues))
+    shot = {cue.name: k + 1 for k, cue in enumerate(cues)}
     runner.fork(len(arms))
     rows, changes = [], []
 
     def stage(label: str, cue: Cue, isi: float) -> None:
         before = runner.brain.rule.w.copy()
         runner.trial(list(arms), "pairing",
-                     [isi, None if cue.name == "a" else isi, None if cue.name == "b" else isi],
+                     [isi, *(None if other is cue else isi for other in cues)],
                      cells=cue.cells, fine=True, pattern=cue.name, stage=label)  # fmt: skip
         rule = runner.brain.rule
         for g, arm in enumerate(arms):  # each branch's own groups: the starting state's share
@@ -345,16 +366,20 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
                                       weak_hz=weak_hz)  # fmt: skip
     # A's retention is its contrast over its own acquisition; B's acquisition is B's own cell
     # at learn_b and never that one (research/methods/evidence.md, "Learning").
-    own = table.query("(cue == 'a' and stage == 'learn_a') or (cue == 'b' and stage == 'learn_b')")
+    taught = {cues[0].name: "learn_a", cues[1].name: "learn_b"}
+    own = table[[taught[r.cue] == r.stage for r in table.itertuples()]]
     table["retained"] = (
         table.contrast_w.to_numpy() / own.set_index("cue").contrast_w.reindex(table.cue).to_numpy()
     )
     learning.show(table, 5)
+    df = runner.frame()
+    print(f"the outputs at every trial, MBON21 and MBON29 beside {PRIMARY}:")
+    learning.show(df.query("role == 'output'").groupby(["output", "arm", "phase"])
+                  [["charge_pc", "spikes", "roi"]].mean(), 4)  # fmt: skip
     marked = pd.concat(changes, ignore_index=True)
     g4 = marked[marked.compartment == GAMMA4].drop(columns=["compartment"])
     print("the labelled gamma-4 strengths per branch and group:")
     learning.show(g4, 5)
-    df = runner.frame()
     full = marked[marked.branch == "full"].drop(columns=["branch"])
     branch, got, want = interference.branch_rows(circ, a, b, full, name)
     # Step 5's share law is a silent-background law: a B-only cell that never fires keeps
@@ -365,9 +390,9 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
     off = off_target(g4, "learn_a")
     print(f"A's pairing: unintended over intended total gamma-4 change {off:.4g}, step 5's "
           "ratio under this background")  # fmt: skip
-    at = g4[(g4.stage == "reverse_a") & (g4.branch == "no_b")].set_index("group").change
+    at = g4[(g4.stage == "reverse_a") & (g4.branch == arms[2])].set_index("group").change
     local: learning.Bounds = []
-    if "shared" in at.index:  # at overlap 0 there is no shared group to compare
+    if {"shared", "a_only"} <= set(at.index):  # overlap 0 has no shared group, share 1 no a_only
         apart = float(abs(at["shared"] - at["a_only"]))
         print(f"with B never learned, A's reversal moves the shared group {at['shared']:+.5f} "
               f"and A's own {at['a_only']:+.5f}, apart by {apart:.5f}")  # fmt: skip
@@ -475,54 +500,57 @@ def stream_comparator(circ: conditioning.Circuit, cues: Sequence[Cue],
     return pd.DataFrame(rows).pivot_table(index="cue", columns="load", values="retained")
 
 
-# Block 4: the odour-driven entry, deferred until the KC reversal and the dose model land.
+# Block 4: the odour-driven rows, in step 7's declared preparation.
 
 
 def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, seeds: int,
-                weak_hz: float = WEAK_HZ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
-    """The dissimilar pair on the current bank, MBON21 and MBON29 beside MBON05: the smoke test."""
+                weak_hz: float = WEAK_HZ) -> tuple:  # fmt: skip
+    """The dissimilar pair through `sequence_block`, in the dose model's declared preparation."""
     import kenyon
     import representation
 
-    circ = conditioning.circuit(c, sub=sub)
-    named = kenyon.glomeruli(c)
-    # The dose model on master gives `kenyon.odour_stimulus` a `dilution`, and step 7's
-    # declared odour parameter is Turner's flow-corrected dilution, 3.98% +/- 1.45% recruited
-    # (research/olfaction/dose-model.md). Once that merge and the per-family KC reversal in
-    # `lif.FAMILIES` are both in, this block passes `dilution="turner"` through `run_bank` and
-    # `representation.odour_cue`. Until then it runs the bank as this branch has it.
-    labels = kenyon.DISSIMILAR  # the similar pair's measured gamma-4 share is 1.0000
-    got = representation.run_bank(circ.sub, p, labels, seeds, "independent")
-    kc = np.concatenate(list(kenyon.kcs(circ.sub).values()))
-    _, called = representation.turner_code(got, kc, labels, seeds, lif.baseline_ms(circ.sub, p))
-    cells = {label: kc[called[label].to_numpy()] for label in labels}
-    rows = []
-    for label in labels:
-        plastic = int(cued(circ, cells[label]).sum())
-        print(f"  {label}: {cells[label].size} KCs on Turner's criterion, {plastic} plastic "
-              f"edges onto {PRIMARY}, the row's power statement")  # fmt: skip
-        rows.append((f"odour {label}: at least one plastic edge onto {PRIMARY}", plastic > 0))
-    cues = [representation.odour_cue(circ, named, label, cells[label]) for label in labels]
-    geometry = learning.Geometry(kenyon.ODOUR_MS, 20.0, learning.RECORD.pulses)
-    runner = tonic_runner(c, circ, p, seeds, cues, weak_hz, "odour", geometry)
-    runner.fork(2)  # the full pair, and the counterfactual without the first cue's shot
-    for k, cue in enumerate(cues):
-        runner.trial(["full", "no_a"], "pairing", [FORWARD_MS, None if k == 0 else FORWARD_MS],
-                     cells=cue.cells, fine=True, pattern=cue.name)  # fmt: skip
-    out = []
-    for cue in cues:
-        sel = cued(circ, cue.cells)
-        if not sel.any():
-            continue
-        w = strengths(runner.brain.rule, sel, runner.branches)
-        out.append({"cue": cue.name, "edges": int(sel.sum()),
-                    "contrast_w": weighted(w[0] - w[1], circ.plastic[GAMMA4].to_numpy()[sel])})  # fmt: skip
-    df = runner.frame()
-    print("the three outputs at the odour-driven trials, MBON21 and MBON29 beside MBON05:")
-    learning.show(df.query("role == 'output'").groupby(["output", "arm"])
-                  [["charge_pc", "spikes", "roi"]].mean(), 4)  # fmt: skip
-    learning.show(pd.DataFrame(out), 5)
-    return learning.frame_bounds(df, "odour") + rows, pd.DataFrame(out).assign(block="odour")
+    # Step 7's declared odour parameter, `research/olfaction/dose-model.md`: Inada's hold at the
+    # per-family Kenyon-cell reversal, the 15 MOhm loading control, `V_GRADED` 20 and Turner's
+    # flow-corrected dilution. 3.64% +/- 1.82% recruited, similar z 1.143, dissimilar 0.458.
+    dilution = representation.protocol(ODOUR_DILUTION)
+    with kenyon.preparation(), representation.graded(ODOUR_GRADED), \
+            conditioning.apl_resistance(ODOUR_APL_MOHM):  # fmt: skip
+        circ = conditioning.circuit(c, sub=sub)
+        named = kenyon.glomeruli(c)
+        labels = kenyon.DISSIMILAR  # the similar pair's measured gamma-4 share is 1.0000
+        print(f"\n== odour: {labels}, dilution {ODOUR_DILUTION}, APL {ODOUR_APL_MOHM:g} MOhm, "
+              f"V_GRADED {ODOUR_GRADED:g}, Inada's hold at the per-family KC reversal")  # fmt: skip
+        got = representation.run_bank(circ.sub, p, labels, seeds, "independent", dilution)
+        kc = np.concatenate(list(kenyon.kcs(circ.sub).values()))
+        _, called = representation.turner_code(got, kc, labels, seeds,
+                                               lif.baseline_ms(circ.sub, p))  # fmt: skip
+        cells = {label: kc[called[label].to_numpy()] for label in labels}
+        # The power statement, per output: an odour cue reaches a compartment through a handful
+        # of gamma-4 synapses, and the pair separates only where its shared share is under one.
+        g4_col, rows, power = circ.plastic[GAMMA4].to_numpy(), [], []
+        for output in conditioning.OUTPUTS:
+            shared = shared_onto(circ, cells[labels[0]], cells[labels[1]], output)
+            for label in labels:
+                sel = cued(circ, cells[label], output)
+                power.append({"output": output, "cue": label, "kcs": int(cells[label].size),
+                              "plastic_edges": int(sel.sum()),
+                              "g4_synapses": int(g4_col[sel].sum()),
+                              "shared_share": shared})  # fmt: skip
+            rows.append((f"odour {output}: the dissimilar pair's gamma-4 share {shared:.4f} is "
+                         "under one, so the pair separates on this output", shared < 1.0))
+        learning.show(pd.DataFrame(power), 4)
+        if min(cells[label].size for label in labels) == 0:
+            return ([*rows, ("odour: both cues recruit a KC", False)],
+                    pd.DataFrame(power).assign(block="odour"))
+        cues = [representation.odour_cue(circ, named, label, cells[label], dilution)
+                for label in labels]  # fmt: skip
+        geometry = learning.Geometry(kenyon.ODOUR_MS, 20.0, learning.RECORD.pulses)
+        got_rows, table, marked = sequence_block(
+            c, circ, p, seeds, interference.shared_share(circ, cues[0].cells, cues[1].cells),
+            ITI_MS, weak_hz, cues=cues, geometry=geometry, name="odour dissimilar",
+        )  # fmt: skip
+    return (rows + got_rows, pd.DataFrame(power).assign(block="odour"),
+            table.assign(block="odour"), marked.assign(block="odour"))
 
 
 def sequence_trends(table: pd.DataFrame) -> learning.Bounds:
@@ -598,9 +626,9 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None, n: int = STREAM_
         if only is not None and name not in only:
             continue
         if name == "odour" and not odour:
-            print("\n== odour: deferred. The rows wait on the per-family KC reversal in "
-                  "lif.FAMILIES and step 11's dose model (to-do.md, step 6's carried items); "
-                  "--odour runs them on the current bank as a smoke test")  # fmt: skip
+            print(f"\n== odour: --odour runs the dissimilar pair in step 7's declared "
+                  f"preparation, dilution {ODOUR_DILUTION}, APL {ODOUR_APL_MOHM:g} MOhm, "
+                  f"V_GRADED {ODOUR_GRADED:g}, Inada's hold; its wall is the bank's")  # fmt: skip
             continue
         learning.identity(circ, p, plasticity.RULE, block=name, tonic=TONIC, weak_hz=WEAK_HZ)
         started = time.perf_counter()
