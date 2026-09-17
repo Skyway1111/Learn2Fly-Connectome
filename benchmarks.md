@@ -548,3 +548,10 @@ its 1,120 s.
 | `python bank.py --blocks bank`, nine arms | 379 s an arm | `data/bank-step7.log`, `-changes.parquet`, `-reads.parquet` |
 | `python bank.py --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log` |
 | `python -m pytest tests`, 239 tests | 505 s | `data/bank-step7-tests.log`; all passed, the 15 new ones in `tests/test_bank.py` |
+
+Steps 7 and 8 merged, 2026-09-16, master after the six campaign branches.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m pytest tests`, 278 tests, the six tracks' files merged | 519 s | `data/tests-steps-7-8.log`; all passed, 28 Brian2 deprecation warnings |
+| `python -m pytest tests/test_plasticity.py tests/test_learning.py tests/test_bank.py tests/test_retention.py tests/test_interference.py`, the rule-side files after the gate and bank hunks met | 61 s, CPU | `data/tests-campaign-merge-cpu.log`; 134 passed |
