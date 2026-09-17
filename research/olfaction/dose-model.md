@@ -2,7 +2,7 @@
 
 Step 11's first paragraph, run for step 7's odour-driven rows. Instruments: `build_hallem.py`,
 `kenyon.dose_rates`, `data/probe_dose_scale.py`, `representation.py --dilution`. Logs:
-`data/odour-step7-dose-hallem.log`, `-dilution.log`, `-bank.log`, `-bank-rerun.log`. Plan:
+`data/odour-step7-dose-*.log`. Plan:
 [2026-09-16-dose-model](../../docs/plans/2026-09-16-dose-model.md). It replaces the linear
 tenfold scaling step 6 carried in
 [the odour bank](../mushroom-body/odour-representation.md#the-odour-bank).
@@ -11,20 +11,16 @@ tenfold scaling step 6 carried in
 
 Observation, Hallem and Carlson 2006 Table S2, Cell's supplement `mmc1.pdf` page 5. Twenty-four
 receptors in the empty neuron against ten odorants at 10^-2, 10^-4, 10^-6 and 10^-8 v/v in
-paraffin oil, spikes/s above spontaneous, 4 to 6 trials per cell by Turner 2008's account of
-the same data. It is Figure 7C's source. The numbers are tabulated from the PDF's own text
-layer, not digitized, so they carry no scale error.
+paraffin oil, spikes/s above spontaneous, 4 to 6 trials per cell by Turner's account of the
+same data. It is Figure 7C's source, tabulated from the PDF's own text layer, not digitized.
 
 All ten dose odorants are in Turner's 25-odour panel: ethyl acetate, pentyl acetate, ethyl
 butyrate, methyl salicylate, 1-hexanol, 1-octen-3-ol, E2-hexenal, 2,3-butanedione, 2-heptanone,
-geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol, Turner's and
-Chen's blend components, so their 1:100 rates stay DoOR's merged consensus, step 6's
-substitution unchanged.
+geranyl acetate. Hallem's screen has neither 3-octanol nor 4-methylcyclohexanol, Chen's blend
+components, so their 1:100 rates stay DoOR's merged consensus, step 6's substitution unchanged.
 
-No source stood in for Table S2 and none had to. DoOR's 42 datasets carry no dose series: every
-electrophysiology set is one concentration, almost all 10^-2, and its only concentration-tagged
-entries are calcium EC50 tables on a different observable. Hallem, Ho and Carlson 2004 has no
-supplementary table at all.
+No source stood in for Table S2 and none had to. DoOR's 42 datasets carry no dose series, only
+calcium EC50 tables on another observable, and Hallem 2004 has no supplementary table at all.
 
 Calibration, `data/odour-step7-dose-hallem.log`.
 
@@ -34,11 +30,10 @@ Calibration, `data/odour-step7-dose-hallem.log`.
 | DoOR's `Hallem.2006.EN` against Table S1 plus the spontaneous rate | equal on 2,258 of 2,280 matched names, 99.0% |
 | Fig 7C's collapse, the ten odour vectors' mean pairwise distance | 370, 243, 140, 29 Hz over the four decades |
 
-Observation. DoOR's `Hallem.2006.EN` column is Table S1 plus each receptor's spontaneous rate,
-so DoOR carries absolute rates where the paper prints rates above spontaneous. `door_rates`
-reads the merged matrix on that absolute scale and clips at 0, and the dose model keeps both
-conventions: a diluted response decays to 0 Hz, which is where Hallem's own 10^-8 block sits,
-mean -0.0 Hz, SD 5.4, range -14 to 30 over its 240 cells.
+Observation. DoOR's `Hallem.2006.EN` is Table S1 plus each receptor's spontaneous rate, so DoOR
+carries absolute rates where the paper prints rates above spontaneous. `door_rates` reads that
+scale and clips at 0, and the dose model keeps both conventions: a diluted response decays to
+0 Hz, where Hallem's 10^-8 block sits, mean -0.0, SD 5.4, range -14 to 30 over 240 cells.
 
 ## The model
 
@@ -66,18 +61,15 @@ held-out check refuses a per-receptor slope.
 Observation, Si 2019 Neuron 101:950, PMC6756926, `data/papers/si-2019/`. Twenty-one ORNs
 against 34 odorants reach this form independently: "all ORN-odorant pairs share the same
 activation or dose-response function ... but with different sensitivities. Thus, the principal
-free variable ... is the sensitivity." Their population fit over the 36 saturating pairs takes
-one shared Hill coefficient at R^2 0.99, Fig 3A, and the per-pair EC50s follow a power law over
-orders of magnitude, Fig 3B to 3D. Their coefficient is "~0.7" for spike rates against 1.42 for
-calcium, checked against Kreher 2008's electrophysiology in Figs S4H and S4I. This model's 0.68
-is that number on a different preparation and panel, and its position on the curve is the 1:100
-rate rather than a fitted EC50, the same free variable read off one pin.
+free variable ... is the sensitivity." Their fit over the 36 saturating pairs takes one shared
+Hill coefficient at R^2 0.99, Fig 3A, with the per-pair EC50s on a power law, Fig 3B to 3D, and
+their coefficient is "~0.7" for spike rates against 1.42 for calcium. This model's 0.68 is that
+number on another preparation and panel, its position read off one pin instead of a fitted EC50.
 
 Assumption. A blend adds its components' doses at one receptor, the competitive-agonist rule,
-so `MIXTURES`' 0.8 and 0.2 move the dilution instead of the rates. Chen's own blends are made
-that way: 4O:1M is OCT at 1:62.5 with MCH at 1:187.5, which is 0.8 and 0.2 of their pure
-1:50 and 1:37.5. Hallem ran no mixture series, so the rule is untested here, and the dilution
-table below reports step 6's rate-sum blend beside it.
+so `MIXTURES`' 0.8 and 0.2 move the dilution and not the rates. Chen's blends are made that
+way: 4O:1M is OCT at 1:62.5 with MCH at 1:187.5, 0.8 and 0.2 of their pure 1:50 and 1:37.5.
+Hallem ran no mixture series, so the dilution table reports step 6's rate-sum blend beside it.
 
 ## The fit and the held-out check
 
@@ -92,17 +84,15 @@ odorant's 10^-4, 10^-6 and 10^-8 predicted from its 10^-2 pin alone, 387 points.
 | Linear in the dilution, step 6's | 36.90 | 4.00 | -10.52 | 54.78 | 32.37 | 5.95 |
 
 A per-receptor slope loses, 30.79 against 29.31: with 3 to 27 points per receptor two of the 22
-fitted slopes run into the grid's 3.0 cap, Or19a and Or43a, so the slope is not identified per
-receptor here. The constant-fraction form ties on rms and loses on the median and on bias, and
-it is the null the step exists to replace: one fraction per decade is a scalar on the ORN
-vector, so it moves no ORN correlation and has no ceiling above 10^-2. The linear scaling loses
-on every column and under-predicts by 10.5 Hz.
+fitted slopes hit the grid's 3.0 cap, so it is not identified per receptor here. The
+constant-fraction form ties on rms and loses on the median and bias, and it is the null this
+step replaces: one fraction per decade is a scalar on the ORN vector, so it moves no ORN
+correlation and has no ceiling above 10^-2. The linear scaling loses on every column.
 
 Model result, per receptor, the shared slope's residual in Hz rms. Five receptors carry most of
-its error: Or85b 61.4, Or82a 51.4, Or19a 44.3, Or7a 43.2, Or35a 36.8. Twelve sit under 11 Hz.
-The full table with each receptor's ceiling, point count and own slope is in
-`data/odour-step7-dose-hallem.log`, and the overlay of every point against its fitted curve,
-with each pair's pin as an open circle, is `data/hallem-2006/overlay-table-s2.png`.
+its error, Or85b 61.4, Or82a 51.4, Or19a 44.3, Or7a 43.2 and Or35a 36.8; twelve sit under 11.
+The per-receptor table is in `data/odour-step7-dose-hallem.log` and the overlay, each pair's
+pin an open circle, is `data/hallem-2006/overlay-table-s2.png`.
 
 ## The concentration axis
 
@@ -118,8 +108,8 @@ Turner's own arithmetic his panel sits 0.295 decades below Hallem's delivery, a 
 Both axes run: `turner` corrects for the flow and `turner-declared` does not.
 
 Observation, Chen 2026 STAR Methods, the imaging rig: 1:37.5 MCH, 1:50 OCT and 1:1,000 PA in
-mineral oil, with a 0.2 of 2.0 l/min sub-stream. His two blends are 1:46.875 MCH with 1:250
-OCT, and 1:187.5 MCH with 1:62.5 OCT, exactly `MIXTURES`' shares of the pure dilutions.
+mineral oil, a 0.2 of 2.0 l/min sub-stream. His blends, 1:46.875 MCH with 1:250 OCT and 1:187.5
+MCH with 1:62.5 OCT, are exactly `MIXTURES`' shares of those.
 
 | Protocol | model dilution, flow corrected | declared axis |
 |---|---:|---:|
@@ -136,9 +126,8 @@ On the flow-corrected axis Chen's two alcohols sit at Hallem's own concentration
 
 Model result, `data/probe_dose_scale.py`, `data/odour-step7-dose-dilution.log`: one entry per
 glomerulus shared by the three stimuli, Olsen's transform, Pearson r per pair, off GPU. Each
-row puts all three stimuli at the one dilution it names, where the bank arms below give each
-odour its protocol's own. The linear arm reproduces step 6's run exactly, 0.689 and 0.929 at
-the pin, 0.721 and 0.704 a decade below.
+row puts all three stimuli at the dilution it names, where the bank arms below give each odour
+its protocol's own. The linear arm reproduces step 6's run exactly.
 
 | Arm and dilution | above 0.9 R_max, 4O:1M / 1O:4M / PA | ORN r sim | PN r sim | ORN r dis | PN r dis |
 |---|---|---:|---:|---:|---:|
@@ -158,63 +147,75 @@ scaling leaves none above 0.9 R_max and its strongest PN at 114 Hz. The similar 
 r falls from 0.929 to 0.897 over that decade under the fitted model and to 0.721 under the
 linear one, so the separation step 6 read at a tenfold scaling is an artefact of over-diluting.
 
-Model result. The blend rule is the larger of the two changes at the pin, where the dose
-response is by construction inert: dose addition takes the similar pair's ORN-rate r from 0.689
-to 0.960 and its PN-rate r from 0.929 to 0.979. It makes the similar pair more alike, not less,
-so it cannot be the reason the pair fails to reach Chen's 0.52.
+Model result. The blend rule is the larger change at the pin, where the dose response is inert
+by construction: dose addition takes the similar pair's ORN-rate r from 0.689 to 0.960. It
+makes the pair more alike, so it cannot be why the pair misses Chen's 0.52.
 
-## The bank at the recorded dilutions
+## The bank: dilution against the Kenyon-cell reversal and the APL's strength
 
-Model result, `python representation.py --bank --seeds 6` at five dilutions, 25 stimuli, six
-trials, 4,061 KCs, the loading control's 15 MOhm whole cell, `data/odour-step7-dose-bank.log`.
-No run censored on any arm. Pair z is the Turner-binary axis, the reliable-cell code; the
-repeat is its split-half over the six trials. Step 6's row is `data/kenyon-step6-bank.log`. The
-two Chen arms put his five odours at his own dilutions and the other 20 of Turner's panel at
-Turner's, so their recruitment column mixes the two protocols and their pair z does not.
+Model result, `python representation.py --bank --seeds 6` over 25 stimuli, six trials, 4,061
+KCs, the loading control's 15 MOhm whole cell. No run censored on any arm. Pair z is the
+Turner-binary axis; the repeat is its split-half over the six trials. The `E_I` -60 columns are
+`data/odour-step7-dose-bank.log` and are superseded by the held ones beside them: master now
+puts the Kenyon-cell class at -78.4 mV ([KC reversal](../mushroom-body/kc-reversal.md)) and
+step 7's rows run under the hold, `data/odour-step7-dose-bank-held.log`. The two Chen arms put
+his five odours at his dilutions and the other 20 of Turner's panel at Turner's, so their
+recruitment mixes protocols and their pair z does not.
 
-| Arm | Recruited, Turner's criterion | Repeat z | Similar z | over repeat | Dissimilar z | Ratio | Reuse excess |
-|---|---|---:|---:|---:|---:|---:|---:|
-| step 6, DoOR 1:100, rate-sum blend | 0.0422 +- 0.0152 | 1.189 | 0.916 | 0.770 | 0.553 | 1.66 | 10.3 |
-| the pin, -2.000, dose addition | 0.0425 +- 0.0151 | 1.187 | 1.102 | 0.929 | 0.622 | 1.77 | 10.4 |
-| Turner's panel, -2.295 | 0.0398 +- 0.0145 | 1.208 | 1.182 | 0.978 | 0.627 | 1.89 | 10.3 |
-| Turner's panel, declared, -3.000 | 0.0330 +- 0.0141 | 1.240 | 1.219 | 0.983 | 0.587 | 2.08 | 10.2 |
-| Chen's own dilutions | 0.0398 +- 0.0141 | 1.213 | 1.197 | 0.987 | 0.674 | 1.78 | 10.4 |
-| Chen's own, declared axis | 0.0326 +- 0.0137 | 1.239 | 1.127 | 0.909 | 0.618 | 1.82 | 10.3 |
-| the bars: Turner 2008 recruitment, Chen 2026 normal sleep | 0.06 +- 0.05 | not reported | 0.52 | unknown | 0.42 | 1.24 | |
+| Dilution | recruited, -60 | at the hold | similar z / repeat, -60 | at the hold | dissim, -60 | hold | ratio, -60 | hold |
+|---|---|---|---|---|---:|---:|---:|---:|
+| the pin, -2.000 | .0425 +- .0151 | .0096 +- .0043 | 1.102 / 0.929 | 1.205 / 1.148 | 0.622 | 0.438 | 1.77 | 2.75 |
+| Turner's panel, -2.295 | .0398 +- .0145 | .0094 +- .0051 | 1.182 / 0.978 | 1.016 / 0.946 | 0.627 | 0.492 | 1.89 | 2.07 |
+| Turner declared, -3.000 | .0330 +- .0141 | .0089 +- .0062 | 1.219 / 0.983 | 0.814 / 0.765 | 0.587 | 0.599 | 2.08 | 1.36 |
+| Chen's own | .0398 +- .0141 | .0093 +- .0050 | 1.197 / 0.987 | 1.151 / 1.073 | 0.674 | 0.425 | 1.78 | 2.71 |
+| Chen's own, declared | .0326 +- .0137 | .0088 +- .0062 | 1.127 / 0.909 | 0.876 / 0.825 | 0.618 | 0.378 | 1.82 | 2.32 |
+| **Turner's, `V_GRADED` 20** | | **.0364 +- .0182** | | **1.143 / 0.934** | | **0.458** | | **2.50** |
+| step 6, 1:100, rate-sum blend | .0422 +- .0152 | | 0.916 / 0.770 | | 0.553 | | 1.66 | |
+| the bars: Turner, Chen | 0.06 +- 0.05 | | 0.52 | | 0.42 | | 1.24 | |
 
-Model result. At the pin the dose model's only change from step 6 is the blend rule, since the
-dose response is inert there by construction: recruitment and the repeat reproduce step 6 to
-0.0003 and 0.002, and dose addition alone raises the similar pair from 0.916 to 1.102 and the
-dissimilar from 0.553 to 0.622.
+Model result, the two controls. At the pin the dose model's only change from step 6 is the
+blend rule, and it reproduces step 6's recruitment and repeat to 0.0003 and 0.002. Without the
+hold at the new reversal the bank reads .0171 +- .0073, the KC-reversal record's own number
+reproduced exactly on the merged tree, `data/odour-step7-dose-pin-unheld.log`. The hold costs a
+further 1.8 times, to .0096, because it sits the Kenyon cell 8 to 12 mV below its native rest
+and leaves `v_th` where it is.
 
-Model result. Dilution lowers recruitment and raises the overlap. A full decade below the pin
-recruitment falls from 4.25% to 3.30%, inside Turner's 6 +- 5% throughout, while the similar
-pair rises from 1.102 to 1.219 against a repeat of 1.240, that is to 0.983 of its own
-split-half repeat. At Turner's declared dilution this model cannot tell 4O:1M from 1O:4M any
-better than it tells 4O:1M from a second presentation of itself. The similar-over-dissimilar
-ratio rises from 1.66 to between 1.77 and 2.08, away from Chen's 1.24, on every arm. Reuse does
-not move: 10.2 to 10.4 times the equal-usage null, 81.5 to 82.0% of KCs silent across the bank.
+**The APL setting step 7's odour-driven rows should declare: `V_GRADED` 20 at the 15 MOhm
+loading control.** At the hold `V_GRADED` 10 recruits 0.94% at Turner's dilution, below the
+lower edge of Turner's 6 +- 5% band; `V_GRADED` 20 recruits 3.64%, inside it. Nothing is tuned
+and no refit is made: both are arms the reversal record already swept, the reversal itself is
+pinned by Fig 5D, and a strength fitted to recruitment would be a second free parameter on one
+bar. Any row that reads the recruited fraction states which arm it used.
+
+Model result, what the hold does to the pairs. It sharpens without decorrelating, as the
+reversal did: recruitment falls about 4 times at every dilution and the dissimilar pair falls
+further than the similar one, so the ratio rises from 1.77 to 2.75 at the pin and from 1.89 to
+2.07 at Turner's, further from Chen's 1.24. At the pin and at Chen's own dilutions the similar
+pair exceeds its own split-half repeat, 1.205 against 1.050 and 1.151 against 1.073: at 0.96%
+recruited a repeat of one odour is no more reliable than the similar pair is correlated, which
+is a sparseness limit on the observable and not a separation. Turner's declared axis is the one
+arm where the hold lowers the ratio, to 1.36, by lowering the similar pair to 0.814, the
+closest any arm has come to Chen's 0.52.
 
 ## The verdict
 
 The roadmap's condition is whether the similar and dissimilar pairs read alike at the recorded
-dilution. They do not, and the dose model moves them apart rather than together. At Turner's
-panel dilution the similar pair's PN-rate r is 0.928 with the rate-sum blend and 0.979 with
-dose addition, against the dissimilar pair's 0.467, and in the KC code the similar pair's z is
-1.182 against 0.627. The tenfold linear scaling's apparent convergence, 0.721 against 0.704,
-was an artefact of over-diluting an input whose saturation a scalar cannot express.
+dilution. They do not, and the dose model moves them apart. At Turner's dilution the similar
+pair's PN-rate r is 0.928 with the rate-sum blend and 0.979 with dose addition against the
+dissimilar pair's 0.467; the tenfold linear scaling's apparent convergence, 0.721 against
+0.704, was an artefact of over-diluting an input whose saturation a scalar cannot express.
 
-The fitted dose model keeps the pairs distinct at every recorded dilution, where the linear
-scaling collapsed them, so step 7's odour-driven rows take the declared parameter at the
-dilution they run at, from the table above. The recommended row is
-Turner's flow-corrected panel: **3.98% +- 1.45% recruited on Turner's criterion, similar z
-1.182 at 0.978 of its own repeat, dissimilar z 0.627, ratio 1.89**, against step 6's 4.2%,
-0.916 at 0.770, 0.553 and 1.66. Step 7's interference is representation-limited there, more so
-than step 6 declared, not less.
+**The joint parameter for step 7's odour-driven rows**, at the hold, Turner's flow-corrected
+panel dilution and `V_GRADED` 20: **3.64% +- 1.82% recruited on Turner's criterion, similar z
+1.143 at 0.934 of its own repeat, dissimilar z 0.458, ratio 2.50.** At `V_GRADED` 10 the same
+dilution reads 0.94%, 1.016 at 0.946, 0.492 and 2.07, below Turner's band. Both supersede the
+`E_I` -60 row, 3.98%, 1.182 at 0.978, 0.627 and 1.89, and step 6's 4.2%, 0.916 at 0.770, 0.553
+and 1.66. Step 7's interference is representation-limited there, more so than step 6 declared.
 
-What the dose model does not do is bring the similar pair to Chen's 0.52. The overlap remains an
-input-statistics limit that concentration does not touch, so step 11's remaining branch stands:
-the input statistics cannot separate the labels without per-ORN variability.
+What the dose model does not do is reach Chen's 0.52 or his 1.24. The overlap remains an
+input-statistics limit that neither concentration nor the reversal touches, so step 11's
+remaining branch stands: the input statistics cannot separate the labels without per-ORN
+variability.
 
 ## Assumptions and open items
 
@@ -229,22 +230,20 @@ the input statistics cannot separate the labels without per-ORN variability.
   on Hallem's own methods, which cell.com does not serve. Both axes are reported for that reason.
 - Hallem's 10^-2 block is past the peak for 3 of 129 pairs, which the monotone curve cannot
   express; it under-predicts those by a median 27 Hz at 10^-4.
-- **Open experiment.** Dilution raises the similar pair's z while lowering recruitment, 1.102 at
-  4.25% to 1.219 at 3.30%, and reuse does not move with it, 10.4 to 10.2 times the null at 82.0%
-  to 81.5% silent. The reading to test is that a sparser code keeps the most strongly driven
-  cells, which are the ones the similar pair shares. The control is step 6's matched-loading
-  instrument: raise `V_GRADED` or lower `--apl-mohm` at the diluted input until recruitment
-  returns to 4.25%, then re-read the pair z. If it falls back, the rise is recruitment.
+- **Open, half answered.** At `E_I` -60 dilution raised the similar pair's z while lowering
+  recruitment, 1.102 at 4.25% to 1.219 at 3.30%, which read as a sparser code keeping the cells
+  the similar pair shares. The `V_GRADED` 20 arm is that control: at the hold, raising
+  recruitment from 0.94% to 3.64% raises the similar pair from 1.016 to 1.143, the opposite
+  sign. So sparseness alone does not carry the dilution trend, and what does is open.
 
 ## Rerun
 
     python C:/Users/skywa/.claude/tools/gpu-run.py --label dose -- python representation.py \
-        --bank --seeds 6 --dilution=-2.0 --dilution turner --dilution turner-declared \
+        --bank --seeds 6 --held --dilution=-2.0 --dilution turner --dilution turner-declared \
         --dilution chen --dilution chen-declared
 
-One command, five arms, at the loading control. Rerun it once the per-family KC inhibitory
-reversal lands in `lif.FAMILIES`, adding `--held` to run under Inada's preparation. Step 5's
-train on odour-driven cues takes the same flag, `--trained --dilution turner`, so step 7's
-odour-driven rows train on the odours they report.
+Five arms at `V_GRADED` 10; add `--graded 20` for the declared arm. Step 5's train on
+odour-driven cues takes the same flags, `--trained --held --graded 20 --dilution turner`, so
+step 7's odour-driven rows train on the odours and the preparation they report.
 
 [Olfaction index](README.md) · [Odour representation](../mushroom-body/odour-representation.md)

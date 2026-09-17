@@ -260,8 +260,14 @@ was calibrated at `E_I` -60, so a row that depends on the recruited fraction sta
 11's dose model ([the dose model](research/olfaction/dose-model.md)) at `E_I` -60 gives, at
 Turner's flow-corrected panel dilution, 3.98% +- 1.45% recruited, similar z 1.182 at 0.978 of
 its repeat and dissimilar 0.627. The odour-driven rows run at the hold and the dilution
-together, `python representation.py --bank --held --dilution turner`, whose joint parameter is
-the dose model's rerun at the hold.
+together, `python representation.py --bank --held --graded 20 --dilution turner`, whose joint
+parameter is 3.64% +- 1.82% recruited on Turner's criterion, similar z 1.143 at 0.934 of its
+own repeat, dissimilar z 0.458 and ratio 2.50 ([the dose model](research/olfaction/dose-model.md),
+`data/odour-step7-dose-bank-held.log`). The APL strength that recruitment reads is declared
+`V_GRADED` 20 at the 15 MOhm loading control, not refitted: at the hold `V_GRADED` 10 recruits
+0.94% at Turner's dilution, below Turner's band, where 20 recruits 3.64% inside it. Without the
+hold the same bank reads 1.71%, the reversal record's number reproduced on the merged tree, so
+the hold costs a further 1.8 times on its own.
 
 **The contrast benchmark is done**, [retention](research/learning/retention.md),
 `data/retention-step7.log`, 56 of 64 bounds, exit 1. The rest holds while the contrast

@@ -505,6 +505,7 @@ Step 11's dose model, 2026-09-16, the bounded circuit at the 15 MOhm loading con
 | `python build_hallem.py`, the tabulation, its calibration checks, the fit, the held-out table and the overlay | 18 s, CPU | `data/odour-step7-dose-hallem.log`; checks pass, exit 0 |
 | `python data/probe_dose_scale.py`, three arms over eleven dilutions | 5 s, CPU | `data/odour-step7-dose-dilution.log`; the linear arm reproduces step 6's 0.929 and 0.416 at the pin and its 0.721 and 0.704 a decade below |
 | `python representation.py --bank --seeds 6` at five dilutions, 750 runs | 145 s | `data/odour-step7-dose-bank.log`; `-bank-rerun.log` reproduces every printed number, the two differing only in the wrapper's wait lines and the arm's identity digest, which hashes the settings dict; no run censored |
+| `python representation.py --bank --seeds 6 --held` at five dilutions, then `--graded 20 --dilution turner` | 154 s + 54 s | `data/odour-step7-dose-bank-held.log`; the pin arms without the hold and with it in `-pin-unheld.log` and `-pin-held.log`; no run censored |
 | `python -m pytest tests`, 228 tests | 494 s | `data/odour-step7-dose-pytest.log`; all passed, 28 warnings, with another track holding 8 cores for the run |
 
 Step 8, 2026-09-16, the frozen gamma-4 circuit, six seeds. The pin grid runs one seed per arm by

@@ -150,6 +150,11 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   similar pair's KC-code z rises from 0.916 to 1.219 at 0.983 of its own repeat, and the
   similar-over-dissimilar ratio rises from 1.66 to 2.08, away from Chen's 1.24. Step 7's
   odour-driven rows take that row. [The dose model](../olfaction/dose-model.md).
+  Rerun at the Kenyon-cell reversal and Inada's hold, the joint parameter for step 7: at
+  Turner's dilution and `V_GRADED` 20, 3.64% +- 1.82% recruited, similar z 1.143 at 0.934 of its
+  own repeat, dissimilar 0.458, ratio 2.50. `V_GRADED` 20 is the declared APL strength and is
+  not refitted, since `V_GRADED` 10 recruits 0.94% there, below Turner's band; the bank without
+  the hold reproduces the reversal record's 1.71% exactly, so the hold costs 1.8 times on its own.
 - Step 8, six seeds, 46 of 50 bounds: Hige's own voltage-clamp pipette puts the MBON's chloride
   reversal at -109.35 mV in the model's frame, so the 26.6 nS APL shunt hyperpolarizes and the
   frozen cue drives MBON05 below its own rest. The gamma-4 MBON-to-DAN loop is 93.3% MBON05's
