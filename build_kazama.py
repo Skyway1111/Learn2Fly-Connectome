@@ -77,9 +77,8 @@ COLUMN_PANELS = {  # the 0 tick lies on the x axis; the x ticks run every 10 mV 
                 (-65.0, -60.0, -55.0, -50.0, -45.0, -40.0)),
 }  # fmt: skip
 CROSSINGS = 4  # curves a column must cross for its read to count; four start below -65 mV
-# Raster panels, Fig 8's spike rasters on the publisher's 2,075 px figure (acquisition.md): the
-# time axis's rows and its ticks in ms, then the panel's rows (`raster`). 8C is one PN at one
-# unstated current, so it carries no f-I curve; 8B's odour row is the reader's positive control.
+# Raster panels on the publisher's 2,075 px Fig 8: the time axis's rows and ticks in ms, then
+# the panel's rows (`raster`). 8C is one PN at one unstated current; 8B is the reader's control.
 FIG8 = PAPERS + "kazama-wilson-2008/gr8_lrg.jpg"
 FIG8_AXIS = ((890, 930), (-250.0, 0.0, 250.0, 500.0, 750.0, 1000.0))
 RASTER_PANELS = {

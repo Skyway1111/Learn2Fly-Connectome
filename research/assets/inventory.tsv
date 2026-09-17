@@ -707,7 +707,7 @@ olfaction	build_receptors.py	maintained builder/digitizer	17455	4a2d6e97b5bf4bf8
 anatomy	build_routes.py	maintained builder/digitizer	10544	ec5d7fe9b78243d9a9ba8593c4f315193b4b8f3aaeb25061b51877fd73b9ad08
 olfaction	build_odour.py	maintained builder/digitizer	3274	3bd312b6f0cd0e61d17bcd0060f1a2bef28ba1900d7973054bc84595ae6cb64b
 olfaction	build_bhandawat.py	maintained builder/digitizer	7616	2214fbf4e10cf1100e2b6d3a21a81a4a1e0658c34c72f5fbafab3adc2c70b5b8
-olfaction	build_kazama.py	maintained builder/digitizer	26486	04a977fae61c8edf9f202f4837b598a4458f522850d6c14e0ff1fbce7504a3ea
+olfaction	build_kazama.py	maintained builder/digitizer	26390	b4502eaadc20452150961342867fd59b298429711291ca1d164d8cc7f78e8fa2
 mushroom-body	data/conditioning-step2-entry.log	run record	23119	
 mushroom-body	data/conditioning-step2.log	run record	23174	
 mushroom-body	data/learning-fit.log	run record	2333	
@@ -810,5 +810,5 @@ olfaction-synapses	data/kazama-step12-fig8c.log	run record	13381
 olfaction-synapses	data/papers/kazama-wilson-2008/gr8_lrg.jpg	source figure	425612	8d0ba5264167d6e73e7698e3d434a54d50b10c4f7f06f61b0fdd861352b609dc
 olfaction-synapses	data/papers/kazama-wilson-2008/gr9_lrg.jpg	source figure	250984	877c82cce7d9d2ad8863c9dc9fad794f8e1ce9f1a46d02c303af4033f30e74a3
 mushroom-body	data/pathway-step12-entry.log	run record, step 12's entry audit	26603	
-mushroom-body	pathway.py	maintained experiment, step 12's entry	11806	134513de6c1f27132aa0205d455d939ec1684891074bef0de1865d6a07684dd7
+mushroom-body	pathway.py	maintained experiment, step 12's entry	11712	0eeae2e9b01a67e8faef99b2f16bc46b67d2614e9b40f870055fd600837941f8
 mushroom-body	tests/test_pathway.py	maintained test	1166	19ddc779a9064ee1f00e7f5bc96d8a28af03d2f0111de38a8b393d7a03ff063d

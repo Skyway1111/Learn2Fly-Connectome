@@ -30,9 +30,8 @@ if TYPE_CHECKING:
 # Inada 2017 Fig 2C's firing thresholds, mV uncorrected, ex vivo at his -60 mV hold. Turner 2008
 # in vivo reads -36.3 from a -58 mV hold with no class split, 21.5 mV against these 21, 16, 24.
 INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
-# The KC operating points: step 7's declared one holds at Inada's -60 mV and keeps Chen 2026's
-# ramp thresholds, two preparations in one row; the other two are each one study's own frame.
-# A row: Inada's hold or not, and mV above INADA_TH, None keeping `lif.FAMILIES`' thresholds.
+# The KC operating points, each (Inada's hold or not, mV above INADA_TH or None for Chen 2026's
+# `lif.FAMILIES` thresholds); the declared row mixes two studies' frames (odour-pathway.md).
 ARMS = {
     "declared: Inada's hold, Chen's thresholds": (True, None),
     "Inada's hold, Inada's thresholds": (True, 0.0),

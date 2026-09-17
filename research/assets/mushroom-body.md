@@ -230,5 +230,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [tests/test_gpu.py](../../tests/test_gpu.py) | maintained test | 14,137 |
 | [tests/test_rules.py](../../tests/test_rules.py) | maintained test | 13,836 |
 | [data/pathway-step12-entry.log](../../data/pathway-step12-entry.log) | run record, step 12's entry audit | 26,603 |
-| [pathway.py](../../pathway.py) | maintained experiment, step 12's entry | 11,806 |
+| [pathway.py](../../pathway.py) | maintained experiment, step 12's entry | 11,712 |
 | [tests/test_pathway.py](../../tests/test_pathway.py) | maintained test | 1,166 |

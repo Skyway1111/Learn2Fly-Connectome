@@ -18,8 +18,8 @@ and no gain. The text's 104.2% final over initial rate is a mean over eight cell
 figure shows one of them.
 
 The paper does not state whether the antennae were intact for this panel. The methods sever the
-antennal nerves "immediately prior to recording" for the stimulation experiments, and Figs 8A
-and 8B need intact antennae. The raster's silence outside the step does not settle it: Fig 8B's
+antennal nerves just before the recording for the stimulation experiments, and Figs 8A and 8B
+need intact antennae. The raster's silence outside the step does not settle it: Fig 8B's
 PN, with intact antennae, is equally silent in the 250 ms before the odour.
 
 The antennal state matters little at this rate. The intervals' spread about the five trials'
