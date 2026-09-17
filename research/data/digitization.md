@@ -180,3 +180,27 @@ of the recorded environment, not permanent properties of external services.
   abutting ticks. An example cell is not the text's n 8 mean: this cell ends at 1.23 of its
   start where the text reads 1.042, so the gate checks the sign and not the mean
   ([PN current step](../olfaction/pn-current-step.md)).
+
+- **A vector PDF gives a panel's numbers at the page's own coordinates.** Kazama and Wilson
+  2008's supplement and the 2009 paper draw markers, whiskers, ticks and traces as paths, so
+  `fitz`'s `get_drawings` reads a marker's centre and a whisker's ends exactly, and
+  `build_trains.calibrated` checks each axis constant against a drawn tick. Survey a PDF's
+  drawing count per page before cropping a raster of it. `fitz.Rect.intersects` is false for a
+  tick, whose rectangle has no area, so a clip test compares coordinates. A stroked curve can
+  arrive as a filled outline, out along one edge and back along the other, so average the
+  vertices per column.
+
+- **Touching markers are read through each one's own column.** Fig 9C's 10, 15 and 20 Hz markers
+  merge into one blob under any opening. A neighbour a marker's radius away has no chord in
+  the column through a marker's centre, so the grey frequency dots under the axis give the
+  columns and each column gives its own marker. The panel's unit row carries no spread by
+  definition, so its whisker read is the marker's edge and is set to zero.
+
+- **A histogram that sums to one inside its axis is truncated.** Kazama 2009 Fig 5c's bins sum
+  to 1.000 inside 500 ms with a mean of 164 ms, a 6.1 Hz ORN where the text reads 3.44. The
+  tail past the axis is an assumption that the mean rate fixes once its shape is declared.
+
+- **A scatter's regression line drawn to a fixed point hides a difference between models.**
+  Every reading of Fig 8G passes through the first pulse's (1, 1). Over the whole axis the two
+  release readings give slopes 1.00 and 0.96, and over the cloud's own span 1.00 and 0.48.
+  Read the cloud's span off its ink and compare there.

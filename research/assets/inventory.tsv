@@ -812,3 +812,17 @@ olfaction-synapses	data/papers/kazama-wilson-2008/gr9_lrg.jpg	source figure	2509
 mushroom-body	data/pathway-step12-entry.log	run record, step 12's entry audit	26603	
 mushroom-body	pathway.py	maintained experiment, step 12's entry	11712	0eeae2e9b01a67e8faef99b2f16bc46b67d2614e9b40f870055fd600837941f8
 mushroom-body	tests/test_pathway.py	maintained test	1166	19ddc779a9064ee1f00e7f5bc96d8a28af03d2f0111de38a8b393d7a03ff063d
+olfaction	build_trains.py	maintained builder/digitizer	22514	12e5ce0f0485d05b6f9b60979248a461a072c20768cdf75d2709781641c25c01
+olfaction-synapses	synapse.py	maintained experiment, step 11	17115	ca8f337fd519ed101b0ea1afa355a91fe0e6d25363b5dd369a547aa5dfb79fd0
+olfaction-synapses	census.py	maintained experiment, step 11	14219	26c480df5bbe3b22a440c3d02e1f6211df0b3dfb0fc747bc54584da9a8820698
+olfaction-synapses	tests/test_synapse.py	maintained test	4886	d9b0fc33c1ed193f1ac5bcf004eaf74c27143ae51b6c8ce0dbc2b0daae308ed6
+olfaction-synapses	data/kazama-2008/trains.parquet	source/derived dataset	7996	
+olfaction-synapses	data/kazama-2008/pairs.parquet	source/derived dataset	17314	
+olfaction-synapses	data/kazama-2008/trains.png	derived figure/overlay	1346948	cfc6547362f6451925ee4c4049621d0121d44dd955e18df8022c20fb8c7ea975
+olfaction-synapses	data/papers/kazama-wilson-2008/main.pdf	source paper/supplement	1353000	fb1d77bef1a95ca5274e57eeb7aae3be45f4d80dc972b40718fc62d4da2ddbe6
+olfaction-synapses	data/papers/kazama-wilson-2009/main.pdf	source paper/supplement	2049458	d847f47c5954c8a8d520e890e3d128a6439b0e31b4de630b4e55fb212bfdfefa
+olfaction-synapses	data/papers/kazama-wilson-2009/supplement.pdf	source paper/supplement	3270441	8d229a7d012cc4605b799f18ee0aceac5cd0c879eae3e42f787eeca964d5792a
+olfaction-synapses	data/build-trains-step11.log	run record	22812	
+olfaction-synapses	data/census-step11.log	run record	13756	
+olfaction-synapses	data/synapse-step11.parquet	source/derived dataset	6073	
+olfaction-synapses	data/census-step11.parquet	source/derived dataset	13391	

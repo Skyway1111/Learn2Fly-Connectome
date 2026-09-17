@@ -141,3 +141,16 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/kazama-step12-fig8c.log](../../data/kazama-step12-fig8c.log) | run record | 13,381 |
 | [data/papers/kazama-wilson-2008/gr8_lrg.jpg](../../data/papers/kazama-wilson-2008/gr8_lrg.jpg) | source figure | 425,612 |
 | [data/papers/kazama-wilson-2008/gr9_lrg.jpg](../../data/papers/kazama-wilson-2008/gr9_lrg.jpg) | source figure | 250,984 |
+| [synapse.py](../../synapse.py) | maintained experiment, step 11 | 17,115 |
+| [census.py](../../census.py) | maintained experiment, step 11 | 14,219 |
+| [tests/test_synapse.py](../../tests/test_synapse.py) | maintained test | 4,886 |
+| [data/kazama-2008/trains.parquet](../../data/kazama-2008/trains.parquet) | source/derived dataset | 7,996 |
+| [data/kazama-2008/pairs.parquet](../../data/kazama-2008/pairs.parquet) | source/derived dataset | 17,314 |
+| [data/kazama-2008/trains.png](../../data/kazama-2008/trains.png) | derived figure/overlay | 1,346,948 |
+| [data/papers/kazama-wilson-2008/main.pdf](../../data/papers/kazama-wilson-2008/main.pdf) | source paper/supplement | 1,353,000 |
+| [data/papers/kazama-wilson-2009/main.pdf](../../data/papers/kazama-wilson-2009/main.pdf) | source paper/supplement | 2,049,458 |
+| [data/papers/kazama-wilson-2009/supplement.pdf](../../data/papers/kazama-wilson-2009/supplement.pdf) | source paper/supplement | 3,270,441 |
+| [data/build-trains-step11.log](../../data/build-trains-step11.log) | run record | 22,812 |
+| [data/census-step11.log](../../data/census-step11.log) | run record | 13,756 |
+| [data/synapse-step11.parquet](../../data/synapse-step11.parquet) | source/derived dataset | 6,073 |
+| [data/census-step11.parquet](../../data/census-step11.parquet) | source/derived dataset | 13,391 |

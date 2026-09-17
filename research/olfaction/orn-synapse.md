@@ -2,6 +2,8 @@
 
 Reference to the named historical models. Simulation outputs remain as run.
 [Interpretation and unresolved tests](methods-and-candidates.md).
+[Step 11](orn-transmission.md) refits the fast resource on VM2 alone and finds the 7 Hz
+discrepancy below in K's cross-glomerulus pin.
 
 ## 15a: the ORN synapse and the PN, the bars and the predictions before the runs
 

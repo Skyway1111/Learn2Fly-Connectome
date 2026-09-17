@@ -13,6 +13,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [PN input statistics and release noise](input-statistics.md).
 - [Instrument corrections and controller retests, steps 9e and 9g](instrument-retests.md).
 - [Olfactory experiment interfaces and unresolved mechanisms](methods-and-candidates.md).
+- [ORN-to-PN transmission and input statistics, step 11](orn-transmission.md).
 - [Two-component ORN synapse experiments, step 15a](orn-synapse.md).
 - [Family-rule experiments, steps 7c and 8](physiology-rule-tests.md).
 - [Membrane and synapse constraints by family](physiology-sources.md).

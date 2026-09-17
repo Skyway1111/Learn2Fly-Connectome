@@ -33,6 +33,7 @@ source connectomes and recordings
 |---|---|---|
 | Rest, sugar, bitter, odor, nulls, fits | `reflexes.py`, `fit.py`, `heldout.py` | [Validation](research/validation/README.md) |
 | ORN synapse, PN, inhibition, rest | `operating.py`, `kazama.py` | [Olfaction](research/olfaction/README.md) |
+| The ORN synapse's forms on matched preparations, its release reading, and a PN's input from the ORN census | `synapse.py`, `census.py`, `build_trains.py` | [ORN transmission](research/olfaction/orn-transmission.md) |
 | The PN's passive cable, its tree march, the star reduced from it, and the spike generators at the SIZ under the recordings' conditions | `pn.py`, `siz.py` | [PN measurement](research/olfaction/pn-measurement.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, Inada's preparation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
@@ -63,7 +64,9 @@ model identity: family tables, route tables, inputs, source files, measurement s
 
 `pn.py` holds the full passive PN cable, which marches on its tree, and `pn.reduce`, a star on
 the bifurcation with nothing fitted and an exact propagator per probe step. `siz.py` fires that
-star offline from a probe's conductances. Neither has been adopted into the network kernel. The graded optic-lobe model is also a
+star offline from a probe's conductances. `synapse.py` holds the ORN synapse's candidate forms
+as event recursions and `census.py` draws a PN's feedforward input under one. None has been
+adopted into the network kernel. The graded optic-lobe model is also a
 separate experiment. Current looming inputs prescribe LC4/LPLC2 activity through an inverse
 calculation, rather than deriving it from a retina-to-optic-lobe simulation.
 

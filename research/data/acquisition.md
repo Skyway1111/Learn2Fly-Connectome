@@ -99,3 +99,8 @@ of the recorded environment, not permanent properties of external services.
   800 px, where a 100 Hz raster tick is 4 px. `gr8_lrg.jpg` and `gr9_lrg.jpg` on
   `ars.els-cdn.com` are 2,075 and 1,909 px and answer HTTP 200 to curl with a browser agent.
   `doi.org` resolves a DOI to its PII through the `linkinghub.elsevier.com` redirect.
+- **The Kazama lab serves its papers and supplements as vector PDFs.**
+  `kazamalab.riken.jp/pdf/` answers curl for `Neuron_Kazama&Wilson_2008.pdf`,
+  `NatNeurosci_Kazama&Wilson_2009.pdf` and both `_supplement.pdf` files, with the ampersand
+  percent-encoded. The 2008 main figures are rasters there too. The supplements and every 2009
+  figure are paths, which `build_trains.py` reads.

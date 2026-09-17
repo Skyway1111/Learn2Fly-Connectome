@@ -594,3 +594,11 @@ The before column is revision `b3e955c`, measured in the same session on the sam
 | `python siz.py`, three seeds | | 226 s | `data/siz-step10.log` and `.parquet`, bundle `siz-step10`; two probes of 25 s on the GPU, the rest CPU. The f-V fits are most of it: 61 holds by 6 records by about 23 distances per generator and input |
 | `python -m pytest tests/test_pn.py tests/test_siz.py`, 13 tests | | 5 s | The march against a sparse solve, the propagator against scipy |
 
+Step 11, 2026-09-17, the ORN synapse's forms and the census, CPU only.
+
+| What | Time | Evidence |
+|---|---|---|
+| `python build_trains.py` | 6 s | `data/build-trains-step11.log` |
+| `python census.py` | 108 s; the seven fits of 48 starts are about 90 of it | `data/census-step11.log`, `data/synapse-step11.parquet`, `data/census-step11.parquet`, bundle `synapse-step11` |
+| `python -m pytest tests/test_synapse.py`, 19 tests | 5 s | Each recursion against scipy, the release moments, the sampler's rate |
+

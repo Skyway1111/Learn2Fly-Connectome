@@ -2,6 +2,9 @@
 
 Reference calculations at revision `895fbe9`, followed by arithmetic and source checks.
 These are analytical and single-trace experiments, not reruns of the network.
+[Step 11](orn-transmission.md#the-input-model) runs the census with per-type rates, contact
+weights, interval history, both components and conditional release, against Kazama 2009's
+covariance and event rate.
 The [PN cable results](pn-mechanisms.md) retain the actual step-3 outputs.
 
 ## Additive shot-noise calculation

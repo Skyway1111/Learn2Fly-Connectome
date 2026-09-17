@@ -14,8 +14,8 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 1 to 10 are complete, with step 11's dose model and
-step 6's Kenyon-cell reversal in, and 11 and 12 run alongside what follows. What the working
+The numbers are the execution order. Steps 1 to 11 are complete, with step 6's Kenyon-cell
+reversal in, and 12 runs alongside what follows. What the working
 rule can claim after them: it writes locally among cued cells and non-specifically across
 weakly active ones at a sourced 0.5 Hz, where no activity gate on the potentiation arm holds
 Handler's pins; a cue-only read holds the rest and contracts a learned contrast 1.2%, one new
@@ -37,7 +37,7 @@ one validated learning compartment, one functional output and one interpretable 
 route under one frozen physiological configuration.** That circuit acquires an association from
 a single declared experience, answers a lure correctly, acquires a later association without
 indiscriminate rewriting, shows a predicted change under a targeted intervention, and does so
-with no reset between experiences. 14's sign-and-gain rows run now, 11 and 12 alongside them,
+with no reset between experiences. 14's sign-and-gain rows run now, 12 alongside them,
 and 19's accounts from the start. Nothing waits on 13's scorecard, and no local learning change
 may degrade it unreported. Step 9's plans were
 [2026-09-16-induction](docs/plans/2026-09-16-induction.md) and
@@ -647,9 +647,31 @@ data allow: one current at one hold fixes neither a conductance nor a reversal.
 **Complete when:** time-step convergence holds and soma and SIZ voltage, waveform, and somatic
 f-V comparisons distinguish recording geometry from candidate active membrane dynamics.
 
-### 11. Identify ORN-to-PN transmission and input statistics
+### 11. Identify ORN-to-PN transmission and input statistics. Complete, no branch whole
 
-The dose model comes first: DoOR's matrix is Hallem's 1:100, Turner's panel is 1:1,000, and a
+**Outcome: no declared branch holds whole, and `lif` keeps K**
+([ORN transmission](research/olfaction/orn-transmission.md), `python build_trains.py`,
+`python census.py`, `data/census-step11.log`, bundle `synapse-step11`, plan
+[2026-09-17-orn-transmission](docs/plans/2026-09-17-orn-transmission.md)). Kazama's supplements
+and his 2009 paper are vector art, so the 7 Hz train, its recovery, the recovery after fast
+trains, DM4's own 4 Hz train, the paired amplitudes and the ORN interval histogram are read at
+the PDF's coordinates. The 7 Hz discrepancy was K's pin across two glomeruli: fitted on VM2
+alone every form reads 7 Hz at 0.32 to 0.35 inside the recorded 0.30 to 0.46, K and Kazama
+2009's own constants hold DM4's train and miss VM2's, and no form holds both, so K is DM4's
+synapse. Above 20 Hz every form misses alike: the recorded amplitude reaches 0.03 by the sixth
+50 Hz pulse where one resource reads 0.48, curare leaves 0.55 of the charge against 0.30 to
+0.41, and the 100 ms charge holds more at 100 Hz than any form with a ceiling above it. Fig 8G
+takes depleted sites, slope 1.00 against 0.93 where lowered probability reads 0.48, and that
+release moves no voltage SD by 0.05 mV and lowers the pair's r. At Kazama 2009's 3.44 Hz DM4's
+arrivals over the floor, 69 to 85 a second against 74.9 +- 8.6, and amplitudes hold under K,
+with r at 0.40 to 0.58 against 0.64; the constant-interval control reads the contact counts'
+own correlation, -0.47 and 0.21. DM1 carries 50 to 72 mV of tonic drive against 7 to 9 under every synapse, and
+no rate closes it, since a depleting resource releases at most `1 / (u tau)` a second. Handed
+on: the high-rate regime to a form whose peak and charge separate, on Fig 9B's traces, and
+DM1's mean to 12's presynaptic route. A `lif.DEPRESSION` row per recorded ORN type is a
+proposal, not a change made.
+
+The dose model came first: DoOR's matrix is Hallem's 1:100, Turner's panel is 1:1,000, and a
 linear tenfold scaling moves the similar pair's PN-rate r from 0.93 to 0.72 and the dissimilar
 pair's from 0.42 to 0.70 while every glomerulus leaves saturation
 ([odour representation](research/mushroom-body/odour-representation.md#the-odour-bank)). Fit
@@ -730,6 +752,12 @@ Gouwens' f-V cannot supply it, a standing inward current widens the uEPSP, Kazam
 excludes slow adaptation and fixes the latency ratio above, and the data to digitize next are
 Gouwens Fig 1C's rates under hyperpolarizing current. `siz.py` reads any candidate under
 the same protocol. Preserve a new Olsen condition as a test.
+
+Step 11 hands two rows on ([ORN transmission](research/olfaction/orn-transmission.md#proposals-and-open-experiments)).
+DM1's tonic drive reads 50 to 72 mV against 7 to 9 under every identified synapse and at any
+ORN rate, so the presynaptic route is tested against that mean first. No synapse form is
+identified above 20 Hz, so digitize Kazama Fig 9B's current traces and fit a form whose peak
+and charge separate before any transform row is read as the lobe's failure.
 
 - If resting voltage, rates, fluctuations, and the sustained transform hold together under
   one inhibitory configuration: freeze it and open the reserved Olsen condition.

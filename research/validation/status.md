@@ -172,6 +172,15 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   recruits 3.64% there but the reversal's Fig 5D pin does not hold at it, so it is a swept arm;
   the bank without the hold reproduces the reversal record's 1.71% exactly, so the hold costs 1.8
   times on its own.
+- Step 11's synapse and input model, no declared branch whole: `lif`'s ORN resource K was
+  pinned across two glomeruli, and on matched preparations it is DM4's synapse. It holds DM4's
+  own 4 Hz train and misses every VM2 7 Hz row, while forms fitted on VM2 read 7 Hz at 0.32 to
+  0.35 inside the recorded 0.30 to 0.46 and miss DM4. Above 20 Hz no form is identified: the
+  50 Hz amplitude, the 100 ms charge and the curare remainder all miss the same way. Fig 8G
+  reads release as depleted sites, and that release supplies no voltage variance. The census at
+  Kazama 2009's 3.44 Hz holds DM4's event rate and amplitudes with the pair's r at 0.40 to
+  0.58 against 0.64. DM1's tonic drive reads 50 to 72 mV against 7 to 9 at any ORN rate.
+  [ORN transmission](../olfaction/orn-transmission.md).
 - Step 8, six seeds, 46 of 50 bounds: Hige's own voltage-clamp pipette puts the MBON's chloride
   reversal at -109.35 mV in the model's frame, so the 26.6 nS APL shunt hyperpolarizes and the
   frozen cue drives MBON05 below its own rest. The gamma-4 MBON-to-DAN loop is 93.3% MBON05's
@@ -230,8 +239,8 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | Issue | Canonical record |
 |---|---|
 | The PN is silent at the assumed SIZ threshold on a converged reduction, and no tested generator reaches Gouwens' f-V or fires at -65 mV; the measured seal explains 2.0 of the 10.0 mV whole-cell shift; the uEPSC and uEPSP pair fixes no synaptic reversal; `lif`'s reversals are not shifted by the junction potential that shifts `FAMILIES` | [PN measurement](../olfaction/pn-measurement.md) |
-| Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
-| Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
+| DM1's tonic drive five to eight times the recorded scale under every identified synapse and at any ORN rate, with 0.46 to 0.70 of the recorded voltage SD that release noise does not supply; the pair's r under the recording, where one antenna's contact counts anticorrelate across the two PNs; two sources 2.7-fold apart on DM4's ORN rate | [ORN transmission](../olfaction/orn-transmission.md#the-input-model), [Input statistics](../olfaction/input-statistics.md) |
+| No synapse form identified above 20 Hz, where the recorded peak falls and the charge does not; K is DM4's synapse applied to every glomerulus, and a per-type `lif.DEPRESSION` row is a proposal; shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-transmission.md), [step 15a's record](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the gate's three constants unsourced, and Handler's backward pin bounds the half-point from above at about 4.5 trace units; fixed-budget retention | [Interference](../learning/interference.md), [The gate as a rule form](../learning/gate.md), [Learning experiments](../learning/experiments.md) |
 | The weak rate is sourced but the population is not: every unintended cell fires at the weak responder's own rate, where about 11% of KCs respond weakly to a given odour. The voltage form is untested rather than refuted, since a commanded cue delivers no depolarization | [The gate as a rule form](../learning/gate.md) |
