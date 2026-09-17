@@ -13,6 +13,7 @@ import pandas as pd
 from PIL import Image
 from scipy import ndimage, optimize
 
+import kenyon
 import lif
 
 if TYPE_CHECKING:
@@ -70,7 +71,7 @@ WINDOW = 14  # px: a run further than this from a trace's extrapolation is a lab
 
 def clean(mask: np.ndarray, min_px: int = 100) -> np.ndarray:
     """The mask without its small connected components: specks, letters and label leaders."""
-    lab, n = ndimage.label(mask, structure=np.ones((3, 3)))
+    lab, _ = ndimage.label(mask, structure=np.ones((3, 3)))
     big = np.flatnonzero(np.bincount(lab.ravel())[1:] >= min_px) + 1
     return np.isin(lab, big)
 
@@ -215,8 +216,8 @@ def fits(df: pd.DataFrame) -> pd.DataFrame:
 # GABA pulse, one increment pair; the KC takes Inada's light, one pair per delay block.
 PROTOCOLS = {"PN": "pulse", "LN": "pulse", "KC": "train"}
 KC_LIGHT_MS, KC_DIP_MS = 500.0, 100.0
-# The cell each family's protocol runs on: R_IN's recording and FAMILIES' point; the KC at its
-# a/b rest, since at Inada's -60 mV holding potential E_I leaves GABA-A no driving force.
+# The cell each family's protocol runs on: R_IN's recording and FAMILIES' point. The KC runs in
+# Inada's preparation, `kenyon.preparation`: his -60 mV hold with the class's own `E_I_FAMILY`.
 CELLS = {"PN": ("PN DM1", ("class", "ALPN")), "LN": ("LN", ("class", "ALLN")),
          "KC": ("KC", ("type", "KCab-m"))}  # fmt: skip
 
@@ -227,6 +228,7 @@ def hyperpolarisation(family: str, g_fast: float, g_slow: float) -> float:
     name, key = CELLS[family]
     r, (rest, _, _, tau_m) = lif.R_IN[name][1] / 1000, lif.FAMILIES[key]
     tau_m = tau_m or p.tau_m
+    e_i = lif.E_I_FAMILY.get(FAMILY[family], lif.E_I)  # the family's own GABA-A reversal
     tau_gb = lif.GABA_B.get(FAMILY[family], lif.TAU_GB)
     tau_s = lif.TAU_S.get(key, p.tau_s)  # the family's fast decay, the PN's 9.3 ms
     ag, am, agb = (np.exp(-p.dt / tau) for tau in (tau_s, tau_m, tau_gb))
@@ -238,7 +240,7 @@ def hyperpolarisation(family: str, g_fast: float, g_slow: float) -> float:
         if t in events:
             gi, gb = gi + g_fast, gb + g_slow
         total = r * (gi + gb)
-        v_inf = (rest + r * (gi * lif.E_I + gb * lif.E_K)) / (1 + total)
+        v_inf = (rest + r * (gi * e_i + gb * lif.E_K)) / (1 + total)
         v = v_inf + (v - v_inf) * am * np.exp(-p.dt / tau_m * total)
         gi, gb = gi * ag, gb * agb
         below.append(rest - v)
@@ -303,10 +305,12 @@ def pins(df: pd.DataFrame, table: pd.DataFrame) -> dict[str, tuple[float, float,
     saline = -df[(df.panel == "inada_5b") & (df.condition == "saline")].value_mv.min()
     kc_both, kc_slow = saline * (1 - KC_PTX_CGP_LEFT), saline * (KC_PTX_LEFT - KC_PTX_CGP_LEFT)
     pn = increment_share("PN", pn_slow, pn_both)
+    with kenyon.preparation():  # Inada's hold and the Kenyon-cell class's own reversal
+        kc = increment_share("KC", kc_slow, kc_both)
     return {
         "PN": (*pn, at.loc["wl_c3", "tau_ms"]),
         "LN": (*increment_share("LN", WL_SHARE["LN"], 1.0, pn[0]), at.loc["wl_c3", "tau_ms"]),
-        "KC": (*increment_share("KC", kc_slow, kc_both), at.loc["inada_5b", "tau_ms"]),
+        "KC": (*kc, at.loc["inada_5b", "tau_ms"]),
     }
 
 
@@ -318,13 +322,11 @@ def main() -> int:
     overlay(df)
     table = fits(df)
     print(f"{len(df):,} samples over {df.panel.nunique()} panels -> {TARGETS}")
-    print(
-        f"  {'family':7s}{'panel':11s}{'voltage share':>14s}{'tau ms':>8s}{'amp mV':>8s}{'RMS mV':>8s}"
-    )
+    print(f"  {'family':7s}{'panel':11s}{'voltage share':>14s}{'tau ms':>8s}{'amp mV':>8s}"
+          f"{'RMS mV':>8s}")  # fmt: skip
     for r in table.itertuples():
-        print(
-            f"  {r.family:7s}{r.panel:11s}{r.share_v:14.3f}{r.tau_ms:8.0f}{r.amp_mv:8.2f}{r.rms_mv:8.3f}"
-        )
+        print(f"  {r.family:7s}{r.panel:11s}{r.share_v:14.3f}{r.tau_ms:8.0f}{r.amp_mv:8.2f}"
+              f"{r.rms_mv:8.3f}")  # fmt: skip
     pinned = pins(df, table)
     print("\n  the pins: the protocol's nS per event on each route, the slow increment's share of "
           "the total, and its tau")  # fmt: skip

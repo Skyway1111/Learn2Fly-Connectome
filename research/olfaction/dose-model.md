@@ -169,7 +169,7 @@ recruitment mixes protocols and their pair z does not.
 | Turner declared, -3.000 | .0330 +- .0141 | .0089 +- .0062 | 1.219 / 0.983 | 0.814 / 0.765 | 0.587 | 0.599 | 2.08 | 1.36 |
 | Chen's own | .0398 +- .0141 | .0093 +- .0050 | 1.197 / 0.987 | 1.151 / 1.073 | 0.674 | 0.425 | 1.78 | 2.71 |
 | Chen's own, declared | .0326 +- .0137 | .0088 +- .0062 | 1.127 / 0.909 | 0.876 / 0.825 | 0.618 | 0.378 | 1.82 | 2.32 |
-| **Turner's, `V_GRADED` 20** | | **.0364 +- .0182** | | **1.143 / 0.934** | | **0.458** | | **2.50** |
+| Turner's, `V_GRADED` 20, the swept arm | | .0364 +- .0182 | | 1.143 / 0.934 | | 0.458 | | 2.50 |
 | step 6, 1:100, rate-sum blend | .0422 +- .0152 | | 0.916 / 0.770 | | 0.553 | | 1.66 | |
 | the bars: Turner, Chen | 0.06 +- 0.05 | | 0.52 | | 0.42 | | 1.24 | |
 
@@ -180,12 +180,12 @@ reproduced exactly on the merged tree, `data/odour-step7-dose-pin-unheld.log`. T
 further 1.8 times, to .0096, because it sits the Kenyon cell 8 to 12 mV below its native rest
 and leaves `v_th` where it is.
 
-**The APL setting step 7's odour-driven rows should declare: `V_GRADED` 20 at the 15 MOhm
-loading control.** At the hold `V_GRADED` 10 recruits 0.94% at Turner's dilution, below the
-lower edge of Turner's 6 +- 5% band; `V_GRADED` 20 recruits 3.64%, inside it. Nothing is tuned
-and no refit is made: both are arms the reversal record already swept, the reversal itself is
-pinned by Fig 5D, and a strength fitted to recruitment would be a second free parameter on one
-bar. Any row that reads the recruited fraction states which arm it used.
+**The APL setting step 7's odour-driven rows declare: the model's `V_GRADED` 10 at the 15 MOhm
+loading control**, 0.94% +- 0.51% recruited at the hold and Turner's dilution, below the lower
+edge of Turner's 6 +- 5% band. `V_GRADED` 20 recruits 3.64% there, inside the band, but the
+Kenyon-cell reversal is pinned by Fig 5D at 10 and Fig 5D reads -12.983 mV at 20 against Inada's
+-10 ([KC reversal](../mushroom-body/kc-reversal.md)), so 20 is a swept arm and not a preparation
+the pin holds in. Any row that reads the recruited fraction states which arm it used.
 
 Model result, what the hold does to the pairs. It sharpens without decorrelating, as the
 reversal did: recruitment falls about 4 times at every dilution and the dissimilar pair falls
@@ -206,11 +206,12 @@ dissimilar pair's 0.467; the tenfold linear scaling's apparent convergence, 0.72
 0.704, was an artefact of over-diluting an input whose saturation a scalar cannot express.
 
 **The joint parameter for step 7's odour-driven rows**, at the hold, Turner's flow-corrected
-panel dilution and `V_GRADED` 20: **3.64% +- 1.82% recruited on Turner's criterion, similar z
-1.143 at 0.934 of its own repeat, dissimilar z 0.458, ratio 2.50.** At `V_GRADED` 10 the same
-dilution reads 0.94%, 1.016 at 0.946, 0.492 and 2.07, below Turner's band. Both supersede the
-`E_I` -60 row, 3.98%, 1.182 at 0.978, 0.627 and 1.89, and step 6's 4.2%, 0.916 at 0.770, 0.553
-and 1.66. Step 7's interference is representation-limited there, more so than step 6 declared.
+panel dilution and the model's `V_GRADED` 10: **0.94% +- 0.51% recruited on Turner's criterion,
+similar z 1.016 at 0.946 of its own repeat, dissimilar z 0.492, ratio 2.07**, below Turner's
+band. At `V_GRADED` 20 the same dilution reads 3.64% +- 1.82%, 1.143 at 0.934, 0.458 and 2.50,
+inside the band and outside the reversal's pin. Both supersede the `E_I` -60 row, 3.98%, 1.182
+at 0.978, 0.627 and 1.89, and step 6's 4.2%, 0.916 at 0.770, 0.553 and 1.66. Step 7's
+interference is representation-limited there, more so than step 6 declared.
 
 What the dose model does not do is reach Chen's 0.52 or his 1.24. The overlap remains an
 input-statistics limit that neither concentration nor the reversal touches, so step 11's
@@ -242,8 +243,8 @@ variability.
         --bank --seeds 6 --held --dilution=-2.0 --dilution turner --dilution turner-declared \
         --dilution chen --dilution chen-declared
 
-Five arms at `V_GRADED` 10; add `--graded 20` for the declared arm. Step 5's train on
-odour-driven cues takes the same flags, `--trained --held --graded 20 --dilution turner`, so
-step 7's odour-driven rows train on the odours and the preparation they report.
+Five arms at `V_GRADED` 10; `--graded 20` runs the swept arm. Step 5's train on odour-driven
+cues takes the same flags, `--trained --held --dilution turner`, so step 7's odour-driven rows
+train on the odours and the preparation they report.
 
 [Olfaction index](README.md) · [Odour representation](../mushroom-body/odour-representation.md)

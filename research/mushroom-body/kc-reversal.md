@@ -5,8 +5,9 @@ reversal Fig 5D pins into a declared model value and retests the rows that read 
 Entry, and the -60 mV refutation it follows from:
 [odour representation](odour-representation.md), "What Fig 5D pins". Plan:
 [2026-09-16-kc-reversal](../../docs/plans/2026-09-16-kc-reversal.md). Instrument: `lif.E_I_FAMILY`,
-`kenyon.preparation`, `representation.py`, `data/record_step7_ei.py`. Logs:
-`data/kenyon-step7-ei-*.log`.
+`kenyon.preparation`, `representation.py`, `data/record_step7_ei.py`, `build_receptors.py`,
+`data/probe_step7_graded.py`, `data/probe_step7_graded_pair.py`,
+`data/probe_step7_apl_output.py`. Logs: `data/kenyon-step7-*.log`.
 
 ## The declared value
 
@@ -44,7 +45,8 @@ Field order and the hand-packed struct are in
 
 Model identity. `model_identity`'s `rules=` digest hashes every uppercase `lif` name, so the
 value is in every report's identity line. At `reflexes.PARAMS` on the full graph the digest
-moves from `24e4731c7d3c314e` to `c2885fefe5649580`.
+moves from `24e4731c7d3c314e` to `c2885fefe5649580`, and to `38c6320a9edfc7b7` with the KC
+GABA-B route pinned at the hold below.
 
 ## The Inada rows at the hold
 
@@ -138,11 +140,12 @@ instead: 100.667 spikes times the 2.2 ms refractory over the 1,000 ms cue is 22.
 dropped under `refractory_input="drop"`, against the 22.39% fall. A probe of MBON05's `ge` trace
 with the refractory windows marked would separate the two.
 
-## The odour representation at the hold
+## The odour representation at the reversal
 
 Model result, `python representation.py --bank --apl`, 25 stimuli, six trials, 4,061 KCs,
-`data/kenyon-step7-ei-bank.log`, no run censored. Step 6's column is the same command at the
-network `E_I` -60, `data/kenyon-step6-bank.log`. "Similar z" is the Turner-binary axis.
+`data/kenyon-step7-ei-bank.log`, no run censored, at the KCs' native rest and not Inada's hold.
+Step 6's column is the same command at the network `E_I` -60, `data/kenyon-step6-bank.log`.
+"Similar z" is the Turner-binary axis.
 
 | Arm | Recruited, -78.4 | step 6 | Similar z | step 6 | Dissimilar z | step 6 | Reuse excess | step 6 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -152,7 +155,7 @@ network `E_I` -60, `data/kenyon-step6-bank.log`. "Similar z" is the Turner-binar
 | APL silenced | 0.3488 +- 0.1381 | 0.3494 +- 0.1385 | 1.193 | 1.190 | 0.830 | 0.828 | 2.0 | 2.0 |
 | 15 MOhm, `V_GRADED` 5 | 0.0020 +- 0.0017 | 0.0112 +- 0.0045 | 0.812 | 0.814 | 0.382 | 0.488 | 89.4 | 29.2 |
 | 15 MOhm, `V_GRADED` 20 | 0.0572 +- 0.0216 | 0.0889 +- 0.0310 | 0.842 | 1.095 | 0.545 | 0.665 | 7.8 | 5.9 |
-| 15 MOhm, KC GABA-B in force | 0.0175 +- 0.0068 | 0.0415 +- 0.0147 | 0.918 | 0.859 | 0.451 | 0.651 | 18.6 | 10.4 |
+| 15 MOhm, KC GABA-B in force, the route pinned at the hold | 0.0096 +- 0.0042 | 0.0415 +- 0.0147 | 0.709 | 0.859 | 0.381 | 0.651 | 29.8 | 10.4 |
 
 Model result, the internal control. The APL-silenced arm does not move, 0.3488 against 0.3494
 recruited and z 1.193 against 1.190. With no APL there is no GABA on a Kenyon cell, so the
@@ -174,12 +177,74 @@ restated at a second inhibitory strength: the overlap is inherited from the pres
 and inhibition does not remove it.
 
 Model result, a step 6 conclusion that does not survive. Slow KC GABA-B was the only arm that
-lowered the ratio, to 1.32 at matched recruitment. At the new reversal it reads 2.04, because
-the slow route still reverses at `E_K` while the fast one gained 18.4 mV of driving force, so
-GABA-B's share of the inhibition fell. No arm now approaches Chen's 1.24.
+lowered the ratio, to 1.32 at matched recruitment. With the route pinned at the hold it reads
+1.86 at 0.96% recruited, more inhibition and not less overlap. No arm approaches Chen's 1.24.
 
-Open, for step 7 and step 11. The APL's strength calibration, `V_GRADED` 10 at the 15 MOhm
-loading control, was chosen at `E_I` -60, and at -78.4 the same cell recruits 1.71%. `V_GRADED`
-20 recruits 5.72%, nearest Turner's 6%, and the 16-node arm 2.96%. No refit is made here: the
-reversal is pinned by Fig 5D and the strength would be fitted to recruitment, a second free
-parameter on one bar.
+## The route pin at the hold
+
+The KC row of `lif.GABA_B_ROUTES` was solved at `lif.E_I` -60 and the a/b rest, since a hold
+at -60 left GABA-A no driving force. `build_receptors.hyperpolarisation` reads the family's own
+reversal and the KC protocol runs under `kenyon.preparation`, Inada's -60 mV hold at -78.4. The
+slow increment share moves from 0.000576 to 0.00832, fast 0.013 nS and slow 0.0001 nS per
+light event; the PN and LN rows do not move. `python representation.py --bank --apl` at the
+rebuilt pin, `data/kenyon-step7-gabab-bank.log`: the six arms that do not read the row reproduce
+`data/kenyon-step7-ei-bank.log` to the printed precision, and the arm that does moves.
+
+| KC GABA-B in force | pin at -60 and the rest | pin at the hold and -78.4 |
+|---|---:|---:|
+| Recruited, 15 MOhm | 0.0175 +- 0.0068 | 0.0096 +- 0.0042 |
+| Similar z, dissimilar z | 0.918, 0.451 | 0.709, 0.381 |
+| Fig 5D saturation at 120 MOhm, mV | -9.476 | -9.347 |
+| Fig 5C PTX share | 1.319 | 1.465 |
+| Fig 4C offset, mV per spike, all classes | -0.001 | -0.009 |
+| Fig 1G slope | 0.742 | 0.718 |
+| Fig S1G peak, max over probes, mV | 27.28 | 23.50 |
+
+Model result. Fourteen times the slow share reads as more inhibition, 1.71% to 0.96%
+recruited, and Fig 4C's post-spike offset moves from -0.001 to -0.009 mV per spike against
+Inada's -1.1, -0.2 and -0.1. Slow inhibition at its pinned strength does not supply the offset,
+and every unconnected KC stays inhibited.
+
+## The APL's output scale is not a strength knob
+
+Model result, `python data/probe_step7_graded.py`, `data/kenyon-step7-graded.log`, Fig 5D at
+the hold on the reference cell, where the reversal is pinned at `lif.V_GRADED` 10 and step 7's
+odour rows had declared 20 ([dose model](../olfaction/dose-model.md)).
+
+| `V_GRADED`, KC reversal | 10, -78.4 | 20, -78.4 | 20, -109.3 | 20, -72.7 |
+|---|---:|---:|---:|---:|
+| Fig 5D saturation, mV | -9.755 | -12.983 | -29.273 | -9.978 |
+
+Doubling the output scale deepens the light-driven dip by a third where it weakens
+odour-driven inhibition at the loading control, 1.71% to 5.72% recruited, so the reversal Fig 5D
+pins at 10 does not hold at 20. The value that does is -72.7 mV, where the held bank at Turner's
+dilution recruits 4.27% +- 2.10%, inside Turner's band, similar z 1.108 at 0.877 of its repeat,
+dissimilar 0.503, ratio 2.20 (`data/probe_step7_graded_pair.py`, `-graded-pair.log`).
+
+Model result, the mechanism, `python data/probe_step7_apl_output.py`,
+`data/kenyon-step7-apl-output.log`: the two APL cells and 60 KCs probed under the 64 nS light.
+
+| `V_GRADED` | APL output factor, pre-light, light | KC gi, nS | KC v, mV |
+|---|---|---|---|
+| 10 | 0.196, 4.546 | 0.161, 3.630 | -67.77, -77.53 |
+| 20 | 0.099, 2.287 | 0.081, 1.826 | -63.76, -76.74 |
+
+The APL's output and the Kenyon cells' inhibitory conductance halve, as the scale says. Under
+the light either conductance, 18 or 36 times the cell's 0.1 nS leak, holds the Kenyon cell
+within 2 mV of its reversal, so the saturated level moves 0.8 mV; the pre-light baseline, which
+tonic APL output sets, moves 4 mV, and Fig 5D's dip is the difference. So Fig 5D at saturation
+pins the reversal 10.6 mV below the pre-light potential and reads the APL through that baseline.
+
+Assumption, and the open item this exposes. The model's hold is a leak shift to -60 mV, and
+tonic inhibition sits the Kenyon cell at -67.8 mV before the light, where Inada's holding
+current put the measured potential near -60. A hold at the measured potential keeps the 10.6 mV
+and pins the reversal near -70.6 mV uncorrected; -72.7 at `V_GRADED` 20 is the same statement
+at a weaker tonic output. The declared -78.4 stands at `V_GRADED` 10 with this recorded. The
+specific experiment: `kenyon.preparation` with the injected current solved for the measured
+potential, then Fig 5D, Fig 3 and the loading table rerun there.
+
+The declared parameter, resolved. Step 7's odour rows run at the model's `V_GRADED` 10, the
+scale the reversal is pinned at, and report the loading control's 0.94% at the hold as a miss of
+Turner's band; 20 is a swept arm. The pair 20 and -72.7 is a joint fit of two declared values to
+Fig 5D and Turner's band, and adopting it needs the other Inada rows and the loading table
+rerun as its held-out test.

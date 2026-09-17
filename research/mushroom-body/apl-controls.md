@@ -110,7 +110,9 @@ the Turner-binary axis; the reference arm reads 4.22% recruited and z 0.916.
 - **Strength.** `V_GRADED` moves recruitment and overlap together and cannot separate them: 5
   gives 1.1% recruited and similar z 0.814, 20 gives 8.9% and 1.095. Reaching Chen's 0.52 by
   strength alone would leave recruitment far below Turner's bar. A global rescue identifies
-  effective inhibition, not spatial computation.
+  effective inhibition, not spatial computation. At the reference cell `V_GRADED` is not a
+  strength knob: doubling it deepens Fig 5D, which reads the reversal's distance from a
+  baseline that tonic APL output sets ([KC reversal](kc-reversal.md)).
 - **Locality at matched loading.** Sixteen nodes at 120 MOhm each recruit 5.21% and read
   similar z 0.982. Locality does not lower the overlap at matched loading; it slightly raises
   it. The recruitment agreement between the two preparations is reproduced and, as recorded

@@ -1,11 +1,7 @@
 """Retention under tonic activity: the contrast benchmark, A then B, and the association stream."""
 
-# The record is research/learning/retention.md, the plan docs/plans/2026-09-16-retention.md.
-# Every retention number here is a contrast between matched histories carried as branches of
-# one session, never a drift of the rest: the affine update holds a rest while contracting a
-# learned difference (research/validation/research-review-2026-09-15-steps-3-4.md).
-# A counterfactual branch's pairing has no shot, so `dan_timing` leaves its per_pulse nan and
-# `learning.frame_bounds` reads the shot-bearing branches' burst alone.
+# Record research/learning/retention.md, plan docs/plans/2026-09-16-retention.md. Every number is
+# a contrast between matched histories run as branches of one session, never a drift of the rest.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the three benchmarks share the history instrument and the tonic run-in
@@ -40,39 +36,31 @@ if TYPE_CHECKING:
     from plasticity import Rule
 
 SEEDS = learning.SEEDS
-# The matched histories: the same cue and the same trials, one shot apart. `None` is the
-# unmodified arm, the contrast's base. `learning.reversal_block`'s -1200 ms is step 5's
-# reversal convention, and at RECORD's geometry its train overlaps the cue, so from the tonic
-# rest it nets depression and is reported as its own arm; BACKWARD_MS clears the last burst
-# spike by 275 ms, so the cue reads IP3 alone and that arm is the potentiated history.
+# The matched histories differ by one shot, `None` the unmodified arm. `learning.reversal_block`'s
+# -1200 ms nets depression at RECORD's geometry; BACKWARD_MS clears the burst, so it potentiates.
 BACKWARD_MS = -2000.0  # learning.IN_VIVO's backward interval; RECORD's train spans 1,725 ms
 HISTORIES = (("depressed", FORWARD_MS), ("unmodified", None),
              ("reversal", interference.REVERSAL_MS), ("potentiated", BACKWARD_MS))  # fmt: skip
 BASE = 1  # of HISTORIES: the unmodified arm every contrast is read against
 EVENTS = ("background", "irrelevant", "retrieval", "new_learning")
 INSTRUMENTS = ("isolated", "cumulative")
-# The GATE track sourced the weak rate from Turner 2008's reliable responders (2.2 +/- 1.2
-# spikes, sometimes one per trial) and Honegger 2011's weak cells (one or two of five trials,
-# about 20% active against 9% reliable): 1 to 2 spikes over 0.2 to 0.4 of trials in a 1 s cue.
-# `research/learning/gate.md` is the record. `interference.WEAK_HZ` stays 2.0 on this branch,
-# so the rate is passed as a parameter and 2 and 5 Hz remain the sensitivity.
+# The weak rate, sourced in research/learning/gate.md from Turner 2008 and Honegger 2011: 1 to 2
+# spikes over 0.2 to 0.4 of trials in a 1 s cue; 2 and 5 Hz stay the sensitivity, as parameters.
 WEAK_HZ, WEAK_BRACKET = 0.5, (0.2, 0.8)
 WEAK_SWEEP = interference.WEAK_SWEEP
 # Honegger 2011: about 11% of KCs are the weak population. Drawing the weak set at that
 # fraction is the sourced condition; firing every unintended cell is an upper bound.
 WEAK_FRACTION = 0.11
-# Step 7's declared odour preparation, `research/olfaction/dose-model.md`: Inada's hold at the
-# per-family Kenyon-cell reversal, the loading control, the graded APL's own output scale and
-# Turner's flow-corrected dilution. 3.64% +/- 1.82% recruited on Turner's criterion there.
-ODOUR_DILUTION, ODOUR_GRADED = "turner", 20.0
+# Step 7's declared odour preparation (research/olfaction/dose-model.md): Inada's hold, the
+# loading control, the model's `lif.V_GRADED` and Turner's dilution, 0.94% +/- 0.51% recruited.
+ODOUR_DILUTION = "turner"
 ODOUR_APL_MOHM = conditioning.APL_LOADED_MOHM
 NEAR, FAR = 1 / 3, 0.0  # the new-learning cue's overlap with A, and the irrelevant cue's
 INTERVALS = (ITI_MS, 600000.0)  # between A and B: one inter-trial interval and ten minutes
 STREAM_N = 16  # associations; --stream-n declares another, the GPU budget's row
 STREAM_SEED = 20260916  # the stream's independent cue draws from the pattern side
-# tonic-writing.md: a depressed network strength climbs 1.38 to 1.87 over 24 reads at 25 s, a
-# fitted tau of 34 min. It is the nearest measured number to a per-read contraction, not a fit
-# of this benchmark, so it prints beside the affine coefficient and bounds nothing.
+# tonic-writing.md's fitted 34 min read-tau, 1.38 to 1.87 over 24 reads at 25 s: the nearest
+# measured per-read contraction, not this benchmark's fit; it prints beside `a` and bounds nothing.
 READ_TAU_S = 34 * 60.0
 FLOOR = 1e-9  # a contrast this small is not divided: the per-edge affine ratio is undefined
 AFFINE_TOL = 1e-6  # the two histories' per-edge contraction, which the closed form calls equal
@@ -150,9 +138,8 @@ def weighted(w: np.ndarray, weight: np.ndarray) -> float:
 
 def affine(now: np.ndarray, start: np.ndarray) -> tuple[float, float]:
     """The per-edge contraction `a` of the contrast, and how far the two histories' `a` differ."""
-    # Under identical drives every update composes to `w' = a w + b`, so both histories'
-    # contrasts against the unmodified arm contract by the same per-edge `a`. Their
-    # disagreement is the closed form's residual, and the benchmark's own test.
+    # Under identical drives every update composes to `w' = a w + b`, so both contrasts contract
+    # by one per-edge `a`; the two histories' disagreement is the closed form's residual, the test.
     ratios = []
     for h in range(len(HISTORIES)):
         if h == BASE:
@@ -275,13 +262,13 @@ def contrast_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Para
     print("\nacquisition, the t0 contrast; no retention cell shares this table:")
     learning.show(acquired.drop(columns=["instrument", "event", "affine_a", "affine_gap"]), 5)
     print(f"\nretention, contrast(t)/contrast(t0), with the affine coefficient beside it and "
-          f"{np.exp(-ITI_MS / 1000 / READ_TAU_S):.5f} per 25 s at the measured 34 min read-tau:")  # fmt: skip
+          f"{np.exp(-ITI_MS / 1000 / READ_TAU_S):.5f} per 25 s at the measured 34 min "
+          "read-tau:")  # fmt: skip
     learning.show(table.drop(columns=["weak_hz", "rest_w", "rest_pc"]), 5)
     df = runner.frame()
     reads = df.query("phase == 'read' and role == 'output' and output == @PRIMARY")
-    # Within one event and one seed the four histories share a raster, so any spread in the
-    # delivered cue rate is the circuit's own feedback on the strengths they differ in. Seeds
-    # draw different rasters and are not compared.
+    # Within one event and seed the four histories share a raster, so any spread in the delivered
+    # cue rate is the circuit's feedback on the strengths they differ in; seeds are not compared.
     spread = float(reads.groupby(["event", "seed"]).kc_hz.apply(lambda g: g.max() - g.min()).max())
     rest = table.query("event == 'retrieval' and instrument == 'isolated'")
     moved = abs(float(rest.rest_w.iloc[0]) / float(acquired.rest_w.iloc[0]) - 1)
@@ -382,11 +369,8 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
     learning.show(g4, 5)
     full = marked[marked.branch == "full"].drop(columns=["branch"])
     branch, got, want = interference.branch_rows(circ, a, b, full, name)
-    # Step 5's share law is a silent-background law: a B-only cell that never fires keeps
-    # strength 1.0 exactly. Under TONIC it fires, so it takes its own write during A's
-    # reversal and B's aggregate change runs above its share. The locality statement that
-    # survives is the branch where B was never learned: there the shared cells carry A's
-    # history alone and must move as A's own cells do.
+    # Step 5's share law holds on silence, where a B-only cell keeps 1.0; under TONIC it writes,
+    # so the surviving locality row is the branch where B was never learned (retention.md).
     off = off_target(g4, "learn_a")
     print(f"A's pairing: unintended over intended total gamma-4 change {off:.4g}, step 5's "
           "ratio under this background")  # fmt: skip
@@ -509,17 +493,15 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
     import kenyon
     import representation
 
-    # Step 7's declared odour parameter, `research/olfaction/dose-model.md`: Inada's hold at the
-    # per-family Kenyon-cell reversal, the 15 MOhm loading control, `V_GRADED` 20 and Turner's
-    # flow-corrected dilution. 3.64% +/- 1.82% recruited, similar z 1.143, dissimilar 0.458.
+    # Step 7's declared odour parameter (research/olfaction/dose-model.md) at the model's
+    # `lif.V_GRADED`: the swept 20 arm fails Fig 5D's pin (kc-reversal.md), so it is not declared.
     dilution = representation.protocol(ODOUR_DILUTION)
-    with kenyon.preparation(), representation.graded(ODOUR_GRADED), \
-            conditioning.apl_resistance(ODOUR_APL_MOHM):  # fmt: skip
+    with kenyon.preparation(), conditioning.apl_resistance(ODOUR_APL_MOHM):
         circ = conditioning.circuit(c, sub=sub)
         named = kenyon.glomeruli(c)
         labels = kenyon.DISSIMILAR  # the similar pair's measured gamma-4 share is 1.0000
         print(f"\n== odour: {labels}, dilution {ODOUR_DILUTION}, APL {ODOUR_APL_MOHM:g} MOhm, "
-              f"V_GRADED {ODOUR_GRADED:g}, Inada's hold at the per-family KC reversal")  # fmt: skip
+              f"V_GRADED {lif.V_GRADED:g}, Inada's hold at the per-family KC reversal")  # fmt: skip
         got = representation.run_bank(circ.sub, p, labels, seeds, "independent", dilution)
         kc = np.concatenate(list(kenyon.kcs(circ.sub).values()))
         _, called = representation.turner_code(got, kc, labels, seeds,
@@ -544,9 +526,9 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
                 )
             )
         learning.show(pd.DataFrame(power), 4)
-        if min(cells[label].size for label in labels) == 0:
-            return (
-                [*rows, ("odour: both cues recruit a KC", False)],
+        if min(row["g4_synapses"] for row in power if row["output"] == PRIMARY) == 0:
+            return (  # nothing to write or read: the power statement is the row
+                [*rows, (f"odour: each cue writes a gamma-4 synapse on {PRIMARY}", False)],
                 pd.DataFrame(power).assign(block="odour"),
             )
         cues = [representation.odour_cue(circ, named, label, cells[label], dilution)
@@ -639,7 +621,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None, n: int = STREAM_
         if name == "odour" and not odour:
             print(f"\n== odour: --odour runs the dissimilar pair in step 7's declared "
                   f"preparation, dilution {ODOUR_DILUTION}, APL {ODOUR_APL_MOHM:g} MOhm, "
-                  f"V_GRADED {ODOUR_GRADED:g}, Inada's hold; its wall is the bank's")  # fmt: skip
+                  f"V_GRADED {lif.V_GRADED:g}, Inada's hold; its wall is the bank's")  # fmt: skip
             continue
         learning.identity(circ, p, plasticity.RULE, block=name, tonic=TONIC, weak_hz=WEAK_HZ)
         started = time.perf_counter()

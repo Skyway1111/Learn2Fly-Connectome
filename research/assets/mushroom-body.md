@@ -187,6 +187,18 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/kenyon-step6-ei.log](../../data/kenyon-step6-ei.log) | run record, the reversal sweep | 1,686 |
 | [data/kenyon-step6-bank.log](../../data/kenyon-step6-bank.log) | run record, the odour bank and its arms | 65,035 |
 | [data/kenyon-step6-trained.log](../../data/kenyon-step6-trained.log) | run record, step 5's train on odour cues | 309,494 |
+| [data/record_step7_ei.py](../../data/record_step7_ei.py) | experiment script, step 1's loading table at two reversals | 1,548 |
+| [data/kenyon-step7-ei-inada.log](../../data/kenyon-step7-ei-inada.log) | run record, the Inada figures at the declared reversal; `-60.log` and `-109.log` the arms | 6,250 |
+| [data/kenyon-step7-ei-loading.log](../../data/kenyon-step7-ei-loading.log) | run record, the loading table at two reversals | 16,347 |
+| [data/kenyon-step7-ei-bank.log](../../data/kenyon-step7-ei-bank.log) | run record, the odour bank and its arms at the reversal | 49,130 |
+| [data/kenyon-step7-gabab-bank.log](../../data/kenyon-step7-gabab-bank.log) | run record, the same arms with the KC GABA-B route pinned at the hold | 49,237 |
+| [data/probe_step7_graded.py](../../data/probe_step7_graded.py) | experiment script, Fig 5D at `V_GRADED` 20 | 855 |
+| [data/kenyon-step7-graded.log](../../data/kenyon-step7-graded.log) | run record | 6,041 |
+| [data/probe_step7_graded_pair.py](../../data/probe_step7_graded_pair.py) | experiment script, the `V_GRADED` 20 line's reversal and the bank there | 1,012 |
+| [data/kenyon-step7-graded-pair.log](../../data/kenyon-step7-graded-pair.log) | run record | 10,254 |
+| [data/probe_step7_apl_output.py](../../data/probe_step7_apl_output.py) | experiment script, the APL's voltage and output under the light | 2,034 |
+| [data/kenyon-step7-apl-output.log](../../data/kenyon-step7-apl-output.log) | run record | 1,153 |
+| [data/retention-step7-odour.log](../../data/retention-step7-odour.log) | run record, step 7's odour-driven rows in the declared preparation; `-graded20.log` the swept arm | 1,587 |
 | [data/pytest-step6.log](../../data/pytest-step6.log) | run record | 278 |
 | [data/tests-steps-4-5-6.log](../../data/tests-steps-4-5-6.log) | run record, the suite after steps 4, 5 and 6 | 818 |
 | [data/probe_door_scale.py](../../data/probe_door_scale.py) | experiment script, DoOR rates scaled toward Turner's dilution | 1,274 |

@@ -538,6 +538,18 @@ session, so the widths are 4, 3 and 17 branches by six seeds.
 | `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
 | `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |
 | `python -m pytest tests`, 235 tests | 513 s | `data/retention-step7-tests.log`; all passed, 28 Brian2 deprecation warnings, so `learning.at_rest` and the run-in through `Runner.background` change no existing number |
+Step 7's route pin at the hold and the APL's output scale, 2026-09-16, one RTX 5080 with no other
+agent, so each wall is the run's own.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python build_receptors.py` | seconds, CPU | the pins at Inada's hold; `PINNED DRIFT` until the KC share was pasted into `lif.GABA_B_ROUTES` |
+| `python data/probe_step7_graded.py`, Fig 5C and 5D at three settings | not timed | `data/kenyon-step7-graded.log` |
+| `python representation.py --bank --apl` at the rebuilt pin | about 5 min | `data/kenyon-step7-gabab-bank.log`; six arms reproduce `-ei-bank.log`, the GABA-B arm moves |
+| `python data/probe_step7_graded_pair.py`, Fig 5D and the held bank at `V_GRADED` 20 and -72.7 mV | not timed | `data/kenyon-step7-graded-pair.log` |
+| `python data/probe_step7_apl_output.py`, the APL under the 64 nS light | not timed | `data/kenyon-step7-apl-output.log` |
+| `python retention.py --blocks odour --odour` at the model's `V_GRADED` | 23 s | `data/retention-step7-odour.log`; no cue writes a gamma-4 synapse, 1 of 5 bounds, exit 1; the `V_GRADED` 20 run is `-odour-graded20.log` |
+| `python -m pytest tests`, 278 tests | 528 s | `data/tests-step7-receptors.log`; all passed, 28 Brian2 deprecation warnings |
 Step 7's bank, 2026-09-16, six seeds. Every arm runs the host rule path, since the
 per-compartment constants table is host-only, and the tonic blocks are read trials at 2 ms
 launches, which set the cost: the entry condition's 106 trials and 180 min of background are

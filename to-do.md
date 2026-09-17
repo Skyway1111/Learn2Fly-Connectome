@@ -261,26 +261,27 @@ was calibrated at `E_I` -60, so a row that depends on the recruited fraction sta
 11's dose model ([the dose model](research/olfaction/dose-model.md)) at `E_I` -60 gives, at
 Turner's flow-corrected panel dilution, 3.98% +- 1.45% recruited, similar z 1.182 at 0.978 of
 its repeat and dissimilar 0.627. The odour-driven rows run at the hold and the dilution
-together, `python representation.py --bank --held --graded 20 --dilution turner`, whose joint
-parameter is 3.64% +- 1.82% recruited on Turner's criterion, similar z 1.143 at 0.934 of its
-own repeat, dissimilar z 0.458 and ratio 2.50 ([the dose model](research/olfaction/dose-model.md),
-`data/odour-step7-dose-bank-held.log`). The APL strength that recruitment reads is declared
-`V_GRADED` 20 at the 15 MOhm loading control, not refitted: at the hold `V_GRADED` 10 recruits
-0.94% at Turner's dilution, below Turner's band, where 20 recruits 3.64% inside it. Without the
-hold the same bank reads 1.71%, the reversal record's number reproduced on the merged tree, so
-the hold costs a further 1.8 times on its own.
+together, `python representation.py --bank --held --dilution turner`, whose joint parameter is
+0.94% +- 0.51% recruited on Turner's criterion, similar z 1.016 at 0.946 of its own repeat,
+dissimilar z 0.492 and ratio 2.07 ([the dose model](research/olfaction/dose-model.md),
+`data/odour-step7-dose-bank-held.log`), below Turner's band. The APL strength that recruitment
+reads is the model's `V_GRADED` 10 at the 15 MOhm loading control: `V_GRADED` 20 recruits 3.64%
+inside the band, but the reversal Fig 5D pins at 10 reads -12.98 mV at 20, so 20 is a swept arm
+and not a preparation ([KC reversal](research/mushroom-body/kc-reversal.md)). Without the hold
+the same bank reads 1.71%, the reversal record's number reproduced on the merged tree, so the
+hold costs a further 1.8 times on its own.
 
 **The odour-driven rows ran there** ([retention](research/learning/retention.md),
-`data/retention-step7-odour.log`, 5 of 9 bounds). In that preparation the dissimilar pair
-does separate on MBON05, measured share 0.6667 against the similar pair's 1.0000, so the
-roadmap's first option holds. Its second does not: MBON21 and MBON29 carry no gamma-4
-plastic synapse from either cue, so no second output can read the pair. The power statement
-decides the rest. An odour cue reaches MBON05's compartment through 5 gamma-4 synapses
-against the commanded cue's 747, its acquisition contrast is -0.059 against -1.862, and the
-unintended over intended total gamma-4 change is 899.5, so both step-5 bounds miss on that
-arithmetic rather than on a mechanism. A retains 0.865 after the second odour is learned and
-its own reversal deepens its depression to 1.234. Any further odour-driven interference row
-needs a readout the cue writes more than five synapses of.
+`data/retention-step7-odour.log`, 1 of 5 bounds): at 0.94% recruited the two cues recruit 31
+and 39 Kenyon cells whose 3 and 6 plastic edges onto MBON05 carry no gamma-4 synapse, and
+MBON21 and MBON29 carry none, so there is nothing to write and the block reports the power
+statement alone. At the swept `V_GRADED` 20, `data/retention-step7-odour-graded20.log`, 5 of 9
+bounds, the dissimilar pair separates on MBON05, share 0.6667 against the similar pair's
+1.0000, through 5 gamma-4 synapses against the commanded cue's 747: acquisition contrast
+-0.059 against -1.862, unintended over intended 899.5, A retaining 0.865 after the second odour
+and its reversal deepening its depression to 1.234. Any odour-driven interference row needs a
+readout the cue writes more than a handful of synapses of; in the declared preparation it
+writes none.
 
 **The contrast benchmark is done**, [retention](research/learning/retention.md),
 `data/retention-step7.log`, 56 of 64 bounds, exit 1. The rest holds while the contrast

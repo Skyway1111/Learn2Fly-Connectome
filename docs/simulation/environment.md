@@ -30,7 +30,7 @@ Temporary probes sometimes required `# ruff: noqa: T201` under those hooks.
 Those restrictions describe the recorded tool environment, not current project policy.
 
 The canonical repository lint settings are `pyproject.toml`, including 100-column formatting.
-Formatting without project configuration previously used Ruff's 88-column default.
+Formatting without project configuration uses Ruff's 88-column default.
 The historical comment-length hook ran at turn completion, so a successful write did not
 establish that its later lint check would pass.
 
@@ -46,3 +46,9 @@ to a later arrival, and one job waited 79 min for 26 min of compute, so a fair q
 upgrade if this runs again. A script in `data/` that calls `Path(__file__).resolve()` follows
 the junction into the main checkout and imports the main checkout's modules, not the
 worktree's; such probes insert the worktree root on `sys.path` explicitly.
+
+Removing a worktree that holds the junction: unlink the junction first with
+`cmd /c rmdir <worktree>\data`, which drops the link and never its target, where `rmdir /s`,
+`Remove-Item -Recurse` and any recursive delete follow it into the shared data. Check the main
+checkout's `data/` file count, then `git worktree remove`, `git branch -d` and the empty
+`Learn2Fly-wt/`. Each worktree also leaves a build cache under `~/.claude/tools/torch-ext/<name>`.

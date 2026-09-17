@@ -100,5 +100,9 @@ At the step-3 configuration, `GABA_B_ROUTES` slow increments are PN 0.0283987,
 LN 0.0000740543 and KC 0.000575921. These are fitted protocol increments, not receptor abundance.
 The PN fast decay used for that fit is 9.3 ms, with slow decay 563 ms.
 The KC slow decay is 279.6 ms. ORN-terminal GABA input is assigned entirely to the slow route.
+The KC increment above was solved at `lif.E_I` -60 and the a/b rest. The Kenyon-cell class
+carries its own reversal, `lif.E_I_FAMILY` -78.4, so the pin is solved at Inada's -60 mV hold
+with that reversal and reads 0.00831522, fast 0.013 nS and slow 0.0001 nS per light event
+([KC reversal](../mushroom-body/kc-reversal.md)). The PN and LN rows are unchanged.
 These rows are available but inactive until merged into `ROUTES` by an experiment.
 Their transfer assumptions and the unmatched GABA-A time course remain open.

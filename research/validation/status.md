@@ -11,8 +11,8 @@ The network uses conductance LIF units, family-specific operating parameters, re
 leaks under acute interventions, graded APL, sensory terminals, and two release resources.
 The default baseline is 1 s. GABA-B routes are implemented but not globally active by default.
 The GABA-A reversal is `lif.E_I` -60 mV everywhere but the Kenyon cells, whose `lif.E_I_FAMILY`
-row is -78.4 mV, read per neuron by both kernels; the rules hash is `c2885fefe5649580`
-([KC reversal](../mushroom-body/kc-reversal.md)). No Kenyon-cell recording pins the
+row is -78.4 mV, read per neuron by both kernels; the rules hash is `38c6320a9edfc7b7`, with
+the KC GABA-B route pinned at Inada's hold ([KC reversal](../mushroom-body/kc-reversal.md)). No Kenyon-cell recording pins the
 KC-to-MBON unitary, and MBON05 at Hige's chloride reversal is hyperpolarized by its APL shunt
 ([teaching loop](../learning/teaching-loop.md)).
 The session owns bounded strength per KC-to-MBON pair and compartment, `plasticity.RULE`,
@@ -160,10 +160,11 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   similar-over-dissimilar ratio rises from 1.66 to 2.08, away from Chen's 1.24. Step 7's
   odour-driven rows take that row. [The dose model](../olfaction/dose-model.md).
   Rerun at the Kenyon-cell reversal and Inada's hold, the joint parameter for step 7: at
-  Turner's dilution and `V_GRADED` 20, 3.64% +- 1.82% recruited, similar z 1.143 at 0.934 of its
-  own repeat, dissimilar 0.458, ratio 2.50. `V_GRADED` 20 is the declared APL strength and is
-  not refitted, since `V_GRADED` 10 recruits 0.94% there, below Turner's band; the bank without
-  the hold reproduces the reversal record's 1.71% exactly, so the hold costs 1.8 times on its own.
+  Turner's dilution and the model's `V_GRADED` 10, 0.94% +- 0.51% recruited, similar z 1.016 at
+  0.946 of its own repeat, dissimilar 0.492, ratio 2.07, below Turner's band. `V_GRADED` 20
+  recruits 3.64% there but the reversal's Fig 5D pin does not hold at it, so it is a swept arm;
+  the bank without the hold reproduces the reversal record's 1.71% exactly, so the hold costs 1.8
+  times on its own.
 - Step 8, six seeds, 46 of 50 bounds: Hige's own voltage-clamp pipette puts the MBON's chloride
   reversal at -109.35 mV in the model's frame, so the 26.6 nS APL shunt hyperpolarizes and the
   frozen cue drives MBON05 below its own rest. The gamma-4 MBON-to-DAN loop is 93.3% MBON05's
@@ -201,7 +202,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the gate's three constants unsourced, and Handler's backward pin bounds the half-point from above at about 4.5 trace units; fixed-budget retention | [Interference](../learning/interference.md), [The gate as a rule form](../learning/gate.md), [Learning experiments](../learning/experiments.md) |
 | The weak rate is sourced but the population is not: every unintended cell fires at the weak responder's own rate, where about 11% of KCs respond weakly to a given odour. The voltage form is untested rather than refuted, since a commanded cue delivers no depolarization | [The gate as a rule form](../learning/gate.md) |
 | DoOR's scale is now a fitted dose model, but its blend rule is dose addition with no mixture recording behind it, its slope is shared because 3 to 27 points per receptor do not identify one, and 3-octanol and 4-methylcyclohexanol keep DoOR's merged consensus because Hallem never screened them | [The dose model](../olfaction/dose-model.md) |
-| The Kenyon cells' reversal is one equation's solution at the model's APL conductance, not a measurement, and it reads -9.755 where Fig 5D reads -10; inhibiting every unconnected KC or none against Inada's half; the APL strength calibration was chosen at `E_I` -60 and recruits 1.71% at -78.4 | [KC reversal](../mushroom-body/kc-reversal.md) |
+| The Kenyon cells' reversal is one equation's solution at the model's APL conductance, not a measurement, and it reads -9.755 where Fig 5D reads -10; Fig 5D at saturation pins the reversal 10.6 mV below a pre-light baseline that tonic APL output sets, -67.8 mV where Inada's hold read -60, so the pin moves with `V_GRADED` and with how the hold is defined; inhibiting every unconnected KC or none against Inada's half; the loading control recruits 0.94% at the hold, below Turner's band, and the pair `V_GRADED` 20 at -72.7 mV that meets Fig 5D and the band is untested on the other Inada rows | [KC reversal](../mushroom-body/kc-reversal.md) |
 | The off-target write's ratio depends on the start: 12.6 to 1 from strength 1 on silence against 0.17 to 0.20 from the tonic rest at the same 0.5 Hz; step 5's share law does not hold under `TONIC`; MBON05's charge contrast reverses sign at 5 Hz weak activity; the compartment-bank test and the odour-driven rows are unrun | [Retention](../learning/retention.md), [Interference](../learning/interference.md) |
 | Reads at a depressed strength still write 1% per read and the matched-history contrast row is unmeasured; the gamma1pedc transfer under fast clearance; the one-pulse dose-response; the fit's silent start, unreachable from the tonic rest under `W_MAX` 8; the burst under continuous light; zero-dose gamma2 states; compartment invariance | [Tonic writing](../learning/tonic-writing.md), [Transduction audit](../learning/transduction-audit.md), [Bounded rule](../learning/bounded-rule.md); historical findings in [timing rule](../learning/timing-rule.md) |
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |

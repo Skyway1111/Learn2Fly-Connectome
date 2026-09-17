@@ -183,46 +183,47 @@ lesson step 5 recorded: it defines away the failure this mechanism is exposed to
 
 ## The odour-driven rows
 
-`python retention.py --blocks odour --odour`, six seeds, 60 s, 5 of 9 bounds,
+`python retention.py --blocks odour --odour`, six seeds, 23 s, 1 of 5 bounds,
 `data/retention-step7-odour.log`. Step 7's declared preparation
 ([dose model](../olfaction/dose-model.md)): Inada's hold at the per-family Kenyon-cell
-reversal, the 15 MOhm loading control, `V_GRADED` 20 and Turner's flow-corrected dilution,
-where the bank recruits 3.64% +/- 1.82% on Turner's criterion. The pair is `kenyon.DISSIMILAR`,
-4O:1M against PA, delivered as `interference.Cue`s, so the odour rows run the same stages and
-the same counterfactual branches as the commanded ones.
+reversal, the 15 MOhm loading control, the model's `V_GRADED` 10 and Turner's flow-corrected
+dilution, where the bank recruits 0.94% +/- 0.51% on Turner's criterion. The pair is
+`kenyon.DISSIMILAR`, 4O:1M against PA, delivered as `interference.Cue`s, so the odour rows run
+the same stages and the same counterfactual branches as the commanded ones.
 
 **The power statement**, per output: the recruited KCs and what they reach on MBON05's
 compartment.
 
 | Output | 4O:1M KCs, edges, g4 synapses | PA KCs, edges, g4 synapses | shared share |
 |---|---|---|---:|
-| MBON05 | 144, 11, 5 | 238, 18, 6 | 0.6667 |
-| MBON21 | 144, 2, 0 | 238, 4, 0 | none |
-| MBON29 | 144, 1, 0 | 238, 1, 0 | none |
+| MBON05 | 31, 3, 0 | 39, 6, 0 | undefined |
+| MBON21 | 31, 0, 0 | 39, 0, 0 | none |
+| MBON29 | 31, 0, 0 | 39, 0, 0 | none |
 
-The dissimilar pair does separate on MBON05 here, 0.6667 against the similar pair's 1.0000, so
-the roadmap's first option holds and its second does not: **MBON21 and MBON29 carry no gamma-4
-plastic synapse from either cue**, so no second output can read this pair. Neither cell spikes
-at any trial and their charges move 16.66 to 16.51 pC and 7.73 to 7.52 pC across the three
-pairings.
+**Nothing to write.** Neither cue reaches a gamma-4 synapse on any output, so the block reports
+the power statement and stops: the odour-driven interference rows have no plastic edge to read
+on this circuit. Any further odour-driven row needs a readout the cue writes more than a
+handful of synapses of.
 
-**The rows are underpowered, and the power statement is why.** An odour cue writes **5 gamma-4
-synapses** where the commanded cue writes 747. A's acquisition contrast is -0.05923 against the
-commanded -1.86170, and the unintended over intended total gamma-4 change is **899.5**: 14,989
-weakly active synapses against 5 cued ones at the same 0.5 Hz. Both step-5 bounds miss on that
-arithmetic and not on a mechanism. The share law predicts -0.01440 and reads -0.01162, inside
-0.003, but the tolerance is 5% of a change a hundred times smaller than the commanded rows'.
+The same rows at the swept `V_GRADED` 20, `data/retention-step7-odour-graded20.log`, 60 s, 5 of
+9 bounds, where the bank recruits 3.64% +/- 1.82%: 144 and 238 KCs, 11 and 18 plastic edges, 5
+and 6 gamma-4 synapses on MBON05, shared share 0.6667 against the similar pair's 1.0000, so the
+dissimilar pair separates there, and MBON21 and MBON29 carry no gamma-4 plastic synapse from
+either cue. An odour cue writes 5 gamma-4 synapses where the commanded cue writes 747: A's
+acquisition contrast is -0.05923 against the commanded -1.86170, the unintended over intended
+total gamma-4 change is 899.5, 14,989 weakly active synapses against 5 cued ones at the same
+0.5 Hz, and both step-5 bounds miss on that arithmetic. The share law predicts -0.01440 and
+reads -0.01162. A retains 0.865 of its acquisition after PA is learned, beside the commanded 2/3
+row's 0.530, and its own reversal deepens its depression to 1.234 instead of undoing it, since
+at `RECORD`'s geometry the -1200 ms arm nets depression from the tonic rest.
 
-| Stage | 4O:1M contrast | retained | PA contrast | retained |
+| Stage, `V_GRADED` 20 | 4O:1M contrast | retained | PA contrast | retained |
 |---|---:|---:|---:|---:|
 | learn_a | -0.05923 | 1.00000 | 0.00000 | |
 | learn_b | -0.05120 | 0.86457 | -0.14069 | 1.00000 |
 | reverse_a | -0.07311 | 1.23437 | -0.12565 | 0.89314 |
 
-A retains 0.865 of its acquisition after PA is learned, beside the commanded 2/3 row's 0.530,
-and its own reversal **deepens** its depression to 1.234 instead of undoing it: at `RECORD`'s
-geometry the -1200 ms arm nets depression from the tonic rest, as the benchmark's reversal
-history does. At this signal the interference reading stays the commanded rows'.
+At either setting the interference reading stays the commanded rows'.
 
 ## Limits
 

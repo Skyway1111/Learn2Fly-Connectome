@@ -32,8 +32,7 @@ E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
 # preparation's own chloride, read per neuron by `rules` so both kernels take the cell's.
 E_I_FAMILY = {
     # Inada 2017 Fig 5D's -10 mV saturation solved at the model's APL conductance, uncorrected,
-    # -91.4 corrected: an assumption from one equation in two unknowns, with the pipette's
-    # -109.3 the declared alternative (research/mushroom-body/kc-reversal.md).
+    # -91.4 corrected; the pipette's -109.3 is the declared alternative (kc-reversal.md).
     ("class", "Kenyon_Cell"): -78.4,
 }
 # mV: the slow GABA-B route's reversal, potassium, by calculation for the recording solutions
@@ -170,8 +169,9 @@ GABA_B_ROUTES = {
     # component's 5.9 mV needs 0.24 nS at 563 ms, the fast's 8.2 nS at the PN's 9.3 ms.
     (("nt", "gaba"), ("class", "ALPN")): (1 - 0.0283987, 0.0283987),
     (("nt", "gaba"), ("class", "ALLN")): (1 - 7.40543e-05, 7.40543e-05),  # 98 +- 3%, n 6
-    # Inada 2017's light, Fig 5C: picrotoxin leaves 0.61 of APL's dip, both antagonists 0.26, n 10
-    (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.000575921, 0.000575921),
+    # Inada 2017's light, Fig 5C: picrotoxin leaves 0.61 of APL's dip, both antagonists 0.26, n 10,
+    # solved at his -60 mV hold with the class's own reversal, E_I_FAMILY (kc-reversal.md).
+    (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.00831522, 0.00831522),
     # A forced ORN terminal has no fast route to read (Root 2008): its LN input is all slow.
     (("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0),
 }
@@ -819,9 +819,8 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     ), s
 
 
-# The kernels take flat arrays and a constants tuple, which numba compiles well; the table's
-# columns are `rules`' keys in that order (r, v_th, am, dt_tau, release, ad, graded, agb, ...,
-# e_i last), and gpu/batch.h's `Field` enum names the same order for the device.
+# The kernels take flat arrays and a constants tuple, which numba compiles well. The table's
+# columns are `rules`' keys in order, e_i last, and gpu/batch.h's `Field` enum names the same.
 
 
 @njit(parallel=True, cache=True)
