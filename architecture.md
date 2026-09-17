@@ -32,7 +32,8 @@ source connectomes and recordings
 | Area | Main modules | Research |
 |---|---|---|
 | Rest, sugar, bitter, odor, nulls, fits | `reflexes.py`, `fit.py`, `heldout.py` | [Validation](research/validation/README.md) |
-| ORN synapse, PN, inhibition, rest | `operating.py`, `kazama.py`, `pn.py` | [Olfaction](research/olfaction/README.md) |
+| ORN synapse, PN, inhibition, rest | `operating.py`, `kazama.py` | [Olfaction](research/olfaction/README.md) |
+| The PN's passive cable, its tree march, the star reduced from it, and the spike generators at the SIZ under the recordings' conditions | `pn.py`, `siz.py` | [PN measurement](research/olfaction/pn-measurement.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, Inada's preparation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
 | Odour bank, observation models, reliability, reuse, the PN controls, step 5's odour read | `representation.py` | [Odour representation](research/mushroom-body/odour-representation.md) |
@@ -59,8 +60,9 @@ owns and the kernels read per launch, never a write to the graph. `Params` alone
 model identity: family tables, route tables, inputs, source files, measurement settings, and
 `plasticity.RULE` also contribute.
 
-The full passive PN cable and reduced alternatives are offline instruments in `pn.py`.
-They have not been adopted into the network kernel. The graded optic-lobe model is also a
+`pn.py` holds the full passive PN cable, which marches on its tree, and `pn.reduce`, a star on
+the bifurcation with nothing fitted and an exact propagator per probe step. `siz.py` fires that
+star offline from a probe's conductances. Neither has been adopted into the network kernel. The graded optic-lobe model is also a
 separate experiment. Current looming inputs prescribe LC4/LPLC2 activity through an inverse
 calculation, rather than deriving it from a retina-to-optic-lobe simulation.
 

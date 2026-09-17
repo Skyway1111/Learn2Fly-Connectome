@@ -581,3 +581,16 @@ phase's fix past 32 runs is in every wall below, and the retention rerun measure
 | `python learning.py --blocks handler,arms` | 91 s | `data/learning-step9-arms-network.log`; the network's messenger rows, bit identical before and after the kernel fix, which its watched rule keeps off the device |
 | `python retention.py`, rerun on the fix | 1,524 s; contrast 389, sequence 513, stream 619 s | `data/retention-step7.log`; 56 of 64 bounds, exit 1, every block but the stream reproducing to five decimals |
 | `python -m pytest tests`, 291 tests | 119 s CPU and 425 s GPU | the 8 new ones in `tests/test_induction.py` and `tests/test_persistence.py`, and `tests/test_rule_device.py`'s session parity at 33 seeds as well as 2 |
+
+Step 10, 2026-09-17, the PN cable marched on its tree (`pn.march`, Hines elimination in numba)
+where step 3 took a sparse LU per step, and the reduction's exact propagators (`pn.prepare`).
+The before column is revision `b3e955c`, measured in the same session on the same machine.
+
+| What | Before | After | Evidence |
+|---|---|---|---|
+| One 150 ms unitary of the 3,693 segments, `pn.unitary`, warm | 4.0 s | 0.089 s | The first call adds about 2 s of numba compile, cached after |
+| `pn.frame_rows`, one local decay | 23.1 s | 1.57 s | Six unitaries and two DC solves |
+| `python pn.py` | | 7.0 s | `data/pn-step10.log`: the cable's reads, the frame rows at four reversals, the dt table at four steps, the reduction |
+| `python siz.py`, three seeds | | 226 s | `data/siz-step10.log` and `.parquet`, bundle `siz-step10`; two probes of 25 s on the GPU, the rest CPU. The f-V fits are most of it: 61 holds by 6 records by about 23 distances per generator and input |
+| `python -m pytest tests/test_pn.py tests/test_siz.py`, 13 tests | | 5 s | The march against a sparse solve, the propagator against scipy |
+

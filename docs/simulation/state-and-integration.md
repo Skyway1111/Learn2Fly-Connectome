@@ -139,7 +139,7 @@ new one, including intervening family-rule changes. The context is not persisten
 ## Additional modeling assumptions
 
 The PN threshold in `FAMILIES` is an assumed value at the spike-initiation zone, not a
-recorded somatic threshold. Its transformation in `pn.py` remains an open correction.
+recorded somatic threshold. `siz.py` applies it at the SIZ, unattenuated, with a declared band.
 `TAU_S` applies the excitatory PN decay of 9.3 ms to inhibition too, an unvalidated transfer.
 The initialized resource is a mean, but subsequent `x` and `x2` vary with actual spike
 intervals. Conditional stochastic vesicle release is not implemented.

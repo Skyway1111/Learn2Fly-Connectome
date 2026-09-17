@@ -14,8 +14,8 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 1 to 9 are complete, with step 11's dose model and
-step 6's Kenyon-cell reversal in, and 10 to 12 run alongside what follows. What the working
+The numbers are the execution order. Steps 1 to 10 are complete, with step 11's dose model and
+step 6's Kenyon-cell reversal in, and 11 and 12 run alongside what follows. What the working
 rule can claim after them: it writes locally among cued cells and non-specifically across
 weakly active ones at a sourced 0.5 Hz, where no activity gate on the potentiation arm holds
 Handler's pins; a cue-only read holds the rest and contracts a learned contrast 1.2%, one new
@@ -37,7 +37,7 @@ one validated learning compartment, one functional output and one interpretable 
 route under one frozen physiological configuration.** That circuit acquires an association from
 a single declared experience, answers a lure correctly, acquires a later association without
 indiscriminate rewriting, shows a predicted change under a targeted intervention, and does so
-with no reset between experiences. 14's sign-and-gain rows run now, 10 to 12 alongside them,
+with no reset between experiences. 14's sign-and-gain rows run now, 11 and 12 alongside them,
 and 19's accounts from the start. Nothing waits on 13's scorecard, and no local learning change
 may degrade it unreported. Step 9's plans were
 [2026-09-16-induction](docs/plans/2026-09-16-induction.md) and
@@ -610,9 +610,28 @@ block of MBON-alpha1 inexpressible.
 expression and parallel encoding from transfer, row 2's messenger predictions and row 5's
 sufficiency verdict are recorded, and each block is bundled.
 
-### 10. Correct the PN measurement and numerical comparison
+### 10. Correct the PN measurement and numerical comparison. Complete, on the third branch
 
-Runs alongside 4 to 9. Use a converged coupled solver for the reduced cable. Restore the
+**Outcome: the third branch** ([PN measurement](research/olfaction/pn-measurement.md),
+`python pn.py` and `python siz.py`, `data/siz-step10.log`, bundle `siz-step10`, plan
+[2026-09-17-pn-measurement](docs/plans/2026-09-17-pn-measurement.md)). The reduction is now a
+star on the bifurcation with nothing fitted and an exact propagator per probe step. It tracks
+the full cable on a held-out second at r 0.9998 and through a reset within 3.4% from 5 ms
+on, and the cable itself converges at its 0.05 ms step. The threshold sits at the SIZ,
+17.8 mV above its rest with a declared band down to 9.8. There every generator fires
+0.00 Hz in all 16 probed PNs under both preparations, and under input scaled to Gouwens'
+3.4 mV of somatic SD. The 1 to 5 Hz band needs 2.0 to 5.3 mV at the native SD and 5.6 to
+7.2 mV at the recorded one. Under Gouwens' whole-cell protocol a 25 mV somatic sweep moves
+the SIZ 0.47 of it, and no generator at any one threshold reaches his f-V or fires at
+-65 mV: the hard threshold holds 1 of 6 columns, and the exponential term pinned on the
+sodium rest shift holds 2 of 6 while it widens the uEPSP from 29.5 to 45 ms against a
+recorded 26. A more remote SIZ does not help, since its noise falls with its coupling.
+Matching Kazama's -65 mV hold closes the clamp row, 1.95 against a recorded 1.96 where a
+clamp at rest read 1.65, and the uEPSC and uEPSP pair fixes no reversal between -20 and
+40 mV. The measured seal accounts for 2.0 of the 10.0 mV whole-cell shift. The reduction is
+not adopted as a kernel row. Step 12 inherits the identification.
+
+Ran alongside 4 to 9. Use a converged coupled solver for the reduced cable. Restore the
 assumed SIZ threshold's location and uncertainty. Match somatic holding current, seal
 effects, and voltage frames. Compare hard and soft spike generation on the same inputs. Keep
 physiological and numerical calibration separate; retain the full cable as the observation reference.
@@ -695,7 +714,12 @@ the readout are not the first failure, the class operating point is.
 Separate fast excitatory and inhibitory kinetics. Compare postsynaptic GABA-A and GABA-B and
 presynaptic GABA-B, individually and jointly, under a constrained reference leak. Add eLN
 electrical coupling with independently justified endpoints and conductance. Retest persistent
-sodium only with explicit parameter identification. Preserve a new Olsen condition as a test.
+sodium only with explicit parameter identification. Step 10 bounds that identification
+([PN measurement](research/olfaction/pn-measurement.md#what-would-identify-an-active-mechanism)):
+Gouwens' f-V cannot supply it, a standing inward current widens the uEPSP, Kazama's Fig 8C
+excludes slow adaptation, and the data to digitize first are Fig 8C's current steps and
+Gouwens Fig 1C's rates under hyperpolarizing current. `siz.py` reads any candidate under
+the same protocol. Preserve a new Olsen condition as a test.
 
 - If resting voltage, rates, fluctuations, and the sustained transform hold together under
   one inhibitory configuration: freeze it and open the reserved Olsen condition.

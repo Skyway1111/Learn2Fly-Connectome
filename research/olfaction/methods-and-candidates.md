@@ -153,11 +153,14 @@ The reserved Olsen condition remains an independent test only until it informs s
 
 `pn.py` parses `data/papers/gouwens-wilson-2009/modeldb/dm1_morph_2.hoc` into passive segments.
 `conductance_matrix`, `input_resistance` and `attenuation` give DC reads.
-`unitary` uses backward Euler with local synaptic driving force, free or soma-clamped.
-`reduce` fits the three-compartment capacitances after solving conductances from four DC reads.
-`replay` reconstructs the point cell from conductances divided by their recording-step decay factors.
-`probe_reads` scales tuft area by input-count ratio and input by matched somatic unitary amplitude.
-The numerical reduction and threshold assumptions remain outside the network kernel.
+`march` is backward Euler on the tree by Hines elimination, with a clamp at any node.
+`unitary` rides it with local synaptic driving force, free or clamped from a hold's steady profile.
+`reduce` solves a star on the bifurcation from the DC reads, the areas and `R_M C_M`. It fits nothing.
+`prepare` gives each probe step's exact propagator. `fire` marches the leak, the electrode and a generator.
+`siz.on_tuft` scales tuft area by input-count ratio and input by matched somatic unitary amplitude.
+A probe's conductance is its record over the step's decay factor. `tests/test_siz.py` holds the replay that proves it.
+The reduction and the threshold assumption remain outside the network kernel.
+[PN measurement](pn-measurement.md) holds the results.
 
 `routes.py` ranks loops with `loops`, `LICENCES`, `PREFIXES` and `MIN_SYNAPSES`.
 `build_routes.py` streams receptor genes from Davie's matrix and joins Ozel's adult cluster averages.

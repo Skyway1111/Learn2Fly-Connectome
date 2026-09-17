@@ -575,6 +575,7 @@ validation	data/physiology-8d.log	historical run record	2166
 validation	data/physiology-step3.log	historical run record	2327	
 validation	data/physiology.log	historical run record	1949	
 olfaction-synapses	data/pn-probes.pkl	saved study/model state	124507158	
+olfaction-synapses	data/pn-step10.log	run record	2688	
 olfaction-synapses	data/pn-step3.log	historical run record	5401	
 vision	data/polarity-15a-B.log	historical run record	7857	
 vision	data/polarity-predict.log	historical run record	5441	
@@ -609,6 +610,8 @@ simulation	data/pytest-waveform.log	historical run record	560
 olfaction-circuits	data/read_15a_rates.py	historical experiment script	2130	21c600c55663b20e102d3837c71fa72cfd1d310b70d68f217fbfb686b592d175
 olfaction-synapses	data/receptors/digitized.png	derived figure/overlay	216266	485ef6f6f6fb5ee2d3e35d2262a9f486ffc0f4ee239e2c20e975dd3c799fcc68
 olfaction-synapses	data/receptors/gabab.parquet	source/derived dataset	10604	
+olfaction-synapses	data/siz-step10.log	run record	11976	
+olfaction-synapses	data/siz-step10.parquet	source/derived dataset	20359	
 mushroom-body	data/record-step1.log	historical run record	8952	
 mushroom-body	data/record_step1.py	historical experiment script	2516	2772e309ca2b807bed05b2d8e828d988fee31ef465afc42737854c2daafac1af
 validation	data/reflexes-15a-A-gain0.0565.log	historical run record	4854	

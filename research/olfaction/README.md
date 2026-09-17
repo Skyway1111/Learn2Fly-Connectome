@@ -17,6 +17,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Family-rule experiments, steps 7c and 8](physiology-rule-tests.md).
 - [Membrane and synapse constraints by family](physiology-sources.md).
 - [PN cable and spike-initiation experiments, current step 3](pn-mechanisms.md).
+- [The PN measurement and numerical comparison, step 10](pn-measurement.md).
 - [PN interventions and resting measurements, current steps 1 and 2](pn-rest.md).
 - [Electrical-route exclusions and gain experiments, step 9f](route-experiments.md).
 - [Recurrent routes and receptor atlas evidence](routes-and-atlases.md).

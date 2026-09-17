@@ -29,6 +29,8 @@ Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md
 | The Kenyon cells' inhibitory reversal | `python kenyon.py --held --circuit --e-i X` | The Fig 5D saturation is linear in the reversal; outside the Kenyon cells no leak moves (`tests/test_kenyon.py`) |
 | Loom input, GF properties, receptive fields | `python encoders.py` | Pinned input constants and residual match |
 | ORN synapse constants | `python operating.py --pins` | Resource and route pins reproduce |
+| The PN cable, its march, the reduction or its solver | `python -m pytest tests/test_pn.py tests/test_siz.py`, then `python pn.py` | The tree march equals the sparse solve, the reduction's march equals scipy's integration with the bifurcation kept as a node, its slowest decay equals `R_M C_M`, and the dt table moves the somatic peak under 0.2% below 0.05 ms |
+| A spike generator, the threshold's place, a recording condition | `python siz.py` | The sub-step table agrees within 1% between 4 and 8 sub-steps for every generator; the verdict prints each declared branch with its numbers; no run censors. [PN measurement](../../research/olfaction/pn-measurement.md) holds the results |
 | A digitizer or source mapping | Its builder below | Calibration and source checks pass |
 | Documentation | Line count, local links, source references, factual status | Each prose document at most 250 lines unless justified |
 
@@ -97,7 +99,8 @@ digitized approximations and model-generated plots have different evidence roles
 | `python operating.py` | Antennal-lobe resting physiology and synapse probes |
 | `python operating.py --transform fast --transform all --fraction 0.5` | ORN-to-PN transform |
 | `python kazama.py` | PN current, voltage, event, and resting constraints |
-| `python pn.py` | Full cable, reduced cable, and offline spike-generation comparisons |
+| `python pn.py` | The cable against Gouwens' reads, the frame rows at Kazama's hold with the reversal's sensitivity, the cable's dt table, the reduction beside the cable's unitary |
+| `python siz.py` | Step 10: the reduction against the cable on a held-out second and a reset, each generator per probed cell under both preparations, the SD-matched arm, Gouwens' f-V protocol with the fitted distances, the sub-step table, the branch verdict |
 | `python polarity.py` | Anatomical polarity baseline and LIF flicker |
 | `python graded.py` | Graded optic-lobe fit and temporal predictions |
 | `python routes.py` | Recurrent populations and route evidence |
@@ -132,5 +135,10 @@ its row blocks change no number at any block count, and the session's rule snaps
 and the fit's stored replay against the event loop under any gains.
 The remaining test files check specific benchmark instruments and model identity.
 
-Passing these tests verifies the implemented cases. The reduced PN cable still requires a
-time-step convergence check before a negative firing result can exclude its mechanism.
+`tests/test_pn.py` checks the cable's tree march against a sparse backward-Euler solve, the
+reduction's exact propagator against scipy's stiff integration, its sub-step invariance, the
+reset, and the DC reads and unitary the reduction inherits from the cable.
+`tests/test_siz.py` checks the probe's conductance convention against a replay of the kernel's
+voltage, the exponential term's rest, the SD-matched scale, and the distance read.
+
+Passing these tests verifies the implemented cases.

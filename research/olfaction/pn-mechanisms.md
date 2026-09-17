@@ -2,6 +2,8 @@
 
 Step-3 simulation outputs remain as run. Threshold and numerical interpretations are corrected below.
 Both mechanisms remain outside the network kernel; these runs do not identify the cause of PN silence.
+[Step 10](pn-measurement.md) reran B on a converged reduction with the threshold at the SIZ.
+The fitted reduction and `reduced_run` behind the numbers below are at revision `b3e955c`.
 
 ## Step 3: what fires the PN
 

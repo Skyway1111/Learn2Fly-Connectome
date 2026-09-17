@@ -70,8 +70,15 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   similar-over-dissimilar ratio 1.66 to 1.88 against 1.24 under every observation model and
   every APL arm but slow KC GABA-B, which reaches 1.32 and fails Inada's post-spike offset.
   [Odour representation](../mushroom-body/odour-representation.md).
-- The full passive PN cable improves waveform and clamp-frame comparisons.
-  The reduced model's numerical and threshold interpretation prevent a definitive firing verdict.
+- The full passive PN cable improves waveform and clamp-frame comparisons, and at Kazama's
+  -65 mV hold its clamp row reads 1.95 against the recorded 1.96.
+- Step 10, on a reduction with nothing fitted and an exact solver, checked against the cable:
+  at the assumed SIZ threshold, 17.8 mV above rest, every spike generator fires 0.00 Hz in all
+  16 probed PNs, natively and under input scaled to Gouwens' 3.4 mV of somatic SD, where 1 to
+  5 Hz needs 5.6 to 7.2 mV against a declared floor of 9.8. Under his whole-cell protocol no
+  generator reaches his f-V, a more remote SIZ does not help, and the sodium-shift term that
+  comes nearest widens the uEPSP to 45 ms against 26. The roadmap's third branch.
+  [PN measurement](../olfaction/pn-measurement.md).
 - The simulator implements durable electrical, short-term resource, and bounded plastic state.
   It has not demonstrated durable learned retention under continuing input or continual-learning capacity.
 - The gamma-4 outputs give a reproducible, linear charge readout under a commanded KC cue.
@@ -222,7 +229,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 
 | Issue | Canonical record |
 |---|---|
-| Assumed SIZ threshold mislabeled as somatic; reduced cable depends strongly on step size | [PN mechanisms](../olfaction/pn-mechanisms.md) |
+| The PN is silent at the assumed SIZ threshold on a converged reduction, and no tested generator reaches Gouwens' f-V or fires at -65 mV; the measured seal explains 2.0 of the 10.0 mV whole-cell shift; the uEPSC and uEPSP pair fixes no synaptic reversal; `lif`'s reversals are not shifted by the junction potential that shifts `FAMILIES` | [PN measurement](../olfaction/pn-measurement.md) |
 | Resting-input inference, true ORN rates, conditional release variance, and covariance | [Input statistics](../olfaction/input-statistics.md) |
 | Depression mismatch already at 7 Hz, shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |

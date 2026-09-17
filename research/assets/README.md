@@ -14,7 +14,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | mushroom-body | 187 | [Files](mushroom-body.md) |
 | olfaction | 6 | [Files](olfaction.md) |
 | olfaction-circuits | 291 | [Part 1](olfaction-circuits-1.md), [Part 2](olfaction-circuits-2.md) |
-| olfaction-synapses | 128 | [Files](olfaction-synapses.md) |
+| olfaction-synapses | 131 | [Files](olfaction-synapses.md) |
 | simulation | 24 | [Files](simulation.md) |
 | validation | 91 | [Files](validation.md) |
 | vision | 38 | [Files](vision.md) |

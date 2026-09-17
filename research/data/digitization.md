@@ -154,10 +154,12 @@ of the recorded environment, not permanent properties of external services.
   the four DC reads instead (`pn.reduce`).
 
 - **The full passive cable's distributed-input transfer differs from somatic-current transfer.**
-  The reconstructed cable gives hub-to-tuft attenuation 0.996 and coupling about 241 nS.
-  The distributed-input SIZ/soma EPSP ratio is about 1.00. These results do not license
-  multiplying an assumed SIZ threshold by soma-to-SIZ attenuation. The fitted reduction's
-  coupled dynamics also require a converged solver before rate comparisons.
+  The distributed-input SIZ/soma EPSP ratio is about 1.00. That ratio does not license
+  multiplying an assumed SIZ threshold by soma-to-SIZ attenuation. For tuft input the SIZ is a
+  side branch 10 um down the axon, as the soma is a side branch down the neurite. Step 3's
+  0.996 and 241 nS divided the tuft's attenuation by the SIZ's own. From the bifurcation the
+  tuft reads 0.966 and the coupling is 27.8 nS
+  ([PN measurement](../olfaction/pn-measurement.md#the-reduction)).
 
 - **A non-unique MultiIndex makes a scalar lookup a Series.** After `resting.parquet` gained
   the train and f-V rows, `at[("event amplitude", "DM4")]` came back as a Series and `float()`

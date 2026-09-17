@@ -127,6 +127,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/papers/wilson-laurent-2005/zns0400508600005.jpg](../../data/papers/wilson-laurent-2005/zns0400508600005.jpg) | source figure | 191,838 |
 | [data/papers/wilson-laurent-2005/zns0400508600006.jpg](../../data/papers/wilson-laurent-2005/zns0400508600006.jpg) | source figure | 95,261 |
 | [data/pn-probes.pkl](../../data/pn-probes.pkl) | saved study/model state | 124,507,158 |
+| [data/pn-step10.log](../../data/pn-step10.log) | run record | 2,688 |
 | [data/pn-step3.log](../../data/pn-step3.log) | historical run record | 5,401 |
 | [data/probe_step3_8f.png](../../data/probe_step3_8f.png) | derived figure/overlay | 284,786 |
 | [data/probe_step3_8f.py](../../data/probe_step3_8f.py) | historical experiment script | 2,604 |
@@ -134,3 +135,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/probe_step3_hoc.py](../../data/probe_step3_hoc.py) | historical experiment script | 2,839 |
 | [data/receptors/digitized.png](../../data/receptors/digitized.png) | derived figure/overlay | 216,266 |
 | [data/receptors/gabab.parquet](../../data/receptors/gabab.parquet) | source/derived dataset | 10,604 |
+| [data/siz-step10.log](../../data/siz-step10.log) | run record | 11,976 |
+| [data/siz-step10.parquet](../../data/siz-step10.parquet) | source/derived dataset | 20,359 |
