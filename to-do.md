@@ -269,6 +269,18 @@ own repeat, dissimilar z 0.458 and ratio 2.50 ([the dose model](research/olfacti
 hold the same bank reads 1.71%, the reversal record's number reproduced on the merged tree, so
 the hold costs a further 1.8 times on its own.
 
+**The odour-driven rows ran there** ([retention](research/learning/retention.md),
+`data/retention-step7-odour.log`, 5 of 9 bounds). In that preparation the dissimilar pair
+does separate on MBON05, measured share 0.6667 against the similar pair's 1.0000, so the
+roadmap's first option holds. Its second does not: MBON21 and MBON29 carry no gamma-4
+plastic synapse from either cue, so no second output can read the pair. The power statement
+decides the rest. An odour cue reaches MBON05's compartment through 5 gamma-4 synapses
+against the commanded cue's 747, its acquisition contrast is -0.059 against -1.862, and the
+unintended over intended total gamma-4 change is 899.5, so both step-5 bounds miss on that
+arithmetic rather than on a mechanism. A retains 0.865 after the second odour is learned and
+its own reversal deepens its depression to 1.234. Any further odour-driven interference row
+needs a readout the cue writes more than five synapses of.
+
 **The contrast benchmark is done**, [retention](research/learning/retention.md),
 `data/retention-step7.log`, 56 of 64 bounds, exit 1. The rest holds while the contrast
 contracts: one cue-only read moves the unmodified history's cued gamma-4 strength 0.00000 and

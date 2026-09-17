@@ -181,26 +181,59 @@ computational account is the wall time: 1,577 s for this report against a sparse
 per association. The comparator has no notion of forgetting to measure, which is the same
 lesson step 5 recorded: it defines away the failure this mechanism is exposed to.
 
-## Limits and deferred rows
+## The odour-driven rows
 
-Odour-driven rows are **deferred**, built behind `retention.py --odour` and not run. They
-wait on the per-family KC inhibitory reversal in `lif.FAMILIES`, step 6's carried item, which
-had not landed at this report. The dose model has: step 7's declared odour parameter is
-Turner's flow-corrected dilution at 3.98% +/- 1.45% recruited,
-`research/olfaction/dose-model.md` on master, and the entry passes `dilution="turner"` through
-`kenyon.odour_stimulus` once merged. The rows use `kenyon.DISSIMILAR`, since the similar
-pair's measured gamma-4 share is 1.0000, and report the plastic-edge count onto MBON05 as a
-power statement with MBON21 and MBON29 read beside it.
+`python retention.py --blocks odour --odour`, six seeds, 60 s, 5 of 9 bounds,
+`data/retention-step7-odour.log`. Step 7's declared preparation
+([dose model](../olfaction/dose-model.md)): Inada's hold at the per-family Kenyon-cell
+reversal, the 15 MOhm loading control, `V_GRADED` 20 and Turner's flow-corrected dilution,
+where the bank recruits 3.64% +/- 1.82% on Turner's criterion. The pair is `kenyon.DISSIMILAR`,
+4O:1M against PA, delivered as `interference.Cue`s, so the odour rows run the same stages and
+the same counterfactual branches as the commanded ones.
 
-The weak rate 0.5 Hz is the GATE track's sourced value with bracket 0.2 to 0.8 Hz, from
-Turner 2008 and Honegger 2011; 2 and 5 Hz are the sensitivity, not a second measurement. Its
-derivation is in `research/learning/gate.md` on the campaign's gate branch.
-Firing every unintended cell is an upper bound and Honegger's weak population is about 11% of
-KCs; only one sequence row ran at that fraction.
+**The power statement**, per output: the recruited KCs and what they reach on MBON05's
+compartment.
 
-The eight declared misses are seven share-law rows and the 5 Hz affine residual, both
-explained above. The compartment-bank test, step 7's third paragraph, is not here. The
-benchmark it needed is.
+| Output | 4O:1M KCs, edges, g4 synapses | PA KCs, edges, g4 synapses | shared share |
+|---|---|---|---:|
+| MBON05 | 144, 11, 5 | 238, 18, 6 | 0.6667 |
+| MBON21 | 144, 2, 0 | 238, 4, 0 | none |
+| MBON29 | 144, 1, 0 | 238, 1, 0 | none |
+
+The dissimilar pair does separate on MBON05 here, 0.6667 against the similar pair's 1.0000, so
+the roadmap's first option holds and its second does not: **MBON21 and MBON29 carry no gamma-4
+plastic synapse from either cue**, so no second output can read this pair. Neither cell spikes
+at any trial and their charges move 16.66 to 16.51 pC and 7.73 to 7.52 pC across the three
+pairings.
+
+**The rows are underpowered, and the power statement is why.** An odour cue writes **5 gamma-4
+synapses** where the commanded cue writes 747. A's acquisition contrast is -0.05923 against the
+commanded -1.86170, and the unintended over intended total gamma-4 change is **899.5**: 14,989
+weakly active synapses against 5 cued ones at the same 0.5 Hz. Both step-5 bounds miss on that
+arithmetic and not on a mechanism. The share law predicts -0.01440 and reads -0.01162, inside
+0.003, but the tolerance is 5% of a change a hundred times smaller than the commanded rows'.
+
+| Stage | 4O:1M contrast | retained | PA contrast | retained |
+|---|---:|---:|---:|---:|
+| learn_a | -0.05923 | 1.00000 | 0.00000 | |
+| learn_b | -0.05120 | 0.86457 | -0.14069 | 1.00000 |
+| reverse_a | -0.07311 | 1.23437 | -0.12565 | 0.89314 |
+
+A retains 0.865 of its acquisition after PA is learned, beside the commanded 2/3 row's 0.530,
+and its own reversal **deepens** its depression to 1.234 instead of undoing it: at `RECORD`'s
+geometry the -1200 ms arm nets depression from the tonic rest, as the benchmark's reversal
+history does. At this signal the interference reading stays the commanded rows'.
+
+## Limits
+
+The weak rate 0.5 Hz is the GATE track's sourced value with bracket 0.2 to 0.8 Hz, from Turner
+2008 and Honegger 2011, derived in [gate](gate.md); 2 and 5 Hz are the sensitivity, not a
+second measurement. Firing every unintended cell is an upper bound and Honegger's weak
+population is about 11% of KCs; only one sequence row ran at that fraction.
+
+The main report's eight declared misses are seven share-law rows and the 5 Hz affine residual;
+the odour block's four are two absent second outputs and two underpowered step-5 bounds. All
+are explained above. The compartment-bank test, step 7's third paragraph, is not here.
 
 The four histories differ by one shot on one cue. A history that differs in its whole
 experience is a different question and this instrument does not answer it: the affine

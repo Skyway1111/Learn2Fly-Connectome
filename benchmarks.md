@@ -534,6 +534,7 @@ session, so the widths are 4, 3 and 17 branches by six seeds.
 | What | Wall | Evidence |
 |---|---|---|
 | `python retention.py` | 1,577 s; contrast 398, sequence 553, stream 611 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
+| `python retention.py --blocks odour --odour` | 60 s | `data/retention-step7-odour.log`; the bank at Turner's dilution, Inada's hold, `V_GRADED` 20 and the 15 MOhm control, then the pair's three stages on three branches; 5 of 9 bounds, exit 1 |
 | `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
 | `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |
 | `python -m pytest tests`, 235 tests | 513 s | `data/retention-step7-tests.log`; all passed, 28 Brian2 deprecation warnings, so `learning.at_rest` and the run-in through `Runner.background` change no existing number |

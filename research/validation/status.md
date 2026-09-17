@@ -138,7 +138,11 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   under one retrieval, which reproduces step 4's independently fitted 34 min read-tau to
   4e-5, and 0.7476 under one new pairing at overlap 1/3. Every history's contrast contracts
   by one per-edge affine factor to 1.5e-13. Cue 0 of a sixteen-association stream keeps 0.392
-  of its acquisition at fixed persistent state. [Retention](../learning/retention.md).
+  of its acquisition at fixed persistent state. In step 7's declared odour preparation the
+  dissimilar pair separates on MBON05, share 0.6667, but an odour cue reaches the compartment
+  through 5 gamma-4 synapses against the commanded cue's 747 and MBON21 and MBON29 carry none,
+  so the odour-driven interference rows are underpowered by the representation and not by the
+  rule. [Retention](../learning/retention.md).
 - At Inada's hold, `lif.E_I` -60 mV is refuted for KCs: Fig 5D pins the effective reversal at
   -78.4 mV uncorrected at the model's APL conductance. A per-family reversal is a `lif.py`
   proposal, not a change made. [Odour representation](../mushroom-body/odour-representation.md).
