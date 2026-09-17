@@ -200,6 +200,9 @@ another, so a reading changes no spike. The recorded scale is 7.2 to 9.0 mV of t
   8E's, digitized, and a form whose peak and charge separate.
 - **DM1's mean belongs to step 12.** Tonic presynaptic inhibition or a DM1 synapse that
   saturates six times lower are the candidates. A rate is not.
+  [Step 12](antennal-lobe.md#dm1s-mean-against-the-presynaptic-route) ran both hand-offs. A
+  division of release probability leaves a depleted synapse's drive nearly whole, and no
+  declared form holds Fig 9B's traces ([traces and generator](traces-and-generator.md)).
 - **r under the recording.** The pair Kazama recorded is one pair. The model's two antennae
   differ by 0.1 through the contact correlation alone. A second recorded pair would bound it.
 

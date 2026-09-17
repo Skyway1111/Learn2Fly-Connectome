@@ -14,8 +14,8 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 1 to 11 are complete, with step 6's Kenyon-cell
-reversal in, and 12 runs alongside what follows. What the working
+The numbers are the execution order. Steps 1 to 12 are complete, with step 6's Kenyon-cell
+reversal in. What the working
 rule can claim after them: it writes locally among cued cells and non-specifically across
 weakly active ones at a sourced 0.5 Hz, where no activity gate on the potentiation arm holds
 Handler's pins; a cue-only read holds the rest and contracts a learned contrast 1.2%, one new
@@ -37,7 +37,7 @@ one validated learning compartment, one functional output and one interpretable 
 route under one frozen physiological configuration.** That circuit acquires an association from
 a single declared experience, answers a lure correctly, acquires a later association without
 indiscriminate rewriting, shows a predicted change under a targeted intervention, and does so
-with no reset between experiences. 14's sign-and-gain rows run now, 12 alongside them,
+with no reset between experiences. 14's sign-and-gain rows run now,
 and 19's accounts from the start. Nothing waits on 13's scorecard, and no local learning change
 may degrade it unreported. Step 9's plans were
 [2026-09-16-induction](docs/plans/2026-09-16-induction.md) and
@@ -715,7 +715,38 @@ Test conditional stochastic release against variance and cross-PN amplitude cova
 **Complete when:** one specified synapse and input model jointly predicts mean, amplitude
 distribution, temporal structure, and held-out trains. Effective event rates are not anatomy.
 
-### 12. Test the joint antennal-lobe circuit
+### 12. Test the joint antennal-lobe circuit. Complete, on the third branch
+
+**Outcome: the third branch, and the failures are bounded**
+([antennal lobe](research/olfaction/antennal-lobe.md), `python lobe.py`, `python traces.py`,
+`python generator.py`, `data/lobe-step12.log`, bundle `lobe-step12`, plan
+[2026-09-17-antennal-lobe](docs/plans/2026-09-17-antennal-lobe.md)). Every earlier lobe solved
+the PN's leak under its drive, which hid the drive's excess in a leak of -81 to -117 mV. With
+the leak pinned at Gouwens' rest without input, -52 mV, and the ORN route re-pinned there, the
+resting voltage is an output. GABA-A with both GABA-B routes rests DM1 at -43.1 mV against
+-44.8 +- 3.0 and holds its SD, 2.84 mV against 3.4, and nothing less does: GABA-A alone reads
+-33.7 mV. No configuration holds all six rows or all but one. The PN median is 0 Hz in every
+arm, step 10's generator and not an inhibitory failure. At the pin the LN rate holds only under
+the presynaptic route, 3.37 Hz, which leaves DM1 5.5 mV high, and no arm at -47 or -57 mV holds
+the voltage and the LN rate together. The transform reaches r 0.61 and RMS
+91 Hz under GABA-A alone, the nearest any lobe has come, as an onset whose last 100 ms carries
+0.00 to 0.12 of the peak. The lateral sign holds in every arm. **DM1's mean against the
+presynaptic route:** the route scales release probability and depletion alike, so a tenfold
+factor leaves 0.38 of a 28 Hz ORN's steady drive; DM1 needs 0.064 and gets 0.11, and the same
+route over-inhibits the 4 to 11 Hz glomeruli. Three rows put DM1's resting ORN conductance
+about three times the fly's: the excitation share 0.30, step 11's tonic mean, and Gouwens Fig
+1C, now digitized, 0.88 GOhm against the loaded model's 0.34. `lif.TAU_I` separates `gi`'s
+decay on both kernels and carries no row, since no PN GABA-A decay is sourced; 5 to 20 ms at
+matched charge moves no verdict, and the default gate is unchanged to the digit. Electrical
+coupling from Yaksi and Wilson's coefficients shifts DM1's rest about -1 mV and flips no row,
+so no kernel route is built. Kazama Fig 9B is digitized: its plateau is 4.5 pA at 20 and 50 Hz
+and 2.4 at 200 Hz, `lif`'s synapse carries 0.45 pA there, and neither declared form nor a
+freer one fits its own development traces. Every generator reads Fig 8C's latency ratio at
+0.77 to 1.16 against 2.08 with no acceleration. Persistent sodium is not identified and stays
+out. Weak sugar reads 0 Hz in every arm, so it is no lobe row. Handed on: the pinned leak as a
+`lif` proposal, a lower release ceiling or another presynaptic form for DM1, a generator that
+also delays the first spike, and a synapse form that holds Fig 9B's four plateaus with Fig 2A's
+rested charge. The Olsen magnitudes stay reserved.
 
 **Entry, the odour pathway's audit. Complete: input physiology**
 ([odour pathway](research/mushroom-body/odour-pathway.md), `python pathway.py`,
@@ -740,8 +771,8 @@ lists the open experiments in order.
 antennal state unstated. It reads 104.3 Hz, a first-spike latency of 19.1 ms, 2.08 of the first
 intervals, a rate that ends at 1.23 of its start, and an interval CV of 0.059 about the trial
 mean, so input noise adds at most 5% jitter at that rate whatever the antennae. The latency
-ratio needs no current value, and a point cell reset to rest reads 0.76. Owed: the same step
-through `siz.py` per generator, and Gouwens Fig 1C.
+ratio needs no current value, and a point cell reset to rest reads 0.76. The same step through
+each generator and Gouwens Fig 1C are in the outcome above.
 
 Separate fast excitatory and inhibitory kinetics. Compare postsynaptic GABA-A and GABA-B and
 presynaptic GABA-B, individually and jointly, under a constrained reference leak. Add eLN

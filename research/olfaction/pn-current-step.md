@@ -66,9 +66,9 @@ rate a PN sustains over a 500 ms step is about 165 spikes/s, n 8. Olsen's R_max 
 4. **Nothing about rheobase or gain.** The f-I curve with the antennae removed stays the
    discriminating data, and this paper does not hold it.
 
-## Open experiments
+## Both open experiments ran in step 12
 
-1. Run the step through `siz.py`: a somatic step on the star, each generator, the current solved
-   to 104 Hz, then the latency ratio and the interval profile against the table. The ratio
-   separates a reset rule from a threshold distance, which the f-V could not.
-2. Gouwens and Wilson 2009 Fig 1C's rates under hyperpolarizing current, still to digitize.
+[Traces and generator](traces-and-generator.md#the-generator-rows) holds them. `python generator.py` solves
+the step's current on the star per generator: the latency ratio reads 0.77 to 1.16 against 2.08
+and no generator accelerates, so the cable's load is not the first spike's delay. Gouwens Fig
+1C is digitized for its three voltages. Its spikes are not countable at 9 ms a pixel.

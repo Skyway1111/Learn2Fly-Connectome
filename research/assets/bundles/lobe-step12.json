@@ -1,0 +1,48 @@
+{
+ "label": "lobe-step12",
+ "written": "2026-09-17T23:29:19+00:00",
+ "seeds": 6,
+ "files": {
+  "data/lobe-step12.log": "398e0dbfbeb33d4f563f28d44011abd965f725c6d171cd10d3cbbe7523744ee4",
+  "data/lobe-step12.parquet": "6fccbe7c9a14535901741289a0bf9835574637078f3554dcbe59b79188d194f8",
+  "data/traces-step12.log": "4540f39b275ef221b9adc582617b9fc005f9ce565046f01e27c44130d8f9e90d",
+  "data/traces-step12.parquet": "8d2959f72dacef44324d9a0e9590c3479b5bd0f2fee2a1b6cf9cf67419f4c8bd",
+  "data/generator-step12.log": "eefcb03b76086135c0a91c19b123b571804cbbbdbb2e7752bcbd6cab58828100",
+  "data/generator-step12.parquet": "df4a40ce547c3aef770e8a5f2df3e4e9e2e7a752302ec1c92c8811fe01e3dbef",
+  "data/build-trains-step12.log": "940e0d6b66c30527cda15ce4229b2ac0b74132589069c9364914e80cec178be9",
+  "data/build-kazama-step12.log": "05a1472ed490c84a14a865698a2f091347fe3c139e95414ebc0662424042371b",
+  "data/kazama-2008/trains.parquet": "21b2ee1fa477311f92284df76dfb01e9655b88da94719661daeb58010a15007a",
+  "data/kazama-2008/resting.parquet": "651597d30fb639ccdd59ea40c0d3b6b98138695807fefd86b057c0edc32ee56b",
+  "data/reflexes-step12-default.log": "8bcae8c38e1baea145ba101634e81b7b8dc2ddaef82f961d7a9199b7e2c4c56a",
+  "data/operating-step12-pins.log": "ade53d28c138a567c7392ef28c131ddef9ae705de7a9404f42c393ea4b1fa55a",
+  "data/tests-step12.log": "a6cb3799c06cf88c6b07b0086e768081d9ddabb1eb0436c8d5e56d1859828f25"
+ },
+ "identity": [
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=283c879d472335a7",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=2e94c3479dad79b4",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=4e33ee7713e445d0",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=69e5dd0c83eb1595",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=6dd6eb9001166ec5",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=73cbac7bf9942424",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=758c3ca533bd26ce",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=7d1445566f142bf0",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=96f9509d993df937",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=a9241ceb0d147b50",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=c21773e0eb648252",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=4971410cd5c09774 rules=c7208b345d438067",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=58341e48b057d6d5 rules=6fa8c431fe706c83",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=58341e48b057d6d5 rules=94c384eeabd9f99d",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=58341e48b057d6d5 rules=ca0a75a8d7a191c0",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=58341e48b057d6d5 rules=dc9b6d71e2d36161",
+  "model: revision=7ee7404aeea5a7aa553e3c8ec32828460a20c7b5+dirty code=4913da0a99dd14ea graph=58341e48b057d6d5 rules=e7b895e993d83e89"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ }
+}

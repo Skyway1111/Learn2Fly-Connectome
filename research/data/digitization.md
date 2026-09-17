@@ -204,3 +204,20 @@ of the recorded environment, not permanent properties of external services.
   Every reading of Fig 8G passes through the first pulse's (1, 1). Over the whole axis the two
   release readings give slopes 1.00 and 0.96, and over the cloud's own span 1.00 and 0.48.
   Read the cloud's span off its ink and compare there.
+
+- **Coloured traces separate by channel bounds, and a hidden trace is interpolated.** Kazama Fig
+  9B's 20, 100 and 200 Hz currents are magenta, blue and green, and the 50 Hz one shares the
+  dark ink with the scale bar, its labels and the legend, which are cut out by box. Where one
+  trace covers another the covered one has no ink, so its columns are interpolated.
+
+- **A trace averaged over cells does not give the panel's mean of per-cell ratios.** Fig 9B's
+  charges in 100 ms over the 100 Hz trace's read 0.30 and 0.78 at 20 and 50 Hz where Fig 9C
+  reads 0.20 and 0.66 from the same four cells. The 500 ms window agrees. Gate the builder
+  on the window that agrees and print the other: a bar widened to pass is fitted to the miss.
+
+- **A column's median ink row ignores a one-pixel spike.** Gouwens Fig 1C is a 2.5 s voltage
+  trace at 9 ms a pixel. The mean of a column's ink rows rises with every spike in it. The
+  median over columns of each column's median row does not, and the columns' MAD gives the SD.
+  The count of tall columns is a floor on the spikes and nothing more. The panel's dark ink
+  also holds the 500 ms bar, its label and the `I hold` labels: left in, they read 69 spike
+  columns at 0 pA where the trace holds 19, so cut them by row and by column.

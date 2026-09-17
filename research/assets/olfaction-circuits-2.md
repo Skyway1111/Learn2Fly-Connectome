@@ -83,3 +83,15 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/run_9g.py](../../data/run_9g.py) | historical experiment script | 1,039 |
 | [data/score_bhandawat.py](../../data/score_bhandawat.py) | historical experiment script | 3,574 |
 | [data/spontaneous.parquet](../../data/spontaneous.parquet) | source/derived dataset | 4,638 |
+| [lobe.py](../../lobe.py) | maintained experiment, step 12 | 23,631 |
+| [generator.py](../../generator.py) | maintained experiment, step 12 | 12,226 |
+| [tests/test_lobe.py](../../tests/test_lobe.py) | maintained test | 5,652 |
+| [data/lobe-step12.log](../../data/lobe-step12.log) | run record | 26,876 |
+| [data/lobe-step12.parquet](../../data/lobe-step12.parquet) | source/derived dataset | 57,829 |
+| [data/generator-step12.log](../../data/generator-step12.log) | run record | 2,457 |
+| [data/generator-step12.parquet](../../data/generator-step12.parquet) | source/derived dataset | 10,790 |
+| [data/reflexes-step12-default.log](../../data/reflexes-step12-default.log) | run record | 5,350 |
+| [data/tests-step12.log](../../data/tests-step12.log) | run record | 886 |
+| [data/operating-step12-pins.log](../../data/operating-step12-pins.log) | run record | 965 |
+| [data/papers/yaksi-wilson-2010/nihms237818f4.jpg](../../data/papers/yaksi-wilson-2010/nihms237818f4.jpg) | source figure | 50,372 |
+| [data/papers/yaksi-wilson-2010/nihms237818f5.jpg](../../data/papers/yaksi-wilson-2010/nihms237818f5.jpg) | source figure | 51,193 |

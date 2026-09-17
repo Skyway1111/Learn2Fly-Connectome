@@ -6,6 +6,8 @@ Historical stage labels identify the experiment sequence at the time. The
 [current execution order](../../to-do.md) governs future work.
 
 - [Hallem's dose-response per receptor and the bank at the recorded dilutions, step 11](dose-model.md).
+- [The joint antennal-lobe circuit under a pinned PN leak, step 12](antennal-lobe.md).
+- [Fig 9B's currents and the PN's generator rows, step 12](traces-and-generator.md).
 - [Threshold-distance controller experiments, steps 9c and 9d](feedback-controller.md).
 - [Gain and feedback experiments, step 8](gain-wall-experiments.md).
 - [Inhibitory routes and operating-point calibration](inhibition-calibration.md).

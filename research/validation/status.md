@@ -11,8 +11,11 @@ The network uses conductance LIF units, family-specific operating parameters, re
 leaks under acute interventions, graded APL, sensory terminals, and two release resources.
 The default baseline is 1 s. GABA-B routes are implemented but not globally active by default.
 The GABA-A reversal is `lif.E_I` -60 mV everywhere but the Kenyon cells, whose `lif.E_I_FAMILY`
-row is -78.4 mV, read per neuron by both kernels; the rules hash is `38c6320a9edfc7b7`, with
-the KC GABA-B route pinned at Inada's hold ([KC reversal](../mushroom-body/kc-reversal.md)). No Kenyon-cell recording pins the
+row is -78.4 mV, read per neuron by both kernels, with
+the KC GABA-B route pinned at Inada's hold ([KC reversal](../mushroom-body/kc-reversal.md)).
+`gi` decays over `lif.TAU_I` where a family has a row and over its `TAU_S` value where it has
+none. The table is empty, so every run is unchanged to the digit, and the rules hash is
+`e7b895e993d83e89` ([antennal lobe](../olfaction/antennal-lobe.md)). No Kenyon-cell recording pins the
 KC-to-MBON unitary, and MBON05 at Hige's chloride reversal is hyperpolarized by its APL shunt
 ([teaching loop](../learning/teaching-loop.md)).
 The session owns bounded strength per KC-to-MBON pair and compartment, `plasticity.RULE`,
@@ -181,6 +184,19 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   Kazama 2009's 3.44 Hz holds DM4's event rate and amplitudes with the pair's r at 0.40 to
   0.58 against 0.64. DM1's tonic drive reads 50 to 72 mV against 7 to 9 at any ORN rate.
   [ORN transmission](../olfaction/orn-transmission.md).
+- Step 12, the joint antennal-lobe circuit, the roadmap's third branch. With the PN's leak pinned
+  at Gouwens' rest without input, -52 mV, the resting voltage is an output. GABA-A with both
+  GABA-B routes rests DM1 at -43.1 mV against the recorded -44.8 and holds its SD, 2.84 mV
+  against 3.4, where GABA-A alone reads -33.7 mV. No configuration holds the PN rate, a median
+  of 0 Hz under the point threshold, and none holds the LN rate with the voltage. The transform
+  reaches r 0.61 and RMS 91 Hz under GABA-A alone, as an onset with no sustained response. A
+  presynaptic factor that scales release probability leaves a depleted synapse's drive nearly
+  whole, so DM1 needs a factor of 0.064 where the route delivers 0.11. Three rows put DM1's
+  resting ORN conductance about three times the fly's, Gouwens Fig 1C's 0.88 GOhm against the
+  loaded model's 0.34 among them. Electrical coupling shifts DM1's rest about -1 mV and flips
+  no row. No declared synapse form fits Fig 9B's currents, whose plateau falls with the rate
+  above 50 Hz. Every generator reads Fig 8C's latency ratio at 0.77 to 1.16 against 2.08, and
+  persistent sodium is not identified. [Antennal lobe](../olfaction/antennal-lobe.md).
 - Step 8, six seeds, 46 of 50 bounds: Hige's own voltage-clamp pipette puts the MBON's chloride
   reversal at -109.35 mV in the model's frame, so the 26.6 nS APL shunt hyperpolarizes and the
   frozen cue drives MBON05 below its own rest. The gamma-4 MBON-to-DAN loop is 93.3% MBON05's
@@ -240,6 +256,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 |---|---|
 | The PN is silent at the assumed SIZ threshold on a converged reduction, and no tested generator reaches Gouwens' f-V or fires at -65 mV; the measured seal explains 2.0 of the 10.0 mV whole-cell shift; the uEPSC and uEPSP pair fixes no synaptic reversal; `lif`'s reversals are not shifted by the junction potential that shifts `FAMILIES` | [PN measurement](../olfaction/pn-measurement.md) |
 | DM1's tonic drive five to eight times the recorded scale under every identified synapse and at any ORN rate, with 0.46 to 0.70 of the recorded voltage SD that release noise does not supply; the pair's r under the recording, where one antenna's contact counts anticorrelate across the two PNs; two sources 2.7-fold apart on DM4's ORN rate | [ORN transmission](../olfaction/orn-transmission.md#the-input-model), [Input statistics](../olfaction/input-statistics.md) |
+| The PN's leak is still solved under its drive in `lif`, and the pinned leak with its re-pinned ORN route is a proposal; the LN's leak has no recording; `PRE_HALF` and the GABA-B shares are pinned at the solved leak; a division of release probability cannot lower a depleted synapse's tonic drive, so DM1's threefold excess needs a lower release ceiling or another presynaptic form; the PN rate waits on a generator that also delays Fig 8C's first spike by two intervals; no PN GABA-A decay is sourced | [Antennal lobe](../olfaction/antennal-lobe.md) |
 | No synapse form identified above 20 Hz, where the recorded peak falls and the charge does not; K is DM4's synapse applied to every glomerulus, and a per-type `lif.DEPRESSION` row is a proposal; shared excitatory/inhibitory decay | [ORN transmission](../olfaction/orn-transmission.md), [step 15a's record](../olfaction/orn-synapse.md) |
 | The KC inhibitory reversal under Inada's pipette, the PTX and PTX-plus-CGP shares at every reversal, the similar-odour overlap inherited from the prescribed PN rates, DoOR's 1:100 scale against Turner's 1:1,000 | [Odour representation](../mushroom-body/odour-representation.md), [APL controls](../mushroom-body/apl-controls.md) |
 | The off-target write under weak activity, 26 to 1 after the voltage-dependent gate; the gate's three constants unsourced, and Handler's backward pin bounds the half-point from above at about 4.5 trace units; fixed-budget retention | [Interference](../learning/interference.md), [The gate as a rule form](../learning/gate.md), [Learning experiments](../learning/experiments.md) |

@@ -236,10 +236,10 @@ The roadmap admits an active mechanism only with explicit parameter identificati
   therefore not the reason the recorded f-V is shallow.
 - Hypothesis: the recorded curve needs a threshold within a few mV of the SIZ's rest and a rate
   that grows slowly above it, without a standing inward current that widens the uEPSP.
-- The discriminating data are an f-I curve with the antennae removed, which isolates the
-  generator's rheobase and gain from the synaptic noise, and Fig 1C's rates under
-  hyperpolarizing current. Fig 8C is digitized and is not that curve: it is one cell's raster
-  at one unstated current ([PN current step](pn-current-step.md)).
+- The discriminating datum is an f-I curve with the antennae removed, which isolates the
+  generator's rheobase and gain from the synaptic noise. Fig 8C is one cell's raster at one
+  unstated current ([PN current step](pn-current-step.md)). Fig 1C's voltages, with the TTX
+  shift, leave persistent sodium unidentified ([step 12](traces-and-generator.md#the-generator-rows)).
 
 ## Asides
 

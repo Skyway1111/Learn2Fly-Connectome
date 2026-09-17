@@ -35,6 +35,8 @@ source connectomes and recordings
 | ORN synapse, PN, inhibition, rest | `operating.py`, `kazama.py` | [Olfaction](research/olfaction/README.md) |
 | The ORN synapse's forms on matched preparations, its release reading, and a PN's input from the ORN census | `synapse.py`, `census.py`, `build_trains.py` | [ORN transmission](research/olfaction/orn-transmission.md) |
 | The PN's passive cable, its tree march, the star reduced from it, and the spike generators at the SIZ under the recordings' conditions | `pn.py`, `siz.py` | [PN measurement](research/olfaction/pn-measurement.md) |
+| The lobe's inhibitory configurations under a PN leak pinned at the recorded no-input rest, the presynaptic factor needed and delivered, the electrical-coupling bound, the GABA-A decay | `lobe.py`, `lif.TAU_I` | [Antennal lobe](research/olfaction/antennal-lobe.md) |
+| The ORN synapse's trace forms on Fig 9B's currents; Fig 8C's step through the generators and persistent sodium's identification on the DC star | `traces.py`, `generator.py` | [Traces and generator](research/olfaction/traces-and-generator.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, Inada's preparation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
 | Odour bank, observation models, reliability, reuse, the PN controls, step 5's odour read | `representation.py` | [Odour representation](research/mushroom-body/odour-representation.md) |
@@ -65,7 +67,8 @@ model identity: family tables, route tables, inputs, source files, measurement s
 `pn.py` holds the full passive PN cable, which marches on its tree, and `pn.reduce`, a star on
 the bifurcation with nothing fitted and an exact propagator per probe step. `siz.py` fires that
 star offline from a probe's conductances. `synapse.py` holds the ORN synapse's candidate forms
-as event recursions and `census.py` draws a PN's feedforward input under one. None has been
+as event recursions and `census.py` draws a PN's feedforward input under one. `lobe.py` moves
+`lif`'s tables inside context managers and restores them. None has been
 adopted into the network kernel. The graded optic-lobe model is also a
 separate experiment. Current looming inputs prescribe LC4/LPLC2 activity through an inverse
 calculation, rather than deriving it from a retina-to-optic-lobe simulation.

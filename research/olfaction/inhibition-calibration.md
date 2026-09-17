@@ -105,4 +105,7 @@ carries its own reversal, `lif.E_I_FAMILY` -78.4, so the pin is solved at Inada'
 with that reversal and reads 0.00831522, fast 0.013 nS and slow 0.0001 nS per light event
 ([KC reversal](../mushroom-body/kc-reversal.md)). The PN and LN rows are unchanged.
 These rows are available but inactive until merged into `ROUTES` by an experiment.
-Their transfer assumptions and the unmatched GABA-A time course remain open.
+Their transfer assumptions remain open. The GABA-A time course has its own table since step 12,
+`lif.TAU_I`, which carries no row because no PN GABA-A decay is sourced. A 5 to 20 ms bracket
+at matched charge moves no resting verdict ([antennal lobe](antennal-lobe.md#fast-excitation-and-inhibition-apart)).
+The shares above were pinned at the solved PN leak and are not re-pinned at the recorded one.

@@ -104,3 +104,8 @@ of the recorded environment, not permanent properties of external services.
   `NatNeurosci_Kazama&Wilson_2009.pdf` and both `_supplement.pdf` files, with the ampersand
   percent-encoded. The 2008 main figures are rasters there too. The supplements and every 2009
   figure are paths, which `build_trains.py` reads.
+- **J Neurosci refuses curl, and PMC's 640 px figure is all there is for Gouwens 2009.**
+  `jneurosci.org/content/jneuro/29/19/6239/F1.large.jpg` answers 403 to a browser agent, and
+  Europe PMC's `bin/` path answers 520. PMC's blob CDN serves `zns9990964740001.jpg` at 640 px,
+  where Fig 1C's time axis is 9 ms a pixel and a spike cannot be counted. Yaksi and Wilson
+  2010's figures come from the same CDN: the article page lists `nihms237818f4.jpg` for Fig 4.
