@@ -37,8 +37,10 @@ def interval_shape(panels: dict) -> tuple:
             float(tail[1]))  # fmt: skip
 
 
-def renewal(rng: np.random.Generator, hz: float, seconds: float, shape: tuple) -> np.ndarray:
+def renewal(rng: np.random.Generator, hz: float, seconds: float, shape: tuple | None) -> np.ndarray:
     """Spike times in ms of a renewal train at `hz` with Fig 5c's interval shape, scaled in time."""
+    if shape is None:  # Kazama 2009 Fig 5g's control: one constant interval, a random phase
+        return np.arange(rng.uniform(0, 1000 / hz), seconds * 1000, 1000 / hz)
     edges, p, share, past = shape
     n = int(seconds * hz * 1.5) + 50
     inside = rng.choice(edges, n, p=p) + rng.uniform(-0.5, 0.5, n) * (edges[1] - edges[0])
@@ -80,7 +82,7 @@ def inputs(c: connectome.Connectome, pn: int, side: str | None = None,
                         pa=ns * fast * (lif.E_E - kazama.HOLD_MV))  # fmt: skip
 
 
-def events(arm: tuple, reading: str, feeds: list[pd.DataFrame], shape: tuple) -> pd.DataFrame:
+def events(arm: tuple, reading: str, feeds: list[pd.DataFrame], shape: tuple | None) -> pd.DataFrame:
     """Per ORN spike past the burn-in: time, ORN, the slow factor, and per PN the fast one."""
     rng = np.random.default_rng(SEED)
     orns = pd.concat(feeds).drop_duplicates("orn").set_index("orn").hz
@@ -185,9 +187,14 @@ def print_pairs(c: connectome.Connectome, arms: dict[str, tuple], shape: tuple) 
             r = np.corrcoef(shared.contacts_x, shared.contacts_y)[0, 1]
             print(f"  antenna {side}: {len(shared)} DM4 ORNs reach both PNs, their contact counts "
                   f"correlated {r:.2f}")
-            rows += [{"DM4 Hz": feeds[0].hz[feeds[0].own].mean(), "antenna": side, "arm": name,
-                      "release": reading, **pair_row(feeds, events(arm, reading, feeds, shape))}
+            label = {"DM4 Hz": feeds[0].hz[feeds[0].own].mean(), "antenna": side}
+            rows += [label | {"arm": name, "release": reading,
+                              **pair_row(feeds, events(arm, reading, feeds, shape))}
                      for name, arm in arms.items() for reading in readings]  # fmt: skip
+            if own_hz is not None:
+                regular = events(arms["KW"], RELEASE[1], feeds, None)
+                rows.append(label | {"arm": "KW, constant interval", "release": RELEASE[1],
+                                     **pair_row(feeds, regular)})  # fmt: skip
     table = pd.DataFrame(rows)
     print(table.round(3).to_string(index=False))
     return table
