@@ -23,6 +23,7 @@ FIG_S2 = PAPERS + "kazama-wilson-2008/supp_S2.png"  # page 7 of the supplement a
 FIG7 = PAPERS + "gouwens-wilson-2009/zns9990964740007.jpg"
 OUT = D + "kazama-2008/resting.parquet"
 TRACES = D + "kazama-2008/traces.parquet"
+RASTER = D + "kazama-2008/raster.parquet"
 OVERLAY = D + "kazama-2008/digitized.png"
 INK = 110  # every channel under this is the trace, the axis or a bar
 GREY = (120, 200, 25)  # Fig 2A's uEPSP: the mean inside, the channel spread under
@@ -76,6 +77,21 @@ COLUMN_PANELS = {  # the 0 tick lies on the x axis; the x ticks run every 10 mV 
                 (-65.0, -60.0, -55.0, -50.0, -45.0, -40.0)),
 }  # fmt: skip
 CROSSINGS = 4  # curves a column must cross for its read to count; four start below -65 mV
+# Raster panels, Fig 8's spike rasters on the publisher's 2,075 px figure (acquisition.md): the
+# time axis's rows and its ticks in ms, then the panel's rows (`raster`). 8C is one PN at one
+# unstated current, so it carries no f-I curve; 8B's odour row is the reader's positive control.
+FIG8 = PAPERS + "kazama-wilson-2008/gr8_lrg.jpg"
+FIG8_AXIS = ((890, 930), (-250.0, 0.0, 250.0, 500.0, 750.0, 1000.0))
+RASTER_PANELS = {
+    "current step": (FIG8, FIG8_AXIS, (770, 895)),
+    "odour": (FIG8, FIG8_AXIS, (630, 760)),
+}
+RASTER_TRIALS = 5
+EDGE_ISIS = 10  # a trial's initial and final rates: its first and last this many intervals
+FIRST_ISIS = 3  # the intervals a first-spike latency is read over: no current value enters
+# The text's checks: the step fires above 100 spikes/s and does not decline, 104.2% of its
+# start over 8 cells where this is one, and the odour response declines under the same read.
+STEP_HZ, STEP_RATIO, ODOUR_RATIO = 100.0, 1.042, 0.5
 # The paper's text, the calibration the reads must reproduce: the uEPSP over the 23 cells of
 # Fig 4B, DM4's spontaneous and 4 Hz evoked EPSC (n 3), the uEPSC at 0.033 Hz (n 45), Fig S3.
 TEXT = {
@@ -190,6 +206,17 @@ def bars(name: str) -> tuple[pd.DataFrame, dict]:
     return df, draw
 
 
+def spans(on: np.ndarray) -> list[np.ndarray]:
+    """The runs of consecutive set indices along `on`."""
+    at = np.flatnonzero(on)
+    return [r for r in np.split(at, np.flatnonzero(np.diff(at) > 1) + 1) if r.size]
+
+
+def runs(on: np.ndarray) -> list[float]:
+    """The centres of `spans`: a tick mark's, a curve's crossing."""
+    return [float(r.mean()) for r in spans(on)]
+
+
 def hollow_markers(dark: np.ndarray, axes: tuple[int, int]) -> list[tuple]:
     """Each hollow marker inside the axes: its kind, centre and the rows of its interior."""
     ax_x, ax_y = axes
@@ -217,11 +244,6 @@ def markers(name: str) -> tuple[pd.DataFrame, dict]:
     grey = np.asarray(Image.open(path).convert("L")).astype(float)
     dark = ndimage.binary_closing(grey < MARKER_INK, np.ones((CLOSE_PX, CLOSE_PX)))
     ax_x, ax_y = int(np.argmax(dark.sum(0))), int(np.argmax(dark.sum(1)))
-
-    def runs(on: np.ndarray) -> list[float]:  # the tick marks' centres along `on`
-        at = np.flatnonzero(on)
-        return [r.mean() for r in np.split(at, np.flatnonzero(np.diff(at) > 1) + 1) if r.size]
-
     to_y = np.polyfit(runs(dark[:ax_y, ax_x - 12 : ax_x - 2].all(1)), ticks_y, 1)
     to_x = np.polyfit(np.array(runs(dark[ax_y + 2 : ax_y + 12, ax_x:].all(0))) + ax_x, ticks_x, 1)
     found: dict[str, list] = {kind: [] for kind in ("square", "circle", "triangle")}
@@ -260,11 +282,6 @@ def columns(name: str) -> tuple[pd.DataFrame, dict]:
     path, ticks_y, ticks_x, at_mv = COLUMN_PANELS[name]
     dark = np.asarray(Image.open(path).convert("L")).astype(float) < MARKER_INK
     ax_x, ax_y = int(np.argmax(dark.sum(0))), int(np.argmax(dark.sum(1)))
-
-    def runs(on: np.ndarray) -> list[float]:
-        at = np.flatnonzero(on)
-        return [r.mean() for r in np.split(at, np.flatnonzero(np.diff(at) > 1) + 1) if r.size]
-
     to_y = np.polyfit(runs(dark[:ax_y, ax_x - 12 : ax_x - 2].all(1)), ticks_y, 1)
     to_x = np.polyfit(np.array(runs(dark[ax_y + 2 : ax_y + 12, ax_x:].all(0))) + ax_x, ticks_x, 1)
     rows, draw = [], []
@@ -288,6 +305,51 @@ def columns(name: str) -> tuple[pd.DataFrame, dict]:
                                      "unit"])  # fmt: skip
     df["source"] = source
     return df, {"path": path, "columns": draw}
+
+
+def raster(name: str) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """A raster panel: every trial's spike times in ms, then the rows its trials give."""
+    path, ((axis_y0, axis_y1), ticks_ms), (y0, y1) = RASTER_PANELS[name]
+    dark = np.asarray(Image.open(path).convert("L")).astype(int) < INK
+    axis = axis_y0 + int(np.argmax(dark[axis_y0:axis_y1].sum(1)))
+    below = dark[axis + 6 : axis + 14].all(0)  # the tick marks hang under the axis line
+    to_ms = np.polyfit(runs(below), ticks_ms, 1)
+    x0, x1 = (round(r.mean()) for r in (spans(below)[0], spans(below)[-1]))
+    trials = spans(dark[y0:y1, x0:x1].any(1))
+    if len(trials) != RASTER_TRIALS:
+        msg = f"{name}: {len(trials)} trials found, {RASTER_TRIALS} expected"
+        raise ValueError(msg)
+    times, draw, stats, isis = [], [], [], []
+    for k, band in enumerate(trials):
+        marks = spans(dark[y0 + round(band.mean()), x0:x1])  # a tick through its mid row
+        width = np.median([m.size for m in marks])
+        # a run wider than one tick is that many ticks abutting, as at the odour's onset
+        px = np.concatenate([
+            m[0] + (np.arange(n) + 0.5) * m.size / n
+            for m in marks for n in [max(1, round(m.size / width))]
+        ]) + x0  # fmt: skip
+        t = np.polyval(to_ms, px)
+        times += [(name, k, v) for v in t]
+        draw += [(x, y0 + band.mean()) for x in px]
+        isis.append(np.diff(t))
+        hz = 1000 / isis[-1]
+        stats.append((hz.mean(), hz[-EDGE_ISIS:].mean() / hz[:EDGE_ISIS].mean(), t[0],
+                      t[0] / isis[-1][:FIRST_ISIS].mean(), t.size))  # fmt: skip
+    rate, ratio, latency, over_first, count = np.array(stats).T
+    # The intervals' spread about the trials' shared profile: the noise, clear of any trend.
+    grid = np.array([i[: min(map(len, isis))] for i in isis])
+    cv = (grid - grid.mean(0)).std(1) / grid.mean(1)
+    sem = lambda v: v.std(ddof=1) / np.sqrt(v.size)  # noqa: E731 - across the panel's trials
+    rows = [(f"{name} rate", rate, "Hz"), (f"{name} final over initial rate", ratio, ""),
+            (f"{name} first-spike latency", latency, "ms"),
+            (f"{name} latency over first intervals", over_first, ""),
+            (f"{name} interval CV about the trial mean", cv, ""),
+            (f"{name} spikes", count, "")]  # fmt: skip
+    columns = ["observable", "glomerulus", "value", "sem", "n", "unit"]
+    df = pd.DataFrame([(k, "", v.mean(), sem(v), v.size, u) for k, v, u in rows], columns=columns)
+    df["source"] = "Kazama and Wilson 2008 Fig 8B, 8C"
+    spikes = pd.DataFrame(times, columns=["panel", "trial", "t_ms"])
+    return df, spikes, {"path": path, "spikes": draw}
 
 
 def summary(traces: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -324,6 +386,10 @@ def draw_reads(pen: ImageDraw.ImageDraw, d: dict) -> None:
             pen.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=(0, 90, 255))
             pen.line((cx - 6, up, cx + 6, up), fill=(0, 160, 0), width=2)
             pen.line((cx - 6, down, cx + 6, down), fill=(0, 160, 0), width=2)
+        return
+    if "spikes" in d:
+        for x, y in d["spikes"]:
+            pen.line((x, y - 14, x, y - 9), fill=(255, 0, 0), width=1)
         return
     if "columns" in d:
         for px, ys in d["columns"]:
@@ -377,9 +443,13 @@ def main() -> int:
         bar_tables[name], bar_draws[name] = markers(name)
     for name in COLUMN_PANELS:
         bar_tables[name], bar_draws[name] = columns(name)
+    spikes = {}
+    for name in RASTER_PANELS:
+        bar_tables[name], spikes[name], bar_draws[name] = raster(name)
     table = pd.concat([table, *bar_tables.values()], ignore_index=True)
     overlay(draws, bar_draws)
     table.to_parquet(OUT, index=False)
+    pd.concat(spikes.values(), ignore_index=True).to_parquet(RASTER, index=False)
     pd.concat(traces.values(), ignore_index=True).to_parquet(TRACES, index=False)
     print(table.round(3).to_string(index=False))
     unique = table.t_ms.isna() & table.v_mv.isna()
@@ -416,7 +486,13 @@ def main() -> int:
     print("  Fig 7C: the whole-cell rate at " + ", ".join(
         f"{r.v_mv:.0f} mV {r.value:.1f} +- {r.sem:.1f} (n {r.n:.0f})" for r in fv.itertuples())
         + f"; rising, at least {CROSSINGS} curves per column")  # fmt: skip
-    print(f"-> {OUT}, {TRACES}; check {OVERLAY}: {'ok' if ok else 'DRIFT'}")
+    step, odour = (float(at[(f"{k} final over initial rate", "")]) for k in RASTER_PANELS)
+    hz = float(at[("current step rate", "")])
+    ok &= hz > STEP_HZ and step >= 1 and odour < ODOUR_RATIO
+    print(f"  Fig 8C: the step fires {hz:.1f} Hz against the text's over {STEP_HZ:.0f} and ends at "
+          f"{step:.3f} of its start, no decline (the text's {STEP_RATIO} is 8 cells' mean); "
+          f"Fig 8B's odour ends at {odour:.3f}, under {ODOUR_RATIO}")  # fmt: skip
+    print(f"-> {OUT}, {TRACES}, {RASTER}; check {OVERLAY}: {'ok' if ok else 'DRIFT'}")
     return 0 if ok else 1
 
 

@@ -94,3 +94,8 @@ of the recorded environment, not permanent properties of external services.
   S0092867404004982, serves its figures the same way but answers 404 for every `mmc` file, so
   it has no supplementary dose table; DoOR's `Hallem.2004.EN` and `.WT` carry no concentration
   tag either, and the dose series in this project are Hallem 2006's Table S2 alone.
+- **PMC's author-manuscript figures are small, and the Elsevier CDN holds the large ones.**
+  Kazama and Wilson 2008 is PII S0896627308001840. PMC2429849 serves `nihms50686f8.jpg` at
+  800 px, where a 100 Hz raster tick is 4 px. `gr8_lrg.jpg` and `gr9_lrg.jpg` on
+  `ars.els-cdn.com` are 2,075 and 1,909 px and answer HTTP 200 to curl with a browser agent.
+  `doi.org` resolves a DOI to its PII through the `linkinghub.elsevier.com` redirect.

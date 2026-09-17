@@ -234,7 +234,9 @@ At either setting the interference reading stays the commanded rows'.
 16 and 21 alpha'/beta' and 15 and 18 alpha/beta cells, not one gamma cell, on a plastic set that
 is the gamma lobe's 1,557 cells and 165 others. Model gamma KCs rest 40 mV below their Chen 2026
 ramp threshold where alpha'/beta' cells rest 10 mV and alpha/beta cells 32 mV below theirs, so the
-declared operating points decide which class an odour recruits before any mapping does.
+declared operating points decide which class an odour recruits before any mapping does. Step
+12's entry audit classifies the zero and hands over the readout
+([odour pathway](../mushroom-body/odour-pathway.md)).
 
 ## Limits
 

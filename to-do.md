@@ -695,21 +695,31 @@ distribution, temporal structure, and held-out trains. Effective event rates are
 
 ### 12. Test the joint antennal-lobe circuit
 
-**Entry, the odour pathway's audit**, before any odour-driven learning row and before the
-milestone's sensory pathway is chosen. In step 7's declared preparation an odour cue writes no
-gamma-4 synapse, and the 2026-09-16 probe says why
-([retention](research/learning/retention.md#the-odour-driven-rows)): the 31 and 39 recruited
-cells are alpha/beta and alpha'/beta' cells and not one is a gamma cell, while the frozen plastic
-set is the gamma lobe's. `lif.FAMILIES` rests the gamma classes 40 mV below their Chen 2026
-ramp threshold, the alpha'/beta' classes 10 mV and the alpha/beta classes 32 mV, so the declared
-operating points decide which class an odour recruits before the mapping does. The audit in
-order: recruitment per class under one odour (`representation.report` prints it) against each
-class's operating point and the recorded per-class responses, Turner 2008 Fig 2E's counts and
-any gamma recording the search finds; laterality; the output and compartment selection;
-receptor-to-ORN mapping; PN recruitment; and the overlap of the recruited set with the
-compartment's plastic edges. Classify the zero as input physiology, mapping, or an unsuitable
-readout, and hand the milestone a readout the odour reaches. Ruled out already: the mapping and
-the readout are not the first failure, the class operating point is.
+**Entry, the odour pathway's audit. Complete: input physiology**
+([odour pathway](research/mushroom-body/odour-pathway.md), `python pathway.py`,
+`data/pathway-step12-entry.log`, bundle `pathway-step12-entry`). Step 7's declared preparation
+holds the KCs at Inada's -60 mV and keeps Chen 2026's ramp thresholds, two studies' frames in
+one row: a gamma cell sits 50 mV below threshold where Inada's own sat 24 and Turner's in vivo
+cells 21.5. At Inada's hold with Inada's Fig 2C thresholds, nothing fitted, the bank recruits
+5.60% of KCs against Turner's 6 +- 5% and 5.0% of gamma cells, and 4O:1M and PA reach 1,323 and
+994 of MBON05's gamma-4 synapses at a shared share of 0.6066. The readout handed to the
+milestone is MBON05's gamma-4 set, unchanged, with the KCs in one study's frame. Laterality, the
+output selection and the plastic overlap are ruled out. Bounded misses remain: DoOR's `DL2d/v`
+label leaves 17 PNs at rest, PN recruitment reads 0.38 against Turner's 0.59, and Inada's frame
+does not hold Turner's class order, a'/b' 5.6% against 10.7% and gamma 5.0% against 2.3%. A
+threshold offset is not monotone in recruitment, so no scalar is identified. Owed before any
+odour-driven learning row: the frame adopted as a declared change behind `python kenyon.py
+--held --circuit` and the bank, then `python retention.py --blocks odour --odour`. The record
+lists the open experiments in order.
+
+**Kazama Fig 8C. Digitized, and it is not an f-I curve**
+([PN current step](research/olfaction/pn-current-step.md), `python build_kazama.py`, bundle
+`kazama-step12-fig8c`). The panel is five trials of one PN at one unstated current, with the
+antennal state unstated. It reads 104.3 Hz, a first-spike latency of 19.1 ms, 2.08 of the first
+intervals, a rate that ends at 1.23 of its start, and an interval CV of 0.059 about the trial
+mean, so input noise adds at most 5% jitter at that rate whatever the antennae. The latency
+ratio needs no current value, and a point cell reset to rest reads 0.76. Owed: the same step
+through `siz.py` per generator, and Gouwens Fig 1C.
 
 Separate fast excitatory and inhibitory kinetics. Compare postsynaptic GABA-A and GABA-B and
 presynaptic GABA-B, individually and jointly, under a constrained reference leak. Add eLN
@@ -717,7 +727,7 @@ electrical coupling with independently justified endpoints and conductance. Rete
 sodium only with explicit parameter identification. Step 10 bounds that identification
 ([PN measurement](research/olfaction/pn-measurement.md#what-would-identify-an-active-mechanism)):
 Gouwens' f-V cannot supply it, a standing inward current widens the uEPSP, Kazama's Fig 8C
-excludes slow adaptation, and the data to digitize first are Fig 8C's current steps and
+excludes slow adaptation and fixes the latency ratio above, and the data to digitize next are
 Gouwens Fig 1C's rates under hyperpolarizing current. `siz.py` reads any candidate under
 the same protocol. Preserve a new Olsen condition as a test.
 

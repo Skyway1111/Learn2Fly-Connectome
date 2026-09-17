@@ -37,6 +37,7 @@ source connectomes and recordings
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, Inada's preparation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
 | Odour bank, observation models, reliability, reuse, the PN controls, step 5's odour read | `representation.py` | [Odour representation](research/mushroom-body/odour-representation.md) |
+| The odour pathway's audit: KC operating-point arms, recruitment per class and side, mapping, the readouts an odour reaches | `pathway.py` | [Odour pathway](research/mushroom-body/odour-pathway.md) |
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Gain refit, kinetics scan, resting point, the one-KC candidate screen, and network report | `learning.py`, `build_handler.py`, `build_vrontou.py`, `build_hige.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |

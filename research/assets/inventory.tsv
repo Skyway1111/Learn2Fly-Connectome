@@ -129,8 +129,8 @@ anatomy	data/hemibrain-v1.2/exported-traced-adjacencies-v1.2/traced-total-connec
 anatomy	data/hemibrain-v1.2/exported-traced-adjacencies-v1.2.tar.gz	source/derived dataset	45872577	
 mushroom-body	data/inada-2017/kenyon.parquet	source/derived dataset	5339	
 olfaction-circuits	data/inputs-step1.log	historical run record	586	
-olfaction-synapses	data/kazama-2008/digitized.png	derived figure/overlay	1491985	4d39a355f00579b83ac97016b95575f4a84946d8b55777a86d2a3068a1e46cd0
-olfaction-synapses	data/kazama-2008/resting.parquet	source/derived dataset	7368	
+olfaction-synapses	data/kazama-2008/digitized.png	derived figure/overlay	2338539	0c20209e215e4d9d7f3efd8c1139a6e979823d1d47a7b8fc7ff3250ea95a7da4
+olfaction-synapses	data/kazama-2008/resting.parquet	source/derived dataset	7857	
 olfaction-synapses	data/kazama-2008/traces.parquet	source/derived dataset	29400	
 olfaction-synapses	data/kazama-step2.log	historical run record	4981	
 olfaction-synapses	data/kazama-step3.log	historical run record	4980	
@@ -707,7 +707,7 @@ olfaction	build_receptors.py	maintained builder/digitizer	17455	4a2d6e97b5bf4bf8
 anatomy	build_routes.py	maintained builder/digitizer	10544	ec5d7fe9b78243d9a9ba8593c4f315193b4b8f3aaeb25061b51877fd73b9ad08
 olfaction	build_odour.py	maintained builder/digitizer	3274	3bd312b6f0cd0e61d17bcd0060f1a2bef28ba1900d7973054bc84595ae6cb64b
 olfaction	build_bhandawat.py	maintained builder/digitizer	7616	2214fbf4e10cf1100e2b6d3a21a81a4a1e0658c34c72f5fbafab3adc2c70b5b8
-olfaction	build_kazama.py	maintained builder/digitizer	21983	515066b36de67531a5bb15cac6fd20338ffc4c2e6a776dd46906f82aec827bc3
+olfaction	build_kazama.py	maintained builder/digitizer	26486	04a977fae61c8edf9f202f4837b598a4458f522850d6c14e0ff1fbce7504a3ea
 mushroom-body	data/conditioning-step2-entry.log	run record	23119	
 mushroom-body	data/conditioning-step2.log	run record	23174	
 mushroom-body	data/learning-fit.log	run record	2333	
@@ -805,3 +805,10 @@ olfaction-circuits	data/hallem-2006/dose.parquet	source/derived dataset	7406
 olfaction-circuits	data/hallem-2006/overlay-table-s2.png	derived figure/overlay	382795	
 olfaction-circuits	data/papers/hallem-carlson-2006/mmc1.pdf	source supplement	7368487	
 olfaction-circuits	data/papers/si-2019/main.txt	source text	97028	
+olfaction-synapses	data/kazama-2008/raster.parquet	source/derived dataset	5385	
+olfaction-synapses	data/kazama-step12-fig8c.log	run record	13381	
+olfaction-synapses	data/papers/kazama-wilson-2008/gr8_lrg.jpg	source figure	425612	8d0ba5264167d6e73e7698e3d434a54d50b10c4f7f06f61b0fdd861352b609dc
+olfaction-synapses	data/papers/kazama-wilson-2008/gr9_lrg.jpg	source figure	250984	877c82cce7d9d2ad8863c9dc9fad794f8e1ce9f1a46d02c303af4033f30e74a3
+mushroom-body	data/pathway-step12-entry.log	run record, step 12's entry audit	26603	
+mushroom-body	pathway.py	maintained experiment, step 12's entry	11806	134513de6c1f27132aa0205d455d939ec1684891074bef0de1865d6a07684dd7
+mushroom-body	tests/test_pathway.py	maintained test	1166	19ddc779a9064ee1f00e7f5bc96d8a28af03d2f0111de38a8b393d7a03ff063d

@@ -7,6 +7,7 @@ Historical stage labels identify the experiment sequence at the time. The
 
 - [APL controls and unresolved mechanisms](apl-controls.md).
 - [Odour representation: holding conditions, observation models, and the KC overlap](odour-representation.md).
+- [The odour pathway's audit, step 12's entry: why an odour recruits no gamma cell](odour-pathway.md).
 - [The Kenyon cells' inhibitory reversal](kc-reversal.md).
 - [Mushroom-body circuit and odor history](circuit.md).
 - [Kenyon benchmark model history](model-history.md).

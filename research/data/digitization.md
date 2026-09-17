@@ -172,3 +172,11 @@ of the recorded environment, not permanent properties of external services.
   representative cell's raster (S2A, 13.3 spikes on the first pulse) must land inside the
   summary panel's range (12.4 to 18.5), and the red pulse lines under the trace calibrate
   time, the 200 ms bar being the check less its two line caps.
+
+- **Read a figure's panel before naming what it holds.** Kazama and Wilson 2008 Fig 8C was
+  listed as current steps for an f-I curve. It is a five-trial raster of one PN at one unstated
+  current. `build_kazama.raster` reads a tick through its band's mid row, since a tick's
+  anti-aliased ends fail an all-rows test. A run wider than the median tick is that many
+  abutting ticks. An example cell is not the text's n 8 mean: this cell ends at 1.23 of its
+  start where the text reads 1.042, so the gate checks the sign and not the mean
+  ([PN current step](../olfaction/pn-current-step.md)).

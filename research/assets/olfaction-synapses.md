@@ -6,8 +6,8 @@ The maintained builders and scientific interpretation are linked from the [catal
 
 | Artifact | Role | Bytes |
 |---|---|---:|
-| [data/kazama-2008/digitized.png](../../data/kazama-2008/digitized.png) | derived figure/overlay | 1,491,985 |
-| [data/kazama-2008/resting.parquet](../../data/kazama-2008/resting.parquet) | source/derived dataset | 7,368 |
+| [data/kazama-2008/digitized.png](../../data/kazama-2008/digitized.png) | derived figure/overlay | 2,338,539 |
+| [data/kazama-2008/resting.parquet](../../data/kazama-2008/resting.parquet) | source/derived dataset | 7,857 |
 | [data/kazama-2008/traces.parquet](../../data/kazama-2008/traces.parquet) | source/derived dataset | 29,400 |
 | [data/kazama-step2.log](../../data/kazama-step2.log) | historical run record | 4,981 |
 | [data/kazama-step3.log](../../data/kazama-step3.log) | historical run record | 4,980 |
@@ -137,3 +137,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/receptors/gabab.parquet](../../data/receptors/gabab.parquet) | source/derived dataset | 10,604 |
 | [data/siz-step10.log](../../data/siz-step10.log) | run record | 11,976 |
 | [data/siz-step10.parquet](../../data/siz-step10.parquet) | source/derived dataset | 20,359 |
+| [data/kazama-2008/raster.parquet](../../data/kazama-2008/raster.parquet) | source/derived dataset | 5,385 |
+| [data/kazama-step12-fig8c.log](../../data/kazama-step12-fig8c.log) | run record | 13,381 |
+| [data/papers/kazama-wilson-2008/gr8_lrg.jpg](../../data/papers/kazama-wilson-2008/gr8_lrg.jpg) | source figure | 425,612 |
+| [data/papers/kazama-wilson-2008/gr9_lrg.jpg](../../data/papers/kazama-wilson-2008/gr9_lrg.jpg) | source figure | 250,984 |

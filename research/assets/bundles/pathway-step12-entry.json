@@ -1,0 +1,25 @@
+{
+ "label": "pathway-step12-entry",
+ "written": "2026-09-17T19:59:36+00:00",
+ "seeds": null,
+ "files": {
+  "data/pathway-step12-entry.log": "babec32b7e3b9c7c2749184cd4c746a6872698b3bb173e4df53e3d5556ea4bd0"
+ },
+ "identity": [
+  "model: revision=6b7e9694649b40aaa1a4b2ac7c10ff71b407f87f+dirty code=56535278b4e1395a graph=27e368cac915e7ba rules=1f19b0fc9f21f367",
+  "model: revision=6b7e9694649b40aaa1a4b2ac7c10ff71b407f87f+dirty code=56535278b4e1395a graph=27e368cac915e7ba rules=84ba9e3d1266f898",
+  "model: revision=6b7e9694649b40aaa1a4b2ac7c10ff71b407f87f+dirty code=56535278b4e1395a graph=27e368cac915e7ba rules=bfbb84e87761737f",
+  "model: revision=6b7e9694649b40aaa1a4b2ac7c10ff71b407f87f+dirty code=56535278b4e1395a graph=27e368cac915e7ba rules=ccceeaa29f3965f5",
+  "model: revision=6b7e9694649b40aaa1a4b2ac7c10ff71b407f87f+dirty code=56535278b4e1395a graph=27e368cac915e7ba rules=d7f86cea16bbe963",
+  "model: revision=6b7e9694649b40aaa1a4b2ac7c10ff71b407f87f+dirty code=56535278b4e1395a graph=27e368cac915e7ba rules=f7100e0d513fdd1d"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ }
+}

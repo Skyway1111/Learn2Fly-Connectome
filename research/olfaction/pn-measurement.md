@@ -238,7 +238,8 @@ The roadmap admits an active mechanism only with explicit parameter identificati
   that grows slowly above it, without a standing inward current that widens the uEPSP.
 - The discriminating data are an f-I curve with the antennae removed, which isolates the
   generator's rheobase and gain from the synaptic noise, and Fig 1C's rates under
-  hyperpolarizing current. Fig 8C's current steps are the first to digitize.
+  hyperpolarizing current. Fig 8C is digitized and is not that curve: it is one cell's raster
+  at one unstated current ([PN current step](pn-current-step.md)).
 
 ## Asides
 
