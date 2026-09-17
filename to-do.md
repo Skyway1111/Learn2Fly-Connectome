@@ -14,13 +14,14 @@
 
 ## Numbered work
 
-The numbers are the execution order. Steps 1 to 6 are complete; 7 to 9 carry their findings,
-and 8 and 10 to 12 run alongside 7. What the working rule can claim after them: it writes
-locally among cued cells on a silent background and non-specifically across weakly active
-ones, it reproduces Handler only from an explant start, and its odour code overlaps because
-the input saturates. Those three cracks set 7's order. The potentiation arm's activity
-dependence and the input's dose model come before any retention or bank test, since a
-benchmark on silence scores retention of a memory the rule is overwriting everywhere else.
+The numbers are the execution order. Steps 1 to 8 are complete, with step 11's dose model and
+step 6's Kenyon-cell reversal in; 9 carries their findings, and 10 to 12 run alongside it. What
+the working rule can claim after them: it writes locally among cued cells and non-specifically
+across weakly active ones at a sourced 0.5 Hz, where no activity gate on the potentiation arm
+holds Handler's pins; a cue-only read holds the rest and contracts a learned contrast 1.2%,
+one new pairing 25%, so interference and not decay is the loss; an independent compartment
+bank averages its columns; and the gamma-4 teaching loop is inhibitory and open at the frozen
+strengths. Those set 9's order: the induction rows first, then storage against expression.
 Each step names its test, then what each outcome decides. "Re-evaluate"
 means the roadmap changes before the next step starts, with the reason recorded in the
 step's topic document. Goal 1 is met circuit by circuit, each under its own recordings with
@@ -190,7 +191,7 @@ matched marginal rates.
 **Complete when:** physiological representation bounds are met or their limits are explicit,
 and step 5's trained against unintended synaptic changes are read on an odour-driven cue.
 
-### 7. Measure retention under tonic activity and continued learning
+### 7. Measure retention under tonic activity and continued learning. Complete, on the second branch of the gate and the third of the bank
 
 Enters on candidate (b) with three declared parameters from 4 to 6: the fit's silent start,
 the measured shares 0.3867 and 0.6757, and the representation limit, similar z 0.916 at 0.770

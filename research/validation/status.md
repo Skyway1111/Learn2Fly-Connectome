@@ -10,6 +10,11 @@ approximately 1.388 times the network gain. Its fast resource uses effective rel
 The network uses conductance LIF units, family-specific operating parameters, reference
 leaks under acute interventions, graded APL, sensory terminals, and two release resources.
 The default baseline is 1 s. GABA-B routes are implemented but not globally active by default.
+The GABA-A reversal is `lif.E_I` -60 mV everywhere but the Kenyon cells, whose `lif.E_I_FAMILY`
+row is -78.4 mV, read per neuron by both kernels; the rules hash is `c2885fefe5649580`
+([KC reversal](../mushroom-body/kc-reversal.md)). No Kenyon-cell recording pins the
+KC-to-MBON unitary, and MBON05 at Hige's chloride reversal is hyperpolarized by its APL shunt
+([teaching loop](../learning/teaching-loop.md)).
 The session owns bounded strength per KC-to-MBON pair and compartment, `plasticity.RULE`,
 hash `dfacca024c1686ca`, mixed linearly into the factor read by both kernels per launch.
 Dopamine clears saturably at a 100 ms low-level constant with `vmax` pinned by Handler's
