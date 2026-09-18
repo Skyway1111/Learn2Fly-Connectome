@@ -232,12 +232,13 @@ class Runner:
     def trial(  # noqa: PLR0913 - the trial's phase, its interval, its cue and its resolution
         self, arm: str, phase: str, isi: float | None = None, cells: np.ndarray | None = None,
         cue_ms: float | None = None, *, fine: bool = False, launch_ms: float | None = None,
-        stream: str | None = None, **key: object,
+        stream: str | None = None, whole: bool = True, **key: object,
     ) -> None:  # fmt: skip
         """A lead where early pulses land, the probed head with the cue, the rest of the ITI.
 
         `stream` names the trial's rasters, one per segment, so two trials under one name draw
         the same inputs at any experience count (`Session.run(key=...)`); None, the experience's.
+        `whole` False ends the trial with its head, for a snapshot probe whose fork is discarded.
         """
         brain, p, geometry = self.brain, self.p, self.geometry
         arms, isis = self.each(arm), self.each(isi)
@@ -249,7 +250,7 @@ class Runner:
         per = [self.cue_stimuli(cs, self.dans, geometry, cue, i, p, cue_ms)
                for i, cs in zip(isis, patterns, strict=True)]  # fmt: skip
         records, head_origin, head_record, read_rule, before_rule = [], 0.0, None, None, None
-        for segment, ms in enumerate((lead, head, ITI_MS - head)):
+        for segment, ms in enumerate((lead, head, ITI_MS - head if whole else 0.0)):
             if ms <= 0:
                 continue
             raster = None if stream is None else f"{stream}/{segment}"

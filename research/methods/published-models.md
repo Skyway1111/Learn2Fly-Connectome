@@ -92,6 +92,15 @@ background, a biochemical cascade fit on recordings, or the crepine's contacts.
   excitatory MBON; a sigmoid DAN rate encodes the prediction error, so DAN-gated depression
   of the MBON drive that feeds the DAN makes the teaching signal shrink as the association is
   learned, giving single-trial step-like acquisition and extinction as a parallel opposing trace.
+- Checked on the PDF, 2026-09-18: rate units in 0 to 1; 100 PNs, half active per odour at 0.2
+  to 0.8, times one factor in 0.8 to 1 per network; each PN onto 5 to 15 of 2,000 KCs at 0.2,
+  the top 100 kept; every KC-to-MBON weight starts at 0.01. Eq 3 is a fraction,
+  `-0.6 / (1 + 200 exp(-15 x))`; eq 6 is `1 / (1 + 10000 exp(-19 x))`; R 0.3, rho 0.8, and
+  delta 0.0045 per trial, gated by KC and DAN activity and floored at 0. The text after eq 7
+  names the two weight sets the other way round from eq 2, and eq 2's names are the ones eqs 5
+  and 8 need. Their standard protocol is 12 training trials, with learning off at the test.
+  `benchmark.Springer` runs these equations on this model's PN rates per glomerulus
+  ([the benchmark](../learning/benchmark.md)).
 
 ## Credit-assignment comparators
 

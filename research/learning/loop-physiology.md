@@ -235,3 +235,7 @@ whole-brain gate nothing. The held-out 0.522 is HEAD's before this step, where s
    both chlorides would fix it.
 5. MCH's rates. A Hallem-style dose series for 4-methylcyclohexanol would move the MCH row from the
    entry's account to the gain's.
+
+The level is conditional on the efficacy it was solved at, every strength 1. Under `TONIC` at the
+rule's rest it reads Fig 4H's CS+ at 990 pC, and the same row solved there gives 2.002,
+`benchmark.REST_LEVEL`, which holds three of the four bars ([the benchmark](benchmark.md)).

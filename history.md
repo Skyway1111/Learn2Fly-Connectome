@@ -68,6 +68,24 @@ gamma-5 and misses gamma-2 and gamma-3, and Cohn Fig 3A is unsupported, since a 
 reaches no membrane in this model. The probes are keyed, `Runner.trial(stream=...)`, and the loop
 converges at 10 ms at the candidate.
 
+## Step 19A. The old/new/lure baseline. Complete, 2026-09-18
+
+Recorded in [the benchmark](research/learning/benchmark.md), bundle `benchmark-19a`, plan
+[2026-09-18-benchmark](docs/plans/2026-09-18-benchmark.md). 13A's level was solved at the rule's
+silent start. Under `TONIC` at the rule's rest it reads Hige's CS+ at 990 pC against 245, and the
+same row solved at the rest gives `benchmark.REST_LEVEL` 2.002. There MBON05 and MBON11 fire under
+19 of 22 stream odours. Twelve uninterrupted individuals ran one schedule through a fixed readout,
+`-z(MBON05) + z(MBON11)`, calibrated on a separate naive cohort. Each was paired with a
+frozen-plasticity twin. One reward episode gives A 0.608 calibrated SDs, interval 0.41 to 0.86,
+and one punishment gives B -0.633. The lure reads 0.84 of A, and every comparator on this code
+reads it at 0.84 to 0.96, so the code sets it. B's punishment cancels A through the MBON11 input
+their cells share while A's MBON05 depression survives. Four of 12 individuals reverse B within
+four rewards, against all 12 at 13A's level. Six exposures extinguish 0.12, and novel lures read
+0.54 of acquisition after 16 rewards, the least of any learner. Concentration, context and the
+background do not move an association. Shen 2023, the coupled store at two sizings and Springer and
+Nawrot 2021 ran the same schedule. A snapshot probe now ends at its head, which cut the candidate
+arm from 1,849 s to 1,387 s with every stream read unchanged.
+
 ## Step 0. Repair the experimental contracts. Complete, 2026-09-17
 
 Recorded in the [review record](research/validation/research-review-2026-09-17.md) and

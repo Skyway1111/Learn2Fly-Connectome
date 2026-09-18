@@ -868,6 +868,22 @@ mushroom-body	data/representation-13a-apl.log	run record, the APL arms at the fr
 mushroom-body	data/representation-13a-claws.log	run record, the per-claw drive arm at the frame	9059	
 mushroom-body	data/tests-13a.log	run record, the suite at 13A's code	886	
 mushroom-body	research/assets/bundles/loop-13a.json	result bundle, 13A's eleven files with their copies	5628	
+mushroom-body	data/papers/springer-2021/springer-2021.pdf	source paper, eqs 1 to 9 of the comparator `benchmark.Springer` runs	1459696	652ca5ff1bc692b6e5f292e735c22b940630c0032060f97431a91742b78d0e49
+mushroom-body	data/benchmark-19a.log	run record, 19A's four blocks at twelve individuals	103993	
+mushroom-body	data/benchmark-19a-codes.log	run record, the code table at the final code	5264	
+mushroom-body	data/benchmark-19a-attempt1.log	run record, the first attempt, probes after B's punishment, stopped after the candidate arm	29681	
+mushroom-body	data/benchmark-19a-smoke.log	run record, the candidate at two individuals before the head-only probe	38528	
+mushroom-body	data/benchmark-19a-smoke3.log	run record, the candidate at two individuals after it, the stream's tests identical	35654	
+mushroom-body	data/benchmark-19a-reads.parquet	source/derived dataset, every live and twin read with d and Delta d	308888	
+mushroom-body	data/benchmark-19a-naive.parquet	source/derived dataset, each readout cohort's naive reads	32032	
+mushroom-body	data/benchmark-19a-summary.parquet	source/derived dataset, every learner's metrics with intervals	8116	
+mushroom-body	data/benchmark-19a-comparators.parquet	source/derived dataset, the comparators' reads on the schedule	26037	
+mushroom-body	data/benchmark-19a-budget.parquet	source/derived dataset, the three budgets	3741	
+mushroom-body	data/benchmark-19a-level.parquet	source/derived dataset, Hige's row at the tonic rest per level	14218	
+mushroom-body	data/benchmark-19a-launch.parquet	source/derived dataset, the launch arms' trials	36609	
+mushroom-body	data/tests-19a.log	run record, the suite at 19A's final code	967	
+mushroom-body	docs/plans/2026-09-18-benchmark.md	plan, step 19A	8983	
+mushroom-body	research/assets/bundles/benchmark-19a.json	result bundle, 19A's thirteen files, the reads table digested and the rest copied	5891	
 mushroom-body	data/hige-2015/figure-4.png	source figure, `main.pdf` page 7	711204	fac8b93701b27e9947f6db728b934794b17f27a2285346093f36f8b4692ec75e
 mushroom-body	data/hige-2015/overlay-fig-4.png	derived figure/overlay	695666	0e3879f819999cff143625909cd3e46b7387fb8d96e8cdf5ba54afec376e15c0
 mushroom-body	data/learning-audit.log	run record, step 4's audit	50768	

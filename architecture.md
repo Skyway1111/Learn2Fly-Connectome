@@ -27,7 +27,7 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 | `build/` | Source connectomes and recordings into `data/` | `build_graph` and one `build_<source>` per digitized paper or table |
 | `olfaction/` | ORN synapse, PN, antennal lobe, routes | `operating`, `kazama`, `synapse`, `census`, `pn`, `siz`, `lobe`, `traces`, `generator`, `routes` |
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
-| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank` |
+| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark` |
 | `vision/` | Looming and the optic lobe | `encoders`, `waveform`, `graded`, `polarity` |
 | `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe` |
 
@@ -71,6 +71,7 @@ are outside the package.
 | Hallem's dose series, the per-receptor dose model, the bank at a declared dilution | `build_hallem.py`, `kenyon.dose_rates`, `representation.py --dilution` | [The dose model](research/olfaction/dose-model.md) |
 | The MBON's chloride reversal as one family's row with its scope printed, the KC-to-MBON pin, the MBON-to-DAN teaching loop | `teaching.py` | [Teaching loop](research/learning/teaching-loop.md) |
 | Cohn's sign by driver, receptor route and graph; Hige's gamma1pedc charge, spikes and unitary against the level, the APL-to-MBON weight, the resistance and the threshold; the declared `loop.LEVEL` with the silencing arms, the odour-driven output and the launch table | `loop.py` | [Loop physiology](research/learning/loop-physiology.md) |
+| The old/new/lure benchmark: one schedule through uninterrupted individuals and every comparator, the level at the tonic rest, the fixed readout on MBON05 and MBON11, the frozen-plasticity twin, Shen 2023, the coupled store and Springer and Nawrot 2021 on the same schedule | `benchmark.py` | [The benchmark](research/learning/benchmark.md) |
 | The voltage gate's argument under a commanded cue | `interference.py --voltage` | [The gate as a rule form](research/learning/gate.md) |
 | Matched-history contrasts under tonic activity, A then B, the association stream | `retention.py`, `interference.py` | [Retention](research/learning/retention.md) |
 | The compartment bank: constants by compartment column, two compartments on one KC code; the coupled multiscale comparator sized on three accounts | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md), [the cascade](research/learning/cascade.md) |

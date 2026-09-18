@@ -109,3 +109,7 @@ of the recorded environment, not permanent properties of external services.
   Europe PMC's `bin/` path answers 520. PMC's blob CDN serves `zns9990964740001.jpg` at 640 px,
   where Fig 1C's time axis is 9 ms a pixel and a spike cannot be counted. Yaksi and Wilson
   2010's figures come from the same CDN: the article page lists `nihms237818f4.jpg` for Fig 4.
+- **eNeuro serves its full-text PDF to plain curl.** Springer and Nawrot 2021 is
+  `eneuro.org/content/eneuro/8/3/ENEURO.0549-20.2021.full.pdf`, kept at
+  `data/papers/springer-2021/springer-2021.pdf`. The article's HTML renders eq 3 flat, as a
+  product, and the PDF shows the fraction, so an equation is read off the PDF.

@@ -214,9 +214,9 @@ measurement that decides it is a per-class odour IPSP, or picrotoxin read per cl
    the a/b excess follows a/b's 33.6 APL synapses per cell, and a point APL reads Fig 4C at -0.009
    mV per spike against Inada's -1.1 on a'/b'. A local APL that reproduces Fig 4C per class is the
    candidate, and a per-class odour IPSP is the measurement.
-2. A read that separates the learned state. 13A's gain test fixed the KC-to-MBON level at
-   `loop.LEVEL` 6.381, where MBON05 fires 2.0 to 3.7 spikes per odour trial
-   ([loop physiology](../learning/loop-physiology.md)). Whether that read separates the learned
-   branches is 19A's row.
-3. The tonic-background spikes. MBON05 fires under the odour on `TONIC` and not on a plain cue,
-   so 19A's baseline reads the output with and without the background.
+2. A read that separates the learned state. Answered by 19A: at the tonic rest the level is
+   `benchmark.REST_LEVEL` 2.002, and one episode moves A's fixed readout 0.608 calibrated SDs
+   against a frozen twin ([the benchmark](../learning/benchmark.md)).
+3. The tonic-background spikes. Answered by 19A: with the background off an association reads
+   1.29 of its value on it for A and 1.01 for B, so the output separates the learned state both
+   ways.

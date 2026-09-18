@@ -612,3 +612,18 @@ Step 0, 2026-09-17, the contract repairs of the
 | `python -m learn2fly.core.model_identity --archive` over the fourteen bundles | seconds | 82 files, 1.4 MB under `research/assets/bundles/*/`; two bundles named a stale file |
 | `python -m pytest tests`, 336 tests | 512 s | 336 passed, 28 Brian2 deprecation warnings; the 7 new ones in `tests/test_learning.py`, `tests/test_persistence.py`, `tests/test_bank.py` and `tests/test_model_identity.py` |
 
+Step 19A, 2026-09-18, one RTX 5080 with no other agent, twelve individuals unless labelled. The
+benchmark is host-bound: the GPU reads 0 to 1% during the candidate arm, and a profile of one
+pairing and three tests at twelve individuals spends 7.3 s in the kernel, 7.1 s in `Rule.observe`
+over the four 22.5 s inter-trial remainders and 2.5 s elsewhere, 16.9 s in all. The kernel's own
+rule, `RULE_ON_DEVICE` True, takes 30.1 s for the same four trials. A snapshot probe ends at its
+head, `learning.Runner.trial(whole=False)`, and `tests/test_benchmark.py` pins its rows equal to
+the whole trial's.
+
+| What | Before | After | Evidence |
+|---|---|---|---|
+| The candidate arm, `--seeds 2 --blocks stream --arms candidate` | 372 s | 297 s | `data/benchmark-19a-smoke.log`, `data/benchmark-19a-smoke3.log`; the stream's tests identical |
+| The candidate arm, twelve individuals | 1,849 s | 1,387 s | `data/benchmark-19a-attempt1.log`, `data/benchmark-19a.log`; every stream test and every individual's Delta d identical |
+| `python -m learn2fly.learning.benchmark` | | 5,312 s; level 69, launch 61, candidate 1,387, slow rule 2,051, variable 456, frozen level 585, 13A level 584 | `data/benchmark-19a.log`, bundle `benchmark-19a` |
+| `python -m learn2fly.learning.benchmark --blocks codes` | | 28 s | `data/benchmark-19a-codes.log` |
+| `python -m pytest tests/test_benchmark.py`, 13 tests | | 23 s | The schedule, the readout, the metrics, the three learners, the probe parity on the real circuit |

@@ -60,34 +60,14 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, the contract repair, step 0, 12R and 13A are in [history.md](history.md). 19A runs
-now, 9R follows it, and 14, 13B and 15 to 19C wait. The odour-driven rows run at `kenyon.FRAME`,
-Inada's frame ([KC frame](research/mushroom-body/kc-frame.md)), whose class order stays open on a
-local APL, while the KC-to-MBON level is 13A's `loop.LEVEL`
-([loop physiology](research/learning/loop-physiology.md)). "Re-evaluate" means the roadmap changes
-before the next step starts, with the reason recorded in the step's topic document.
-
-### 19A. The old/new/lure baseline. Now
-
-The output runs at 13A's candidate, `loop.LEVEL` 6.381 with `loop.APL_AT` 0.5, where MBON05 fires
-under an odour, and the frozen level is the reference arm.
-
-[The behavioural benchmark](research/learning/experiments.md#the-continual-learning-benchmark) on
-the frozen rule, before any mechanism is selected: learn A, test a similar untrained lure, learn B
-with a different outcome, test A again, reverse one contingency, return to an older cue, then scale
-the count and add context changes and sensory variability, odour concentration and trial noise
-first. One uninterrupted individual runs the stream; seeds estimate uncertainty and never reset
-between tasks. A fixed readout is calibrated apart from the evaluated associations, and commanded
-reinforcement is a labelled diagnostic stage. Report apart: new-association performance after one
-episode, old-association performance against later exposure, the lure false-association rate,
-reversal speed, performance against sensory variability, extinction and recovery, and the three
-budgets. Controls: frozen plasticity, the Shen 2023 sparse learner, a retuned slow rule, a
-budgeted coupled store and a reduced published MB model. Predeclare the criteria and the load
-range; 16, 32 or 64 associations are engineering scales, never a fly's capacity. Report confidence
-intervals and individual runs, censored failures included.
-
-**Complete when:** the frozen rule's acquisition, discrimination and failure modes are quantified
-on this stream at a declared budget, with a working neural output or a bounded output failure.
+Steps 1 to 12, the contract repair, step 0, 12R, 13A and 19A are in [history.md](history.md). 9R
+runs now, and 14, 13B and 15 to 19C wait. The odour-driven rows run at `kenyon.FRAME`, Inada's
+frame ([KC frame](research/mushroom-body/kc-frame.md)), whose class order stays open on a local
+APL. The KC-to-MBON level is 13A's `loop.LEVEL` at the rule's silent start and
+`benchmark.REST_LEVEL` under `TONIC` at the rule's rest, where 13A's level reads Hige's charge four
+times over ([the benchmark](research/learning/benchmark.md)). A candidate is scored on 19A's stream
+by its own arm and frozen-plasticity twin against the bundled baseline. "Re-evaluate" means the
+roadmap changes before the next step starts, with the reason recorded in the step's topic document.
 
 ### 9R. Reopen step 9 as model selection: induction, then persistence
 
@@ -96,7 +76,7 @@ sensory code, budget and evaluation, with module-level rejections before any day
 
 | Candidate | Definition | Question |
 |---|---|---|
-| M0 | The frozen rule under the corrected contracts | What does the real baseline do? |
+| M0 | The frozen rule under the corrected contracts | What does the real baseline do? 19A's stream answers it ([the benchmark](research/learning/benchmark.md)) |
 | M1 | Causally connected receptor and eligibility induction, no new long-lived store | How much apparent forgetting was inappropriate writing or wrong induction? |
 | M2 | M1 plus one explicit local persistent or protective state | Does local state improve useful retention and intervention predictions? |
 | M3 | M1 plus an anatomically specified latent and recovery pathway | Can circuit storage and retrieval explain the missing history dependence? |
@@ -175,11 +155,12 @@ and a constrained difference is a finding.
 
 ### 16. Sensory encoding. Variability now, vision later
 
-Odour concentration, history, noise and representation reliability enter 19A's benchmark now. The
-retina and optic lobe, predicting LC4 and LPLC2 from stimulus input rather than imposing them,
-wait until the olfactory result is informative or a task requires vision. **Complete when** new
-stimulus conditions predict intermediate neural activity and preserve the downstream circuit
-constraints without output-specific encoder refitting.
+Odour concentration, trial noise and representation reliability run in 19A's benchmark, and odour
+history is next ([the benchmark](research/learning/benchmark.md)). The retina and optic lobe,
+predicting LC4 and LPLC2 from stimulus input rather than imposing them, wait until the olfactory
+result is informative or a task requires vision. **Complete when** new stimulus conditions
+predict intermediate neural activity and preserve the downstream circuit constraints without
+output-specific encoder refitting.
 
 ### 17. The body, for a defined control question
 

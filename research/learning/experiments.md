@@ -2,7 +2,7 @@
 
 Reference for proposed learning experiments and their prerequisites.
 The numbered roadmap remains the execution order. This document preserves the design and its corrections.
-No acquisition, retention, or continual-learning pass has been recorded.
+The continual-learning baseline is recorded in [the benchmark](benchmark.md); no candidate has passed it.
 [Mechanisms](mechanisms.md) gives the biological observations. [Representation](representation.md) gives the controls and limits.
 [Evidence standards](../methods/evidence.md) defines identity, preparation matching, and the common comparison rules.
 
@@ -140,8 +140,9 @@ reports each of these apart:
 | Acquisition, retrieval errors, forgetting | Each its own column, never a combined score |
 
 The target at the declared capacity is a favourable acquisition, retention and interference
-trade-off, not zero forgetting. Representation drift is its own criterion, tested apart from
-fixed-code storage: a protected weight at a moved address is not a memory.
+trade-off, not zero forgetting. [The benchmark](benchmark.md) holds the schedule, the readout,
+the declared criteria and the frozen rule's baseline. Representation drift is its own criterion,
+tested apart from fixed-code storage: a protected weight at a moved address is not a memory.
 
 ## Three accounts
 

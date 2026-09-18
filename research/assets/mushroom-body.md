@@ -256,4 +256,20 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/representation-13a-claws.log](../../data/representation-13a-claws.log) | run record, the per-claw drive arm at the frame | 9,059 |
 | [data/tests-13a.log](../../data/tests-13a.log) | run record, the suite at 13A's code | 886 |
 | [research/assets/bundles/loop-13a.json](../../research/assets/bundles/loop-13a.json) | result bundle, 13A's eleven files with their copies | 5,628 |
+| [data/papers/springer-2021/springer-2021.pdf](../../data/papers/springer-2021/springer-2021.pdf) | source paper, eqs 1 to 9 of the comparator `benchmark.Springer` runs | 1,459,696 |
+| [data/benchmark-19a.log](../../data/benchmark-19a.log) | run record, 19A's four blocks at twelve individuals | 103,993 |
+| [data/benchmark-19a-codes.log](../../data/benchmark-19a-codes.log) | run record, the code table at the final code | 5,264 |
+| [data/benchmark-19a-attempt1.log](../../data/benchmark-19a-attempt1.log) | run record, the first attempt, probes after B's punishment, stopped after the candidate arm | 29,681 |
+| [data/benchmark-19a-smoke.log](../../data/benchmark-19a-smoke.log) | run record, the candidate at two individuals before the head-only probe | 38,528 |
+| [data/benchmark-19a-smoke3.log](../../data/benchmark-19a-smoke3.log) | run record, the candidate at two individuals after it, the stream's tests identical | 35,654 |
+| [data/benchmark-19a-reads.parquet](../../data/benchmark-19a-reads.parquet) | source/derived dataset, every live and twin read with d and Delta d | 308,888 |
+| [data/benchmark-19a-naive.parquet](../../data/benchmark-19a-naive.parquet) | source/derived dataset, each readout cohort's naive reads | 32,032 |
+| [data/benchmark-19a-summary.parquet](../../data/benchmark-19a-summary.parquet) | source/derived dataset, every learner's metrics with intervals | 8,116 |
+| [data/benchmark-19a-comparators.parquet](../../data/benchmark-19a-comparators.parquet) | source/derived dataset, the comparators' reads on the schedule | 26,037 |
+| [data/benchmark-19a-budget.parquet](../../data/benchmark-19a-budget.parquet) | source/derived dataset, the three budgets | 3,741 |
+| [data/benchmark-19a-level.parquet](../../data/benchmark-19a-level.parquet) | source/derived dataset, Hige's row at the tonic rest per level | 14,218 |
+| [data/benchmark-19a-launch.parquet](../../data/benchmark-19a-launch.parquet) | source/derived dataset, the launch arms' trials | 36,609 |
+| [data/tests-19a.log](../../data/tests-19a.log) | run record, the suite at 19A's final code | 967 |
+| [docs/plans/2026-09-18-benchmark.md](../../docs/plans/2026-09-18-benchmark.md) | plan, step 19A | 8,983 |
+| [research/assets/bundles/benchmark-19a.json](../../research/assets/bundles/benchmark-19a.json) | result bundle, 19A's thirteen files, the reads table digested and the rest copied | 5,891 |
 | [docs/plans/2026-09-17-kc-frame.md](../../docs/plans/2026-09-17-kc-frame.md) | plan, step 12R | 3,596 |
