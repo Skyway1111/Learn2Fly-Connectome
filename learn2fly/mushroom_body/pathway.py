@@ -23,9 +23,8 @@ from learn2fly.validation import reflexes
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
-# The KC operating points, each (Inada's hold or not, the frame `kenyon.preparation` takes):
-# the two declared frames, Chen's native rest, and a sensitivity above Inada's thresholds that
-# is never an adoption, how far above them Turner's shares sit (odour-pathway.md).
+# The KC operating points, (Inada's hold or not, `kenyon.preparation`'s frame): both frames,
+# Chen's native rest, and a sensitivity above Inada's thresholds that is never an adoption.
 ARMS: dict[str, tuple[bool, str | Mapping[str, float] | None]] = {
     "mixed: Inada's hold, Chen's thresholds": (True, "mixed"),
     "inada: Inada's hold, Inada's thresholds": (True, "inada"),
@@ -299,9 +298,11 @@ def entry_arm(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Param
     table = retention.power(circ, cells, dissimilar)
     learning.show(table, 4)
     out = outputs(circ, p, named, cue_labels, seeds, dilution)
-    print(f"  the outputs, their controls and the DANs under each cue, mean over {seeds} trials:"
-          f" charge at the {conditioning.HOLD_MV:g} mV clamp over {conditioning.WINDOW_MS:g} ms,"
-          " the APL shunt, the free cell's peak and its spikes above the pre-cue window")  # fmt: skip
+    print(
+        f"  the outputs, their controls and the DANs under each cue, mean over {seeds} trials:"
+        f" charge at the {conditioning.HOLD_MV:g} mV clamp over {conditioning.WINDOW_MS:g} ms,"
+        " the APL shunt, the free cell's peak and its spikes above the pre-cue window"
+    )
     learning.show(out.groupby(["kind", "output", "odour"], sort=False)
                   [["charge_pc", "gi_ns", "peak_mv", "spikes"]].mean(), 3)  # fmt: skip
     return [

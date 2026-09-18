@@ -46,15 +46,13 @@ DOOR_CAS = {
     "isoamyl acetate": "123-92-2",
     "propionic acid": "79-09-4",
 }
-# `dose_rates`' model (research/olfaction/dose-model.md, `build_hallem.py`): each odour-receptor
-# pair's DoOR rate is its position on one saturating curve per receptor, and a decade of
-# dilution shifts it DOSE_HILL in logit10 of the rate over that receptor's DoOR ceiling.
+# `dose_rates`' model (dose-model.md): a pair's DoOR rate sits on one saturating curve per
+# receptor, and a decade of dilution shifts it DOSE_HILL in logit10 of its share of the ceiling.
 DOSE_HILL = 0.68  # per decade, what leave-one-odorant-out picks; Si 2019 Fig 3A reads ~0.7
 DOSE_PIN = -2.0  # DoOR's merged matrix is Hallem's 1:100, so its rates pin this dilution
 DOSE_EPS = 0.002  # the normalised rate is clipped into (DOSE_EPS, 1 - DOSE_EPS) before the logit
-# Hallem's own delivery, 5.9 of 29.9 ml/s of odour flow by Turner 2008's Fig 5 match, is this
-# many decades of air dilution. A protocol's model dilution is log10 of its liquid dilution
-# times its odour-flow fraction, plus this term; dropping it is the roadmap's declared axis.
+# Hallem's own air dilution in decades, 5.9 of 29.9 ml/s by Turner 2008's Fig 5 match: a
+# protocol's model dilution is its delivered log10 dilution plus this term (dose-model.md).
 HALLEM_FLOW = 0.705
 ODOUR_MS = 500.0  # Turner 2008: the valve open 500 ms
 RESPONSE_MS = 2000.0  # Turner 2008: a response is read 0 to 2 s after odour onset
@@ -97,17 +95,15 @@ PTX = {"gaba": propagation.GABA_B_SHARE}  # Fig 5C's picrotoxin; plus CGP is eve
 # Inada's preparation, two protocol facts of the recording, never the network's defaults
 # (research/mushroom-body/odour-representation.md "Inada's preparation").
 INADA_HOLD_MV = -60.0  # "Cells were held at around -60 mV by injecting a hyperpolarizing current"
-# Nernst at 25 C for the pipette's 1 mM KCl against the saline's 117 mM chloride: -122.3 mV,
-# which is this in the uncorrected frame the model works in ("Voltages were uncorrected"). The
-# declared arm, not the model's value: `lif.E_I_FAMILY` carries the KC reversal Fig 5D pins.
+# Nernst for the pipette's 1 mM KCl against 117 mM outside, -122.3 mV, in the uncorrected frame:
+# the declared arm, where `lif.E_I_FAMILY` carries the KC reversal Fig 5D pins.
 INADA_E_I_MV = -109.3
 KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-i` sweeps
 # Inada 2017 Fig 2C's firing thresholds, mV uncorrected, ex vivo at his -60 mV hold, current
 # steps, n 15, 10, 8. Turner 2008 in vivo reads -36.3 from -58 mV with no class split.
 INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
-# A KC frame is one study's hold with that study's thresholds (research/methods/evidence.md):
-# `inada` is the declared candidate, `mixed` the reference arm every Inada row before step 12R
-# ran in, his hold at Chen 2026's `lif._KC` thresholds (research/mushroom-body/kc-frame.md).
+# A KC frame is one study's hold under its thresholds (kc-frame.md): `inada` the declared
+# candidate, `mixed` the reference arm, his hold at Chen 2026's `lif._KC` thresholds.
 FRAMES: dict[str, Mapping[str, float] | None] = {"inada": INADA_TH, "mixed": None}
 FRAME = "inada"
 
@@ -115,17 +111,9 @@ FRAME = "inada"
 @contextlib.contextmanager
 def preparation(e_i_mv: float | None = None,
                 frame: str | Mapping[str, float] | None = FRAME) -> Iterator[None]:  # fmt: skip
-    """Inada's holding current for the block, printing the pA it injects; `e_i_mv` sweeps the KCs'.
-
-    `frame` is a FRAMES name or a per-class threshold mapping, None Chen's thresholds. None for
-    `e_i_mv` keeps `lif.E_I_FAMILY`'s declared Kenyon-cell reversal. The network `lif.E_I` never
-    moves, so no family outside the mushroom body sees the arm.
-    """
-    # A constant injected current is a leak shift at fixed leak conductance, so the hold is the
-    # KC families' rest; tau_m and R_in are the cell's and do not move. The threshold is the
-    # frame's, and so is the reset: every FAMILIES row resets to its rest, and Chen's a'/b' rest,
-    # -42 mV uncorrected, sits above Inada's -44 threshold, where a cell resetting there fires at
-    # the refractory limit. The mixed arm keeps Chen's reset, as every row before 12R ran.
+    """Inada's hold for the block at a FRAMES name or a threshold mapping; `e_i_mv` the KCs' E_I."""
+    # A constant injected current is a leak shift, so the hold is the KC families' rest; a frame's
+    # threshold and reset are its own, since Chen's a'/b' reset sits above Inada's threshold.
     kept_families, kept_e_i = dict(lif.FAMILIES), dict(lif.E_I_FAMILY)
     thresholds = FRAMES[frame] if isinstance(frame, str) else frame
     gohm = lif.R_IN["KC"][1] / 1000
@@ -251,12 +239,8 @@ def _by_glomerulus(hz: pd.Series) -> pd.Series:
 @functools.cache
 def _ceilings() -> pd.Series:
     """Per receptor, DoOR's own largest rate: the ceiling `dose_rates` normalises against."""
-    # The matrix that supplies a pair's 1:100 rate has to supply the ceiling that rate is a
-    # fraction of. Hallem's 110-odorant screen maxima agree with these to r 0.87, median ratio
-    # 0.84, but on some receptors a screen maximum sits below a DoOR rate and would put that
-    # pair off its own curve, so the ceiling comes from the matrix the rates come from. The
-    # ceiling sits DOSE_EPS above DoOR's maximum, so the strongest pair lands at 1 - DOSE_EPS
-    # and every rate at the pin comes back out of `dose_rates` unchanged.
+    # The matrix that supplies a rate supplies its ceiling, DOSE_EPS above DoOR's maximum, so a
+    # rate at the pin comes back out of `dose_rates` unchanged (dose-model.md, the screen maxima).
     _, matrix, _ = _door()
     lo, hi = DOOR_SCALE
     return (matrix.max() * (hi - lo) + lo).fillna(1.0).clip(lower=1.0) / (1 - DOSE_EPS)
@@ -268,13 +252,9 @@ def door_rates(name: str) -> pd.Series:
 
 
 def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
-    """Per glomerulus, `label`'s ORN rate at log10 liquid `dilution`, one number or one per odour.
-
-    Each pair's DoOR rate is its position on its receptor's curve, so nothing per pair is
-    fitted. A blend adds its components' doses at one receptor, which puts MIXTURES' shares on
-    the dilution instead of on the rates; Hallem ran no mixture series, so that rule is an
-    assumption (research/olfaction/dose-model.md).
-    """
+    """Per glomerulus, `label`'s ORN rate at log10 liquid `dilution`, one number or one per odour."""
+    # Nothing per pair is fitted. A blend adds its components' doses at one receptor, MIXTURES'
+    # shares on the dilution; Hallem ran no mixture series, so that rule is an assumption.
     ceiling = _ceilings()
     dose = 0.0
     for part, share in MIXTURES.get(label, {label: 1.0}).items():
@@ -291,11 +271,9 @@ def _dilution_of(dilution: float | Mapping[str, float], label: str) -> float:
 
 
 def odour_rates(label: str, dilution: float | Mapping[str, float] | None = None) -> pd.Series:
-    """Per glomerulus, the ORN rate of a MIXTURES blend, an ODOURS key or a DoOR name.
-
-    Without a dilution the rates are DoOR's own 1:100 and a blend is the weighted sum of its
-    components' rates, step 6's convention. With one they go through `dose_rates`.
-    """
+    """Per glomerulus, the ORN rate of a MIXTURES blend, an ODOURS key or a DoOR name."""
+    # No dilution is DoOR's own 1:100 with a blend the weighted sum of its components' rates,
+    # step 6's convention; a dilution goes through `dose_rates`.
     if dilution is not None:
         return dose_rates(label, dilution)
     if label not in MIXTURES:
@@ -792,10 +770,18 @@ if __name__ == "__main__":
     ap.add_argument("--odours", action="store_true", help="the recruitment and overlap rows")
     ap.add_argument("--apl-only", action="store_true", help="only Fig 5C/D's graded-light runs")
     ap.add_argument("--held", action="store_true", help="Inada's holding current (step 6)")
-    ap.add_argument("--e-i", type=float, default=None,
-                    help="the KCs' inhibitory reversal in mV; the declared one when absent")  # fmt: skip
-    ap.add_argument("--frame", choices=list(FRAMES), default=FRAME,
-                    help="the KC frame under --held: the declared candidate or the reference")  # fmt: skip
+    ap.add_argument(
+        "--e-i",
+        type=float,
+        default=None,
+        help="the KCs' inhibitory reversal in mV; the declared one when absent",
+    )
+    ap.add_argument(
+        "--frame",
+        choices=list(FRAMES),
+        default=FRAME,
+        help="the KC frame under --held: the candidate or the reference arm",
+    )
     a = ap.parse_args()
     sys.exit(
         main(

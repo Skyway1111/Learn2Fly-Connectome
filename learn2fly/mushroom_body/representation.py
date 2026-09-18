@@ -45,11 +45,8 @@ V_GRADED = (5.0, 20.0)  # the strength arm's effective graded scale beside lif.V
 KC_ROUTE = (("nt", "gaba"), ("class", "Kenyon_Cell"))  # the KC row of lif.GABA_B_ROUTES
 JITTER_MS, LATENCY_GROUPS = 50.0, 10  # the PN timing control's spread and its onset bins
 CORRELATED_CV = 0.5  # the shared gain's coefficient of variation, gamma distributed, mean 1
-# Each protocol's delivered concentration as a log10 dilution of the pure odorant, its liquid
-# dilution times its odour-flow fraction. Turner 2008: 1:100 in paraffin oil, 3.75 of a 37.5
-# ml/s carrier, "a 1:1,000 effective odor dilution". Chen 2026's imaging rig: 1:50 OCT, 1:37.5
-# MCH and 1:1,000 PA in mineral oil, a 0.2 of 2.0 l/min sub-stream; his two blends are
-# MIXTURES' shares of those, which `kenyon.dose_rates` puts on the dilution.
+# Each protocol's delivered log10 dilution, liquid dilution times odour-flow fraction: Turner
+# 2008's "1:1,000 effective", Chen 2026's 1:50, 1:37.5 and 1:1,000 in a tenth (dose-model.md).
 TURNER_DELIVERED = -3.0
 CHEN_DELIVERED = {"OCT": -2.699, "MCH": -2.574, "PA": -4.0}
 Dilution = float | dict[str, float] | None
@@ -86,7 +83,7 @@ def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int, 
     return [Stimulus(idx, 1.0, t0, t1, scale=hz)]
 
 
-def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...], seeds: int,  # noqa: PLR0913 - the graph, the rules, the bank, its trials, the timing arm and the dilution
+def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...], seeds: int,  # noqa: PLR0913 - the graph, the rules, the bank, its trials, the timing and the dilution
              timing: str, dilution: Dilution = None) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
     """One run per (label, seed); the KC raster is the whole observable, so no probe."""
     named = kenyon.glomeruli(sub.reference)
@@ -100,12 +97,9 @@ def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...],
 
 
 def protocol(spec: str | None) -> Dilution:
-    """A `--dilution`: nothing, a log10 number for the bank, or a recorded protocol's own.
-
-    A protocol's model dilution is its delivered concentration plus `kenyon.HALLEM_FLOW`, since
-    DoOR's matrix is Hallem's own delivery at 1:100. The `-declared` names drop that term and
-    read each study's effective dilution against Hallem's liquid one, the roadmap's axis.
-    """
+    """A `--dilution`: nothing, a log10 number for the bank, or a recorded protocol's own."""
+    # A protocol's model dilution is its delivered one plus `kenyon.HALLEM_FLOW`; the `-declared`
+    # names drop that term and read each study's dilution against Hallem's liquid one.
     if spec is None:
         return None
     if spec not in PROTOCOLS:
@@ -462,8 +456,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--shuffle", action="store_true", help="--trained on shuffled PN-to-KC edges")
     ap.add_argument("--dry", action="store_true", help="the bank's rates and job count, no launch")
     ap.add_argument("--held", action="store_true", help="Inada's holding current")
-    ap.add_argument("--frame", choices=list(kenyon.FRAMES), default=kenyon.FRAME,
-                    help="the KC frame under --held: the declared candidate or the reference")  # fmt: skip
+    ap.add_argument(
+        "--frame",
+        choices=list(kenyon.FRAMES),
+        default=kenyon.FRAME,
+        help="the KC frame under --held: the candidate or the reference arm",
+    )
     ap.add_argument("--seeds", type=int, default=SEEDS)
     ap.add_argument("--odours", type=int, default=len(BANK), help="the first N of the bank")
     # The reference 120 MOhm whole cell leaves under 0.03% of KCs recruited on every arm

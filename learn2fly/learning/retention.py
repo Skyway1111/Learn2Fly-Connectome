@@ -504,9 +504,8 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
     """The dissimilar pair through `sequence_block`, in the dose model's declared preparation."""
     from learn2fly.mushroom_body import kenyon, representation
 
-    # Step 7's declared odour parameter (research/olfaction/dose-model.md) at the model's
-    # `lif.V_GRADED`: the swept 20 arm fails Fig 5D's pin (kc-reversal.md), so it is not declared.
-    # The KC frame is `kenyon.FRAME`, step 12R's declared candidate (kc-frame.md).
+    # Step 7's declared odour parameter (dose-model.md) at the model's `lif.V_GRADED`, since the
+    # swept 20 arm fails Fig 5D's pin, and the KC frame `kenyon.FRAME` (kc-frame.md).
     dilution = representation.protocol(ODOUR_DILUTION)
     with kenyon.preparation(), conditioning.apl_resistance(ODOUR_APL_MOHM):
         circ = conditioning.circuit(c, sub=sub)
