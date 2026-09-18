@@ -3,7 +3,7 @@
 The execution order was rewritten on 2026-09-17 after the
 [review of 85ce80c](research-review-2026-09-17.md), which asked that each completed step
 record four fields apart: investigation executed, biological criterion met, adopted into the
-reference model, transferred to an independent condition. The [roadmap](../../to-do.md) now
+reference model, transferred to an independent condition. [History](../../history.md) now
 carries that ledger and points here for the text each step stood on: its pre-declared
 branches, its completion criterion and the outcome as written when it closed. Every number
 below is a repository-reported result at the revision named in its record, none rerun for

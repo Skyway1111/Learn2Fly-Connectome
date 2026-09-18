@@ -7,6 +7,7 @@ that retain information during subsequent experience.
 ## Read by task
 
 - Execution order and acceptance: [to-do.md](to-do.md).
+- Completed steps and what each established: [history.md](history.md).
 - Current model, results, and open limitations: [status](research/validation/status.md).
 - Research by topic and useful experiment history: [research index](research/README.md).
 - Modules, data flow, numerical state, and extension points: [architecture](architecture.md).
