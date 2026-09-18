@@ -44,5 +44,20 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/lobe-step12.log": "data/lobe-step12.log",
+  "data/lobe-step12.parquet": "data/lobe-step12.parquet",
+  "data/traces-step12.log": "data/traces-step12.log",
+  "data/traces-step12.parquet": "data/traces-step12.parquet",
+  "data/generator-step12.log": "data/generator-step12.log",
+  "data/generator-step12.parquet": "data/generator-step12.parquet",
+  "data/build-trains-step12.log": "data/build-trains-step12.log",
+  "data/build-kazama-step12.log": "data/build-kazama-step12.log",
+  "data/kazama-2008/trains.parquet": "data/kazama-2008/trains.parquet",
+  "data/kazama-2008/resting.parquet": "data/kazama-2008/resting.parquet",
+  "data/reflexes-step12-default.log": "data/reflexes-step12-default.log",
+  "data/operating-step12-pins.log": "data/operating-step12-pins.log",
+  "data/tests-step12.log": "data/tests-step12.log"
  }
 }

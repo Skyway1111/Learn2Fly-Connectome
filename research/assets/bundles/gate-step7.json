@@ -49,5 +49,12 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/learning-step7-gate-forms.log": "data/learning-step7-gate-forms.log",
+  "data/learning-step7-gate.log": "data/learning-step7-gate.log",
+  "data/learning-step7-gate-cheap.log": "data/learning-step7-gate-cheap.log",
+  "data/interference-step7-gate.log": "data/interference-step7-gate.log",
+  "data/probe-gate-voltage.log": "data/probe-gate-voltage.log"
  }
 }

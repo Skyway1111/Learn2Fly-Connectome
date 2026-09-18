@@ -1,0 +1,498 @@
+gpu-run: waited 0 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 60 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 120 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 180 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 240 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 300 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 360 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 420 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 480 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 540 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 600 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 660 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 720 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 780 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 840 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 900 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 960 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1020 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1080 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1140 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1200 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1260 s for pid 45584 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1320 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1380 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1440 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1500 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1560 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1620 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1680 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1740 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1800 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1860 s for pid 36020 (teaching: bash C:/Users/skywa/AppData/Local/Temp/teaching_run.sh)
+gpu-run: waited 1920 s for pid 43348 (reversal: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe representation.py --bank --apl)
+gpu-run: waited 1980 s for pid 43348 (reversal: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe representation.py --bank --apl)
+gpu-run: waited 2040 s for pid 43348 (reversal: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe representation.py --bank --apl)
+gpu-run: waited 2100 s for pid 43348 (reversal: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe representation.py --bank --apl)
+gpu-run: waited 2160 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2220 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2280 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2340 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2400 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2460 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2520 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2580 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2640 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2700 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2760 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2820 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2880 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 2940 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3000 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3060 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3120 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3180 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3240 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3300 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3360 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3420 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3480 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3540 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 3600 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: acquired after 3635 s
+the bank's circuit: g4 on MBON05 cell 14675, 14,996 labelled synapses on 1146 edges, class g; a1 on MBON07 cell 14404, 4,429 labelled synapses on 935 edges, class a/b
+model: revision=b3eded58969007d69da13405c2e9ecb8339d4928 code=0b49aaf5e97e384b graph=27e368cac915e7ba rules=1819ea9024115c28
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the bank: closed-form rests scaled by 0.966039 to the network's measured one, every other column at the adopted rule's 3.2677
+  km/vmax 100 ms: eta_a 5.510150e-05, eta_e 0.040354, start 3.2677, rule dfacca024c1686ca
+  km/vmax 30 ms: eta_a 5.561560e-05, eta_e 0.040209, start 3.2430, rule 4fd19f330be77bc4
+each column's write from its own rest, by how dense the teaching is (one KC):
+   km_vmax_ms   rest  5 pulses at 8 Hz  4 pulses at 2 Hz  1 pulse
+         30.0 3.2430            2.4112            1.7400   0.1540
+        100.0 3.2677            2.4290            1.9097   0.2599
+
+-- bank 0.33: overlap 0.3333, B taught at +200 ms, g4 km/vmax 100 ms, start 3.2677, a1 km/vmax 30 ms, start 3.2430
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5464  0.6137 0.5620  0.0245    1.0000
+    a learn_b  0.5166  0.5976 0.5354  0.0200    1.0608
+    a  10 min  0.5350  0.5598 0.5407  0.0239    1.0485
+    a  20 min  0.5504  0.6080 0.5638  0.0166    0.9958
+    a  40 min  0.6102  0.5944 0.6065  0.0243    0.8984
+    b learn_a  0.8408  0.8643 0.8460  0.0184    0.3079
+    b learn_b  0.4822  0.5612 0.4999  0.0175    1.0000
+    b  10 min  0.4974  0.5710 0.5138  0.0215    0.9722
+    b  20 min  0.5300  0.5637 0.5374  0.0260    0.9251
+    b  40 min  0.5692  0.5893 0.5736  0.0212    0.8527
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.3837   1.4810   1.5079  1.5846  1.6635  1.7923
+              shared      1.3402   0.7565   0.8183  0.9459  1.0811  1.2770
+              b_only      3.2663   1.3527   1.3766  1.4602  1.5460  1.6844
+              untouched   3.2719   3.2753   3.2755  3.2789  3.2823  3.2886
+  a1          a_only      1.5005   1.5581   1.5669  1.5905  1.6154  1.6601
+              shared      1.4453   0.7996   0.8228  0.8653  0.9098  0.9792
+              b_only      3.2473   1.4989   1.5087  1.5337  1.5612  1.6044
+              untouched   3.2440   3.2457   3.2458  3.2469  3.2481  3.2504
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a   learn_b   0.4 min    10 min    20 min    40 min
+  compartment group                                                               
+  g4          a_only         1.0    0.9486    0.9343    0.8938    0.8520    0.7839
+              shared         1.0    1.3014    1.2695    1.2036    1.1338    1.0327
+              b_only         1.0  326.8148  322.7386  308.5090  293.9033  270.3451
+              untouched      1.0    2.1662    2.2613    3.4211    4.5943    6.7935
+  a1          a_only         1.0    0.9670    0.9619    0.9484    0.9341    0.9085
+              shared         1.0    1.3586    1.3456    1.3221    1.2974    1.2588
+              b_only         1.0 -862.6105 -857.8070 -845.4561 -831.8544 -810.5078
+              untouched      1.0    4.7583    4.9938    7.5807   10.2552   15.3930
+
+-- one fast 0.33: overlap 0.3333, B taught at +200 ms, g4 km/vmax 100 ms, start 3.2677, a1 km/vmax 100 ms, start 3.2677
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5464  0.5859 0.5556  0.0244    1.0000
+    a learn_b  0.5166  0.5780 0.5309  0.0198    1.0555
+    a  10 min  0.5350  0.5563 0.5400  0.0240    1.0351
+    a  20 min  0.5504  0.6186 0.5664  0.0164    0.9756
+    a  40 min  0.6102  0.6282 0.6144  0.0249    0.8677
+    b learn_a  0.8408  0.8586 0.8447  0.0186    0.3075
+    b learn_b  0.4822  0.5388 0.4949  0.0175    1.0000
+    b  10 min  0.4974  0.5641 0.5124  0.0214    0.9655
+    b  20 min  0.5300  0.5715 0.5392  0.0259    0.9124
+    b  40 min  0.5692  0.6205 0.5808  0.0215    0.8301
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.3837   1.4810   1.5079  1.5846  1.6635  1.7923
+              shared      1.3402   0.7565   0.8183  0.9459  1.0811  1.2770
+              b_only      3.2663   1.3527   1.3766  1.4602  1.5460  1.6844
+              untouched   3.2719   3.2753   3.2755  3.2789  3.2823  3.2886
+  a1          a_only      1.3869   1.4764   1.5053  1.5813  1.6590  1.7933
+              shared      1.3362   0.7303   0.8048  0.9362  1.0703  1.2690
+              b_only      3.2770   1.3829   1.4151  1.4967  1.5846  1.7161
+              untouched   3.2697   3.2719   3.2722  3.2757  3.2793  3.2858
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a   learn_b   0.4 min    10 min    20 min    40 min
+  compartment group                                                               
+  g4          a_only         1.0    0.9486    0.9343    0.8938    0.8520    0.7839
+              shared         1.0    1.3014    1.2695    1.2036    1.1338    1.0327
+              b_only         1.0  326.8148  322.7386  308.5090  293.9033  270.3451
+              untouched      1.0    2.1662    2.2613    3.4211    4.5943    6.7935
+  a1          a_only         1.0    0.9525    0.9372    0.8968    0.8556    0.7843
+              shared         1.0    1.3122    1.2738    1.2061    1.1370    1.0346
+              b_only         1.0 -807.0851 -793.3159 -758.5004 -721.0046 -664.9212
+              untouched      1.0    5.1160    5.7323   12.3101   18.9946   31.3451
+
+-- one slow 0.33: overlap 0.3333, B taught at +200 ms, g4 km/vmax 30 ms, start 3.2430, a1 km/vmax 30 ms, start 3.2430
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5761  0.6137 0.5848  0.0251    1.0000
+    a learn_b  0.5370  0.5976 0.5511  0.0202    1.0812
+    a  10 min  0.5377  0.5598 0.5428  0.0241    1.1012
+    a  20 min  0.5368  0.6080 0.5535  0.0179    1.0755
+    a  40 min  0.5691  0.5944 0.5750  0.0234    1.0237
+    b learn_a  0.8495  0.8643 0.8528  0.0182    0.3056
+    b learn_b  0.5057  0.5612 0.5182  0.0176    1.0000
+    b  10 min  0.5036  0.5710 0.5187  0.0217    0.9988
+    b  20 min  0.5184  0.5637 0.5284  0.0253    0.9787
+    b  40 min  0.5302  0.5893 0.5435  0.0206    0.9473
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.4976   1.5604   1.5683  1.5910  1.6152  1.6564
+              shared      1.4578   0.8274   0.8458  0.8847  0.9276  0.9929
+              b_only      3.2393   1.4681   1.4749  1.4992  1.5250  1.5685
+              untouched   3.2459   3.2488   3.2489  3.2499  3.2510  3.2531
+  a1          a_only      1.5005   1.5581   1.5669  1.5905  1.6154  1.6601
+              shared      1.4453   0.7996   0.8228  0.8653  0.9098  0.9792
+              b_only      3.2473   1.4989   1.5087  1.5337  1.5612  1.6044
+              untouched   3.2440   3.2457   3.2458  3.2469  3.2481  3.2504
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a   learn_b   0.4 min    10 min    20 min    40 min
+  compartment group                                                               
+  g4          a_only         1.0    0.9640    0.9596    0.9465    0.9327    0.9091
+              shared         1.0    1.3525    1.3423    1.3205    1.2965    1.2600
+              b_only         1.0  341.9825  340.6711  335.9955  331.0286  322.6669
+              untouched      1.0    2.1554    2.1902    2.6178    3.0620    3.9228
+  a1          a_only         1.0    0.9670    0.9619    0.9484    0.9341    0.9085
+              shared         1.0    1.3586    1.3456    1.3221    1.2974    1.2588
+              b_only         1.0 -862.6105 -857.8070 -845.4561 -831.8544 -810.5078
+              untouched      1.0    4.7583    4.9938    7.5807   10.2552   15.3930
+
+-- bank 0.00: overlap 0.0000, B taught at +200 ms, g4 km/vmax 100 ms, start 3.2677, a1 km/vmax 30 ms, start 3.2430
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5464  0.6137 0.5620  0.0244    1.0000
+    a learn_b  0.5778  0.6404 0.5923  0.0242    0.9308
+    a  10 min  0.5917  0.6013 0.5939  0.0279    0.9271
+    a  20 min  0.5992  0.6461 0.6101  0.0165    0.8902
+    a  40 min  0.6563  0.6338 0.6510  0.0269    0.7967
+    b learn_a  0.9924  0.9686 0.9861  0.0224    0.0310
+    b learn_b  0.5363  0.5947 0.5507  0.0192    1.0000
+    b  10 min  0.5506  0.5948 0.5614  0.0237    0.9761
+    b  20 min  0.5847  0.5884 0.5853  0.0237    0.9229
+    b  40 min  0.6102  0.6128 0.6106  0.0227    0.8667
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.3676   1.4627   1.4898  1.5665  1.6462  1.7762
+              b_only      3.2729   1.3593   1.3833  1.4659  1.5517  1.6896
+              untouched   3.2717   3.2750   3.2752  3.2786  3.2820  3.2883
+  a1          a_only      1.4854   1.5408   1.5497  1.5735  1.5986  1.6436
+              b_only      3.2528   1.4715   1.4814  1.5066  1.5344  1.5782
+              untouched   3.2436   3.2451   3.2452  3.2464  3.2476  3.2499
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a    learn_b    0.4 min     10 min     20 min     40 min
+  compartment group                                                                    
+  g4          a_only         1.0     0.9502     0.9359     0.8957     0.8539     0.7857
+              b_only         1.0 -2176.7517 -2149.4478 -2055.4104 -1957.7582 -1800.8806
+              untouched      1.0     2.2232     2.3258     3.5851     4.8574     7.2452
+  a1          a_only         1.0     0.9685     0.9635     0.9499     0.9356     0.9101
+              b_only         1.0  -233.7773  -232.4770  -229.1567  -225.4853  -219.7163
+              untouched      1.0    21.5530    22.9646    38.7112    54.9689    86.2140
+
+-- one fast 0.00: overlap 0.0000, B taught at +200 ms, g4 km/vmax 100 ms, start 3.2677, a1 km/vmax 100 ms, start 3.2677
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5464  0.5859 0.5556  0.0243    1.0000
+    a learn_b  0.5778  0.6197 0.5876  0.0239    0.9280
+    a  10 min  0.5917  0.5941 0.5922  0.0280    0.9175
+    a  20 min  0.5992  0.6512 0.6114  0.0163    0.8745
+    a  40 min  0.6563  0.6592 0.6569  0.0274    0.7719
+    b learn_a  0.9924  0.9692 0.9862  0.0225    0.0302
+    b learn_b  0.5363  0.5674 0.5439  0.0192    1.0000
+    b  10 min  0.5506  0.5818 0.5582  0.0235    0.9686
+    b  20 min  0.5847  0.5884 0.5853  0.0236    0.9092
+    b  40 min  0.6102  0.6332 0.6157  0.0230    0.8425
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.3676   1.4627   1.4898  1.5665  1.6462  1.7762
+              b_only      3.2729   1.3593   1.3833  1.4659  1.5517  1.6896
+              untouched   3.2717   3.2750   3.2752  3.2786  3.2820  3.2883
+  a1          a_only      1.3727   1.4599   1.4889  1.5655  1.6437  1.7790
+              b_only      3.2831   1.3548   1.3876  1.4697  1.5586  1.6917
+              untouched   3.2693   3.2713   3.2716  3.2751  3.2787  3.2853
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a    learn_b    0.4 min     10 min     20 min     40 min
+  compartment group                                                                    
+  g4          a_only         1.0     0.9502     0.9359     0.8957     0.8539     0.7857
+              b_only         1.0 -2176.7517 -2149.4478 -2055.4104 -1957.7582 -1800.8806
+              untouched      1.0     2.2232     2.3258     3.5851     4.8574     7.2452
+  a1          a_only         1.0     0.9541     0.9388     0.8985     0.8573     0.7860
+              b_only         1.0  -229.0713  -225.1637  -215.3639  -204.7634  -188.8792
+              untouched      1.0    17.5464    20.2191    49.1973    78.5994   132.9235
+
+-- one slow 0.00: overlap 0.0000, B taught at +200 ms, g4 km/vmax 30 ms, start 3.2430, a1 km/vmax 30 ms, start 3.2430
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5762  0.6137 0.5849  0.0249    1.0000
+    a learn_b  0.6001  0.6404 0.6095  0.0241    0.9408
+    a  10 min  0.5995  0.6013 0.5999  0.0279    0.9638
+    a  20 min  0.5934  0.6461 0.6058  0.0172    0.9497
+    a  40 min  0.6275  0.6338 0.6289  0.0264    0.8940
+    b learn_a  0.9921  0.9686 0.9858  0.0222    0.0331
+    b learn_b  0.5655  0.5947 0.5726  0.0194    1.0000
+    b  10 min  0.5653  0.5948 0.5724  0.0244    1.0004
+    b  20 min  0.5852  0.5884 0.5856  0.0241    0.9695
+    b  40 min  0.5868  0.6128 0.5931  0.0222    0.9521
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.4830   1.5435   1.5514  1.5742  1.5986  1.6401
+              b_only      3.2449   1.4747   1.4815  1.5055  1.5313  1.5746
+              untouched   3.2458   3.2485   3.2486  3.2497  3.2507  3.2529
+  a1          a_only      1.4854   1.5408   1.5497  1.5735  1.5986  1.6436
+              b_only      3.2528   1.4715   1.4814  1.5066  1.5344  1.5782
+              untouched   3.2436   3.2451   3.2452  3.2464  3.2476  3.2499
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a    learn_b    0.4 min     10 min     20 min     40 min
+  compartment group                                                                    
+  g4          a_only         1.0     0.9657     0.9612     0.9483     0.9344     0.9109
+              b_only         1.0 -4634.9178 -4617.0470 -4554.1579 -4486.5901 -4373.3058
+              untouched      1.0     2.2057     2.2429     2.7039     3.1822     4.1100
+  a1          a_only         1.0     0.9685     0.9635     0.9499     0.9356     0.9101
+              b_only         1.0  -233.7773  -232.4770  -229.1567  -225.4853  -219.7163
+              untouched      1.0    21.5530    22.9646    38.7112    54.9689    86.2140
+
+-- bank 0.33 erase: overlap 0.3333, B taught at -1200 ms, g4 km/vmax 100 ms, start 3.2677, a1 km/vmax 30 ms, start 3.2430
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5464  0.6137 0.5620  0.0245    1.0000
+    a learn_b  0.6682  0.7116 0.6782  0.0168    0.7347
+    a  10 min  0.6806  0.6705 0.6781  0.0246    0.7348
+    a  20 min  0.6802  0.7136 0.6880  0.0128    0.7124
+    a  40 min  0.7349  0.7005 0.7268  0.0290    0.6237
+    b learn_a  0.8408  0.8643 0.8460  0.0184    1.1986
+    b learn_b  0.8545  0.9309 0.8715  0.0153    1.0000
+    b  10 min  0.8521  0.9241 0.8680  0.0266    1.0276
+    b  20 min  0.8725  0.9161 0.8819  0.0287    0.9195
+    b  40 min  0.8882  0.9296 0.8974  0.0277    0.7982
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.3837   1.4719   1.4994  1.5765  1.6558  1.7852
+              shared      1.3402   2.4167   2.4388  2.4846  2.5358  2.6081
+              b_only      3.2663   2.8070   2.8122  2.8354  2.8608  2.9000
+              untouched   3.2719   3.2739   3.2742  3.2776  3.2810  3.2874
+  a1          a_only      1.5005   1.5560   1.5648  1.5884  1.6134  1.6581
+              shared      1.4453   2.5909   2.5989  2.6099  2.6233  2.6441
+              b_only      3.2473   3.0439   3.0468  3.0501  3.0556  3.0621
+              untouched   3.2440   3.2462   3.2463  3.2475  3.2487  3.2510
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a  learn_b  0.4 min   10 min   20 min   40 min
+  compartment group                                                          
+  g4          a_only         1.0   0.9533   0.9388   0.8981   0.8561   0.7876
+              shared         1.0   0.4442   0.4328   0.4092   0.3827   0.3454
+              b_only         1.0  79.2001  78.3181  74.3681  70.0381  63.3599
+              untouched      1.0   1.6994   1.8006   2.9714   4.1596   6.3919
+  a1          a_only         1.0   0.9681   0.9631   0.9496   0.9353   0.9096
+              shared         1.0   0.3638   0.3594   0.3533   0.3459   0.3343
+              b_only         1.0 -99.4256 -98.0004 -96.3746 -93.6917 -90.4355
+              untouched      1.0   6.0816   6.3129   8.9009  11.5632  16.6719
+
+-- one fast 0.33 erase: overlap 0.3333, B taught at -1200 ms, g4 km/vmax 100 ms, start 3.2677, a1 km/vmax 100 ms, start 3.2677
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5464  0.5859 0.5556  0.0244    1.0000
+    a learn_b  0.6682  0.6838 0.6718  0.0162    0.7386
+    a  10 min  0.6806  0.6555 0.6746  0.0249    0.7322
+    a  20 min  0.6802  0.7096 0.6871  0.0127    0.7041
+    a  40 min  0.7349  0.7142 0.7300  0.0295    0.6076
+    b learn_a  0.8408  0.8586 0.8447  0.0186    1.1110
+    b learn_b  0.8545  0.8809 0.8602  0.0154    1.0000
+    b  10 min  0.8521  0.8809 0.8582  0.0261    1.0143
+    b  20 min  0.8725  0.8771 0.8730  0.0288    0.9085
+    b  40 min  0.8882  0.8998 0.8907  0.0279    0.7820
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.3837   1.4719   1.4994  1.5765  1.6558  1.7852
+              shared      1.3402   2.4167   2.4388  2.4846  2.5358  2.6081
+              b_only      3.2663   2.8070   2.8122  2.8354  2.8608  2.9000
+              untouched   3.2719   3.2739   3.2742  3.2776  3.2810  3.2874
+  a1          a_only      1.3869   1.4718   1.5008  1.5768  1.6548  1.7894
+              shared      1.3362   2.4219   2.4518  2.4942  2.5430  2.6152
+              b_only      3.2770   2.8298   2.8421  2.8618  2.8885  2.9228
+              untouched   3.2697   3.2725   3.2728  3.2763  3.2799  3.2864
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a   learn_b   0.4 min    10 min    20 min    40 min
+  compartment group                                                               
+  g4          a_only         1.0    0.9533    0.9388    0.8981    0.8561    0.7876
+              shared         1.0    0.4442    0.4328    0.4092    0.3827    0.3454
+              b_only         1.0   79.2001   78.3181   74.3681   70.0381   63.3599
+              untouched      1.0    1.6994    1.8006    2.9714    4.1596    6.3919
+  a1          a_only         1.0    0.9549    0.9396    0.8992    0.8578    0.7864
+              shared         1.0    0.4407    0.4253    0.4034    0.3783    0.3411
+              b_only         1.0 -189.7625 -184.5238 -176.1143 -164.7386 -150.1077
+              untouched      1.0    6.2896    6.8980   13.4807   20.1326   32.4037
+
+-- one slow 0.33 erase: overlap 0.3333, B taught at -1200 ms, g4 km/vmax 30 ms, start 3.2430, a1 km/vmax 30 ms, start 3.2430
+C:\Users\skywa\Desktop\claude-code\Learn2Fly-wt\bank\bank.py:292: RuntimeWarning: invalid value encountered in divide
+  return strengths.assign(left=strengths.change.to_numpy() / wrote.reindex(key).to_numpy())
+the charge over pre, each output and the two summed, and the change left of the cue's own acquisition:
+  cue   stage  MBON05  MBON07    sum  sum_sd  retained
+    a learn_a  0.5761  0.6137 0.5848  0.0251    1.0000
+    a learn_b  0.6975  0.7116 0.7007  0.0184    0.7209
+    a  10 min  0.6975  0.6705 0.6911  0.0253    0.7440
+    a  20 min  0.6847  0.7136 0.6915  0.0133    0.7431
+    a  40 min  0.7202  0.7005 0.7155  0.0282    0.6853
+    b learn_a  0.8495  0.8643 0.8528  0.0182    1.6657
+    b learn_b  0.9063  0.9309 0.9116  0.0161    1.0000
+    b  10 min  0.8973  0.9241 0.9029  0.0281    1.0981
+    b  20 min  0.9114  0.9161 0.9119  0.0288    0.9963
+    b  40 min  0.9181  0.9296 0.9206  0.0273    0.8987
+each column's labelled strengths on its own output cell, against the pre-pairing state:
+  stage                  learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  compartment group                                                       
+  g4          a_only      1.4976   1.5529   1.5609  1.5838  1.6081  1.6494
+              shared      1.4578   2.5619   2.5674  2.5792  2.5932  2.6139
+              b_only      3.2393   3.0211   3.0217  3.0257  3.0307  3.0383
+              untouched   3.2459   3.2473   3.2474  3.2485  3.2496  3.2517
+  a1          a_only      1.5005   1.5560   1.5648  1.5884  1.6134  1.6581
+              shared      1.4453   2.5909   2.5989  2.6099  2.6233  2.6441
+              b_only      3.2473   3.0439   3.0468  3.0501  3.0556  3.0621
+              untouched   3.2440   3.2462   3.2463  3.2475  3.2487  3.2510
+of what A's pairing wrote in each group and column, the share left:
+  stage                  learn_a  learn_b  0.4 min   10 min   20 min   40 min
+  compartment group                                                          
+  g4          a_only         1.0   0.9683   0.9638   0.9507   0.9368   0.9131
+              shared         1.0   0.3826   0.3795   0.3729   0.3651   0.3536
+              b_only         1.0  43.0176  42.8997  42.1243  41.1706  39.6932
+              untouched      1.0   1.5723   1.6096   2.0416   2.4919   3.3659
+  a1          a_only         1.0   0.9681   0.9631   0.9496   0.9353   0.9096
+              shared         1.0   0.3638   0.3594   0.3533   0.3459   0.3343
+              b_only         1.0 -99.4256 -98.0004 -96.3746 -93.6917 -90.4355
+              untouched      1.0   6.0816   6.3129   8.9009  11.5632  16.6719
+
+A's retention while learning B, of A's own acquisition, summed readout:
+  stage                learn_a  learn_b  10 min  20 min  40 min
+  condition  arm                                               
+  0.33       bank          1.0   1.0608  1.0485  0.9958  0.8984
+             one fast      1.0   1.0555  1.0351  0.9756  0.8677
+             one slow      1.0   1.0812  1.1012  1.0755  1.0237
+  0.00       bank          1.0   0.9308  0.9271  0.8902  0.7967
+             one fast      1.0   0.9280  0.9175  0.8745  0.7719
+             one slow      1.0   0.9408  0.9638  0.9497  0.8940
+  0.33 erase bank          1.0   0.7347  0.7348  0.7124  0.6237
+             one fast      1.0   0.7386  0.7322  0.7041  0.6076
+             one slow      1.0   0.7209  0.7440  0.7431  0.6853
+the same on the strengths A's pairing wrote in the cells B never drives:
+  stage                            learn_a  learn_b  0.4 min  10 min  20 min  40 min
+  condition  arm      compartment                                                   
+  0.33       bank     g4               1.0   0.9486   0.9343  0.8938  0.8520  0.7839
+                      a1               1.0   0.9670   0.9619  0.9484  0.9341  0.9085
+             one fast g4               1.0   0.9486   0.9343  0.8938  0.8520  0.7839
+                      a1               1.0   0.9525   0.9372  0.8968  0.8556  0.7843
+             one slow g4               1.0   0.9640   0.9596  0.9465  0.9327  0.9091
+                      a1               1.0   0.9670   0.9619  0.9484  0.9341  0.9085
+  0.00       bank     g4               1.0   0.9502   0.9359  0.8957  0.8539  0.7857
+                      a1               1.0   0.9685   0.9635  0.9499  0.9356  0.9101
+             one fast g4               1.0   0.9502   0.9359  0.8957  0.8539  0.7857
+                      a1               1.0   0.9541   0.9388  0.8985  0.8573  0.7860
+             one slow g4               1.0   0.9657   0.9612  0.9483  0.9344  0.9109
+                      a1               1.0   0.9685   0.9635  0.9499  0.9356  0.9101
+  0.33 erase bank     g4               1.0   0.9533   0.9388  0.8981  0.8561  0.7876
+                      a1               1.0   0.9681   0.9631  0.9496  0.9353  0.9096
+             one fast g4               1.0   0.9533   0.9388  0.8981  0.8561  0.7876
+                      a1               1.0   0.9549   0.9396  0.8992  0.8578  0.7864
+             one slow g4               1.0   0.9683   0.9638  0.9507  0.9368  0.9131
+                      a1               1.0   0.9681   0.9631  0.9496  0.9353  0.9096
+acquisition, reported apart from retention: the summed charge over pre at the read after each pairing:
+  cue                       a               b        
+  stage               learn_a learn_b learn_a learn_b
+  condition  arm                                     
+  0.33       bank      0.5620  0.5354  0.8460  0.4999
+             one fast  0.5556  0.5309  0.8447  0.4949
+             one slow  0.5848  0.5511  0.8528  0.5182
+  0.00       bank      0.5620  0.5923  0.9861  0.5507
+             one fast  0.5556  0.5876  0.9862  0.5439
+             one slow  0.5849  0.6095  0.9858  0.5726
+  0.33 erase bank      0.5620  0.6782  0.8460  0.8715
+             one fast  0.5556  0.6718  0.8447  0.8602
+             one slow  0.5848  0.7007  0.8528  0.9116
+bank block wall 2569s
+
+Declared bounds:
+  holds: bank: block ran
+  holds: bank 0.33: no run censored
+  holds: bank 0.33: every strength finite in [0, W_MAX]
+  holds: bank 0.33: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: bank 0.33: the untouched cells' banked columns move under 0.05 over the run
+  holds: one fast 0.33: no run censored
+  holds: one fast 0.33: every strength finite in [0, W_MAX]
+  holds: one fast 0.33: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: one fast 0.33: the untouched cells' banked columns move under 0.05 over the run
+  holds: one slow 0.33: no run censored
+  holds: one slow 0.33: every strength finite in [0, W_MAX]
+  holds: one slow 0.33: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: one slow 0.33: the untouched cells' banked columns move under 0.05 over the run
+  holds: bank 0.00: no run censored
+  holds: bank 0.00: every strength finite in [0, W_MAX]
+  holds: bank 0.00: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: bank 0.00: the untouched cells' banked columns move under 0.05 over the run
+  holds: one fast 0.00: no run censored
+  holds: one fast 0.00: every strength finite in [0, W_MAX]
+  holds: one fast 0.00: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: one fast 0.00: the untouched cells' banked columns move under 0.05 over the run
+  holds: one slow 0.00: no run censored
+  holds: one slow 0.00: every strength finite in [0, W_MAX]
+  holds: one slow 0.00: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: one slow 0.00: the untouched cells' banked columns move under 0.05 over the run
+  holds: bank 0.33 erase: no run censored
+  holds: bank 0.33 erase: every strength finite in [0, W_MAX]
+  holds: bank 0.33 erase: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: bank 0.33 erase: the untouched cells' banked columns move under 0.05 over the run
+  holds: one fast 0.33 erase: no run censored
+  holds: one fast 0.33 erase: every strength finite in [0, W_MAX]
+  holds: one fast 0.33 erase: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: one fast 0.33 erase: the untouched cells' banked columns move under 0.05 over the run
+  holds: one slow 0.33 erase: no run censored
+  holds: one slow 0.33 erase: every strength finite in [0, W_MAX]
+  holds: one slow 0.33 erase: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  holds: one slow 0.33 erase: the untouched cells' banked columns move under 0.05 over the run
+  holds: bank over one fast at condition 0.33: A's retention at 40 min +0.8984 against +0.8677, gap +0.0308 above 0
+  MISS : bank over one slow at condition 0.33: A's retention at 40 min +0.8984 against +1.0237, gap -0.1253 above 0
+  holds: bank over one fast at condition 0.00: A's retention at 40 min +0.7967 against +0.7719, gap +0.0248 above 0
+  MISS : bank over one slow at condition 0.00: A's retention at 40 min +0.7967 against +0.8940, gap -0.0973 above 0
+  holds: bank over one fast at condition 0.33 erase: A's retention at 40 min +0.6237 against +0.6076, gap +0.0161 above 0
+  MISS : bank over one slow at condition 0.33 erase: A's retention at 40 min +0.6237 against +0.6853, gap -0.0616 above 0
+
+2584s; exit 1; 40/43 declared bounds hold

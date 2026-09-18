@@ -23,7 +23,7 @@ source connectomes and recordings
 | Batch execution and device state | `gpu.py`, `gpu/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
 | Persistent experiences and branches, probe rasters from a named stream through `run(key=...)` | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Bounded rule: compartments, doses, traces, affine maps, strengths; the transduction's saturable clearance and cooperative read | `plasticity.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
-| Model identity, a headline result's bundle and its check | `model_identity.py`, `research/assets/bundles/` | [Evidence conventions](research/methods/evidence.md) |
+| Model identity, a headline result's bundle, its archived copies and dirty patch, its check | `model_identity.py`, `research/assets/bundles/` | [Evidence conventions](research/methods/evidence.md) |
 | Test and benchmark commands | `tests/`, benchmark entry points | [Verification](docs/simulation/verification.md) |
 | Performance measurements | CPU and GPU kernels | [Benchmarks](benchmarks.md) |
 
@@ -52,9 +52,9 @@ source connectomes and recordings
 | The MBON's chloride reversal as one family's row with its scope printed, the KC-to-MBON pin, the MBON-to-DAN teaching loop | `teaching.py` | [Teaching loop](research/learning/teaching-loop.md) |
 | The voltage gate's argument under a commanded cue | `interference.py --voltage` | [The gate as a rule form](research/learning/gate.md) |
 | Matched-history contrasts under tonic activity, A then B, the association stream | `retention.py`, `interference.py` | [Retention](research/learning/retention.md) |
-| The compartment bank: constants by compartment column, two compartments on one KC code, the coupled multiscale comparator | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md) |
+| The compartment bank: constants by compartment column, two compartments on one KC code; the coupled multiscale comparator sized on three accounts | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md), [the cascade](research/learning/cascade.md) |
 | The induction rows: the ceiling's homogeneity, the sourced tonic rates, the per-preparation start, the dose and window curves, the sensor bracket, the receptor arms against Handler's messenger panels | `induction.py`, `learning.OneKC` | [Induction](research/learning/induction.md) |
-| Matched histories at one state, proactive interference against age, reminder recovery, Berry's rate windows, the explant's reads, the outputs silenced | `persistence.py`, `retention.py` | [Persistence](research/learning/persistence.md) |
+| Matched histories at one state, proactive interference against age, reminder recovery at two declared protocols with their delivery printed, Berry's rate windows, the explant's reads, the outputs silenced, Pribbenow's interventions by the operation each needs | `persistence.py`, `retention.py` | [Persistence](research/learning/persistence.md) |
 
 ## Boundaries
 

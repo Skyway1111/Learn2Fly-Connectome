@@ -1,0 +1,377 @@
+PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+
+== mapping: 226 uniglomerular PNs over 50 glomeruli; DoOR maps no receptor to ['DL2d', 'DL2v'], 17 PNs at rest under every odour; DoOR glomeruli without a MaleCNS ORN type: ['?', 'DL2d/v', 'VP1', 'VP4']
+  PN recruitment over the bank, prescribed rate above 23.8 Hz: 0.38 +- 0.14 against Turner's 0.59 +- 0.14; rate median 0 Hz, 15% above 0.9 R_max
+  laterality: [113, 113] PNs on ('L', 'R'); PN synapse-Hz per KC
+  class side  kcs  4O:1M  pentyl acetate
+    a/b    L  885 4831.0          6305.0
+    a/b    R  925 5380.0          6453.0
+  a'/b'    L  340 3735.0          4818.0
+  a'/b'    R  355 4385.0          5149.0
+      g    L  792 6062.0          6262.0
+      g    R  764 7053.0          6849.0
+Inada's preparation: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), KC reversal -78.4 mV against the network's -60
+
+== declared: Inada's hold, Chen's thresholds
+model: revision=5eafc8f2d5c279ab10685a3a9b6236a03ef89924+dirty code=e0e2cee6681287f4 graph=27e368cac915e7ba rules=bfbb84e87761737f
+  recruited on Turner's criterion over 25 odours, share of the class's cells, mean and SD across odours; 0 censored
+           a/b           a'/b'            g     
+             L       R       L       R    L    R
+  mean  0.0033  0.0139  0.0147  0.0485  0.0  0.0
+  sd    0.0037  0.0084  0.0167  0.0172  0.0  0.0
+  per class: a/b 0.0087 against Turner's 0.041, a'/b' 0.0319 against Turner's 0.107, g 0.0000 against Turner's 0.023; every KC 0.0094 against 0.06 +- 0.05
+
+  4O:1M, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        37.303      9.950    21.045    34.842   0.000  0.103  0.164
+    a/b    R -56.343        36.343     17.187    28.577    35.117   0.033  0.162  0.136
+  a'/b'    L -60.168        28.168      6.675    13.995    20.828   0.000  0.088  0.313
+  a'/b'    R -59.035        27.035     10.229    21.203    25.616   0.000  0.112  0.257
+      g    L -58.179        50.179     11.673    23.920    35.791   0.000  0.143  0.282
+      g    R -56.183        48.183     15.219    27.129    36.373   0.000  0.188  0.240
+    APL    R -51.759        19.759      3.233     3.233     3.233   0.000  3.746  0.086
+    APL    L -51.753        19.753      3.199     3.199     3.199   0.000  4.147  0.008
+
+  pentyl acetate, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        37.303     11.386    22.580    29.767    0.00  0.128  0.188
+    a/b    R -56.343        36.343     17.242    27.867    33.667    0.00  0.173  0.154
+  a'/b'    L -60.168        28.168      8.018    18.661    24.223    0.00  0.105  0.359
+  a'/b'    R -59.035        27.035     11.191    22.648    27.256    0.05  0.132  0.293
+      g    L -58.179        50.179     10.801    23.600    35.162    0.00  0.153  0.323
+      g    R -56.183        48.183     14.344    26.399    34.966    0.00  0.190  0.273
+    APL    R -51.759        19.759      3.740     3.740     3.740    0.00  4.290  0.098
+    APL    L -51.753        19.753      3.992     3.992     3.992    0.00  4.792  0.009
+  4O:1M onto MBON05: 3 plastic edges, 0 gamma-4 synapses of its 14996
+  4O:1M onto MBON21: 0 plastic edges, 0 gamma-4 synapses of its 3300
+  4O:1M onto MBON29: 0 plastic edges, 0 gamma-4 synapses of its 1472
+  4O:1M: the 8 output types its 31 cells reach by most synapses
+                     all    cue   share
+  output                               
+  MBON03(B'2mp)  24004.0  430.0  0.0179
+  MBON09(y3B'1)  63579.0  345.0  0.0054
+  MBON12(y2a'1)  22603.0  272.0  0.0120
+  MBON31(a'1a)   10493.0  254.0  0.0242
+  MBON06(B1>a)   25465.0  193.0  0.0076
+  MBON13(a'2)    10194.0  190.0  0.0186
+  MBON14(a3)     22217.0  188.0  0.0085
+  MBON07(a1)     22840.0  173.0  0.0076
+  pentyl acetate onto MBON05: 6 plastic edges, 0 gamma-4 synapses of its 14996
+  pentyl acetate onto MBON21: 0 plastic edges, 0 gamma-4 synapses of its 3300
+  pentyl acetate onto MBON29: 0 plastic edges, 0 gamma-4 synapses of its 1472
+  pentyl acetate: the 8 output types its 39 cells reach by most synapses
+                     all    cue   share
+  output                               
+  MBON03(B'2mp)  24004.0  595.0  0.0248
+  MBON09(y3B'1)  63579.0  495.0  0.0078
+  MBON12(y2a'1)  22603.0  326.0  0.0144
+  MBON31(a'1a)   10493.0  312.0  0.0297
+  MBON13(a'2)    10194.0  275.0  0.0270
+  MBON14(a3)     22217.0  218.0  0.0098
+  MBON06(B1>a)   25465.0  209.0  0.0082
+  MBON07(a1)     22840.0  209.0  0.0092
+  of pentyl acetate's gamma-4 synapses on MBON05, the share 4O:1M also drives: nan
+Inada's preparation: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), KC reversal -78.4 mV against the network's -60
+
+== Inada's hold, Inada's thresholds
+model: revision=5eafc8f2d5c279ab10685a3a9b6236a03ef89924+dirty code=e0e2cee6681287f4 graph=27e368cac915e7ba rules=d7f86cea16bbe963
+  recruited on Turner's criterion over 25 odours, share of the class's cells, mean and SD across odours; 0 censored
+           a/b           a'/b'               g        
+             L       R       L       R       L       R
+  mean  0.0620  0.0602  0.0524  0.0597  0.0452  0.0549
+  sd    0.0337  0.0288  0.0406  0.0266  0.0184  0.0245
+  per class: a/b 0.0611 against Turner's 0.041, a'/b' 0.0561 against Turner's 0.107, g 0.0499 against Turner's 0.023; every KC 0.0560 against 0.06 +- 0.05
+
+  4O:1M, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        18.303      4.895    11.151    17.486   0.050  0.103  0.788
+    a/b    R -56.343        17.343      7.923    13.403    16.194   0.083  0.162  0.764
+  a'/b'    L -60.168        16.168      3.997    10.696    17.161   0.033  0.084  1.468
+  a'/b'    R -59.035        15.035      6.284    13.250    18.994   0.150  0.079  1.209
+      g    L -58.179        22.179      7.154    17.185    20.118   0.100  0.143  1.355
+      g    R -56.183        20.183      9.149    17.595    24.025   0.150  0.188  1.355
+    APL    R -51.759        19.759     16.110    16.110    16.110   0.000 29.064  0.635
+    APL    L -51.753        19.753     15.308    15.308    15.308   0.000 26.620  0.250
+
+  pentyl acetate, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        18.303      5.657    12.651    16.690   0.050  0.128  0.930
+    a/b    R -56.343        17.343      7.126    13.442    18.047   0.083  0.173  0.934
+  a'/b'    L -60.168        16.168      5.148    12.508    16.531   0.083  0.085  1.650
+  a'/b'    R -59.035        15.035      6.192    13.816    18.933   0.150  0.098  1.478
+      g    L -58.179        22.179      7.846    18.596    24.594   0.067  0.154  1.599
+      g    R -56.183        20.183      8.778    18.329    23.914   0.167  0.190  1.655
+    APL    R -51.759        19.759     19.757    19.757    19.757   0.000 39.470  0.773
+    APL    L -51.753        19.753     18.313    18.313    18.313   0.000 34.010  0.323
+  4O:1M onto MBON05: 107 plastic edges, 1323 gamma-4 synapses of its 14996
+  4O:1M onto MBON21: 77 plastic edges, 350 gamma-4 synapses of its 3300
+  4O:1M onto MBON29: 106 plastic edges, 157 gamma-4 synapses of its 1472
+  4O:1M: the 8 output types its 289 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON09(y3B'1)       63579.0  4781.0  0.0752
+  MBON01(y5B'2a)      40888.0  3481.0  0.0851
+  MBON11(y1pedc>a/B)  41460.0  3379.0  0.0815
+  MBON05(y4>y1y2)     36320.0  3127.0  0.0861
+  MBON12(y2a'1)       22603.0  1740.0  0.0770
+  MBON14(a3)          22217.0  1626.0  0.0732
+  MBON06(B1>a)        25465.0  1599.0  0.0628
+  MBON07(a1)          22840.0  1489.0  0.0652
+  pentyl acetate onto MBON05: 83 plastic edges, 994 gamma-4 synapses of its 14996
+  pentyl acetate onto MBON21: 60 plastic edges, 262 gamma-4 synapses of its 3300
+  pentyl acetate onto MBON29: 78 plastic edges, 127 gamma-4 synapses of its 1472
+  pentyl acetate: the 8 output types its 330 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON09(y3B'1)       63579.0  4657.0  0.0732
+  MBON11(y1pedc>a/B)  41460.0  3281.0  0.0791
+  MBON01(y5B'2a)      40888.0  2758.0  0.0675
+  MBON03(B'2mp)       24004.0  2311.0  0.0963
+  MBON14(a3)          22217.0  2272.0  0.1023
+  MBON05(y4>y1y2)     36320.0  2234.0  0.0615
+  MBON06(B1>a)        25465.0  2067.0  0.0812
+  MBON07(a1)          22840.0  2067.0  0.0905
+  of pentyl acetate's gamma-4 synapses on MBON05, the share 4O:1M also drives: 0.6066
+
+== Chen's rest, Chen's thresholds
+model: revision=5eafc8f2d5c279ab10685a3a9b6236a03ef89924+dirty code=e0e2cee6681287f4 graph=27e368cac915e7ba rules=f7100e0d513fdd1d
+  recruited on Turner's criterion over 25 odours, share of the class's cells, mean and SD across odours; 0 censored
+           a/b           a'/b'            g     
+             L       R       L       R    L    R
+  mean  0.0045  0.0179  0.0399  0.0961  0.0  0.0
+  sd    0.0043  0.0104  0.0311  0.0283  0.0  0.0
+  per class: a/b 0.0114 against Turner's 0.041, a'/b' 0.0686 against Turner's 0.107, g 0.0000 against Turner's 0.023; every KC 0.0168 against 0.06 +- 0.05
+
+  4O:1M, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -50.908        30.908      7.329    16.672    29.200   0.000  0.103  0.166
+    a/b    R -49.871        29.871     13.123    23.243    28.315   0.050  0.162  0.142
+  a'/b'    L -46.988        14.988      2.879     7.693    13.453   0.000  0.088  0.318
+  a'/b'    R -45.438        13.438      4.942    10.884    15.072   0.117  0.112  0.268
+      g    L -49.430        41.430      7.849    17.867    28.023   0.000  0.143  0.285
+      g    R -47.405        39.405     10.239    20.883    27.684   0.000  0.188  0.251
+    APL    R -51.759        19.759      3.422     3.422     3.422   0.000  3.922  0.089
+    APL    L -51.753        19.753      3.457     3.457     3.457   0.000  4.201  0.009
+
+  pentyl acetate, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -50.908        30.908      8.106    17.939    24.211   0.000  0.128  0.191
+    a/b    R -49.871        29.871     12.813    22.087    27.881   0.000  0.173  0.161
+  a'/b'    L -46.988        14.988      3.650     9.100    13.420   0.017  0.105  0.365
+  a'/b'    R -45.438        13.438      4.927    12.118    14.941   0.133  0.132  0.304
+      g    L -49.430        41.430      7.208    16.640    28.552   0.000  0.153  0.327
+      g    R -47.405        39.405      9.612    19.851    25.255   0.000  0.190  0.285
+    APL    R -51.759        19.759      4.103     4.103     4.103   0.000  4.479  0.101
+    APL    L -51.753        19.753      3.992     3.992     3.992   0.000  4.863  0.010
+  4O:1M onto MBON05: 3 plastic edges, 0 gamma-4 synapses of its 14996
+  4O:1M onto MBON21: 0 plastic edges, 0 gamma-4 synapses of its 3300
+  4O:1M onto MBON29: 0 plastic edges, 0 gamma-4 synapses of its 1472
+  4O:1M: the 8 output types its 55 cells reach by most synapses
+                      all     cue   share
+  output                                 
+  MBON03(B'2mp)   24004.0  1008.0  0.0420
+  MBON09(y3B'1)   63579.0   819.0  0.0129
+  MBON13(a'2)     10194.0   519.0  0.0509
+  MBON12(y2a'1)   22603.0   513.0  0.0227
+  MBON31(a'1a)    10493.0   434.0  0.0414
+  MBON06(B1>a)    25465.0   266.0  0.0104
+  MBON02(B2B'2a)  18671.0   264.0  0.0141
+  MBON14(a3)      22217.0   253.0  0.0114
+  pentyl acetate onto MBON05: 8 plastic edges, 2 gamma-4 synapses of its 14996
+  pentyl acetate onto MBON21: 0 plastic edges, 0 gamma-4 synapses of its 3300
+  pentyl acetate onto MBON29: 0 plastic edges, 0 gamma-4 synapses of its 1472
+  pentyl acetate: the 8 output types its 88 cells reach by most synapses
+                               all     cue   share
+  output                                          
+  MBON03(B'2mp)            24004.0  2178.0  0.0907
+  MBON09(y3B'1)            63579.0  1724.0  0.0271
+  MBON13(a'2)              10194.0  1024.0  0.1005
+  MBON12(y2a'1)            22603.0   876.0  0.0388
+  MBON31(a'1a)             10493.0   717.0  0.0683
+  MBON15-like(a'1a'2)       3235.0   393.0  0.1215
+  MBON04(B'2mp_bilateral)   6803.0   356.0  0.0523
+  MBON02(B2B'2a)           18671.0   351.0  0.0188
+  of pentyl acetate's gamma-4 synapses on MBON05, the share 4O:1M also drives: 0.0000
+Inada's preparation: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), KC reversal -78.4 mV against the network's -60
+
+== Inada's hold, Inada's thresholds + 4 mV
+model: revision=5eafc8f2d5c279ab10685a3a9b6236a03ef89924+dirty code=e0e2cee6681287f4 graph=27e368cac915e7ba rules=ccceeaa29f3965f5
+  recruited on Turner's criterion over 25 odours, share of the class's cells, mean and SD across odours; 0 censored
+           a/b           a'/b'               g        
+             L       R       L       R       L       R
+  mean  0.1299  0.1626  0.0514  0.0835  0.0487  0.0735
+  sd    0.0549  0.0580  0.0359  0.0284  0.0162  0.0236
+  per class: a/b 0.1467 against Turner's 0.041, a'/b' 0.0678 against Turner's 0.107, g 0.0609 against Turner's 0.023; every KC 0.1003 against 0.06 +- 0.05
+
+  4O:1M, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        22.303      7.932    18.093    23.398   0.050  0.103  0.219
+    a/b    R -56.343        21.343     12.124    20.463    22.711   0.183  0.161  0.224
+  a'/b'    L -60.168        20.168      5.252    12.255    19.260   0.000  0.088  0.421
+  a'/b'    R -59.035        19.035      7.759    15.513    20.988   0.100  0.112  0.423
+      g    L -58.179        26.179      9.766    20.891    27.844   0.067  0.143  0.377
+      g    R -56.183        24.183     11.318    21.238    27.951   0.150  0.188  0.398
+    APL    R -51.759        19.759      7.426     7.426     7.426   0.000  6.446  0.133
+    APL    L -51.753        19.753      6.670     6.670     6.670   0.000  5.660  0.014
+
+  pentyl acetate, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        22.303      8.809    18.784    21.505   0.083  0.128  0.258
+    a/b    R -56.343        21.343     12.062    20.331    22.044   0.167  0.172  0.248
+  a'/b'    L -60.168        20.168      6.561    15.464    18.521   0.083  0.105  0.494
+  a'/b'    R -59.035        19.035      7.892    17.492    20.927   0.117  0.132  0.468
+      g    L -58.179        26.179      9.214    20.529    27.839   0.017  0.153  0.443
+      g    R -56.183        24.183     10.985    22.302    27.943   0.133  0.189  0.439
+    APL    R -51.759        19.759      7.570     7.570     7.570   0.000  7.220  0.150
+    APL    L -51.753        19.753      6.110     6.110     6.110   0.000  6.756  0.015
+  4O:1M onto MBON05: 110 plastic edges, 1387 gamma-4 synapses of its 14996
+  4O:1M onto MBON21: 85 plastic edges, 381 gamma-4 synapses of its 3300
+  4O:1M onto MBON29: 103 plastic edges, 158 gamma-4 synapses of its 1472
+  4O:1M: the 8 output types its 458 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON11(y1pedc>a/B)  41460.0  4696.0  0.1133
+  MBON09(y3B'1)       63579.0  4561.0  0.0717
+  MBON06(B1>a)        25465.0  3958.0  0.1554
+  MBON14(a3)          22217.0  3940.0  0.1773
+  MBON07(a1)          22840.0  3650.0  0.1598
+  MBON01(y5B'2a)      40888.0  3376.0  0.0826
+  MBON05(y4>y1y2)     36320.0  3008.0  0.0828
+  MBON02(B2B'2a)      18671.0  2799.0  0.1499
+  pentyl acetate onto MBON05: 83 plastic edges, 1014 gamma-4 synapses of its 14996
+  pentyl acetate onto MBON21: 68 plastic edges, 256 gamma-4 synapses of its 3300
+  pentyl acetate onto MBON29: 78 plastic edges, 136 gamma-4 synapses of its 1472
+  pentyl acetate: the 8 output types its 550 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON14(a3)          22217.0  5324.0  0.2396
+  MBON06(B1>a)        25465.0  5019.0  0.1971
+  MBON11(y1pedc>a/B)  41460.0  5006.0  0.1207
+  MBON07(a1)          22840.0  4783.0  0.2094
+  MBON09(y3B'1)       63579.0  4472.0  0.0703
+  MBON02(B2B'2a)      18671.0  3684.0  0.1973
+  MBON18(a2sc)        13925.0  3466.0  0.2489
+  MBON01(y5B'2a)      40888.0  2635.0  0.0644
+  of pentyl acetate's gamma-4 synapses on MBON05, the share 4O:1M also drives: 0.6696
+Inada's preparation: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), KC reversal -78.4 mV against the network's -60
+
+== Inada's hold, Inada's thresholds + 8 mV
+model: revision=5eafc8f2d5c279ab10685a3a9b6236a03ef89924+dirty code=e0e2cee6681287f4 graph=27e368cac915e7ba rules=84ba9e3d1266f898
+  recruited on Turner's criterion over 25 odours, share of the class's cells, mean and SD across odours; 0 censored
+           a/b           a'/b'               g        
+             L       R       L       R       L       R
+  mean  0.0842  0.1213  0.0289  0.0560  0.0255  0.0476
+  sd    0.0431  0.0460  0.0241  0.0179  0.0097  0.0154
+  per class: a/b 0.1031 against Turner's 0.041, a'/b' 0.0428 against Turner's 0.107, g 0.0363 against Turner's 0.023; every KC 0.0672 against 0.06 +- 0.05
+
+  4O:1M, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        26.303      8.965    19.587    27.401   0.050  0.103  0.190
+    a/b    R -56.343        25.343     14.058    23.926    26.347   0.133  0.161  0.184
+  a'/b'    L -60.168        24.168      5.978    12.727    20.031   0.000  0.088  0.364
+  a'/b'    R -59.035        23.035      8.853    18.520    24.903   0.067  0.112  0.348
+      g    L -58.179        30.179     10.753    22.915    30.960   0.017  0.143  0.326
+      g    R -56.183        28.183     12.841    25.183    31.908   0.100  0.188  0.326
+    APL    R -51.759        19.759      4.826     4.826     4.826   0.000  5.184  0.111
+    APL    L -51.753        19.753      4.876     4.876     4.876   0.000  4.845  0.011
+
+  pentyl acetate, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        26.303     10.016    20.632    25.467   0.050  0.128  0.222
+    a/b    R -56.343        25.343     14.132    23.642    26.091   0.150  0.172  0.206
+  a'/b'    L -60.168        24.168      7.266    16.272    21.615   0.017  0.105  0.425
+  a'/b'    R -59.035        23.035      9.250    19.930    22.754   0.050  0.132  0.390
+      g    L -58.179        30.179      9.930    22.108    28.541   0.017  0.153  0.381
+      g    R -56.183        28.183     12.386    23.688    31.447   0.050  0.190  0.366
+    APL    R -51.759        19.759      6.203     6.203     6.203   0.000  5.888  0.126
+    APL    L -51.753        19.753      4.833     4.833     4.833   0.000  5.724  0.013
+  4O:1M onto MBON05: 71 plastic edges, 906 gamma-4 synapses of its 14996
+  4O:1M onto MBON21: 58 plastic edges, 271 gamma-4 synapses of its 3300
+  4O:1M onto MBON29: 60 plastic edges, 94 gamma-4 synapses of its 1472
+  4O:1M: the 8 output types its 294 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON11(y1pedc>a/B)  41460.0  3022.0  0.0729
+  MBON06(B1>a)        25465.0  2716.0  0.1067
+  MBON14(a3)          22217.0  2675.0  0.1204
+  MBON07(a1)          22840.0  2547.0  0.1115
+  MBON09(y3B'1)       63579.0  2539.0  0.0399
+  MBON01(y5B'2a)      40888.0  1986.0  0.0486
+  MBON02(B2B'2a)      18671.0  1865.0  0.0999
+  MBON05(y4>y1y2)     36320.0  1723.0  0.0474
+  pentyl acetate onto MBON05: 49 plastic edges, 592 gamma-4 synapses of its 14996
+  pentyl acetate onto MBON21: 40 plastic edges, 149 gamma-4 synapses of its 3300
+  pentyl acetate onto MBON29: 41 plastic edges, 75 gamma-4 synapses of its 1472
+  pentyl acetate: the 8 output types its 359 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON14(a3)          22217.0  3734.0  0.1681
+  MBON06(B1>a)        25465.0  3510.0  0.1378
+  MBON07(a1)          22840.0  3381.0  0.1480
+  MBON11(y1pedc>a/B)  41460.0  3262.0  0.0787
+  MBON02(B2B'2a)      18671.0  2495.0  0.1336
+  MBON18(a2sc)        13925.0  2438.0  0.1751
+  MBON09(y3B'1)       63579.0  2350.0  0.0370
+  MBON22(calyx)       16084.0  1720.0  0.1069
+  of pentyl acetate's gamma-4 synapses on MBON05, the share 4O:1M also drives: 0.5625
+Inada's preparation: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), KC reversal -78.4 mV against the network's -60
+
+== Inada's hold, Inada's thresholds + 12 mV
+model: revision=5eafc8f2d5c279ab10685a3a9b6236a03ef89924+dirty code=e0e2cee6681287f4 graph=27e368cac915e7ba rules=1f19b0fc9f21f367
+  recruited on Turner's criterion over 25 odours, share of the class's cells, mean and SD across odours; 0 censored
+           a/b           a'/b'               g        
+             L       R       L       R       L       R
+  mean  0.0440  0.0794  0.0128  0.0325  0.0075  0.0237
+  sd    0.0291  0.0337  0.0134  0.0128  0.0037  0.0097
+  per class: a/b 0.0621 against Turner's 0.041, a'/b' 0.0228 against Turner's 0.107, g 0.0155 against Turner's 0.023; every KC 0.0375 against 0.06 +- 0.05
+
+  4O:1M, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        30.303      9.590    20.536    29.482   0.017  0.103  0.172
+    a/b    R -56.343        29.343     15.744    26.478    30.032   0.100  0.161  0.156
+  a'/b'    L -60.168        28.168      6.447    13.610    20.604   0.000  0.088  0.330
+  a'/b'    R -59.035        27.035      9.622    19.780    25.613   0.000  0.112  0.295
+      g    L -58.179        34.179     11.371    23.547    31.972   0.017  0.143  0.296
+      g    R -56.183        32.183     14.052    25.768    35.046   0.033  0.188  0.277
+    APL    R -51.759        19.759      3.973     3.973     3.973   0.000  4.347  0.096
+    APL    L -51.753        19.753      3.826     3.826     3.826   0.000  4.373  0.010
+
+  pentyl acetate, one trial, 60 KCs per class and side: mV before the odour, to threshold, the odour's peak above it; the APL rows are graded cells
+  class side  before  to_threshold  peak_mean  peak_p90  peak_max  spiked  ge_ns  gi_ns
+    a/b    L -57.303        30.303     10.944    21.801    28.955   0.017  0.128  0.199
+    a/b    R -56.343        29.343     15.858    26.125    30.024   0.100  0.173  0.176
+  a'/b'    L -60.168        28.168      7.753    18.033    23.429   0.000  0.105  0.382
+  a'/b'    R -59.035        27.035     10.464    21.480    26.188   0.017  0.132  0.334
+      g    L -58.179        34.179     10.479    23.016    31.319   0.017  0.153  0.343
+      g    R -56.183        32.183     13.494    25.617    33.264   0.017  0.190  0.313
+    APL    R -51.759        19.759      4.634     4.634     4.634   0.000  4.965  0.109
+    APL    L -51.753        19.753      4.509     4.509     4.509   0.000  5.109  0.011
+  4O:1M onto MBON05: 39 plastic edges, 519 gamma-4 synapses of its 14996
+  4O:1M onto MBON21: 35 plastic edges, 149 gamma-4 synapses of its 3300
+  4O:1M onto MBON29: 35 plastic edges, 51 gamma-4 synapses of its 1472
+  4O:1M: the 8 output types its 163 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON11(y1pedc>a/B)  41460.0  1692.0  0.0408
+  MBON06(B1>a)        25465.0  1596.0  0.0627
+  MBON14(a3)          22217.0  1548.0  0.0697
+  MBON07(a1)          22840.0  1426.0  0.0624
+  MBON09(y3B'1)       63579.0  1221.0  0.0192
+  MBON02(B2B'2a)      18671.0  1063.0  0.0569
+  MBON01(y5B'2a)      40888.0  1025.0  0.0251
+  MBON18(a2sc)        13925.0  1009.0  0.0725
+  pentyl acetate onto MBON05: 21 plastic edges, 204 gamma-4 synapses of its 14996
+  pentyl acetate onto MBON21: 19 plastic edges, 54 gamma-4 synapses of its 3300
+  pentyl acetate onto MBON29: 15 plastic edges, 23 gamma-4 synapses of its 1472
+  pentyl acetate: the 8 output types its 197 cells reach by most synapses
+                          all     cue   share
+  output                                     
+  MBON14(a3)          22217.0  2244.0  0.1010
+  MBON06(B1>a)        25465.0  2040.0  0.0801
+  MBON07(a1)          22840.0  1996.0  0.0874
+  MBON11(y1pedc>a/B)  41460.0  1746.0  0.0421
+  MBON18(a2sc)        13925.0  1481.0  0.1064
+  MBON02(B2B'2a)      18671.0  1413.0  0.0757
+  MBON22(calyx)       16084.0  1009.0  0.0627
+  MBON09(y3B'1)       63579.0   757.0  0.0119
+  of pentyl acetate's gamma-4 synapses on MBON05, the share 4O:1M also drives: 0.7696

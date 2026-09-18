@@ -1,6 +1,6 @@
 # Research review at e6fe6ae, 2026-09-16
 
-The dated source for the [roadmap's requirements](../../to-do.md#requirements-every-step-from-9-carries)
+The dated source for the [roadmap's requirements](../../to-do.md#requirements-every-step-carries)
 and for the seams added on this date. The review read the repository at `e6fe6ae`, the
 learning records, `plasticity.py`, `session.py` and `teaching.py`, the PC-ALM paper and code,
 and the underlying sources. It did not rerun the GPU experiments. Each of its claims that names

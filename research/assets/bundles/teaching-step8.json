@@ -33,5 +33,14 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/teaching-step8.log": "data/teaching-step8.log",
+  "data/teaching-step8-census.log": "data/teaching-step8-census.log",
+  "data/teaching-step8-reversal.log": "data/teaching-step8-reversal.log",
+  "data/teaching-step8-tests.log": "data/teaching-step8-tests.log",
+  "data/teaching-loops.parquet": "data/teaching-loops.parquet",
+  "data/teaching-dans.parquet": "data/teaching-dans.parquet",
+  "data/teaching-launch.parquet": "data/teaching-launch.parquet"
  }
 }

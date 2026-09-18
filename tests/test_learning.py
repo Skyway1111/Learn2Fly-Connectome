@@ -16,6 +16,16 @@ def test_verdict_fails_on_any_missed_or_missing_block() -> None:
     assert learning.verdict([]) == 1
 
 
+def test_an_unsupported_row_is_neither_held_nor_missed() -> None:
+    """An experiment the model cannot express scores nothing, and never counts as a pass."""
+    rows = [("handler", True), ("hige", False), ("pribbenow 3h", learning.UNSUPPORTED)]
+    assert learning.verdict(rows) == 1
+    assert learning.verdict(rows[:1] + rows[2:]) == 0
+    assert learning.verdict(rows[2:]) == 1  # nothing scored is not a pass
+    assert learning.tally(rows) == "1/2 declared bounds hold, 1 unsupported"
+    assert learning.tally(rows[:2]) == "1/2 declared bounds hold"
+
+
 STEP3 = learning.STEP3  # the step 3 rule: the closed forms' and the review probe's constants
 # The mAChR-B gate scales `eta_e` per spike, so the stored replay stays valid only because
 # `Rule.reads` logs the gated IP3 (research/learning/gate.md). One gated rule on each path:

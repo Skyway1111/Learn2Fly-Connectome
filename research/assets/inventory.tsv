@@ -136,6 +136,8 @@ olfaction-synapses	data/kazama-step2.log	historical run record	4981
 olfaction-synapses	data/kazama-step3.log	historical run record	4980	
 mushroom-body	data/build-mb-synapses.log	run record	5134	
 mushroom-body	data/conditioning-step1.log	run record	23167	
+mushroom-body	data/persistence-contracts.log	run record	14089	
+mushroom-body	data/bank-contracts-cascade.log	run record	4480	
 mushroom-body	data/probe-compartment-k.log	run record	2756	
 mushroom-body	data/probe_compartment_k.py	experiment script	2107	576f181d4702f2f081294d1d85ee4be74bec3ba357a272b72f307bd9c8f12e0f
 mushroom-body	data/kenyon-10a-circuit.log	historical run record	4536	

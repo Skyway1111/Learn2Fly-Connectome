@@ -33,5 +33,13 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/odour-step7-dose-bank.log": "data/odour-step7-dose-bank.log",
+  "data/odour-step7-dose-bank-held.log": "data/odour-step7-dose-bank-held.log",
+  "data/odour-step7-dose-dilution.log": "data/odour-step7-dose-dilution.log",
+  "data/odour-step7-dose-hallem.log": "data/odour-step7-dose-hallem.log",
+  "data/odour-step7-dose-pin-held.log": "data/odour-step7-dose-pin-held.log",
+  "data/odour-step7-dose-pin-unheld.log": "data/odour-step7-dose-pin-unheld.log"
  }
 }

@@ -186,3 +186,11 @@ def test_the_cascade_reads_its_first_variable() -> None:
     fly.step(-phi)
     assert fly.read(phi) == pytest.approx(-2.0)
     assert fly.read(np.array([0.0, 0.0, 1.0])) == 0.0
+
+
+def test_the_cascade_is_sized_on_the_rule_s_own_accounts() -> None:
+    """Allocated: the rule's states over two chains a unit; independent: its drivers, one chain."""
+    r = Rule.new(toy(BOTH), 1, "wt", TEST_RULE)
+    got = bank.sizings(r, 1)
+    assert got == {"allocated": r.states // 2, "independent": 2}  # one KC row in two columns
+    assert bank.Cascade(1, got["independent"]).state == 2

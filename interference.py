@@ -269,6 +269,12 @@ def off_target(rule: dict, hz: float, draws: int = WEAK_DRAWS) -> float:
 
 
 VOLTAGE_CELLS, VOLTAGE_MS, VOLTAGE_CUE_AT = 20, 1400.0, 200.0
+# The scope limit on the voltage form's verdict: a commanded cue forces KC terminals and drives
+# no synapse, so `v - v_rest` is zero on this instrument whatever the receptor would read.
+VOLTAGE_SCOPE = (
+    "voltage form: a commanded cue delivers no depolarization, so no instrument here "
+    "can decide it; its test is an odour-driven cue (research/learning/gate.md)"
+)
 
 
 def voltage_probe(circ: conditioning.Circuit, p: Params) -> pd.DataFrame:
@@ -331,6 +337,7 @@ def gate_forms(forms: dict[str, dict] = GATE_FORMS,
                       **{f"ratio_{hz:g}Hz": abs(weak[hz] / cued) for hz in rates},
                       "rest_31": measured["rest_31"], "moved_31": measured["moved_31"],
                       "s4_40_1": measured["s4_40_1"]})  # fmt: skip
+    rows.append((VOLTAGE_SCOPE, learning.UNSUPPORTED))
     return rows, pd.DataFrame(table)
 
 
@@ -361,17 +368,21 @@ class Fly:
         return phi @ self.w
 
 
+def drivers(comp: plasticity.Compartments) -> int:
+    """Pairs of KC row and compartment taking distinct updates: the independent adaptive state."""
+    # Strengths taking identical updates from identical starts are not separate degrees of
+    # freedom, so this count is the honest one (review after steps 3 and 4, finding 12).
+    return len({(int(comp.kc_row[e]), int(col)) for e, col in np.argwhere(comp.share > 0)})
+
+
 def budget(graph: connectome.Connectome, circ: conditioning.Circuit,
            fly: Fly) -> pd.DataFrame:  # fmt: skip
     """Both resource accounts, measured this run: the rule's state against the comparator's."""
-    # Strengths taking identical updates from identical starts are not separate degrees of
-    # freedom, so the driver count is the honest one (review after steps 3 and 4, finding 12).
     comp = learning.comps(graph, circ)
     rule = Rule.new(comp, 1)
     labelled = int(np.count_nonzero(comp.share))
-    drivers = len({(int(comp.kc_row[e]), int(col)) for e, col in np.argwhere(comp.share > 0)})
     return pd.DataFrame([{"rule_states": rule.states, "rule_bytes": rule.nbytes,
-                          "labelled": labelled, "drivers": drivers,
+                          "labelled": labelled, "drivers": drivers(comp),
                           "edges": int(comp.edges.size), "kc_rows": int(comp.kcs.size),
                           "compartments": len(plasticity.COMPARTMENTS),
                           "comparator_state": fly.state,
@@ -566,8 +577,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
             "data/interference-changes.parquet", index=False
         )
     result = learning.verdict(rows)
-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
     return result
 
 
@@ -590,6 +600,7 @@ if __name__ == "__main__":
         print(f"v - v_rest per probed KC under the commanded cue, {WEAK_HZ:g} Hz weak activity, "
               f"{VOLTAGE_MS:g} ms, wall {time.perf_counter() - t0:.1f}s")  # fmt: skip
         learning.show(got, 6)
+        print(VOLTAGE_SCOPE)
         raise SystemExit(0)
     if args.match:
         base = acquisition(plasticity.RULE)
@@ -606,8 +617,7 @@ if __name__ == "__main__":
               f"weak rate {WEAK_HZ:g} Hz, {WEAK_DRAWS} draws")  # fmt: skip
         learning.show(got, 4)
         code = learning.verdict(checks)
-        print(f"\n{time.perf_counter() - t0:.0f}s; exit {code}; "
-              f"{sum(bool(ok) for _, ok in checks)}/{len(checks)} declared bounds hold")  # fmt: skip
+        print(f"\n{time.perf_counter() - t0:.0f}s; exit {code}; {learning.tally(checks)}")
         raise SystemExit(code)
     if args.comparator:
         learning.show(comparator(conditioning.circuit(connectome.load())), 5)

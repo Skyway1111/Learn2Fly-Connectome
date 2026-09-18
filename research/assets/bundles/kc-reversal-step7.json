@@ -73,5 +73,16 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/kenyon-step7-ei-inada.log": "data/kenyon-step7-ei-inada.log",
+  "data/kenyon-step7-ei-60.log": "data/kenyon-step7-ei-60.log",
+  "data/kenyon-step7-ei-109.log": "data/kenyon-step7-ei-109.log",
+  "data/kenyon-step7-ei-loading.log": "data/kenyon-step7-ei-loading.log",
+  "data/kenyon-step7-ei-bank.log": "data/kenyon-step7-ei-bank.log",
+  "data/kenyon-step7-gabab-bank.log": "data/kenyon-step7-gabab-bank.log",
+  "data/kenyon-step7-graded.log": "data/kenyon-step7-graded.log",
+  "data/kenyon-step7-graded-pair.log": "data/kenyon-step7-graded-pair.log",
+  "data/kenyon-step7-apl-output.log": "data/kenyon-step7-apl-output.log"
  }
 }

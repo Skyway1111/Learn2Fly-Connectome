@@ -1,0 +1,184 @@
+                                 panel glomerulus         x   value   sem                   x_unit                    unit
+       S8B recovery after 50 to 200 Hz        VM2     0.331   0.243 0.143       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2   142.813   0.480 0.111       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2   285.294   0.763 0.094       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2   429.467   1.910 0.160       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2   573.622   2.403 0.139       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2   712.704   2.157 0.156       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2   856.877   2.393 0.181       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1001.049   2.490 0.181       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1143.513   2.360 0.212       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1285.995   2.677 0.174       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1428.459   2.193 0.198       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1572.631   2.763 0.229       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1713.422   2.493 0.135       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  1855.886   2.460 0.229       ms after the train                      pA
+       S8B recovery after 50 to 200 Hz        VM2  2000.041   2.633 0.260       ms after the train                      pA
+               S8D recovery after 7 Hz        VM2   507.496   0.463 0.055              ms of pause            of the first
+               S8D recovery after 7 Hz        VM2  1007.067   0.559 0.029              ms of pause            of the first
+               S8D recovery after 7 Hz        VM2  2005.927   0.496 0.041              ms of pause            of the first
+               S8D recovery after 7 Hz        VM2  5002.506   0.692 0.074              ms of pause            of the first
+               S8D recovery after 7 Hz        VM2  9996.805   0.913 0.038              ms of pause            of the first
+               S8D recovery after 7 Hz        VM2 30028.896   1.000 0.025              ms of pause            of the first
+                        S2a train 4 Hz        DM4    -0.970   1.001 0.019                       ms            of the first
+                        S2a train 4 Hz        DM4   250.190   0.727 0.009                       ms            of the first
+                        S2a train 4 Hz        DM4   501.349   0.565 0.036                       ms            of the first
+                        S2a train 4 Hz        DM4   750.660   0.483 0.018                       ms            of the first
+                        S2a train 4 Hz        DM4   999.958   0.462 0.020                       ms            of the first
+                        S2a train 4 Hz        DM4  1249.258   0.362 0.033                       ms            of the first
+                        S2a train 4 Hz        DM4  1500.416   0.397 0.033                       ms            of the first
+                        S2a train 4 Hz        DM4  1747.878   0.351 0.021                       ms            of the first
+                        S2a train 4 Hz        DM4  1997.176   0.383 0.019                       ms            of the first
+                        S2a train 4 Hz        DM4  2246.454   0.339 0.039                       ms            of the first
+                        S2a train 4 Hz        DM4  2499.495   0.315 0.025                       ms            of the first
+                        S2a train 4 Hz        DM4  2748.795   0.301 0.030                       ms            of the first
+                        S2a train 4 Hz        DM4  2998.093   0.277 0.019                       ms            of the first
+                        S8C train 7 Hz        VM2     0.000   7.281 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2   144.121   4.707 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2   288.243   4.483 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2   432.364   4.401 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2   576.485   3.337 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2   713.021   3.602 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2   857.143   3.337 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1001.264   3.363 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1145.386   3.214 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1289.507   2.961 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1426.043   3.275 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1570.164   3.452 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1714.286   3.105 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  1858.407   2.962 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2002.528   3.124 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2139.064   3.371 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2283.186   3.261 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2427.307   2.906 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2571.429   3.071 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2715.550   3.186 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  2859.671   3.200 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3003.793   3.071 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3140.329   3.473 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3284.450   3.227 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3428.571   3.084 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3572.693   3.480 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3716.814   3.595 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  3853.350   2.934 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  4991.150   3.875 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5135.272   3.398 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5279.393   3.097 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5423.515   3.330 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5567.636   2.920 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5704.172   3.623 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5848.293   3.460 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  5992.415   3.248 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  6136.536   3.562 0.000                       ms                      pA
+                        S8C train 7 Hz        VM2  6280.657   3.159 0.000                       ms                      pA
+                         8D train 7 Hz        VM2     0.000   8.620 0.000                       ms                      pA
+                         8D train 7 Hz        VM2   144.444   5.280 0.000                       ms                      pA
+                         8D train 7 Hz        VM2   288.889   4.240 0.000                       ms                      pA
+                         8D train 7 Hz        VM2   437.037   3.840 0.000                       ms                      pA
+                         8D train 7 Hz        VM2   581.481   3.960 0.000                       ms                      pA
+                         8D train 7 Hz        VM2   725.926   3.320 0.000                       ms                      pA
+                         8D train 7 Hz        VM2   870.370   3.140 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1018.519   3.360 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1162.963   3.800 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1303.704   2.820 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1451.852   3.080 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1596.296   3.140 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1740.741   2.880 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  1888.889   3.080 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2033.333   2.800 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2177.778   3.320 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2325.926   2.960 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2470.370   3.280 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2614.815   3.060 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2755.556   2.700 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  2903.704   2.600 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3048.148   2.880 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3192.593   3.100 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3340.741   3.260 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3485.185   2.840 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3629.630   3.520 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3777.778   3.800 0.000                       ms                      pA
+                         8D train 7 Hz        VM2  3922.222   2.460 0.000                       ms                      pA
+8G CV squared ratio on amplitude ratio        VM2     0.000   0.033 0.000                line at 0                   ratio
+8G CV squared ratio on amplitude ratio        VM2     1.000   0.962 0.000                line at 1                   ratio
+8G CV squared ratio on amplitude ratio        VM2     0.298   0.322 0.000 the cloud's ink centroid                   ratio
+8G CV squared ratio on amplitude ratio        VM2     0.123     NaN 0.000    the cloud's left edge                   ratio
+8G CV squared ratio on amplitude ratio        VM2     0.625     NaN 0.000   the cloud's right edge                   ratio
+                5c interspike interval        DM4    10.000   0.002 0.000                       ms             probability
+                5c interspike interval        DM4    20.000   0.003 0.000                       ms             probability
+                5c interspike interval        DM4    30.000   0.018 0.000                       ms             probability
+                5c interspike interval        DM4    40.000   0.056 0.000                       ms             probability
+                5c interspike interval        DM4    50.000   0.077 0.000                       ms             probability
+                5c interspike interval        DM4    60.000   0.079 0.000                       ms             probability
+                5c interspike interval        DM4    70.000   0.068 0.000                       ms             probability
+                5c interspike interval        DM4    80.000   0.060 0.000                       ms             probability
+                5c interspike interval        DM4    90.000   0.045 0.000                       ms             probability
+                5c interspike interval        DM4   100.000   0.044 0.000                       ms             probability
+                5c interspike interval        DM4   110.000   0.036 0.000                       ms             probability
+                5c interspike interval        DM4   120.000   0.033 0.000                       ms             probability
+                5c interspike interval        DM4   130.000   0.030 0.000                       ms             probability
+                5c interspike interval        DM4   140.000   0.024 0.000                       ms             probability
+                5c interspike interval        DM4   150.000   0.026 0.000                       ms             probability
+                5c interspike interval        DM4   160.000   0.023 0.000                       ms             probability
+                5c interspike interval        DM4   170.000   0.022 0.000                       ms             probability
+                5c interspike interval        DM4   180.000   0.019 0.000                       ms             probability
+                5c interspike interval        DM4   190.000   0.018 0.000                       ms             probability
+                5c interspike interval        DM4   200.000   0.016 0.000                       ms             probability
+                5c interspike interval        DM4   210.000   0.019 0.000                       ms             probability
+                5c interspike interval        DM4   220.000   0.018 0.000                       ms             probability
+                5c interspike interval        DM4   230.000   0.015 0.000                       ms             probability
+                5c interspike interval        DM4   240.000   0.016 0.000                       ms             probability
+                5c interspike interval        DM4   250.000   0.014 0.000                       ms             probability
+                5c interspike interval        DM4   260.000   0.015 0.000                       ms             probability
+                5c interspike interval        DM4   270.000   0.012 0.000                       ms             probability
+                5c interspike interval        DM4   280.000   0.011 0.000                       ms             probability
+                5c interspike interval        DM4   290.000   0.012 0.000                       ms             probability
+                5c interspike interval        DM4   300.000   0.012 0.000                       ms             probability
+                5c interspike interval        DM4   310.000   0.010 0.000                       ms             probability
+                5c interspike interval        DM4   320.000   0.012 0.000                       ms             probability
+                5c interspike interval        DM4   330.000   0.010 0.000                       ms             probability
+                5c interspike interval        DM4   340.000   0.011 0.000                       ms             probability
+                5c interspike interval        DM4   350.000   0.008 0.000                       ms             probability
+                5c interspike interval        DM4   360.000   0.008 0.000                       ms             probability
+                5c interspike interval        DM4   370.000   0.009 0.000                       ms             probability
+                5c interspike interval        DM4   380.000   0.008 0.000                       ms             probability
+                5c interspike interval        DM4   390.000   0.009 0.000                       ms             probability
+                5c interspike interval        DM4   400.000   0.009 0.000                       ms             probability
+                5c interspike interval        DM4   410.000   0.008 0.000                       ms             probability
+                5c interspike interval        DM4   420.000   0.007 0.000                       ms             probability
+                5c interspike interval        DM4   430.000   0.006 0.000                       ms             probability
+                5c interspike interval        DM4   440.000   0.007 0.000                       ms             probability
+                5c interspike interval        DM4   450.000   0.006 0.000                       ms             probability
+                5c interspike interval        DM4   460.000   0.007 0.000                       ms             probability
+                5c interspike interval        DM4   470.000   0.007 0.000                       ms             probability
+                5c interspike interval        DM4   480.000   0.005 0.000                       ms             probability
+                5c interspike interval        DM4   490.000   0.005 0.000                       ms             probability
+                5c interspike interval        DM4   500.000   0.006 0.000                       ms             probability
+                      5c interval tail        DM4   500.000   0.180 0.000       ms, the axis's end                   share
+                      5c interval tail        DM4   500.000 370.289 0.000       ms, the axis's end    mean ms past the end
+                      9C charge 100 ms        VM2    10.000   0.139 0.006                       Hz of the charge at 100 Hz
+                      9C charge 100 ms        VM2    15.000   0.223 0.029                       Hz of the charge at 100 Hz
+                      9C charge 100 ms        VM2    20.000   0.202 0.024                       Hz of the charge at 100 Hz
+                      9C charge 100 ms        VM2    30.000   0.338 0.036                       Hz of the charge at 100 Hz
+                      9C charge 100 ms        VM2    50.000   0.663 0.033                       Hz of the charge at 100 Hz
+                      9C charge 100 ms        VM2   100.000   1.000 0.000                       Hz of the charge at 100 Hz
+                      9C charge 100 ms        VM2   200.000   0.981 0.008                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2    10.000   0.277 0.068                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2    15.000   0.435 0.102                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2    20.000   0.592 0.128                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2    30.000   0.756 0.035                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2    50.000   1.077 0.095                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2   100.000   1.000 0.000                       Hz of the charge at 100 Hz
+                      9D charge 500 ms        VM2   200.000   0.872 0.064                       Hz of the charge at 100 Hz
+  S8D: 6 points, 1 - 0.581 exp(-t / 6.88 s) against the stated 7.5 s; the 7 Hz steady state 0.419 of the first event
+  S8B: 15 points every 142.8 ms, the 7 Hz test pulses; 2.63 pA (1 - exp(-t / 419 ms))
+  Supplementary Fig 2a: 13 points every 249.9 ms, the first 1.001, the last three 0.297
+  Fig 8D: 28 events, the first 8.62 pA, from event 15 on 0.353 of it
+  S8C: 38 events, the first 7.28 pA, from event 15 on 0.441 of it
+  S8C: its 1 s bar reads 1.066 s on the 7 Hz clock; the pause 1138 ms
+  Fig 5a: 2438 pairs, r 0.623 against the printed 0.64; amplitudes 11.8 +- 6.5 and 15.8 +- 9.0 pA
+  Fig 5c: 50 bins sum to 1.000, the mode 60 ms, the mean inside 164 ms; 3.44 Hz puts 0.180 of the intervals past the axis, 370 ms past it in the mean
+  Fig 8G: the grey line runs 0.033 to 0.962, slope 0.929; the cloud's ink centres on amplitude ratio 0.298, CV-squared ratio 0.322, and spans 0.123 to 0.625
+  Fig 9C charge 100 ms: 10 Hz 0.14 +- 0.01, 15 Hz 0.22 +- 0.03, 20 Hz 0.20 +- 0.02, 30 Hz 0.34 +- 0.04, 50 Hz 0.66 +- 0.03, 100 Hz 1.00 +- 0.00, 200 Hz 0.98 +- 0.01
+  Fig 9D charge 500 ms: 10 Hz 0.28 +- 0.07, 15 Hz 0.43 +- 0.10, 20 Hz 0.59 +- 0.13, 30 Hz 0.76 +- 0.03, 50 Hz 1.08 +- 0.10, 100 Hz 1.00 +- 0.00, 200 Hz 0.87 +- 0.06
+-> C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/trains.parquet, C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/pairs.parquet; check C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/trains.png: ok

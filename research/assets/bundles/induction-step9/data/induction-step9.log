@@ -1,0 +1,237 @@
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=65d077acd583a8ac
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the ceiling: gains {'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644}; Handler's pins {500.0: np.float64(0.35648095284104303), -1200.0: np.float64(2.349685889102036)}; the start as a share 0.4 of W_MAX
+   w_max  share_start  share_500  share_-1200      rest  rest_share  settled_h  rest_500  rest_-1200
+     8.0          3.2   0.356481     0.837511  3.086053    0.385757  12.666667  0.356481    0.862890
+    16.0          6.4   0.356481     0.837511  6.144097    0.384006  13.333333  0.356481    0.866140
+    32.0         12.8   0.356481     0.837511 12.324951    0.385155  14.000000  0.356481    0.864004
+
+== reachability: 25 values of eta_e, eta_a on the forward pin 0.3565 at each, every ratio read from that rule's own measured rest
+     eta_e   eta_a    rest  rest_share  settled_h  forward_from_rest  backward_from_rest  backward_fixed_point
+   0.00010 0.00005 0.17445     0.02181   16.00000            0.35648             0.43330               0.01404
+   0.00017 0.00005 0.18219     0.02277   16.00000            0.35648             0.46198               0.02330
+   0.00028 0.00005 0.19505     0.02438   16.00000            0.35648             0.50444               0.03863
+   0.00046 0.00005 0.21635     0.02704   16.00000            0.35648             0.56343               0.06393
+   0.00076 0.00005 0.25157     0.03145   16.00000            0.35648             0.63841               0.10545
+   0.00127 0.00005 0.30960     0.03870   16.00000            0.35648             0.72332               0.17303
+   0.00211 0.00005 0.40460     0.05058   16.00000            0.35648             0.80685               0.28151
+   0.00352 0.00005 0.55856     0.06982   16.00000            0.35648             0.87632               0.45183
+   0.00585 0.00005 0.87229     0.10904    6.66667            0.35648             0.87596               0.71008
+   0.00972 0.00005 1.09739     0.13717    4.66667            0.35648             0.98979               1.08133
+   0.01617 0.00005 1.68480     0.21060   12.00000            0.35648             0.95167               1.57504
+   0.02689 0.00005 2.44471     0.30559   12.66667            0.35648             0.90811               2.16457
+   0.04472 0.00005 3.38031     0.42254   12.00000            0.35648             0.84413               2.77633
+   0.07437 0.00005 4.39932     0.54991   10.66667            0.35648             0.76759               3.30996
+   0.12367 0.00005 5.36229     0.67029    8.66667            0.35648             0.69383               3.69009
+   0.20566 0.00005 6.17369     0.77171    6.66667            0.35648             0.63508               3.91536
+   0.34200 0.00005 6.82401     0.85300    5.33333            0.35648             0.59260               4.04370
+   0.56872 0.00005 7.26254     0.90782    4.00000            0.35648             0.56726               4.11976
+   0.94574 0.00005 7.55398     0.94425    3.33333            0.35648             0.55065               4.15958
+   1.57271 0.00005 7.72292     0.96537    2.00000            0.35648             0.54054               4.17457
+   2.61532 0.00005 7.83544     0.97943    2.00000            0.35648             0.53316               4.17752
+   4.34912 0.00005 7.89978     0.98747    1.33333            0.35648             0.52884               4.17770
+   7.23232 0.00005 7.93899     0.99237    1.33333            0.35648             0.52623               4.17770
+  12.02690 0.00005 7.96267     0.99533    1.33333            0.35648             0.52466               4.17770
+  20.00000 0.00005 7.97696     0.99712    1.33333            0.35648             0.52372               4.17770
+the backward pairing's own fixed point stays below the rest at every gain: 25 of 25 rows
+ceiling block wall 70s
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=eb5195aeb5a955a1
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the tonic rates: Vrontou Fig 4's six PPL1 baselines at one tiling cell, 72 h each, beside TONIC's 0.888657 Hz
+                type  dan_hz  w_star  rest_share   tau_min  tau_x_hz  closed_w  closed_tau_min
+         PPL1-alpha3 0.29160 3.28289     0.41036 796.57199 232.27657   3.28624       985.23826
+        PPL1-alpha'3 0.40768 3.29120     0.41140 571.86100 233.13819   3.28631       704.71468
+     PPL1-gamma1pedc 0.87386 3.29958     0.41245 266.85351 233.19314   3.28657       328.81540
+  PPL1-alpha2alpha'2 1.66488 3.27472     0.40934 133.01451 221.45268   3.28702       172.62859
+         PPL1-gamma1 1.97601 3.28237     0.41030 114.57389 226.39917   3.28719       145.46036
+  PPL1-gamma2alpha'1 2.19127 3.28352     0.41044  99.21633 217.41005   3.28731       131.17906
+rates block wall 13s
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=7ced7cb96d0490a3
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the start: gamma4 rests at 3.0861 and gamma1pedc at 3.1179; the fit's declared start is 1
+Handler's six intervals from explant start 1:
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.075, -1.2 s +1.350, -0.6 s +0.095, 0 s -0.720, 0.5 s -0.644, 6 s -0.004; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+Handler's six intervals from the tonic rest:
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: MISS
+  Spearman over the six 0.54 at least 0.8: MISS
+  the model's changes -6 s +0.017, -1.2 s -0.137, -0.6 s -0.538, 0 s -0.768, 0.5 s -0.644, 6 s -0.004; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+                      preparation  start  change_-6  change_-1.2  change_-0.6  change_0  change_0.5  change_6  forward_strength  forward_whole_cell_fall  one_pulse_strength  backward_strength
+         Handler, explant start 1 1.0000     0.0746       1.3497       0.0953   -0.7199     -0.6435   -0.0042               NaN                      NaN                 NaN                NaN
+          Handler, the tonic rest 3.0861     0.0170      -0.1371      -0.5381   -0.7677     -0.6435   -0.0042               NaN                      NaN                 NaN                NaN
+         Hige gamma1pedc, start 1 1.0000        NaN          NaN          NaN       NaN         NaN       NaN            0.5505                   0.3506              0.8204             4.3904
+  Hige gamma1pedc, the tonic rest 3.1179        NaN          NaN          NaN       NaN         NaN       NaN            0.4191                   0.5327              0.8185             1.6235
+start block wall 3s
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=32af9623d77a7262
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the dose: (1, 2, 4, 8, 16, 32, 64, 120) pulses at 2 Hz from each column's own rest; Hige S6F induces gamma1pedc LTD with 1 pulse where his alpha2sc protocol needs 120; tiling cells {'gamma4': 31, 'gamma1pedc': 1, 'alpha2sc': 1}
+  pulses                       1       2       4       8       16      32   64   120
+  clearance_ms compartment                                                          
+  30.0         alpha2sc     0.0306  0.2726  0.5277  0.8049  0.9788  0.9998  1.0  1.0
+               gamma1pedc   0.0306  0.2726  0.5277  0.8049  0.9788  0.9998  1.0  1.0
+               gamma4       0.0099  0.2560  0.4714  0.7747  0.9755  0.9998  1.0  1.0
+  100.0        alpha2sc     0.0770  0.3371  0.6215  0.8517  0.9822  0.9998  1.0  1.0
+               gamma1pedc   0.0770  0.3371  0.6215  0.8517  0.9822  0.9998  1.0  1.0
+               gamma4       0.0757  0.3361  0.6184  0.8502  0.9820  0.9998  1.0  1.0
+gamma1pedc's 1 pulse writes 0.0770, where alpha2sc's writes 0.0770 and only its 120 pulses write 1.0000: Hige induces LTD with one pulse in gamma1pedc and with 120 in alpha2sc, where four fail
+dose block wall 9s
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=33897ab0ceb7ba7c
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the window: the DAN train leading the cue by (0.5, 1.2, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0) s, from each column's own rest; Aso and Rubin read gamma1pedc relief at 20 to 60 s. A tiling count divides the dose, so the two rows differ only through the rest each settles at
+  lead_s          0.5      1.2      2.0      5.0      10.0  20.0  30.0  60.0
+  compartment                                                               
+  gamma1pedc  -0.48470 -0.09766  0.62290  0.04503  0.00001   0.0   0.0   0.0
+  gamma4      -0.48187 -0.09062  0.63637  0.04579  0.00001   0.0   0.0   0.0
+window block wall 3s
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=3b7fa8bcdbd46394
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the sensor bracket: off constants (700.0, 3000.0) ms at half-saturating dopamine (0.05, 10.0) pulse units, against Handler's 1899.03 ms train decay
+half-saturating dopamine 0.05: the largest off constant that pins a clearance is 1755 ms
+
+== candidate 3: sensor off 700 ms, K 0.05: 16 spikes per pulse; rule 2882a57738232c6e {'tau_k': 1000.0, 'eta_a': 9.376199735774305e-05, 'eta_e': 0.01635895568467608, 'km': 0.37274112156179906, 'vmax': 0.0037274112156179904, 'n_hill': 0.0, 'k_hill': 0.0}
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.002, -1.2 s +1.350, -0.6 s +0.051, 0 s -0.737, 0.5 s -0.644, 6 s -0.004; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+  31 tiling cells: rest 1.123 after 4.66667 h (steady-D closed form w* 1.189, tau 272.6 min); a read at rest moves the strength 0.0050; first post read retains 1.007; S4 strength over pre at 10 to 40 min [0.615, 0.636, 0.656, 0.675], whole-cell at 40 min 0.747
+  1 tiling cell: rest 1.112 after 4 h (steady-D closed form w* 1.189, tau 272.6 min); a read at rest moves the strength 0.0055; first post read retains 1.014; S4 strength over pre at 10 to 40 min [0.618, 0.643, 0.666, 0.69], whole-cell at 40 min 0.758
+  holds: the sign at 0 s: depression
+  holds: -6 s within 15% of the largest
+  holds: +6 s within 15% of the largest
+  holds: the zero crossing between -1.2 and 0 s
+  holds: Spearman over the six 1.00 at least 0.8
+  holds: unpaired: log change 1.83e-05 under 1e-3
+  holds: DopR1: no depression at +0.5 s
+  holds: DopR1: potentiation at -1.2 s
+  holds: DopR2: depression at +0.5 s
+  holds: DopR2: depression at -1.2 s
+  holds: Gq: no potentiation at -1.2 s
+  MISS : Hige forward: whole-cell reduction 30.7% at least 60%
+  holds: Hige CS-: reduction 10.2% in 10 to 45%
+  MISS : one pulse CS-: reduction 4.7% in 7 to 33%
+  holds: 31 tiling cells: a read at rest moves the strength 0.0050, under the trial CV 0.0155
+  holds: 31 tiling cells: half the pairing's depression at the first post read, 1.007
+  MISS : 1 tiling cell: S4 CS+ whole-cell 0.758 of pre at 40 min, at most 0.5
+half-saturating dopamine 10: the largest off constant that pins a clearance is 1796 ms
+
+== candidate 3: sensor off 700 ms, K 10: 16 spikes per pulse; rule d8d2b093e0d1fee6 {'tau_k': 1000.0, 'eta_a': 5.776886425820498e-05, 'eta_e': 0.03271627759227591, 'km': 0.17103866904361845, 'vmax': 0.0017103866904361845, 'n_hill': 0.0, 'k_hill': 0.0}
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.038, -1.2 s +1.350, -0.6 s +0.044, 0 s -0.727, 0.5 s -0.644, 6 s -0.004; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+  31 tiling cells: rest 2.692 after 12 h (steady-D closed form w* 2.893, tau 331.7 min); a read at rest moves the strength 0.0035; first post read retains 1.077; S4 strength over pre at 10 to 40 min [0.475, 0.5, 0.523, 0.545], whole-cell at 40 min 0.645
+  1 tiling cell: rest 2.735 after 11.3333 h (steady-D closed form w* 2.893, tau 331.7 min); a read at rest moves the strength 0.0039; first post read retains 1.082; S4 strength over pre at 10 to 40 min [0.479, 0.508, 0.535, 0.562], whole-cell at 40 min 0.658
+  holds: the sign at 0 s: depression
+  holds: -6 s within 15% of the largest
+  holds: +6 s within 15% of the largest
+  holds: the zero crossing between -1.2 and 0 s
+  holds: Spearman over the six 1.00 at least 0.8
+  holds: unpaired: log change 2.29e-05 under 1e-3
+  holds: DopR1: no depression at +0.5 s
+  holds: DopR1: potentiation at -1.2 s
+  holds: DopR2: depression at +0.5 s
+  holds: DopR2: depression at -1.2 s
+  holds: Gq: no potentiation at -1.2 s
+  MISS : Hige forward: whole-cell reduction 34.5% at least 60%
+  holds: Hige CS-: reduction 11.5% in 10 to 45%
+  MISS : one pulse CS-: reduction 4.6% in 7 to 33%
+  holds: 31 tiling cells: a read at rest moves the strength 0.0035, under the trial CV 0.0155
+  holds: 31 tiling cells: half the pairing's depression at the first post read, 1.077
+  MISS : 1 tiling cell: S4 CS+ whole-cell 0.658 of pre at 40 min, at most 0.5
+   k_hill  off_ms  largest_off_ms      km    vmax  held  rows  hige_forward  rest_31  s4_40_1
+     0.05   700.0      1755.28445 0.37274 0.00373  14.0  17.0       0.30699  1.12303  0.75785
+     0.05  3000.0      1755.28445     NaN     NaN   NaN   NaN           NaN      NaN      NaN
+    10.00   700.0      1795.99626 0.17104 0.00171  14.0  17.0       0.34534  2.69189  0.65830
+    10.00  3000.0      1795.99626     NaN     NaN   NaN   NaN           NaN      NaN      NaN
+sensor block wall 44s
+model: revision=039a9227a5306d6eea5172a339a828f4e96f137e+dirty code=b13a3b63dd41c435 graph=27e368cac915e7ba rules=41b10b66be0592e3
+rule: ae9328fed51a4237 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.469857741887107e-05, 'eta_e': 0.03813045670235644, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.15208375478899694, 'vmax': 0.0015208375478899694, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the messengers: every arm at the wild-type gains, no refit; Handler's Figs 6B, 6D, 6F and 6G are held out and Fig 5E's shapes are development data
+  isi_ms  -6000.0  -1200.0  -600.0    0.0      500.0    6000.0
+  arm                                                         
+  dopr1    1.0746   5.2674   3.6061   1.2459   1.0000   1.0000
+  dopr2    1.0000   0.3847   0.2520   0.2170   0.3565   0.9958
+  gq       1.0000   0.3847   0.2520   0.2170   0.3565   0.9958
+  wt       1.0746   2.3497   1.0953   0.2801   0.3565   0.9958
+wild-type cAMP over the six intervals: Spearman 0.829 against Fig 5E
+wild-type ER release over the six intervals: Spearman 0.986 against Fig 5E
+   eta_e_scale  wt_backward  dopr1_backward
+           0.1       0.6662          1.6284
+           0.3       1.1604          2.7211
+           1.0       2.3497          5.2674
+           3.0       3.5823          7.5836
+          10.0       4.0635          7.9994
+Handler's wild-type backward pin is 2.3497 and his DopR1 backward 1.6982, below it; the arm's ratio is above the wild type's at every gain
+messengers block wall 1s
+
+Declared bounds:
+  holds: ceiling: block ran
+  holds: ceiling: the pinned ratios from a common share spread 6.8e-17, within 1e-12: the ceiling is a scale and not headroom
+  MISS : ceiling: some ceiling reaches Handler's backward pin 2.350 from its own rest, best 0.8661
+  holds: ceiling: block ran
+  MISS : reachability: some gain pair reaches the backward pin 2.350 from its own rest, best 0.9898
+  holds: rates: block ran
+  holds: rates: the resting share spreads 0.0076 across the six sourced rates, within 0.05: the rest is the gain ratio and not the rate
+  holds: rates: the relaxation time constant times the rate spreads 0.0726, within 0.15: a rate sets the clock and not the resting point
+  holds: start: block ran
+  holds: start explant start 1: the sign at 0 s: depression
+  holds: start explant start 1: -6 s within 15% of the largest
+  holds: start explant start 1: +6 s within 15% of the largest
+  holds: start explant start 1: the zero crossing between -1.2 and 0 s
+  holds: start explant start 1: Spearman over the six 1.00 at least 0.8
+  holds: start the tonic rest: the sign at 0 s: depression
+  holds: start the tonic rest: -6 s within 15% of the largest
+  holds: start the tonic rest: +6 s within 15% of the largest
+  MISS : start the tonic rest: the zero crossing between -1.2 and 0 s
+  MISS : start the tonic rest: Spearman over the six 0.54 at least 0.8
+  MISS : Hige backward from start 1: strength ratio 4.3904 is the null Fig 1J reads, within 0.25
+  MISS : Hige backward from the tonic rest: strength ratio 1.6235 is the null Fig 1J reads, within 0.25
+  holds: dose: block ran
+  MISS : dose: one pulse writes less in alpha2sc than in gamma1pedc, 0.0770 against 0.0770, as Hige's two protocols order them
+  holds: window: block ran
+  MISS : window: at a 20 s lead gamma1pedc still writes 0.0000 of its peak, at least 0.5
+  holds: sensor: block ran
+  holds: sensor: an off constant of 700 ms pins a clearance at half-saturating dopamine 0.05
+  MISS : sensor: an off constant of 3000 ms pins a clearance at half-saturating dopamine 0.05
+  holds: sensor: an off constant of 700 ms pins a clearance at half-saturating dopamine 10
+  MISS : sensor: an off constant of 3000 ms pins a clearance at half-saturating dopamine 10
+  holds: messengers: block ran
+  holds: messengers: wild-type cAMP shape 0.829 against Fig 5E, at least 0.8
+  holds: messengers: wild-type ER release shape 0.986 against Fig 5E, at least 0.8
+  holds: messengers: DopR1 forward plasticity 1.000 against Fig 6F's 1.230, within 25%
+  MISS : messengers: DopR1 backward plasticity 5.267 against Fig 6F's 1.698, within 25%
+  MISS : messengers: DopR1 forward cAMP 0.000 of wild type against Fig 6B's 0.252, within 30%
+  MISS : messengers: DopR1 backward cAMP 0.000 of wild type against Fig 6B's 0.257, within 30%
+  MISS : messengers: DopR1 backward ER 1.000 of wild type against Fig 6D's 0.731, within 30%
+  holds: messengers: DopR2 forward plasticity 0.356 against Fig 6G's 0.425, within 25%
+  holds: messengers: DopR2 backward plasticity 0.385 against Fig 6G's 0.367, within 25%
+  holds: messengers: DopR2 forward cAMP 1.000 of wild type against Fig 6B's 1.190, within 30%
+  holds: messengers: DopR2 backward cAMP 1.000 of wild type against Fig 6B's 1.300, within 30%
+  holds: messengers: DopR2 backward ER 0.000 of wild type against Fig 6D's -0.024, both under 0.1
+  holds: messengers: wild-type forward ER release 0.000 of the backward release against Fig 6D's 0.088, both under 0.1
+  MISS : messengers: the DopR1 arm writes at all under forward pairing, strength ratio 1.00000
+  MISS : messengers: one potentiation gain holds Fig 6E's 2.350 and Fig 6F's 1.698 together, within 25%
+
+145s; exit 1; 30/46 declared bounds hold

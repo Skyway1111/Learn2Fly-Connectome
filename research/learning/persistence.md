@@ -6,7 +6,10 @@ rows print their spread where one turns on a difference. Evidence: `data/persist
 and `.parquet`, bundle `persistence-step9`. Rule `dfacca024c1686ca`, the frozen circuit
 `conditioning.FROZEN`, `learning.TONIC`, weak activity at the sourced 0.5 Hz. The plan is
 [2026-09-16-persistence](../../docs/plans/2026-09-16-persistence.md); rows 1 to 3 are
-[the induction rows](induction.md).
+[the induction rows](induction.md). Rerun on 2026-09-17 under the corrected contracts of the
+[review of 85ce80c](../validation/research-review-2026-09-17.md), `data/persistence-contracts.log`,
+bundle `persistence-contracts`: every unchanged block reproduces to the digit, and rows 4 and 5
+below carry the corrected forms.
 
 ## The findings
 
@@ -24,7 +27,7 @@ store to find at matched state, in the synapse or in the recurrent circuit.
 | Target | What the source reads | What the model reads |
 |---|---|---|
 | Zhao Fig 2B, proactive interference at 0 to 20 min | the index falls to 0.651 of an untrained fly's at 0 min and recovers to 0.859 by 20 min, losing 0.60 of the interference | B's write is 0.744 of the untrained branch's at 0 min and 0.767 at 20 min, losing **0.090**: the size is right and the time course is not |
-| Yang Fig 1c, three reminders at 24 h | 0.118 of acquisition before them, 0.537 after | 0.0031 before, **0.0024** after, falling on six draws of six: every reminder contracts |
+| Yang Fig 1c, three reminders at 24 h | 0.118 of acquisition before them, 0.537 after | 0.0031 before, **0.0024** after with 1 s reminders, 0.0033 before and **0.0002** after at Yang's 1 min durations, falling on six draws of six either way: every reminder contracts. A reduced diagnostic: the instrument has no context input and no PPL1-alpha'2alpha2 route, so the comparison is unsupported |
 | Hige Fig S4C, four reads to 40 min | the CS+ holds at 0.18 to 0.35 of pre | 0.457 rising to 0.548: the reads erase |
 
 **Forgetting is the write rule on background in sign, and not in its receptor.** Berry's three
@@ -47,22 +50,38 @@ From gamma1pedc's tonic rest 3.2194, on the silent background:
 Pribbenow 2022 pairs focal acetylcholine with optogenetic dopamine in an explant under TTX,
 with no KC axonal calcium and no KC release, and reads a rise in the M6 dendrite's response
 (Fig 3h, n 18, blocked by alpha2 knockdown). **The model's write there is exactly zero**: its
-potentiation arm reads IP3 at a KC spike. Each intervention as an operation on this model:
+potentiation arm reads IP3 at a KC spike. The operations his six interventions distinguish, and
+which this model has, `persistence.OPERATIONS`:
 
-| Intervention | Operation | Expressible |
-|---|---|---|
-| KC output blocked in training, appetitive memory lost (Fig 1b) | none: the rule reads KC spikes, not KC release | no |
-| KC output blocked in training, aversive memory intact (Fig 1a) | the rule writes either way | yes |
-| acetylcholine and dopamine with no KC spike (Fig 3h) | the potentiation arm reads IP3 at a KC spike | no |
-| nAChR alpha5 knocked down, appetitive induction lost (Fig 2a) | no postsynaptic receptor state exists | no |
-| alpha2 or Dlg knocked down, 3 h expression lost (Fig 2b) | a scale on the output cell's input, no change of state | yes |
-| alpha2 turnover changes after odour and dopamine (Fig 6) | no receptor pool is modelled | no |
+| Operation | In this model |
+|---|---|
+| stop KC spikes | yes: no cue is commanded |
+| block KC release | yes, on the network: `Connectome.silenced` zeroes a KC's out-weights while it spikes and the rule reads it |
+| apply acetylcholine | no: the model has no transmitter input apart from a presynaptic spike |
+| release dopamine | yes: a commanded DAN train |
+| change postsynaptic receptors | no: a scale on the output's input is a gain, not the named mechanism |
 
-Two of six. **The declared observation that requires a postsynaptic state is Fig 3h**: a rise
-in the postsynaptic response induced with no presynaptic spike. Row 2 names the same missing
-operation from Handler's side, where DopR1 flies potentiate 1.23-fold under forward pairing and
-the model writes exactly 1.00000 ([induction](induction.md)). One presynaptic efficacy read at
-a KC spike cannot carry either.
+| Intervention | Needs | In this model | Expressible |
+|---|---|---|---|
+| KC output blocked in training, appetitive memory lost (Fig 1b) | block KC release | the rule reads spikes, so it predicts the write unchanged: a miss, not run | yes |
+| KC output blocked in training, aversive memory intact (Fig 1a) | block KC release | the same prediction, which holds this row, not run | yes |
+| acetylcholine and dopamine with no KC spike (Fig 3h) | stop KC spikes, apply acetylcholine, release dopamine | no acetylcholine operation | no |
+| nAChR alpha5 knocked down, appetitive induction lost (Fig 2a) | change postsynaptic receptors | no postsynaptic state | no |
+| alpha2 or Dlg knocked down, 3 h expression lost (Fig 2b) | change postsynaptic receptors | an output gain would stand in for the mechanism | no |
+| alpha2 turnover changes after odour and dopamine (Fig 6) | change postsynaptic receptors | no receptor pool | no |
+
+Two of six, and not the two the first record counted. Figs 1a and 1b are expressible through a
+release block the network already has, with predictions 9R runs, one holding and one missing.
+Fig 2b was counted expressible as "a scale on the output cell's input", which is a gain and not
+the named mechanism. **Fig 3h is unsupported, not a miss.** The first record scored the
+dopamine-alone zero against Pribbenow's rise with `wrote != 0`, a test a dopamine-only writer
+would pass for the wrong reason ([review](../validation/research-review-2026-09-17.md)). Until
+the model can apply acetylcholine, no number of its own can pass or fail that comparison, and
+the row prints `n/a`. What stands: the declared observation that requires a postsynaptic state
+is Fig 3h, a rise in the postsynaptic response induced with no presynaptic spike. Row 2 names
+the same missing operation from Handler's side, where DopR1 flies potentiate 1.23-fold under
+forward pairing and the model writes exactly 1.00000 ([induction](induction.md)). One
+presynaptic efficacy read at a KC spike cannot carry either.
 
 ## Row 5: state sufficiency
 
@@ -92,12 +111,31 @@ the same from the other side: overexpressing CSW in gamma neurons abolishes proa
 interference while leaving single-task learning and 3 h memory intact, so the state that
 carries it is not the stored strength.
 
-**Yang's reminders.** One pairing at gamma1pedc's tiling, then 24 h of background, then three
-cue-only reminders 15 min apart, against a mock-trained history on the same background.
+**Yang's reminders, a reduced diagnostic at two declared protocols.** Yang trains a 1 min odour
+with 12 shocks at 5 s intervals, then at 24 h gives three 1 min reminders 15 min apart in the
+training chamber and tests about 1 h after the last. The first record ran `RECORD`'s 1 s cue and
+1 s reminders throughout and read its test 30 min after the third reminder's onset, so its
+reminders were sixty times shorter than the ones it was compared with. `persistence.Recovery`
+declares each protocol's geometries, and the block prints what its event list delivered before
+the run. One pairing at gamma1pedc's tiling, 24 h of background, three cue-only reminders,
+against a mock-trained history on the same background:
 
-| Read | acquisition | before the reminders | after three | Yang |
-|---|---:|---:|---:|---|
-| Contrast, of acquisition | 1.000 | 0.00312 | 0.00235 | 0.118 rising to 0.537 |
+| Protocol | Delivered | Acquisition | Before the reminders | After the test |
+|---|---|---:|---:|---:|
+| RECORD's 1 s cues, the recorded diagnostic | cue 1,000 ms at 20 Hz, 20 spikes; 4 pulses over 1,725 ms; 3 reminders of 1,000 ms; the test 30 min after the last | +1.916 | 0.00312 of acquisition | 0.00235 |
+| Yang's durations | cue 60,000 ms at 20 Hz, 1,200 spikes; 12 pulses over 55,225 ms; 3 reminders of 60,000 ms; the test 61 min after the last | **-0.629** | 0.00327 | 0.00021 |
+| Yang Fig 1c | | | 0.118 | 0.537 |
+
+The recorded arm reproduces its record. Yang's durations show two things the 1 s geometry hid.
+Under this rule the training nets **potentiation**: 1,200 commanded spikes read the IP3 that 12
+bursts build, where a 1 s cue's 20 spikes leave the coincidence depression ahead. A KC firing at
+20 Hz for a minute is `learning.minute()`'s convention and an assumption, since odour responses
+are phasic, so the sign belongs to that reduction as much as to the rule. And 1 min reminders
+contract the contrast fifteen-fold where 1 s reminders took a quarter, on every draw of six: the
+affine erasure scales with the reminder's spikes. Both arms answer the structural question, does
+any recoverable information survive the background, and both answer no. Neither reproduces Yang.
+The instrument carries no training context and no PPL1-alpha'2alpha2 route, so the comparison
+with his 0.537 prints unsupported, and a reproduction is 9R's.
 
 The model forgets 40 times further than the fly by 24 h and **cannot recover at all**: under
 matched drives every update is affine, so a read contracts a contrast and never restores one.
@@ -169,7 +207,8 @@ criterion.
 
 The 24 h and 4 day horizons run on `learning.OneKC`, where the bank's entry measured the
 instrument within 0.009 of the network on one read schedule; every row under 40 min runs on the
-network. The TrpA1 drive is ten times the tonic rate, an assumption: Berry reports no rate.
+network. Both recovery protocols command the KC at 20 Hz for the cue's whole duration, which
+Yang's arm assumes for a minute. The TrpA1 drive is ten times the tonic rate, an assumption: Berry reports no rate.
 Zhao's and Yang's numbers are behavioural performance indices and the model's are strengths, so
 each row compares a direction and a fold change, never a unit. The matched histories use one
 cue and one compartment, and a history that differs in its whole experience is a different

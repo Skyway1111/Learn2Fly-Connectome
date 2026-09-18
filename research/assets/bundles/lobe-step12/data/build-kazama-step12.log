@@ -1,0 +1,108 @@
+2A uEPSC            239 ms over 255 px; bar 37 px vertical, 53 px horizontal at (255, 286)
+2A uEPSP            240 ms over 255 px; bar 37 px vertical, 53 px horizontal at (255, 286)
+2C spontaneous      209 ms over 227 px; bar 56 px vertical, 54 px horizontal at (407, 584)
+2C evoked           103 ms over 113 px; bar 56 px vertical, 54 px horizontal at (407, 584)
+7A whole-cell      1993 ms over 320 px; bar 23 px vertical, 40 px horizontal at (234, 304)
+                                   observable glomerulus    value    sem   n     unit                            source    t_ms  v_mv
+                                   uEPSC peak        VM2   15.927    NaN   1       pA      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                                 uEPSC charge        VM2  299.419    NaN   1    pA ms      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                                   uEPSP peak        VM2    6.233    NaN   1       mV      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                             uEPSP half-width        VM2   26.000    NaN   1       ms      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                                   event rate        DM4   42.857 14.286   9 events/s      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                              event amplitude        DM4   12.535  4.302   9       pA      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                        evoked 4 Hz amplitude        DM4   12.808    NaN   1       pA      Kazama and Wilson 2008 Fig 2     NaN   NaN
+                                   voltage SD               3.404    NaN   1       mV    Gouwens and Wilson 2009 Fig 7A     NaN   NaN
+                                   uEPSP text               6.190  0.450  23                Kazama and Wilson 2008 text     NaN   NaN
+                                   uEPSC text              29.000  2.600  45                Kazama and Wilson 2008 text     NaN   NaN
+                             spontaneous EPSC              10.600  1.200   3                Kazama and Wilson 2008 text     NaN   NaN
+                             evoked 4 Hz EPSC              10.700  2.600   3                Kazama and Wilson 2008 text     NaN   NaN
+                                        mEPSC               1.710  0.040  18                Kazama and Wilson 2008 text     NaN   NaN
+                                        uEPSC        DM6   13.036  2.995   9       pA     Kazama and Wilson 2008 Fig 4A     NaN   NaN
+                                        uEPSC        VM2   12.751  2.282  10       pA     Kazama and Wilson 2008 Fig 4A     NaN   NaN
+                                        uEPSC        DL5   36.851  3.422   9       pA     Kazama and Wilson 2008 Fig 4A     NaN   NaN
+                                        uEPSC        DM4   40.986  3.993  10       pA     Kazama and Wilson 2008 Fig 4A     NaN   NaN
+                                        uEPSP        DM6    5.479  0.811   7       mV     Kazama and Wilson 2008 Fig 4B     NaN   NaN
+                                        uEPSP        VM2    5.332  0.688   5       mV     Kazama and Wilson 2008 Fig 4B     NaN   NaN
+                                        uEPSP        DL5    7.002  0.786   5       mV     Kazama and Wilson 2008 Fig 4B     NaN   NaN
+                                        uEPSP        DM4    6.855  1.253   6       mV     Kazama and Wilson 2008 Fig 4B     NaN   NaN
+                             input resistance        DM6  847.249 71.570   9     MOhm     Kazama and Wilson 2008 Fig S2     NaN   NaN
+                             input resistance        VM2 1006.295 75.547  10     MOhm     Kazama and Wilson 2008 Fig S2     NaN   NaN
+                             input resistance        DL5  358.184 31.809   9     MOhm     Kazama and Wilson 2008 Fig S2     NaN   NaN
+                             input resistance        DM4  258.781 19.881  10     MOhm     Kazama and Wilson 2008 Fig S2     NaN   NaN
+                                  train 15 Hz        VM2  100.000  0.000   6        %     Kazama and Wilson 2008 Fig 8F   0.000   NaN
+                                  train 15 Hz        VM2   90.443  5.719   6        %     Kazama and Wilson 2008 Fig 8F  66.667   NaN
+                                  train 15 Hz        VM2   86.194  5.094   6        %     Kazama and Wilson 2008 Fig 8F 133.333   NaN
+                                  train 15 Hz        VM2   77.080  5.987   6        %     Kazama and Wilson 2008 Fig 8F 200.000   NaN
+                                  train 15 Hz        VM2   74.161  2.502   6        %     Kazama and Wilson 2008 Fig 8F 266.667   NaN
+                                  train 15 Hz        VM2   72.040  7.417   6        %     Kazama and Wilson 2008 Fig 8F 333.333   NaN
+                                  train 15 Hz        VM2   69.494  2.324   6        %     Kazama and Wilson 2008 Fig 8F 400.000   NaN
+                                  train 15 Hz        VM2   66.112  6.613   6        %     Kazama and Wilson 2008 Fig 8F 466.667   NaN
+                                  train 20 Hz        VM2  100.000  0.000   6        %     Kazama and Wilson 2008 Fig 8F   0.000   NaN
+                                  train 20 Hz        VM2   86.180  1.162   6        %     Kazama and Wilson 2008 Fig 8F  50.000   NaN
+                                  train 20 Hz        VM2   78.264  3.575   6        %     Kazama and Wilson 2008 Fig 8F 100.000   NaN
+                                  train 20 Hz        VM2   70.113  5.094   6        %     Kazama and Wilson 2008 Fig 8F 150.000   NaN
+                                  train 20 Hz        VM2   46.991 13.226   6        %     Kazama and Wilson 2008 Fig 8F 200.000   NaN
+                                  train 20 Hz        VM2   51.845  3.753   6        %     Kazama and Wilson 2008 Fig 8F 250.000   NaN
+                                  train 20 Hz        VM2   44.700 11.260   6        %     Kazama and Wilson 2008 Fig 8F 300.000   NaN
+                                  train 20 Hz        VM2   45.659  9.562   6        %     Kazama and Wilson 2008 Fig 8F 350.000   NaN
+                                  train 20 Hz        VM2   42.086  6.613   6        %     Kazama and Wilson 2008 Fig 8F 400.000   NaN
+                                  train 20 Hz        VM2   35.610 11.260   6        %     Kazama and Wilson 2008 Fig 8F 450.000   NaN
+                                  train 50 Hz        VM2  100.000  0.000   6        %     Kazama and Wilson 2008 Fig 8F   0.000   NaN
+                                  train 50 Hz        VM2   77.450 16.265   6        %     Kazama and Wilson 2008 Fig 8F  20.000   NaN
+                                  train 50 Hz        VM2   46.228 12.064   6        %     Kazama and Wilson 2008 Fig 8F  40.000   NaN
+                                  train 50 Hz        VM2   30.046 13.405   6        %     Kazama and Wilson 2008 Fig 8F  60.000   NaN
+                                  train 50 Hz        VM2   16.593 12.064   6        %     Kazama and Wilson 2008 Fig 8F  80.000   NaN
+                                  train 50 Hz        VM2    2.840  9.383   6        %     Kazama and Wilson 2008 Fig 8F 100.000   NaN
+                                  train 50 Hz        VM2   -0.344  5.630   6        %     Kazama and Wilson 2008 Fig 8F 120.000   NaN
+                                  train 50 Hz        VM2   -3.684  1.251   6        %     Kazama and Wilson 2008 Fig 8F 140.000   NaN
+                                  train 50 Hz        VM2   -5.505  5.183   6        %     Kazama and Wilson 2008 Fig 8F 160.000   NaN
+                                  train 50 Hz        VM2   -5.395  5.451   6        %     Kazama and Wilson 2008 Fig 8F 180.000   NaN
+                                  train 50 Hz        VM2   -2.635  4.111   6        %     Kazama and Wilson 2008 Fig 8F 200.000   NaN
+                                  train 50 Hz        VM2    0.645  2.681   6        %     Kazama and Wilson 2008 Fig 8F 220.000   NaN
+                                  train 50 Hz        VM2    8.451  5.630   6        %     Kazama and Wilson 2008 Fig 8F 240.000   NaN
+                                  train 50 Hz        VM2   -3.184  5.183   6        %     Kazama and Wilson 2008 Fig 8F 260.000   NaN
+                                  train 50 Hz        VM2   -3.098  3.485   6        %     Kazama and Wilson 2008 Fig 8F 280.000   NaN
+                                  train 50 Hz        VM2    0.611  5.987   6        %     Kazama and Wilson 2008 Fig 8F 300.000   NaN
+                                  train 50 Hz        VM2   -0.964  1.877   6        %     Kazama and Wilson 2008 Fig 8F 320.000   NaN
+                                  train 50 Hz        VM2    5.296  2.413   6        %     Kazama and Wilson 2008 Fig 8F 340.000   NaN
+                                  train 50 Hz        VM2    3.708  3.396   6        %     Kazama and Wilson 2008 Fig 8F 360.000   NaN
+                                  train 50 Hz        VM2   -5.734  3.932   6        %     Kazama and Wilson 2008 Fig 8F 380.000   NaN
+                                  train 50 Hz        VM2    1.360  2.681   6        %     Kazama and Wilson 2008 Fig 8F 400.000   NaN
+                                  train 50 Hz        VM2    7.949  5.451   6        %     Kazama and Wilson 2008 Fig 8F 420.000   NaN
+                                  train 50 Hz        VM2    4.634  2.681   6        %     Kazama and Wilson 2008 Fig 8F 440.000   NaN
+                                  train 50 Hz        VM2    5.428  0.804   6        %     Kazama and Wilson 2008 Fig 8F 460.000   NaN
+                                  train 50 Hz        VM2    3.692  5.630   6        %     Kazama and Wilson 2008 Fig 8F 480.000   NaN
+                            rate at potential               6.818  2.391   4       Hz    Gouwens and Wilson 2009 Fig 7C     NaN -65.0
+                            rate at potential               8.897  2.501   5       Hz    Gouwens and Wilson 2009 Fig 7C     NaN -60.0
+                            rate at potential               9.543  2.465   7       Hz    Gouwens and Wilson 2009 Fig 7C     NaN -55.0
+                            rate at potential              18.346  4.099   9       Hz    Gouwens and Wilson 2009 Fig 7C     NaN -50.0
+                            rate at potential              22.391  4.793   7       Hz    Gouwens and Wilson 2009 Fig 7C     NaN -45.0
+                            rate at potential              30.668  3.811   6       Hz    Gouwens and Wilson 2009 Fig 7C     NaN -40.0
+                              voltage at 0 pA        DM1  -46.863  4.506 224       mV    Gouwens and Wilson 2009 Fig 1C     NaN   NaN
+                        spike columns at 0 pA        DM1   19.000    NaN 224             Gouwens and Wilson 2009 Fig 1C     NaN   NaN
+                            voltage at -20 pA        DM1  -65.686  4.506 216       mV    Gouwens and Wilson 2009 Fig 1C     NaN   NaN
+                      spike columns at -20 pA        DM1    6.000    NaN 216             Gouwens and Wilson 2009 Fig 1C     NaN   NaN
+                            voltage at -40 pA        DM1  -81.961  3.052 212       mV    Gouwens and Wilson 2009 Fig 1C     NaN   NaN
+                      spike columns at -40 pA        DM1    0.000    NaN 212             Gouwens and Wilson 2009 Fig 1C     NaN   NaN
+                            current step rate             104.252  1.112   5       Hz Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+         current step final over initial rate               1.228  0.027   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+             current step first-spike latency              19.109  0.113   5       ms Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+    current step latency over first intervals               2.080  0.035   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+current step interval CV about the trial mean               0.059  0.002   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+                          current step spikes              50.000  0.548   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+                                   odour rate             109.221  1.355   5       Hz Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+                odour final over initial rate               0.325  0.022   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+                    odour first-spike latency             145.728  2.205   5       ms Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+           odour latency over first intervals              24.729  1.245   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+       odour interval CV about the trial mean               0.716  0.130   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+                                 odour spikes              32.400  1.166   5          Kazama and Wilson 2008 Fig 8B, 8C     NaN   NaN
+  uEPSP text: read 6.14 against the text's 6.19 +- 0.4
+  spontaneous EPSC: read 12.53 against the text's 10.6 +- 2.4
+  evoked 4 Hz EPSC: read 12.81 against the text's 10.7 +- 5.2
+  uEPSC peak in VM2: Fig 2A's trace 15.93 against Fig 4's bar 12.75 +- 4.56
+  uEPSP peak in VM2: Fig 2A's trace 6.23 against Fig 4's bar 5.33 +- 1.38
+  uEPSP half-width: 26 ms (Nagel 2015 reads this figure as about 50); a read, not a pin
+  Fig 8F: the 20 Hz tenth over first 0.36 against the by-eye 0.35 +- 0.1; the 50 Hz tail 5% within 10 of 0
+  Fig 7C: the whole-cell rate at -65 mV 6.8 +- 2.4 (n 4), -60 mV 8.9 +- 2.5 (n 5), -55 mV 9.5 +- 2.5 (n 7), -50 mV 18.3 +- 4.1 (n 9), -45 mV 22.4 +- 4.8 (n 7), -40 mV 30.7 +- 3.8 (n 6); rising, at least 4 curves per column
+  Fig 8C: the step fires 104.3 Hz against the text's over 100 and ends at 1.228 of its start, no decline (the text's 1.042 is 8 cells' mean); Fig 8B's odour ends at 0.325, under 0.5
+-> C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/resting.parquet, C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/traces.parquet, C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/raster.parquet; check C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/kazama-2008/digitized.png: ok

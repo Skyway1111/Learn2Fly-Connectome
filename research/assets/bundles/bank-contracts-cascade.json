@@ -1,0 +1,28 @@
+{
+ "label": "bank-contracts-cascade",
+ "written": "2026-09-18T01:19:33+00:00",
+ "seeds": 6,
+ "files": {
+  "data/bank-contracts-cascade.log": "5d7c85e6e8673e3c15250e1c88b295e0ca44e7028b367a98fac9119d2065649f",
+  "data/bank-step7.parquet": "ef06bc5668e97c542c07637046e8a936671e4d83766d6b7d95b728d8f582374b"
+ },
+ "identity": [
+  "model: revision=85ce80cbdab6fb1553151f5e83e28bfd1d84e358+dirty code=100bfbbe5c9c30e9 graph=27e368cac915e7ba rules=34dbef9c1718dcd0",
+  "model: revision=85ce80cbdab6fb1553151f5e83e28bfd1d84e358+dirty code=100bfbbe5c9c30e9 graph=27e368cac915e7ba rules=fabf6aa5382ddc9a",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/bank-contracts-cascade.log": "data/bank-contracts-cascade.log",
+  "data/bank-step7.parquet": "data/bank-step7.parquet"
+ },
+ "dirty_patch": "c16955e3a9dd170201eb899c529fc7015a8fbed2ae7817b32d30845f890dbf0c"
+}

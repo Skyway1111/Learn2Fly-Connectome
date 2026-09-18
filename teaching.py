@@ -917,8 +917,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
     if tables:
         pd.concat(tables, ignore_index=True).to_parquet("data/teaching-dans.parquet", index=False)
     result = learning.verdict(rows)
-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
     return result
 
 

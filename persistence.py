@@ -3,6 +3,9 @@
 # The record is research/learning/persistence.md, the plan docs/plans/2026-09-16-persistence.md.
 # The network rows run through retention.py's tonic runner; the long horizons run on learning.OneKC.
 
+# A one-KC history declares the geometry of every cue, shot and reminder, and its block prints
+# what the event list delivered before the run (research/methods/evidence.md, "Learning").
+
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the five rows share the tonic runner, the one-KC horizons and one verdict
 
@@ -50,10 +53,15 @@ AGES_MIN = (20.0, 15.0, 10.0, 5.0, 0.0)
 ZHAO_PI = {0.0: 48.8, 5.0: 50.4, 10.0: 54.5, 15.0: 59.2, 20.0: 64.4, np.inf: 75.0}
 ZHAO_FALL = 0.5  # of the share Zhao's own interference loses by 20 min, the least this may lose
 NEAR = 1 / 3  # B's overlap with A, the overlap step 7's rows ran at
-# Row 5's recovery. Yang 2026 Fig 1b and 1c: one trial, then no reminder at 24 h reads -0.048 of
-# a -0.408 acquisition, and three 1 min reminders 15 min apart read -0.219, tested an hour later.
-YANG_REMINDERS, YANG_SPACING_MS = 3, 15 * MINUTE
-YANG_AT_MS, YANG_TEST_MS = DAY, DAY + 4 * 15 * MINUTE
+# Row 5's recovery, a reduced diagnostic at two declared protocols. Yang 2026 Methods: a 1 min
+# odour with 12 shocks at 5 s intervals, then at 24 h three 1 min reminders 15 min apart in the
+# training chamber, the test about 1 h after the last; Fig 1b and 1c read -0.048 of a -0.408
+# acquisition before the reminders and -0.219 after. A shock is one DAN pulse, Hige's burst, an
+# assumption. The recorded diagnostic ran RECORD's 1 s cues throughout and read its test 30 min
+# after the third reminder's onset (research/validation/research-review-2026-09-17.md).
+YANG_REMINDERS, YANG_SPACING_MS, YANG_AT_MS = 3, 15 * MINUTE, DAY
+YANG_TRAINING = learning.Geometry(learning.MINUTE_MS, 20.0, tuple(5000.0 * k for k in range(12)))
+YANG_REMINDER = learning.Geometry(learning.MINUTE_MS, 20.0, ())
 YANG_RECOVERED = 0.219 / 0.408  # of acquisition, after the reminders
 YANG_FORGOTTEN = 0.048 / 0.408  # of acquisition, before them
 # Row 6. Berry 2012 blocks dopamine-neuron output for 40 or 80 min after training, which raises
@@ -70,38 +78,31 @@ BASELINE_TOL = 0.25  # the share the arm's baseline may sit from that ratio
 # Handler Fig S3A: the explant's ten KC stimulations at 0.5 min after one forward pairing.
 EXPLANT_READS, EXPLANT_GAP_MS = 10, 30000.0
 EXPLANT_BRACKET_HZ = 200.0  # the rate the explant's own recovery is solved for, at most
+# Row 4. The operations Pribbenow's interventions distinguish, and which this model has: a
+# molecular name never selects a gain (research/methods/evidence.md, "Interventions").
+OPERATIONS = {
+    "stop KC spikes": "yes: no cue is commanded",
+    "block KC release": "yes, on the network: `Connectome.silenced` zeroes a KC's out-weights "
+                        "while it spikes and the rule reads it",
+    "apply acetylcholine": "no: the model has no transmitter input apart from a presynaptic spike",
+    "release dopamine": "yes: a commanded DAN train",
+    "change postsynaptic receptors": "no: a scale on the output's input is a gain, not the "
+                                     "named mechanism",
+}  # fmt: skip
 PRIBBENOW = (
-    (
-        "KC output blocked during training, appetitive memory abolished (Fig 1b)",
-        "no operation: the rule reads KC spikes, not KC release",
-        False,
-    ),
-    (
-        "KC output blocked during training, aversive memory intact (Fig 1a)",
-        "the rule writes either way, so the aversive row holds by construction",
-        True,
-    ),
-    (
-        "acetylcholine and dopamine with no KC spike raise the M6 response (Fig 3h)",
-        "the potentiation arm reads IP3 at a KC spike, so the write is zero",
-        False,
-    ),
-    (
-        "postsynaptic nAChR alpha5 knocked down, appetitive induction lost (Fig 2a)",
-        "no postsynaptic receptor state exists to delete",
-        False,
-    ),
-    (
-        "postsynaptic alpha2 or Dlg knocked down, 3 h expression lost (Fig 2b)",
-        "a scale on the output cell's input, which leaves the rule's state unchanged",
-        True,
-    ),
-    (
-        "alpha2 receptor turnover changes after odour and dopamine (Fig 6)",
-        "no receptor pool is modelled",
-        False,
-    ),
-)
+    ("KC output blocked in training, appetitive memory abolished (Fig 1b)", "block KC release",
+     "the rule reads spikes, so it predicts the write unchanged: a miss, not run", True),
+    ("KC output blocked in training, aversive memory intact (Fig 1a)", "block KC release",
+     "the same prediction, which holds this row, not run", True),
+    ("acetylcholine and dopamine with no KC spike raise the M6 response (Fig 3h)",
+     "stop KC spikes, apply acetylcholine, release dopamine", "no acetylcholine operation", False),
+    ("postsynaptic nAChR alpha5 knocked down, appetitive induction lost (Fig 2a)",
+     "change postsynaptic receptors", "no postsynaptic state", False),
+    ("postsynaptic alpha2 or Dlg knocked down, 3 h expression lost (Fig 2b)",
+     "change postsynaptic receptors", "an output gain would stand in for the mechanism", False),
+    ("alpha2 receptor turnover changes after odour and dopamine (Fig 6)",
+     "change postsynaptic receptors", "no receptor pool", False),
+)  # fmt: skip
 BLOCKS = ("postsynaptic", "sufficiency", "recovery", "forgetting", "silencing")
 
 
@@ -126,13 +127,61 @@ def background_events(toy: OneKC, spans: Sequence[tuple[float, float, float]],
 
 
 class History(NamedTuple):
-    """One history: its cues, the cues a shot follows, its background, its start and its arm."""
+    """One history: its cues, the cues a shot follows, its background, its start, its arm, and
+    the geometries its cues, shots and reminders are delivered at."""
 
     cues: Sequence[float]
     shots: Sequence[float]
     spans: Sequence[tuple[float, float, float]]
     start: float
     arm: str = "wt"
+    geometry: learning.Geometry = RECORD  # the cues' and the shots' train
+    reminders: Sequence[float] = ()  # cue-only presentations at their own geometry
+    reminder: learning.Geometry = RECORD
+
+
+class Recovery(NamedTuple):
+    """A reminder protocol: the pairing's geometry, each reminder's, and the test's delay."""
+
+    name: str
+    training: learning.Geometry  # the one pairing: its cue, and the DAN train from +FORWARD_MS
+    reminder: learning.Geometry  # each cue-only reminder
+    test_ms: float  # from the last reminder's onset to the test read
+
+
+RECOVERY = (
+    Recovery("RECORD's 1 s cues, the recorded diagnostic", RECORD, RECORD, 30 * MINUTE),
+    Recovery("Yang's durations", YANG_TRAINING, YANG_REMINDER, learning.MINUTE_MS + HOUR),
+)
+
+
+def events(toy: OneKC, plan: History) -> list[tuple[float, int]]:
+    """The history's commanded events, every cue, reminder and DAN train, before any background."""
+    out = [e for t in plan.cues for e in toy.cue(t, plan.geometry)]
+    out += [e for t in plan.reminders for e in toy.cue(t, plan.reminder)]
+    out += [e for t in plan.shots for e in toy.pulses(t + FORWARD_MS, plan.geometry)]
+    return sorted(out)
+
+
+def delivered(toy: OneKC, plan: History) -> dict[str, float]:
+    """What the event list carries, read off the events and not the constants: a cue's spikes
+    and span, a reminder's, and the DAN train's pulses and span, the check a run's log prints."""
+    got = events(toy, plan)
+    kc = np.array([t for t, j in got if j == 0])
+    dan = np.array(sorted({t for t, j in got if j > 0}))
+    out: dict[str, float] = {}
+    for kind, onsets, geometry in (("cue", plan.cues, plan.geometry),
+                                   ("reminder", plan.reminders, plan.reminder)):  # fmt: skip
+        if len(onsets):
+            inside = kc[(kc >= onsets[0]) & (kc < onsets[0] + geometry.cue_ms)]
+            out[f"{kind}s"], out[f"{kind}_spikes"] = len(onsets), inside.size
+            out[f"{kind}_ms"] = float(inside.max() - inside.min()) + 1000.0 / geometry.hz
+    if len(plan.shots) and dan.size:
+        t0 = plan.shots[0] + FORWARD_MS
+        train = dan[(dan >= t0) & (dan < t0 + plan.geometry.pulses[-1] + plan.geometry.burst_ms)]
+        out["pulses"] = int((np.diff(train) > plan.geometry.burst_ms).sum()) + 1
+        out["train_ms"] = float(train.max() - train.min())
+    return out
 
 
 def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEEDS,
@@ -140,12 +189,11 @@ def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEED
     """(seeds, reads): that history's strengths, one background draw per seed."""
     # The events carry their own background, so each seed needs its own draw; `OneKC.run` would
     # replicate one event list instead. A history with no span is silent and every seed agrees.
-    commanded = [e for t in plan.cues for e in toy.cue(t, RECORD)]
-    commanded += [e for t in plan.shots for e in toy.pulses(t + FORWARD_MS, RECORD)]
+    commanded = events(toy, plan)
     out = []
     for k in range(seeds):
-        events = commanded + background_events(toy, plan.spans, seed + DRAW_STRIDE * k)
-        out.append(toy.run(sorted(events), reads, w0=plan.start, arm=plan.arm)[0])
+        drawn = commanded + background_events(toy, plan.spans, seed + DRAW_STRIDE * k)
+        out.append(toy.run(sorted(drawn), reads, w0=plan.start, arm=plan.arm)[0])
     return np.array(out)
 
 
@@ -153,11 +201,12 @@ def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEED
 
 
 def postsynaptic_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
-    """Row 4: what the rule writes with no KC spike, and Pribbenow's interventions as operations."""
+    """Row 4: the single-input controls, then each Pribbenow intervention as the operations it
+    needs; the Fig 3h comparison is unsupported until the model can apply acetylcholine."""
     toy, rest = toy_at_rest(seeds=seeds)
     print(
         f"\n== the postsynaptic side: one KC at gamma1pedc's tiling, from its rest {rest:.4f}; "
-        "Pribbenow Fig 3h pairs acetylcholine with dopamine under TTX and reads a rise"
+        "the single-input controls, then Pribbenow 2022's interventions as operations"
     )
     arms = {"dopamine alone, no KC spike": ([LEAD_MS], []),
             "KC spikes alone, no dopamine": ([], [LEAD_MS]),
@@ -171,11 +220,17 @@ def postsynaptic_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFram
     got = pd.DataFrame(table)
     learning.show(got, 6)
     wrote = float(got.set_index("arm").write["dopamine alone, no KC spike"])
-    rows.append((f"postsynaptic: dopamine with no KC spike writes {wrote:.2e}, where Pribbenow "
-                 "Fig 3h reads a rise", wrote != 0.0))  # fmt: skip
-    print("\nPribbenow 2022's interventions as operations on this model:")
-    mapped = pd.DataFrame(PRIBBENOW, columns=["intervention", "operation", "expressible"])
+    print("\nthe operations Pribbenow's interventions distinguish, and which this model has:")
+    for operation, has in OPERATIONS.items():
+        print(f"  {operation}: {has}")
+    mapped = pd.DataFrame(PRIBBENOW, columns=["intervention", "needs", "in this model",
+                                              "expressible"])  # fmt: skip
     learning.show(mapped)
+    # A dopamine-only write would pass a `!= 0` test for the wrong reason: the experiment pairs
+    # exogenous acetylcholine with dopamine, and that operation does not exist here.
+    rows.append((f"postsynaptic: Fig 3h pairs exogenous acetylcholine with dopamine under TTX, an "
+                 f"operation the model lacks, so its dopamine-alone write, {wrote:.2e}, is not "
+                 "scored against the rise", learning.UNSUPPORTED))  # fmt: skip
     rows.append((f"postsynaptic: every Pribbenow intervention maps to an operation the rule can "
                  f"express, {int(mapped.expressible.sum())} of {len(mapped)}",
                  bool(mapped.expressible.all())))  # fmt: skip
@@ -333,48 +388,66 @@ def interference_block(c: connectome.Connectome, circ: conditioning.Circuit, p: 
     ], table
 
 
-def recovery_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
-    """Row 5: Yang's three reminders on a memory the background has already contracted."""
-    toy, rest = toy_at_rest(seeds=seeds)
+def recovery_schedule(protocol: Recovery) -> tuple[list[float], list[float]]:
+    """The reminders' onsets and the reads: the pairing settled, before the reminders, each
+    reminder settled, and the test."""
     reminders = [YANG_AT_MS + k * YANG_SPACING_MS for k in range(YANG_REMINDERS)]
-    cues = [LEAD_MS, *reminders]
-    reads = [LEAD_MS + SETTLE_MS, YANG_AT_MS - MINUTE,
-             *[t + SETTLE_MS for t in reminders], YANG_TEST_MS]  # fmt: skip
-    spans = [(0.0, YANG_TEST_MS + MINUTE, learning.TONIC["dan_hz"])]
+    reads = [LEAD_MS + protocol.training.cue_ms + SETTLE_MS, YANG_AT_MS - MINUTE,
+             *[t + protocol.reminder.cue_ms + SETTLE_MS for t in reminders],
+             reminders[-1] + protocol.test_ms]  # fmt: skip
+    return reminders, reads
+
+
+def recovery_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+    """Row 5, a reduced diagnostic at two declared protocols: does any recoverable information
+    survive the background, read by cue-only reminders on the one-KC instrument?"""
+    toy, rest = toy_at_rest(seeds=seeds)
     print(
-        f"\n== recovery: one pairing, {YANG_AT_MS / HOUR:g} h of background, then "
-        f"{YANG_REMINDERS} cue-only reminders {YANG_SPACING_MS / MINUTE:g} min apart, at "
-        f"gamma1pedc's tiling from its rest {rest:.4f}"
+        f"\n== recovery, a reduced diagnostic: one pairing, {YANG_AT_MS / HOUR:g} h of "
+        f"background, {YANG_REMINDERS} cue-only reminders {YANG_SPACING_MS / MINUTE:g} min "
+        f"apart, at gamma1pedc's tiling from its rest {rest:.4f}. Yang 2026 reads "
+        f"{YANG_FORGOTTEN:.3f} of acquisition before the reminders and {YANG_RECOVERED:.3f} "
+        "after, in the training context with PPL1-alpha'2alpha2 live, neither of which this "
+        "instrument carries"
     )
-    trained = history(toy, History(cues, [LEAD_MS], spans, rest), reads, seeds)
-    mock = history(toy, History(cues, [], spans, rest), reads, seeds)
-    contrast = mock - trained  # (seeds, reads), the trained and mock draws paired by seed
-    share = contrast / contrast[:, :1]
-    reminded = [f"reminder {k + 1}" for k in range(YANG_REMINDERS)]
-    labels = ["acquisition", "before the reminders", *reminded, "the test"]
-    table = pd.DataFrame({"read": labels, "trained": trained.mean(0), "mock": mock.mean(0),
-                          "contrast": contrast.mean(0), "of_acquisition": share.mean(0),
-                          "sd_of_acquisition": share.std(0)})  # fmt: skip
-    table["yang_of_acquisition"] = [1.0, YANG_FORGOTTEN, np.nan, np.nan, np.nan, YANG_RECOVERED]
-    learning.show(table, 5)
-    before, after = float(table.of_acquisition.iloc[1]), float(table.of_acquisition.iloc[-1])
-    print(
-        f"the reminders move the contrast from {before:.5f} to {after:.5f} of acquisition over "
-        f"{seeds} draws, where Yang reads {YANG_FORGOTTEN:.3f} rising to {YANG_RECOVERED:.3f}; "
-        f"it falls on {int((share[:, -1] < share[:, 1]).sum())} of {seeds}"
-    )
+    rows, tables = [], []
+    for protocol in RECOVERY:
+        reminders, reads = recovery_schedule(protocol)
+        spans = [(0.0, reads[-1] + MINUTE, learning.TONIC["dan_hz"])]
+        plans = {label: History([LEAD_MS], shots, spans, rest, geometry=protocol.training,
+                                reminders=reminders, reminder=protocol.reminder)
+                 for label, shots in (("trained", [LEAD_MS]), ("mock", []))}  # fmt: skip
+        got = ", ".join(f"{k} {v:g}" for k, v in delivered(toy, plans["trained"]).items())
+        print(f"\n-- {protocol.name}; delivered: {got}; the test "
+              f"{protocol.test_ms / MINUTE:g} min after the last reminder's onset")  # fmt: skip
+        trained, mock = (history(toy, plans[label], reads, seeds) for label in ("trained", "mock"))
+        contrast = mock - trained  # (seeds, reads), the trained and mock draws paired by seed
+        share = contrast / contrast[:, :1]
+        labels = ["acquisition", "before the reminders",
+                  *[f"reminder {k + 1}" for k in range(YANG_REMINDERS)], "the test"]  # fmt: skip
+        table = pd.DataFrame({"protocol": protocol.name, "read": labels,
+                              "trained": trained.mean(0), "mock": mock.mean(0),
+                              "contrast": contrast.mean(0), "of_acquisition": share.mean(0),
+                              "sd_of_acquisition": share.std(0)})  # fmt: skip
+        table["yang_of_acquisition"] = [1.0, YANG_FORGOTTEN, *[np.nan] * YANG_REMINDERS,
+                                        YANG_RECOVERED]  # fmt: skip
+        learning.show(table.drop(columns=["protocol"]), 5)
+        before, after = float(table.of_acquisition.iloc[1]), float(table.of_acquisition.iloc[-1])
+        print(f"the reminders move the contrast from {before:.5f} to {after:.5f} of acquisition "
+              f"over {seeds} draws; it falls on {int((share[:, -1] < share[:, 1]).sum())} of "
+              f"{seeds}")  # fmt: skip
+        rows.append((f"recovery, {protocol.name}: the reminders raise the contrast, {after:.5f} "
+                     f"against {before:.5f} of acquisition", after > before))  # fmt: skip
+        tables.append(table)
+    rows.append((f"recovery: Yang's {YANG_RECOVERED:.3f} of acquisition after the reminders needs "
+                 "the training context and the PPL1-alpha'2alpha2 pathway, which this one-KC "
+                 "instrument lacks", learning.UNSUPPORTED))  # fmt: skip
     s4 = toy.s4(rest)
     print(
         f"Hige's four reads to 40 min leave the CS+ at {np.round(s4, 3).tolist()} of pre, "
         f"where Fig S4C reads {learning.HIGE_S4['cs+']}"
     )
-    return [
-        (f"recovery: the reminders raise the contrast, {after:.5f} against {before:.5f} of "
-         f"acquisition", after > before),
-        (f"recovery: the contrast after the reminders is Yang's {YANG_RECOVERED:.3f} of "
-         f"acquisition, within {BASELINE_TOL:.0%}",
-         abs(after / YANG_RECOVERED - 1) <= BASELINE_TOL),
-    ], table  # fmt: skip
+    return rows, pd.concat(tables, ignore_index=True)
 
 
 # Row 6: storage against expression.

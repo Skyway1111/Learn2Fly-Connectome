@@ -1,0 +1,4 @@
+                         pipette  cl_in_mm  cl_out_mm   e_cl_mv  model_frame_mv  below_hold
+            voltage clamp, KCl 1       1.0      117.0 -122.3525       -109.3525        True
+  voltage clamp, QX-314 chloride      11.0      117.0  -60.7444        -47.7444       False
+        current clamp, CaCl2 0.1       0.2      117.0 -163.7031       -150.7031        True

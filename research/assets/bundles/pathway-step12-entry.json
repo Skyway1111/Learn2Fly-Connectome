@@ -21,5 +21,8 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/pathway-step12-entry.log": "data/pathway-step12-entry.log"
  }
 }

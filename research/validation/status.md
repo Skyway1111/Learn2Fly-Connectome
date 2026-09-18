@@ -241,13 +241,21 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   baseline collapses to zero in four days against Handler Fig 6G's 0.827 and his own Fig S3A
   explant recovery needs 4.02 times `TONIC`. Every output silenced leaves the strengths bit
   identical, so expression drives no write. [Persistence](../learning/persistence.md).
+- The review of 85ce80c, checked on the code and rerun: the postsynaptic test scored a
+  dopamine-only write against an acetylcholine-and-dopamine experiment, and the recovery row
+  delivered 1 s reminders against Yang's 1 min protocol. Both contracts are repaired, the two
+  comparisons print unsupported, every unchanged block reproduces to the digit, and at Yang's
+  durations the training nets potentiation under this rule while 1 min reminders contract the
+  contrast fifteen-fold. The cascade at the rule's independent adaptive state has one variable
+  per unit. The roadmap is reordered. [Review](research-review-2026-09-17.md).
 - Step 7's compartment bank, six seeds, 40 of 43 bounds: one gamma-4 compartment keeps 0.266 of
   a pairing's write at 40 min under 25 s reads and 0.136 at 180 min, and that erasure is
   read-driven, not time-driven. A fast gamma and a slow alpha compartment under one rule form,
   fed by the same KC code and read as a sum, beat one compartment at the fast constants by
   0.031 and lose to one at the slow constants by 0.125 at identical state, since each column's
   retention depends on its own constants alone and the readout is their average. The coupled
-  multiscale store at matched state keeps 0.12 of its signal on `u_1` at 40 min.
+  multiscale store at matched allocated state keeps 0.12 of its signal on `u_1` at 40 min, and
+  at matched independent adaptive state it has one variable per unit and nothing by 20 min.
   [The bank](../learning/bank.md).
 
 ## Open correctness and identification issues
@@ -268,7 +276,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | KC-to-MBON transmission strength unpinned; gamma compartments unresolved for MBON21 and MBON29 | [Circuit baseline](../learning/circuit-baseline.md) |
 | The KC-to-MBON unitary search closed negative for Drosophila, so the level rests on a locust recording that no matched trace calibrates; MBON05's input resistance is the anatomy rule's output and the only recorded MBON resistance would close most of the same gap; the APL-to-MBON weight is unconstrained by any recording; the MBON's chloride reversal is a prediction for Hige's pipette and turns on QX-314's unnamed salt; the model's gamma-4 MBON-to-DAN sign disagrees with Cohn 2015 Fig 3D | [Teaching loop](../learning/teaching-loop.md) |
 | Step 7's declared preparation holds the KCs at Inada's -60 mV under Chen 2026's ramp thresholds, two studies' frames, so an odour recruits no gamma cell. At Inada's own Fig 2C thresholds the bank recruits 5.60% against Turner's 6 +- 5% and each cue reaches about 1,000 of MBON05's gamma-4 synapses. The frame is not yet adopted, Turner's class order is not held, and DoOR's `DL2d/v` label leaves 17 PNs at rest | [Odour pathway](../mushroom-body/odour-pathway.md) |
-| No write without a KC spike, so Handler's DopR1 forward potentiation and Pribbenow's acetylcholine-and-dopamine induction are both inexpressible; no store a read does not erase, so Yang's reminder recovery is impossible under the affine update; the DopR1 arm's backward ratio sits above wild type at every gain, against Fig 6F; one shared read of `D` cannot carry Himmelreich's eleven-fold branch sensitivity, and the DopR2 arm's lifetime baseline collapses; Handler's Fig S3A explant recovery needs 4.02 times the assumed tonic rate; gamma1pedc and alpha2sc tile with one cell each, so no dose row separates them | [Induction](../learning/induction.md), [Persistence](../learning/persistence.md) |
+| No write without a KC spike, so Handler's DopR1 forward potentiation is inexpressible; the model has no acetylcholine and no postsynaptic receptor operation, so Pribbenow's Fig 3h and his receptor knockdowns are unsupported comparisons rather than misses; no store a read does not erase, so Yang's reminder recovery is impossible under the affine update at 1 s or 1 min reminders, and no reproduction exists without a context input and the PPL1-alpha'2alpha2 route; a 1 min commanded cue with 12 pulses nets potentiation under this rule; the DopR1 arm's backward ratio sits above wild type at every gain, against Fig 6F; one shared read of `D` cannot carry Himmelreich's eleven-fold branch sensitivity, and the DopR2 arm's lifetime baseline collapses; Handler's Fig S3A explant recovery needs 4.02 times the assumed tonic rate; gamma1pedc and alpha2sc tile with one cell each, so no dose row separates them | [Induction](../learning/induction.md), [Persistence](../learning/persistence.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, the
 2026-09-15 reviews' probes verified the rule findings on the loaded circuit, and the review

@@ -15,6 +15,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The teaching loop: the MBON's reversal, the KC-to-MBON pin, the MBON-to-DAN feedback](teaching-loop.md).
 - [Retention under tonic activity: the contrast benchmark and the stream](retention.md).
 - [The compartment bank: a fast gamma and a slow alpha store under one rule form](bank.md).
+- [The cascade: Benna and Fusi's coupled store at the allocated and the independent account](cascade.md).
 - [The induction rows: the start, the dose, the window, the messengers, the sensor](induction.md).
 - [Persistence: the postsynaptic side, state sufficiency, storage against expression](persistence.md).
 - [Learning experiment contract and implementation state](experiments.md).

@@ -23,8 +23,11 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 
 `bundles/<label>.json` is a headline result's manifest: each file's SHA-256 under the ignored
 `data/`, the identity and rule lines its log printed, the seed count and the environment.
-`python model_identity.py --bundle <label> <files...>` writes one and `--check <label>`
-recomputes its digests ([evidence](../methods/evidence.md#identity-and-experimental-frame)).
+`bundles/<label>/` holds a byte-for-byte copy of every file at most 256 KB and the working
+tree's patch when the sources were dirty, so the result outlives a rebuild under `data/`.
+`python model_identity.py --bundle <label> <files...>` writes both, `--check <label>`
+recomputes every digest, and `--archive <label>` copies an older bundle's intact files
+([evidence](../methods/evidence.md#identity-and-experimental-frame)).
 
 ## Maintained builders
 

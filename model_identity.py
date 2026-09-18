@@ -8,6 +8,7 @@ import hashlib
 import importlib.metadata
 import json
 import platform
+import shutil
 import subprocess
 import sys
 from dataclasses import asdict
@@ -102,12 +103,46 @@ def print_identity(c: Connectome, p: lif.Params, *, settings: object = None) -> 
 
 BUNDLES = ROOT / "research" / "assets" / "bundles"
 PACKAGES = ("numpy", "numba", "pandas", "torch", "brian2")
+ARCHIVE_MAX = 1 << 18  # bytes: a file at most this large is copied beside its manifest
+
+
+def _digest(file: Path) -> str | None:
+    return hashlib.sha256(file.read_bytes()).hexdigest() if file.exists() else None
+
+
+def archived_name(path: str | Path) -> str:
+    """Where a file lives under its bundle: its repository path, or its name from elsewhere."""
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return Path(path).name
+
+
+def archive(label: str, paths: Sequence[str | Path]) -> dict[str, str]:
+    """Copy each file at most ARCHIVE_MAX into the bundle's directory; the copies by source."""
+    # A digest verifies a file someone has and reconstructs nothing, and `data/` is ignored, so
+    # the small logs and tables ride with the manifest (research-review-2026-09-17.md).
+    out = {}
+    for p in paths:
+        if Path(p).stat().st_size <= ARCHIVE_MAX:
+            dst = BUNDLES / label / archived_name(p)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, dst)
+            out[str(Path(p).as_posix())] = archived_name(p)
+    return out
+
+
+def dirty_patch() -> str:
+    """The sources' change since HEAD, the same set `identity` calls dirty."""
+    return subprocess.run(["git", "diff", "HEAD", "--", "*.py", "gpu"], cwd=ROOT,
+                          capture_output=True, text=True, check=False).stdout  # fmt: skip
 
 
 def bundle(label: str, paths: Sequence[str | Path], seeds: int | None = None) -> Path:
-    """A headline result's manifest: file digests, the log's identity lines, the environment."""
-    # The files stay under the ignored `data/` and the manifest is versioned, so the result is
-    # reconstructible and a later file is caught by `check` (evidence.md "Identity").
+    """A headline result's manifest: file digests, the log's identity lines, the environment,
+    the small files copied beside it, and the working tree's patch when the sources were dirty."""
+    # The files stay under the ignored `data/`, the manifest and the copies are versioned, so
+    # the result is reconstructible and a later file is caught by `check` (evidence.md "Identity").
     files = {str(Path(p).as_posix()): hashlib.sha256(Path(p).read_bytes()).hexdigest()
              for p in paths}  # fmt: skip
     lines = sorted({
@@ -127,21 +162,42 @@ def bundle(label: str, paths: Sequence[str | Path], seeds: int | None = None) ->
         "files": files,
         "identity": lines,
         "environment": environment,
+        "archived": archive(label, paths),
     }
+    patch = dirty_patch()
+    if patch:
+        (BUNDLES / label).mkdir(parents=True, exist_ok=True)
+        (BUNDLES / label / "dirty.patch").write_bytes(patch.encode())
+        manifest["dirty_patch"] = hashlib.sha256(patch.encode()).hexdigest()
     BUNDLES.mkdir(parents=True, exist_ok=True)
     out = BUNDLES / f"{label}.json"
     out.write_text(json.dumps(manifest, indent=1) + "\n")
     return out
 
 
+def retro_archive(label: str) -> tuple[dict[str, str], list[str]]:
+    """Archive an existing bundle's files that still match their digests; the stale ones named."""
+    out = BUNDLES / f"{label}.json"
+    manifest = json.loads(out.read_text())
+    intact = [p for p, digest in manifest["files"].items() if _digest(ROOT / p) == digest]
+    manifest["archived"] = archive(label, intact)
+    out.write_text(json.dumps(manifest, indent=1) + "\n")
+    return manifest["archived"], [p for p in manifest["files"] if p not in intact]
+
+
 def check(label: str) -> list[str]:
-    """The bundle's files whose digest differs or which are missing; empty means intact."""
+    """The bundle's files and archived copies whose digest differs or which are missing."""
     manifest = json.loads((BUNDLES / f"{label}.json").read_text())
     bad = []
     for path, digest in manifest["files"].items():
-        file = ROOT / path
-        if not file.exists() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+        if _digest(ROOT / path) != digest:
             bad.append(path)
+        copy = manifest.get("archived", {}).get(path)
+        if copy is not None and _digest(BUNDLES / label / copy) != digest:
+            bad.append(f"{label}/{copy}")
+    patch = manifest.get("dirty_patch")
+    if patch and _digest(BUNDLES / label / "dirty.patch") != patch:
+        bad.append(f"{label}/dirty.patch")
     return bad
 
 
@@ -149,6 +205,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="bundle a headline result, or check one")
     ap.add_argument("--bundle", metavar="LABEL", help="write research/assets/bundles/LABEL.json")
     ap.add_argument("--check", metavar="LABEL", help="recompute LABEL's digests")
+    ap.add_argument("--archive", metavar="LABEL", help="copy LABEL's intact files beside it")
     ap.add_argument("--seeds", type=int, help="the seeds the result ran at, recorded as such")
     ap.add_argument("paths", nargs="*", help="the logs and tables under data/ the result rests on")
     args = ap.parse_args()
@@ -158,6 +215,10 @@ if __name__ == "__main__":
         written = bundle(args.bundle, args.paths, args.seeds)
         report = f"{written.relative_to(ROOT).as_posix()}: {len(args.paths)} files"
         print(report)  # noqa: T201 - the CLI's report
+    if args.archive:
+        kept, stale = retro_archive(args.archive)
+        state = f"archived {len(kept)}" + (f", stale {', '.join(stale)}" if stale else "")
+        print(f"{args.archive}: {state}")  # noqa: T201 - the CLI's report
     if args.check:
         bad = check(args.check)
         state = "intact" if not bad else "changed or missing " + ", ".join(bad)

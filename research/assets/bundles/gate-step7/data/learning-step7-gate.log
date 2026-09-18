@@ -1,0 +1,425 @@
+the pattern: 764 R gamma KCs of 1556 in PATTERN_SEED 0 order; a fraction is a prefix
+  MBON05: output cell 14675 (soma L) with 16,448 synapses from the pattern side against 0 onto the control (soma R); R 0.21 GOhm
+  MBON21: output cell 15091 (soma R) with 4,328 synapses from the pattern side against 24 onto the control (soma L); R 0.66 GOhm
+  MBON29: output cell 15115 (soma R) with 1,833 synapses from the pattern side against 501 onto the control (soma L); R 0.92 GOhm
+  DANs: {'PAM08': np.int64(25), 'PAM07': np.int64(6)} with more synapses onto the pattern side than the other, somas {'R': np.int64(31)}
+  plastic set: 5662 KC-to-output edges, 49,708 synapses, weight equal to the synapse count on 100.0% of edges
+    control MBON05 cell 146: 853 edges, 19,140 synapses, 18,753 in gL (98.0%), 17,108 in g4 (91.2% of the gL ones), 795 edges with a g4 synapse
+    control MBON21 cell 257: 836 edges, 3,980 synapses, 3,824 in gL (96.1%), 2,912 in g4 (76.2% of the gL ones), 755 edges with a g4 synapse
+    control MBON29 cell 14700: 984 edges, 2,452 synapses, 2,250 in gL (91.8%), 1,224 in g4 (54.4% of the gL ones), 663 edges with a g4 synapse
+    output MBON05 cell 14675: 1146 edges, 17,180 synapses, 13,961 in gL (81.3%), 14,996 in g4 (107.4% of the gL ones), 1057 edges with a g4 synapse
+    output MBON21 cell 15091: 810 edges, 4,403 synapses, 3,290 in gL (74.7%), 3,300 in g4 (100.3% of the gL ones), 727 edges with a g4 synapse
+    output MBON29 cell 15115: 1033 edges, 2,553 synapses, 2,042 in gL (80.0%), 1,472 in g4 (72.1% of the gL ones), 771 edges with a g4 synapse
+floor 4.527405; W_MAX 8; 1.5 x floor 6.791107; ceiling check True
+frozen gains {'eta_a': 3.15117e-05, 'eta_e': 0.0836971}; new gains {'eta_a': 5.5101537988823046e-05, 'eta_e': 0.04035424067853903}
+   ceiling    eta_a    eta_e  eta_a/frozen  eta_e/frozen   w_star    tau_min
+       6.0 0.000055 0.076644      1.748606      0.915728 3.491076 227.854921
+       8.0 0.000055 0.040354      1.748606      0.482146 3.382544 314.447004
+      16.0 0.000055 0.014559      1.748606      0.173952 3.344549 430.853938
+      32.0 0.000055 0.006445      1.748606      0.077007 3.351602 487.644361
+RULE = {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=cbf2d21e2e45e51d
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+pinned g4 ratios {500.0: 0.3564811921724342, -1200.0: 2.3496859691270937}
+stored replay against the exact event loop at the solved constants: 1.11e-16
+fit constants equal RULE: True; wall 3.4s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=fa54b30a547ea574
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== the frozen protocol with the rule: 5 cue-only trials, the snapshot, paired and unpaired, 2 reads after each
+states per replicate 60,467: 1813 KC traces and 1813 x 9 dopamine, G and IP3 traces; 9703 labelled strengths on 5662 edges
+cue-only trials: factor 1.000000 to 1.000000 (exactly 1 predicted), charge 29.31 +- 1.17 pC, censored 0
+                  charge_pc  factor  dan_outside  censored
+  arm      trial                                          
+  paired   5         30.469   0.720          0.0       0.0
+           6         18.714   0.627          0.0       0.0
+           7         17.363   0.627          0.0       0.0
+  pre      0         29.162   1.000          0.0       0.0
+           1         29.137   1.000          0.0       0.0
+           2         29.647   1.000          0.0       0.0
+           3         29.692   1.000          0.0       0.0
+           4         28.913   1.000          0.0       0.0
+  unpaired 5         30.368   1.000          0.0       0.0
+           6         29.869   1.000          0.0       0.0
+           7         27.810   1.000          0.0       0.0
+post over pre:
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+    paired   200.0   29.31   18.038  0.616     0.022   0.627        0.564         0.0          0.0            0          0         0
+  unpaired 11000.0   29.31   28.839  0.984     0.042   1.000        1.000         0.0          0.0            0          0         0
+frozen block wall 13s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=5ce0a324d8d68700
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== Handler geometry: 500 ms cue, 5 pulses, arm wt
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored      camp     er  change
+  isi-6000 -6000.0   14.53   15.744  1.085     0.058   1.062        1.073         0.0          0.0            0          0         0 21245.659  0.245   0.073
+  isi-1200 -1200.0   14.53   31.504  2.172     0.148   2.147        2.339         0.0          0.0            0          0         0 33223.300 24.755   1.339
+   isi-600  -600.0   14.53   16.365  1.128     0.079   1.113        1.132         0.0          0.0            0          0         0 37630.181 12.786   0.132
+      isi0     0.0   14.53    5.988  0.413     0.033   0.405        0.306         0.0          0.0            0          3         0 36373.578  1.128  -0.694
+    isi500   500.0   14.53    6.642  0.457     0.036   0.450        0.358         0.0          0.0            0          0         0 23816.527  0.000  -0.642
+   isi6000  6000.0   14.53   14.640  1.009     0.059   0.996        0.996         0.0          0.0            0          0         0  7727.576  0.000  -0.004
+the pairing trials as delivered: the cue's rate per cell, DAN spikes per cell per pulse:
+             kc_hz  per_pulse  dan_outside
+  arm                                     
+  isi-1200  20.605       16.0          0.0
+  isi-600   20.605       16.0          0.0
+  isi-6000  19.114       16.0          0.0
+  isi0      20.605       16.0          0.0
+  isi500    20.605       16.0          0.0
+  isi6000   20.368       16.0          0.0
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.073, -1.2 s +1.339, -0.6 s +0.132, 0 s -0.694, 0.5 s -0.642, 6 s -0.004; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+handler block wall 37s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=7a5ddf641a664b47
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== record geometry: 1000 ms cue, 4 pulses, arm wt
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored      camp     er  change
+  isi-6000 -6000.0   29.15   30.493  1.047     0.041   1.031        1.036         0.0          0.0            0          0         0  9160.817  0.116   0.036
+  isi-1200 -1200.0   29.15   65.195  2.239     0.095   2.224        2.428         0.0          0.0          372          0         0 20780.268 16.341   1.428
+   isi-600  -600.0   29.15   35.493  1.219     0.054   1.210        1.245         0.0          0.0         1674          0         0 22150.389  9.017   0.245
+      isi0     0.0   29.15   21.284  0.731     0.032   0.727        0.681         0.0          0.0            0          0         0 18841.734  2.821  -0.319
+    isi500   500.0   29.15   16.739  0.575     0.024   0.571        0.499         0.0          0.0            0          0         0 16246.059  0.407  -0.501
+   isi6000  6000.0   29.15   29.210  1.003     0.043   0.997        0.996         0.0          0.0            0          0         0  7246.050  0.000  -0.004
+the pairing trials as delivered: the cue's rate per cell, DAN spikes per cell per pulse:
+             kc_hz  per_pulse  dan_outside
+  arm                                     
+  isi-1200  20.439       16.0         62.0
+  isi-600   20.439       16.0        279.0
+  isi-6000  19.382       16.0          0.0
+  isi0      19.829       16.0          0.0
+  isi500    19.715       16.0          0.0
+  isi6000   19.899       16.0          0.0
+record block wall 39s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=80e5164ae4031dc1
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== receptor dopr1: 500 ms cue, 5 pulses, arm dopr1
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored  camp     er  change
+    isi500   500.0   14.53   14.695  1.013      0.06   1.000        1.000         0.0          0.0            0          0         0   0.0  0.000   0.000
+  isi-1200 -1200.0   14.53   69.369  4.782      0.25   4.733        5.357         0.0          0.0            0          0         0   0.0 24.755   4.357
+the pairing trials as delivered: the cue's rate per cell, DAN spikes per cell per pulse:
+             kc_hz  per_pulse  dan_outside
+  arm                                     
+  isi-1200  20.605       16.0          0.0
+  isi500    20.605       16.0          0.0
+
+== receptor dopr2: 500 ms cue, 5 pulses, arm dopr2
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored      camp  er  change
+    isi500   500.0   14.53    6.642  0.457     0.036   0.450        0.358         0.0          0.0            0          0         0 23816.527 0.0  -0.642
+  isi-1200 -1200.0   14.53    7.164  0.493     0.036   0.486        0.399         0.0          0.0            0          0         0 33223.300 0.0  -0.601
+the pairing trials as delivered: the cue's rate per cell, DAN spikes per cell per pulse:
+             kc_hz  per_pulse  dan_outside
+  arm                                     
+  isi-1200  20.605       16.0          0.0
+  isi500    20.605       16.0          0.0
+
+== receptor gq: 500 ms cue, 5 pulses, arm gq
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored      camp  er  change
+    isi500   500.0   14.53    6.642  0.457     0.036   0.450        0.358         0.0          0.0            0          0         0 23816.527 0.0  -0.642
+  isi-1200 -1200.0   14.53    7.164  0.493     0.036   0.486        0.399         0.0          0.0            0          0         0 33223.300 0.0  -0.601
+the pairing trials as delivered: the cue's rate per cell, DAN spikes per cell per pulse:
+             kc_hz  per_pulse  dan_outside
+  arm                                     
+  isi-1200  20.605       16.0          0.0
+  isi500    20.605       16.0          0.0
+receptor arms, 5 of 5 held (each required):
+arms block wall 30s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=6b0effe8c2b0265c
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== reversal: forward +500 then backward -1200 on one session, Handler geometry
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+   forward   500.0   14.53    6.642  0.457     0.036   0.450        0.358         0.0          0.0            0          0         0
+  backward -1200.0   14.53   29.655  2.043     0.108   2.065        2.243         0.0          0.0            0          0         0
+
+== in vivo geometry: a 10 s odour at 20 Hz, ten LED spikes at 100 ms; the reads a 1 s cue
+      arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  forward  9000.0   29.15    4.271  0.147     0.007   0.144        0.001         0.0          0.0            0        684         0
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  backward -2000.0   29.15   179.92  6.177      0.27   6.085        6.936         0.0          0.0            0          0         0
+reversal block wall 17s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=5cfa4bd77b7c1f63
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== mismatch: 21 right-projecting ('PAM01',) cells pulsed at +500 ms, Handler geometry; somas {'R': np.int64(21)}
+
+== mismatch gamma5: 500 ms cue, 5 pulses, arm wt
+     arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored  camp  er  change
+  isi500   500.0   14.53   14.339  0.988     0.058   0.976          1.0         0.0          0.0            0          0         0   0.0 0.0     0.0
+the pairing trials as delivered: the cue's rate per cell, DAN spikes per cell per pulse:
+           kc_hz  per_pulse  dan_outside
+  arm                                   
+  isi500  20.605       16.0          0.0
+MBON05:
+     arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  isi500   500.0   14.53   14.339  0.988     0.058   0.976          1.0         0.0          0.0            0          0         0
+MBON21:
+     arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  isi500   500.0   3.558    3.211  0.904     0.051     0.9          1.0         0.0          0.0            0          0         0
+MBON29:
+     arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  isi500   500.0   1.773    1.417  0.801     0.065   0.806          1.0         0.0          0.0            0          0         0
+mismatch block wall 8s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=51d1230444e31379
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== Hige gamma1pedc: MBON11 cell 436 (soma R, 0.15 GOhm), 24,597 KC synapses on 2136 edges: g1 14,079, pedc 5,087, a1 1,764, a2 141, a3 77, gL 14,398; 1 PPL101 cell(s) pulsed; the cue 102 of the 2044 right KCs at 20 Hz for 1000 ms; the CS- 102 cells sharing 34
+dose uniform, MBON11 post over pre, backward reported beside step 2's 6.0-fold:
+ CS+ reads:
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+   forward   200.0   41.41   26.927  0.650     0.018   0.650          1.0         0.0          0.0            0          0         0
+  backward -2001.0   41.41  162.675  3.929     0.101   3.894          1.0         0.0          0.0            0          0         0
+ CS- reads:
+      arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  forward     NaN  43.936   39.644  0.903     0.039    0.89          1.0         0.0          0.0            0          0         0
+ MBON11 spikes per read 0.00: the spike row is unavailable
+                    spikes  charge_pc  peak_mv  gi_ns
+  arm      phase                                     
+  backward pairing     0.0    125.836  -42.547  4.396
+           post        0.0    162.675  -41.760  4.368
+  forward  pairing     0.0     42.821  -50.612  4.319
+           post        0.0     31.166  -51.404  4.351
+  pre      pre         0.0     42.252  -50.422  4.339
+dose anatomical, MBON11 post over pre, backward reported beside step 2's 6.0-fold:
+ CS+ reads:
+       arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+   forward   200.0   41.41   22.329  0.539     0.013   0.538          1.0         0.0          0.0            0        125         0
+  backward -2001.0   41.41   72.648  1.755     0.054   1.748          1.0         0.0          0.0            0         42         0
+ CS- reads:
+      arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  forward     NaN  43.936   38.547  0.878     0.035   0.865          1.0         0.0          0.0            0        125         0
+ MBON11 spikes per read 0.00: the spike row is unavailable
+                    spikes  charge_pc  peak_mv  gi_ns
+  arm      phase                                     
+  backward pairing     0.0    132.722  -42.625  4.396
+           post        0.0     72.648  -48.031  4.368
+  forward  pairing     0.0     43.501  -50.610  4.319
+           post        0.0     27.735  -51.552  4.351
+  pre      pre         0.0     42.252  -50.422  4.339
+one pulse at +800 ms, MBON11 post over pre, the CS+ then the CS-:
+        arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  one pulse   800.0   41.41   35.166  0.849     0.023   0.849          1.0         0.0          0.0            0          0         0
+        arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  one pulse     NaN  43.936   42.569  0.969     0.042   0.954          1.0         0.0          0.0            0          0         0
+MBON11 with its threshold removed: spikes per read 0.00, peak -49.5 mV; the forward efficacy bit-identical to the uniform run's: True
+hige block wall 29s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=6503ffd6619ec77a
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== Hige alpha2sc: MBON18 cell 1288, 6,940 KC synapses on 872 edges: a2 6,728, a1 45, a3 30; PPL105 cell(s) pulsed [1292], the one the rule sides with R (each is bilateral, so the partner rule keeps neither); the cue 46 of the 925 right a/b KCs
+four pulses, MBON18 post over pre:
+          arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  four pulses   200.0  11.848    7.147  0.604     0.023   0.583          NaN         0.0          0.0            0          0         0
+1 min, 120 pulses, MBON18 post over pre:
+                arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored
+  1 min, 120 pulses   200.0  11.848    1.322  0.111     0.006   0.054          NaN         0.0          0.0            0        264         0
+alpha2sc block wall 13s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=df62401f1dc2432d
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== background: TONIC {'kc_hz': 0.1, 'dan_hz': 0.888657, 'kc_source': 'Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV', 'dan_source': 'Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py', 'assumption': 'gamma1pedc rate applied per cell to every tiling DAN, including PAM'}, measured resting point {'rule_hash': 'dfacca024c1686ca', 'tonic': {'kc_hz': 0.1, 'dan_hz': 0.888657, 'kc_source': 'Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV', 'dan_source': 'Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py', 'assumption': 'gamma1pedc rate applied per cell to every tiling DAN, including PAM'}, 'w_star': 3.26766693083649, 'tau_s': 17294.358095797492, 'starts': [1.0, 0.5670921196069877, 8.0], 'equilibria': [{'start': 1.0, 'w_star': 3.26766693083649, 'tau_s': 17294.358095797492}, {'start': 0.5670921196069877, 'w_star': 3.2478267626475508, 'tau_s': 17300.721424446423}, {'start': 8.0, 'w_star': 3.5884258076244206, 'tau_s': 17357.28918209207}], 'closed_w_star': 3.3825429031965966, 'closed_tau_s': 18866.835801377547}
+resting cues, every output; raw spike counts and rate over the read window:
+          spikes  charge_pc  g4_strength  spike_hz
+  output                                          
+  MBON05     0.0    106.142        3.279       0.0
+  MBON21     0.0     25.928        3.279       0.0
+  MBON29     0.0     13.128        3.279       0.0
+                 charge_pc  factor  g4_strength  dan_outside  spikes
+  phase   trial                                                     
+  pairing 5        103.598   1.764        1.589       22.500     0.0
+  post    6         57.638   1.582        1.378       36.500     0.0
+          7         58.255   1.604        1.403       40.333     0.0
+          8         59.324   1.624        1.426       39.000     0.0
+          9         60.308   1.642        1.448       34.167     0.0
+          10        60.279   1.663        1.472       39.167     0.0
+          11        61.202   1.684        1.496       42.000     0.0
+          12        63.005   1.705        1.521       39.000     0.0
+          13        61.091   1.725        1.544       42.167     0.0
+          14        62.543   1.744        1.565       35.333     0.0
+          15        63.069   1.764        1.588       45.500     0.0
+          16        64.207   1.785        1.613       42.000     0.0
+          17        64.156   1.802        1.631       37.333     0.0
+          18        64.433   1.822        1.654       35.333     0.0
+          19        66.921   1.842        1.676       37.333     0.0
+          20        64.215   1.859        1.695       39.000     0.0
+          21        68.722   1.878        1.717       37.500     0.0
+          22        67.961   1.894        1.737       37.333     0.0
+          23        69.496   1.911        1.756       42.833     0.0
+          24        68.775   1.929        1.777       36.333     0.0
+          25        71.030   1.945        1.796       38.500     0.0
+          26        68.992   1.964        1.818       37.833     0.0
+          27        71.200   1.980        1.837       39.000     0.0
+          28        71.937   1.995        1.855       41.167     0.0
+          29        70.690   2.011        1.872       39.833     0.0
+  pre     0        107.430   3.210        3.278       36.000     0.0
+          1        104.733   3.209        3.276       43.500     0.0
+          2        105.519   3.210        3.279       34.500     0.0
+          3        106.854   3.212        3.280       35.167     0.0
+          4        106.175   3.214        3.281       40.333     0.0
+cue-only trend -0.1558 pC; two trial SDs 7.7748 pC; charge relaxation tau 7471.3968 s, asymptote/pre 2.3398; g4 tau 2034.0524 s, w* 3.3926; rule-alone tau 17294.3581 s
+first post deviation 12.7990 pC; two trial SDs 7.7748 pC
+a cue-only read at rest moves the cued g4 strength 0.00272; the trial CV 0.03662; the pairing's g4 strength 1.5895 against pre 3.2788, first post read 1.3782: retained 1.1250
+background block wall 74s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=d7c15c5e1b2d68e8
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== S4: one pairing under TONIC {'kc_hz': 0.1, 'dan_hz': 0.888657, 'kc_source': 'Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV', 'dan_source': 'Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py', 'assumption': 'gamma1pedc rate applied per cell to every tiling DAN, including PAM'}; Hige S4C CS+ remains depressed at 40 min
+reported cs+: model normalized charge beside Hige S4C normalized spikes
+      arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored  Hige_S4C_spikes_approx
+  forward   200.0 145.014      NaN    NaN       NaN     NaN          NaN         0.0          NaN            4          0         0                     NaN
+   10 min     NaN 145.014   83.014  0.573     0.026   1.583        3.287         0.0          0.0            7          0         0                    0.18
+   20 min     NaN 145.014   83.295  0.575     0.021   1.663        3.292         0.0          0.0            4          0         0                    0.19
+   30 min     NaN 145.014   88.704  0.612     0.027   1.743        3.294         0.0          0.0            5          0         0                    0.21
+   40 min     NaN 145.014   92.429  0.638     0.023   1.822        3.300         0.0          0.0            5          0         0                    0.35
+reported cs-: model normalized charge beside Hige S4C normalized spikes
+     arm  isi_ms  pre_pc  post_pc  ratio  ratio_sd  factor  g4_strength  spikes_pre  spikes_post  dan_outside  saturated  censored  Hige_S4C_spikes_approx
+  10 min     NaN  146.16  126.453  0.866     0.051   2.524        3.287         0.0          0.0            7          0         0                    0.71
+  20 min     NaN  146.16  127.883  0.876     0.047   2.557        3.292         0.0          0.0            7          0         0                    0.75
+  30 min     NaN  146.16  130.564  0.894     0.041   2.586        3.296         0.0          0.0            8          0         0                    0.85
+  40 min     NaN  146.16  132.643  0.908     0.041   2.613        3.305         0.0          0.0            6          0         0                    0.98
+s4 block wall 142s
+model: revision=e5573d86e3882f9e5aa18f0182e3bd978adcc6c7 code=31c1c7341d6555e4 graph=27e368cac915e7ba rules=8c6b791875a85fb8
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== launch: 5% KC cue at 100 Hz, TONIC {'kc_hz': 0.1, 'dan_hz': 0.888657, 'kc_source': 'Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV', 'dan_source': 'Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py', 'assumption': 'gamma1pedc rate applied per cell to every tiling DAN, including PAM'}, one shared raster
+selected FINE_MS 2 ms; the declared 50 ms bounds remain in the verdict
+                charge_pc  spikes  dan_outside  dan_endogenous  factor  g4_strength
+  arm   output                                                                     
+  10 ms MBON05    411.859   0.000         26.0             5.0   0.510        0.131
+        MBON21     90.728  49.333         26.0             5.0   0.674        0.131
+  2 ms  MBON05    411.997   0.000         26.0             5.0   0.510        0.131
+        MBON21     90.548  49.333         26.0             5.0   0.674        0.131
+  50 ms MBON05    412.979   0.000         26.0             5.0   0.510        0.131
+        MBON21     90.733  49.500         26.0             5.0   0.674        0.131
+  block MBON05    412.060   0.000         26.0             5.0   0.510        0.131
+        MBON21     90.633  49.167         26.0             5.0   0.674        0.131
+  head  MBON05    477.028   0.000         26.0             5.0   0.510        0.131
+        MBON21    101.219  61.667         26.0             5.0   0.674        0.131
+MBON05 head charge relative error 0.157841; trial CV 0.0105341
+MBON05 50 ms charge relative error 0.00238199; trial CV 0.0105341
+MBON05 10 ms charge relative error 0.000336688; trial CV 0.0105341
+MBON05 block charge relative error 0.000151061; trial CV 0.0105341
+MBON21 head charge relative error 0.117853; trial CV 0.00833578
+MBON21 50 ms charge relative error 0.00203691; trial CV 0.00833578
+MBON21 10 ms charge relative error 0.00198326; trial CV 0.00833578
+MBON21 block charge relative error 0.000933519; trial CV 0.00833578
+launch head, final labelled mean log strength 1.106664682, delta 7.82e-10
+launch 50 ms, final labelled mean log strength 1.106664681, delta 0
+launch 10 ms, final labelled mean log strength 1.106664681, delta 0
+launch 2 ms, final labelled mean log strength 1.106664681, delta 0
+launch block, final labelled mean log strength 1.106664681, delta 2.66e-15
+launch block wall 29s
+
+Declared bounds:
+  holds: fit constants equal RULE
+  holds: split at spike: max strength error 3.33e-16 <= 1e-09
+  holds: frozen: block ran
+  holds: frozen: no run censored
+  holds: frozen: every strength finite in [0, W_MAX]
+  holds: frozen: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: cue-only strengths exactly one
+  holds: unpaired arm: largest log-factor change 2.37e-05 under 1e-3
+  holds: handler: block ran
+  holds: the sign at 0 s: depression
+  holds: -6 s within 15% of the largest
+  holds: +6 s within 15% of the largest
+  holds: the zero crossing between -1.2 and 0 s
+  holds: Spearman over the six 1.00 at least 0.8
+  holds: handler: no run censored
+  holds: handler: every strength finite in [0, W_MAX]
+  holds: handler: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: Handler pinned 500 ms: g4 read within 10% of 0.356
+  holds: Handler pinned -1200 ms: g4 read within 10% of 2.350
+  holds: record: block ran
+  holds: record: no run censored
+  holds: record: every strength finite in [0, W_MAX]
+  holds: record: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: arms: block ran
+  holds: receptor dopr1: no run censored
+  holds: receptor dopr1: every strength finite in [0, W_MAX]
+  holds: receptor dopr1: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: receptor dopr2: no run censored
+  holds: receptor dopr2: every strength finite in [0, W_MAX]
+  holds: receptor dopr2: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: receptor gq: no run censored
+  holds: receptor gq: every strength finite in [0, W_MAX]
+  holds: receptor gq: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: DopR1: no depression at +0.5 s
+  holds: DopR1: potentiation at -1.2 s
+  holds: DopR2: depression at +0.5 s
+  holds: DopR2: depression at -1.2 s
+  holds: Gq: no potentiation at -1.2 s
+  holds: reversal: block ran
+  holds: reversal: no run censored
+  holds: reversal: every strength finite in [0, W_MAX]
+  holds: reversal: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: 10 s odour forward: no run censored
+  holds: 10 s odour forward: every strength finite in [0, W_MAX]
+  holds: 10 s odour forward: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: 10 s odour forward: no output spikes at post read
+  holds: 10 s odour backward: no run censored
+  holds: 10 s odour backward: every strength finite in [0, W_MAX]
+  holds: 10 s odour backward: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  MISS : 10 s odour backward: no output spikes at post read
+  holds: mismatch: block ran
+  holds: mismatch: no run censored
+  holds: mismatch: every strength finite in [0, W_MAX]
+  holds: mismatch: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: gamma5 pulse changes only MBON05 g5 contacts
+  holds: hige: block ran
+  holds: hige uniform: no run censored
+  holds: hige uniform: every strength finite in [0, W_MAX]
+  holds: hige uniform: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  MISS : Hige forward: whole-cell reduction at least 60%
+  MISS : Hige CS-: reduction 10 to 45%
+  holds: hige anatomical: no run censored
+  holds: hige anatomical: every strength finite in [0, W_MAX]
+  holds: hige anatomical: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: anatomical dose: no output spikes at post read
+  holds: hige one pulse: no run censored
+  holds: hige one pulse: every strength finite in [0, W_MAX]
+  holds: hige one pulse: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  MISS : one pulse CS-: whole-cell reduction 3.1% in 7 to 33%
+  holds: hige no threshold: no run censored
+  holds: hige no threshold: every strength finite in [0, W_MAX]
+  holds: hige no threshold: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: Hige efficacy bit-identical without MBON11 threshold
+  holds: alpha2sc: block ran
+  holds: alpha2sc four pulses: no run censored
+  holds: alpha2sc four pulses: every strength finite in [0, W_MAX]
+  holds: alpha2sc four pulses: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: alpha2sc 1 min, 120 pulses: no run censored
+  holds: alpha2sc 1 min, 120 pulses: every strength finite in [0, W_MAX]
+  holds: alpha2sc 1 min, 120 pulses: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: background: block ran
+  holds: background: no run censored
+  holds: background: every strength finite in [0, W_MAX]
+  holds: background: pairings deliver 16.16 of 16 spikes per cell per pulse, within 0.5
+  holds: background: cue-only trend within two trial SDs
+  MISS : background: network tau within 1.5 times rule-alone tau
+  holds: background: no output cell spikes at resting cue
+  holds: background: a cue-only read moves the cued g4 strength less than the trial CV
+  holds: background: half the pairing's depression retained at the first post read
+  holds: s4: block ran
+  holds: S4: no run censored
+  holds: S4: every strength finite in [0, W_MAX]
+  holds: S4: pairings deliver 16.29 of 16 spikes per cell per pulse, within 0.5
+  MISS : S4: CS+ whole-cell charge 0.638 of pre at 40 min, at most 0.5
+  holds: launch: block ran
+  holds: launch: no run censored
+  holds: launch: every strength finite in [0, W_MAX]
+  holds: launch: pairings deliver 16.18 of 16 spikes per cell per pulse, within 0.5
+  holds: launch 50 ms: MBON05 charge within trial CV of 2 ms
+  holds: launch block: MBON05 charge within trial CV of 2 ms
+  holds: launch 50 ms: MBON21 charge within trial CV of 2 ms
+  holds: launch block: MBON21 charge within trial CV of 2 ms
+  holds: launch 50 ms: mean log strength within 1e-3 of 2 ms
+  holds: launch block: mean log strength within 1e-3 of 2 ms
+
+451s; exit 1; 98/104 declared bounds hold

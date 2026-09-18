@@ -17,5 +17,9 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/kazama-step12-fig8c.log": "data/kazama-step12-fig8c.log",
+  "data/kazama-2008/raster.parquet": "data/kazama-2008/raster.parquet"
  }
 }

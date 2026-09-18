@@ -25,5 +25,12 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/retention-step7.log": "data/retention-step7.log",
+  "data/retention-step7-strengths.parquet": "data/retention-step7-strengths.parquet",
+  "data/retention-step7-odour.log": "data/retention-step7-odour.log",
+  "data/retention-step7-odour-graded20.log": "data/retention-step7-odour-graded20.log",
+  "data/retention-step7-tests.log": "data/retention-step7-tests.log"
  }
 }

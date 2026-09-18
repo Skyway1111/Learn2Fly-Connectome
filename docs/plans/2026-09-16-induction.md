@@ -4,7 +4,7 @@ Execution plan for [to-do item 9](../../to-do.md) rows 1 to 3 and item 14's two 
 experiments, on the frozen rule `plasticity.RULE`, hash `dfacca024c1686ca`, and the frozen
 gamma-4 circuit `conditioning.FROZEN`. Records: `research/learning/induction.md` for 9, the
 [teaching loop](../../research/learning/teaching-loop.md) for 14. Every block carries the
-[requirements every step from 9 carries](../../to-do.md#requirements-every-step-from-9-carries).
+[requirements every step from 9 carries](../../to-do.md#requirements-every-step-carries).
 
 ## Decisions
 

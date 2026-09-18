@@ -127,8 +127,9 @@ A shuffle preserving sparse expansion tests wiring, not the necessity of sparsit
 
 Counterfactual weight differences show what a write left behind. They do not show that one
 behaving system retrieves the right association without those counterfactuals, and a
-comparator's signal can rise after later training. From step 19 the benchmark is behavioural,
-at a declared capacity, and reports each of these apart:
+comparator's signal can rise after later training. The benchmark is behavioural, at a declared
+capacity, and runs on the frozen rule as the roadmap's 19A before any mechanism is selected. It
+reports each of these apart:
 
 | Measure | Read |
 |---|---|
@@ -142,12 +143,16 @@ The target at the declared capacity is a favourable acquisition, retention and i
 trade-off, not zero forgetting. Representation drift is its own criterion, tested apart from
 fixed-code storage: a protected weight at a moved address is not a memory.
 
-## Two accounts
+## Three accounts
 
-`interference.budget` reports both. The information account counts what can carry learned
-information: the labelled strengths, and among them the drivers, pairs of KC row and compartment
-that take distinct updates. The memory account, `Rule.nbytes`, counts every byte a backend
-carries per replicate. The two differ by role:
+`interference.budget` reports the first two, and every report's wall time is the third. The
+information account counts what can carry learned information: the labelled strengths, and
+among them the drivers, pairs of KC row and compartment that take distinct updates
+(`interference.drivers`). The memory account, `Rule.nbytes`, counts every byte a backend
+carries per replicate. The compute account is the wall. A comparator is sized on the same
+definitions. [The cascade](cascade.md) at the rule's allocated state holds 14 variables per
+unit and at its independent adaptive state one, which is the difference between an allocation
+match and a match of usable memory. The arrays differ by role:
 
 | Array | Role | Carries learned information across experiences |
 |---|---|---|
@@ -158,14 +163,15 @@ carries per replicate. The two differ by role:
 | `alpha`, `beta`, `ts`, `coin` | the affine map since `apply`, bookkeeping | no |
 | `factors` | the kernel's read of `w` | no, derived |
 
-The computational account is the report's wall time, stated beside both.
-
 ## Reminder and persistence branches
 
 A read or reminder can itself change memory.
 Diagnostic probes run from matched snapshots on separate branches.
 The main learning stream does not repeatedly receive recovery reminders after every forgetting measurement.
 Yang-style recovery requires the paired cue, specified context inputs, and the relevant recovery pathway.
+A recovery protocol declares its training, reminder and test geometries (`persistence.Recovery`), and its
+block prints what the event list delivered. Until the context input and the PPL1-alpha'2alpha2 route exist,
+the row is a reduced diagnostic and its comparison with Yang's recovery is unsupported ([persistence](persistence.md)).
 Mock-trained, wrong-context, wrong-odor, and no-reminder branches distinguish recovery from new learning.
 
 Candidate memory models include one decaying weight, interacting fast/slow synaptic states, and circuit-distributed silent storage.

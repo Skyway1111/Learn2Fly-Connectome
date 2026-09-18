@@ -22,5 +22,9 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/persistence-step9.log": "data/persistence-step9.log",
+  "data/persistence-step9.parquet": "data/persistence-step9.parquet"
  }
 }

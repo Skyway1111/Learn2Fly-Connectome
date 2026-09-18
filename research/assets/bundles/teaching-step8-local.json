@@ -28,5 +28,9 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/teaching-step8-local.log": "data/teaching-step8-local.log",
+  "data/teaching-pin.parquet": "data/teaching-pin.parquet"
  }
 }

@@ -15,6 +15,9 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Reflex gate and gain-window history](reflexes.md).
 - [Research review after learning steps 1 and 2](research-review-2026-09-15.md).
 - [Research review after learning steps 3 and 4](research-review-2026-09-15-steps-3-4.md).
+- [Research review after steps 7 and 8](research-review-2026-09-16.md).
+- [Research review after steps 9 to 12](research-review-2026-09-17.md), with the reviewer's [full text](research-review-2026-09-17-source.md) and [proposed order](research-review-2026-09-17-roadmap.md).
+- [The roadmap at 85ce80c, steps 1 to 12 as written](roadmap-2026-09-17-steps-1-12.md).
 - [Current model and evidence](status.md).
 - [Historical fits with structural rules](structural-fit.md).
 - [Taste propagation, ignition and transmitter correction](taste-path.md).

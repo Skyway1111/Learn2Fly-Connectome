@@ -1,0 +1,106 @@
+
+  one uEPSP from a quiet rest, the conductance that peaks the passive soma at 6.19 mV, each generator 17.8 mV above the SIZ's rest: the soma's peak mV and half-width ms (Kazama Fig 2A: 26 ms)
+    hard               6.18   29.5
+    soft 2 mV          6.19   29.5
+    soft TTX pin       7.16   36.9
+    soft whole pin     7.91   45.1
+model: revision=b3e955ca8e7ea7120fcf67adcc32a21a736a7eec+dirty code=15068ae26e7c9188 graph=58341e48b057d6d5 rules=38c6320a9edfc7b7
+
+  the reduction against the cable on a held-out 1 s of a probe's conductances over 512 branches, the cable's scaled by 0.989 so the somatic unitaries agree: mean mV, SD mV, then the reduction's correlation with the cable and its RMS difference
+    soma  cable  25.64  1.19   reduction  25.86  1.19   r 0.9998   rms 0.215
+    SIZ   cable  26.02  1.20   reduction  26.24  1.21   r 0.9998   rms 0.218
+    the bifurcation held at 0 for 2.2 ms, SIZ 26.00 mV in the cable and 26.21 in the reduction; the tuft keeps 0.21 of its depolarisation in the cable and 0.20 in the reduction; the SIZ after release, ms: cable, reduction
+    0.5: 8.11, 9.88; 1: 10.48, 12.14; 2: 13.92, 15.31; 5: 19.15, 19.80; 10: 22.30, 22.57; 20: 24.61, 24.84
+
+  the lobe under the default rates, cell-attached, 3 seeds x 3 s: SD mV in the kernel and at the reduction's soma and SIZ, then Hz under the point neuron and each generator 17.8 mV above the SIZ's rest, and mV to the band's edges
+    type        cell  kernel   soma    SIZ  point            hard       soft 2 mV    soft TTX pin  soft whole pin  unreset  d 1 Hz  d 5 Hz
+    DM1_lPN       71    1.45   1.18   1.19   0.00            0.00            0.00            0.00            0.00     0.00    2.45    1.95
+    DM1_lPN       81    1.70   1.60   1.61   0.00            0.00            0.00            0.00            0.00     0.00    2.97    2.33
+    DM4_adPN     239    1.69   1.36   1.38   0.00            0.00            0.00            0.00            0.00     0.00    3.08    2.33
+    DM4_adPN     263    2.24   1.84   1.86   0.00            0.00            0.00            0.00            0.00     0.00    4.08    3.02
+    DM6_adPN    1649    2.00   1.34   1.35   0.00            0.00            0.00            0.00            0.00     0.00    3.02    2.25
+    DM6_adPN    1694    2.23   1.65   1.67   0.00            0.00            0.00            0.00            0.00     0.00    3.53    2.65
+    DM6_adPN    2167    2.26   1.73   1.74   0.00            0.00            0.00            0.00            0.00     0.00    3.57    2.76
+    DM6_adPN    2278    2.21   1.64   1.65   0.00            0.00            0.00            0.00            0.00     0.00    3.52    2.66
+    DM6_adPN    2359    2.01   1.36   1.37   0.00            0.00            0.00            0.00            0.00     0.00    2.93    2.24
+    DM6_adPN    2617    2.09   1.38   1.39   0.00            0.00            0.00            0.00            0.00     0.00    3.18    2.33
+    DM6_adPN   13949    2.03   1.30   1.31   0.00            0.00            0.00            0.00            0.00     0.00    2.91    2.16
+    VM2_adPN    1563    3.30   2.29   2.32   0.00            0.00            0.00            0.00            0.00     0.00    5.16    3.80
+    VM2_adPN    1882    3.18   2.23   2.26   0.00            0.00            0.00            0.00            0.00     0.00    5.30    3.86
+    VM2_adPN    1903    2.97   2.19   2.21   0.00            0.00            0.00            0.00            0.00     0.00    5.11    3.71
+    DL5_adPN     305    1.99   1.65   1.66   0.00            0.00            0.00            0.00            0.00     0.00    3.66    2.81
+    DL5_adPN   14474    2.10   1.66   1.68   0.00            0.00            0.00            0.00            0.00     0.00    3.54    2.64
+
+  the lobe under Kazama's preparation, cell-attached, 3 seeds x 3 s: SD mV in the kernel and at the reduction's soma and SIZ, then Hz under the point neuron and each generator 17.8 mV above the SIZ's rest, and mV to the band's edges
+    type        cell  kernel   soma    SIZ  point            hard       soft 2 mV    soft TTX pin  soft whole pin  unreset  d 1 Hz  d 5 Hz
+    DM1_lPN       71    2.35   1.91   1.93   0.00            0.00            0.00            0.00            0.00     0.00    4.36    3.19
+    DM1_lPN       81    2.64   2.24   2.26   0.00            0.00            0.00            0.00            0.00     0.00    4.76    3.53
+    DM4_adPN     239    2.06   1.68   1.70   0.00            0.00            0.00            0.00            0.00     0.00    4.24    2.96
+    DM4_adPN     263    2.61   2.13   2.15   0.00            0.00            0.00            0.00            0.00     0.00    5.00    3.58
+    DM6_adPN    1649    1.91   1.27   1.28   0.00            0.00            0.00            0.00            0.00     0.00    2.83    2.04
+    DM6_adPN    1694    2.17   1.63   1.64   0.00            0.00            0.00            0.00            0.00     0.00    3.31    2.46
+    DM6_adPN    2167    2.21   1.70   1.72   0.00            0.00            0.00            0.00            0.00     0.00    3.28    2.54
+    DM6_adPN    2278    2.16   1.60   1.62   0.00            0.00            0.00            0.00            0.00     0.00    3.19    2.45
+    DM6_adPN    2359    1.88   1.27   1.28   0.00            0.00            0.00            0.00            0.00     0.00    2.70    2.06
+    DM6_adPN    2617    2.09   1.35   1.37   0.00            0.00            0.00            0.00            0.00     0.00    3.09    2.20
+    DM6_adPN   13949    1.98   1.26   1.27   0.00            0.00            0.00            0.00            0.00     0.00    2.85    2.07
+    VM2_adPN    1563    2.71   1.83   1.85   0.00            0.00            0.00            0.00            0.00     0.00    3.93    3.00
+    VM2_adPN    1882    2.69   1.83   1.85   0.00            0.00            0.00            0.00            0.00     0.00    3.76    2.99
+    VM2_adPN    1903    2.66   1.90   1.92   0.00            0.00            0.00            0.00            0.00     0.00    4.35    3.31
+    DL5_adPN     305    2.02   1.64   1.66   0.00            0.00            0.00            0.00            0.00     0.00    3.57    2.64
+    DL5_adPN   14474    2.16   1.69   1.71   0.00            0.00            0.00            0.00            0.00     0.00    3.85    2.79
+
+  the SD-matched arm, the DM1 PNs under the default rates: the excitation's deviations from its means times 3.33, 3.32, so the unspiking whole-cell soma reads Gouwens Fig 7A's 3.4 mV; the clip at zero moves the mean ge and gs by +0.5%, -0.0%, +0.5%, +0.0%
+      cell      condition  soma mV  SIZ mV  soma SD  SIZ SD            hard       soft 2 mV    soft TTX pin  soft whole pin  unreset  d 1 Hz  d 5 Hz
+        71  cell-attached    -58.2   -57.7     3.58    3.62            0.00            0.00            0.00            0.00     0.00    7.19    5.58
+        71     whole-cell    -56.2   -56.7     3.40    3.50            0.00            0.00            0.00            0.00     0.00    7.90    6.28
+        81  cell-attached    -58.0   -57.5     3.55    3.59            0.00            0.00            0.00            0.00     0.00    7.23    5.84
+        81     whole-cell    -56.1   -56.6     3.40    3.50            0.00            0.00            0.00            0.00     0.00    7.86    6.46
+
+  the whole-cell rate against the somatic potential, Gouwens Fig 7C's protocol and frame, the native conductances: the seal on, holds -60 to 240 pA
+                                                      -65      -60      -55      -50      -45      -40  within 2 SEM
+    recorded, Hz                                      6.8      8.9      9.5     18.3     22.4     30.7
+    its SEM                                           2.4      2.5      2.5      4.1      4.8      3.8
+    hard, assumed 17.8 mV                             0.0      0.0      0.0      0.0      0.0      0.0  0 of 6
+      the SIZ mean there, mV                        -60.6    -58.3    -56.0    -53.6    -51.3    -49.0
+    hard, fitted 9.5 mV                               0.0      0.0      0.0      0.0      0.1     30.6  1 of 6, chi2 77.4
+      the SIZ mean there, mV                        -60.6    -58.3    -56.0    -53.6    -51.3    -50.0
+    soft 2 mV, assumed 17.8 mV, Delta_T 2.0           0.0      0.0      0.0      0.0      0.0      0.0  0 of 6
+    soft 2 mV, fitted 9.5 mV, Delta_T 2.0             0.0      0.0      0.0      0.0      0.3     32.2  1 of 6, chi2 77.1
+    soft TTX pin, assumed 17.8 mV, Delta_T 13.3       0.0      0.0      0.0      0.0      0.0      0.0  0 of 6
+    soft TTX pin, fitted 9.0 mV, Delta_T 9.3          0.0      0.0      0.0      0.2      6.5     31.3  1 of 6, chi2 66.4
+    soft whole pin, assumed 17.8 mV, Delta_T 22.3      0.0      0.0      0.0      0.0      0.0      0.1  0 of 6
+    soft whole pin, fitted 6.5 mV, Delta_T 15.3       0.0      0.0      0.5      3.9     13.3     37.3  2 of 6, chi2 53.3
+
+  the whole-cell rate against the somatic potential, Gouwens Fig 7C's protocol and frame, the SD-matched conductances: the seal on, holds -60 to 240 pA
+                                                      -65      -60      -55      -50      -45      -40  within 2 SEM
+    recorded, Hz                                      6.8      8.9      9.5     18.3     22.4     30.7
+    its SEM                                           2.4      2.5      2.5      4.1      4.8      3.8
+    hard, assumed 17.8 mV                             0.0      0.0      0.0      0.0      0.0      0.0  0 of 6
+      the SIZ mean there, mV                        -60.8    -58.5    -56.1    -53.8    -51.5    -49.1
+    hard, fitted 10.5 mV                              0.0      0.0      0.1      0.9      6.9     33.4  1 of 6, chi2 64.6
+      the SIZ mean there, mV                        -60.8    -58.5    -56.2    -53.8    -51.7    -50.4
+    soft 2 mV, assumed 17.8 mV, Delta_T 2.0           0.0      0.0      0.0      0.0      0.0      0.0  0 of 6
+    soft 2 mV, fitted 10.0 mV, Delta_T 2.0            0.0      0.0      0.1      1.4      9.4     36.8  1 of 6, chi2 62.4
+    soft TTX pin, assumed 17.8 mV, Delta_T 13.3       0.0      0.0      0.0      0.0      0.0      0.2  0 of 6
+    soft TTX pin, fitted 9.0 mV, Delta_T 9.3          0.0      0.1      1.2      5.2     16.0     37.9  2 of 6, chi2 47.6
+    soft whole pin, assumed 17.8 mV, Delta_T 22.3      0.0      0.0      0.0      0.0      0.1      0.7  0 of 6
+    soft whole pin, fitted 7.0 mV, Delta_T 15.6       0.1      0.9      3.3      8.8     19.2     36.2  2 of 6, chi2 32.4
+
+  outside the declared criteria, the SIZ read moved down the axon's arm, SD-matched: its place, a somatic step's share there, its whole-cell SD, the hard threshold's fitted distance, chi2 and columns within 2 SEM
+     0.107  0.617   3.50   10.5    64.6   1 of 6
+     0.500  0.546   3.01    9.0    64.9   1 of 6
+     1.000  0.455   2.46    7.0    61.3   1 of 6
+
+  the sub-steps, the first DM1 PN, SD-matched, whole-cell under 45 pA, each generator at its fitted distance: Hz at 1, 2, 4, 8 sub-steps; every other read is at 4
+    hard                10.5 mV    17.89    18.00    18.00    18.00
+    soft 2 mV           10.0 mV    23.11    23.33    23.44    23.56
+    soft TTX pin         9.0 mV    48.44    48.78    49.00    49.00
+    soft whole pin       7.0 mV    56.33    56.89    56.89    56.89
+
+  the verdict. Branch 1, the hard threshold 17.8 mV above the SIZ's rest fires the SD-matched DM1 PNs at 1 to 5 Hz cell-attached: fails, 0.00 Hz, 0.00 Hz; the band needs 5.6 to 7.2 mV against the declared 9.8 to 25.8
+    Branch 2, the hard threshold at its fitted 10.5 mV puts every f-V column within 2 SEM and fires at the deepest: fails, 1 of 6 columns, 0.0 Hz at -65 mV
+    branch 3
+
+C:/Users/skywa/Desktop/claude-code/Learn2Fly/data/siz-step10.parquet
+226s

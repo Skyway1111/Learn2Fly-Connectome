@@ -1,0 +1,158 @@
+gpu-run: waited 0 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 60 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 120 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 180 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 240 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 300 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 360 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 420 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 480 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 540 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 600 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 660 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 720 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 780 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 840 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 900 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 960 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1020 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1080 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1140 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1200 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1260 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1320 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1380 s for pid 40400 (retention: C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe retention.py)
+gpu-run: waited 1440 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1500 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1560 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1620 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1680 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1740 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1800 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1860 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1920 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 1980 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2040 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2100 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2160 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2220 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2280 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2340 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2400 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2460 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2520 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2580 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2640 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2700 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2760 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2820 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2880 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 2940 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3000 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3060 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3120 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3180 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3240 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3300 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3360 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3420 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3480 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3540 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3600 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3660 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3720 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3780 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3840 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3900 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: waited 3960 s for pid 43096 (bank: python -u bank.py --blocks bank)
+gpu-run: acquired after 4000 s
+
+==== KC inhibitory reversal -78.4 mV (declared) ====
+model: revision=205fbbff38cb2559d2141560d5ca0e9e5b6760bf code=adc21275376141dd graph=27e368cac915e7ba rules=c50e71ae6b02c5dd
+model: revision=205fbbff38cb2559d2141560d5ca0e9e5b6760bf code=adc21275376141dd graph=cce51e449bb36162 rules=9e15973101401fd4
+model: revision=205fbbff38cb2559d2141560d5ca0e9e5b6760bf code=adc21275376141dd graph=27e368cac915e7ba rules=35da8b47763ce678
+                                            spikes        charge_pc        peak_mv          gi_ns        censored
+                                              mean    std      mean    std    mean    std    mean    std        n
+  fraction hz    apl       role    output                                                                        
+  0.05     20.0  15 MOhm   control MBON05    0.000  0.000     0.000  0.000 -52.193  0.018   0.226  0.013        0
+                                   MBON21    0.000  0.000     0.033  0.012 -51.921  0.015   0.000  0.000        0
+                                   MBON29    0.000  0.000     0.934  0.052 -50.687  0.050   0.005  0.000        0
+                           output  MBON05    0.000  0.000    29.387  1.422 -47.286  0.701   0.946  0.027        0
+                                   MBON21    0.000  0.000     7.130  0.185 -46.409  0.423   0.014  0.000        0
+                                   MBON29    0.000  0.000     3.495  0.207 -47.904  0.339   0.011  0.000        0
+                 reference control MBON05    0.000  0.000     0.000  0.000 -53.227  0.099   1.721  0.097        0
+                                   MBON21    0.000  0.000     0.033  0.012 -51.936  0.017   0.003  0.000        0
+                                   MBON29    0.000  0.000     0.934  0.052 -50.971  0.067   0.033  0.001        0
+                           output  MBON05    0.000  0.000    29.387  1.422 -52.156  0.458   6.222  0.150        0
+                                   MBON21    0.000  0.000     7.130  0.185 -47.187  0.362   0.094  0.002        0
+                                   MBON29    0.000  0.000     3.495  0.207 -48.685  0.269   0.075  0.002        0
+                 silenced  control MBON05    0.000  0.000     0.011  0.006 -51.979  0.008   0.000  0.000        0
+                                   MBON21    0.000  0.000     0.033  0.012 -51.918  0.015   0.000  0.000        0
+                                   MBON29    0.000  0.000     0.935  0.053 -50.636  0.047   0.000  0.000        0
+                           output  MBON05    0.000  0.000    29.422  1.409 -44.549  0.801   0.000  0.000        0
+                                   MBON21    0.000  0.000     7.130  0.185 -46.258  0.439   0.000  0.000        0
+                                   MBON29    0.000  0.000     3.495  0.207 -47.745  0.349   0.000  0.000        0
+  0.20     100.0 15 MOhm   control MBON05    0.000  0.000     0.000  0.000 -52.159  0.013   0.203  0.013        0
+                                   MBON21    0.000  0.000     1.849  0.027 -51.668  0.097   0.222  0.002        0
+                                   MBON29    0.000  0.000    19.303  0.325 -40.486  0.174   0.204  0.011        0
+                           output  MBON05    1.000  0.000   576.735  5.860 -31.917  0.043  10.235  0.049        0
+                                   MBON21   71.833  0.753   121.163  0.497 -31.870  0.011   0.466  0.025        0
+                                   MBON29   35.167  1.602    60.922  0.390 -31.945  0.009   0.293  0.008        0
+                 reference control MBON05    0.000  0.000     0.000  0.000 -53.097  0.065   1.607  0.095        0
+                                   MBON21    0.000  0.000     1.746  0.045 -51.667  0.098   0.201  0.003        0
+                                   MBON29    0.000  0.000    19.086  0.318 -40.012  0.260   0.105  0.001        0
+                           output  MBON05    0.000  0.000   577.949  5.836 -38.526  1.321  26.588  0.056        0
+                                   MBON21   65.833  1.169   123.119  0.567 -31.870  0.020   0.638  0.025        0
+                                   MBON29   31.500  1.378    60.389  0.574 -31.961  0.009   0.264  0.002        0
+                 silenced  control MBON05    0.000  0.000     0.011  0.006 -51.995  0.005   0.036  0.000        0
+                                   MBON21    0.000  0.000     1.850  0.036 -51.664  0.102   0.230  0.002        0
+                                   MBON29    0.000  0.000    19.147  0.310 -43.085  0.276   0.358  0.002        0
+                           output  MBON05  100.667  1.211   448.531  4.203 -31.782  0.008   0.359  0.009        0
+                                   MBON21   74.000  0.000   120.543  0.751 -31.866  0.007   0.394  0.016        0
+                                   MBON29   25.667  2.066    63.005  0.484 -31.939  0.007   0.334  0.016        0
+censored: 0
+
+==== KC inhibitory reversal -60 mV (E_I -60) ====
+model: revision=205fbbff38cb2559d2141560d5ca0e9e5b6760bf code=adc21275376141dd graph=27e368cac915e7ba rules=8e262f39e695ba63
+model: revision=205fbbff38cb2559d2141560d5ca0e9e5b6760bf code=adc21275376141dd graph=cce51e449bb36162 rules=029535ed193df9ea
+model: revision=205fbbff38cb2559d2141560d5ca0e9e5b6760bf code=adc21275376141dd graph=27e368cac915e7ba rules=5aa3cb97c6d1bd2e
+                                            spikes        charge_pc        peak_mv          gi_ns        censored
+                                              mean    std      mean    std    mean    std    mean    std        n
+  fraction hz    apl       role    output                                                                        
+  0.05     20.0  15 MOhm   control MBON05    0.000  0.000     0.000  0.000 -52.193  0.018   0.226  0.013        0
+                                   MBON21    0.000  0.000     0.033  0.012 -51.921  0.015   0.000  0.000        0
+                                   MBON29    0.000  0.000     0.934  0.052 -50.687  0.050   0.005  0.000        0
+                           output  MBON05    0.000  0.000    29.387  1.422 -47.287  0.701   0.946  0.026        0
+                                   MBON21    0.000  0.000     7.130  0.185 -46.409  0.423   0.014  0.000        0
+                                   MBON29    0.000  0.000     3.495  0.207 -47.904  0.339   0.011  0.000        0
+                 reference control MBON05    0.000  0.000     0.000  0.000 -53.227  0.099   1.721  0.097        0
+                                   MBON21    0.000  0.000     0.033  0.012 -51.936  0.017   0.003  0.000        0
+                                   MBON29    0.000  0.000     0.934  0.052 -50.971  0.067   0.033  0.001        0
+                           output  MBON05    0.000  0.000    29.387  1.422 -52.156  0.458   6.222  0.150        0
+                                   MBON21    0.000  0.000     7.130  0.185 -47.187  0.362   0.094  0.002        0
+                                   MBON29    0.000  0.000     3.495  0.207 -48.685  0.269   0.075  0.002        0
+                 silenced  control MBON05    0.000  0.000     0.011  0.006 -51.979  0.008   0.000  0.000        0
+                                   MBON21    0.000  0.000     0.033  0.012 -51.918  0.015   0.000  0.000        0
+                                   MBON29    0.000  0.000     0.935  0.053 -50.636  0.047   0.000  0.000        0
+                           output  MBON05    0.000  0.000    29.422  1.409 -44.549  0.801   0.000  0.000        0
+                                   MBON21    0.000  0.000     7.130  0.185 -46.258  0.439   0.000  0.000        0
+                                   MBON29    0.000  0.000     3.495  0.207 -47.745  0.349   0.000  0.000        0
+  0.20     100.0 15 MOhm   control MBON05    0.000  0.000     0.000  0.000 -52.159  0.013   0.203  0.012        0
+                                   MBON21    0.000  0.000     1.849  0.027 -51.668  0.097   0.222  0.002        0
+                                   MBON29    0.000  0.000    19.302  0.324 -40.486  0.174   0.204  0.011        0
+                           output  MBON05    1.000  0.000   576.735  5.859 -31.917  0.043  10.235  0.049        0
+                                   MBON21   71.833  0.753   121.163  0.497 -31.870  0.011   0.466  0.025        0
+                                   MBON29   35.167  1.602    60.925  0.391 -31.945  0.009   0.293  0.008        0
+                 reference control MBON05    0.000  0.000     0.000  0.000 -53.097  0.065   1.607  0.095        0
+                                   MBON21    0.000  0.000     1.746  0.045 -51.667  0.098   0.201  0.003        0
+                                   MBON29    0.000  0.000    19.086  0.318 -40.012  0.260   0.105  0.001        0
+                           output  MBON05    0.000  0.000   577.949  5.836 -38.526  1.321  26.588  0.056        0
+                                   MBON21   65.833  1.169   123.119  0.567 -31.870  0.020   0.638  0.025        0
+                                   MBON29   31.500  1.378    60.389  0.574 -31.961  0.009   0.264  0.002        0
+                 silenced  control MBON05    0.000  0.000     0.011  0.006 -51.995  0.005   0.036  0.000        0
+                                   MBON21    0.000  0.000     1.848  0.035 -51.664  0.102   0.229  0.002        0
+                                   MBON29    0.000  0.000    19.152  0.316 -43.055  0.299   0.358  0.002        0
+                           output  MBON05  100.833  1.329   449.023  4.772 -31.777  0.022   0.355  0.008        0
+                                   MBON21   73.833  0.408   120.578  0.784 -31.852  0.015   0.392  0.012        0
+                                   MBON29   25.833  1.941    62.950  0.488 -31.943  0.007   0.332  0.008        0
+censored: 0

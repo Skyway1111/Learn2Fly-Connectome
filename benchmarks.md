@@ -602,3 +602,13 @@ Step 11, 2026-09-17, the ORN synapse's forms and the census, CPU only.
 | `python census.py` | 108 s; the seven fits of 48 starts are about 90 of it | `data/census-step11.log`, `data/synapse-step11.parquet`, `data/census-step11.parquet`, bundle `synapse-step11` |
 | `python -m pytest tests/test_synapse.py`, 19 tests | 5 s | Each recursion against scipy, the release moments, the sampler's rate |
 
+Step 0, 2026-09-17, the contract repairs of the
+[review of 85ce80c](research/validation/research-review-2026-09-17.md), one RTX 5080.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python persistence.py`, five groups, rerun under the corrected contracts | 619 s; sufficiency 505, recovery 14 at two protocols | `data/persistence-contracts.log` and `data/persistence-step9.parquet`, bundle `persistence-contracts`; 30 of 36 scored bounds and 2 unsupported, exit 1; every unchanged block reproduces the archived `persistence-step9` log to the digit |
+| `python bank.py --blocks state cascade`, the cascade at two sizings | 21 s, CPU | `data/bank-contracts-cascade.log`, bundle `bank-contracts-cascade`; 4 of 4 |
+| `python model_identity.py --archive` over the fourteen bundles | seconds | 82 files, 1.4 MB under `research/assets/bundles/*/`; two bundles named a stale file |
+| `python -m pytest tests`, 336 tests | 512 s | 336 passed, 28 Brian2 deprecation warnings; the 7 new ones in `tests/test_learning.py`, `tests/test_persistence.py`, `tests/test_bank.py` and `tests/test_model_identity.py` |
+

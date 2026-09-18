@@ -521,7 +521,10 @@ SENSOR_OFF = 700.0  # ms: Sun 2018's DA1m off constant in cultured cells
 SENSOR_K = (0.05, 10.0)  # its half-saturating dopamine in pulse units: saturated, then linear
 SENSOR_MS = 1.0  # the sensor's forward integration step
 AUDIT_GAIN_GRID = (1e-6, 3e-3, 5e-3, 50.0, 30)  # eta_a low and high, eta_e low and high, points
-Bounds = list[tuple[str, bool]]
+# A row's verdict: True holds, False misses, UNSUPPORTED names an experiment whose operations the
+# model lacks, so no number of its own can pass or fail it (research/methods/evidence.md).
+UNSUPPORTED = "unsupported"
+Bounds = list[tuple[str, bool | str]]
 
 
 def resting(rule: dict, dan_hz: float, kc_hz: float,
@@ -940,11 +943,27 @@ def resting_measurement() -> dict:
     return result
 
 
+def scored(rows: Bounds) -> list[bool]:
+    """The rows a model can pass or fail: every one but the unsupported."""
+    return [bool(ok) for _, ok in rows if ok != UNSUPPORTED]
+
+
+def tally(rows: Bounds) -> str:
+    """The line every report ends on: the rows that hold, of those scored, and the unsupported."""
+    kept = scored(rows)
+    out = f"{sum(kept)}/{len(kept)} declared bounds hold"
+    if len(kept) < len(rows):
+        out += f", {len(rows) - len(kept)} unsupported"
+    return out
+
+
 def verdict(rows: Bounds) -> int:
+    """Print each row's status; nonzero unless at least one row is scored and every one holds."""
     print("\nDeclared bounds:")
     for name, ok in rows:
-        print(f"  {'holds' if ok else 'MISS '}: {name}")
-    return 0 if rows and all(ok for _, ok in rows) else 1
+        print(f"  {'n/a  ' if ok == UNSUPPORTED else 'holds' if ok else 'MISS '}: {name}")
+    kept = scored(rows)
+    return 0 if kept and all(kept) else 1
 
 
 def report(groups: dict, only: Sequence[str] | None, parquet: str,
@@ -977,10 +996,7 @@ def report(groups: dict, only: Sequence[str] | None, parquet: str,
             traceback.print_exc(file=sys.stdout)
             rows.append((f"the tables wrote to {parquet}", False))
     result = verdict(rows)
-    print(
-        f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
-        f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold"
-    )
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {tally(rows)}")
     return result
 
 
@@ -2033,10 +2049,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
         print(f"{name} block wall {time.perf_counter() - started:.0f}s")
         sys.stdout.flush()
     result = verdict(rows)
-    print(
-        f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
-        f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold"
-    )
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {tally(rows)}")
     return result
 
 

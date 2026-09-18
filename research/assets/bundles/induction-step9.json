@@ -29,5 +29,10 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/induction-step9.log": "data/induction-step9.log",
+  "data/induction-step9.parquet": "data/induction-step9.parquet",
+  "data/learning-step9-arms-network.log": "data/learning-step9-arms-network.log"
  }
 }

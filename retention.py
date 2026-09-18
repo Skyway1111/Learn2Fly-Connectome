@@ -641,8 +641,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None, n: int = STREAM_
             traceback.print_exc(file=sys.stdout)
             rows.append(("the strengths parquet wrote", False))
     result = learning.verdict(rows)
-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
+    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
     return result
 
 

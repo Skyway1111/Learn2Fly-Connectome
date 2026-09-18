@@ -1,0 +1,910 @@
+diff --git a/bank.py b/bank.py
+index 8a4855d..d2c45e8 100644
+--- a/bank.py
++++ b/bank.py
+@@ -3,6 +3,7 @@
+ # The record is research/learning/bank.md, the plan docs/plans/2026-09-16-bank.md.
+ 
+ # ruff: noqa: T201 - the printed tables are the report
++# file-length-ok: the entry condition, the arms, the state account and the cascade share one circuit
+ 
+ from __future__ import annotations
+ 
+@@ -483,58 +484,81 @@ class Cascade:
+         return float(phi @ self.u[:, 0])
+ 
+ 
++def sizings(rule: Rule, units: int) -> dict[str, int]:
++    """The cascade's depth per unit at each account of the rule's state, one chain per unit."""
++    # A KC's two compartments would carry two chains taking one drive, so one is simulated and
++    # the allocated account counts it twice; the independent account counts what takes a
++    # distinct update, the rule's drivers (research-review-2026-09-17.md, three budgets).
++    return {"allocated": rule.states // (2 * units),
++            "independent": interference.drivers(rule.comp) // units}  # fmt: skip
++
++
+ def cascade_block(c: connectome.Connectome,
+                   circ: conditioning.Circuit) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
+-    """The cascade at our state budget on the same codes, one time step per writing trial."""
++    """The cascade on the same codes at each account's sizing, one time step per writing trial."""
+     # Our reads are writes under TONIC, so each trial is one of their stored memories: A, then
+     # B, then a random pattern per read. The background's size is our own cue's, an assumption.
+     rule = Rule.new(learning.comps(c, circ), 1)
+     kcs = np.unique(circ.plastic.pre.to_numpy())
+     index = {int(cell): q for q, cell in enumerate(kcs)}
+-    # One chain per KC and compartment. Both take the same drive here, so the two are identical
+-    # and one is simulated; the budget counts both against the rule's states.
+-    depth = rule.states // (2 * kcs.size)
+-    state = 2 * kcs.size * depth
+-    print(f"\n== the cascade: Benna and Fusi 2016 at {kcs.size:,} KCs by two compartments by "
+-          f"{depth} variables, {state:,} states against the rule's {rule.states:,}; the signal "
+-          f"and the noise over {CASCADE_DRAWS} background streams")  # fmt: skip
++    depths, independent = sizings(rule, kcs.size), interference.drivers(rule.comp)
++    accounts = pd.DataFrame([
++        {"account": "allocated states", "rule": rule.states,
++         **{f"cascade at {k}": 2 * kcs.size * d for k, d in depths.items()}},
++        {"account": "independent adaptive variables", "rule": independent,
++         **{f"cascade at {k}": kcs.size * d for k, d in depths.items()}},
++        {"account": "bytes per replicate", "rule": rule.nbytes,
++         **{f"cascade at {k}": 2 * kcs.size * d * 8 for k, d in depths.items()}},
++    ])  # fmt: skip
++    print(f"\n== the cascade: Benna and Fusi 2016 at {kcs.size:,} KCs, one chain per KC counted "
++          f"for two compartments, {depths['allocated']} variables at the rule's allocated state "
++          f"and {depths['independent']} at its independent state; the signal and the noise over "
++          f"{CASCADE_DRAWS} background streams; the wall is the fourth account")  # fmt: skip
++    learning.show(accounts)
+     rows = []
+-    for overlap, isi_b, label in CONDITIONS:
+-        a, b = patterns(circ, overlap)
+-        phi = {}
+-        for name, cells in (("a", a), ("b", b)):
+-            phi[name] = np.zeros(kcs.size)
+-            phi[name][[index[int(cell)] for cell in cells if int(cell) in index]] = 1.0
+-        control = np.zeros(kcs.size)  # a cue of A's size that is never stored: their noise
+-        control[np.random.default_rng(1).choice(kcs.size, a.size, replace=False)] = 1.0
+-        for stream in CASCADE_STREAMS:
+-            got = {"a": [], "control": []}
+-            for draw in range(CASCADE_DRAWS):
+-                rng = np.random.default_rng(draw)
+-                fly = Cascade(kcs.size, depth)
+-                fly.step(-phi["a"])  # an appetitive pairing depresses the cue's synapses
+-                fly.step(-phi["b"] if isi_b > 0 else phi["b"])  # the erase arm potentiates B's
+-                reads, done = [], 0
+-                for minute in (0.0, *READS_MIN):
+-                    steps = int(minute * 60000 / conditioning.ITI_MS) - done
+-                    for k in range(steps):  # a trial under TONIC writes: one memory each
+-                        fly.step(trial_drive(stream, phi, k, steps, rng, kcs.size, a.size))
+-                    done += steps
+-                    reads.append((fly.read(phi["a"]), fly.read(control)))
+-                got["a"].append([x for x, _ in reads])
+-                got["control"].append([y for _, y in reads])
+-            signal = np.mean(got["a"], 0) - np.mean(got["control"], 0)
+-            noise = np.std(got["control"], 0)
+-            rows += [{"condition": label, "arm": "cascade", "stream": stream, "cue": "a",
+-                      "stage": f"{minute:g} min", "retained": signal[q] / signal[0],
+-                      "snr": abs(signal[q]) / noise[q] if noise[q] > 1e-9 else np.nan, "state": state}
+-                     for q, minute in enumerate((0.0, *READS_MIN))]  # fmt: skip
++    for sizing, depth in depths.items():
++        for overlap, isi_b, label in CONDITIONS:
++            a, b = patterns(circ, overlap)
++            phi = {}
++            for name, cells in (("a", a), ("b", b)):
++                phi[name] = np.zeros(kcs.size)
++                phi[name][[index[int(cell)] for cell in cells if int(cell) in index]] = 1.0
++            control = np.zeros(kcs.size)  # a cue of A's size that is never stored: their noise
++            control[np.random.default_rng(1).choice(kcs.size, a.size, replace=False)] = 1.0
++            for stream in CASCADE_STREAMS:
++                got = {"a": [], "control": []}
++                for draw in range(CASCADE_DRAWS):
++                    rng = np.random.default_rng(draw)
++                    fly = Cascade(kcs.size, depth)
++                    fly.step(-phi["a"])  # an appetitive pairing depresses the cue's synapses
++                    fly.step(-phi["b"] if isi_b > 0 else phi["b"])  # the erase arm potentiates B's
++                    reads, done = [], 0
++                    for minute in (0.0, *READS_MIN):
++                        steps = int(minute * 60000 / conditioning.ITI_MS) - done
++                        for k in range(steps):  # a trial under TONIC writes: one memory each
++                            fly.step(trial_drive(stream, phi, k, steps, rng, kcs.size, a.size))
++                        done += steps
++                        reads.append((fly.read(phi["a"]), fly.read(control)))
++                    got["a"].append([x for x, _ in reads])
++                    got["control"].append([y for _, y in reads])
++                signal = np.mean(got["a"], 0) - np.mean(got["control"], 0)
++                noise = np.std(got["control"], 0)
++                rows += [{"sizing": sizing, "depth": depth, "condition": label, "arm": "cascade",
++                          "stream": stream, "cue": "a", "stage": f"{minute:g} min",
++                          "retained": signal[q] / signal[0],
++                          "snr": abs(signal[q]) / noise[q] if noise[q] > 1e-9 else np.nan,
++                          "state": 2 * kcs.size * depth}
++                         for q, minute in enumerate((0.0, *READS_MIN))]  # fmt: skip
+     table = pd.DataFrame(rows)
+     for value in ("retained", "snr"):
+         print(f"  the cascade's {value}; its noise is the never-stored cue's read:")
+-        learning.show(table.pivot_table(index=["stream", "condition"], columns="stage",
++        learning.show(table.pivot_table(index=["sizing", "stream", "condition"], columns="stage",
+                                         values=value, sort=False), 4)  # fmt: skip
+-    return [("cascade: its state budget is at most the rule's", state <= rule.states)], table
++    allocated = 2 * kcs.size * depths["allocated"]
++    return [(f"cascade: at the allocated match its {allocated:,} states are at most the rule's "
++             f"{rule.states:,}; at the independent match it holds {depths['independent']} "
++             f"variable(s) per unit against the rule's {independent:,} drivers",
++             allocated <= rule.states)], table  # fmt: skip
+ 
+ 
+ def state_block(c: connectome.Connectome, circ: conditioning.Circuit) -> learning.Bounds:
+@@ -647,8 +671,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
+         pd.concat(tables, ignore_index=True).to_parquet("data/bank-step7.parquet", index=False)
+     parallel.RULE_ON_DEVICE = was
+     result = learning.verdict(rows)
+-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
++    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
+     return result
+ 
+ 
+diff --git a/interference.py b/interference.py
+index 51e2068..80837e3 100644
+--- a/interference.py
++++ b/interference.py
+@@ -269,6 +269,12 @@ def off_target(rule: dict, hz: float, draws: int = WEAK_DRAWS) -> float:
+ 
+ 
+ VOLTAGE_CELLS, VOLTAGE_MS, VOLTAGE_CUE_AT = 20, 1400.0, 200.0
++# The scope limit on the voltage form's verdict: a commanded cue forces KC terminals and drives
++# no synapse, so `v - v_rest` is zero on this instrument whatever the receptor would read.
++VOLTAGE_SCOPE = (
++    "voltage form: a commanded cue delivers no depolarization, so no instrument here "
++    "can decide it; its test is an odour-driven cue (research/learning/gate.md)"
++)
+ 
+ 
+ def voltage_probe(circ: conditioning.Circuit, p: Params) -> pd.DataFrame:
+@@ -331,6 +337,7 @@ def gate_forms(forms: dict[str, dict] = GATE_FORMS,
+                       **{f"ratio_{hz:g}Hz": abs(weak[hz] / cued) for hz in rates},
+                       "rest_31": measured["rest_31"], "moved_31": measured["moved_31"],
+                       "s4_40_1": measured["s4_40_1"]})  # fmt: skip
++    rows.append((VOLTAGE_SCOPE, learning.UNSUPPORTED))
+     return rows, pd.DataFrame(table)
+ 
+ 
+@@ -361,17 +368,21 @@ class Fly:
+         return phi @ self.w
+ 
+ 
++def drivers(comp: plasticity.Compartments) -> int:
++    """Pairs of KC row and compartment taking distinct updates: the independent adaptive state."""
++    # Strengths taking identical updates from identical starts are not separate degrees of
++    # freedom, so this count is the honest one (review after steps 3 and 4, finding 12).
++    return len({(int(comp.kc_row[e]), int(col)) for e, col in np.argwhere(comp.share > 0)})
++
++
+ def budget(graph: connectome.Connectome, circ: conditioning.Circuit,
+            fly: Fly) -> pd.DataFrame:  # fmt: skip
+     """Both resource accounts, measured this run: the rule's state against the comparator's."""
+-    # Strengths taking identical updates from identical starts are not separate degrees of
+-    # freedom, so the driver count is the honest one (review after steps 3 and 4, finding 12).
+     comp = learning.comps(graph, circ)
+     rule = Rule.new(comp, 1)
+     labelled = int(np.count_nonzero(comp.share))
+-    drivers = len({(int(comp.kc_row[e]), int(col)) for e, col in np.argwhere(comp.share > 0)})
+     return pd.DataFrame([{"rule_states": rule.states, "rule_bytes": rule.nbytes,
+-                          "labelled": labelled, "drivers": drivers,
++                          "labelled": labelled, "drivers": drivers(comp),
+                           "edges": int(comp.edges.size), "kc_rows": int(comp.kcs.size),
+                           "compartments": len(plasticity.COMPARTMENTS),
+                           "comparator_state": fly.state,
+@@ -566,8 +577,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
+             "data/interference-changes.parquet", index=False
+         )
+     result = learning.verdict(rows)
+-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
++    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
+     return result
+ 
+ 
+@@ -590,6 +600,7 @@ if __name__ == "__main__":
+         print(f"v - v_rest per probed KC under the commanded cue, {WEAK_HZ:g} Hz weak activity, "
+               f"{VOLTAGE_MS:g} ms, wall {time.perf_counter() - t0:.1f}s")  # fmt: skip
+         learning.show(got, 6)
++        print(VOLTAGE_SCOPE)
+         raise SystemExit(0)
+     if args.match:
+         base = acquisition(plasticity.RULE)
+@@ -606,8 +617,7 @@ if __name__ == "__main__":
+               f"weak rate {WEAK_HZ:g} Hz, {WEAK_DRAWS} draws")  # fmt: skip
+         learning.show(got, 4)
+         code = learning.verdict(checks)
+-        print(f"\n{time.perf_counter() - t0:.0f}s; exit {code}; "
+-              f"{sum(bool(ok) for _, ok in checks)}/{len(checks)} declared bounds hold")  # fmt: skip
++        print(f"\n{time.perf_counter() - t0:.0f}s; exit {code}; {learning.tally(checks)}")
+         raise SystemExit(code)
+     if args.comparator:
+         learning.show(comparator(conditioning.circuit(connectome.load())), 5)
+diff --git a/learning.py b/learning.py
+index fa65070..7dd8bf8 100644
+--- a/learning.py
++++ b/learning.py
+@@ -521,7 +521,10 @@ SENSOR_OFF = 700.0  # ms: Sun 2018's DA1m off constant in cultured cells
+ SENSOR_K = (0.05, 10.0)  # its half-saturating dopamine in pulse units: saturated, then linear
+ SENSOR_MS = 1.0  # the sensor's forward integration step
+ AUDIT_GAIN_GRID = (1e-6, 3e-3, 5e-3, 50.0, 30)  # eta_a low and high, eta_e low and high, points
+-Bounds = list[tuple[str, bool]]
++# A row's verdict: True holds, False misses, UNSUPPORTED names an experiment whose operations the
++# model lacks, so no number of its own can pass or fail it (research/methods/evidence.md).
++UNSUPPORTED = "unsupported"
++Bounds = list[tuple[str, bool | str]]
+ 
+ 
+ def resting(rule: dict, dan_hz: float, kc_hz: float,
+@@ -940,11 +943,27 @@ def resting_measurement() -> dict:
+     return result
+ 
+ 
++def scored(rows: Bounds) -> list[bool]:
++    """The rows a model can pass or fail: every one but the unsupported."""
++    return [bool(ok) for _, ok in rows if ok != UNSUPPORTED]
++
++
++def tally(rows: Bounds) -> str:
++    """The line every report ends on: the rows that hold, of those scored, and the unsupported."""
++    kept = scored(rows)
++    out = f"{sum(kept)}/{len(kept)} declared bounds hold"
++    if len(kept) < len(rows):
++        out += f", {len(rows) - len(kept)} unsupported"
++    return out
++
++
+ def verdict(rows: Bounds) -> int:
++    """Print each row's status; nonzero unless at least one row is scored and every one holds."""
+     print("\nDeclared bounds:")
+     for name, ok in rows:
+-        print(f"  {'holds' if ok else 'MISS '}: {name}")
+-    return 0 if rows and all(ok for _, ok in rows) else 1
++        print(f"  {'n/a  ' if ok == UNSUPPORTED else 'holds' if ok else 'MISS '}: {name}")
++    kept = scored(rows)
++    return 0 if kept and all(kept) else 1
+ 
+ 
+ def report(groups: dict, only: Sequence[str] | None, parquet: str,
+@@ -977,10 +996,7 @@ def report(groups: dict, only: Sequence[str] | None, parquet: str,
+             traceback.print_exc(file=sys.stdout)
+             rows.append((f"the tables wrote to {parquet}", False))
+     result = verdict(rows)
+-    print(
+-        f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+-        f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold"
+-    )
++    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {tally(rows)}")
+     return result
+ 
+ 
+@@ -2033,10 +2049,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
+         print(f"{name} block wall {time.perf_counter() - started:.0f}s")
+         sys.stdout.flush()
+     result = verdict(rows)
+-    print(
+-        f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+-        f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold"
+-    )
++    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {tally(rows)}")
+     return result
+ 
+ 
+diff --git a/model_identity.py b/model_identity.py
+index a61963e..48161ff 100644
+--- a/model_identity.py
++++ b/model_identity.py
+@@ -8,6 +8,7 @@ import hashlib
+ import importlib.metadata
+ import json
+ import platform
++import shutil
+ import subprocess
+ import sys
+ from dataclasses import asdict
+@@ -102,12 +103,46 @@ def print_identity(c: Connectome, p: lif.Params, *, settings: object = None) ->
+ 
+ BUNDLES = ROOT / "research" / "assets" / "bundles"
+ PACKAGES = ("numpy", "numba", "pandas", "torch", "brian2")
++ARCHIVE_MAX = 1 << 18  # bytes: a file at most this large is copied beside its manifest
++
++
++def _digest(file: Path) -> str | None:
++    return hashlib.sha256(file.read_bytes()).hexdigest() if file.exists() else None
++
++
++def archived_name(path: str | Path) -> str:
++    """Where a file lives under its bundle: its repository path, or its name from elsewhere."""
++    try:
++        return Path(path).resolve().relative_to(ROOT).as_posix()
++    except ValueError:
++        return Path(path).name
++
++
++def archive(label: str, paths: Sequence[str | Path]) -> dict[str, str]:
++    """Copy each file at most ARCHIVE_MAX into the bundle's directory; the copies by source."""
++    # A digest verifies a file someone has and reconstructs nothing, and `data/` is ignored, so
++    # the small logs and tables ride with the manifest (research-review-2026-09-17.md).
++    out = {}
++    for p in paths:
++        if Path(p).stat().st_size <= ARCHIVE_MAX:
++            dst = BUNDLES / label / archived_name(p)
++            dst.parent.mkdir(parents=True, exist_ok=True)
++            shutil.copyfile(p, dst)
++            out[str(Path(p).as_posix())] = archived_name(p)
++    return out
++
++
++def dirty_patch() -> str:
++    """The sources' change since HEAD, the same set `identity` calls dirty."""
++    return subprocess.run(["git", "diff", "HEAD", "--", "*.py", "gpu"], cwd=ROOT,
++                          capture_output=True, text=True, check=False).stdout  # fmt: skip
+ 
+ 
+ def bundle(label: str, paths: Sequence[str | Path], seeds: int | None = None) -> Path:
+-    """A headline result's manifest: file digests, the log's identity lines, the environment."""
+-    # The files stay under the ignored `data/` and the manifest is versioned, so the result is
+-    # reconstructible and a later file is caught by `check` (evidence.md "Identity").
++    """A headline result's manifest: file digests, the log's identity lines, the environment,
++    the small files copied beside it, and the working tree's patch when the sources were dirty."""
++    # The files stay under the ignored `data/`, the manifest and the copies are versioned, so
++    # the result is reconstructible and a later file is caught by `check` (evidence.md "Identity").
+     files = {str(Path(p).as_posix()): hashlib.sha256(Path(p).read_bytes()).hexdigest()
+              for p in paths}  # fmt: skip
+     lines = sorted({
+@@ -127,21 +162,42 @@ def bundle(label: str, paths: Sequence[str | Path], seeds: int | None = None) ->
+         "files": files,
+         "identity": lines,
+         "environment": environment,
++        "archived": archive(label, paths),
+     }
++    patch = dirty_patch()
++    if patch:
++        (BUNDLES / label).mkdir(parents=True, exist_ok=True)
++        (BUNDLES / label / "dirty.patch").write_bytes(patch.encode())
++        manifest["dirty_patch"] = hashlib.sha256(patch.encode()).hexdigest()
+     BUNDLES.mkdir(parents=True, exist_ok=True)
+     out = BUNDLES / f"{label}.json"
+     out.write_text(json.dumps(manifest, indent=1) + "\n")
+     return out
+ 
+ 
++def retro_archive(label: str) -> tuple[dict[str, str], list[str]]:
++    """Archive an existing bundle's files that still match their digests; the stale ones named."""
++    out = BUNDLES / f"{label}.json"
++    manifest = json.loads(out.read_text())
++    intact = [p for p, digest in manifest["files"].items() if _digest(ROOT / p) == digest]
++    manifest["archived"] = archive(label, intact)
++    out.write_text(json.dumps(manifest, indent=1) + "\n")
++    return manifest["archived"], [p for p in manifest["files"] if p not in intact]
++
++
+ def check(label: str) -> list[str]:
+-    """The bundle's files whose digest differs or which are missing; empty means intact."""
++    """The bundle's files and archived copies whose digest differs or which are missing."""
+     manifest = json.loads((BUNDLES / f"{label}.json").read_text())
+     bad = []
+     for path, digest in manifest["files"].items():
+-        file = ROOT / path
+-        if not file.exists() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
++        if _digest(ROOT / path) != digest:
+             bad.append(path)
++        copy = manifest.get("archived", {}).get(path)
++        if copy is not None and _digest(BUNDLES / label / copy) != digest:
++            bad.append(f"{label}/{copy}")
++    patch = manifest.get("dirty_patch")
++    if patch and _digest(BUNDLES / label / "dirty.patch") != patch:
++        bad.append(f"{label}/dirty.patch")
+     return bad
+ 
+ 
+@@ -149,6 +205,7 @@ if __name__ == "__main__":
+     ap = argparse.ArgumentParser(description="bundle a headline result, or check one")
+     ap.add_argument("--bundle", metavar="LABEL", help="write research/assets/bundles/LABEL.json")
+     ap.add_argument("--check", metavar="LABEL", help="recompute LABEL's digests")
++    ap.add_argument("--archive", metavar="LABEL", help="copy LABEL's intact files beside it")
+     ap.add_argument("--seeds", type=int, help="the seeds the result ran at, recorded as such")
+     ap.add_argument("paths", nargs="*", help="the logs and tables under data/ the result rests on")
+     args = ap.parse_args()
+@@ -158,6 +215,10 @@ if __name__ == "__main__":
+         written = bundle(args.bundle, args.paths, args.seeds)
+         report = f"{written.relative_to(ROOT).as_posix()}: {len(args.paths)} files"
+         print(report)  # noqa: T201 - the CLI's report
++    if args.archive:
++        kept, stale = retro_archive(args.archive)
++        state = f"archived {len(kept)}" + (f", stale {', '.join(stale)}" if stale else "")
++        print(f"{args.archive}: {state}")  # noqa: T201 - the CLI's report
+     if args.check:
+         bad = check(args.check)
+         state = "intact" if not bad else "changed or missing " + ", ".join(bad)
+diff --git a/persistence.py b/persistence.py
+index c45998b..02a0619 100644
+--- a/persistence.py
++++ b/persistence.py
+@@ -3,6 +3,9 @@
+ # The record is research/learning/persistence.md, the plan docs/plans/2026-09-16-persistence.md.
+ # The network rows run through retention.py's tonic runner; the long horizons run on learning.OneKC.
+ 
++# A one-KC history declares the geometry of every cue, shot and reminder, and its block prints
++# what the event list delivered before the run (research/methods/evidence.md, "Learning").
++
+ # ruff: noqa: T201 - the printed tables are the report
+ # file-length-ok: the five rows share the tonic runner, the one-KC horizons and one verdict
+ 
+@@ -50,10 +53,15 @@ AGES_MIN = (20.0, 15.0, 10.0, 5.0, 0.0)
+ ZHAO_PI = {0.0: 48.8, 5.0: 50.4, 10.0: 54.5, 15.0: 59.2, 20.0: 64.4, np.inf: 75.0}
+ ZHAO_FALL = 0.5  # of the share Zhao's own interference loses by 20 min, the least this may lose
+ NEAR = 1 / 3  # B's overlap with A, the overlap step 7's rows ran at
+-# Row 5's recovery. Yang 2026 Fig 1b and 1c: one trial, then no reminder at 24 h reads -0.048 of
+-# a -0.408 acquisition, and three 1 min reminders 15 min apart read -0.219, tested an hour later.
+-YANG_REMINDERS, YANG_SPACING_MS = 3, 15 * MINUTE
+-YANG_AT_MS, YANG_TEST_MS = DAY, DAY + 4 * 15 * MINUTE
++# Row 5's recovery, a reduced diagnostic at two declared protocols. Yang 2026 Methods: a 1 min
++# odour with 12 shocks at 5 s intervals, then at 24 h three 1 min reminders 15 min apart in the
++# training chamber, the test about 1 h after the last; Fig 1b and 1c read -0.048 of a -0.408
++# acquisition before the reminders and -0.219 after. A shock is one DAN pulse, Hige's burst, an
++# assumption. The recorded diagnostic ran RECORD's 1 s cues throughout and read its test 30 min
++# after the third reminder's onset (research/validation/research-review-2026-09-17.md).
++YANG_REMINDERS, YANG_SPACING_MS, YANG_AT_MS = 3, 15 * MINUTE, DAY
++YANG_TRAINING = learning.Geometry(learning.MINUTE_MS, 20.0, tuple(5000.0 * k for k in range(12)))
++YANG_REMINDER = learning.Geometry(learning.MINUTE_MS, 20.0, ())
+ YANG_RECOVERED = 0.219 / 0.408  # of acquisition, after the reminders
+ YANG_FORGOTTEN = 0.048 / 0.408  # of acquisition, before them
+ # Row 6. Berry 2012 blocks dopamine-neuron output for 40 or 80 min after training, which raises
+@@ -70,38 +78,31 @@ BASELINE_TOL = 0.25  # the share the arm's baseline may sit from that ratio
+ # Handler Fig S3A: the explant's ten KC stimulations at 0.5 min after one forward pairing.
+ EXPLANT_READS, EXPLANT_GAP_MS = 10, 30000.0
+ EXPLANT_BRACKET_HZ = 200.0  # the rate the explant's own recovery is solved for, at most
++# Row 4. The operations Pribbenow's interventions distinguish, and which this model has: a
++# molecular name never selects a gain (research/methods/evidence.md, "Interventions").
++OPERATIONS = {
++    "stop KC spikes": "yes: no cue is commanded",
++    "block KC release": "yes, on the network: `Connectome.silenced` zeroes a KC's out-weights "
++                        "while it spikes and the rule reads it",
++    "apply acetylcholine": "no: the model has no transmitter input apart from a presynaptic spike",
++    "release dopamine": "yes: a commanded DAN train",
++    "change postsynaptic receptors": "no: a scale on the output's input is a gain, not the "
++                                     "named mechanism",
++}  # fmt: skip
+ PRIBBENOW = (
+-    (
+-        "KC output blocked during training, appetitive memory abolished (Fig 1b)",
+-        "no operation: the rule reads KC spikes, not KC release",
+-        False,
+-    ),
+-    (
+-        "KC output blocked during training, aversive memory intact (Fig 1a)",
+-        "the rule writes either way, so the aversive row holds by construction",
+-        True,
+-    ),
+-    (
+-        "acetylcholine and dopamine with no KC spike raise the M6 response (Fig 3h)",
+-        "the potentiation arm reads IP3 at a KC spike, so the write is zero",
+-        False,
+-    ),
+-    (
+-        "postsynaptic nAChR alpha5 knocked down, appetitive induction lost (Fig 2a)",
+-        "no postsynaptic receptor state exists to delete",
+-        False,
+-    ),
+-    (
+-        "postsynaptic alpha2 or Dlg knocked down, 3 h expression lost (Fig 2b)",
+-        "a scale on the output cell's input, which leaves the rule's state unchanged",
+-        True,
+-    ),
+-    (
+-        "alpha2 receptor turnover changes after odour and dopamine (Fig 6)",
+-        "no receptor pool is modelled",
+-        False,
+-    ),
+-)
++    ("KC output blocked in training, appetitive memory abolished (Fig 1b)", "block KC release",
++     "the rule reads spikes, so it predicts the write unchanged: a miss, not run", True),
++    ("KC output blocked in training, aversive memory intact (Fig 1a)", "block KC release",
++     "the same prediction, which holds this row, not run", True),
++    ("acetylcholine and dopamine with no KC spike raise the M6 response (Fig 3h)",
++     "stop KC spikes, apply acetylcholine, release dopamine", "no acetylcholine operation", False),
++    ("postsynaptic nAChR alpha5 knocked down, appetitive induction lost (Fig 2a)",
++     "change postsynaptic receptors", "no postsynaptic state", False),
++    ("postsynaptic alpha2 or Dlg knocked down, 3 h expression lost (Fig 2b)",
++     "change postsynaptic receptors", "an output gain would stand in for the mechanism", False),
++    ("alpha2 receptor turnover changes after odour and dopamine (Fig 6)",
++     "change postsynaptic receptors", "no receptor pool", False),
++)  # fmt: skip
+ BLOCKS = ("postsynaptic", "sufficiency", "recovery", "forgetting", "silencing")
+ 
+ 
+@@ -126,13 +127,61 @@ def background_events(toy: OneKC, spans: Sequence[tuple[float, float, float]],
+ 
+ 
+ class History(NamedTuple):
+-    """One history: its cues, the cues a shot follows, its background, its start and its arm."""
++    """One history: its cues, the cues a shot follows, its background, its start, its arm, and
++    the geometries its cues, shots and reminders are delivered at."""
+ 
+     cues: Sequence[float]
+     shots: Sequence[float]
+     spans: Sequence[tuple[float, float, float]]
+     start: float
+     arm: str = "wt"
++    geometry: learning.Geometry = RECORD  # the cues' and the shots' train
++    reminders: Sequence[float] = ()  # cue-only presentations at their own geometry
++    reminder: learning.Geometry = RECORD
++
++
++class Recovery(NamedTuple):
++    """A reminder protocol: the pairing's geometry, each reminder's, and the test's delay."""
++
++    name: str
++    training: learning.Geometry  # the one pairing: its cue, and the DAN train from +FORWARD_MS
++    reminder: learning.Geometry  # each cue-only reminder
++    test_ms: float  # from the last reminder's onset to the test read
++
++
++RECOVERY = (
++    Recovery("RECORD's 1 s cues, the recorded diagnostic", RECORD, RECORD, 30 * MINUTE),
++    Recovery("Yang's durations", YANG_TRAINING, YANG_REMINDER, learning.MINUTE_MS + HOUR),
++)
++
++
++def events(toy: OneKC, plan: History) -> list[tuple[float, int]]:
++    """The history's commanded events, every cue, reminder and DAN train, before any background."""
++    out = [e for t in plan.cues for e in toy.cue(t, plan.geometry)]
++    out += [e for t in plan.reminders for e in toy.cue(t, plan.reminder)]
++    out += [e for t in plan.shots for e in toy.pulses(t + FORWARD_MS, plan.geometry)]
++    return sorted(out)
++
++
++def delivered(toy: OneKC, plan: History) -> dict[str, float]:
++    """What the event list carries, read off the events and not the constants: a cue's spikes
++    and span, a reminder's, and the DAN train's pulses and span, the check a run's log prints."""
++    got = events(toy, plan)
++    kc = np.array([t for t, j in got if j == 0])
++    dan = np.array(sorted({t for t, j in got if j > 0}))
++    out: dict[str, float] = {}
++    for kind, onsets, geometry in (("cue", plan.cues, plan.geometry),
++                                   ("reminder", plan.reminders, plan.reminder)):  # fmt: skip
++        if len(onsets):
++            inside = kc[(kc >= onsets[0]) & (kc < onsets[0] + geometry.cue_ms)]
++            out[f"{kind}s"], out[f"{kind}_spikes"] = len(onsets), inside.size
++            out[f"{kind}_ms"] = float(inside.max() - inside.min()) + 1000.0 / geometry.hz
++    if len(plan.shots) and dan.size:
++        t0 = plan.shots[0] + FORWARD_MS
++        train = dan[(dan >= t0) & (dan < t0 + plan.geometry.pulses[-1] + plan.geometry.burst_ms)]
++        out["pulses"] = int((np.diff(train) > plan.geometry.burst_ms).sum()) + 1
++        out["train_ms"] = float(train.max() - train.min())
++    return out
+ 
+ 
+ def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEEDS,
+@@ -140,12 +189,11 @@ def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEED
+     """(seeds, reads): that history's strengths, one background draw per seed."""
+     # The events carry their own background, so each seed needs its own draw; `OneKC.run` would
+     # replicate one event list instead. A history with no span is silent and every seed agrees.
+-    commanded = [e for t in plan.cues for e in toy.cue(t, RECORD)]
+-    commanded += [e for t in plan.shots for e in toy.pulses(t + FORWARD_MS, RECORD)]
++    commanded = events(toy, plan)
+     out = []
+     for k in range(seeds):
+-        events = commanded + background_events(toy, plan.spans, seed + DRAW_STRIDE * k)
+-        out.append(toy.run(sorted(events), reads, w0=plan.start, arm=plan.arm)[0])
++        drawn = commanded + background_events(toy, plan.spans, seed + DRAW_STRIDE * k)
++        out.append(toy.run(sorted(drawn), reads, w0=plan.start, arm=plan.arm)[0])
+     return np.array(out)
+ 
+ 
+@@ -153,11 +201,12 @@ def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEED
+ 
+ 
+ def postsynaptic_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+-    """Row 4: what the rule writes with no KC spike, and Pribbenow's interventions as operations."""
++    """Row 4: the single-input controls, then each Pribbenow intervention as the operations it
++    needs; the Fig 3h comparison is unsupported until the model can apply acetylcholine."""
+     toy, rest = toy_at_rest(seeds=seeds)
+     print(
+         f"\n== the postsynaptic side: one KC at gamma1pedc's tiling, from its rest {rest:.4f}; "
+-        "Pribbenow Fig 3h pairs acetylcholine with dopamine under TTX and reads a rise"
++        "the single-input controls, then Pribbenow 2022's interventions as operations"
+     )
+     arms = {"dopamine alone, no KC spike": ([LEAD_MS], []),
+             "KC spikes alone, no dopamine": ([], [LEAD_MS]),
+@@ -171,11 +220,17 @@ def postsynaptic_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFram
+     got = pd.DataFrame(table)
+     learning.show(got, 6)
+     wrote = float(got.set_index("arm").write["dopamine alone, no KC spike"])
+-    rows.append((f"postsynaptic: dopamine with no KC spike writes {wrote:.2e}, where Pribbenow "
+-                 "Fig 3h reads a rise", wrote != 0.0))  # fmt: skip
+-    print("\nPribbenow 2022's interventions as operations on this model:")
+-    mapped = pd.DataFrame(PRIBBENOW, columns=["intervention", "operation", "expressible"])
++    print("\nthe operations Pribbenow's interventions distinguish, and which this model has:")
++    for operation, has in OPERATIONS.items():
++        print(f"  {operation}: {has}")
++    mapped = pd.DataFrame(PRIBBENOW, columns=["intervention", "needs", "in this model",
++                                              "expressible"])  # fmt: skip
+     learning.show(mapped)
++    # A dopamine-only write would pass a `!= 0` test for the wrong reason: the experiment pairs
++    # exogenous acetylcholine with dopamine, and that operation does not exist here.
++    rows.append((f"postsynaptic: Fig 3h pairs exogenous acetylcholine with dopamine under TTX, an "
++                 f"operation the model lacks, so its dopamine-alone write, {wrote:.2e}, is not "
++                 "scored against the rise", learning.UNSUPPORTED))  # fmt: skip
+     rows.append((f"postsynaptic: every Pribbenow intervention maps to an operation the rule can "
+                  f"express, {int(mapped.expressible.sum())} of {len(mapped)}",
+                  bool(mapped.expressible.all())))  # fmt: skip
+@@ -333,48 +388,66 @@ def interference_block(c: connectome.Connectome, circ: conditioning.Circuit, p:
+     ], table
+ 
+ 
++def recovery_schedule(protocol: Recovery) -> tuple[list[float], list[float]]:
++    """The reminders' onsets and the reads: the pairing settled, before the reminders, each
++    reminder settled, and the test."""
++    reminders = [YANG_AT_MS + k * YANG_SPACING_MS for k in range(YANG_REMINDERS)]
++    reads = [LEAD_MS + protocol.training.cue_ms + SETTLE_MS, YANG_AT_MS - MINUTE,
++             *[t + protocol.reminder.cue_ms + SETTLE_MS for t in reminders],
++             reminders[-1] + protocol.test_ms]  # fmt: skip
++    return reminders, reads
++
++
+ def recovery_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+-    """Row 5: Yang's three reminders on a memory the background has already contracted."""
++    """Row 5, a reduced diagnostic at two declared protocols: does any recoverable information
++    survive the background, read by cue-only reminders on the one-KC instrument?"""
+     toy, rest = toy_at_rest(seeds=seeds)
+-    reminders = [YANG_AT_MS + k * YANG_SPACING_MS for k in range(YANG_REMINDERS)]
+-    cues = [LEAD_MS, *reminders]
+-    reads = [LEAD_MS + SETTLE_MS, YANG_AT_MS - MINUTE,
+-             *[t + SETTLE_MS for t in reminders], YANG_TEST_MS]  # fmt: skip
+-    spans = [(0.0, YANG_TEST_MS + MINUTE, learning.TONIC["dan_hz"])]
+     print(
+-        f"\n== recovery: one pairing, {YANG_AT_MS / HOUR:g} h of background, then "
+-        f"{YANG_REMINDERS} cue-only reminders {YANG_SPACING_MS / MINUTE:g} min apart, at "
+-        f"gamma1pedc's tiling from its rest {rest:.4f}"
+-    )
+-    trained = history(toy, History(cues, [LEAD_MS], spans, rest), reads, seeds)
+-    mock = history(toy, History(cues, [], spans, rest), reads, seeds)
+-    contrast = mock - trained  # (seeds, reads), the trained and mock draws paired by seed
+-    share = contrast / contrast[:, :1]
+-    reminded = [f"reminder {k + 1}" for k in range(YANG_REMINDERS)]
+-    labels = ["acquisition", "before the reminders", *reminded, "the test"]
+-    table = pd.DataFrame({"read": labels, "trained": trained.mean(0), "mock": mock.mean(0),
+-                          "contrast": contrast.mean(0), "of_acquisition": share.mean(0),
+-                          "sd_of_acquisition": share.std(0)})  # fmt: skip
+-    table["yang_of_acquisition"] = [1.0, YANG_FORGOTTEN, np.nan, np.nan, np.nan, YANG_RECOVERED]
+-    learning.show(table, 5)
+-    before, after = float(table.of_acquisition.iloc[1]), float(table.of_acquisition.iloc[-1])
+-    print(
+-        f"the reminders move the contrast from {before:.5f} to {after:.5f} of acquisition over "
+-        f"{seeds} draws, where Yang reads {YANG_FORGOTTEN:.3f} rising to {YANG_RECOVERED:.3f}; "
+-        f"it falls on {int((share[:, -1] < share[:, 1]).sum())} of {seeds}"
++        f"\n== recovery, a reduced diagnostic: one pairing, {YANG_AT_MS / HOUR:g} h of "
++        f"background, {YANG_REMINDERS} cue-only reminders {YANG_SPACING_MS / MINUTE:g} min "
++        f"apart, at gamma1pedc's tiling from its rest {rest:.4f}. Yang 2026 reads "
++        f"{YANG_FORGOTTEN:.3f} of acquisition before the reminders and {YANG_RECOVERED:.3f} "
++        "after, in the training context with PPL1-alpha'2alpha2 live, neither of which this "
++        "instrument carries"
+     )
++    rows, tables = [], []
++    for protocol in RECOVERY:
++        reminders, reads = recovery_schedule(protocol)
++        spans = [(0.0, reads[-1] + MINUTE, learning.TONIC["dan_hz"])]
++        plans = {label: History([LEAD_MS], shots, spans, rest, geometry=protocol.training,
++                                reminders=reminders, reminder=protocol.reminder)
++                 for label, shots in (("trained", [LEAD_MS]), ("mock", []))}  # fmt: skip
++        got = ", ".join(f"{k} {v:g}" for k, v in delivered(toy, plans["trained"]).items())
++        print(f"\n-- {protocol.name}; delivered: {got}; the test "
++              f"{protocol.test_ms / MINUTE:g} min after the last reminder's onset")  # fmt: skip
++        trained, mock = (history(toy, plans[label], reads, seeds) for label in ("trained", "mock"))
++        contrast = mock - trained  # (seeds, reads), the trained and mock draws paired by seed
++        share = contrast / contrast[:, :1]
++        labels = ["acquisition", "before the reminders",
++                  *[f"reminder {k + 1}" for k in range(YANG_REMINDERS)], "the test"]  # fmt: skip
++        table = pd.DataFrame({"protocol": protocol.name, "read": labels,
++                              "trained": trained.mean(0), "mock": mock.mean(0),
++                              "contrast": contrast.mean(0), "of_acquisition": share.mean(0),
++                              "sd_of_acquisition": share.std(0)})  # fmt: skip
++        table["yang_of_acquisition"] = [1.0, YANG_FORGOTTEN, *[np.nan] * YANG_REMINDERS,
++                                        YANG_RECOVERED]  # fmt: skip
++        learning.show(table.drop(columns=["protocol"]), 5)
++        before, after = float(table.of_acquisition.iloc[1]), float(table.of_acquisition.iloc[-1])
++        print(f"the reminders move the contrast from {before:.5f} to {after:.5f} of acquisition "
++              f"over {seeds} draws; it falls on {int((share[:, -1] < share[:, 1]).sum())} of "
++              f"{seeds}")  # fmt: skip
++        rows.append((f"recovery, {protocol.name}: the reminders raise the contrast, {after:.5f} "
++                     f"against {before:.5f} of acquisition", after > before))  # fmt: skip
++        tables.append(table)
++    rows.append((f"recovery: Yang's {YANG_RECOVERED:.3f} of acquisition after the reminders needs "
++                 "the training context and the PPL1-alpha'2alpha2 pathway, which this one-KC "
++                 "instrument lacks", learning.UNSUPPORTED))  # fmt: skip
+     s4 = toy.s4(rest)
+     print(
+         f"Hige's four reads to 40 min leave the CS+ at {np.round(s4, 3).tolist()} of pre, "
+         f"where Fig S4C reads {learning.HIGE_S4['cs+']}"
+     )
+-    return [
+-        (f"recovery: the reminders raise the contrast, {after:.5f} against {before:.5f} of "
+-         f"acquisition", after > before),
+-        (f"recovery: the contrast after the reminders is Yang's {YANG_RECOVERED:.3f} of "
+-         f"acquisition, within {BASELINE_TOL:.0%}",
+-         abs(after / YANG_RECOVERED - 1) <= BASELINE_TOL),
+-    ], table  # fmt: skip
++    return rows, pd.concat(tables, ignore_index=True)
+ 
+ 
+ # Row 6: storage against expression.
+diff --git a/retention.py b/retention.py
+index 1e066fa..49eb8c8 100644
+--- a/retention.py
++++ b/retention.py
+@@ -641,8 +641,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None, n: int = STREAM_
+             traceback.print_exc(file=sys.stdout)
+             rows.append(("the strengths parquet wrote", False))
+     result = learning.verdict(rows)
+-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
++    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
+     return result
+ 
+ 
+diff --git a/teaching.py b/teaching.py
+index 906f6c0..ad1bf20 100644
+--- a/teaching.py
++++ b/teaching.py
+@@ -917,8 +917,7 @@ def main(seeds: int = SEEDS, only: Sequence[str] | None = None) -> int:
+     if tables:
+         pd.concat(tables, ignore_index=True).to_parquet("data/teaching-dans.parquet", index=False)
+     result = learning.verdict(rows)
+-    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; "
+-          f"{sum(bool(ok) for _, ok in rows)}/{len(rows)} declared bounds hold")  # fmt: skip
++    print(f"\n{time.perf_counter() - t0:.0f}s; exit {result}; {learning.tally(rows)}")
+     return result
+ 
+ 
+diff --git a/tests/test_bank.py b/tests/test_bank.py
+index 4593d4e..1ae636a 100644
+--- a/tests/test_bank.py
++++ b/tests/test_bank.py
+@@ -186,3 +186,11 @@ def test_the_cascade_reads_its_first_variable() -> None:
+     fly.step(-phi)
+     assert fly.read(phi) == pytest.approx(-2.0)
+     assert fly.read(np.array([0.0, 0.0, 1.0])) == 0.0
++
++
++def test_the_cascade_is_sized_on_the_rule_s_own_accounts() -> None:
++    """Allocated: the rule's states over two chains a unit; independent: its drivers, one chain."""
++    r = Rule.new(toy(BOTH), 1, "wt", TEST_RULE)
++    got = bank.sizings(r, 1)
++    assert got == {"allocated": r.states // 2, "independent": 2}  # one KC row in two columns
++    assert bank.Cascade(1, got["independent"]).state == 2
+diff --git a/tests/test_learning.py b/tests/test_learning.py
+index 127e696..22a71b5 100644
+--- a/tests/test_learning.py
++++ b/tests/test_learning.py
+@@ -16,6 +16,16 @@ def test_verdict_fails_on_any_missed_or_missing_block() -> None:
+     assert learning.verdict([]) == 1
+ 
+ 
++def test_an_unsupported_row_is_neither_held_nor_missed() -> None:
++    """An experiment the model cannot express scores nothing, and never counts as a pass."""
++    rows = [("handler", True), ("hige", False), ("pribbenow 3h", learning.UNSUPPORTED)]
++    assert learning.verdict(rows) == 1
++    assert learning.verdict(rows[:1] + rows[2:]) == 0
++    assert learning.verdict(rows[2:]) == 1  # nothing scored is not a pass
++    assert learning.tally(rows) == "1/2 declared bounds hold, 1 unsupported"
++    assert learning.tally(rows[:2]) == "1/2 declared bounds hold"
++
++
+ STEP3 = learning.STEP3  # the step 3 rule: the closed forms' and the review probe's constants
+ # The mAChR-B gate scales `eta_e` per spike, so the stored replay stays valid only because
+ # `Rule.reads` logs the gated IP3 (research/learning/gate.md). One gated rule on each path:
+diff --git a/tests/test_model_identity.py b/tests/test_model_identity.py
+index 0738946..a4d7a5e 100644
+--- a/tests/test_model_identity.py
++++ b/tests/test_model_identity.py
+@@ -1,5 +1,6 @@
+ import hashlib
+ import json
++import shutil
+ from dataclasses import replace
+ 
+ import lif
+@@ -49,3 +50,44 @@ def test_a_bundle_digests_its_files_keeps_the_identity_lines_and_catches_a_chang
+     assert model_identity.check("result") == []
+     table.write_bytes(b"\x00\x02")
+     assert model_identity.check("result") == [table.as_posix()]
++
++
++def test_a_bundle_archives_its_small_files_and_the_dirty_patch(tmp_path, monkeypatch):
++    """A digest reconstructs nothing, so files at most ARCHIVE_MAX ride with the manifest byte
++    for byte, and a dirty tree's patch beside them; `check` covers the copies."""
++    monkeypatch.setattr(model_identity, "BUNDLES", tmp_path / "bundles")
++    monkeypatch.setattr(model_identity, "dirty_patch", lambda: "diff --git a/x.py b/x.py\n")
++    log = tmp_path / "result.log"
++    log.write_bytes(b"model: revision=abc code=1 graph=2 rules=3\r\nrow\r\n")  # CRLF, as written
++    big = tmp_path / "big.parquet"
++    big.write_bytes(b"\x00" * (model_identity.ARCHIVE_MAX + 1))
++    out = model_identity.bundle("result", [log, big])
++    manifest = json.loads(out.read_text())
++    assert manifest["archived"] == {log.as_posix(): "result.log"}  # the big one stays behind
++    copy = tmp_path / "bundles" / "result" / "result.log"
++    assert copy.read_bytes() == log.read_bytes()
++    assert manifest["dirty_patch"] == hashlib.sha256(b"diff --git a/x.py b/x.py\n").hexdigest()
++    assert (tmp_path / "bundles" / "result" / "dirty.patch").read_bytes().startswith(b"diff")
++    assert model_identity.check("result") == []
++    copy.write_bytes(b"changed")
++    assert model_identity.check("result") == ["result/result.log"]
++
++
++def test_an_existing_manifest_archives_only_the_files_still_intact(tmp_path, monkeypatch):
++    monkeypatch.setattr(model_identity, "BUNDLES", tmp_path / "bundles")
++    monkeypatch.setattr(model_identity, "dirty_patch", lambda: "")
++    log = tmp_path / "a.log"
++    log.write_text("model: revision=abc code=1 graph=2 rules=3\n")
++    table = tmp_path / "b.parquet"
++    table.write_bytes(b"\x01")
++    model_identity.bundle("old", [log, table])
++    manifest_path = tmp_path / "bundles" / "old.json"  # a manifest from before archiving
++    manifest = json.loads(manifest_path.read_text())
++    del manifest["archived"]
++    manifest_path.write_text(json.dumps(manifest))
++    shutil.rmtree(tmp_path / "bundles" / "old")
++    table.write_bytes(b"\x02")  # a later build overwrote it, as step 12's did
++    kept, stale = model_identity.retro_archive("old")
++    assert kept == {log.as_posix(): "a.log"}
++    assert stale == [table.as_posix()]
++    assert model_identity.check("old") == [table.as_posix()]
+diff --git a/tests/test_persistence.py b/tests/test_persistence.py
+index 962026b..ac5fd60 100644
+--- a/tests/test_persistence.py
++++ b/tests/test_persistence.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import numpy as np
++import pytest
+ 
+ import learning
+ import persistence
+@@ -58,3 +59,43 @@ def test_a_history_writes_only_where_it_pairs() -> None:
+     assert persistence.history(kc, plan, reads)[0] == 2.0
+     paired = persistence.History([persistence.LEAD_MS], [persistence.LEAD_MS], [], 2.0)
+     assert persistence.history(kc, paired, reads)[0] < 2.0
++
++
++@pytest.mark.parametrize(
++    ("geometry", "reminder"),
++    [
++        (learning.RECORD, learning.RECORD),
++        (persistence.YANG_TRAINING, persistence.YANG_REMINDER),
++    ],
++)
++def test_a_history_delivers_the_geometries_it_declares(
++    geometry: learning.Geometry, reminder: learning.Geometry
++) -> None:
++    """The durations are read off the event list, not the constants: a 1 s cue with four pulses
++    at 2 Hz, and Yang's 1 min cue with 12 pulses at 5 s and 1 min reminders."""
++    plan = persistence.History([persistence.LEAD_MS], [persistence.LEAD_MS], [], 2.0,
++                               geometry=geometry, reminders=[persistence.YANG_AT_MS],
++                               reminder=reminder)  # fmt: skip
++    got = persistence.delivered(instrument(), plan)
++    assert got["cues"] == got["reminders"] == 1
++    assert got["cue_spikes"] == geometry.cue_ms * geometry.hz / 1000
++    assert got["cue_ms"] == geometry.cue_ms
++    assert got["reminder_spikes"] == reminder.cue_ms * reminder.hz / 1000
++    assert got["reminder_ms"] == reminder.cue_ms
++    assert got["pulses"] == len(geometry.pulses)
++    assert got["train_ms"] == pytest.approx(geometry.pulses[-1] + learning.burst(geometry)[-1])
++
++
++def test_the_recovery_protocols_read_after_every_cue_has_ended() -> None:
++    """Yang's durations as declared, and every read of either protocol settled after its cue."""
++    yang = persistence.RECOVERY[1]
++    assert yang.training.cue_ms == yang.reminder.cue_ms == learning.MINUTE_MS
++    assert yang.training.pulses == tuple(5000.0 * k for k in range(12))
++    assert yang.reminder.pulses == ()
++    for protocol in persistence.RECOVERY:
++        reminders, reads = persistence.recovery_schedule(protocol)
++        assert reads[0] >= persistence.LEAD_MS + protocol.training.cue_ms + persistence.SETTLE_MS
++        assert reads[1] < reminders[0]
++        for t, read in zip(reminders, reads[2:-1], strict=True):
++            assert read >= t + protocol.reminder.cue_ms + persistence.SETTLE_MS
++        assert reads[-1] > reminders[-1] + protocol.reminder.cue_ms

@@ -62,6 +62,7 @@ hypotheses. Reviewer dialogue, duplicate plans, and subjective probability estim
 | `research/route-audit.md` | [routes-and-atlases](../olfaction/routes-and-atlases.md) |
 | `research/shiu-2024-predictions.md` | [heldout](../validation/heldout.md) |
 | `research/shiu-on-malecns.md` | [fit-history](../validation/fit-history.md) |
+| `to-do.md`, steps 1 to 12 as written at `85ce80c` | [roadmap-2026-09-17-steps-1-12](../validation/roadmap-2026-09-17-steps-1-12.md) |
 
 ## Consolidated reviews and handoffs
 

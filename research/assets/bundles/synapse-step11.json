@@ -21,5 +21,12 @@
   "pandas": "3.0.1",
   "torch": "2.11.0+cu128",
   "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/census-step11.log": "data/census-step11.log",
+  "data/build-trains-step11.log": "data/build-trains-step11.log",
+  "data/synapse-step11.parquet": "data/synapse-step11.parquet",
+  "data/census-step11.parquet": "data/census-step11.parquet",
+  "data/kazama-2008/pairs.parquet": "data/kazama-2008/pairs.parquet"
  }
 }

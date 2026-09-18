@@ -4,7 +4,7 @@ This plan executes rows 4 to 6 of [to-do item 9](../../to-do.md) on the frozen r
 `plasticity.RULE` `dfacca024c1686ca` and the frozen circuit `conditioning.FROZEN`. Rows 1 to 3
 follow [2026-09-16-induction](2026-09-16-induction.md). `research/learning/induction.md`
 records rows 1 to 3 and `research/learning/persistence.md` records rows 4 to 6. Every block
-carries the [requirements every step from 9 carries](../../to-do.md#requirements-every-step-from-9-carries).
+carries the [requirements every step from 9 carries](../../to-do.md#requirements-every-step-carries).
 
 ## Decisions
 

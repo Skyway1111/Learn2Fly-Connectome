@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 import learning
 import persistence
@@ -58,3 +59,43 @@ def test_a_history_writes_only_where_it_pairs() -> None:
     assert persistence.history(kc, plan, reads)[0] == 2.0
     paired = persistence.History([persistence.LEAD_MS], [persistence.LEAD_MS], [], 2.0)
     assert persistence.history(kc, paired, reads)[0] < 2.0
+
+
+@pytest.mark.parametrize(
+    ("geometry", "reminder"),
+    [
+        (learning.RECORD, learning.RECORD),
+        (persistence.YANG_TRAINING, persistence.YANG_REMINDER),
+    ],
+)
+def test_a_history_delivers_the_geometries_it_declares(
+    geometry: learning.Geometry, reminder: learning.Geometry
+) -> None:
+    """The durations are read off the event list, not the constants: a 1 s cue with four pulses
+    at 2 Hz, and Yang's 1 min cue with 12 pulses at 5 s and 1 min reminders."""
+    plan = persistence.History([persistence.LEAD_MS], [persistence.LEAD_MS], [], 2.0,
+                               geometry=geometry, reminders=[persistence.YANG_AT_MS],
+                               reminder=reminder)  # fmt: skip
+    got = persistence.delivered(instrument(), plan)
+    assert got["cues"] == got["reminders"] == 1
+    assert got["cue_spikes"] == geometry.cue_ms * geometry.hz / 1000
+    assert got["cue_ms"] == geometry.cue_ms
+    assert got["reminder_spikes"] == reminder.cue_ms * reminder.hz / 1000
+    assert got["reminder_ms"] == reminder.cue_ms
+    assert got["pulses"] == len(geometry.pulses)
+    assert got["train_ms"] == pytest.approx(geometry.pulses[-1] + learning.burst(geometry)[-1])
+
+
+def test_the_recovery_protocols_read_after_every_cue_has_ended() -> None:
+    """Yang's durations as declared, and every read of either protocol settled after its cue."""
+    yang = persistence.RECOVERY[1]
+    assert yang.training.cue_ms == yang.reminder.cue_ms == learning.MINUTE_MS
+    assert yang.training.pulses == tuple(5000.0 * k for k in range(12))
+    assert yang.reminder.pulses == ()
+    for protocol in persistence.RECOVERY:
+        reminders, reads = persistence.recovery_schedule(protocol)
+        assert reads[0] >= persistence.LEAD_MS + protocol.training.cue_ms + persistence.SETTLE_MS
+        assert reads[1] < reminders[0]
+        for t, read in zip(reminders, reads[2:-1], strict=True):
+            assert read >= t + protocol.reminder.cue_ms + persistence.SETTLE_MS
+        assert reads[-1] > reminders[-1] + protocol.reminder.cue_ms

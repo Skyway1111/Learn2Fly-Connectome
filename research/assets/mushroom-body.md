@@ -8,6 +8,8 @@ The maintained builders and scientific interpretation are linked from the [catal
 |---|---|---:|
 | [data/build-mb-synapses.log](../../data/build-mb-synapses.log) | run record | 5,134 |
 | [data/conditioning-step1.log](../../data/conditioning-step1.log) | run record | 23,167 |
+| [data/persistence-contracts.log](../../data/persistence-contracts.log) | run record | 14,089 |
+| [data/bank-contracts-cascade.log](../../data/bank-contracts-cascade.log) | run record | 4,480 |
 | [data/probe-compartment-k.log](../../data/probe-compartment-k.log) | run record | 2,756 |
 | [data/probe_compartment_k.py](../../data/probe_compartment_k.py) | experiment script | 2,107 |
 | [data/inada-2017/kenyon.parquet](../../data/inada-2017/kenyon.parquet) | source/derived dataset | 5,339 |

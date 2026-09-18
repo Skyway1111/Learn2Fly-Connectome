@@ -1,0 +1,91 @@
+model: revision=141bb4a5c3415eaf5a9be4b99bc63c2713e60b8f code=5b9bee1325c39c31 graph=27e368cac915e7ba rules=d7a20de4635abc11
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+Inada's preparation: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), KC reversal -78.4 mV against the network's -60
+
+== odour: ('4O:1M', 'PA'), dilution turner, APL 15 MOhm, V_GRADED 20, Inada's hold at the per-family KC reversal
+  output   cue  kcs  plastic_edges  g4_synapses  shared_share
+  MBON05 4O:1M  144             11            5        0.6667
+  MBON05    PA  238             18            6        0.6667
+  MBON21 4O:1M  144              2            0           NaN
+  MBON21    PA  238              4            0           NaN
+  MBON29 4O:1M  144              1            0           NaN
+  MBON29    PA  238              1            0           NaN
+
+== odour dissimilar: 84 of 238 cells shared, synapse-weighted share 0.6667, weak activity 0.5 Hz
+weak cells 764 of 764 on the pattern side
+      stage   cue  contrast_w  contrast_log   own_w  overlap  interval_s  weak_hz  retained
+    learn_a 4O:1M    -0.05923      -0.01922 3.21040  0.66667        25.0      0.5   1.00000
+    learn_a    PA     0.00000       0.00000 3.22856  0.66667        25.0      0.5  -0.00000
+    learn_b 4O:1M    -0.05120      -0.01875 3.02725  0.66667        25.0      0.5   0.86457
+    learn_b    PA    -0.14069      -0.04752 3.08840  0.66667        25.0      0.5   1.00000
+  reverse_a 4O:1M    -0.07311      -0.02642 3.00565  0.66667        25.0      0.5   1.23437
+  reverse_a    PA    -0.12565      -0.04299 3.07677  0.66667        25.0      0.5   0.89314
+the outputs at every trial, MBON21 and MBON29 beside MBON05:
+                           charge_pc  spikes  g4_strength
+  output arm      phase                                  
+  MBON05 full     pairing    64.0290     0.0       3.0949
+         no_4O:1M pairing    63.2662     0.0       3.1564
+         no_PA    pairing    63.9142     0.0       3.1984
+         pre      pre        63.9805     0.0       3.2693
+  MBON21 full     pairing    16.5147     0.0          NaN
+         no_4O:1M pairing    16.3457     0.0          NaN
+         no_PA    pairing    16.4845     0.0          NaN
+         pre      pre        16.6637     0.0          NaN
+  MBON29 full     pairing     7.5191     0.0          NaN
+         no_4O:1M pairing     7.4576     0.0          NaN
+         no_PA    pairing     7.5098     0.0          NaN
+         pre      pre         7.7256     0.0          NaN
+the labelled gamma-4 strengths per branch and group:
+      stage   branch     group  edges  synapses  w_before  w_after   change  moved
+    learn_a     full    a_only      2         1   3.26909  3.27471  0.00562      6
+    learn_a     full    shared      9         4   3.26968  3.19432 -0.07536     12
+    learn_a     full    b_only      9         2   3.26939  3.29704  0.02765      6
+    learn_a     full untouched   1126     14989   3.27424  3.29199  0.01775   6310
+    learn_a no_4O:1M    a_only      2         1   3.26909  3.26940  0.00031      6
+    learn_a no_4O:1M    shared      9         4   3.26968  3.26968  0.00000     12
+    learn_a no_4O:1M    b_only      9         2   3.26939  3.26990  0.00051      6
+    learn_a no_4O:1M untouched   1126     14989   3.27424  3.27488  0.00064   6310
+    learn_a    no_PA    a_only      2         1   3.26909  3.27471  0.00562      6
+    learn_a    no_PA    shared      9         4   3.26968  3.19432 -0.07536     12
+    learn_a    no_PA    b_only      9         2   3.26939  3.29704  0.02765      6
+    learn_a    no_PA untouched   1126     14989   3.27424  3.29199  0.01775   6310
+    learn_b     full    a_only      2         1   3.27468  3.30892  0.03425      6
+    learn_b     full    shared      9         4   3.19459  2.95683 -0.23776     12
+    learn_b     full    b_only      9         2   3.29672  3.35152  0.05480      6
+    learn_b     full untouched   1126     14989   3.29259  3.31186  0.01927   6308
+    learn_b no_4O:1M    a_only      2         1   3.26938  3.30384  0.03447      6
+    learn_b no_4O:1M    shared      9         4   3.26984  3.02211 -0.24774     12
+    learn_b no_4O:1M    b_only      9         2   3.26963  3.32338  0.05375      6
+    learn_b no_4O:1M untouched   1126     14989   3.27560  3.29731  0.02171   6308
+    learn_b    no_PA    a_only      2         1   3.27468  3.27495  0.00027      6
+    learn_b    no_PA    shared      9         4   3.19459  3.19534  0.00075     12
+    learn_b    no_PA    b_only      9         2   3.29672  3.29656 -0.00016      6
+    learn_b    no_PA untouched   1126     14989   3.29259  3.29316  0.00057   6308
+  reverse_a     full    a_only      2         1   3.30892  3.28504 -0.02388      6
+  reverse_a     full    shared      9         4   2.95683  2.93580 -0.02103     12
+  reverse_a     full    b_only      9         2   3.35152  3.35872  0.00719      6
+  reverse_a     full untouched   1126     14989   3.31186  3.32842  0.01656   6305
+  reverse_a no_4O:1M    a_only      2         1   3.30384  3.30412  0.00028      6
+  reverse_a no_4O:1M    shared      9         4   3.02211  3.02242  0.00031     12
+  reverse_a no_4O:1M    b_only      9         2   3.32338  3.32366  0.00028      6
+  reverse_a no_4O:1M untouched   1126     14989   3.29731  3.29794  0.00064   6305
+  reverse_a    no_PA    a_only      2         1   3.27495  3.25118 -0.02377      6
+  reverse_a    no_PA    shared      9         4   3.19534  3.15105 -0.04429     12
+  reverse_a    no_PA    b_only      9         2   3.29656  3.30518  0.00862      6
+  reverse_a    no_PA untouched   1126     14989   3.29316  3.31202  0.01886   6305
+A's pairing: unintended over intended total gamma-4 change 899.5, step 5's ratio under this background
+with B never learned, A's reversal moves the shared group -0.04429 and A's own -0.02377, apart by 0.02053
+odour block wall 44s
+
+Declared bounds:
+  holds: odour: block ran
+  holds: odour MBON05: the dissimilar pair's gamma-4 share 0.6667 is under one, so the pair separates on this output
+  MISS : odour MBON21: the dissimilar pair's gamma-4 share nan is under one, so the pair separates on this output
+  MISS : odour MBON29: the dissimilar pair's gamma-4 share nan is under one, so the pair separates on this output
+  holds: odour dissimilar: no run censored
+  holds: odour dissimilar: every strength finite in [0, W_MAX]
+  holds: odour dissimilar: pairings deliver 16.20 of 16 spikes per cell per pulse, within 0.5
+  MISS : odour dissimilar: B's g4 change -0.01162 is its share 0.6667 of A's -0.02160, predicted -0.01440
+  MISS : odour dissimilar: with B never learned, A's reversal moves the shared and the A-only group apart by 0.02053, within 0.05 of B's -0.01162
+
+60s; exit 1; 5/9 declared bounds hold
