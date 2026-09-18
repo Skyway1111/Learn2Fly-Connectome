@@ -10,7 +10,7 @@ and the five `data/*step7-gate*` logs. The working rule is unchanged, `dfacca024
 ## The verdict
 
 **The roadmap's second branch. The gate cannot enter `RULE`.** Two independent failures, both
-model results from `python interference.py --gate`, `data/learning-step7-gate-forms.log`:
+model results from `python -m learn2fly.learning.interference --gate`, `data/learning-step7-gate-forms.log`:
 
 1. At the roadmap's half-point, 7 trace units, and anywhere above about 4.5, **the two-gain refit
    cannot reach Handler's two pinned ratios at any gains.** At `gate_n` 8 and `gate_k` 7 the best
@@ -65,7 +65,7 @@ direction.
 
 ## The gate on the one-KC instrument
 
-Model results, `python interference.py --gate`, 47 s, `data/learning-step7-gate-forms.log`.
+Model results, `python -m learn2fly.learning.interference --gate`, 47 s, `data/learning-step7-gate-forms.log`.
 Each row is `learning.candidate_rows` at that gate's constants, so both gains are refit on
 Handler's two pinned ratios with the gate in, and every declared row is read at the refit gains.
 The silent start stays 1, a declared parameter of every fitted gain
@@ -154,7 +154,7 @@ exact miss set, holds the read at rest at 0.0009 against 0.0033, and brings S4 a
 
 ## The voltage form
 
-Model result, `python interference.py --voltage`, `data/probe-gate-voltage.log` at the network
+Model result, `python -m learn2fly.learning.interference --voltage`, `data/probe-gate-voltage.log` at the network
 -60 mV and a rerun at the Kenyon cells' -78.4 mV family row, the same spikes and the same zero.
 Forty KCs of the frozen circuit probed over 1,400 ms at `p.dt`, the commanded cue on twenty of
 them and weak Poisson on the other twenty:
@@ -183,9 +183,9 @@ Both runs use `plasticity.RULE` unchanged, `dfacca024c1686ca`, since no form ent
 
 | Run | Wall | Verdict | Log |
 |---|---:|---|---|
-| `python interference.py`, six seeds, `WEAK_HZ` 0.5 | 300 s | exit 0, 69 of 69 declared bounds hold | `data/interference-step7-gate.log` |
-| `python learning.py`, six seeds | 451 s | exit 1, 98 of 104, the same six declared misses | `data/learning-step7-gate.log` |
-| `python learning.py --blocks handler,arms --seeds 1` | 69 s | exit 0, 28 of 28 | `data/learning-step7-gate-cheap.log` |
+| `python -m learn2fly.learning.interference`, six seeds, `WEAK_HZ` 0.5 | 300 s | exit 0, 69 of 69 declared bounds hold | `data/interference-step7-gate.log` |
+| `python -m learn2fly.learning.learning`, six seeds | 451 s | exit 1, 98 of 104, the same six declared misses | `data/learning-step7-gate.log` |
+| `python -m learn2fly.learning.learning --blocks handler,arms --seeds 1` | 69 s | exit 0, 28 of 28 | `data/learning-step7-gate-cheap.log` |
 | `python -m pytest tests` | 517 s | 229 passed, five of them gated | `data/tests-step7-gate.log` |
 
 Every one of `learning.py`'s 104 bound outcomes is identical to `data/learning-m8.log`, line for

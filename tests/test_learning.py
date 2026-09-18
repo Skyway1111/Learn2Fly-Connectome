@@ -4,10 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import build_hige
-import learning
-import plasticity
-from tests.test_plasticity import C, G4, SATURABLE, Rule, many, spikes, toy
+from learn2fly.build import build_hige
+from learn2fly.learning import learning, plasticity
+from tests.test_plasticity import G4, SATURABLE, C, Rule, many, spikes, toy
 
 
 def test_verdict_fails_on_any_missed_or_missing_block() -> None:
@@ -73,7 +72,7 @@ def test_the_burst_is_hige_s2d_as_the_digitizer_reads_it() -> None:
 def test_every_burst_spike_is_one_step_on_the_grid() -> None:
     # Handler's 6.25 ms spacing sits at half steps: unsnapped, every fourth window rounded to
     # zero steps and every fourth to two, and the kernel delivered 12 of 16.
-    import reflexes  # noqa: PLC0415 - the params alone
+    from learn2fly.validation import reflexes  # noqa: PLC0415 - the params alone
 
     p = reflexes.PARAMS
     dans = np.array([7, 9])

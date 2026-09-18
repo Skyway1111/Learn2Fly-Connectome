@@ -6,9 +6,9 @@ These versions use different model dynamics and drug/readout implementations.
 
 ## Step 7b evaluation
 
-`python build_propagation.py` (70 pairs in `stats_per_pair.csv`, 57 map: 39 overlapping, 13
-non-overlapping, 5 self; 6 of the 76 design pairs have no result), then `python propagation.py
---fit` and `python propagation.py`, `data/propagation-fit.log` and `data/propagation.log`.
+`python -m learn2fly.build.build_propagation` (70 pairs in `stats_per_pair.csv`, 57 map: 39 overlapping, 13
+non-overlapping, 5 self; 6 of the 76 design pairs have no result), then `python -m learn2fly.validation.propagation
+--fit` and `python -m learn2fly.validation.propagation`, `data/propagation-fit.log` and `data/propagation.log`.
 
 The fit is flat. On the 10 excitatory-or-none training pairs every `SPIKES_PER_PULSE` in the
 grid gives balanced accuracy 0.667 and Spearman 0.307, since the responses scale with the
@@ -77,7 +77,7 @@ Caps show instability under that intervention, not infinite firing or one identi
 ## After 8a
 
 The readout, the censoring and the drugs changed; the model and the stimulation did not.
-`python propagation.py --fit` and `python propagation.py` at `PARAMS`, six seeds,
+`python -m learn2fly.validation.propagation --fit` and `python -m learn2fly.validation.propagation` at `PARAMS`, six seeds,
 `data/propagation-fit-8a.log` and `data/propagation-8a.log`.
 
 - **The readout saturates.** Predicted integNorm is `A s / (s + s_half)` over `s` spikes per
@@ -141,7 +141,7 @@ run, so this is a score, not a committed prediction.
 
 ## Frozen conductance model, 15a phase B
 
-`data/physiology-15a-B.log`, `python physiology.py`, gain 0.0565, six seeds.
+`data/physiology-15a-B.log`, `python -m learn2fly.validation.physiology`, gain 0.0565, six seeds.
 Withheld balanced accuracy 0.699, Spearman 0.475. Three IS-P columnar pairs are missed.
 Picrotoxin censors six of six seeds. Intact E-PG and P-EN2 trains ignite no runs,
 against step 8d's 10% and 7%. Quiet intact activity does not imply correct pharmacology.

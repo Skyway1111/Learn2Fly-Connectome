@@ -8,17 +8,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-import conditioning
-import interference
-import learning
-import lif
-import plasticity
-import reflexes
-from plasticity import Rule, _gate  # noqa: PLC2701, RUF100 - the gate under test is the rule's
+from learn2fly.core import lif
+from learn2fly.learning import conditioning, interference, learning, plasticity
+from learn2fly.learning.plasticity import (  # noqa: PLC2701, RUF100 - the gate under test is the rule's
+    Rule,
+    _gate,
+)
+from learn2fly.validation import reflexes
 from tests.test_plasticity import G4, SATURABLE, TEST_RULE, observed, toy
 
 if TYPE_CHECKING:
-    import connectome
+    from learn2fly.core import connectome
 
 GATE = {"gate_a": 0.6, "gate_k": 3.0, "gate_n": 2.0}
 # The gate has two implementations: the closed form's interval-start scale and the

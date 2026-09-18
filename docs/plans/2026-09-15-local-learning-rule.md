@@ -11,7 +11,7 @@ PDF in `data/papers/hige-2015/`). The step-1 record is
 
 | To-do clause | Evidence that closes it |
 |---|---|
-| Reproduce the frozen identity before a rule enters | `python conditioning.py` at ca8b7e2 prints graph `27e368cac915e7ba` and rules `be682e39761d9f37`, no run censored, paired equal to unpaired. The code hash digests every source file and changes with any edit, so it is not the pin |
+| Reproduce the frozen identity before a rule enters | `python -m learn2fly.learning.conditioning` at ca8b7e2 prints graph `27e368cac915e7ba` and rules `be682e39761d9f37`, no run censored, paired equal to unpaired. The code hash digests every source file and changes with any edit, so it is not the pin |
 | Session-owned KC-to-MBON efficacy | `Session(c, p, seeds, rule=)` carries one efficacy vector per replicate over the plastic edges. The anatomy's `weight` is never written. Snapshot and restore carry the rule's state. The f64 parity test pushes a random efficacy through both kernels spike for spike |
 | The smallest local states that distinguish order | Per KC, one calcium trace. Per KC and compartment, one dopamine trace and one two-stage IP3 trace. Nothing else feeds the efficacy. cAMP and ER calcium are observables beside them. The report prints the state count per replicate |
 | Dopamine read by compartment | A DAN spike enters the compartment its type tiles, on the hemisphere its KC synapses name. `COMPARTMENT_DANS` holds the tiling, each entry verified by DAN-to-MBON pairing. A gamma-5 pairing moves MBON05's charge only through its off-gamma4 synapses |
@@ -205,7 +205,7 @@ rasters in seconds. The runs verify through the real pipeline.
 
 ### A. Reproduce, then the sources
 
-Run `python conditioning.py` at ca8b7e2 and check the two pins. Keep the log as
+Run `python -m learn2fly.learning.conditioning` at ca8b7e2 and check the two pins. Keep the log as
 `data/conditioning-step2-entry.log`. Correct the sign sentence in `mechanisms.md`. Fetch
 Handler's S3, S6 and S7 and Hige's supplement through the Playwright route, and record the
 outcome either way. Hige's supplement holds Fig S2, the spikes per pulse, S4, the time
@@ -242,7 +242,7 @@ synapses alone; the state count.
 
 ### D. Fit on rasters, then freeze
 
-`python learning.py --fit` builds the Handler-geometry rasters at the six intervals,
+`python -m learn2fly.learning.learning --fit` builds the Handler-geometry rasters at the six intervals,
 reads `TAU_D` from Fig 5C, scores the `(TAU_K, TAU_I)` grid on the two normalized
 messenger shapes, and solves the gains from the two Fig 6E points. `RULE` is then written
 into `plasticity.py` by hand with the fit's log beside it, `data/learning-fit.log`, and
@@ -271,7 +271,7 @@ before each block, into `data/learning-step2.log`.
 | `research/learning/timing-rule.md`, new | The rule, the constants with sources, one shot, the split, every table, the receptor rows, the mismatch, the transfer with its misses, the limits, the log names |
 | `research/learning/mechanisms.md`, `experiments.md`, `circuit-baseline.md`, `README.md` | The sign correction and the digitized numbers. The design-history row and the timing section point at the record. `build_handler.py` moves from planned to built. Pointers |
 | `research/mushroom-body/circuit.md` | The compartment rule over PED and aL with the pairing checks |
-| `docs/simulation/state-and-integration.md`, `backends.md`, `verification.md`, `numerical-findings.md` | The rule's place in the launch cycle and in the snapshot. The plastic columns. The `python learning.py` and `build_handler.py` rows and the test file. The float32-order finding |
+| `docs/simulation/state-and-integration.md`, `backends.md`, `verification.md`, `numerical-findings.md` | The rule's place in the launch cycle and in the snapshot. The plastic columns. The `python -m learn2fly.learning.learning` and `build_handler.py` rows and the test file. The float32-order finding |
 | `research/validation/status.md`, `architecture.md`, `benchmarks.md` | Session-owned plasticity present, the frozen rule identity, the issue row. The module rows and the boundary sentence. The walls |
 | `research/assets/mushroom-body.md`, `inventory.tsv`, `research/data/acquisition.md` | The Handler and Hige files, the digitizer, the parquet, the overlays, the logs. The CDN and interstitial outcomes |
 | `TRAPS.md`, `to-do.md` | The sign row and the float32 row. Item 2 complete with the record's path. The compartment differences filed under steps 8 and 9 |
@@ -312,7 +312,7 @@ before each block, into `data/learning-step2.log`.
 
 `python -m pytest tests` is green with the new plumbing and rule tests. `python
 build_handler.py` passes its calibration checks and the six significance reads. `python
-conditioning.py` at HEAD reproduces the graph and rule pins. `python learning.py` writes
+conditioning.py` at HEAD reproduces the graph and rule pins. `python -m learn2fly.learning.learning` writes
 `data/learning-step2.log` with the identity and the rule hash, every prediction row read
 beside its prediction, the bounds table evaluated row by row, no run censored, and the
 Hige transfer reported with its misses named. The phase F documents are current and

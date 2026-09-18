@@ -16,7 +16,7 @@ resting voltage an output, and reads the inhibitory configurations against every
   4.7, 1.4, 3.5 and 1.3 Hz. The presynaptic factor on the probed terminals is 0.09 to 0.30,
   where `PRE_HALF` names 0.5 at the LN rest rate. These numbers are development data, and the
   predictions below were written after them.
-- `python operating.py --pins` matches at `8f1c870`, rules `38c6320a9edfc7b7`.
+- `python -m learn2fly.olfaction.operating --pins` matches at `8f1c870`, rules `38c6320a9edfc7b7`.
 - No PN GABA-A decay is sourced. Wilson and Laurent 2005's iontophoresis is slower than the
   cleft. Nagel 2015 smooths LN rates with a 25 ms alpha function. A search found no unitary
   LN-to-PN IPSC. `TAU_S[ALPN]` 9.3 ms is Nagel's nicotinic constant, and it sets `gi` as well.
@@ -85,8 +85,8 @@ resting voltage an output, and reads the inhibitory configurations against every
    it stays out and the record names the datum that would fix it.
 10. **Modules.** `lobe.py` holds decisions 1, 2, 4, 5 and 6 and the verdict. `synapse.py` takes
     the trace forms, `siz.py` the step and the sodium rows, `build_kazama.py` the two panels.
-11. **`lif` moves only by decision 3,** with `python -m pytest tests`, `python operating.py
-    --pins` and `python reflexes.py` beside it, bit identical at the default. No configuration
+11. **`lif` moves only by decision 3,** with `python -m pytest tests`, `python -m learn2fly.olfaction.operating
+    --pins` and `python -m learn2fly.validation.reflexes` beside it, bit identical at the default. No configuration
     is frozen into `lif` unless branch 1 holds.
 
 ## Declared before the runs
@@ -121,11 +121,11 @@ resting voltage an output, and reads the inhibitory configurations against every
 ## Success criteria
 
 1. `python -m pytest tests` passes with `agi` in both kernels, f64 parity kept, and
-   `python reflexes.py` reproduces its prior table at the default.
-2. `python build_kazama.py` gates Fig 9B on its own figure: the four traces' charges in 100
+   `python -m learn2fly.validation.reflexes` reproduces its prior table at the default.
+2. `python -m learn2fly.build.build_kazama` gates Fig 9B on its own figure: the four traces' charges in 100
    and 500 ms over the 100 Hz trace's fall inside Fig 9C and 9D's bars at 20, 50 and 200 Hz.
-3. `python lobe.py` prints each configuration's rows, the needed and delivered factors, the
-   coupling bound, the kinetics bracket and the verdict. `python synapse.py --traces` and
-   `python siz.py --step --sodium` print theirs. Logs under `data/`, bundle `lobe-step12`.
+3. `python -m learn2fly.olfaction.lobe` prints each configuration's rows, the needed and delivered factors, the
+   coupling bound, the kinetics bracket and the verdict. `python -m learn2fly.olfaction.synapse --traces` and
+   `python -m learn2fly.olfaction.siz --step --sodium` print theirs. Logs under `data/`, bundle `lobe-step12`.
 4. `research/olfaction/antennal-lobe.md` holds every table beside its prediction. The index,
    status, roadmap, verification, architecture, asset catalogue and TRAPS point to it.

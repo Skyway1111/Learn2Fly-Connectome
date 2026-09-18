@@ -36,7 +36,7 @@ sees it. The per-family column that replaced this arm moves nothing outside the 
 
 ## The Inada rows at the hold
 
-Model result, `python kenyon.py --held --circuit`, seed 0, `data/kenyon-step6-inada.log`; unheld, `data/kenyon-10a-circuit.log`.
+Model result, `python -m learn2fly.mushroom_body.kenyon --held --circuit`, seed 0, `data/kenyon-step6-inada.log`; unheld, `data/kenyon-10a-circuit.log`.
 
 | Row | Recorded | Model, native point | Model, held at -60, E_I -109.3 |
 |---|---:|---:|---:|
@@ -59,7 +59,7 @@ it reads. Fig 1D and Fig 1G are one constraint on the PN-to-KC drive amplitude, 
 
 ## What Fig 5D pins
 
-Model result, `python kenyon.py --held --circuit --apl-only --e-i X`,
+Model result, `python -m learn2fly.mushroom_body.kenyon --held --circuit --apl-only --e-i X`,
 `data/kenyon-step6-ei.log`. The saturation is linear in the reversal, 0.42 mV per mV of driving
 force, so the saturating APL conductance commands a fraction f = 0.42 of it and R times g_sat is
 f / (1 - f) = 0.72.
@@ -124,7 +124,7 @@ with a per-fly spread of roughly 0.15 to 1.0; his sleep-deprived mean is 1.05.
 
 ## Reliability first
 
-Model result, `python representation.py`, 25 stimuli, six trials, 4,061 KCs, the loading
+Model result, `python -m learn2fly.mushroom_body.representation`, 25 stimuli, six trials, 4,061 KCs, the loading
 control's 15 MOhm whole cell, `data/kenyon-step6-bank.log`. The same odour trial against trial,
 Fisher z, meaned over the bank:
 
@@ -209,7 +209,7 @@ representation-limited there, not at Chen's.
 
 ## Step 5's trained state on an odour-driven cue
 
-Model result, `python representation.py --trained`, step 5's `interference.train` on
+Model result, `python -m learn2fly.mushroom_body.representation --trained`, step 5's `interference.train` on
 `kenyon.odour_stimulus` cues at the loading control, six trials. Each cue's cells are this
 step's measured recruitment on Turner's criterion, so the shared share is measured, not
 declared. The geometry is Inada's 500 ms odour with the record's shot.

@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 if TYPE_CHECKING:
-    import connectome
+    from learn2fly.core import connectome
 
 
 @pytest.fixture(scope="module")

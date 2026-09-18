@@ -8,12 +8,12 @@ import numpy as np
 import pytest
 import torch
 
-import gpu
-import plasticity
+from learn2fly.core import gpu
+from learn2fly.learning import plasticity
 from tests.test_plasticity import EQUAL, GATED, GATED_LINEAR, SATURABLE, TEST_RULE
 
 if TYPE_CHECKING:
-    import connectome
+    from learn2fly.core import connectome
 
 pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or toolkit")
 # numba's libm and CUDA's differ by ulps and the transduction's sub-interval loop exits on a
@@ -135,12 +135,13 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
     """The same experience both ways at block resolution: one network, one set of strengths."""
     # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
     # exactly. 33 runs cross the warp width the rule phase once gave one run a lane of.
-    import conditioning  # noqa: PLC0415 - the circuit and its probe
-    import learning  # noqa: PLC0415 - the tonic stimuli and the cue
-    import parallel  # noqa: PLC0415 - the switch under test
-    import reflexes  # noqa: PLC0415 - PARAMS
-    import session  # noqa: PLC0415 - the session is the thing under test
-    from plasticity import Rule  # noqa: PLC0415 - the rule the session carries
+    from learn2fly.learning import conditioning  # noqa: PLC0415 - the circuit and its probe
+    from learn2fly.learning import learning  # noqa: PLC0415 - the tonic stimuli and the cue
+    from learn2fly.core import parallel  # noqa: PLC0415 - the switch under test
+    from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
+
+    from learn2fly.learning.plasticity import Rule  # noqa: PLC0415 - the rule the session carries
 
     circ = conditioning.circuit(full)
     p, ms = reflexes.PARAMS, 600.0

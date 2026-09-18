@@ -36,9 +36,9 @@ Promote the consistent KC recording frame to an explicit candidate configuration
 The existing roadmap names these entry commands:
 
 ```bash
-python kenyon.py --held --circuit
-python retention.py --blocks odour --odour
-python physiology.py
+python -m learn2fly.mushroom_body.kenyon --held --circuit
+python -m learn2fly.learning.retention --blocks odour --odour
+python -m learn2fly.validation.physiology
 ```
 
 These are existing entry points, not a claim that the candidate configuration is already adopted. Print the candidate preparation and identity, and confirm the commands actually select it. Keep the old configuration as a reference and report every changed physiological row.

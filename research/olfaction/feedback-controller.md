@@ -19,7 +19,7 @@ under 1 for over-activation and near 1 for silencing.
 
 ## Controller output at the physiological gain
 
-`python operating.py --controller --seeds 6`, `data/operating-9c-controller.log`. From the
+`python -m learn2fly.olfaction.operating --controller --seeds 6`, `data/operating-9c-controller.log`. From the
 static distances at gain 0.1767 every trial of the mixture is censored at iteration 0, so
 every neuron reads the 100 Hz cap and every distance is multiplied by 5 to 8 and clipped at
 the 80 mV bound; at iteration 1 the brain is silent, every rate 0, and every distance comes
@@ -35,7 +35,7 @@ families. This is the named failure 9d asks for.
 The original 9d proposal searched `ETA`, bounds, `PRE_HALF` and gain.
 `PRE_HALF` was inactive because no slow route had been retained.
 A full optimization with 25 controller iterations per candidate would take hours for a handful of trials.
-The first implemented comparison therefore used `python operating.py --grid --seeds 6` on six fixed gains.
+The first implemented comparison therefore used `python -m learn2fly.olfaction.operating --grid --seeds 6` on six fixed gains.
 Runs ended at convergence or the `CYCLE` alternation condition.
 The intended follow-up was caching each converged point and checking the gate on three seeds.
 The expected failures were the physiological gain and its half; a quarter gain tested the partially active lobe.
@@ -43,7 +43,7 @@ The initial suggestion that `ETA` could not affect the cycle was contradicted by
 
 ## 9d, first pass: the grid at ETA 0.5 cycles at every gain it reached
 
-`python operating.py --grid --seeds 6`, `data/operating-9d-grid.log`. At 1/32 of the
+`python -m learn2fly.olfaction.operating --grid --seeds 6`, `data/operating-9d-grid.log`. At 1/32 of the
 physiological gain (0.0055) the brain is silent at the static point, so every distance falls by
 the factor 0.23 in one step and the brain ignites at the next iteration; the run alternated
 and was called a cycle after 8 iterations, at 1/16 and 1/8 after 4. The run was stopped there:
@@ -56,7 +56,7 @@ next step left it. So the dial the plan lists first, `ETA`, is the one to move, 
 above saying `ETA` cannot break the cycle was wrong for the gains where a partially active
 state exists.
 
-Second pass, `python operating.py --grid --seeds 6 --eta 0.1`,
+Second pass, `python -m learn2fly.olfaction.operating --grid --seeds 6 --eta 0.1`,
 `data/operating-9d-grid-eta0.1.log`: from a silent read a distance falls by 0.75 per iteration
 and from a censored read rises by 1.39, so the approach to the boundary is gradual and the
 first active iteration lands in the partial regime, where the read differs between neurons.
@@ -114,9 +114,9 @@ the threshold as the lever in place of the gain, and localizes the observed alte
 
 `python -m pytest tests`: 45 passed in 606 s (`data/tests-9-final.log`), Brian2 and f64 GPU
 parity with the slow route, the per-neuron operating point, the baseline rule and the per-run
-trial start. `python reflexes.py` at `PARAMS`: red on three checks on six seeds, MN9 under
+trial start. `python -m learn2fly.validation.reflexes` at `PARAMS`: red on three checks on six seeds, MN9 under
 sugar at 100 and 20 Hz and the loom drive, the unforced network at 0.19 Hz and the antennal
-lobe's LNs at 52 Hz at rest (`data/reflexes-9c.log`, 200 s). `python graded.py` under the kept
+lobe's LNs at 52 Hz at rest (`data/reflexes-9c.log`, 200 s). `python -m learn2fly.vision.graded` under the kept
 input counts: the medulla-on polarity agreement 0.782 against the wiring's 0.717, unchanged
-from step 8 (`data/graded-9.log`, 1,361 s). `python encoders.py`, `build_receptors.py`,
+from step 8 (`data/graded-9.log`, 1,361 s). `python -m learn2fly.vision.encoders`, `build_receptors.py`,
 `build_odour.py` and `build_bhandawat.py` exit zero.

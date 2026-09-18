@@ -8,14 +8,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-import conditioning
-import lif
+from learn2fly.core import lif
+from learn2fly.learning import conditioning
 from tests.test_lif import DELIVERED, FORCE_EVERY_STEP, P, steps_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import connectome
+    from learn2fly.core import connectome
 
 
 def test_the_circuit_names_one_output_per_type_and_the_gamma4_dans(

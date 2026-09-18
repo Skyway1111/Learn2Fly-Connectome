@@ -7,16 +7,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-import generator
-import lif
-import lobe
-import operating
-import pn
-import synapse
-import traces
+from learn2fly.core import lif
+from learn2fly.olfaction import generator, lobe, operating, pn, synapse, traces
 
 if TYPE_CHECKING:
-    import connectome
+    from learn2fly.core import connectome
 
 
 def test_the_pinned_leak_makes_the_rest_an_output_and_restores_every_table(

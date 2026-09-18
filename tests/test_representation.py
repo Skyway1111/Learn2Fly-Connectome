@@ -5,9 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-import kenyon
-import lif
-import representation
+from learn2fly.core import lif
+from learn2fly.mushroom_body import kenyon, representation
 
 
 def spikes(times: dict[int, list[float]], n: int = 8) -> lif.Spikes:

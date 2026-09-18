@@ -4,7 +4,7 @@ In step 7's declared preparation an odour cue writes no gamma-4 synapse
 ([retention](../learning/retention.md#the-odour-driven-rows)). This record audits the pathway in
 the roadmap's order and hands the milestone a readout. A number is a model result unless labelled.
 
-Run: `python pathway.py`, 25 odours by six trials by six arms, 65 s,
+Run: `python -m learn2fly.mushroom_body.pathway`, 25 odours by six trials by six arms, 65 s,
 `data/pathway-step12-entry.log`, bundle `pathway-step12-entry`. Every arm is step 7's
 preparation: Turner's flow-corrected dilution, the 15 MOhm loading control, `V_GRADED` 10 and the
 family KC reversal. The arms differ only in the Kenyon cells' operating point.
@@ -130,13 +130,13 @@ MBON09, MBON12, MBON31 and MBON13 at under 3% of each. The a'/b' compartments ca
 ## Open experiments, in order
 
 1. **Adopt one frame for the KC rows, as a declared change.** Inada recorded his thresholds in
-   the preparation every Inada row already runs in. The gate is `python kenyon.py --held
-   --circuit` and `python representation.py --bank --held --dilution turner`. Fig 2B's rates,
+   the preparation every Inada row already runs in. The gate is `python -m learn2fly.mushroom_body.kenyon --held
+   --circuit` and `python -m learn2fly.mushroom_body.representation --bank --held --dilution turner`. Fig 2B's rates,
    the recruitment, the pair z and the -78.4 mV of [KC reversal](kc-reversal.md) were all solved
    at Chen's thresholds. Do not edit `lif._KC` before that gate runs.
 2. The class order. Inada's frame recruits the classes alike, where Turner's a'/b' leads gamma
    fourfold. Inada Fig 4C's a'/b'-specific APL recruitment and Fig 2B's per-class f-V slopes
    are the recorded candidates. Step 13 owns the APL loop.
-3. Rerun `python retention.py --blocks odour --odour` at the adopted frame. The power statement
+3. Rerun `python -m learn2fly.learning.retention --blocks odour --odour` at the adopted frame. The power statement
    above predicts that both cues clear it.
 4. The `DL2d/v` split, with the next declared odour parameter.

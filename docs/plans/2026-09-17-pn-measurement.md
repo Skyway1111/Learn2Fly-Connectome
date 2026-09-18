@@ -116,9 +116,9 @@ compartment, which decision 2 replaced with the SIZ read.
    bifurcation and the SIZ hold exactly. A soft spike is called `SOFT_CUT` Delta_T past its
    threshold. `tests/test_siz.py` checks the probe's conductance convention, that a pin holds
    the soma up by the shift it names under load, the SD-matched scale, and the distance read.
-2. `python pn.py` prints the cable's reads, the frame rows at Kazama's hold with the
+2. `python -m learn2fly.olfaction.pn` prints the cable's reads, the frame rows at Kazama's hold with the
    reversal's sensitivity, the cable's dt table, and the reduction beside the cable's unitary.
-   `python siz.py` prints these blocks in order:
+   `python -m learn2fly.olfaction.siz` prints these blocks in order:
    - one uEPSP from a quiet rest under each generator,
    - the reduction against the cable on a held-out second of probe conductance over 512
      branches, and on the recovery from a 2.2 ms reset,
@@ -130,7 +130,7 @@ compartment, which decision 2 replaced with the SIZ read.
    - a sub-step table for every generator, agreeing within 1% between 4 and 8 sub-steps,
    - the branch verdict.
 3. `ruff check .` is clean, the whole suite passes, and
-   `python model_identity.py --bundle siz-step10` writes the manifest.
+   `python -m learn2fly.core.model_identity --bundle siz-step10` writes the manifest.
 4. `research/olfaction/pn-measurement.md` holds every table beside its prediction's outcome.
    These documents point to it: pn-mechanisms, the olfaction index, status, the roadmap,
    verification, architecture, benchmarks, the asset catalogue, and TRAPS.

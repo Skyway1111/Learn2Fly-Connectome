@@ -51,7 +51,7 @@ memory consolidation. Neither calcium oscillations nor activity per second pins 
 [Vrontou 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8612741/),
 [Placais 2012 abstract](https://pubmed.ncbi.nlm.nih.gov/22366756/).
 
-Time constants and `beta` stay frozen. `python learning.py --fit` refits two gains on the
+Time constants and `beta` stay frozen. `python -m learn2fly.learning.learning --fit` refits two gains on the
 same six-seed Handler rasters and two development ratios. Rule hash: `f2b7d5b8990682a9`.
 Evidence: `data/learning-fit-step3.log`.
 

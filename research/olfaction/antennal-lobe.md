@@ -1,7 +1,7 @@
 # The joint antennal-lobe circuit, step 12
 
-Model results from `python lobe.py`, `python traces.py` and `python generator.py`, with the
-observations from `python build_trains.py` and `python build_kazama.py`. Logs:
+Model results from `python -m learn2fly.olfaction.lobe`, `python -m learn2fly.olfaction.traces` and `python -m learn2fly.olfaction.generator`, with the
+observations from `python -m learn2fly.build.build_trains` and `python -m learn2fly.build.build_kazama`. Logs:
 `data/lobe-step12.log`, `data/traces-step12.log`, `data/generator-step12.log`. Bundle
 `lobe-step12`. The [plan](../../docs/plans/2026-09-17-antennal-lobe.md) holds the decisions, the
 bars and the predictions, committed before the runs. A number is a model result unless it is
@@ -123,7 +123,7 @@ at 9 ms a pixel: 19, 6 and 0 columns hold one, a floor.
 ## Fast excitation and inhibition apart
 
 `lif.TAU_I` names `gi`'s decay per postsynaptic family, one rule field `agi` on both kernels and
-in the Brian2 oracle. With no row a cell keeps its `TAU_S` value. `python reflexes.py`
+in the Brian2 oracle. With no row a cell keeps its `TAU_S` value. `python -m learn2fly.validation.reflexes`
 reproduces step 3's table to the digit, and the GPU grid stays at 252 blocks. The rules hash
 moves to `e7b895e993d83e89` because the table and the field exist.
 
@@ -205,8 +205,8 @@ route enters.
 - **The leak.** Pinned where recorded, it removes the old 30 to 65 mV discrepancy and leaves
   DM1 1.7 mV from its rest under all three routes. `lobe.constrained` is a `lif` proposal, not
   a change made: the PN row out of `IN_VIVO` at -52 mV, with `ORN_PN_GAIN` 0.1023. It moves the
-  rules hash, so it lands with `python operating.py --pins`, `python reflexes.py` and
-  `python physiology.py` beside it. On the whole brain it costs one check, the
+  rules hash, so it lands with `python -m learn2fly.olfaction.operating --pins`, `python -m learn2fly.validation.reflexes` and
+  `python -m learn2fly.validation.physiology` beside it. On the whole brain it costs one check, the
   sugar-plus-bitter margin on at least one seed, 12 green of 17 against 13.
 - **The ORN drive.** DM1's resting conductance is about three times too large by three rows, and
   a division of release probability cannot remove it from a depleted synapse. The candidates are

@@ -6,13 +6,33 @@ local learning rule on the KC-to-MBON edges. Body coupling is planned, not imple
 
 ```text
 source connectomes and recordings
-    -> build_*.py: graph, metadata, digitized targets
-    -> connectome.py: anatomical CSR and explicit interventions
-    -> lif.py: family rules, input raster, simulation state
-    -> parallel.py: batched CUDA or CPU execution
+    -> build/build_*.py: graph, metadata, digitized targets
+    -> core/connectome.py: anatomical CSR and explicit interventions
+    -> core/lif.py: family rules, input raster, simulation state
+    -> core/parallel.py: batched CUDA or CPU execution
     -> voltage, conductances, spikes, and censor flags
     -> physiological benchmarks and reflex divergence checks
 ```
+
+## Layout
+
+The code is one package, `learn2fly/`, split by the topics of `research/`. Module names are
+unique across the package, so a bare name in a document resolves with one glob. A module with
+a `__main__` runs from the repository root as `python -m learn2fly.<topic>.<name>` and writes
+its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
+
+| Package | Holds | Modules |
+|---|---|---|
+| `core/` | The simulator and its identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, rule, batch layout), `session`, `model_identity` |
+| `build/` | Source connectomes and recordings into `data/` | `build_graph` and one `build_<source>` per digitized paper or table |
+| `olfaction/` | ORN synapse, PN, antennal lobe, routes | `operating`, `kazama`, `synapse`, `census`, `pn`, `siz`, `lobe`, `traces`, `generator`, `routes` |
+| `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
+| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `bank` |
+| `vision/` | Looming and the optic lobe | `encoders`, `waveform`, `graded`, `polarity` |
+| `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe` |
+
+`tests/` is flat, one file per module under test. Throwaway scripts live under `data/` and
+are outside the package.
 
 ## Implementation references
 
@@ -20,7 +40,7 @@ source connectomes and recordings
 |---|---|---|
 | Graph, signs, counts, derived graphs | `connectome.py`, `build_graph.py` | [Connectome](docs/simulation/connectome.md) |
 | Dynamics, stimuli, probes, release | `lif.py` | [State and step order](docs/simulation/state-and-integration.md) |
-| Batch execution and device state | `gpu.py`, `gpu/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
+| Batch execution and device state | `gpu.py`, `learn2fly/core/cuda/`, `parallel.py` | [Backends](docs/simulation/backends.md) |
 | Persistent experiences and branches, probe rasters from a named stream through `run(key=...)` | `session.py` | [State and step order](docs/simulation/state-and-integration.md) |
 | Bounded rule: compartments, doses, traces, affine maps, strengths; the transduction's saturable clearance and cooperative read | `plasticity.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Model identity, a headline result's bundle, its archived copies and dirty patch, its check | `model_identity.py`, `research/assets/bundles/` | [Evidence conventions](research/methods/evidence.md) |

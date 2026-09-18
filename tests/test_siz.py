@@ -7,9 +7,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-import lif
-import pn
-import siz
+from learn2fly.core import lif
+from learn2fly.olfaction import pn, siz
 from tests.test_pn import RED
 
 if TYPE_CHECKING:

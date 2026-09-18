@@ -19,7 +19,7 @@ one home for every per-neuron column both kernels carry.
 |---|---|
 | Where the value lives | `lif.E_I_FAMILY`, beside `E_I`, one row, `("class", "Kenyon_Cell"): -78.4`. Not a fifth `FAMILIES` column, which the roadmap named: `FAMILIES` is keyed per Kenyon-cell type, so a column there writes one fact into 13 rows. A reversal is a synaptic constant, not an operating point, and `GS`, `TAU_S` and `GABA_B` already have this shape |
 | How it reaches the kernels | An `"e_i"` key in `lif.rules`, so it is per-neuron table field 17, `FIELDS` 17 to 18, which both kernels and `gpu.rule_tables` already carry. No new upload and no new argument |
-| The CUDA side | `Consts::e_i` is deleted, not shadowed, so the value has one home. `gpu/kernel.cu` reads `rule[E_I_F]` where it read `s.e_i[b]`, and `gpu._consts`' format string drops one double with it ([GPU findings](../simulation/gpu-findings.md), the hand-packed struct) |
+| The CUDA side | `Consts::e_i` is deleted, not shadowed, so the value has one home. `learn2fly/core/cuda/kernel.cu` reads `rule[E_I_F]` where it read `s.e_i[b]`, and `gpu._consts`' format string drops one double with it ([GPU findings](../simulation/gpu-findings.md), the hand-packed struct) |
 | The clamp | `lif.clamp_current(g, hold_mv, e_i=None)`, the network `E_I` when None. `conditioning.HOLD_MV = lif.E_I` is the MBON's hold and stays -60. The MBON's own reversal is step 8's, another track's |
 | The resting dv | `depolarisation` reads the per-neuron array. `IN_VIVO` is ALPN, ALLN and EPG, no Kenyon cell among them, so every leak outside the mushroom body is bit-identical, and `reference_leak`'s cache key gains `E_I_FAMILY` |
 | The preparation | `kenyon.preparation(e_i_mv=None)` patches `E_I_FAMILY`'s Kenyon-cell row, never `lif.E_I`. None keeps the declared value, so `--held` alone runs at -78.4 and `--e-i X` sweeps. `INADA_E_I_MV` -109.3 stays as the declared pipette arm |
@@ -40,7 +40,7 @@ driving force, so no conductance produces Fig 5D's -10 mV.
 
 ## Rows to retest, each at -78.4 and at -60
 
-`python kenyon.py --held --circuit`, the same with `--apl-only`, each also at `--e-i -60`.
+`python -m learn2fly.mushroom_body.kenyon --held --circuit`, the same with `--apl-only`, each also at `--e-i -60`.
 
 | Row | Recorded | Step 6's entry at E_I -109.3 |
 |---|---:|---:|
@@ -59,7 +59,7 @@ charge under the commanded cue must hold within the trial CV, because the cue is
 the charge readout holds at the MBON's `HOLD_MV`. What can move is the Kenyon-cell population APL
 suppresses, so the 20% at 100 Hz pattern's inhibition, peak and spikes are the read.
 
-Then `python representation.py --bank --apl` at the loading control, six seeds, against step 6's
+Then `python -m learn2fly.mushroom_body.representation --bank --apl` at the loading control, six seeds, against step 6's
 4.22% recruited, similar z 0.916, dissimilar 0.553 and reuse excess 10.3.
 
 ## Gate

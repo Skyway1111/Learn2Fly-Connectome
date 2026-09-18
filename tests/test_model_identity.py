@@ -3,8 +3,7 @@ import json
 import shutil
 from dataclasses import replace
 
-import lif
-import model_identity
+from learn2fly.core import lif, model_identity
 
 
 def test_identity_tracks_graph_parameters_and_live_rules(fan_in, monkeypatch):

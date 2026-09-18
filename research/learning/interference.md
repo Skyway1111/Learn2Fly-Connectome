@@ -1,6 +1,6 @@
 # Interference and selective writing on the silent background
 
-Roadmap step 5's record. Every number is a model result from `python interference.py` at six
+Roadmap step 5's record. Every number is a model result from `python -m learn2fly.learning.interference` at six
 seeds unless labelled otherwise. Evidence: `data/interference-step5.log`,
 `data/interference-changes.parquet`, `data/interference-match.log`, the plan
 [2026-09-16-interference](../../docs/plans/2026-09-16-interference.md). Identity

@@ -60,7 +60,7 @@ steady state at 0.16 ([PN mechanisms](../../research/olfaction/pn-mechanisms.md)
 9. **Two modules.** `build_trains.py` digitizes to `data/kazama-2008/trains.parquet`.
    `synapse.py` holds the forms, the fit, the release test, the input model and the verdict.
 10. **The kernel moves only on branch 1**, as its own commit with
-    `python operating.py --pins` and `python reflexes.py` beside it.
+    `python -m learn2fly.olfaction.operating --pins` and `python -m learn2fly.validation.reflexes` beside it.
 
 ## Declared before the runs
 
@@ -94,15 +94,15 @@ steady state at 0.16 ([PN mechanisms](../../research/olfaction/pn-mechanisms.md)
 
 ## Success criteria
 
-1. `python build_trains.py` prints each panel's calibration checks: S8D's exponential refit
+1. `python -m learn2fly.build.build_trains` prints each panel's calibration checks: S8D's exponential refit
    within 1 s of the stated 7.5, Supplementary Fig 2a's thirteen points, Fig 5a's r within
    0.02 of 0.64, Fig 9's frequencies on their ticks, Fig 8D's event count and interval.
 2. `tests/test_synapse.py` checks each recursion against `scipy.integrate.solve_ivp`, S2
    with one share against S1, the periodic steady state against `operating.periodic`, the
    binomial moments against their closed forms, and the renewal sampler's mean rate.
-3. `python synapse.py` prints the fits, the held-out table per form, the release test, the
+3. `python -m learn2fly.olfaction.synapse` prints the fits, the held-out table per form, the release test, the
    DM4 and DM1 input rows, and the branch verdict. `ruff check .` is clean, the suite passes,
-   and `python model_identity.py --bundle synapse-step11` writes the manifest.
+   and `python -m learn2fly.core.model_identity --bundle synapse-step11` writes the manifest.
 4. `research/olfaction/orn-transmission.md` holds every table beside its prediction. The
    olfaction index, status, the roadmap, verification, architecture, the asset catalogue,
    input statistics, the ORN synapse record and TRAPS point to it.

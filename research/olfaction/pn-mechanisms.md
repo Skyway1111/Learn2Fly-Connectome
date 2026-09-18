@@ -9,11 +9,11 @@ The fitted reduction and `reduced_run` behind the numbers below are at revision 
 
 One baseline re-pinned on Kazama's prep,
 two mechanisms against it, each on the rows it can move, the verdict allowed to be neither.
-Runs: `python operating.py --pins`, `python build_kazama.py`, `python kazama.py`
-(`data/kazama-step3.log`), `python operating.py` (`data/operating-step3.log`), `python
+Runs: `python -m learn2fly.olfaction.operating --pins`, `python -m learn2fly.build.build_kazama`, `python -m learn2fly.olfaction.kazama`
+(`data/kazama-step3.log`), `python -m learn2fly.olfaction.operating` (`data/operating-step3.log`), `python
 operating.py --transform fast --transform all --fraction 0.5 --seeds 3`
-(`data/operating-step3-transform.log`), `python reflexes.py` (`data/reflexes-step3.log`),
-`python pn.py` (`data/pn-step3.log`), `python physiology.py` (`data/physiology-step3.log`).
+(`data/operating-step3-transform.log`), `python -m learn2fly.validation.reflexes` (`data/reflexes-step3.log`),
+`python -m learn2fly.olfaction.pn` (`data/pn-step3.log`), `python -m learn2fly.validation.physiology` (`data/physiology-step3.log`).
 
 **The instruments.** `build_kazama.py` digitizes two more panels. Kazama Fig 8F's three
 curves (the uEPSC during a 15, 20 and 50 Hz test train after 7 Hz for 4 s, per pulse over

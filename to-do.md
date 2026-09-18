@@ -78,14 +78,14 @@ meet one says so in its verdict.
   reduced protocol is named as one and lists its unmatched axes.
 - Preparations keep their frames: one family's row, a declared arm, a pin conditional on the
   unknown it was solved with, a labelled cross-species unitary, no two studies in one KC frame.
-- The closed loop converges as a loop: `python teaching.py --blocks launch` after any change inside it.
+- The closed loop converges as a loop: `python -m learn2fly.learning.teaching --blocks launch` after any change inside it.
 - Retention has four axes, reported apart. At 0.98778 per read, four reads keep 95% of a
   contrast and ninety-six 31%, so "40 min" says nothing without the reads.
 - Weak activity is a population, not a rate.
 - Three budgets and a declared capacity. One discrimination criterion at matched acquisition
   ranks stores, never retained amplitude.
 - Probes share their inputs, `Session.run(key=...)`, and a snapshot probe is not a retrieval.
-- Every headline result is archived beside its manifest, `python model_identity.py --bundle`.
+- Every headline result is archived beside its manifest, `python -m learn2fly.core.model_identity --bundle`.
 - No oracle reaches the plasticity implementation.
 
 ## Numbered work
@@ -113,12 +113,12 @@ adaptive state. Every bundle's small files are archived beside its manifest.
 ### 12R. Adopt and test the preparation-consistent KC entry. Now
 
 Promote Inada's frame, his -60 mV hold with his Fig 2C thresholds, to a declared candidate behind
-`python kenyon.py --held --circuit` and the bank, printing the preparation and the identity so
+`python -m learn2fly.mushroom_body.kenyon --held --circuit` and the bank, printing the preparation and the identity so
 the commands demonstrably select it. Keep the mixed frame as the reference arm and report every
 row that moves: Fig 2B's rates, recruitment, the pair z and the -78.4 mV reversal were all solved
 at Chen's thresholds. Measure class recruitment and reliability, weighted overlap, plastic
 contacts reached, MBON input and membrane response and any teaching-loop effect, at held-out
-concentrations and repeated trials. Then run `python retention.py --blocks odour --odour` at the
+concentrations and repeated trials. Then run `python -m learn2fly.learning.retention --blocks odour --odour` at the
 adopted frame, where the power statement predicts both cues clear it. Split DoOR's `DL2d/v` label
 with this parameter. `lif._KC` is not edited before the gate runs. Recruitment alone is not learning.
 
@@ -135,7 +135,7 @@ with output and overlap measured under that identity, or the remaining blocker i
 ### 13A. The learning loop's physiology, with 14's sign and gain tests. Now
 
 The gamma compartments' MBON-to-DAN routes come first, since 14 needs them, and every adopted
-change prints `python physiology.py` at the frozen identity with each moved row. The sign test:
+change prints `python -m learn2fly.validation.physiology` at the frozen identity with each moved row. The sign test:
 silence MBON05 alone against MBON21 and MBON29 alone, read the gamma-4 DANs monosynaptically and
 with the network live, against Cohn 2015 Fig 3D by sign; no DAN has to be a scalar
 prediction-error unit, since Jiang and Litwin-Kumar's error is a population mode. The gain test:

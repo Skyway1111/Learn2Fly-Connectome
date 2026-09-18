@@ -11,7 +11,7 @@ one contributor to failed benchmarks; stimulus, observation and dynamics errors 
 
 ## The loop table
 
-`python routes.py`, `data/routes.log`. Per type and per class, the within-group excitatory
+`python -m learn2fly.olfaction.routes`, `data/routes.log`. Per type and per class, the within-group excitatory
 synapses per cell (edges signed positive with both ends in the group, over the group's cells),
 their share of the group's excitatory input, the rule's median input resistance, and the
 product, the mV a unit rate of the group makes on itself up to `G_SYN` and `tau_s`. Rows
@@ -75,7 +75,7 @@ acetylcholine`, 150 cells; `(ELN, iLN)` stays on the fast conductance.
 
 ## The atlases' receptor complement
 
-`python build_routes.py`, `data/build-routes.log`, `data/routes/receptors.parquet`. Two
+`python -m learn2fly.build.build_routes`, `data/build-routes.log`, `data/routes/receptors.parquet`. Two
 atlases join today. Davie 2018's 57k-cell 10x brain (GEO GSE107451) resolves by family in the
 central brain and by type in the optic lobe; its 116 annotations name MaleCNS neurons through
 `ATLAS_TO_MALECNS` for 35 of them, 51,872 neurons and 13.5% of the graph's input synapses. Özel

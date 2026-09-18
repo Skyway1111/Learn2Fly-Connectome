@@ -1,6 +1,6 @@
 # Step 9's persistence rows: the postsynaptic side, state sufficiency, storage against expression
 
-Roadmap step 9's rows 4 to 6. Every number is a model result from `python persistence.py` at
+Roadmap step 9's rows 4 to 6. Every number is a model result from `python -m learn2fly.learning.persistence` at
 six seeds: six brains on the network, and six background draws on the one-KC instrument, whose
 rows print their spread where one turns on a difference. Evidence: `data/persistence-step9.log`
 and `.parquet`, bundle `persistence-step9`. Rule `dfacca024c1686ca`, the frozen circuit

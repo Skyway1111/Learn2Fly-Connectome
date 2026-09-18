@@ -5,7 +5,7 @@ Historical model results are separated from untested candidates.
 
 ## Step 1: graded APL and the loading control
 
-`python kenyon.py --apl-only`, also with `--circuit` and `--compartments`, seed 0.
+`python -m learn2fly.mushroom_body.kenyon --apl-only`, also with `--circuit` and `--compartments`, seed 0.
 The logs are `data/kenyon-step1-full.log`, `data/kenyon-step1-circuit.log`, and
 `data/kenyon-step1-compartments.log`. Every condition prints its model identity. All runs
 are uncensored. Light adds conductance at 0 mV reversal, and APL emits no forced spikes.

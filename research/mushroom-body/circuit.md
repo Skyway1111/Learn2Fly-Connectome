@@ -22,7 +22,7 @@ in b'L, PAM10 onto MBON06 in bL, PAM11 onto MBON07 in aL). 9a's calyx split by-p
 33,915 of the 1.15M KC-to-KC synapses sit in the calyx, 3%.
 The original comparison used Li 2020's 12%, which describes a different denominator, the share of KC calyx input.
 
-The withheld rows, committed before `python kenyon.py --circuit --odours` runs, read over
+The withheld rows, committed before `python -m learn2fly.mushroom_body.kenyon --circuit --odours` runs, read over
 0 to 2 s after odour onset (Turner's window) on the KCs of the circuit:
 
 | row | bar | source |
@@ -51,7 +51,7 @@ KCs) and are read on these rows beside them; the sleep-loss intervention waits o
 
 ### Results: the circuit with the whole-cell APL
 
-`python kenyon.py --circuit --odours`, seed 0, `data/kenyon-10a-circuit.log`, no run
+`python -m learn2fly.mushroom_body.kenyon --circuit --odours`, seed 0, `data/kenyon-10a-circuit.log`, no run
 censored; the probe `data/probe_10a_odour.py`.
 
 | row | bar | read |
@@ -80,7 +80,7 @@ PTX-plus-CGP share -0.72 (0.26; every GABA weight gone, the KC depolarises under
 
 ### Results: APL as compartments, 15c
 
-`python kenyon.py --compartments --odours`, seed 0, `data/kenyon-10a-compartments.log`: the
+`python -m learn2fly.mushroom_body.kenyon --compartments --odours`, seed 0, `data/kenyon-10a-compartments.log`: the
 same circuit with each APL split into eight graded nodes, one per neuropil the synapse file
 resolves and one for the rest, every contact kept, no other change.
 

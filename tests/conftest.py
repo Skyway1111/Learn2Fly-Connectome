@@ -6,8 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import connectome
-import lif
+from learn2fly.core import connectome, lif
 
 if TYPE_CHECKING:
     from collections.abc import Callable

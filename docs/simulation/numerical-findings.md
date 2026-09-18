@@ -324,7 +324,7 @@ of the recorded environment, not permanent properties of external services.
   38 s sequential became 57 batched. Two intervals whose shapes already agree went from 36 to
   30 with the block's printed output byte-identical. `learning.branches` batches on that test
   and leaves the rest sequential, so no branch's history is padded and nothing is re-pinned.
-- **The rule in the kernel keeps the host rule's forms and its lazy sweep.** `gpu/rule.cuh`
+- **The rule in the kernel keeps the host rule's forms and its lazy sweep.** `learn2fly/core/cuda/rule.cuh`
   is `plasticity._advance` and `_transduced` term for term in f64, so the two differ only by
   their libm's ulps: on the same experience at one block's `launch_ms` the records are
   identical, the strengths agree to 6e-13 and the float32 efficacies bit for bit. Two things

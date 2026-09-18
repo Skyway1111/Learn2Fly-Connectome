@@ -2,7 +2,7 @@
 
 The two hand-offs step 12 took from [step 11](orn-transmission.md#proposals-and-open-experiments)
 and [step 10](pn-measurement.md#what-would-identify-an-active-mechanism). Model results from
-`python traces.py` and `python generator.py`, logs `data/traces-step12.log` and
+`python -m learn2fly.olfaction.traces` and `python -m learn2fly.olfaction.generator`, logs `data/traces-step12.log` and
 `data/generator-step12.log`, bundle `lobe-step12`. The
 [plan](../../docs/plans/2026-09-17-antennal-lobe.md) holds decisions 7 to 9 and predictions 7 to
 9, and [antennal lobe](antennal-lobe.md#predictions-against-outcomes) scores them. Nothing here

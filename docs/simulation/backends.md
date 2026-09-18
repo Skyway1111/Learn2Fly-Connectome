@@ -1,6 +1,6 @@
 # GPU and CPU execution
 
-`gpu/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
+`learn2fly/core/cuda/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
 state)`, which hands the device `State` back for a session to continue; `gpu.run_many(c,
 jobs)` prepares and launches from rest. Every run has its own `Params`, stimuli, duration,
 baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `m`, `x`, `x2`, `ref`, the ring
@@ -102,7 +102,7 @@ worth batching: padding them up to the longest costs more than the batch saves (
 `session.Session.run` hands the backend a `plasticity.DeviceView` when it would otherwise cut
 the launch into chunks for the rule, and `gpu.prepare_rule` uploads that rule's state and maps
 for the experience. A phase after integration in every block then replays the block's KC spikes
-and DAN doses through `gpu/rule.cuh`, composes what moved onto the strengths, and rewrites
+and DAN doses through `learn2fly/core/cuda/rule.cuh`, composes what moved onto the strengths, and rewrites
 those edges' efficacy, which phase E reads at the next block. Phase I hands it the spikes as
 one word per rule cell and run with the block's steps as bits, behind a grid sync, and a
 per-run word of the block's dose steps lets most rows skip the scan of the cells that dose

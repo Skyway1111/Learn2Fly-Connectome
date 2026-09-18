@@ -5,7 +5,7 @@ The detector and tonic intervals in the original verdict column are retained as 
 
 ## Step 1: corrected interventions and current readout
 
-`python operating.py --seeds 3`, `data/operating-step1.log`, setting A at 21.6 ms.
+`python -m learn2fly.olfaction.operating --seeds 3`, `data/operating-step1.log`, setting A at 21.6 ms.
 The pins match. Every graph and active rule configuration prints its revision, source,
 graph, and rule hashes. No run was censored. The default network-gain rows are:
 
@@ -46,7 +46,7 @@ threshold. The existing mean and variance mismatch remains a resting-input const
 
 The complete suite passes 70 tests, including Brian2, both GPU precisions, pending-input
 snapshots, and the CPU worker fallback. `data/tests-step1.log` records the run. Ruff and the
-encoder pins pass. `python reflexes.py`, six seeds with both nulls, returns 1: 13 of 17 real
+encoder pins pass. `python -m learn2fly.validation.reflexes`, six seeds with both nulls, returns 1: 13 of 17 real
 checks pass on every seed. The failures are weak sugar, sugar-plus-bitter suppression on
 seed 2, late MN9 firing on seed 5, and the odour PN targets. Both nulls fail each complete
 reflex path on all six seeds. `data/reflexes-step1.log` carries the model identities and rows.
@@ -54,7 +54,7 @@ reflex path on all six seeds. `data/reflexes-step1.log` carries the model identi
 ## Step 2: the PN at rest, from one preparation
 
 The model change, the instrument, the recording's
-numbers and the prediction, all committed before `python kazama.py` runs.
+numbers and the prediction, all committed before `python -m learn2fly.olfaction.kazama` runs.
 
 **The model change.** `lif.TAU_S` puts the PN's fast synaptic decay at Nagel 2015's 9.3 ms,
 their tau_g, the faster exponential of the EPSC in IMI, on `ge` and `gi` alike, as the rule
@@ -76,7 +76,7 @@ the floor 1.7 pA (Fig S3's mEPSC). The model's current is binned to 1 ms first.
 `kazama.preparation` puts DM4's ORNs at 4 Hz and VM2's at 7, every other ORN at the class
 mean 10.7, and solves the leak under that drive.
 
-**The recording** (`python build_kazama.py`; `data/kazama-2008/resting.parquet`,
+**The recording** (`python -m learn2fly.build.build_kazama`; `data/kazama-2008/resting.parquet`,
 `traces.parquet`, the overlay `digitized.png`):
 
 | read | value | check |
@@ -130,9 +130,9 @@ amplitude each two to three times the recording's and the fluctuation right.
 
 ### Results
 
-`python kazama.py --seeds 3` (`data/kazama-step2.log`, 25 s), `python operating.py --seeds 3`
-(`data/operating-step2.log`, 71 s), `python operating.py --transform fast --transform all
---fraction 0.5 --seeds 3` (`data/operating-step2-transform.log`), `python reflexes.py`
+`python -m learn2fly.olfaction.kazama --seeds 3` (`data/kazama-step2.log`, 25 s), `python -m learn2fly.olfaction.operating --seeds 3`
+(`data/operating-step2.log`, 71 s), `python -m learn2fly.olfaction.operating --transform fast --transform all
+--fraction 0.5 --seeds 3` (`data/operating-step2-transform.log`), `python -m learn2fly.validation.reflexes`
 (`data/reflexes-step2.log`). No run censored. The table, the recording's bar in the verdict:
 
 | constraint | recording | model | verdict |
@@ -184,7 +184,7 @@ Results.
   r.
 - **Development checks 1 to 4 fail; the physiological pass fails** on the leak and the tonic;
   the rate is recorded at 0.00 Hz.
-- **The gate at this model** (`python reflexes.py`, six seeds, both nulls, 150 s): 13 of 17
+- **The gate at this model** (`python -m learn2fly.validation.reflexes`, six seeds, both nulls, 150 s): 13 of 17
   on the real wiring. The weak sugar dose stays red and the odour PN targets stay red (RMS
   118 to 121 Hz). The return after sugar goes red on seeds 0, 1 and 4, the unforced network
   1.9 to 2.0 Hz above rest at 1.7 to 2 s with MN9 at 22 to 27 Hz on seeds 0, 1, 4 and 5,

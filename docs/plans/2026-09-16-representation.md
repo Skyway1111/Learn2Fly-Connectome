@@ -76,11 +76,11 @@ launched: `%TEMP%/learn2fly/claws.py`, `obs.py` and `hold.py`.
 
 ## Gate
 
-Off-GPU first every time: `python representation.py --dry` prints the bank's PN rates and the
+Off-GPU first every time: `python -m learn2fly.mushroom_body.representation --dry` prints the bank's PN rates and the
 job count before any launch. Then each command under
-`python C:/Users/skywa/.claude/tools/gpu-run.py --label step6 --`. `python kenyon.py --held
+`python C:/Users/skywa/.claude/tools/gpu-run.py --label step6 --`. `python -m learn2fly.mushroom_body.kenyon --held
 --circuit` writes `data/kenyon-step6-inada.log` and `--held --circuit --apl-only --e-i X` the
-reversal scan to `data/kenyon-step6-ei.log`. `python representation.py --bank --claws --pn
+reversal scan to `data/kenyon-step6-ei.log`. `python -m learn2fly.mushroom_body.representation --bank --claws --pn
 --apl` writes every arm to `data/kenyon-step6-bank.log`, and `--trained`, with `--shuffle`,
 writes `data/kenyon-step6-trained.log` and `-shuffle.log` once step 5's function exists.
 `python -m pytest tests` passes, with `tests/test_kenyon.py` gaining the

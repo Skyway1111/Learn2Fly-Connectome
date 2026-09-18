@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-import kenyon
-import lif
+from learn2fly.core import lif
+from learn2fly.mushroom_body import kenyon
 
 
 def test_apl_light_depolarises_without_spikes_and_drives_inhibition(fan_in) -> None:

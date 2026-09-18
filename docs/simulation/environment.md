@@ -11,6 +11,17 @@ Repository text writers use explicit UTF-8 encoding and newline handling.
 The root data exclusion in `.gitignore` is `/data/`. An unanchored `data/` pattern also
 ignores topic documentation under `research/data/`.
 
+## The package and its scripts
+
+Every module runs from the repository root as `python -m learn2fly.<topic>.<name>`; the
+outputs are written to `data/` by a relative path, so another working directory scatters them.
+Inputs resolve through `learn2fly.DATA`, so tests and imports work from anywhere. A build
+script's body sits under a `main()` guard: `build_graph` once ran its whole rebuild on import,
+so a package-wide import smoke test rewrote `data/malecns-v1.0/` (byte-identical, by the graph
+hash). The model identity's `code` hash covers every source under `learn2fly/`, `.cuh`
+included; before the package it globbed `*.py` and three GPU suffixes and left `rule.cuh` out,
+so a rule change on the device could keep an identity line's `code` field.
+
 ## CUDA installer and compiler
 
 The recorded CUDA 12.8 installer uses `thrust_12.8`, not `cccl_12.8`. An unknown component
@@ -40,7 +51,7 @@ Six agents ran steps 7 and 8 in git worktrees under `Learn2Fly-wt/`, each branch
 `campaign/<track>`, with `data/` a junction to the main checkout's directory, since every
 module hard-codes the main checkout's absolute data path. Heavy GPU jobs ran through
 `~/.claude/tools/gpu-run.py`, a directory lock with stale-pid recovery that also gives each
-worktree its own `TORCH_EXTENSIONS_DIR`, so a worktree that edits `gpu/` never rebuilds over
+worktree its own `TORCH_EXTENSIONS_DIR`, so a worktree that edits `learn2fly/core/cuda/` never rebuilds over
 another's cache. Two findings. The lock is not a queue: a waiter polls every 5 s and can lose
 to a later arrival, and one job waited 79 min for 26 min of compute, so a fair queue is the
 upgrade if this runs again. A script in `data/` that calls `Path(__file__).resolve()` follows

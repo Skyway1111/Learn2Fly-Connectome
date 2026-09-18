@@ -5,10 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-import learning
-import persistence
-import plasticity
-from plasticity import Rule
+from learn2fly.learning import learning, persistence, plasticity
+from learn2fly.learning.plasticity import Rule
 from tests.test_plasticity import TEST_RULE, toy
 
 SPAN_MS = 600000.0  # of background a rate row draws

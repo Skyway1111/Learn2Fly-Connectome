@@ -9,7 +9,7 @@ Step 7c, part one. The hypothesis:
 shared equations with measured differences between cell families predict what identical
 parameters cannot. The test: the two per-neuron rules `lif.Params` already carries, pinned from
 recordings of one family each and never fit, through every frozen benchmark against `PARAMS`.
-`python physiology.py`, six seeds, `data/physiology.log`.
+`python -m learn2fly.validation.physiology`, six seeds, `data/physiology.log`.
 
 ## The pins
 
@@ -79,7 +79,7 @@ The [source constraints](physiology-sources.md) separate these measurements from
 
 ### Results, 8b
 
-`python reflexes.py --no-null` at `PARAMS`, six seeds, `data/reflexes-8b.log`; `--gain` 0.3,
+`python -m learn2fly.validation.reflexes --no-null` at `PARAMS`, six seeds, `data/reflexes-8b.log`; `--gain` 0.3,
 0.45, 0.6 and 0.7 on three seeds, `data/reflexes-8b-gain*.log`. The f64 GPU kernel is
 spike-identical to the CPU kernel through the baseline (`tests/test_gpu.py`).
 
@@ -142,7 +142,7 @@ The rule's 4 to 10-fold resistance under-read and family-specific response diffe
 At this model the KC synaptic response was about half its calibration target and the APL effect about one hundredth.
 Those comparisons also had stimulation, holding and observation defects described below.
 
-`python physiology.py` at `PARAMS`, `data/physiology-8d.log`, every benchmark in one table:
+`python -m learn2fly.validation.physiology` at `PARAMS`, `data/physiology-8d.log`, every benchmark in one table:
 
 | gate checks failed of 96 | held-out BA | GF R2 r/v 40 | LC4 decay r/v 20 | propagation BA | Spearman | IS-P misses | picrotoxin censored | E-PG ignites | P-EN2 ignites |
 |---|---|---|---|---|---|---|---|---|---|

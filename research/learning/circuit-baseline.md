@@ -1,7 +1,7 @@
 # Learning circuit baseline, before any rule
 
 The frozen gamma-4 circuit, its measured dynamic range, and the limits the measurements
-expose. Evidence: `data/conditioning-step1.log`, `python conditioning.py`, six seeds, 69 s,
+expose. Evidence: `data/conditioning-step1.log`, `python -m learn2fly.learning.conditioning`, six seeds, 69 s,
 no run censored. [Learning experiments](experiments.md) holds the experiment contract.
 [Mushroom-body circuit](../mushroom-body/circuit.md) holds the compartment method.
 

@@ -8,9 +8,7 @@ import numpy as np
 import pytest
 from scipy.integrate import quad, solve_ivp
 
-import census
-import operating
-import synapse
+from learn2fly.olfaction import census, operating, synapse
 
 if TYPE_CHECKING:
     from collections.abc import Callable

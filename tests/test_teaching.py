@@ -7,14 +7,13 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-import build_routes
-import conditioning
-import kenyon
-import lif
-import teaching
+from learn2fly.build import build_routes
+from learn2fly.core import lif
+from learn2fly.learning import conditioning, teaching
+from learn2fly.mushroom_body import kenyon
 
 if TYPE_CHECKING:
-    import connectome
+    from learn2fly.core import connectome
 
 
 # The reversal arithmetic.

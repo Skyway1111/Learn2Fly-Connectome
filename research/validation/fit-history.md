@@ -6,7 +6,7 @@ Its fitted `PARAMS` is not the current conductance model.
 
 ## First global fit, 2026-09-12
 
-`python fit.py`, 2026-09-12: optuna TPE, sampler seed 0, 300 trials per wiring, each trial
+`python -m learn2fly.validation.fit`, 2026-09-12: optuna TPE, sampler seed 0, 300 trials per wiring, each trial
 `reflexes.objective` at stimulus seed 0 over the 15 checks in `CHECKS`, six global dimensions
 (`fit.SPACE`). Three wirings: real, `rewired(0)`, `rewired(0, within=type)`. Validation on
 stimulus seeds 0-2. Held-out: the 114 conditions of `data/shiu-2024/heldout.parquet`, balanced

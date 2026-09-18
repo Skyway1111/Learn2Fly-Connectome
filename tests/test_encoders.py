@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-import encoders
-import lif
+from learn2fly.core import lif
+from learn2fly.vision import encoders
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import connectome
+    from learn2fly.core import connectome
 
 
 def test_loom_stimuli_end_with_expansion_plus_the_delay(

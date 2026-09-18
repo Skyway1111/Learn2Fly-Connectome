@@ -1,7 +1,7 @@
 # Retention under tonic activity: the contrast benchmark, A then B, and the stream
 
 Roadmap step 7's contrast benchmark, its A-then-B table and its association stream. Every
-number is a model result from `python retention.py` at six seeds unless labelled otherwise.
+number is a model result from `python -m learn2fly.learning.retention` at six seeds unless labelled otherwise.
 Evidence: `data/retention-step7.log`, 1,524 s, exit 1, 56 of 64 declared bounds, the blocks
 389, 513 and 619 s; `data/retention-step7-strengths.parquet`; the plan
 [2026-09-16-retention](../../docs/plans/2026-09-16-retention.md). Rule `dfacca024c1686ca`,
@@ -190,7 +190,7 @@ the failure this mechanism is exposed to.
 
 ## The odour-driven rows
 
-`python retention.py --blocks odour --odour`, six seeds, 23 s, 1 of 5 bounds,
+`python -m learn2fly.learning.retention --blocks odour --odour`, six seeds, 23 s, 1 of 5 bounds,
 `data/retention-step7-odour.log`. Step 7's declared preparation
 ([dose model](../olfaction/dose-model.md)): Inada's hold at the per-family Kenyon-cell
 reversal, the 15 MOhm loading control, the model's `V_GRADED` 10 and Turner's flow-corrected

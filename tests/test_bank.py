@@ -7,11 +7,10 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-import bank
-import kenyon
-import lif
-import plasticity
-from plasticity import Rule
+from learn2fly.core import lif
+from learn2fly.learning import bank, plasticity
+from learn2fly.learning.plasticity import Rule
+from learn2fly.mushroom_body import kenyon
 from tests.test_plasticity import SATURABLE, TEST_RULE, toy
 
 C = len(plasticity.COMPARTMENTS)

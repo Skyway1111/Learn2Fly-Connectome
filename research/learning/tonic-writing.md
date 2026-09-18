@@ -144,7 +144,7 @@ row. Under the cooperative read the tiling count matters: the same rule rests at
 PPL1 cell and at 2.1 with 31 PAM cells, because a 1/16 pulse from one cell reads 30 times
 what 31 doses of 1/496 do through a square.
 
-**On the network.** `python learning.py` under candidate b, six seeds, 2,085 s, exit 1, 95
+**On the network.** `python -m learn2fly.learning.learning` under candidate b, six seeds, 2,085 s, exit 1, 95
 of 101 declared bounds. Every Handler bound holds with the -6 s tail at +0.07 of 1.34 and
 Spearman 1.00; the pinned reads sit at 0.358 and 2.24 against 0.356 and 2.35; the unpaired
 arm's log-factor change is 2.4e-5; the five receptor signs hold; every pairing delivers 16.00
@@ -169,7 +169,7 @@ from gains pinned on Handler's dense train is a magnitude row the step 3 rule al
 The reading is an interpretation, not a diagnosis: the Handler and Hige rows also differ in
 pulse calibration, initial state and observation map, [checked below](#after-step-4-the-review-checked).
 The working rule is candidate b at 0.1 s, the best row that holds every Handler bound, pinned
-by `python learning.py --fit` at `eta_a` 5.51e-5 and `eta_e` 0.0404, hash `dfacca024c1686ca`.
+by `python -m learn2fly.learning.learning --fit` at `eta_a` 5.51e-5 and `eta_e` 0.0404, hash `dfacca024c1686ca`.
 Step 9 owns the dose-response that the one-pulse and S4 rows need, beside Hige's one pulse
 against alpha2sc's 120. A protected second state is not filed; that is not evidence one is
 unnecessary. Step 7 enters on this rule with the transfer gap declared.

@@ -6,10 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import interference
-import learning
-import retention
-from plasticity import Rule
+from learn2fly.learning import interference, learning, retention
+from learn2fly.learning.plasticity import Rule
 from tests.test_plasticity import G4, SATURABLE, TEST_RULE, spikes, toy
 
 EDGE = np.array([True])  # the toy's one plastic edge, `cued`'s boolean selector

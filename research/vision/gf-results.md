@@ -104,7 +104,7 @@ intact GF does.
 
 ## Frozen conductance model, 15a phase B
 
-`data/physiology-15a-B.log`, `python physiology.py`, class defaults at gain 0.0565,
+`data/physiology-15a-B.log`, `python -m learn2fly.validation.physiology`, class defaults at gain 0.0565,
 24 waveform seeds. Intact R2 at r/v 40 is 0.51. LC4 decay at r/v 20 is 9 ms against 9 recorded.
 GF uses a 1.6 ms passive membrane constant and 75 MOhm. Direct drive is 2.58 mV.
 These values do not preserve step 7a's R2 0.90 or validate inferred LC4 spike rates.

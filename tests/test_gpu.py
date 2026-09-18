@@ -8,16 +8,15 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-import encoders
-import gpu
-import lif
-import reflexes
-from lif import Stimulus
+from learn2fly.core import gpu, lif
+from learn2fly.core.lif import Stimulus
+from learn2fly.validation import reflexes
+from learn2fly.vision import encoders
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import connectome
+    from learn2fly.core import connectome
 
 pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or toolkit")
 # The sugar subgraph keeps the full graph's input counts, so its cells sit at their real
@@ -110,8 +109,8 @@ def test_a_session_split_in_two_launches_matches_the_whole_and_lif_run_in_f64(
     full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The device state, the ring and the block phase carry across a launch off a boundary."""
-    import parallel  # noqa: PLC0415 - the session's backend
-    import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.core import parallel  # noqa: PLC0415 - the session's backend
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
 
     monkeypatch.setattr(parallel, "PRECISION", "f64")
     p = replace(FULL_RULES, release=0.1, tau_rec=100.0)
@@ -276,8 +275,8 @@ def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
     fan_in: Callable,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import parallel  # noqa: PLC0415 - the session's backend
-    import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.core import parallel  # noqa: PLC0415 - the session's backend
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
 
     c = fan_in([-20])
     c.neurons.loc[0, "type"] = "APL"

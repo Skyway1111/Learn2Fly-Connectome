@@ -58,13 +58,13 @@ from [interference](../../research/learning/interference.md). Results go to
 | Step | Command | Evidence |
 |---|---|---|
 | Cheapest first | `python -m pytest tests/test_retention.py` | the contrast algebra against `Rule.alpha`, the history matching, the stream's bookkeeping |
-| One seed | `gpu-run.py --label retention -- python retention.py --seeds 1 --stream-n 4` | every block runs, `data/retention-step7-seeds1.log` |
-| The report | `gpu-run.py --label retention -- python retention.py` | `data/retention-step7.log`, `data/retention-step7-strengths.parquet` |
+| One seed | `gpu-run.py --label retention -- python -m learn2fly.learning.retention --seeds 1 --stream-n 4` | every block runs, `data/retention-step7-seeds1.log` |
+| The report | `gpu-run.py --label retention -- python -m learn2fly.learning.retention` | `data/retention-step7.log`, `data/retention-step7-strengths.parquet` |
 | Suite | `gpu-run.py --label retention -- python -m pytest tests` | the two `learning.py` hooks change no existing number |
 
 `learning.resting_measurement` raises when `plasticity.RULE`'s hash moves, because
 `data/learning-rest.json` is keyed by it. If the GATE track's mAChR-B gate enters `RULE`,
-`python learning.py --rest` reruns before this report does, and the report is then a rerun of
+`python -m learn2fly.learning.learning --rest` reruns before this report does, and the report is then a rerun of
 the same command at the new hash.
 
 Complete when the contrast table, the A-then-B table and the stream curve stand in

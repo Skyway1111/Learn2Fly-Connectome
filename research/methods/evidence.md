@@ -21,7 +21,7 @@ Record graph release and selection, source revision/hash, live rules, input prot
 observation model, precision, seed count, and censoring. Module-level tables can change the
 model while `Params` remains unchanged. `model_identity.py` records these inputs.
 
-Bundle a headline result after its report: `python model_identity.py --bundle <label>
+Bundle a headline result after its report: `python -m learn2fly.core.model_identity --bundle <label>
 <log> <tables...>` writes `research/assets/bundles/<label>.json` with each file's SHA-256,
 the identity and rule lines the log printed, the seed count and the environment. It copies every
 file at most 256 KB into `bundles/<label>/` byte for byte, and writes the working tree's patch
@@ -84,7 +84,7 @@ tallied apart from the holds and the misses, and never a number a wrong mechanis
 It records the missing operation and is not evidence for any particular replacement.
 
 A KC frame mixes no two studies' holds and thresholds. Any change to the MBON-to-DAN routes,
-the launch length or a rule read inside the loop reruns `python teaching.py --blocks launch`
+the launch length or a rule read inside the loop reruns `python -m learn2fly.learning.teaching --blocks launch`
 at 10 ms and the block: currents, spikes, the teaching signal, the dose and the learned state
 converge together, or the loop is not evidence.
 

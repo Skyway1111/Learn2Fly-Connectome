@@ -20,8 +20,8 @@ gamma-4 circuit `conditioning.FROZEN`. Records: `research/learning/induction.md`
 | Row 2's instrument | `learning.py --arms` at the wild-type gains: each receptor arm's predicted cAMP and ER traces beside `build_handler.py`'s digitized panel where one exists under that intervention. Where none exists the row is a prediction filed for a recording |
 | Row 3's bracket | Sun 2018's GRAB-DA1m off constants, 0.7 s in cells and about 3 s in slices, as two sensor arms of step 4's forward sensor model. The gains refit under each, and every induction row printed under both |
 | Weak activity | Absent on the induction rows, Handler's explant condition. The sign and gain rows run on the silent background as step 8 did |
-| Launches | 10 ms on the host for any row that reads the loop, and `python teaching.py --blocks launch` after any change to the routes or the strengths |
-| Bundles | `python model_identity.py --bundle` per block, labels `induction-step9` and `sign-step14` |
+| Launches | 10 ms on the host for any row that reads the loop, and `python -m learn2fly.learning.teaching --blocks launch` after any change to the routes or the strengths |
+| Bundles | `python -m learn2fly.core.model_identity --bundle` per block, labels `induction-step9` and `sign-step14` |
 
 ## Rows
 
@@ -56,8 +56,8 @@ gamma-4 circuit `conditioning.FROZEN`. Records: `research/learning/induction.md`
 | Step | Command | Evidence |
 |---|---|---|
 | Cheapest first | `python -m pytest tests/test_teaching.py tests/test_learning.py` | the silencing arms, the keyed probe, the arm instrument |
-| The sign block | `python C:/Users/skywa/.claude/tools/gpu-run.py --label sign -- python teaching.py --blocks sign launch` | `data/teaching-step14-sign.log`, bundle `sign-step14` |
-| The induction rows | `python C:/Users/skywa/.claude/tools/gpu-run.py --label induction -- python learning.py --blocks fit,rest,candidates,arms,audit` | `data/learning-step9-induction.log`, bundle `induction-step9` |
+| The sign block | `python C:/Users/skywa/.claude/tools/gpu-run.py --label sign -- python -m learn2fly.learning.teaching --blocks sign launch` | `data/teaching-step14-sign.log`, bundle `sign-step14` |
+| The induction rows | `python C:/Users/skywa/.claude/tools/gpu-run.py --label induction -- python -m learn2fly.learning.learning --blocks fit,rest,candidates,arms,audit` | `data/learning-step9-induction.log`, bundle `induction-step9` |
 | Suite | `python -m pytest tests` | every other step's rows bit identical |
 
 Complete when rows 1 to 3 are recorded in the teaching loop's record with their bundle, rows

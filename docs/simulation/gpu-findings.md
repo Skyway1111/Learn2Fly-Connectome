@@ -8,7 +8,7 @@ of the recorded environment, not permanent properties of external services.
 - **nvcc cannot compile `torch/extension.h` under MSVC 14.44.** `compiled_autograd.h` fails with
   "'std': ambiguous symbol", and `ATen/cuda/CUDAContext.h` pulls in `cusparse.h`, which the
   compiler-only toolkit install lacks. The kernel `.cu` sees no torch header at all
-  (`gpu/batch.h` is raw pointers); `gpu/binding.cpp` does the tensor plumbing and takes the
+  (`learn2fly/core/cuda/batch.h` is raw pointers); `learn2fly/core/cuda/binding.cpp` does the tensor plumbing and takes the
   stream from `c10/cuda/CUDAStream.h`.
 
 - **An active set does not pay on this graph.** 94% of neurons receive an input within one

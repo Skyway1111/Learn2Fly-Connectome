@@ -241,7 +241,7 @@ was calibrated at `E_I` -60, so a row that depends on the recruited fraction sta
 11's dose model ([the dose model](../../research/olfaction/dose-model.md)) at `E_I` -60 gives, at
 Turner's flow-corrected panel dilution, 3.98% +- 1.45% recruited, similar z 1.182 at 0.978 of
 its repeat and dissimilar 0.627. The odour-driven rows run at the hold and the dilution
-together, `python representation.py --bank --held --dilution turner`, whose joint parameter is
+together, `python -m learn2fly.mushroom_body.representation --bank --held --dilution turner`, whose joint parameter is
 0.94% +- 0.51% recruited on Turner's criterion, similar z 1.016 at 0.946 of its own repeat,
 dissimilar z 0.492 and ratio 2.07 ([the dose model](../../research/olfaction/dose-model.md),
 `data/odour-step7-dose-bank-held.log`), below Turner's band. The APL strength that recruitment
@@ -547,7 +547,7 @@ sufficiency verdict are recorded, and each block is bundled.
 ### 10. Correct the PN measurement and numerical comparison. Complete, on the third branch
 
 **Outcome: the third branch** ([PN measurement](../../research/olfaction/pn-measurement.md),
-`python pn.py` and `python siz.py`, `data/siz-step10.log`, bundle `siz-step10`, plan
+`python -m learn2fly.olfaction.pn` and `python -m learn2fly.olfaction.siz`, `data/siz-step10.log`, bundle `siz-step10`, plan
 [2026-09-17-pn-measurement](../../docs/plans/2026-09-17-pn-measurement.md)). The reduction is now a
 star on the bifurcation with nothing fitted and an exact propagator per probe step. It tracks
 the full cable on a held-out second at r 0.9998 and through a reset within 3.4% from 5 ms
@@ -584,8 +584,8 @@ f-V comparisons distinguish recording geometry from candidate active membrane dy
 ### 11. Identify ORN-to-PN transmission and input statistics. Complete, no branch whole
 
 **Outcome: no declared branch holds whole, and `lif` keeps K**
-([ORN transmission](../../research/olfaction/orn-transmission.md), `python build_trains.py`,
-`python census.py`, `data/census-step11.log`, bundle `synapse-step11`, plan
+([ORN transmission](../../research/olfaction/orn-transmission.md), `python -m learn2fly.build.build_trains`,
+`python -m learn2fly.olfaction.census`, `data/census-step11.log`, bundle `synapse-step11`, plan
 [2026-09-17-orn-transmission](../../docs/plans/2026-09-17-orn-transmission.md)). Kazama's supplements
 and his 2009 paper are vector art, so the 7 Hz train, its recovery, the recovery after fast
 trains, DM4's own 4 Hz train, the paired amplitudes and the ORN interval histogram are read at
@@ -652,8 +652,8 @@ distribution, temporal structure, and held-out trains. Effective event rates are
 ### 12. Test the joint antennal-lobe circuit. Complete, on the third branch
 
 **Outcome: the third branch, and the failures are bounded**
-([antennal lobe](../../research/olfaction/antennal-lobe.md), `python lobe.py`, `python traces.py`,
-`python generator.py`, `data/lobe-step12.log`, bundle `lobe-step12`, plan
+([antennal lobe](../../research/olfaction/antennal-lobe.md), `python -m learn2fly.olfaction.lobe`, `python -m learn2fly.olfaction.traces`,
+`python -m learn2fly.olfaction.generator`, `data/lobe-step12.log`, bundle `lobe-step12`, plan
 [2026-09-17-antennal-lobe](../../docs/plans/2026-09-17-antennal-lobe.md)). Every earlier lobe solved
 the PN's leak under its drive, which hid the drive's excess in a leak of -81 to -117 mV. With
 the leak pinned at Gouwens' rest without input, -52 mV, and the ORN route re-pinned there, the
@@ -683,7 +683,7 @@ also delays the first spike, and a synapse form that holds Fig 9B's four plateau
 rested charge. The Olsen magnitudes stay reserved.
 
 **Entry, the odour pathway's audit. Complete: input physiology**
-([odour pathway](../../research/mushroom-body/odour-pathway.md), `python pathway.py`,
+([odour pathway](../../research/mushroom-body/odour-pathway.md), `python -m learn2fly.mushroom_body.pathway`,
 `data/pathway-step12-entry.log`, bundle `pathway-step12-entry`). Step 7's declared preparation
 holds the KCs at Inada's -60 mV and keeps Chen 2026's ramp thresholds, two studies' frames in
 one row: a gamma cell sits 50 mV below threshold where Inada's own sat 24 and Turner's in vivo
@@ -695,12 +695,12 @@ output selection and the plastic overlap are ruled out. Bounded misses remain: D
 label leaves 17 PNs at rest, PN recruitment reads 0.38 against Turner's 0.59, and Inada's frame
 does not hold Turner's class order, a'/b' 5.6% against 10.7% and gamma 5.0% against 2.3%. A
 threshold offset is not monotone in recruitment, so no scalar is identified. Owed before any
-odour-driven learning row: the frame adopted as a declared change behind `python kenyon.py
---held --circuit` and the bank, then `python retention.py --blocks odour --odour`. The record
+odour-driven learning row: the frame adopted as a declared change behind `python -m learn2fly.mushroom_body.kenyon
+--held --circuit` and the bank, then `python -m learn2fly.learning.retention --blocks odour --odour`. The record
 lists the open experiments in order.
 
 **Kazama Fig 8C. Digitized, and it is not an f-I curve**
-([PN current step](../../research/olfaction/pn-current-step.md), `python build_kazama.py`, bundle
+([PN current step](../../research/olfaction/pn-current-step.md), `python -m learn2fly.build.build_kazama`, bundle
 `kazama-step12-fig8c`). The panel is five trials of one PN at one unstated current, with the
 antennal state unstated. It reads 104.3 Hz, a first-spike latency of 19.1 ms, 2.08 of the first
 intervals, a rate that ends at 1.23 of its start, and an interval CV of 0.059 about the trial

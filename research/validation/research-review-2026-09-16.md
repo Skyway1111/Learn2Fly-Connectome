@@ -26,7 +26,7 @@ the completed steps' caveats conditions of the next results, and the roadmap car
 | Hige's spike dataset pools cell-attached recordings that impose no pipette chloride | `data/papers/hige-2015/main.txt` lines 837 to 841: n 1 or 2 per figure, "indistinguishable" from whole cell | Confirmed, recorded |
 | "200 pA" is not a ceiling and not gamma-4 | Line 333: odour EPSCs in MBON-gamma1pedc "typically exceeded 200 pA" | Confirmed, corrected in [teaching loop](../learning/teaching-loop.md) and roadmap 8 and 14 |
 | Session rasters are keyed by the experience counter, so probes a pairing apart differ | `session.experience_seed(seed, k)` | Confirmed. `Session.run(key=...)` draws from a named stream |
-| A required check invoked a script under the ignored `data/` | `docs/simulation/verification.md` named `data/probe_gate_voltage.py` | Fixed: `python interference.py --voltage` |
+| A required check invoked a script under the ignored `data/` | `docs/simulation/verification.md` named `data/probe_gate_voltage.py` | Fixed: `python -m learn2fly.learning.interference --voltage` |
 | The weak population is spread over more cells and a longer interval than the sources describe | [Gate](../learning/gate.md) "Limits" already said so | Confirmed, now a requirement |
 | The cascade comparator's 0.12 at 40 min sits beside an SNR of 2.72 | [Bank](../learning/bank.md) "The cascade at matched state" | Confirmed, caveat recorded |
 | PC-ALM's duals reset per inference call, `stop_gradient` precedes the weight step, Adam, shuffled batches, one epoch, a linear convergence theorem | `pcalm/inference.py` and `pcalm/training.py` on GitHub, the arXiv full text, fetched 2026-09-16 | Confirmed, recorded in [published models](../methods/published-models.md) |
@@ -40,7 +40,7 @@ lives in the repository applies from this date.
 
 ## The reversal on its own family, rerun
 
-Model result, `python teaching.py --blocks reversal pin`, six seeds, `data/teaching-step8-local.log`,
+Model result, `python -m learn2fly.learning.teaching --blocks reversal pin`, six seeds, `data/teaching-step8-local.log`,
 bundle `teaching-step8-local`. The family arm reaches 2 cells with 1,307 GABA synapses; the
 network arm reaches 4,505 cells with 299,626. At the frozen 5% 20 Hz cue with the reference APL:
 
@@ -60,7 +60,7 @@ under the family arm, and MBON05 at the pinned level 6.936 still fires no spike 
 Model result on the tree at `e6fe6ae`, in step 7's declared preparation
 (`retention.odour_block`'s setup: Inada's hold at the family KC reversal, the 15 MOhm loading
 control, `V_GRADED` 10, Turner's dilution), six trials. `representation.report` prints the same
-per-class count for every odour of the bank, `python representation.py --bank --held --dilution turner`:
+per-class count for every odour of the bank, `python -m learn2fly.mushroom_body.representation --bank --held --dilution turner`:
 
 | Cue | Recruited on Turner's criterion | alpha'/beta' L, R | alpha/beta L, R | gamma L, R | Fired on any trial |
 |---|---:|---|---|---|---:|

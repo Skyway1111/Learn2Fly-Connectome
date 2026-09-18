@@ -5,9 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-import lif
-import operating
-import pn
+from learn2fly.core import lif
+from learn2fly.olfaction import operating, pn
 
 
 @pytest.fixture(scope="module")

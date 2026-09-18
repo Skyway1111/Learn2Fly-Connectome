@@ -68,7 +68,7 @@ and quiescence is the return to within `reflexes.RETURN_HZ` of rest.
 ## Conductances
 
 Step 8c. Synapses are conductances with reversal potentials, both kernels on exponential Euler
-with the conductances frozen within the step (`lif._integrate`, `gpu/kernel.cu`; Brian2 on the
+with the conductances frozen within the step (`lif._integrate`, `learn2fly/core/cuda/kernel.cu`; Brian2 on the
 same method is the parity oracle in `tests/test_lif.py`). Every synapse adds `G_SYN * gain` nS
 to the target's `ge` or, from a GABA, glutamate or histamine cell, `gi` times `inh_ratio`; the
 membrane is `dv/dt = (v_rest - v + R_i (ge (E_E - v) + gi (E_I - v))) / tau_m`. The constants,

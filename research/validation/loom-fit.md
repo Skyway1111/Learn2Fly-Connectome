@@ -6,7 +6,7 @@ The historical `loom` studies use the current-based Shiu model.
 
 ## Physiology-calibrated loom fit, 2026-09-13
 
-`python fit.py`, 2026-09-13, under the loom encoder and the gate of "Encoder": the same
+`python -m learn2fly.validation.fit`, 2026-09-13, under the loom encoder and the gate of "Encoder": the same
 protocol as step 6 with `gpu.EV_CAP` at 2^28, since at 2^26 the bitter trials of any candidate
 near Shiu's constants overflowed the width-32 event slice and were failed trials (TRAPS.md).
 `SIZE_REF` 16,000. Log: `data/fit-loom.log`. Studies: `"<wiring> loom"` in `data/fit.db`.

@@ -10,7 +10,7 @@ and `.parquet`, `data/build-hige.log`, 23 variants in 91.5 s. Every number is a 
 
 ## Method
 
-`python learning.py --audit` runs each item as one change from candidate b and prints the
+`python -m learn2fly.learning.learning --audit` runs each item as one change from candidate b and prints the
 candidate table's nine columns per variant. The transduction items run twice: once at candidate
 b's own instrument gains, once after `OneKC.solve` refits `eta_a` and `eta_e` on Handler's two
 pinned ratios. A row has moved only when the refit fails to restore it. Candidate b's baseline
@@ -171,7 +171,7 @@ from 1.00 to 0.54. The joint item 4 and 5 variant fails its refit for the same r
 alone. **The start is load-bearing and no refit absorbs it.**
 
 Roadmap decision, not a finding: declare the start. `learning.FIT_START` is 1.0 and enters
-`python learning.py --fit`'s identity settings, so a fit from any other start is a different
+`python -m learn2fly.learning.learning --fit`'s identity settings, so a fit from any other start is a different
 model identity. Raising `W_MAX` or refitting on a ratio-free observable are both new fits
 selected on the same development data, and neither is taken inside step 4; the unreachable
 tonic-rest refit goes to step 9's induction rows, where the tiling count and the dose-response

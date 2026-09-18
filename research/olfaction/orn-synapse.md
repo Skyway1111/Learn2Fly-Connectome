@@ -93,7 +93,7 @@ arista's hot cells at 37 Hz); every olfactory uniglomerular PN is silent.
 
 ### The two components, commit 2, the ORN route at its own gain
 
-`python operating.py --seeds 3` (`data/operating-15a-A.log`, setting A on the 21.6 ms
+`python -m learn2fly.olfaction.operating --seeds 3` (`data/operating-15a-A.log`, setting A on the 21.6 ms
 membrane) and the labelled alternatives (`--tau-m 5`, `--setting B`, both, the logs
 `data/operating-15a-*.log`), each with its route gain derived under its own setting. The
 pins at the default: the route gain 0.10883, 1.93 times the network's, the increments 0.985
@@ -149,7 +149,7 @@ inhibition, waits on a lobe that rests, and this one does not.
 
 ### The full graph with the odour trial
 
-`python reflexes.py`, six seeds, both nulls, `data/reflexes-15a-C.log`, 153 s: the gate now
+`python -m learn2fly.validation.reflexes`, six seeds, both nulls, `data/reflexes-15a-C.log`, 153 s: the gate now
 carries the odour trial (ethyl butyrate at Hallem's rates, `reflexes.TRIALS` 8) with two
 checks, and at the 15a model (setting A, the 21.6 ms membrane, the route at 1.93 times the
 network gain) the real wiring passes 13 of 17. The odour's PN peaks land inside the
@@ -164,7 +164,7 @@ cells for longer. Rest 0.001 to 0.003 Hz, MN9 79 to 94 Hz under sugar, the choli
 as alone. The mixed null fails every reflex; the within-type null feeds and fails the rest,
 and its odour peaks sit 160 Hz from the curves against the real wiring's 117.
 
-`python operating.py --static --seeds 3` (`data/operating-15a-static.log`, 97 s): over the
+`python -m learn2fly.olfaction.operating --static --seeds 3` (`data/operating-15a-static.log`, 97 s): over the
 grid on 9e's 0.1130 the brain rests to 1/2 (net 0.002 Hz, PN 0.14, LN 0.12, MN9 83 Hz under
 sugar, the return 0.25) and is silent under sugar below it (MN9 0 at 3/8 and under); at 1
 it ignites without censoring now (net 25 Hz, ring 19, DN 54, the return -1.2). The window

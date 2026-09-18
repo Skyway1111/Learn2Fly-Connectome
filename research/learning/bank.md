@@ -1,6 +1,6 @@
 # The compartment bank: a fast gamma and a slow alpha store under one rule form
 
-Roadmap step 7's third part. Every number is a model result from `python bank.py` at six seeds
+Roadmap step 7's third part. Every number is a model result from `python -m learn2fly.learning.bank` at six seeds
 unless labelled otherwise. Evidence: `data/bank-step7-entry.log` and `.parquet`,
 `data/bank-step7.log`, `data/bank-step7-changes.parquet`, `data/bank-step7-reads.parquet`,
 `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log`, the plan
@@ -75,7 +75,7 @@ bit across launch splits (`tests/test_bank.py`), and a varied rule has no device
 
 ## The declared search over the clearance constant
 
-`python bank.py --grid`, the one-KC instrument at 31 tiling cells, the two gains refit on
+`python -m learn2fly.learning.bank --grid`, the one-KC instrument at 31 tiling cells, the two gains refit on
 Handler's two pins at each value. `data/bank-step7-grid.log`.
 
 | `km / vmax` | eta_a | eta_e | closed-form rest | closed-form tau | one-KC rest at 16 h | one pairing's write |
@@ -149,7 +149,7 @@ the noise by 20 min at the independent one.
 The fitted constants above are a hypothesis on the alpha side. One per-compartment difference
 needs no fit: under step 4's cooperative read the tiling count sets a compartment's resting
 point, since a spontaneous spike from one of 8 cells doses more than one of 31 and a squaring
-read amplifies that. `python bank.py --tiling`, `data/bank-step7-tiling.log`, the gains refit
+read amplifies that. `python -m learn2fly.learning.bank --tiling`, `data/bank-step7-tiling.log`, the gains refit
 at each count. Candidate c is **not** the adopted rule; step 9 owns this row.
 
 | Compartment | Tiling cells | Rest | One pairing's write | Left at 40 min |

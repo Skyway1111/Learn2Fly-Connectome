@@ -4,7 +4,7 @@
 current steps the first data to digitize for the PN's spike generator. This record holds the
 read and what it identifies. Every number is an observation read from the figure unless labelled.
 
-Run: `python build_kazama.py`, `data/kazama-step12-fig8c.log`, bundle `kazama-step12-fig8c`.
+Run: `python -m learn2fly.build.build_kazama`, `data/kazama-step12-fig8c.log`, bundle `kazama-step12-fig8c`.
 Spike times: `data/kazama-2008/raster.parquet`, columns `panel`, `trial` and `t_ms`. Summary
 rows: `data/kazama-2008/resting.parquet`, observables that start with `current step` and `odour`.
 Source: Elsevier's 2,075 px figure, `data/papers/kazama-wilson-2008/gr8_lrg.jpg`
@@ -68,7 +68,7 @@ rate a PN sustains over a 500 ms step is about 165 spikes/s, n 8. Olsen's R_max 
 
 ## Both open experiments ran in step 12
 
-[Traces and generator](traces-and-generator.md#the-generator-rows) holds them. `python generator.py` solves
+[Traces and generator](traces-and-generator.md#the-generator-rows) holds them. `python -m learn2fly.olfaction.generator` solves
 the step's current on the star per generator: the latency ratio reads 0.77 to 1.16 against 2.08
 and no generator accelerates, so the cable's load is not the first spike's delay. Gouwens Fig
 1C is digitized for its three voltages. Its spikes are not countable at 9 ms a pixel.

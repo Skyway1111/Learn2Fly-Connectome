@@ -61,8 +61,8 @@ The instrument runs both tilings and reports the other. The bounds apply at the 
 
 ## Gate
 
-`python build_hige.py` passes its checks. `python learning.py --candidates` prints every
+`python -m learn2fly.build.build_hige` passes its checks. `python -m learn2fly.learning.learning --candidates` prints every
 row of every candidate to `data/learning-candidates.log`. The adopted candidate enters
-`RULE` through `python learning.py --fit`, then `--rest`, then `python learning.py` with the
+`RULE` through `python -m learn2fly.learning.learning --fit`, then `--rest`, then `python -m learn2fly.learning.learning` with the
 new rows in the verdict, `data/learning-step4.log`. `python -m pytest tests` passes. The
 record, status, TRAPS, benchmarks and the roadmap carry the outcome and the branch taken.

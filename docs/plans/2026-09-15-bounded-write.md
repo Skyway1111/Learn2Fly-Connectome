@@ -15,11 +15,11 @@ This step's record is a new document, `research/learning/bounded-rule.md`.
 |---|---|
 | One bounded state per KC-to-MBON pair and compartment, untouched contacts at one | `Rule.w` has shape (replicates, edges, compartments), starts at 1, and an edge's kernel factor is `1 + sum_c share_c (w_c - 1)`. A test puts half an edge's synapses in a dosed compartment and reads the linear mix, never the shared log. A test drives a strength with a huge dose and reads it inside `[0, W_MAX]` to the last bit |
 | Potentiation on the headroom, depression on the strength | Between events `w` shrinks by `exp(-eta_a dAcc)`. At a KC spike the headroom `W_MAX - w` shrinks by `exp(-eta_e I)`. The scipy oracle integrates the same equations and agrees within 1e-9 |
-| Refit the two gains on the same two Handler points and record the movement | `python learning.py --fit` prints the old and the new gains side by side with the ceiling's floor, `data/learning-fit-step3.log`. The rule hash changes and every block prints it |
+| Refit the two gains on the same two Handler points and record the movement | `python -m learn2fly.learning.learning --fit` prints the old and the new gains side by side with the ceiling's floor, `data/learning-fit-step3.log`. The rule hash changes and every block prints it |
 | Pin a tonic DAN rate and a spontaneous KC rate as declared assumptions | `learning.TONIC` names both rates with their sources, and the record's assumption table carries them. Berry 2012 and Cohn 2015 give no rate. The KC rate is Turner 2008's and the DAN rate is Vrontou 2021's digitized PPL1-gamma1pedc baseline |
-| Measure the resting point and its relaxation constant | `python learning.py --rest`: Poisson rasters at the pinned rates through the rule alone, `w*` and `tau` fitted from three starts, the closed form beside them, a rate grid with the 40 min contour. The background block reads the same relaxation on the network |
+| Measure the resting point and its relaxation constant | `python -m learn2fly.learning.learning --rest`: Poisson rasters at the pinned rates through the rule alone, `w*` and `tau` fitted from three starts, the closed form beside them, a rate grid with the 40 min contour. The background block reads the same relaxation on the network |
 | Read them against Berry's forgetting and Hige's 40 min LTD | The rate grid names the largest `r_KC r_DAN` at which a depression outlasts 40 min. The S4 block reads the model at 10, 20, 30 and 40 min after one pairing under the pinned background |
-| Scan `tau_d` under the sensor's kinetics and `tau_k` over its flat grid | `python learning.py --scan`: the gains refit at each grid point on the rule alone, the four Handler bounds, the unpaired coupling, `w*` and `tau` per point, `data/learning-scan.log` |
+| Scan `tau_d` under the sensor's kinetics and `tau_k` over its flat grid | `python -m learn2fly.learning.learning --scan`: the gains refit at each grid point on the rule alone, the four Handler bounds, the unpaired coupling, `w*` and `tau` per point, `data/learning-scan.log` |
 | Wire `HIGE_BOUNDS`, return every block's bounds to the verdict | Every block returns `list[tuple[str, bool]]`. `main` prints one table of every declared bound and exits nonzero on any miss. A unit test feeds the verdict a missed row |
 | Compare launch lengths on a near-threshold circuit with endogenous DAN spikes | The launch block: the 5% cue at 100 Hz, where the PAMs fire about ten spikes of their own, under the pinned background, one pairing at four launch lengths on one raster, with charge, spikes, the DANs' own spikes and the final strengths read together |
 | The 10 s odour and the anatomical dose stay inside the bound | Both rows print their saturated count and their whole-cell factor. No strength leaves `[0, W_MAX]` and no output cell spikes at the read |
@@ -213,7 +213,7 @@ saturated count.
 Fetch Vrontou 2021's Fig 4 (the CDN blob curls) and Placais 2012's abstract into
 `data/papers/` and record the outcomes in `acquisition.md`. Write `build_vrontou.py` and run
 it. The gamma1pedc baseline becomes `TONIC["dan_hz"]`. Add CRE to `COMPARTMENT_DANS`, rerun
-`python build_mb_synapses.py` (it streams the 2.97 GB feather, the wall is in its log),
+`python -m learn2fly.build.build_mb_synapses` (it streams the 2.97 GB feather, the wall is in its log),
 check that the gL labels and the 12,213 g4 count reproduce, and record the CRE split per
 output. Update `tests/test_conditioning.py`: a gamma label sits on a gL or CRE synapse,
 MBON05's g4 share is read over every KC contact, the g5 border share is re-read. Add the
@@ -255,10 +255,10 @@ arms, reversal, mismatch, hige, alpha2sc, background, s4, launch, into
 
 ### E. Runs, predictions first
 
-`python learning.py --fit` (`data/learning-fit-step3.log`), `--scan`, `--rest`, then
-`python conditioning.py` at the new synapse file (the frozen pins must reproduce with the
+`python -m learn2fly.learning.learning --fit` (`data/learning-fit-step3.log`), `--scan`, `--rest`, then
+`python -m learn2fly.learning.conditioning` at the new synapse file (the frozen pins must reproduce with the
 CRE labels: the graph and rule hashes do not depend on the compartment columns, the census
-print changes), `python learning.py`, `python -m pytest tests`, and `python reflexes.py
+print changes), `python -m learn2fly.learning.learning`, `python -m pytest tests`, and `python -m learn2fly.validation.reflexes
 --no-null --seeds 6` for the gate's wall.
 
 ### F. Record
@@ -319,11 +319,11 @@ implementation's exact map and the relabelled shares will move them by some perc
 ## Complete when
 
 `python -m pytest tests` is green with the state, map, bound, mix, verdict and CRE tests.
-`python build_mb_synapses.py` reproduces the gL labels and prints the CRE split.
-`python build_vrontou.py` passes its calibration checks. `python learning.py --fit` prints
+`python -m learn2fly.build.build_mb_synapses` reproduces the gL labels and prints the CRE split.
+`python -m learn2fly.build.build_vrontou` passes its calibration checks. `python -m learn2fly.learning.learning --fit` prints
 the floor, the ceiling check, the old and the new gains, and constants equal to `RULE`.
-`--scan` and `--rest` write their logs. `python conditioning.py` reproduces the frozen pins.
-`python learning.py` writes `data/learning-step3.log` with every block's rows, the bounds
+`--scan` and `--rest` write their logs. `python -m learn2fly.learning.conditioning` reproduces the frozen pins.
+`python -m learn2fly.learning.learning` writes `data/learning-step3.log` with every block's rows, the bounds
 table evaluated row by row, the S4 and background reads, the launch table, no run censored,
 and an exit code that is the bounds table's. The phase F documents are current, `TRAPS.md`
 points at the four findings, and the to-do carries the measured `w*` and `tau` with the

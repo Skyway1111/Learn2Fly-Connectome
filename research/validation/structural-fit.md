@@ -6,7 +6,7 @@ Settings are retained to interpret `data/fit-step5.log` and `data/fit-step6.log`
 
 ## Size, depression and modulation fit
 
-`python fit.py`, 2026-09-12: TPE, sampler seed 0, 600 trials per wiring, a trial the mean of
+`python -m learn2fly.validation.fit`, 2026-09-12: TPE, sampler seed 0, 600 trials per wiring, a trial the mean of
 `reflexes.objective` over stimulus seeds 0-2, ten dimensions (`fit.SPACE`: the six step-3
 dials plus `size_power`, `release`, `tau_rec`, `modulatory`), the same three wirings.
 `CHECKS` gained `loom_gf_size_deg`, the disc's angular size at GF's first spike, 25-60 degrees,
@@ -56,7 +56,7 @@ is silent under both. Every wiring's held-out score is 0.5 on every assay
 and seed (the mixed null 0.562 on seed 5), since MN9, aBN1 and aDN1 never fire. Real beats each
 null on 0 of 6 seeds; both claims fail by tie.
 
-The nulls at `PARAMS` (`python reflexes.py`, six seeds, one null instance per seed) give the
+The nulls at `PARAMS` (`python -m learn2fly.validation.reflexes`, six seeds, one null instance per seed) give the
 loom reflex its first wiring-specific verdict. The mixed null never fires GF on any seed: 180
 degrees, 0 spikes, the drive check on 0 of 6, where at step 1 its 42-177 residual direct
 synapses under the constant 150 Hz loom cleared the floor at 34-64 Hz. The within-type null
@@ -125,7 +125,7 @@ unnecessary in a functioning taste circuit.
 
 ## Signed graph and corrected gate
 
-`python fit.py`, 2026-09-12, on the graph signed by `neurons.nt` (1,381 no-call neurons signed
+`python -m learn2fly.validation.fit`, 2026-09-12, on the graph signed by `neurons.nt` (1,381 no-call neurons signed
 from FlyWire, `research/validation/taste-path.md`) under the corrected gate: `loom_gf` gone,
 inclusive bounds, Hz margins for the two ratios. Same protocol as step 5 with `gain` in
 0.2-2.0 and two warm starts per study, Shiu's constants at gain 0.8 and the step-3 model.

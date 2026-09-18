@@ -15,7 +15,7 @@ and full-field sinusoidal flicker at 0.1, 0.5, 1 and 2 Hz, 2 s grey, 10 s stimul
 ## Committed prediction
 
 Written before `ALL_RESPONSES.npy` was opened; the ROI log gave the type names and cell
-counts, the design. `python polarity.py`, `data/polarity-predict.log`.
+counts, the design. `python -m learn2fly.vision.polarity`, `data/polarity-predict.log`.
 
 The wiring's polarity per type: the type-level input-fraction matrix of the traced graph
 signed by the source's transmitter, light entering at the ten photoreceptor types with
@@ -125,7 +125,7 @@ nothing into the optic lobe. The polarity model is the wiring's answer; the LIF 
 
 ## Results
 
-`python build_polarity.py`, then `python polarity.py`, `data/polarity.log`. The npy holds
+`python -m learn2fly.build.build_polarity`, then `python -m learn2fly.vision.polarity`, `data/polarity.log`. The npy holds
 571 ROIs from 510 cells over 91 types, filters of 80 by 80 degrees by 60 samples at 20 Hz
 over the 3 s before a frame, z-scored and centred. The type filter is the strongest patch of
 the ROI-mean filter, and its last lobe is the same-sign run beyond three SD of the first

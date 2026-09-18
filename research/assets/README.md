@@ -25,7 +25,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 `data/`, the identity and rule lines its log printed, the seed count and the environment.
 `bundles/<label>/` holds a byte-for-byte copy of every file at most 256 KB and the working
 tree's patch when the sources were dirty, so the result outlives a rebuild under `data/`.
-`python model_identity.py --bundle <label> <files...>` writes both, `--check <label>`
+`python -m learn2fly.core.model_identity --bundle <label> <files...>` writes both, `--check <label>`
 recomputes every digest, and `--archive <label>` copies an older bundle's intact files
 ([evidence](../methods/evidence.md#identity-and-experimental-frame)).
 

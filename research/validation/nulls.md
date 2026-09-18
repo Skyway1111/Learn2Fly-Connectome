@@ -10,7 +10,7 @@ Neither comparison establishes that randomized brains must never learn.
 random key) and shuffles `post` within consecutive blocks of `BLOCK` edges that never cross a
 label pair or a sign. Degrees, out-weights and per-neuron in-edge counts per sign are exact;
 in-strength moves by a block's weight spread. Check tables, provenance and direct-path
-numbers below: `python reflexes.py`, 2026-09-12, gain 0.49, seeds 0-2, provenance on seed 0.
+numbers below: `python -m learn2fly.validation.reflexes`, 2026-09-12, gain 0.49, seeds 0-2, provenance on seed 0.
 
 ### BLOCK
 

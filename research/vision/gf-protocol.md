@@ -68,7 +68,7 @@ mean of 3 to 4 looms.
 
 ## Targets
 
-`python build_waveform.py`, written after the commit above, digitizes the figure JPGs into
+`python -m learn2fly.build.build_waveform`, written after the commit above, digitizes the figure JPGs into
 `data/ache-2019/waveform.parquet`: the mean traces, Fig 3A's LPLC2 x Kir at four speeds, Fig
 2H's LC4 x Kir at r/v 20 and Fig 4C's LC11 x Kir at four speeds, plus Fig 4B's peak times and
 Fig 2E's peak amplitudes with SEM. Time is self-calibrated from each theta panel's 10-degree
@@ -109,8 +109,8 @@ only where their study's model is applicable.
 `build_waveform.py` uses a pixel box, trace colour, theta panel and voltage scale per figure.
 Build checks require scale agreement within 5% and LC4 pop-on latency from 15 to 45 ms.
 Baseline comes from the prestimulus median. No extra smoothing beyond the experiment's
-10 ms enters simulated or digitized traces. `python waveform.py` reports the benchmark.
-`python build_waveform.py` checks the digitization.
+10 ms enters simulated or digitized traces. `python -m learn2fly.vision.waveform` reports the benchmark.
+`python -m learn2fly.build.build_waveform` checks the digitization.
 
 ## Interpretation limits
 

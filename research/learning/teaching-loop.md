@@ -1,6 +1,6 @@
 # The teaching loop: the MBON's reversal, the KC-to-MBON pin, and the MBON-to-DAN feedback
 
-Roadmap step 8's record. Every number is a model result from `python teaching.py` at six seeds
+Roadmap step 8's record. Every number is a model result from `python -m learn2fly.learning.teaching` at six seeds
 unless labelled otherwise. Evidence: `data/teaching-step8.log`, 90 s, 46 of 50 declared bounds, exit
 1 for four scientific misses; `data/teaching-step8-{census,reversal,tests}.log` and
 `data/teaching-{pin,loops,dans,launch}.parquet`, bundle `teaching-step8`; the reversal on MBON05's

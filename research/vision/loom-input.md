@@ -88,7 +88,7 @@ a proxy for its width.
 The centres span the whole eye, 892 columns per side. A loom at one point recruits the cells
 whose centres sit within a few columns of it: at the right population's centroid, under a
 Gaussian weight at each cell's own width, 4.0 effective LC4 cells (18 above 1%) and 3.2
-effective LPLC2 cells (16 above 1%), not the 311-cell population (`python encoders.py`).
+effective LPLC2 cells (16 above 1%), not the 311-cell population (`python -m learn2fly.vision.encoders`).
 That recruitment needs no degrees-per-column constant because centres, widths and distances
 are all in columns. Synapses onto the ipsilateral GF: LC4 R 2,580, 21 to 86 per cell; LPLC2 R
 2,220, 1 to 64 per cell. Nothing crosses to the other GF.
@@ -123,7 +123,7 @@ The historical tail/delay repair changed the LC4 peak by 0.9%.
 `residual` and `RESIDUAL` report reconstruction by this clipped inverse.
 Clipping an unconstrained inverse is not nonnegative least squares.
 These values are not proven lower bounds over every nonnegative input.
-`python encoders.py` checks `ONTO_GF` and `RESIDUAL` and exits nonzero on drift.
+`python -m learn2fly.vision.encoders` checks `ONTO_GF` and `RESIDUAL` and exits nonzero on drift.
 GF spike count never calibrates the encoder. Candidate-dependent inverse rates remain
 conditional input estimates rather than an independently identified physiological encoder.
 

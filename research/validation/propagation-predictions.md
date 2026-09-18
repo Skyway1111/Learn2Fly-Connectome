@@ -7,7 +7,7 @@ See [protocol](propagation-protocol.md) and [evaluation](propagation-results.md)
 
 ## Original committed matrix
 
-Written before any result file was opened. `python propagation.py` at `reflexes.PARAMS`,
+Written before any result file was opened. `python -m learn2fly.validation.propagation` at `reflexes.PARAMS`,
 `SPIKES_PER_PULSE` 1, six seeds, on the 63 mapped pairs of the 76 in Supplementary file 1
 (45 withheld, 13 training, 5 self). Spikes per post cell from train onset to 1 s after the
 train, the seed mean, with the SD at 20 pulses. "Pre ignites" is the fraction of that pre

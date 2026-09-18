@@ -148,7 +148,7 @@ ETA 0.25, follows.
 
 ### 9g at ETA 0.25: the budget runs out again, the families moving
 
-`python operating.py --controller --perturb --nulls --fraction 0.5 --seeds 6 --eta 0.25`,
+`python -m learn2fly.olfaction.operating --controller --perturb --nulls --fraction 0.5 --seeds 6 --eta 0.25`,
 `data/operating-9g-eta0.25.log`. No trial censors. The silent fraction per family, printed from
 this run on, shows what the means hid: the PNs go from 93% silent at 0.20 Hz to 9% silent at
 8.2 Hz over 25 iterations (target 4.6), the LNs from 91% silent at 0.16 to 28% at 9.6 (target

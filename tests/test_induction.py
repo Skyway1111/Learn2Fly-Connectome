@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-import induction
-import learning
-import plasticity
-from learning import OneKC
+from learn2fly.learning import induction, learning, plasticity
+from learn2fly.learning.learning import OneKC
 
 SCALES = (2.0, 4.0)  # the ceiling and the start move together by these
 FAST = {**learning.STEP3, "tau_k": learning.SCAN_K, **learning.clearance(100.0),

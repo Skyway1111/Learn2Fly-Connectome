@@ -5,7 +5,7 @@ Reference to the named historical models. Simulation outputs remain as run.
 
 ## Results: the local experiment
 
-`python operating.py --transform fast --transform postsynaptic --transform presynaptic`,
+`python -m learn2fly.olfaction.operating --transform fast --transform postsynaptic --transform presynaptic`,
 `data/operating-9b-local-families.log`. The lobe: 3,783 cells (ALPN, ALLN, ALIN, ALON and
 the ORNs) with 12,426 boundary cells forced at 0 Hz supplying 8.5% of its input synapses,
 2,247,920 edges, at the `FAMILIES` point. The physiological gain by the closed form is 0.1767
@@ -68,7 +68,7 @@ retested under a matched operating point before exclusion.
 
 ## The Bhandawat 2007 check, digitized after the commit
 
-`python build_bhandawat.py` reads the seven panels of Fig 6a (`nihms175728f6.jpg`): the axes
+`python -m learn2fly.build.build_bhandawat` reads the seven panels of Fig 6a (`nihms175728f6.jpg`): the axes
 calibrated from the centred 0, 100 and 200 labels (43.3 px per 100 spikes/s on x, 46.3 on y),
 the paper's own exponential fit y0 + A exp(kx) recovered from the curve's ink by a search over k
 with least squares on the pixels within 6 spikes/s of the curve, 124 to 258 pixels per panel,
@@ -114,7 +114,7 @@ place, over `operating.GRID`: 1/32, 1/16, 1/8, 1/4, 1/2 and 1 of the physiologic
 the antennal lobe's PN and LN rates against the recorded spread and MN9 under sugar against
 5 Hz; no gain is added after the run.
 
-`python operating.py --static`, `data/operating-9c-static.log`. Rates in Hz over the rest
+`python -m learn2fly.olfaction.operating --static`, `data/operating-9c-static.log`. Rates in Hz over the rest
 trial's first 500 ms, unforced neurons; MN9 over 250 to 800 ms of the sugar trial; the quiet
 return is the quiet trial's last 300 ms against rest; a censored run is one past its record cap.
 

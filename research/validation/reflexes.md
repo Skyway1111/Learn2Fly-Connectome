@@ -99,14 +99,14 @@ synapses.
 
 ## Historical physiology-calibrated loom gate
 
-`python reflexes.py --gain G`, 2026-09-13, before any fit: Shiu's constants and one gain, six
+`python -m learn2fly.validation.reflexes --gain G`, 2026-09-13, before any fit: Shiu's constants and one gain, six
 seeds, real wiring and both nulls, under the loom encoder of `encoders.py` and the gate it
 changed for the physiology-calibrated input. The loom is an r/v 40 ms disc from 5 to 90
 degrees over 876 ms from 200 ms, held for 200 ms after. LC4 fires with angular velocity, LPLC2
 with a Gaussian in log size, both 19 ms late and zero once the disc is static, on the right
 cells recruited by receptive field: 4.0 effective LC4 cells at a 3.5 Hz peak and 3.2 effective
 LPLC2 cells at 15.9 Hz, amplitudes pinned so the direct drive into the right GF at gain 1 peaks
-at 2.47 mV for LPLC2 and 0.59 mV for LC4 (`python encoders.py`). The read below predates the
+at 2.47 mV for LPLC2 and 0.59 mV for LC4 (`python -m learn2fly.vision.encoders`). The read below predates the
 tail and delay fix to `direct_drive_mv`, which moves the drive values by under 0.01 mV: the
 gate at gain 0.8 reads 2.181 mV after it (`data/reflexes-loom.log`). The GF checks read the right
 GF: encoder drive 2 to 6 mV, 0 or 1 spikes over the trial, no spike outside 986 to 1,125 ms.
@@ -158,7 +158,7 @@ It does not establish escape probability or independently identify input rates.
 
 ## Fresh-seed gain sweep
 
-`python reflexes.py --gain G --no-null --first-seed 6`, seeds 6 to 11, Shiu's constants, gains
+`python -m learn2fly.validation.reflexes --gain G --no-null --first-seed 6`, seeds 6 to 11, Shiu's constants, gains
 0.72 to 0.88 by 0.02. Logs: `data/reflexes-window-gain*.log`. `PARAMS` does not change.
 
 | gain | result | red check, values on the six seeds |

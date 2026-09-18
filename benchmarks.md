@@ -10,13 +10,13 @@ Machine: 16 cores, 32 GB RAM, Python 3.14, numba 0.64. Full traced MaleCNS graph
 
 | what | wall s per simulated s | activity | command |
 |---|---|---|---|
-| `lif.run`, sugar 100 Hz trial, gain 0.49 | 0.38-0.40 | 0.2% of neurons spike | `python reflexes.py` before the pool, row "sugar trial wall s per simulated s" |
+| `lif.run`, sugar 100 Hz trial, gain 0.49 | 0.38-0.40 | 0.2% of neurons spike | `python -m learn2fly.validation.reflexes` before the pool, row "sugar trial wall s per simulated s" |
 | `lif.run`, sugar trial at `PARAMS`, one process, 14 / 8 / 4 / 2 / 1 threads | 0.50 / 0.63 / 0.68 / 1.05 / 3.17 | 1.7% | thread scan, 2026-09-12; delivery is serial and the integration pass barriers every step |
 | `parallel.run_many`, 7 identical sugar trials at `PARAMS`, 7 workers x 2 threads / 4 x 3 / 2 x 7 / 1 x 14 | 0.42 / 0.51 / 0.50 / 0.55 aggregate | 1.7% | pool scan, 2026-09-12; seven concurrent 2-thread runs each take 2.8x longer than one alone: memory bandwidth on the delivery pass is the CPU ceiling |
-| `reflexes.measure`, 7 trials, 7.15 s simulated, pooled | 0.48 (3.4 s) against 0.58 (4.1 s) sequential | 1.7-4% | `python reflexes.py`, row "measure wall s per simulated s, pooled" |
-| `heldout.score`, 117 runs, 73 s simulated, pooled | 37-38 s against 55-61 s sequential | | `python heldout.py --seeds 2` |
+| `reflexes.measure`, 7 trials, 7.15 s simulated, pooled | 0.48 (3.4 s) against 0.58 (4.1 s) sequential | 1.7-4% | `python -m learn2fly.validation.reflexes`, row "measure wall s per simulated s, pooled" |
+| `heldout.score`, 117 runs, 73 s simulated, pooled | 37-38 s against 55-61 s sequential | | `python -m learn2fly.validation.heldout --seeds 2` |
 
-GPU, `gpu/kernel.cu` on the RTX 5080, 2026-09-12, the seven gate trials at `PARAMS`, 7.15 s
+GPU, `learn2fly/core/cuda/kernel.cu` on the RTX 5080, 2026-09-12, the seven gate trials at `PARAMS`, 7.15 s
 simulated per candidate. Command: `python -m pytest tests/test_gpu.py` for parity, the probe in
 `tests/test_gpu.py`'s trials via `gpu.run_many` for the times.
 
@@ -26,37 +26,37 @@ simulated per candidate. Command: `python -m pytest tests/test_gpu.py` for parit
 | one candidate, f64 (parity mode) | 3.5 s | | fp64 is 1/64 rate on a consumer GPU |
 | 32 or 64 candidates, f32 | 0.16 s per candidate | 3.4 s CPU pool: 22x | 448 runs in one launch, 10 s |
 | 32 or 64 candidates, f64 | 0.45 s per candidate | | 2.9x f32 |
-| `heldout.score`, 117 runs, one seed | 4 s | 38 s pool | `python fit.py`, "held-out wall" |
-| `python reflexes.py`, real + 2 nulls, 3 seeds | 56 s | 70 s pool, 95 s before it | load 16 s and null builds 7 s are most of it |
-| `python fit.py`, validation only, 3 wirings | 60 s | 5 min pool, 8 min before it | |
+| `heldout.score`, 117 runs, one seed | 4 s | 38 s pool | `python -m learn2fly.validation.fit`, "held-out wall" |
+| `python -m learn2fly.validation.reflexes`, real + 2 nulls, 3 seeds | 56 s | 70 s pool, 95 s before it | load 16 s and null builds 7 s are most of it |
+| `python -m learn2fly.validation.fit`, validation only, 3 wirings | 60 s | 5 min pool, 8 min before it | |
 | `fit.fit`, 300 TPE trials on the real wiring, 32 candidates per batch | 68 s | 1,685 s CPU pool | reached objective 0 at trial 275; `python -c "import fit; ..."` on a scratch `fit.DB` |
 
-A full step-3 `python fit.py` from empty studies was three such fits plus validation, about 5 min.
+A full step-3 `python -m learn2fly.validation.fit` from empty studies was three such fits plus validation, about 5 min.
 
 Step 5, 2026-09-12, the same kernel with the depression resource `x` and the ring factor in the
 state and one scale column per candidate. Command: `python -u fit.py > data/fit-step5.log`,
-"trials ran in" lines; `python reflexes.py`, last line and the "measure wall" rows.
+"trials ran in" lines; `python -m learn2fly.validation.reflexes`, last line and the "measure wall" rows.
 
 | what | wall | notes |
 |---|---|---|
 | `measure_many`, 32 candidates x 3 seeds, f32 | 0.15 s per candidate per seed | 600 trials x 3 seeds in 269 s; the state grew by one (n, B) array and the ring by one factor per slot, within noise of step 4's 0.16 s |
 | `fit.fit`, 600 trials, seed-averaged over 3 seeds | 269 s real, 302 s mixed null, 298 s within-type null | the null walls include two probes run beside them |
-| `python reflexes.py`, real + 2 nulls, 6 seeds | 76 s | load 12 s, 12 null builds 41 s, 18 `measure` calls 0.07 s per simulated s each |
+| `python -m learn2fly.validation.reflexes`, real + 2 nulls, 6 seeds | 76 s | load 12 s, 12 null builds 41 s, 18 `measure` calls 0.07 s per simulated s each |
 | `heldout.score`, 117 runs, one seed | 4 s | unchanged |
-| `python fit.py`, validation only, 3 wirings x 6 seeds plus the ablation | 109 s | 60 s at step 3 for 3 seeds; a fresh 600-trial fit adds about 5 min per wiring |
+| `python -m learn2fly.validation.fit`, validation only, 3 wirings x 6 seeds plus the ablation | 109 s | 60 s at step 3 for 3 seeds; a fresh 600-trial fit adds about 5 min per wiring |
 | `fit.fit`, 600 trials on the signed graph (step 6), per wiring | 269 s real, 279 s mixed null, 263 s within-type null | `data/fit-step6.log`; the sign fix changes no cost |
-| `python reflexes.py --gain G`, real + 2 nulls, 6 seeds, the encoder's 1,276 ms loom trial | 79-92 s for G 0.7-1.0 | `data/reflexes-encoder-gain*.log`; 7.78 s simulated per candidate; the bitter trials at 250k spikes are the cost, and they need `gpu.EV_CAP` 2^28 at width 32 |
+| `python -m learn2fly.validation.reflexes --gain G`, real + 2 nulls, 6 seeds, the encoder's 1,276 ms loom trial | 79-92 s for G 0.7-1.0 | `data/reflexes-encoder-gain*.log`; 7.78 s simulated per candidate; the bitter trials at 250k spikes are the cost, and they need `gpu.EV_CAP` 2^28 at width 32 |
 
 Per-step design before blocking, at 63 runs: integration 0.28 ms per step at about 740 GB/s,
 bandwidth-bound; the reset and forced loops 0.27 ms because every thread looped over every
 run; three grid syncs 0.016 ms. Blocking `delay` steps per pass and one block per (run, step)
 pair for the event build is what moved a candidate from 0.43 s to 0.16 s.
 
-| `connectome.load()` | 16 s once | | `python reflexes.py`, first line |
-| `connectome.rewired(seed)`, full graph | 3.2 s per seed, 3.9 s with `within=type` | | `python reflexes.py`, null provenance lines |
-| Whole gate, 3 seeds, real + 2 nulls, 21 s simulated per wiring | 74 s at gain 0.49 | | `python reflexes.py`, last line |
-| `fit.py`, 300 TPE trials on one wiring, 7.15 s simulated per trial | 1,685 s real, 1,539 s mixed null, 2,080 s within-type null | 5-20 s per trial; a saturated candidate hits `SPIKE_CAP` in about 60 s | `python fit.py`, "trials ran in" lines, 2026-09-12 |
-| `heldout.score`, 114 conditions, one seed, 73 s simulated | 55-61 s | | `python fit.py`, "held-out wall" lines |
+| `connectome.load()` | 16 s once | | `python -m learn2fly.validation.reflexes`, first line |
+| `connectome.rewired(seed)`, full graph | 3.2 s per seed, 3.9 s with `within=type` | | `python -m learn2fly.validation.reflexes`, null provenance lines |
+| Whole gate, 3 seeds, real + 2 nulls, 21 s simulated per wiring | 74 s at gain 0.49 | | `python -m learn2fly.validation.reflexes`, last line |
+| `fit.py`, 300 TPE trials on one wiring, 7.15 s simulated per trial | 1,685 s real, 1,539 s mixed null, 2,080 s within-type null | 5-20 s per trial; a saturated candidate hits `SPIKE_CAP` in about 60 s | `python -m learn2fly.validation.fit`, "trials ran in" lines, 2026-09-12 |
+| `heldout.score`, 114 conditions, one seed, 73 s simulated | 55-61 s | | `python -m learn2fly.validation.fit`, "held-out wall" lines |
 
 Measured 2026-09-12 with a browser holding one core; the kernel runs on 14 of the 16 cores
 (`lif.py`), which is what makes it robust to that. With all 16 threads on the same load the
@@ -71,26 +71,26 @@ every spiker and seven concurrent runs saturate memory bandwidth. It stays as th
 Step 8, 2026-09-13, the conductance kernel with the baseline: every run carries 1,000 ms of
 spontaneous drive before its trial, so the gate's seven trials are 14.15 s simulated per
 candidate. Command: the timing probe in the session log (`gpu.run_many` on
-`reflexes.trials` at gain 0.02), `python reflexes.py --no-null`.
+`reflexes.trials` at gain 0.02), `python -m learn2fly.validation.reflexes --no-null`.
 
 | what | wall | notes |
 |---|---|---|
 | one candidate, 7 trials with the baseline, f32 | 4.8 s | 0.34 s per simulated s against 0.11 for the current-based kernel at step 5: an exp per neuron per step and two conductance accumulators |
 | the same before the sparse raster | 54 s | `_raster` drew a uniform per cell per step, 577M for the spontaneous drive; a constant-rate stimulus now draws counts then distinct steps |
 | `fit.fit`, 32 candidates x 3 seeds | about 5 min | 3 launches of 224 runs, 3,136 simulated s each; 600 trials would be 2 h per wiring, so step 8's fit runs 200 |
-| `python reflexes.py --no-null`, 6 seeds | 54 s before the sparse raster | load 16 s |
+| `python -m learn2fly.validation.reflexes --no-null`, 6 seeds | 54 s before the sparse raster | load 16 s |
 
 Step 9, 2026-09-13, the kernel with the slow state `gb`, the two route weights per edge and
 the baseline rule: every run carries five times its slowest time constant of spontaneous
 drive before its trial, 4,721 ms at `PARAMS` (its `tau_rec` 944 ms) and 4,465 ms at the class
 defaults (the ORN depression's 893 ms), against 1,000 ms at step 8. Commands:
-`python reflexes.py` (`data/reflexes-9c.log`), `python -m pytest tests/test_gpu.py`,
-`python operating.py --grid --seeds 6 --eta 0.1`.
+`python -m learn2fly.validation.reflexes` (`data/reflexes-9c.log`), `python -m pytest tests/test_gpu.py`,
+`python -m learn2fly.olfaction.operating --grid --seeds 6 --eta 0.1`.
 
 | what | wall | notes |
 |---|---|---|
 | one candidate, 7 trials with the 4.7 s baseline, f32 | 0.77 to 0.87 s per simulated s | measured with a second GPU process running; the step-8 figure was 0.34 at a 1 s baseline and a near-silent brain, this brain rests at 0.19 Hz with the antennal lobe's LNs at 52 Hz |
-| `python reflexes.py`, 6 seeds with both nulls | 200 s | load 16 s; the nulls rebuilt per seed |
+| `python -m learn2fly.validation.reflexes`, 6 seeds with both nulls | 200 s | load 16 s; the nulls rebuilt per seed |
 | `tests/test_gpu.py`, 9 tests | 602 s | 300 s before the baseline rule; the full-graph parity runs carry the longer baseline |
 | one controller iteration, 24 full-graph runs of 5.2 to 5.7 s | 60 to 110 s | the mixture over six seeds; a grid gain cycles in 9 to 19 iterations, the six-gain pass 1,975 s |
 | the antennal-lobe experiment, three mechanisms, six gains, three seeds, with the Bhandawat prediction | 564 s | 3,783 cells; the transform one glomerulus per launch so each run keeps the full record cap |
@@ -100,34 +100,34 @@ terminal mask, the leak rule and the masked background draw; the sensory afferen
 terminals, so a gate trial at the class defaults rests near 0.003 Hz. Commands:
 `python -m pytest tests` (`data/tests-9e.log`), `python data/run_9e.py 3`
 (`data/operating-9e.log`), `python data/run_9f.py 6` (`data/operating-9f.log`),
-`python build_routes.py` (`data/build-routes.log`).
+`python -m learn2fly.build.build_routes` (`data/build-routes.log`).
 
 | what | wall | notes |
 |---|---|---|
 | one candidate, 7 trials with the 4.5 s baseline, f32, the brain at rest | 0.71 to 0.78 s per simulated s | the gate at 1/2 of the physiological gain, six seeds, real and both nulls; a quiet brain against step 9's 0.77 to 0.87 with the LNs at 52 Hz |
-| `python reflexes.py`, 6 seeds with both nulls | 180 s | load 16 s |
+| `python -m learn2fly.validation.reflexes`, 6 seeds with both nulls | 180 s | load 16 s |
 | `python -m pytest tests`, 52 tests | 660 s | the Brian2 oracle and the f64 parity runs are most of it |
 | the lobe alone, three mechanisms, six gains, three seeds | 128 to 143 s | 3,783 cells; the transform adds 90 s per mechanism and gain |
 | the static read, eight gains, three seeds | 160 s | the censored trials at the physiological gain run to their cap |
-| `python build_routes.py` | about 4 min | streams the 942 MB Matrix Market matrix in 5M-row chunks, CPU only |
+| `python -m learn2fly.build.build_routes` | about 4 min | streams the 942 MB Matrix Market matrix in 5M-row chunks, CPU only |
 
 15a phase A, 2026-09-14, the kernel with the second release resource `x2`, the slow excitatory
 state `gs`, the resources started at their steady state and the state carried between
 launches: the baseline is five times the slowest postsynaptic constant, 1,000 ms at the class
 defaults against 4,465 ms before, and the gate at the frozen gain is unchanged within its seed
 spread (`data/reflexes-15a-A-gain0.0565.log` against `data/operating-9f.log`). Commands:
-`python reflexes.py --gain 0.0565 --no-null --seeds 6`, `python -m pytest tests`
+`python -m learn2fly.validation.reflexes --gain 0.0565 --no-null --seeds 6`, `python -m pytest tests`
 (`data/tests-15a-gpu.log` for the GPU file).
 
 | what | wall | notes |
 |---|---|---|
 | one candidate, 7 trials with the 1 s baseline, f32, the brain at rest | 0.40 s per simulated s | 0.71 to 0.78 before phase A: the same brain, 3.5 s less baseline per trial and two more state arrays |
-| `python reflexes.py --no-null`, 6 seeds | 39 s | load 12 s; 180 s with both nulls before |
+| `python -m learn2fly.validation.reflexes --no-null`, 6 seeds | 39 s | load 12 s; 180 s with both nulls before |
 | `python -m pytest tests/test_gpu.py`, 11 tests | 489 s | the f64 parity runs with both slow routes and the session split |
 | the CPU files, 46 tests with the Brian2 oracle | 39 s | 660 s for the whole suite before: the oracle's run is 1.3 s simulated instead of 4.8 |
-| `python physiology.py` at the frozen model, 6 seeds | 375 s | about an hour before phase A (`data/physiology-15a-B.log`) |
-| `python reflexes.py`, 6 seeds with both nulls | 140 s | 180 s before |
-| `python kenyon.py` | about 4 min | the 27 probed runs in one launch |
+| `python -m learn2fly.validation.physiology` at the frozen model, 6 seeds | 375 s | about an hour before phase A (`data/physiology-15a-B.log`) |
+| `python -m learn2fly.validation.reflexes`, 6 seeds with both nulls | 140 s | 180 s before |
+| `python -m learn2fly.mushroom_body.kenyon` | about 4 min | the 27 probed runs in one launch |
 
 15a and 10a, 2026-09-14, the model with the two-component ORN synapse at its own gain and the
 gate with the odour trial (`data/reflexes-15a-C.log`, `data/operating-15a-*.log`,
@@ -135,13 +135,13 @@ gate with the odour trial (`data/reflexes-15a-C.log`, `data/operating-15a-*.log`
 
 | what | wall | notes |
 |---|---|---|
-| `python reflexes.py`, 8 trials, 6 seeds, both nulls | 153 s | 0.43 s per simulated s per candidate |
-| `python operating.py --static --seeds 3` | 97 s | eight gains, no trial censored |
-| `python operating.py --seeds 3`, four mechanisms over six gains with Kazama's 4.5 s probe | 75 s | one probe graph per subgraph; a graph per job ran an hour (TRAPS.md) |
-| `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 98 s | |
-| `python kenyon.py --circuit --odours` | 33 s | 16,157 cells, 300 one-KC runs and 5 odours in three launches |
-| `python kenyon.py --compartments --odours` | 35 s | 16 APL nodes |
-| `python build_mb_synapses.py` | 32 s | streams the 2.97 GB feather in 1,893 batches |
+| `python -m learn2fly.validation.reflexes`, 8 trials, 6 seeds, both nulls | 153 s | 0.43 s per simulated s per candidate |
+| `python -m learn2fly.olfaction.operating --static --seeds 3` | 97 s | eight gains, no trial censored |
+| `python -m learn2fly.olfaction.operating --seeds 3`, four mechanisms over six gains with Kazama's 4.5 s probe | 75 s | one probe graph per subgraph; a graph per job ran an hour (TRAPS.md) |
+| `python -m learn2fly.olfaction.operating --transform fast --transform all --fraction 0.5 --seeds 3` | 98 s | |
+| `python -m learn2fly.mushroom_body.kenyon --circuit --odours` | 33 s | 16,157 cells, 300 one-KC runs and 5 odours in three launches |
+| `python -m learn2fly.mushroom_body.kenyon --compartments --odours` | 35 s | 16 APL nodes |
+| `python -m learn2fly.build.build_mb_synapses` | 32 s | streams the 2.97 GB feather in 1,893 batches |
 
 Step 1 instruments, 2026-09-14. Both kernels carry three pending arrays and accept continuous
 light conductance. Logs carry model identities. CUDA cache: `data/torch_extensions`.
@@ -149,11 +149,11 @@ light conductance. Logs carry model identities. CUDA cache: `data/torch_extensio
 | What | Wall | Evidence |
 |---|---|---|
 | Complete suite, 70 tests | 579 s | `data/tests-step1.log`; CPU, f64, f32, Brian2, sessions, CPU pool; 28 Brian2 deprecation warnings |
-| `python operating.py --seeds 3` | 91 s | `data/operating-step1.log`; 86 s inside main, 24 lobe configurations, paired DM6 voltage and isolated VM2 current |
-| `python kenyon.py --apl-only`, 1 s light | 31 s | `data/kenyon-step1-full.log`; six graded-light conditions |
+| `python -m learn2fly.olfaction.operating --seeds 3` | 91 s | `data/operating-step1.log`; 86 s inside main, 24 lobe configurations, paired DM6 voltage and isolated VM2 current |
+| `python -m learn2fly.mushroom_body.kenyon --apl-only`, 1 s light | 31 s | `data/kenyon-step1-full.log`; six graded-light conditions |
 | Same, `--circuit` | 25 s | `data/kenyon-step1-circuit.log` |
 | Same, `--compartments` | 26 s | `data/kenyon-step1-compartments.log` |
-| `python reflexes.py`, six seeds and both nulls | 152 s | `data/reflexes-step1.log`; 13 of 17 real checks pass on every seed |
+| `python -m learn2fly.validation.reflexes`, six seeds and both nulls | 152 s | `data/reflexes-step1.log`; 13 of 17 real checks pass on every seed |
 
 Step 2, 2026-09-14. The PN's fast decay a per-family field on both kernels, probes writing
 the four conductances beside `v` (five times the probe traffic; no measurable cost on the
@@ -161,15 +161,15 @@ gate), the Kazama preparation on the lobe.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python build_kazama.py` | about 10 s | five trace panels, three bar panels, the overlay |
-| `python kazama.py --seeds 3` | 25 s | `data/kazama-step2.log`; the lobe, 3 x 3 s, 16 probed PNs |
-| `python operating.py --seeds 3` | 71 s | `data/operating-step2.log` |
-| `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 82 s | `data/operating-step2-transform.log` |
-| `python reflexes.py`, six seeds and both nulls | 150 s | `data/reflexes-step2.log`; 0.37 to 0.42 s per simulated s per candidate, 0.79 on the first with the CUDA build |
+| `python -m learn2fly.build.build_kazama` | about 10 s | five trace panels, three bar panels, the overlay |
+| `python -m learn2fly.olfaction.kazama --seeds 3` | 25 s | `data/kazama-step2.log`; the lobe, 3 x 3 s, 16 probed PNs |
+| `python -m learn2fly.olfaction.operating --seeds 3` | 71 s | `data/operating-step2.log` |
+| `python -m learn2fly.olfaction.operating --transform fast --transform all --fraction 0.5 --seeds 3` | 82 s | `data/operating-step2-transform.log` |
+| `python -m learn2fly.validation.reflexes`, six seeds and both nulls | 150 s | `data/reflexes-step2.log`; 0.37 to 0.42 s per simulated s per candidate, 0.79 on the first with the CUDA build |
 | `python -m pytest tests`, 77 tests | 588 s | `data/tests-step2.log`: 76 passed; the GPU baseline test was red on a seed-dependent assertion (a KC probe with no PN spike in its trial), its probe moved to a sugar relay and the test rerun green in 34 s; the Brian2 oracle carries a per-neuron fast decay, f64 parity covers `Spikes.g` |
 
 Step 3, 2026-09-14, Gouwens' cable in numpy (`pn.py`): 3,693 segments, backward Euler at
-0.05 ms with a sparse LU per step. Command: `python pn.py`, `data/pn-step3.log`.
+0.05 ms with a sparse LU per step. Command: `python -m learn2fly.olfaction.pn`, `data/pn-step3.log`.
 
 | what | wall | notes |
 |---|---|---|
@@ -179,11 +179,11 @@ Step 3, 2026-09-14, Gouwens' cable in numpy (`pn.py`): 3,693 segments, backward 
 | `pn.reduce`, the two capacitances by Nelder-Mead | 5 s | 3,000-step Python loops |
 | `pn.probe`, the lobe for 3 seeds x 3 s with 16 cells probed | 25 s | the GPU, one launch |
 | `pn.probe_reads`, 16 cells x 3 seeds x 3 mechanisms offline | 20 s | 30,000-step Python loops |
-| `python kazama.py` at the re-pinned synapse | 22 s | `data/kazama-step3.log` |
-| `python operating.py` | 69 s | `data/operating-step3.log` |
-| `python operating.py --transform fast --transform all --fraction 0.5 --seeds 3` | 83 s | `data/operating-step3-transform.log` |
-| `python reflexes.py`, six seeds and both nulls | 146 s | `data/reflexes-step3.log` |
-| `python physiology.py` | 386 s | `data/physiology-step3.log` |
+| `python -m learn2fly.olfaction.kazama` at the re-pinned synapse | 22 s | `data/kazama-step3.log` |
+| `python -m learn2fly.olfaction.operating` | 69 s | `data/operating-step3.log` |
+| `python -m learn2fly.olfaction.operating --transform fast --transform all --fraction 0.5 --seeds 3` | 83 s | `data/operating-step3-transform.log` |
+| `python -m learn2fly.validation.reflexes`, six seeds and both nulls | 146 s | `data/reflexes-step3.log` |
+| `python -m learn2fly.validation.physiology` | 386 s | `data/physiology-step3.log` |
 | `python -m pytest tests`, 83 tests | 548 s | `data/tests-step3.log`: all passed |
 
 Step 1 of the learning roadmap, 2026-09-14: the kernel deduplicating a driven cell's forced
@@ -192,8 +192,8 @@ gamma-4 circuit on `kenyon.mushroom_body`, 16,157 cells.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python conditioning.py`, six seeds | 69 s | `data/conditioning-step1.log`; the census, 5 light levels and the commanded arm, 12 range-scan patterns, 4 efficacy levels, 6 APL arms, and 7 protocol trials of 25 s |
-| `python build_mb_synapses.py` with positions and compartments | 28 s | `data/build-mb-synapses.log`; 32 s before, one cKDTree query over 1.13M gamma-lobe synapses |
+| `python -m learn2fly.learning.conditioning`, six seeds | 69 s | `data/conditioning-step1.log`; the census, 5 light levels and the commanded arm, 12 range-scan patterns, 4 efficacy levels, 6 APL arms, and 7 protocol trials of 25 s |
+| `python -m learn2fly.build.build_mb_synapses` with positions and compartments | 28 s | `data/build-mb-synapses.log`; 32 s before, one cKDTree query over 1.13M gamma-lobe synapses |
 | `python -m pytest tests`, 90 tests | 590 s | `data/tests-step1-learning.log`: all passed; the f64 GPU parity runs and the Brian2 oracle are most of it |
 
 Step 2 of the learning roadmap, 2026-09-15: both kernels carrying a per-run efficacy column
@@ -202,12 +202,12 @@ launches; the compartment tiling over three neuropils.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python learning.py`, six seeds | 1,234 s | `data/learning-step2.log`; 8 blocks, about 40 branches of 100 to 175 s simulated on the 16,157-cell circuit, the pairing trials in 50 ms launches |
-| `python learning.py --fit` | about 2 min | `data/learning-fit.log`; 56 grid points by 36 rasters by 340 pieces through the rule alone, no network run |
-| `python reflexes.py --no-null --seeds 6` | 39 s, 0.34 s per simulated s per candidate | the gate's wall with the null plastic column, against 39 s and 0.40 at 15a phase A: the column costs nothing |
-| `python conditioning.py`, six seeds | 68 s | `data/conditioning-step2.log`; the frozen pins reproduce at the final tree, the log line-identical to step 1's outside the identity lines |
-| `python build_handler.py` | about 5 s | ten panels and four traces, three overlays |
-| `python build_mb_synapses.py` | 29 s | `data/build-mb-synapses.log`; three trees instead of one |
+| `python -m learn2fly.learning.learning`, six seeds | 1,234 s | `data/learning-step2.log`; 8 blocks, about 40 branches of 100 to 175 s simulated on the 16,157-cell circuit, the pairing trials in 50 ms launches |
+| `python -m learn2fly.learning.learning --fit` | about 2 min | `data/learning-fit.log`; 56 grid points by 36 rasters by 340 pieces through the rule alone, no network run |
+| `python -m learn2fly.validation.reflexes --no-null --seeds 6` | 39 s, 0.34 s per simulated s per candidate | the gate's wall with the null plastic column, against 39 s and 0.40 at 15a phase A: the column costs nothing |
+| `python -m learn2fly.learning.conditioning`, six seeds | 68 s | `data/conditioning-step2.log`; the frozen pins reproduce at the final tree, the log line-identical to step 1's outside the identity lines |
+| `python -m learn2fly.build.build_handler` | about 5 s | ten panels and four traces, three overlays |
+| `python -m learn2fly.build.build_mb_synapses` | 29 s | `data/build-mb-synapses.log`; three trees instead of one |
 | `python -m pytest tests`, 100 tests | 625 s | `data/tests-step2-learning.log`: all passed; the plastic parity run adds 40 s |
 
 Step 3 of the learning roadmap, 2026-09-15. Bounded compartment strengths and event-ordered
@@ -216,17 +216,17 @@ Sessions prepare the intrinsic GPU table once per experience, retaining per-laun
 
 | What | Wall or allocation | Evidence |
 |---|---|---|
-| `python build_mb_synapses.py` | 29 s | `data/build-mb-synapses-step3.log`; CRE added, every gL label identical |
+| `python -m learn2fly.build.build_mb_synapses` | 29 s | `data/build-mb-synapses-step3.log`; CRE added, every gL label identical |
 | Gain refit, after graph load | 5.7 s | `data/learning-fit-step3.log`; exact two-gain replay and four ceilings |
 | Kinetic scan, after graph load | 20.4 s | `data/learning-scan.log`; 20 six-seed refits |
 | Full-compartment 60-minute rest, after graph load | 202.5 s | `data/learning-rest.log`; six Poisson rasters, three starts, separate fitted equilibria |
-| `python conditioning.py` | 60 s | `data/conditioning-step3.log`; frozen pins reproduced after the sparse-raster fix |
+| `python -m learn2fly.learning.conditioning` | 60 s | `data/conditioning-step3.log`; frozen pins reproduced after the sparse-raster fix |
 | `python -m pytest tests`, 107 tests | 545.84 s | `data/tests-step3-learning.log`; all passed, 28 Brian2 deprecation warnings |
 | Final mixed-length, table, cap, and small-graph GPU checks | 25.99 s | `data/tests-step3-gpu-final.log`; four tests passed |
-| `python reflexes.py --no-null --seeds 6` | 32 s; warm 0.241 to 0.248 s per simulated s per candidate | `data/reflexes-step3-learning.log`; the same four physiological check categories miss |
+| `python -m learn2fly.validation.reflexes --no-null --seeds 6` | 32 s; warm 0.241 to 0.248 s per simulated s per candidate | `data/reflexes-step3-learning.log`; the same four physiological check categories miss |
 | Constant raster, 500 cells over 2 s | 80.53 MB to 0.53 MB peak allocation | `data/learning-performance.log`; identical spike-raster hash |
 | Intrinsic table, 16,157 cells | 35.06 ms construction per launch becomes once per experience | Same log; identical float32 table hash and f64 split-session parity |
-| `python learning.py`, six seeds, 2 ms heads | 2,136 s | `data/learning-step3.log`; all 11 blocks ran, 67/73 bounds held, no run censored; exit 1 records the six declared misses |
+| `python -m learn2fly.learning.learning`, six seeds, 2 ms heads | 2,136 s | `data/learning-step3.log`; all 11 blocks ran, 67/73 bounds held, no run censored; exit 1 records the six declared misses |
 
 The [GPU design plan](docs/plans/2026-09-15-gpu-design.md) records where the learning
 report's time goes and the milestones that take it from an hour to minutes.
@@ -244,7 +244,7 @@ about 800 touched pairs per launch, the sweeps every 50 ms included.
 | `Replay.solve`: the event loop once per kinetics and interval, each gain step a closed form | one `observe` per interval instead of one per residual evaluation | `tests/test_learning.py`, 1e-9 against observe and apply |
 
 The GPU rows of that milestone, the per-launch host time under 0.5 ms and the `--fit` wall,
-wait on the RTX machine; `python gpu_probe.py` is milestone 2's instrument.
+wait on the RTX machine; `python -m learn2fly.validation.gpu_probe` is milestone 2's instrument.
 
 Step 4 of the learning roadmap, 2026-09-15. The transduction path of `plasticity._advance`
 integrates the drives by Gauss-Legendre with the saturable trace exact at every node, five
@@ -256,16 +256,16 @@ had become the report's bottleneck: 0.06 s per replicate-second sequential again
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python build_hige.py` | 3 s | `data/build-hige.log`; the S2 page extracted from the supplement PDF once |
-| `python learning.py --candidates`, nine candidates | 20 s; 66 s before the parallel replicates and the adaptive nodes | `data/learning-candidates.log`; each refit, 17 rows, two tilings, 24 background draws, rests to 16 h; the table identical to four decimals |
+| `python -m learn2fly.build.build_hige` | 3 s | `data/build-hige.log`; the S2 page extracted from the supplement PDF once |
+| `python -m learn2fly.learning.learning --candidates`, nine candidates | 20 s; 66 s before the parallel replicates and the adaptive nodes | `data/learning-candidates.log`; each refit, 17 rows, two tilings, 24 background draws, rests to 16 h; the table identical to four decimals |
 | Gain refit, after graph load | 27 s; 96 s sequential | `data/learning-fit-step4.log`; 5.7 s at step 3 on the closed forms |
 | Full-compartment 60-minute rest, after graph load | 190 s; 1,277 s sequential | `data/learning-rest-step4.log`; 202.5 s at step 3 |
-| `python learning.py`, six seeds, 2 ms heads | 2,085 s; 4,015 s sequential with the per-launch sweep | `data/learning-step4.log`; 95/101 bounds, exit 1 for six declared misses; blocks 91, 162, 175, 142, 152, 27, 148, 127, 491, 478, 54 s, the tonic blocks half of it; the first run `data/learning-step4-attempt1.log` delivered 12 of 16 burst spikes |
+| `python -m learn2fly.learning.learning`, six seeds, 2 ms heads | 2,085 s; 4,015 s sequential with the per-launch sweep | `data/learning-step4.log`; 95/101 bounds, exit 1 for six declared misses; blocks 91, 162, 175, 142, 152, 27, 148, 127, 491, 478, 54 s, the tonic blocks half of it; the first run `data/learning-step4-attempt1.log` delivered 12 of 16 burst spikes |
 | `python -m pytest tests`, 152 tests | 629 s at 148 tests | `data/tests-step4-learning.log`; all passed, 28 Brian2 deprecation warnings |
 
 GPU plan milestones 2 to 4, 2026-09-15, on the recorded RTX 5080: 84 SMs, 64 MB L2, 16 GB,
 cooperative grid 252 blocks (three of 256 threads per SM at 80 registers). The instrument is
-`python gpu_probe.py`; `data/gpu-probe-m4.log` holds the rows below and `data/gpu-probe.log`
+`python -m learn2fly.validation.gpu_probe`; `data/gpu-probe-m4.log` holds the rows below and `data/gpu-probe.log`
 the milestone-1 run they are measured against. Every kernel change here is bit-identical on
 the learning circuit: a 5 s tonic launch and a 2 s probed head at 2 ms hash the same spike
 record, probe voltages and rule strengths before and after.
@@ -282,7 +282,7 @@ the two graded senders' 72.38 M (94%) over 13,889 blocks and the spike-driven 4.
 35 k spikes recorded. The graded fan-out does not appear in the spike record.
 
 The cooperative grid on the milestone-1 kernel, one 25 s circuit launch
-(`python gpu_probe.py --grid N`, `data/gpu-probe-grid*.log`): 4.01 s at 84 blocks, 2.83 at
+(`python -m learn2fly.validation.gpu_probe --grid N`, `data/gpu-probe-grid*.log`): 4.01 s at 84 blocks, 2.83 at
 168, 2.47 at 252, which is the default. More blocks is strictly better, so the two `grid.sync`
 per block were never the ceiling; the grid itself is set by registers.
 
@@ -331,11 +331,11 @@ costs, and it does not run on the GPU.
 | What | Wall | Evidence |
 |---|---|---|
 | `python -m pytest tests`, 162 tests | 472 s | `data/tests-m4.log`; all passed |
-| `python learning.py --fit`, after the graph load | 4.4 s | `data/learning-fit-m4.log`; the stored replay 1.11e-16 from the exact event loop at the solved constants, the constants equal `RULE` |
-| `python conditioning.py` | 43 s | `data/conditioning-m4.log`; line-identical to `data/conditioning-step3.log` outside the identity and wall lines |
-| `python reflexes.py --no-null --seeds 6` | 32 s, warm 0.166 to 0.175 s per simulated s per candidate | `data/reflexes-m4.log`; 0.241 to 0.248 at step 3, the same 17 check outcomes |
-| `python learning.py --blocks background` | 225 s against 290 s at milestone 1 | `data/learning-blocks-m4.log` against `data/learning-background-head.log`; every printed row identical |
-| `python learning.py`, six seeds | 760 s; 2,085 s at step 4 | `data/learning-m4.log`; the eleven blocks 33, 44, 48, 44, 31, 8, 40, 45, 197, 215 and 29 s against step 4's 91, 162, 175, 142, 152, 27, 148, 127, 491, 478 and 54; every one of the 101 declared bound outcomes identical, the same six misses, exit 1 |
+| `python -m learn2fly.learning.learning --fit`, after the graph load | 4.4 s | `data/learning-fit-m4.log`; the stored replay 1.11e-16 from the exact event loop at the solved constants, the constants equal `RULE` |
+| `python -m learn2fly.learning.conditioning` | 43 s | `data/conditioning-m4.log`; line-identical to `data/conditioning-step3.log` outside the identity and wall lines |
+| `python -m learn2fly.validation.reflexes --no-null --seeds 6` | 32 s, warm 0.166 to 0.175 s per simulated s per candidate | `data/reflexes-m4.log`; 0.241 to 0.248 at step 3, the same 17 check outcomes |
+| `python -m learn2fly.learning.learning --blocks background` | 225 s against 290 s at milestone 1 | `data/learning-blocks-m4.log` against `data/learning-background-head.log`; every printed row identical |
+| `python -m learn2fly.learning.learning`, six seeds | 760 s; 2,085 s at step 4 | `data/learning-m4.log`; the eleven blocks 33, 44, 48, 44, 31, 8, 40, 45, 197, 215 and 29 s against step 4's 91, 162, 175, 142, 152, 27, 148, 127, 491, 478 and 54; every one of the 101 declared bound outcomes identical, the same six misses, exit 1 |
 
 The background block's fitted `charge relaxation tau` reads 7476.4194 s at milestone 1,
 7477.1581 here and 7476.5622 in `data/learning-step4.log`, while every other printed row
@@ -358,11 +358,11 @@ replicates, per replicate count:
 |---|---|---|
 | circuit, 25 s, one launch | kernel 0.63 s, host outside it 0.115, the rule 1.05 | `data/gpu-probe-m5.log`; 2.45, 0.08 and 1.61 at milestone 1, so 0.024, 0.004 and 0.040 s per simulated second against 0.094, 0.003 and 0.062 |
 | a 2 ms probed launch | kernel 0.102 ms, host outside it 0.601, the rule 0.793 | the same log; 0.221, 0.797 and 1.218 at milestone 1 |
-| `python learning.py --fit`, after the graph load | 3.5 s | `data/learning-fit-m5.log`; every printed line identical to `data/learning-fit-m4.log` |
+| `python -m learn2fly.learning.learning --fit`, after the graph load | 3.5 s | `data/learning-fit-m5.log`; every printed line identical to `data/learning-fit-m4.log` |
 | `python -m pytest tests`, 162 tests | 454 s | `data/tests-m5.log`; all passed |
-| `python learning.py`, six seeds | 617 s; 2,085 s at step 4 | `data/learning-m5.log`; the eleven blocks 20, 38, 40, 36, 29, 8, 38, 40, 161, 163 and 22 s; the same 101 bound outcomes and the same six misses |
+| `python -m learn2fly.learning.learning`, six seeds | 617 s; 2,085 s at step 4 | `data/learning-m5.log`; the eleven blocks 20, 38, 40, 36, 29, 8, 38, 40, 161, 163 and 22 s; the same 101 bound outcomes and the same six misses |
 
-GPU plan milestone 5, 2026-09-15: the rule advanced inside the launch. `gpu/rule.cuh` carries
+GPU plan milestone 5, 2026-09-15: the rule advanced inside the launch. `learn2fly/core/cuda/rule.cuh` carries
 `plasticity._advance`, `_transduced`, `_cleared` and `_read` in f64, a phase after integration
 in every 1.8 ms block replays that block's KC spikes and DAN doses through them, and the
 composed efficacy reaches phase E at the next block. `parallel.RULE_ON_DEVICE` is `None` by
@@ -405,9 +405,9 @@ The launch block's arms, one pairing trial from one snapshot, against trial CVs 
 | What | Wall | Evidence |
 |---|---|---|
 | `python -m pytest tests`, 181 tests | 447 s | `data/tests-m7.log`; all passed |
-| `python conditioning.py` | 35 s | `data/conditioning-m7.log`; still line-identical to `data/conditioning-step3.log` outside the identity and wall lines |
-| `python learning.py --blocks launch` | 31 s | `data/learning-launch-m7.log`; all six launch bounds hold |
-| `python learning.py`, six seeds | 454 s; 617 before this milestone and 2,085 at step 4 | `data/learning-final.log`; the eleven blocks 13, 38, 40, 36, 17, 8, 29, 13, 73, 141 and 28 s; every earlier bound outcome identical and the three new launch-block rows hold, so 98 of 104 with the same six misses |
+| `python -m learn2fly.learning.conditioning` | 35 s | `data/conditioning-m7.log`; still line-identical to `data/conditioning-step3.log` outside the identity and wall lines |
+| `python -m learn2fly.learning.learning --blocks launch` | 31 s | `data/learning-launch-m7.log`; all six launch bounds hold |
+| `python -m learn2fly.learning.learning`, six seeds | 454 s; 617 before this milestone and 2,085 at step 4 | `data/learning-final.log`; the eleven blocks 13, 38, 40, 36, 17, 8, 29, 13, 73, 141 and 28 s; every earlier bound outcome identical and the three new launch-block rows hold, so 98 of 104 with the same six misses |
 
 The kernel advancing the rule everywhere, including the long tonic launches, ran the report in
 903 s (`data/learning-m6.log`, the same verdict): the s4 block alone went from 163 to 397 s.
@@ -433,7 +433,7 @@ sequential sessions in f64, spike, voltage, strength and efficacy identical.
 | What | Wall | Evidence |
 |---|---|---|
 | `python -m pytest tests`, 182 tests | 447 s | `data/tests-m8.log`; all passed |
-| `python learning.py`, six seeds | 449 s | `data/learning-m8.log`; the eleven blocks 13, 38, 40, 30, 17, 8, 29, 13, 73, 140 and 28 s, the receptor arms' two-interval scans batched; every one of the 104 bound outcomes identical to the run before it |
+| `python -m learn2fly.learning.learning`, six seeds | 449 s | `data/learning-m8.log`; the eleven blocks 13, 38, 40, 30, 17, 8, 29, 13, 73, 140 and 28 s, the receptor arms' two-interval scans batched; every one of the 104 bound outcomes identical to the run before it |
 
 Audit of the plan's implementation, 2026-09-15, on the recorded RTX 5080, the grid 252 blocks
 in both precisions before and after. The device rule stamped each event as the launch window's
@@ -446,10 +446,10 @@ runner's snapshot before it forks, as `branch` does.
 |---|---|---|
 | a 2 s probed head at six replicates, the kernel's rule against the host rule at one block's `launch_ms` | records and float32 efficacies identical; the KC trace stamps 2.27e-13 apart before, 0 after; max abs dw 3.34e-13 before and after, libm's and the sweep grid's | an ad hoc script beside `tests/test_rule_device.py`'s session check |
 | the host path, a 5 s tonic launch and the 2 s head at 2 ms | the spike record, probe voltages, strengths and efficacies hash the same before and after | the same script |
-| `python gpu_probe.py` | circuit 25 s: kernel 0.63 s, host 0.117, rule 1.03; a 2 ms launch: kernel 0.098 ms, host 0.598, rule 0.771; the head as one launch with the kernel's rule, its last sweep inside the kernel time now: 0.62 s kernel, 0.64 wall; whole brain, eight trials, 0.85 s; floors 7.7, 16.2 and 120.9 us per block | `data/gpu-probe-audit.log`; the probe runs the head both ways |
+| `python -m learn2fly.validation.gpu_probe` | circuit 25 s: kernel 0.63 s, host 0.117, rule 1.03; a 2 ms launch: kernel 0.098 ms, host 0.598, rule 0.771; the head as one launch with the kernel's rule, its last sweep inside the kernel time now: 0.62 s kernel, 0.64 wall; whole brain, eight trials, 0.85 s; floors 7.7, 16.2 and 120.9 us per block | `data/gpu-probe-audit.log`; the probe runs the head both ways |
 | `python -m pytest tests`, 182 tests | 468 s, all passed | `data/tests-audit.log` |
-| `python learning.py --blocks launch,arms` | 78 s, 27 of 27 bounds; every printed row identical to `data/learning-m8.log` outside the identity line | `data/learning-launch-arms-audit.log` |
-| `python conditioning.py` | line-identical to `data/conditioning-m7.log` outside the wall line | `data/conditioning-audit.log` |
+| `python -m learn2fly.learning.learning --blocks launch,arms` | 78 s, 27 of 27 bounds; every printed row identical to `data/learning-m8.log` outside the identity line | `data/learning-launch-arms-audit.log` |
+| `python -m learn2fly.learning.conditioning` | line-identical to `data/conditioning-m7.log` outside the wall line | `data/conditioning-audit.log` |
 
 Step 4's audit, 2026-09-16, on the CPU one-KC instrument: 23 variants over the six
 stimulation-to-measurement items, each frozen at candidate b's gains and refit on Handler's
@@ -458,9 +458,9 @@ to 16 h. No constant the network reads moved, so the network report did not reru
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python learning.py --audit` | 91.5 s | `data/learning-audit.log` and `.parquet` |
-| `python build_hige.py`, with the Fig 4E and 4H digitizer | 0.9 s | `data/build-hige.log` |
-| `python learning.py --fit`, the start in the identity | 3.3 s | `data/learning-fit-audit.log`; every line matches `data/learning-fit-step4.log` outside the identity line and the milestone 4 replay line |
+| `python -m learn2fly.learning.learning --audit` | 91.5 s | `data/learning-audit.log` and `.parquet` |
+| `python -m learn2fly.build.build_hige`, with the Fig 4E and 4H digitizer | 0.9 s | `data/build-hige.log` |
+| `python -m learn2fly.learning.learning --fit`, the start in the identity | 3.3 s | `data/learning-fit-audit.log`; every line matches `data/learning-fit-step4.log` outside the identity line and the milestone 4 replay line |
 | `python -m pytest tests`, 217 tests | 455 s | `data/tests-step4-audit.log`; one failure in `tests/test_kenyon.py` under step 6's in-flight edit, green in step 6's own run |
 
 Step 5, 2026-09-16, on the frozen gamma-4 circuit, six seeds. The four gated arms run the host
@@ -468,17 +468,17 @@ rule path, since the gate lives in `plasticity.py` alone.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python interference.py` | 305 s; silent 37, weak 74, gate 163, dense 15 s | `data/interference-step5.log` and `-changes.parquet`; 69 of 69 bounds, exit 0 |
-| `python interference.py --match` and `--comparator` | seconds, CPU | `data/interference-match.log` |
-| `python learning.py --blocks launch,arms`, after `Runner.cue_stimuli` and `background` replaced the module globals | 78 s | `data/learning-launch-arms-step5.log`; every printed row identical to `data/learning-launch-arms-audit.log` outside the wall line |
+| `python -m learn2fly.learning.interference` | 305 s; silent 37, weak 74, gate 163, dense 15 s | `data/interference-step5.log` and `-changes.parquet`; 69 of 69 bounds, exit 0 |
+| `python -m learn2fly.learning.interference --match` and `--comparator` | seconds, CPU | `data/interference-match.log` |
+| `python -m learn2fly.learning.learning --blocks launch,arms`, after `Runner.cue_stimuli` and `background` replaced the module globals | 78 s | `data/learning-launch-arms-step5.log`; every printed row identical to `data/learning-launch-arms-audit.log` outside the wall line |
 
 Step 6, 2026-09-16, the bounded circuit at the 15 MOhm loading control unless the arm says otherwise.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python kenyon.py --held --circuit` | about 2 min | `data/kenyon-step6-inada.log`; `--apl-only --e-i X` sweep in `data/kenyon-step6-ei.log` |
-| `python representation.py --bank --claws --pn --apl`, 11 arms of 150 runs | about 190 s | `data/kenyon-step6-bank.log` |
-| `python representation.py --trained`, two odour pairs, real and shuffled | | `data/kenyon-step6-trained.log` |
+| `python -m learn2fly.mushroom_body.kenyon --held --circuit` | about 2 min | `data/kenyon-step6-inada.log`; `--apl-only --e-i X` sweep in `data/kenyon-step6-ei.log` |
+| `python -m learn2fly.mushroom_body.representation --bank --claws --pn --apl`, 11 arms of 150 runs | about 190 s | `data/kenyon-step6-bank.log` |
+| `python -m learn2fly.mushroom_body.representation --trained`, two odour pairs, real and shuffled | | `data/kenyon-step6-trained.log` |
 | `python -m pytest tests`, 217 tests | | `data/pytest-step6.log`; all passed |
 
 The three steps together, after their reviews, at the tree committed with this record:
@@ -492,20 +492,20 @@ Step 7's first block, 2026-09-16, the gate as a rule form. The instrument runs o
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python interference.py --gate`, 12 forms | 47 s | `data/learning-step7-gate-forms.log`; each form's two-gain refit, 17 declared rows and three weak rates at 48 draws; 19 of 29 bounds, exit 1 |
+| `python -m learn2fly.learning.interference --gate`, 12 forms | 47 s | `data/learning-step7-gate-forms.log`; each form's two-gain refit, 17 declared rows and three weak rates at 48 draws; 19 of 29 bounds, exit 1 |
 | `python data/probe_gate_voltage.py`, 40 probed KCs over 1,400 ms | 2.4 s | `data/probe-gate-voltage.log`; the CPU kernel, no card |
-| `python interference.py`, six seeds, `WEAK_HZ` 0.5 | 300 s; silent 37, weak 72, gate 161, dense 14 s | `data/interference-step7-gate.log`; 69 of 69 bounds, exit 0 |
-| `python learning.py`, six seeds | 451 s; the eleven blocks 13, 37, 39, 30, 17, 8, 29, 13, 74, 142 and 29 s | `data/learning-step7-gate.log`; 98 of 104, exit 1, every bound outcome identical to `data/learning-m8.log` line for line |
-| `python learning.py --blocks handler,arms --seeds 1` | 69 s | `data/learning-step7-gate-cheap.log`; 28 of 28 bounds, exit 0 |
+| `python -m learn2fly.learning.interference`, six seeds, `WEAK_HZ` 0.5 | 300 s; silent 37, weak 72, gate 161, dense 14 s | `data/interference-step7-gate.log`; 69 of 69 bounds, exit 0 |
+| `python -m learn2fly.learning.learning`, six seeds | 451 s; the eleven blocks 13, 37, 39, 30, 17, 8, 29, 13, 74, 142 and 29 s | `data/learning-step7-gate.log`; 98 of 104, exit 1, every bound outcome identical to `data/learning-m8.log` line for line |
+| `python -m learn2fly.learning.learning --blocks handler,arms --seeds 1` | 69 s | `data/learning-step7-gate-cheap.log`; 28 of 28 bounds, exit 0 |
 | `python -m pytest tests`, 229 tests | 517 s | `data/tests-step7-gate.log`; all passed, 28 Brian2 deprecation warnings |
 Step 11's dose model, 2026-09-16, the bounded circuit at the 15 MOhm loading control.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python build_hallem.py`, the tabulation, its calibration checks, the fit, the held-out table and the overlay | 18 s, CPU | `data/odour-step7-dose-hallem.log`; checks pass, exit 0 |
+| `python -m learn2fly.build.build_hallem`, the tabulation, its calibration checks, the fit, the held-out table and the overlay | 18 s, CPU | `data/odour-step7-dose-hallem.log`; checks pass, exit 0 |
 | `python data/probe_dose_scale.py`, three arms over eleven dilutions | 5 s, CPU | `data/odour-step7-dose-dilution.log`; the linear arm reproduces step 6's 0.929 and 0.416 at the pin and its 0.721 and 0.704 a decade below |
-| `python representation.py --bank --seeds 6` at five dilutions, 750 runs | 145 s | `data/odour-step7-dose-bank.log`; `-bank-rerun.log` reproduces every printed number, the two differing only in the wrapper's wait lines and the arm's identity digest, which hashes the settings dict; no run censored |
-| `python representation.py --bank --seeds 6 --held` at five dilutions, then `--graded 20 --dilution turner` | 154 s + 54 s | `data/odour-step7-dose-bank-held.log`; the pin arms without the hold and with it in `-pin-unheld.log` and `-pin-held.log`; no run censored |
+| `python -m learn2fly.mushroom_body.representation --bank --seeds 6` at five dilutions, 750 runs | 145 s | `data/odour-step7-dose-bank.log`; `-bank-rerun.log` reproduces every printed number, the two differing only in the wrapper's wait lines and the arm's identity digest, which hashes the settings dict; no run censored |
+| `python -m learn2fly.mushroom_body.representation --bank --seeds 6 --held` at five dilutions, then `--graded 20 --dilution turner` | 154 s + 54 s | `data/odour-step7-dose-bank-held.log`; the pin arms without the hold and with it in `-pin-unheld.log` and `-pin-held.log`; no run censored |
 | `python -m pytest tests`, 228 tests | 494 s | `data/odour-step7-dose-pytest.log`; all passed, 28 warnings, with another track holding 8 cores for the run |
 
 Step 8, 2026-09-16, the frozen gamma-4 circuit, six seeds. The pin grid runs one seed per arm by
@@ -514,10 +514,10 @@ on the full graph, so the grid batches every job inside one context.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python teaching.py`, six seeds | 90 s; reversal 8, pin 27, loop 4, teaching 25, launch 9 s | `data/teaching-step8.log`; 46 of 50 bounds, exit 1 for four declared misses |
-| `python teaching.py --blocks reversal pin`, six seeds, the reversal as MBON05's own family row beside the network arm | 54 s; reversal 11, pin 27 s | `data/teaching-step8-local.log`, bundle `teaching-step8-local`; 12 of 13 bounds, exit 1 for the frozen-strength miss |
-| `python interference.py --voltage`, 40 probed KCs over 1,400 ms, versioned from `data/probe_gate_voltage.py` | 15 s on cores shared with a GPU job, 2.4 s alone as the probe | max `v - v_rest` 0 on every cell at the family KC reversal |
-| `python teaching.py --reversal` and `--census` | seconds, no card | `data/teaching-step8-reversal.log`, `data/teaching-step8-census.log` |
+| `python -m learn2fly.learning.teaching`, six seeds | 90 s; reversal 8, pin 27, loop 4, teaching 25, launch 9 s | `data/teaching-step8.log`; 46 of 50 bounds, exit 1 for four declared misses |
+| `python -m learn2fly.learning.teaching --blocks reversal pin`, six seeds, the reversal as MBON05's own family row beside the network arm | 54 s; reversal 11, pin 27 s | `data/teaching-step8-local.log`, bundle `teaching-step8-local`; 12 of 13 bounds, exit 1 for the frozen-strength miss |
+| `python -m learn2fly.learning.interference --voltage`, 40 probed KCs over 1,400 ms, versioned from `data/probe_gate_voltage.py` | 15 s on cores shared with a GPU job, 2.4 s alone as the probe | max `v - v_rest` 0 on every cell at the family KC reversal |
+| `python -m learn2fly.learning.teaching --reversal` and `--census` | seconds, no card | `data/teaching-step8-reversal.log`, `data/teaching-step8-census.log` |
 | `python -m pytest tests`, 240 tests | 490 s | `data/teaching-step8-tests.log`; all passed, 28 Brian2 deprecation warnings |
 Step 7's Kenyon-cell reversal, 2026-09-16, one RTX 5080 shared by six agents, so the wall of a
 short report is dominated by the queue and only the times below were taken with the lock held.
@@ -525,8 +525,8 @@ short report is dominated by the queue and only the times below were taken with 
 | What | Wall | Evidence |
 |---|---|---|
 | `python -m pytest tests/test_gpu.py`, 13 tests, after the neuron table gained field 17 | 474 s | `data/kenyon-step7-ei-gpu-tests.log`; `ext().blocks()` 252 at both precisions |
-| `python kenyon.py --held --circuit`, three reversals back to back | 4 min for all three, the first carrying the imports and the graph load | `data/kenyon-step7-ei-inada.log`, `-60.log`, `-109.log` |
-| `python representation.py --bank --apl`, 7 arms of 150 runs plus the nested Inada figures | about 5 min | `data/kenyon-step7-ei-bank.log` |
+| `python -m learn2fly.mushroom_body.kenyon --held --circuit`, three reversals back to back | 4 min for all three, the first carrying the imports and the graph load | `data/kenyon-step7-ei-inada.log`, `-60.log`, `-109.log` |
+| `python -m learn2fly.mushroom_body.representation --bank --apl`, 7 arms of 150 runs plus the nested Inada figures | about 5 min | `data/kenyon-step7-ei-bank.log` |
 | `python data/record_step7_ei.py`, step 1 APL rows at two reversals | about 2 min | `data/kenyon-step7-ei-loading.log` |
 | `python -m pytest tests`, 227 tests, 3 new | 541 s | `data/kenyon-step7-ei-pytest.log`; all passed, 28 Brian2 deprecation warnings |
 Step 7's contrast benchmark, 2026-09-16, on the frozen gamma-4 circuit under `learning.TONIC`,
@@ -535,9 +535,9 @@ session, so the widths are 4, 3 and 17 branches by six seeds.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python retention.py` | 1,577 s; contrast 398, sequence 553, stream 611 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
-| `python retention.py --blocks odour --odour` | 60 s | `data/retention-step7-odour.log`; the bank at Turner's dilution, Inada's hold, `V_GRADED` 20 and the 15 MOhm control, then the pair's three stages on three branches; 5 of 9 bounds, exit 1 |
-| `python retention.py --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
+| `python -m learn2fly.learning.retention` | 1,577 s; contrast 398, sequence 553, stream 611 s | `data/retention-step7.log` and `-strengths.parquet`; 56 of 64 bounds, exit 1 |
+| `python -m learn2fly.learning.retention --blocks odour --odour` | 60 s | `data/retention-step7-odour.log`; the bank at Turner's dilution, Inada's hold, `V_GRADED` 20 and the 15 MOhm control, then the pair's three stages on three branches; 5 of 9 bounds, exit 1 |
+| `python -m learn2fly.learning.retention --seeds 1 --stream-n 4` | 144 s | `data/retention-step7-seeds1.log`, the cheap gate before the report |
 | `python -m pytest tests/test_retention.py`, 11 tests | 3 s, CPU | the contrast algebra against `Rule.alpha` on a toy rule |
 | `python -m pytest tests`, 235 tests | 513 s | `data/retention-step7-tests.log`; all passed, 28 Brian2 deprecation warnings, so `learning.at_rest` and the run-in through `Runner.background` change no existing number |
 Step 7's route pin at the hold and the APL's output scale, 2026-09-16, one RTX 5080 with no other
@@ -545,12 +545,12 @@ agent, so each wall is the run's own.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python build_receptors.py` | seconds, CPU | the pins at Inada's hold; `PINNED DRIFT` until the KC share was pasted into `lif.GABA_B_ROUTES` |
+| `python -m learn2fly.build.build_receptors` | seconds, CPU | the pins at Inada's hold; `PINNED DRIFT` until the KC share was pasted into `lif.GABA_B_ROUTES` |
 | `python data/probe_step7_graded.py`, Fig 5C and 5D at three settings | not timed | `data/kenyon-step7-graded.log` |
-| `python representation.py --bank --apl` at the rebuilt pin | about 5 min | `data/kenyon-step7-gabab-bank.log`; six arms reproduce `-ei-bank.log`, the GABA-B arm moves |
+| `python -m learn2fly.mushroom_body.representation --bank --apl` at the rebuilt pin | about 5 min | `data/kenyon-step7-gabab-bank.log`; six arms reproduce `-ei-bank.log`, the GABA-B arm moves |
 | `python data/probe_step7_graded_pair.py`, Fig 5D and the held bank at `V_GRADED` 20 and -72.7 mV | not timed | `data/kenyon-step7-graded-pair.log` |
 | `python data/probe_step7_apl_output.py`, the APL under the 64 nS light | not timed | `data/kenyon-step7-apl-output.log` |
-| `python retention.py --blocks odour --odour` at the model's `V_GRADED` | 23 s | `data/retention-step7-odour.log`; no cue writes a gamma-4 synapse, 1 of 5 bounds, exit 1; the `V_GRADED` 20 run is `-odour-graded20.log` |
+| `python -m learn2fly.learning.retention --blocks odour --odour` at the model's `V_GRADED` | 23 s | `data/retention-step7-odour.log`; no cue writes a gamma-4 synapse, 1 of 5 bounds, exit 1; the `V_GRADED` 20 run is `-odour-graded20.log` |
 | `python -m pytest tests`, 278 tests | 528 s | `data/tests-step7-receptors.log`; all passed, 28 Brian2 deprecation warnings |
 Step 7's bank, 2026-09-16, six seeds. Every arm runs the host rule path, since the
 per-compartment constants table is host-only, and the tonic blocks are read trials at 2 ms
@@ -559,9 +559,9 @@ its 1,120 s.
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python bank.py --blocks entry` | 1,120 s | `data/bank-step7-entry.log` and `.parquet`; 7 of 10 bounds, exit 1 |
-| `python bank.py --blocks bank`, nine arms | 379 s an arm | `data/bank-step7.log`, `-changes.parquet`, `-reads.parquet` |
-| `python bank.py --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log` |
+| `python -m learn2fly.learning.bank --blocks entry` | 1,120 s | `data/bank-step7-entry.log` and `.parquet`; 7 of 10 bounds, exit 1 |
+| `python -m learn2fly.learning.bank --blocks bank`, nine arms | 379 s an arm | `data/bank-step7.log`, `-changes.parquet`, `-reads.parquet` |
+| `python -m learn2fly.learning.bank --grid`, `--tiling`, `--blocks state cascade` | seconds to a minute, CPU | `data/bank-step7-grid.log`, `-tiling.log`, `-state-cascade.log` |
 | `python -m pytest tests`, 239 tests | 505 s | `data/bank-step7-tests.log`; all passed, the 15 new ones in `tests/test_bank.py` |
 
 Steps 7 and 8 merged, 2026-09-16, master after the six campaign branches.
@@ -576,10 +576,10 @@ phase's fix past 32 runs is in every wall below, and the retention rerun measure
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python induction.py`, seven blocks | 145 s, CPU | `data/induction-step9.log` and `.parquet`, bundle `induction-step9`; 30 of 46 bounds, exit 1. The reachability scan's 25 resting measurements are most of it |
-| `python persistence.py`, five groups | 628 s; matched and interference 524, the rest under 30 s each | `data/persistence-step9.log` and `.parquet`, bundle `persistence-step9`; 30 of 37 bounds, exit 1 |
-| `python learning.py --blocks handler,arms` | 91 s | `data/learning-step9-arms-network.log`; the network's messenger rows, bit identical before and after the kernel fix, which its watched rule keeps off the device |
-| `python retention.py`, rerun on the fix | 1,524 s; contrast 389, sequence 513, stream 619 s | `data/retention-step7.log`; 56 of 64 bounds, exit 1, every block but the stream reproducing to five decimals |
+| `python -m learn2fly.learning.induction`, seven blocks | 145 s, CPU | `data/induction-step9.log` and `.parquet`, bundle `induction-step9`; 30 of 46 bounds, exit 1. The reachability scan's 25 resting measurements are most of it |
+| `python -m learn2fly.learning.persistence`, five groups | 628 s; matched and interference 524, the rest under 30 s each | `data/persistence-step9.log` and `.parquet`, bundle `persistence-step9`; 30 of 37 bounds, exit 1 |
+| `python -m learn2fly.learning.learning --blocks handler,arms` | 91 s | `data/learning-step9-arms-network.log`; the network's messenger rows, bit identical before and after the kernel fix, which its watched rule keeps off the device |
+| `python -m learn2fly.learning.retention`, rerun on the fix | 1,524 s; contrast 389, sequence 513, stream 619 s | `data/retention-step7.log`; 56 of 64 bounds, exit 1, every block but the stream reproducing to five decimals |
 | `python -m pytest tests`, 291 tests | 119 s CPU and 425 s GPU | the 8 new ones in `tests/test_induction.py` and `tests/test_persistence.py`, and `tests/test_rule_device.py`'s session parity at 33 seeds as well as 2 |
 
 Step 10, 2026-09-17, the PN cable marched on its tree (`pn.march`, Hines elimination in numba)
@@ -590,16 +590,16 @@ The before column is revision `b3e955c`, measured in the same session on the sam
 |---|---|---|---|
 | One 150 ms unitary of the 3,693 segments, `pn.unitary`, warm | 4.0 s | 0.089 s | The first call adds about 2 s of numba compile, cached after |
 | `pn.frame_rows`, one local decay | 23.1 s | 1.57 s | Six unitaries and two DC solves |
-| `python pn.py` | | 7.0 s | `data/pn-step10.log`: the cable's reads, the frame rows at four reversals, the dt table at four steps, the reduction |
-| `python siz.py`, three seeds | | 226 s | `data/siz-step10.log` and `.parquet`, bundle `siz-step10`; two probes of 25 s on the GPU, the rest CPU. The f-V fits are most of it: 61 holds by 6 records by about 23 distances per generator and input |
+| `python -m learn2fly.olfaction.pn` | | 7.0 s | `data/pn-step10.log`: the cable's reads, the frame rows at four reversals, the dt table at four steps, the reduction |
+| `python -m learn2fly.olfaction.siz`, three seeds | | 226 s | `data/siz-step10.log` and `.parquet`, bundle `siz-step10`; two probes of 25 s on the GPU, the rest CPU. The f-V fits are most of it: 61 holds by 6 records by about 23 distances per generator and input |
 | `python -m pytest tests/test_pn.py tests/test_siz.py`, 13 tests | | 5 s | The march against a sparse solve, the propagator against scipy |
 
 Step 11, 2026-09-17, the ORN synapse's forms and the census, CPU only.
 
 | What | Time | Evidence |
 |---|---|---|
-| `python build_trains.py` | 6 s | `data/build-trains-step11.log` |
-| `python census.py` | 108 s; the seven fits of 48 starts are about 90 of it | `data/census-step11.log`, `data/synapse-step11.parquet`, `data/census-step11.parquet`, bundle `synapse-step11` |
+| `python -m learn2fly.build.build_trains` | 6 s | `data/build-trains-step11.log` |
+| `python -m learn2fly.olfaction.census` | 108 s; the seven fits of 48 starts are about 90 of it | `data/census-step11.log`, `data/synapse-step11.parquet`, `data/census-step11.parquet`, bundle `synapse-step11` |
 | `python -m pytest tests/test_synapse.py`, 19 tests | 5 s | Each recursion against scipy, the release moments, the sampler's rate |
 
 Step 0, 2026-09-17, the contract repairs of the
@@ -607,8 +607,8 @@ Step 0, 2026-09-17, the contract repairs of the
 
 | What | Wall | Evidence |
 |---|---|---|
-| `python persistence.py`, five groups, rerun under the corrected contracts | 619 s; sufficiency 505, recovery 14 at two protocols | `data/persistence-contracts.log` and `data/persistence-step9.parquet`, bundle `persistence-contracts`; 30 of 36 scored bounds and 2 unsupported, exit 1; every unchanged block reproduces the archived `persistence-step9` log to the digit |
-| `python bank.py --blocks state cascade`, the cascade at two sizings | 21 s, CPU | `data/bank-contracts-cascade.log`, bundle `bank-contracts-cascade`; 4 of 4 |
-| `python model_identity.py --archive` over the fourteen bundles | seconds | 82 files, 1.4 MB under `research/assets/bundles/*/`; two bundles named a stale file |
+| `python -m learn2fly.learning.persistence`, five groups, rerun under the corrected contracts | 619 s; sufficiency 505, recovery 14 at two protocols | `data/persistence-contracts.log` and `data/persistence-step9.parquet`, bundle `persistence-contracts`; 30 of 36 scored bounds and 2 unsupported, exit 1; every unchanged block reproduces the archived `persistence-step9` log to the digit |
+| `python -m learn2fly.learning.bank --blocks state cascade`, the cascade at two sizings | 21 s, CPU | `data/bank-contracts-cascade.log`, bundle `bank-contracts-cascade`; 4 of 4 |
+| `python -m learn2fly.core.model_identity --archive` over the fourteen bundles | seconds | 82 files, 1.4 MB under `research/assets/bundles/*/`; two bundles named a stale file |
 | `python -m pytest tests`, 336 tests | 512 s | 336 passed, 28 Brian2 deprecation warnings; the 7 new ones in `tests/test_learning.py`, `tests/test_persistence.py`, `tests/test_bank.py` and `tests/test_model_identity.py` |
 

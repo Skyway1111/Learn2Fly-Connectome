@@ -2,7 +2,7 @@
 
 Step 7 compares [the bank](bank.md) with a coupled multiscale store on the same codes, and 19B
 keeps that store as the budgeted coupled-state control. Every number is a model result from
-`python bank.py --blocks state cascade`: `data/bank-step7-state-cascade.log` for the recorded
+`python -m learn2fly.learning.bank --blocks state cascade`: `data/bank-step7-state-cascade.log` for the recorded
 sizing and `data/bank-contracts-cascade.log`, bundle `bank-contracts-cascade`, for both sizings.
 The protocol, the patterns and the readout are the bank record's.
 
@@ -39,7 +39,7 @@ acquisition, every store comparison's requirement from step 9 on ([roadmap](../.
 are mostly fast traces that carry nothing across experiences
 ([experiments](experiments.md#three-accounts)), and the two chains a KC's compartments would
 carry take one drive. `bank.sizings` prints three accounts and runs the chain at both,
-`python bank.py --blocks state cascade`, 21 s, bundle `bank-contracts-cascade`:
+`python -m learn2fly.learning.bank --blocks state cascade`, 21 s, bundle `bank-contracts-cascade`:
 
 | Account | Rule | Cascade at the allocated match | Cascade at the independent match |
 |---|---:|---:|---:|

@@ -45,7 +45,7 @@ and a diluted response decays to that floor, which is where Hallem's own 10^-8 b
 
 ## Success criteria
 
-1. `python build_hallem.py` passes its calibration checks. Table S2's 10^-2 block equals Table
+1. `python -m learn2fly.build.build_hallem` passes its calibration checks. Table S2's 10^-2 block equals Table
    S1's rows exactly, DoOR's `Hallem.2006.EN` equals Table S1 plus the spontaneous rate, and
    the ten odour vectors' mean pairwise distance falls with every decade, as Fig 7C shows.
 2. The fit reports per-receptor residuals with each receptor's point count, and a held-out
@@ -53,7 +53,7 @@ and a diluted response decays to that floor, which is where Hallem's own 10^-8 b
 3. A dilution table off GPU: the fraction of glomeruli above 0.9 R_max and the similar and
    dissimilar pairs' ORN-rate and PN-rate r per dilution, on the fitted model and on the linear
    scaling side by side, reproducing step 6's 12 to 31%, 0.93, 0.42, 0.72 and 0.70.
-4. `python representation.py --bank --dilution X` at the recorded dilutions, six seeds, at the
+4. `python -m learn2fly.mushroom_body.representation --bank --dilution X` at the recorded dilutions, six seeds, at the
    loading control: recruitment on Turner's criterion, reliability first, similar and
    dissimilar z, the ratio and reuse, beside step 6's 4.2%, 0.916, 0.553 and 1.66.
 5. The verdict as the roadmap declares it, and a one-command rerun for after the per-family KC

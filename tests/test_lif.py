@@ -12,9 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import connectome
-import lif
-import parallel
+from learn2fly.core import connectome, lif, parallel
 from tests.conftest import TEST_R, TEST_SYNAPSES
 
 if TYPE_CHECKING:
@@ -458,7 +456,7 @@ def test_an_experience_split_in_two_launches_is_the_whole_one_on_the_cpu(
     sub5k: connectome.Connectome, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The session's state carries every cell, resource and ring event across a launch."""
-    import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
 
     monkeypatch.setattr(parallel.gpu, "available", lambda: False)
     c = sub5k
@@ -497,7 +495,7 @@ def test_a_session_carries_pending_inputs_and_restores_them(
     monkeypatch: pytest.MonkeyPatch,
     backend: str,
 ) -> None:
-    import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
 
     if backend == "f64" and not parallel.gpu.available():
         pytest.skip("no CUDA device or toolkit")
@@ -567,7 +565,7 @@ def test_a_session_carries_pending_inputs_and_restores_them(
 
 def test_a_keyed_stream_draws_the_same_raster_at_any_experience_count() -> None:
     """Two probes a pairing apart share a raster under one key; the counter's streams do not."""
-    import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
 
     seed = session.experience_seed
     assert seed(3, 0, "probe") == seed(3, 7, "probe") == seed(3, 7, key="probe")
@@ -584,7 +582,7 @@ def test_a_censored_launch_ends_the_session_until_a_snapshot_is_restored(
     fan_in: Callable, monkeypatch: pytest.MonkeyPatch, backend: str
 ) -> None:
     """Past the cap the session stops at that launch, refuses to go on, and `restore` revives it."""
-    import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
 
     if backend == "f64" and not parallel.gpu.available():
         pytest.skip("no CUDA device or toolkit")

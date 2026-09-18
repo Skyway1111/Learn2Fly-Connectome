@@ -9,18 +9,15 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-import conditioning
-import lif
-import parallel
-import plasticity
-import session
-from plasticity import Compartments, Rule
+from learn2fly.core import lif, parallel, session
+from learn2fly.learning import conditioning, plasticity
+from learn2fly.learning.plasticity import Compartments, Rule
 from tests.test_lif import DELIVERED, FORCE_EVERY_STEP, P
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import connectome
+    from learn2fly.core import connectome
 
 C = len(plasticity.COMPARTMENTS)
 G4, G5 = plasticity.COMPARTMENTS.index("g4"), plasticity.COMPARTMENTS.index("g5")
@@ -530,9 +527,9 @@ def test_forked_branches_batch_exactly_as_they_run_one_after_another(
     """Six intervals in one launch against six sessions: one record, one set of strengths."""
     # `Session.fork` tiles the state and the rule along the run axis, so a branch carries the
     # history the fork was taken at. All of them run the same `ms`: one state, one block phase.
-    import conditioning  # noqa: PLC0415 - the circuit and its probe
-    import learning  # noqa: PLC0415 - the cue, the shot and the tonic stimuli
-    import reflexes  # noqa: PLC0415 - PARAMS
+    from learn2fly.learning import conditioning  # noqa: PLC0415 - the circuit and its probe
+    from learn2fly.learning import learning  # noqa: PLC0415 - the cue, the shot and the tonic stimuli
+    from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
 
     monkeypatch.setattr(parallel, "PRECISION", "f64")
     circ = conditioning.circuit(full)

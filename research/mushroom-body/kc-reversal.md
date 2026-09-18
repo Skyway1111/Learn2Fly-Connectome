@@ -50,7 +50,7 @@ GABA-B route pinned at the hold below.
 
 ## The Inada rows at the hold
 
-Model result, `python kenyon.py --held --circuit`, seed 0, the bounded circuit at the 120 MOhm
+Model result, `python -m learn2fly.mushroom_body.kenyon --held --circuit`, seed 0, the bounded circuit at the 120 MOhm
 reference APL. Logs: `data/kenyon-step7-ei-inada.log` at the declared value,
 `data/kenyon-step7-ei-60.log` and `data/kenyon-step7-ei-109.log` at the two arms.
 
@@ -142,7 +142,7 @@ with the refractory windows marked would separate the two.
 
 ## The odour representation at the reversal
 
-Model result, `python representation.py --bank --apl`, 25 stimuli, six trials, 4,061 KCs,
+Model result, `python -m learn2fly.mushroom_body.representation --bank --apl`, 25 stimuli, six trials, 4,061 KCs,
 `data/kenyon-step7-ei-bank.log`, no run censored, at the KCs' native rest and not Inada's hold.
 Step 6's column is the same command at the network `E_I` -60, `data/kenyon-step6-bank.log`.
 "Similar z" is the Turner-binary axis.
@@ -186,7 +186,7 @@ The KC row of `lif.GABA_B_ROUTES` was solved at `lif.E_I` -60 and the a/b rest, 
 at -60 left GABA-A no driving force. `build_receptors.hyperpolarisation` reads the family's own
 reversal and the KC protocol runs under `kenyon.preparation`, Inada's -60 mV hold at -78.4. The
 slow increment share moves from 0.000576 to 0.00832, fast 0.013 nS and slow 0.0001 nS per
-light event; the PN and LN rows do not move. `python representation.py --bank --apl` at the
+light event; the PN and LN rows do not move. `python -m learn2fly.mushroom_body.representation --bank --apl` at the
 rebuilt pin, `data/kenyon-step7-gabab-bank.log`: the six arms that do not read the row reproduce
 `data/kenyon-step7-ei-bank.log` to the printed precision, and the arm that does moves.
 

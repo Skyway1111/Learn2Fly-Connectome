@@ -64,7 +64,7 @@ protocols and marks the comparison with Yang's number unsupported.
 
 ## The reruns
 
-`python persistence.py`, six seeds, 619 s, `data/persistence-contracts.log` and
+`python -m learn2fly.learning.persistence`, six seeds, 619 s, `data/persistence-contracts.log` and
 `data/persistence-step9.parquet`, bundle `persistence-contracts`, code `100bfbbe5c9c30e9`. Exit 1,
 30 of 36 scored bounds hold, 2 unsupported. Every block whose logic did not change, the matched
 histories, the proactive interference, the DopR2 baseline, Berry's windows, the explant and the
@@ -88,7 +88,7 @@ reminders contract the contrast fifteen-fold where the 1 s reminders took a quar
 draw of six: the affine erasure scales with the reminder's spikes. Both arms are reduced
 diagnostics, and the comparison with Yang's 0.537 prints unsupported.
 
-`python bank.py --blocks state cascade`, 21 s, `data/bank-contracts-cascade.log`, bundle
+`python -m learn2fly.learning.bank --blocks state cascade`, 21 s, `data/bank-contracts-cascade.log`, bundle
 `bank-contracts-cascade`. The allocated sizing reproduces the recorded cascade rows to the digit.
 At the independent sizing the chain has one variable, 0.041 of A's signal at 10 min and the noise
 after ([the cascade](../learning/cascade.md)).

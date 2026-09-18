@@ -8,7 +8,7 @@ fires the PN or explains Gouwens' somatic f-V. A number below is a model result 
 labelled an observation. The [plan](../../docs/plans/2026-09-17-pn-measurement.md) holds the
 decisions and the criteria declared before the runs.
 
-Runs: `python pn.py` (`data/pn-step10.log`, 7 s) and `python siz.py`, three seeds by 3 s
+Runs: `python -m learn2fly.olfaction.pn` (`data/pn-step10.log`, 7 s) and `python -m learn2fly.olfaction.siz`, three seeds by 3 s
 (`data/siz-step10.log`, `data/siz-step10.parquet`, 226 s). Bundle `siz-step10`.
 
 ## The verdict

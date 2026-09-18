@@ -86,8 +86,8 @@ probed cell through the loop, which was already near zero. If the calyx figures 
 
 ### Results, 9a
 
-`python kenyon.py` and `python kenyon.py --gain 0.005`, seed 0, `data/kenyon-9a.log` and
-`data/kenyon-9a-gain0.005.log`; `python reflexes.py --gain g --no-null --seeds 3` over the
+`python -m learn2fly.mushroom_body.kenyon` and `python -m learn2fly.mushroom_body.kenyon --gain 0.005`, seed 0, `data/kenyon-9a.log` and
+`data/kenyon-9a-gain0.005.log`; `python -m learn2fly.validation.reflexes --gain g --no-null --seeds 3` over the
 grid, `data/reflexes-9a-gain*.log`; the KC rest rate and the first spikers from a probe on the
 rest trial at seed 0. Read on 2026-09-13 after the prediction above was committed (`2f57d87`).
 
@@ -129,7 +129,7 @@ They did not uniquely identify synaptic gain as the cause.
 
 `reflexes.PARAMS` is the class defaults at gain 0.0565 (15a's phase B), 11.3 times 9a's quiet
 gain 0.005 on the same resistances, and the eLN limbs are zero through `ROUTES` since 9f, so
-the brain rests. Committed before `python kenyon.py` runs on it:
+the brain rests. Committed before `python -m learn2fly.mushroom_body.kenyon` runs on it:
 
 - Every run completes: the brain at this gain rests at 0.003 Hz and the Kenyon stimuli are
   local drives.
@@ -152,7 +152,7 @@ The original claim that a whole-cell APL could not produce those rows at any gai
 
 ### Results at the frozen model
 
-`python kenyon.py`, seed 0, `data/kenyon-15a-B.log`, no run censored.
+`python -m learn2fly.mushroom_body.kenyon`, seed 0, `data/kenyon-15a-B.log`, no run censored.
 
 | row | predicted | read | recorded |
 |---|---|---|---|

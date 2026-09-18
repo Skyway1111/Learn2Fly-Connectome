@@ -4,8 +4,8 @@ from dataclasses import replace
 
 import numpy as np
 
-import lif
-import operating
+from learn2fly.core import lif
+from learn2fly.olfaction import operating
 
 
 def test_vm2_epsc_train_subtracts_each_events_baseline(fan_in, monkeypatch) -> None:

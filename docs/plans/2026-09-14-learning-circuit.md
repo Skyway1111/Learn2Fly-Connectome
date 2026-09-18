@@ -24,7 +24,7 @@ and from Hige 2015's author manuscript, fetched the same day.
 `_integrate`, which lists this step's crossings, then appends the raster's forced spikes
 without a membership check. A driven central cell (`Stimulus.driven`, so `frozen > 0`)
 that crosses on the step its forced spike lands is reset twice, pushed twice onto the ring,
-depleted twice, and recorded twice. `gpu/kernel.cu` line 225 tests `crossed || forced`
+depleted twice, and recorded twice. `learn2fly/core/cuda/kernel.cu` line 225 tests `crossed || forced`
 and makes one event. Reproduction: with release 0.2 the CPU leaves `x` at 0.64, CUDA at 0.8.
 
 **Defect: censored continuation.** `_kernel` returns at the first step after the cap, but
@@ -156,7 +156,7 @@ are, because neither drives a central cell.
 
 ### C. Measurements, predictions first
 
-The predictions below are committed before `python conditioning.py` runs. Per gamma-KC
+The predictions below are committed before `python -m learn2fly.learning.conditioning` runs. Per gamma-KC
 spike onto the right MBON05 dendrite the model adds about 20 synapses times 0.00565 nS,
 0.11 nS on a 5 ms decay, 0.04 pC at a -60 mV hold.
 
@@ -189,7 +189,7 @@ censored run is a flag in the table, never a rate.
 | `research/mushroom-body/circuit.md` | The `compartment` column and its validation, with a pointer to the record for the counts |
 | `docs/simulation/state-and-integration.md` | The two limits removed. The dedupe and the `-1` sentinel described in the step order |
 | `docs/simulation/numerical-findings.md` | Two root-cause bullets and the soma-side trap |
-| `docs/simulation/backends.md`, `verification.md` | The "uncovered exception" and "remain open" lines removed. `python conditioning.py` and the test file listed |
+| `docs/simulation/backends.md`, `verification.md` | The "uncovered exception" and "remain open" lines removed. `python -m learn2fly.learning.conditioning` and the test file listed |
 | `research/validation/status.md` | The issue row closed. The frozen learning-circuit identity beside the model configuration |
 | `TRAPS.md`, `architecture.md`, `benchmarks.md`, `research/assets/mushroom-body.md` | Pointer rows, the module row under learning, the walls, the log, and the builder column |
 | `to-do.md` | Item 1 marked complete with the record's path. Step 2's first line reads the frozen identity |
@@ -206,8 +206,8 @@ censored run is a flag in the table, never a rate.
 
 ## Complete when
 
-`python -m pytest tests` is green with the four new tests. `python build_mb_synapses.py`
-prints the compartment split with MBON05 above 95% gamma4. `python conditioning.py` writes
+`python -m pytest tests` is green with the four new tests. `python -m learn2fly.build.build_mb_synapses`
+prints the compartment split with MBON05 above 95% gamma4. `python -m learn2fly.learning.conditioning` writes
 `data/conditioning-step1.log` with the identity, every prediction row read beside its
 prediction, no censored run in the frozen protocol, the efficacy-0.2 level separated from 1
 beyond the trial spread on the primary readout, and paired equal to unpaired. The documents

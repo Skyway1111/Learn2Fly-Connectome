@@ -7,12 +7,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-import kazama
-import lif
-import operating
+from learn2fly.core import lif
+from learn2fly.olfaction import kazama, operating
 
 if TYPE_CHECKING:
-    import connectome
+    from learn2fly.core import connectome
 
 
 def test_the_detector_counts_events_by_onset_and_reads_each_from_its_own_baseline() -> None:

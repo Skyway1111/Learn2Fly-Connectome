@@ -1,9 +1,8 @@
 import numpy as np
 
-import build_kazama
-import kenyon
-import lif
-import pathway
+from learn2fly.build import build_kazama
+from learn2fly.core import lif
+from learn2fly.mushroom_body import kenyon, pathway
 
 
 def test_an_arm_moves_only_the_kc_thresholds_and_restores_every_row(full) -> None:

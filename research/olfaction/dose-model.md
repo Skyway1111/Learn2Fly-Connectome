@@ -153,7 +153,7 @@ makes the pair more alike, so it cannot be why the pair misses Chen's 0.52.
 
 ## The bank: dilution against the Kenyon-cell reversal and the APL's strength
 
-Model result, `python representation.py --bank --seeds 6` over 25 stimuli, six trials, 4,061
+Model result, `python -m learn2fly.mushroom_body.representation --bank --seeds 6` over 25 stimuli, six trials, 4,061
 KCs, the loading control's 15 MOhm whole cell. No run censored on any arm. Pair z is the
 Turner-binary axis; the repeat is its split-half over the six trials. The `E_I` -60 columns are
 `data/odour-step7-dose-bank.log` and are superseded by the held ones beside them: master now
@@ -239,7 +239,7 @@ variability.
 
 ## Rerun
 
-    python C:/Users/skywa/.claude/tools/gpu-run.py --label dose -- python representation.py \
+    python C:/Users/skywa/.claude/tools/gpu-run.py --label dose -- python -m learn2fly.mushroom_body.representation \
         --bank --seeds 6 --held --dilution=-2.0 --dilution turner --dilution turner-declared \
         --dilution chen --dilution chen-declared
 

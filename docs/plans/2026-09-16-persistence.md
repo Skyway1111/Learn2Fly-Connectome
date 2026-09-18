@@ -21,7 +21,7 @@ carries the [requirements every step from 9 carries](../../to-do.md#requirements
 | Storage against expression | `Connectome.silenced` on the outputs during acquisition and during a retention window, on keyed rasters. The block reads the rule's state and the expressed charge apart |
 | Parallel against transfer | The outputs silenced through a pairing and the interval after it. If the rule's state comes back bit identical, expression drives no write anywhere and no second compartment can add to that, so the bank circuit's two columns are not run. Ichinose 2015's 1 h block is the target the row is read against |
 | Handler Fig S3A | `build_handler.py` digitizes the explant's ten post-pairing reads at 0.5 min as panel `S3A`. If the render cannot be read against the panel's own axis, no number enters and the row says so |
-| Bundles | `python model_identity.py --bundle` per report, labels `induction-step9` and `persistence-step9` |
+| Bundles | `python -m learn2fly.core.model_identity --bundle` per report, labels `induction-step9` and `persistence-step9` |
 
 ## Rows
 
@@ -55,8 +55,8 @@ carries the [requirements every step from 9 carries](../../to-do.md#requirements
 | Step | Command | Evidence |
 |---|---|---|
 | Cheapest first | `python -m pytest tests/test_persistence.py` | the matched construction and the silencing arms |
-| The induction rows | `python induction.py` | `data/induction-step9.log`, bundle `induction-step9` |
-| The persistence rows | `python C:/Users/skywa/.claude/tools/gpu-run.py --label persistence -- python persistence.py` | `data/persistence-step9.log`, bundle `persistence-step9` |
+| The induction rows | `python -m learn2fly.learning.induction` | `data/induction-step9.log`, bundle `induction-step9` |
+| The persistence rows | `python C:/Users/skywa/.claude/tools/gpu-run.py --label persistence -- python -m learn2fly.learning.persistence` | `data/persistence-step9.log`, bundle `persistence-step9` |
 | Suite | `python -m pytest tests` | every other step's rows bit identical |
 
 The plan is complete when both records hold their rows at most 250 lines each with their

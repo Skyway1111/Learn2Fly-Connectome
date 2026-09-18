@@ -1,9 +1,9 @@
 # Step 9's induction rows: the start, the dose, the window, the messengers, the sensor
 
-Roadmap step 9's rows 1 to 3. Every number is a model result from `python induction.py` on
+Roadmap step 9's rows 1 to 3. Every number is a model result from `python -m learn2fly.learning.induction` on
 `learning.OneKC`, the repository kernel on one KC and its tiling DAN cells, unless labelled
 otherwise. Evidence: `data/induction-step9.log` and `.parquet`, bundle `induction-step9`; the
-network rows are `data/learning-step9-arms-network.log`, `python learning.py --blocks handler,arms`
+network rows are `data/learning-step9-arms-network.log`, `python -m learn2fly.learning.learning --blocks handler,arms`
 at six seeds on the frozen rule `dfacca024c1686ca`. **Every one-KC row refits the two gains on
 Handler's pins at its own constants**, so the instrument's rule is not the frozen one and the
 log's identity line names both. The plan is
@@ -38,7 +38,7 @@ gains move that ordering. Only the rule's form can.
 
 ## What each item moves
 
-`python induction.py --blocks ceiling rates start`. The Handler rows are the six intervals
+`python -m learn2fly.learning.induction --blocks ceiling rates start`. The Handler rows are the six intervals
 through `learning.bounds`; the Hige rows are gamma1pedc's at one tiling cell.
 
 | Item | Handler's rows | Hige's rows |
@@ -58,7 +58,7 @@ fitted gain, and the Hige rows' improvement at the rest is now measured beside i
 
 ## The dose and the window
 
-`python induction.py --blocks dose window`, from each column's own rest.
+`python -m learn2fly.learning.induction --blocks dose window`, from each column's own rest.
 
 The write against the pulse count at 2 Hz, of the resting strength, at the adopted 100 ms
 clearance:
@@ -95,7 +95,7 @@ state that outlasts both by two orders of magnitude.
 
 ## Row 2: the messengers, with no refit
 
-`python induction.py --blocks messengers` and `python learning.py --blocks handler,arms`, the
+`python -m learn2fly.learning.induction --blocks messengers` and `python -m learn2fly.learning.learning --blocks handler,arms`, the
 network at six seeds. Handler's Figs 6B, 6D, 6F and 6G are held out: no fit has seen them. Fig
 5E's shapes are development data, since `tau_i`, `tau_a`, `tau_e` and `beta` were fitted to
 them.
@@ -133,7 +133,7 @@ and no refit reaches it.** Three separate failures, each naming a missing operat
 
 ## Row 3: the sensor bracket
 
-`python induction.py --blocks sensor`. `learning.sensor` pins `vmax` so that the fluorescence,
+`python -m learn2fly.learning.induction --blocks sensor`. `learning.sensor` pins `vmax` so that the fluorescence,
 not the dopamine, e-folds at Handler's Fig 5C 1.9 s.
 
 **Sun's slice constant is refuted by Handler's own trace.** A sensor cannot decay faster than
@@ -164,7 +164,7 @@ The one-KC instrument averages background draws where the network averages its c
 bank's entry measured the two within 0.009 on one read schedule. The dose and window rows run
 on the silent background, Handler's explant condition, from each column's tonic rest. The
 gamma1pedc and alpha2sc tiling counts are the graph's, printed by
-`python learning.py --blocks alpha2sc`, and no source pins either compartment's dose per spike.
+`python -m learn2fly.learning.learning --blocks alpha2sc`, and no source pins either compartment's dose per spike.
 The messenger rows compare a model observable in arbitrary units with a fluorescence ratio, so
 every messenger row is a share of wild type and never an amplitude. Vrontou's baselines are
 mean traces from six PPL1 types, and no source gives a PAM baseline: `learning.TONIC` still

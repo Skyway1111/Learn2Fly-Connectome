@@ -3,9 +3,9 @@
 The constants here are step 2's. [Bounded rule](bounded-rule.md) records step 3's refit and resting measurements.
 Step 2's record: the rule `plasticity.py` runs on the session's spike record, its constants
 with their sources, the one shot, the development and held-out split, every measured block
-of `python learning.py`, and what missed. Evidence: `data/learning-fit.log` (the fit),
+of `python -m learn2fly.learning.learning`, and what missed. Evidence: `data/learning-fit.log` (the fit),
 `data/learning-step2.log` (the report, six seeds), `data/handler-2019/handler.parquet` with
-its overlays (`python build_handler.py`), `data/tests-step2-learning.log`. The circuit and
+its overlays (`python -m learn2fly.build.build_handler`), `data/tests-step2-learning.log`. The circuit and
 its readout are the [circuit baseline](circuit-baseline.md); the biology is in
 [mechanisms](mechanisms.md).
 
@@ -48,7 +48,7 @@ count per cell, so one spike per pulse is an assumption.
 
 ## The constants and their sources
 
-`plasticity.RULE`, hash `f5d8dd287435ebc9`, from `python learning.py --fit`
+`plasticity.RULE`, hash `f5d8dd287435ebc9`, from `python -m learn2fly.learning.learning --fit`
 (`data/learning-fit.log`), which reads Handler-geometry rasters through the rule on the full
 circuit's compartments: the frozen 38-cell cue at 20 Hz for 500 ms, the 31 gamma-4 cells once
 per pulse, six seeds, the read on the 38 cued edges onto MBON05. The fit never sees a network

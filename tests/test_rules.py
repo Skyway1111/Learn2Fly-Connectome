@@ -10,10 +10,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-import connectome
-import lif
-import operating
-import parallel
+from learn2fly.core import connectome, lif, parallel
+from learn2fly.olfaction import operating
 from tests.conftest import TEST_R, TEST_SYNAPSES
 from tests.test_lif import DELIVERED, FORCE_EVERY_STEP, P, block_end, response, steps_of
 

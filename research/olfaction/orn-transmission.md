@@ -1,6 +1,6 @@
 # ORN-to-PN transmission and input statistics, step 11
 
-Model results from `python build_trains.py`, `python synapse.py` and `python census.py` at
+Model results from `python -m learn2fly.build.build_trains`, `python -m learn2fly.olfaction.synapse` and `python -m learn2fly.olfaction.census` at
 revision `a446965`, code `67e07c5e4d782257`, graph `58341e48b057d6d5`, rules
 `38c6320a9edfc7b7`. The log is `data/census-step11.log`, the bundle `synapse-step11`, the plan
 [2026-09-17-orn-transmission](../../docs/plans/2026-09-17-orn-transmission.md). The instruments
@@ -193,8 +193,8 @@ another, so a reading changes no spike. The recorded scale is 7.2 to 9.0 mV of t
 
 - **A `lif` proposal, not a change made.** K is DM4's synapse and S1 is VM2's. A
   `lif.DEPRESSION` row per recorded ORN type would carry each, and the other 50 glomeruli would
-  keep K as an assumption. It moves the rules hash, so it lands with `python operating.py
-  --pins`, `python reflexes.py` and `python physiology.py` beside it.
+  keep K as an assumption. It moves the rules hash, so it lands with `python -m learn2fly.olfaction.operating
+  --pins`, `python -m learn2fly.validation.reflexes` and `python -m learn2fly.validation.physiology` beside it.
 - **The high-rate regime is unidentified.** No form here may be extrapolated past 20 Hz. The
   transform's failures sit there. The open experiment is Fig 9B's four current traces and Fig
   8E's, digitized, and a form whose peak and charge separate.
