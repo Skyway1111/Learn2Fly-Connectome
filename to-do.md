@@ -60,36 +60,17 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, the contract repair, step 0, and 12R are in [history.md](history.md). 13A and 19A run
-alongside one another where dependencies permit, 9R follows them, and 14, 13B and 15 to 19C wait.
-The odour-driven rows run at `kenyon.FRAME`, Inada's frame
-([KC frame](research/mushroom-body/kc-frame.md)), whose class order and level 13A owns. "Re-evaluate" means the roadmap changes before the next
-step starts, with the reason recorded in the step's topic document.
-
-### 13A. The learning loop's physiology, with 14's sign and gain tests. Now
-
-The gamma compartments' MBON-to-DAN routes come first, since 14 needs them, and every adopted
-change prints `python -m learn2fly.validation.physiology` at the frozen identity with each moved row. The sign test:
-silence MBON05 alone against MBON21 and MBON29 alone, read the gamma-4 DANs monosynaptically and
-with the network live, against Cohn 2015 Fig 3D by sign; no DAN has to be a scalar
-prediction-error unit, since Jiang and Litwin-Kumar's error is a population mode. The gain test:
-KC-to-MBON conductance, MBON input resistance, APL loading and observation geometry discriminated
-together against Hige's gamma1pedc trace at matched cell type, cue and hold, never against 200 pA
-as a universal target, no candidate adopted without a second observable. Probes draw one keyed
-raster and the loop reruns at 10 ms. Uncertain receptor routes stay explicit alternatives, never a
-silent zero from transcript non-detection, and the bilateral PPL1 dose stays an open choice. Plan
-[2026-09-16-induction](docs/plans/2026-09-16-induction.md).
-
-- If the network read reverses the monosynaptic sign under MBON05's silencing: Cohn's excitation
-  is multisynaptic; continue on the frozen sign with the route named.
-- If only the cholinergic pair's silencing moves the DANs: the teacher is MBON21 and MBON29.
-- If no arm moves the DANs at the frozen strengths: the gain test decides which strength is
-  missing before 14 continues. A localized failure with its discriminating measurement is an exit.
-
-**Complete when:** a constrained functional output and feedback range exists, or the failure is
-localized with the measurement that would resolve it, at one identity with its scorecard.
+Steps 1 to 12, the contract repair, step 0, 12R and 13A are in [history.md](history.md). 19A runs
+now, 9R follows it, and 14, 13B and 15 to 19C wait. The odour-driven rows run at `kenyon.FRAME`,
+Inada's frame ([KC frame](research/mushroom-body/kc-frame.md)), whose class order stays open on a
+local APL, while the KC-to-MBON level is 13A's `loop.LEVEL`
+([loop physiology](research/learning/loop-physiology.md)). "Re-evaluate" means the roadmap changes
+before the next step starts, with the reason recorded in the step's topic document.
 
 ### 19A. The old/new/lure baseline. Now
+
+The output runs at 13A's candidate, `loop.LEVEL` 6.381 with `loop.APL_AT` 0.5, where MBON05 fires
+under an odour, and the frozen level is the reference arm.
 
 [The behavioural benchmark](research/learning/experiments.md#the-continual-learning-benchmark) on
 the frozen rule, before any mechanism is selected: learn A, test a similar untrained lure, learn B
@@ -157,7 +138,13 @@ recovery and intervention rows discriminate the remaining candidates.
 
 ### 14. Replace commanded reinforcement with an identified teacher
 
-Enters on 13A's output and 19A's stream. Connect the identified sensory reinforcement pathway
+Enters on 13A's candidate and 19A's stream. Both MBON05-to-DAN receptor routes travel with it,
+since the frozen route holds Cohn's gamma-2 and gamma-3 signs while the excitatory alternative
+holds gamma-4's and gamma-5's, and they give the loop opposite directions: one pairing moves the
+DANs' reinforcement response +0.024 spikes per cell per pulse through the frozen route and -0.324
+through the excitatory one, where the untrained cue alone already drives them to 74.8 spikes, so a
+cue-only read writes. MBON05's output is read under both resistances until one is recorded
+([loop physiology](research/learning/loop-physiology.md)). Connect the identified sensory pathway
 through step 8's loop. Hold induction fixed and compare the clamped teacher with the autonomous
 one on the same measured DAN pattern, then hold the teacher fixed across induction models, so a
 defect in one cannot hide in the other. Read cue, outcome, omission and feedback responses before

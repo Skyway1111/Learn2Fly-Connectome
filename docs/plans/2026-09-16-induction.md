@@ -1,5 +1,8 @@
 # Step 9's induction rows and step 14's sign and gain rows
 
+Step 13A ran item 14's two experiments under its own plan,
+[2026-09-17-loop](2026-09-17-loop.md), which supersedes the sign and gain rows below.
+
 Execution plan for [to-do item 9](../../to-do.md) rows 1 to 3 and item 14's two narrow
 experiments, on the frozen rule `plasticity.RULE`, hash `dfacca024c1686ca`, and the frozen
 gamma-4 circuit `conditioning.FROZEN`. Records: `research/learning/induction.md` for 9, the

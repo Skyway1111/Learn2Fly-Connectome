@@ -141,8 +141,8 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/kazama-step12-fig8c.log](../../data/kazama-step12-fig8c.log) | run record | 13,381 |
 | [data/papers/kazama-wilson-2008/gr8_lrg.jpg](../../data/papers/kazama-wilson-2008/gr8_lrg.jpg) | source figure | 425,612 |
 | [data/papers/kazama-wilson-2008/gr9_lrg.jpg](../../data/papers/kazama-wilson-2008/gr9_lrg.jpg) | source figure | 250,984 |
-| [synapse.py](../../synapse.py) | maintained experiment, step 11 | 17,115 |
-| [census.py](../../census.py) | maintained experiment, step 11 | 14,219 |
+| [learn2fly/olfaction/synapse.py](../../learn2fly/olfaction/synapse.py) | maintained experiment, step 11 | 17,133 |
+| [learn2fly/olfaction/census.py](../../learn2fly/olfaction/census.py) | maintained experiment, step 11 | 14,246 |
 | [tests/test_synapse.py](../../tests/test_synapse.py) | maintained test | 4,886 |
 | [data/kazama-2008/trains.parquet](../../data/kazama-2008/trains.parquet) | source/derived dataset | 28,943 |
 | [data/kazama-2008/pairs.parquet](../../data/kazama-2008/pairs.parquet) | source/derived dataset | 17,314 |
@@ -154,7 +154,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/census-step11.log](../../data/census-step11.log) | run record | 13,756 |
 | [data/synapse-step11.parquet](../../data/synapse-step11.parquet) | source/derived dataset | 6,073 |
 | [data/census-step11.parquet](../../data/census-step11.parquet) | source/derived dataset | 13,391 |
-| [traces.py](../../traces.py) | maintained experiment, step 12 | 11,827 |
+| [learn2fly/olfaction/traces.py](../../learn2fly/olfaction/traces.py) | maintained experiment, step 12 | 11,866 |
 | [data/traces-step12.log](../../data/traces-step12.log) | run record | 2,520 |
 | [data/traces-step12.parquet](../../data/traces-step12.parquet) | source/derived dataset | 5,900 |
 | [data/build-trains-step12.log](../../data/build-trains-step12.log) | run record | 23,167 |

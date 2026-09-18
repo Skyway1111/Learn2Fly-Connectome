@@ -13,6 +13,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Interference and selective writing on the silent background](interference.md).
 - [The mAChR-B gate as a rule form, and the sourced weak rate](gate.md).
 - [The teaching loop: the MBON's reversal, the KC-to-MBON pin, the MBON-to-DAN feedback](teaching-loop.md).
+- [The loop's physiology: Cohn's sign, Hige's gain, and the declared level](loop-physiology.md).
 - [Retention under tonic activity: the contrast benchmark and the stream](retention.md).
 - [The compartment bank: a fast gamma and a slow alpha store under one rule form](bank.md).
 - [The cascade: Benna and Fusi's coupled store at the allocated and the independent account](cascade.md).

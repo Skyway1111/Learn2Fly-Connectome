@@ -696,20 +696,20 @@ simulation	data/tests-step1-learning.log	run record	642
 vision	data/waveform-8a.log	historical run record	9566	
 vision	data/waveform-predict.log	historical run record	2648	
 vision	data/waveform.log	historical run record	10353	
-anatomy	build_graph.py	maintained builder/digitizer	3845	9791b5de6d46551ac2abad7572aba710015499668b729e6816e724f6d856bb55
-validation	build_heldout.py	maintained builder/digitizer	5222	0f2a1c0fdf6f07c315e0667eb0ed0ef53bdefdb25e5c9deaa2b677a91178bd24
-vision	build_waveform.py	maintained builder/digitizer	8655	23f15f672c99ae6d30469fc4701950168746f1e96f33840a8628ab87b349950c
-validation	build_propagation.py	maintained builder/digitizer	4496	b2c149d362066153b2c21784ba5a66270af6c7811d00736e0ec47a8de0c58f7c
-mushroom-body	build_kenyon.py	maintained builder/digitizer	4567	3c1a23094cbc4d5605ccd12a7580ac064080a641f3fe2fdc5788f9b8bd9eaa0f
-mushroom-body	build_mb_synapses.py	maintained builder/digitizer	9415	fd1c5b263d0b0691c311b7f4f92a0d580e9f9042d9577289f31f0b435e074793
-mushroom-body	conditioning.py	maintained experiment	27552	483d5833d38be350d031a1948a1bed144b9472c80a4f42ac6ed43eb3da1cade1
-olfaction	build_spontaneous.py	maintained builder/digitizer	8186	e928a2cd30f8954e8cb2581d09e4cd97129665ac08da3ccfbb244c904d2b9b92
-olfaction	build_nagel.py	maintained builder/digitizer	3794	565e9860e59e1feef596f4001fe97c3a0b06420c63eedcda805b3cb672acd83b
-olfaction	build_receptors.py	maintained builder/digitizer	17455	4a2d6e97b5bf4bf8a674c57422c9223c5cbbeaf2a8ae436cae713d1933d2418e
-anatomy	build_routes.py	maintained builder/digitizer	10544	ec5d7fe9b78243d9a9ba8593c4f315193b4b8f3aaeb25061b51877fd73b9ad08
-olfaction	build_odour.py	maintained builder/digitizer	3274	3bd312b6f0cd0e61d17bcd0060f1a2bef28ba1900d7973054bc84595ae6cb64b
-olfaction	build_bhandawat.py	maintained builder/digitizer	7616	2214fbf4e10cf1100e2b6d3a21a81a4a1e0658c34c72f5fbafab3adc2c70b5b8
-olfaction	build_kazama.py	maintained builder/digitizer	28926	4706a3bafb74711b9290c2bc9a2c7e0fb48442a77d8892f93310728720584e77
+anatomy	learn2fly/build/build_graph.py	maintained builder/digitizer	4238	0cee714231e40a5f777640ceca22b0d600cc9eb888b261d21d8507c2db6835d2
+validation	learn2fly/build/build_heldout.py	maintained builder/digitizer	5208	7c45220d2168f9a537f6a2cfe5d9b3bf31aaef6661c7734c8f2a838136986035
+vision	learn2fly/build/build_waveform.py	maintained builder/digitizer	8662	756eb7bf8177459c57b71a9226db0a5484c8baad9625f69dcdd0c3da2909ea0a
+validation	learn2fly/build/build_propagation.py	maintained builder/digitizer	4522	68f237aee2357ec4cc4e09213d37c2c367542dd5921d9e5dc7326720366a440e
+mushroom-body	learn2fly/build/build_kenyon.py	maintained builder/digitizer	4596	50c3352f38d6075c6a4f8e6d40eee8d63688224ebc5aad62f4ae1e240af461b0
+mushroom-body	learn2fly/build/build_mb_synapses.py	maintained builder/digitizer	9479	143bf1488ea852e1d0ee5d685292faa15614898f512c7365c587dbb008d9124a
+mushroom-body	learn2fly/learning/conditioning.py	maintained experiment	28093	a345adab46c65b05840aa8326831f1d3287f7da447e491bfada35f056f1bf122
+olfaction	learn2fly/build/build_spontaneous.py	maintained builder/digitizer	8170	382313da42e3bd6bca675ae6b53487af90cd0a026055f6e519a726e4be7f315e
+olfaction	learn2fly/build/build_nagel.py	maintained builder/digitizer	3757	a49f55ec662e29f4e0036caf0106b067b70f8b19b0f19901dca915d7d10b5660
+olfaction	learn2fly/build/build_receptors.py	maintained builder/digitizer	17741	bb2780974f5a877146ea377cc190480c6c6e68819ad47225ad17159459c406fd
+anatomy	learn2fly/build/build_routes.py	maintained builder/digitizer	10507	c50becbc33c50faccc4440541a70ae0363bdf3f1a4a05a39338b8b092b149893
+olfaction	learn2fly/build/build_odour.py	maintained builder/digitizer	3262	5b2a7aff32f671183c49b68d9c3b3c98e61ac77645a5717903b32945cc89dd2d
+olfaction	learn2fly/build/build_bhandawat.py	maintained builder/digitizer	7602	7814efbea2f5afa8f45d9908648cbc7f2811fed7a9ee146cb3a80de683203a8c
+olfaction	learn2fly/build/build_kazama.py	maintained builder/digitizer	28930	b0169b1679a043f616825d8dee2e5804dac2612d65f8f8b8a7572a20f3bca809
 mushroom-body	data/conditioning-step2-entry.log	run record	23119	
 mushroom-body	data/conditioning-step2.log	run record	23174	
 mushroom-body	data/learning-fit.log	run record	2333	
@@ -742,11 +742,11 @@ mushroom-body	data/papers/hige-2015/main.xml	source morphology/model	143855
 mushroom-body	data/papers/hige-2015/NIHMS736536-supplement.pdf	source paper/supplement	2277004	f53940881ac7c56631b3f8bde0df9fa961fd7f943b8067c14186537adb9b5bb2
 mushroom-body	data/papers/hige-2015/NIHMS736536-supplement.txt	source text/supplement	11835	
 mushroom-body	data/papers/fetch_step2_supp.py	acquisition/analysis script	1754	bffe2d5b7a36ddbaec519d9596cb471977cdc5c416010bc3394b7d4aff7e821c
-mushroom-body	build_handler.py	maintained builder/digitizer	20551	0d0968b66b49031fc90bd879913127bdc3f2e1f9d02d7a0095b9764038077b74
-mushroom-body	learning.py	maintained experiment	80377	b83cd12641fe59d28dfa85528dfb79982bd91bea5ed8dc0a76cd1543234920d8
-mushroom-body	plasticity.py	maintained module	21829	022515d3988385bbf98114c6110ebc16c38dcbc82c70e479fdb5588bf6d63303
+mushroom-body	learn2fly/build/build_handler.py	maintained builder/digitizer	25057	2bd5f5177c1af880d09722c8c9143bdd0cd667f9dee0c58034228b292a5e53d5
+mushroom-body	learn2fly/learning/learning.py	maintained experiment	103195	c5961b0cc8102088fc116648398a6127299a37542e90de0919ce976bbd0aacf3
+mushroom-body	learn2fly/learning/plasticity.py	maintained module	37476	3561ae669eb86b93125efd6838d4e6feb2f717c7b75f8f70ef782338c93f60cc
 mushroom-body	tests/test_plasticity.py	maintained test	21466	726672b49089b20312d1a978ddf5063882860768970c7bd93ab3c250d08bb7f6
-mushroom-body	build_vrontou.py	maintained builder/digitizer	6161	541b963134aa905b13173c04a8a02afbc947ebd27904df2bbe6eca4188e36e77
+mushroom-body	learn2fly/build/build_vrontou.py	maintained builder/digitizer	6575	6b47437a4c412894901e7018d0b8b554b7aa30098675b151bbfe5d21387736f0
 mushroom-body	tests/test_learning.py	maintained test	4235	1f998378a9383b9d22ae19450b5b76c69801827b4cddd296aa453d2cab5c9954
 mushroom-body	data/build-vrontou.log	run record	3961	b270e0374fe0248495ca6138018da468ececf96f673317d5a70b45eabb31623b
 mushroom-body	data/build-mb-synapses-step3.log	run record	5927	95238a11da543a40995ee6c9913ab3d79094e5daf240ad81718cd69f12d98bb3
@@ -775,9 +775,9 @@ mushroom-body	data/learning-s4.parquet	source/derived dataset	28623	783d3c472421
 mushroom-body	data/learning-step3-attempt1.log	run record	28418	049c14cf8d64dd47f48786ee8e0fef6d4fb6575e041791e0f2c8ab7b9ac581d8
 mushroom-body	data/learning-step3-attempt2.log	run record	5047	96058ae00a15f99be554f86e0b084f5981d8b9c7b855a5e0a53dd1d2bdabb9d7
 mushroom-body	data/learning-step3.log	run record	30430	a4c55b918ddf6a587290bdce0723b447420127bbded26f879a108754e4102247
-mushroom-body	build_hige.py	maintained builder/digitizer	7913	6c192a69aabb004ecb33976061d1039488268def85d728968b896ef50a739247
+mushroom-body	learn2fly/build/build_hige.py	maintained builder/digitizer	15945	979889d6bf69ae588790863cc18933bdf50c6b6ae19934b112449eb10039f33d
 mushroom-body	data/hige-2015/figure-s2.png	source figure	65068	b38c59bd439aceb6eecdda32e2cb04e5031a1b0b062fb6d92aef61a9cc19eda2
-mushroom-body	data/hige-2015/hige.parquet	source/derived dataset	3558	fd7bd09cf76c2a4580026f339f188c9ae29b5adf515b4da23240dc53fe9e7c11
+mushroom-body	data/hige-2015/hige.parquet	source/derived dataset	3854	11bc081e4eed51b861f6e93fe59450607391eb3e29c9359256b07b7bf5f17aeb
 mushroom-body	data/hige-2015/overlay-fig-s2.png	derived figure/overlay	49597	b5cb374304a656ac987163d6bf32b23ea7863049785a6a1c91576483604c6d9f
 mushroom-body	data/build-hige.log	run record	1550	e02dedc3367b5c7abe224fadd9f75ed6a571d0d0aafdf203e82fe0c040069d7c
 mushroom-body	data/learning-candidates.log	run record	21002	4d5a622e951f7fc95f324026a82c9e7f3703583a8a4f16d1c95a4ee90dbd0620
@@ -796,10 +796,10 @@ mushroom-body	data/reflexes-step3-learning.log	run record	5368	c1f4f8a1fbe569e76
 mushroom-body	data/tests-step3-gpu-final.log	run record	133	dd1b4fc20b363d4c3dfa755b1caa1c15f9c38927f496221b8be59ce73a50c495
 mushroom-body	data/tests-step3-learning.log	run record	2035	ce2b9a583c6605b476fabd5a4751b75c9cf4d92cb56d936e9831803d15e7bf95
 mushroom-body	data/tests-step3-targeted.log	run record	102	551061165ca7f42de597f133ee825a9d90f92df4e17e0078854e8849139887c2
-mushroom-body	gpu.py	maintained module	16090	15f263a09e1ad8d9d7f93dc6c0a1f1aef70526e33511d6a196a502e9fe7d8e6d
-mushroom-body	lif.py	maintained module	47683	d5b75b41d02b5946c412c62270b3404a305e74a2a8787088d2ca8e315eb3c1eb
-mushroom-body	parallel.py	maintained module	6297	38d404f49ba1b7ecaf842bb871861f88236418db061295699d47f7581296d37b
-mushroom-body	session.py	maintained module	5695	5d01b1cfe9dcc90d5eb74f53ff2c26ee67fa8b5e86632a115748157e2b6f0eb3
+mushroom-body	learn2fly/core/gpu.py	maintained module	28012	f9497ddee0fe8c945c46097dfde0c968b494bfbbcdfe98f517313b3e86af81c4
+mushroom-body	learn2fly/core/lif.py	maintained module	49043	fab6c3638dc4dceaca472a926b48b668b88cfc98d65ae3bb03452455d7199384
+mushroom-body	learn2fly/core/parallel.py	maintained module	7922	1a7da29adeee41a33de7c18e218814e0cddfe2f2c5d825fb171b0c1dd03229b5
+mushroom-body	learn2fly/core/session.py	maintained module	9162	a5b2e5229c86843b91d6ebf33a0c74ec936cea30021263d55e94edb7a4da2924
 mushroom-body	tests/test_conditioning.py	maintained test	7169	43cae14e205e08e7b696bca552b10cec8b9adbf36f119984621e0d06fbf354a0
 mushroom-body	tests/test_gpu.py	maintained test	14137	4f244e25a55223a9de4bb37cb46d6c1938e3f24b1fdaebcddd2e3c03bdd39492
 mushroom-body	tests/test_rules.py	maintained test	13836	c865946f0a5905dc02e8e405d6fe303938bae3e20f2a1e36d9152848b07da3d2
@@ -812,11 +812,11 @@ olfaction-synapses	data/kazama-step12-fig8c.log	run record	13381
 olfaction-synapses	data/papers/kazama-wilson-2008/gr8_lrg.jpg	source figure	425612	8d0ba5264167d6e73e7698e3d434a54d50b10c4f7f06f61b0fdd861352b609dc
 olfaction-synapses	data/papers/kazama-wilson-2008/gr9_lrg.jpg	source figure	250984	877c82cce7d9d2ad8863c9dc9fad794f8e1ce9f1a46d02c303af4033f30e74a3
 mushroom-body	data/pathway-step12-entry.log	run record, step 12's entry audit	26603	
-mushroom-body	pathway.py	maintained experiment, step 12's entry	11712	0eeae2e9b01a67e8faef99b2f16bc46b67d2614e9b40f870055fd600837941f8
+mushroom-body	learn2fly/mushroom_body/pathway.py	maintained experiment, step 12's entry	19419	54d791a1744303774c4d73c530663d665fb3a09e27f66f96bc91961a3b9d5fbc
 mushroom-body	tests/test_pathway.py	maintained test	1166	19ddc779a9064ee1f00e7f5bc96d8a28af03d2f0111de38a8b393d7a03ff063d
-olfaction	build_trains.py	maintained builder/digitizer	26734	524e852d5c970c0c456eda37c00388a60a354005f09d4a2a53ca74180211d8a9
-olfaction-synapses	synapse.py	maintained experiment, step 11	17115	ca8f337fd519ed101b0ea1afa355a91fe0e6d25363b5dd369a547aa5dfb79fd0
-olfaction-synapses	census.py	maintained experiment, step 11	14219	26c480df5bbe3b22a440c3d02e1f6211df0b3dfb0fc747bc54584da9a8820698
+olfaction	learn2fly/build/build_trains.py	maintained builder/digitizer	26740	6434994f24a5426ffa539deb7bea892b3b59c9ebc19a2dcdc56f1bae966258cd
+olfaction-synapses	learn2fly/olfaction/synapse.py	maintained experiment, step 11	17133	e48eae640a53402b95c01ac2c4f63e2f0615589586a2a029c6692fc3413ce68c
+olfaction-synapses	learn2fly/olfaction/census.py	maintained experiment, step 11	14246	b890fd0355128edc6f115f904205aff9addeece86d60fc7bd1d446a4b702f669
 olfaction-synapses	tests/test_synapse.py	maintained test	4886	d9b0fc33c1ed193f1ac5bcf004eaf74c27143ae51b6c8ce0dbc2b0daae308ed6
 olfaction-synapses	data/kazama-2008/trains.parquet	source/derived dataset	28943	
 olfaction-synapses	data/kazama-2008/pairs.parquet	source/derived dataset	17314	
@@ -828,8 +828,8 @@ olfaction-synapses	data/build-trains-step11.log	run record	22812
 olfaction-synapses	data/census-step11.log	run record	13756	
 olfaction-synapses	data/synapse-step11.parquet	source/derived dataset	6073	
 olfaction-synapses	data/census-step11.parquet	source/derived dataset	13391	
-olfaction-circuits	lobe.py	maintained experiment, step 12	23653	4eb32cf5e04b8e77da368eeeb6b27593855fe8011359c132d3006da3171c2330
-olfaction-circuits	generator.py	maintained experiment, step 12	12276	65670878be013b3c7346aa2a9980304f55aeabce947d8094ebffa127e461eb8c
+olfaction-circuits	learn2fly/olfaction/lobe.py	maintained experiment, step 12	23717	f5416d309a8adea4956c235c811b3620353e65bab50c6c9802eb78fff177eeb9
+olfaction-circuits	learn2fly/olfaction/generator.py	maintained experiment, step 12	12329	2227be8515cafb02af5e653abc7bdfb1b86645258ecb044fc5036921b13a0319
 olfaction-circuits	tests/test_lobe.py	maintained test	5652	6be7876f3ea4c901e8ada013066f058819cdf41177a49284984274ce87b63408
 olfaction-circuits	data/lobe-step12.log	run record	26876	
 olfaction-circuits	data/lobe-step12.parquet	source/derived dataset	57837	
@@ -840,7 +840,7 @@ olfaction-circuits	data/tests-step12.log	run record	886
 olfaction-circuits	data/operating-step12-pins.log	run record	965	
 olfaction-circuits	data/papers/yaksi-wilson-2010/nihms237818f4.jpg	source figure	50372	2d4b060b5ae5afb09d91234aae30282676fd95c8dc39229235b992fe98d83b13
 olfaction-circuits	data/papers/yaksi-wilson-2010/nihms237818f5.jpg	source figure	51193	19c9e7584cf1e42b91f4d700f2c9f67e8caa45ac6265411f7e0f6f6b46020d36
-olfaction-synapses	traces.py	maintained experiment, step 12	11827	445beac1d1cd55e734281ba1935224bc6e582c5afa0f25501a36bd5db3e318e3
+olfaction-synapses	learn2fly/olfaction/traces.py	maintained experiment, step 12	11866	837bc326896c9ebf00bc218342651eb9739452d97857760964be0e402a454e02
 olfaction-synapses	data/traces-step12.log	run record	2520	
 olfaction-synapses	data/traces-step12.parquet	source/derived dataset	5900	
 olfaction-synapses	data/build-trains-step12.log	run record	23167	
@@ -852,3 +852,55 @@ mushroom-body	data/pathway-12r-entry.log	run record, 12R's entry at held-out con
 mushroom-body	data/retention-12r-odour.log	run record, the odour-driven rows at the declared frame	7140	
 mushroom-body	research/assets/bundles/kc-frame-12r.json	result bundle, 12R's seven logs with their copies	5099	
 mushroom-body	docs/plans/2026-09-17-kc-frame.md	plan, step 12R	3596	
+mushroom-body	data/papers/cohn-2015/mmc1.pdf	source paper/supplement, the genotype table Fig 3D's driver is read from	318079	575910e027f951d4cead75948bb6db34f41298b7ddf07497b0aba0f8501cd24a
+mushroom-body	data/hige-2015/figure-3.png	source figure, `main.pdf` page 6	403948	391de5a2c0caa75297cc6d9e9f5e18e9fcbee70ed94cb964c77c6781731ac890
+mushroom-body	data/hige-2015/overlay-fig-3.png	derived figure/overlay	410688	9890c3012b9e8926778a203240689c2e903f9f89c041e7e8d1e696b66c57fca3
+mushroom-body	data/build-hige-13a.log	run record, the digitizer with Fig 3D and the bars' SEMs	2682	
+mushroom-body	data/loop-13a.log	run record, 13A's six blocks	173617	
+mushroom-body	data/loop-gain.parquet	source/derived dataset, every gain arm's run	38685	
+mushroom-body	data/loop-sign.parquet	source/derived dataset, every DAN probe of the sign arms	181383	
+mushroom-body	data/loop-silence.parquet	source/derived dataset, the silencing arms' trials	195300	
+mushroom-body	data/loop-output.parquet	source/derived dataset, the outputs under odour per configuration	52329	
+mushroom-body	data/teaching-13a-launch.log	run record, step 8's launch block on the keyed seam	5569	
+mushroom-body	data/physiology-13a.log	run record, the scorecard at the frozen identity	2334	
+mushroom-body	data/physiology-13a-candidate.log	run record, the scorecard under 13A's candidate	2392	
+mushroom-body	data/representation-13a-apl.log	run record, the APL arms at the frame and Turner's dilution	58926	
+mushroom-body	data/representation-13a-claws.log	run record, the per-claw drive arm at the frame	10222	
+mushroom-body	data/tests-13a.log	run record, the suite at 13A's code	886	
+mushroom-body	research/assets/bundles/loop-13a.json	result bundle, 13A's eleven files with their copies	5628	
+mushroom-body	data/hige-2015/figure-4.png	source figure, `main.pdf` page 7	711204	fac8b93701b27e9947f6db728b934794b17f27a2285346093f36f8b4692ec75e
+mushroom-body	data/hige-2015/overlay-fig-4.png	derived figure/overlay	695666	0e3879f819999cff143625909cd3e46b7387fb8d96e8cdf5ba54afec376e15c0
+mushroom-body	data/learning-audit.log	run record, step 4's audit	50768	
+mushroom-body	data/learning-audit.parquet	source/derived dataset	16970	9d1fb144c34554008f6aecff17935d2abc7b103dcffde531acc7d2011f798c37
+mushroom-body	data/learning-fit-audit.log	run record, the fit with its start in the identity	1403	
+mushroom-body	data/tests-step4-audit.log	run record	1607	
+mushroom-body	data/interference-step5.log	run record	48544	
+mushroom-body	data/interference-changes.parquet	source/derived dataset, per-group strength changes	16164	565e6d22bad39229ef0da1a8e680d88d5794ef9d5861ef93e23a3de4a3be4bbe
+mushroom-body	data/interference-match.log	run record, the matching scalars	305	
+mushroom-body	data/interference-tests.log	run record	3922	
+mushroom-body	data/learning-launch-arms-step5.log	run record	10476	
+mushroom-body	data/kenyon-step6-inada.log	run record, the Inada figures at the hold	4816	
+mushroom-body	data/kenyon-step6-ei.log	run record, the reversal sweep	1686	
+mushroom-body	data/kenyon-step6-bank.log	run record, the odour bank and its arms	65035	
+mushroom-body	data/kenyon-step6-trained.log	run record, step 5's train on odour cues	309494	
+mushroom-body	data/record_step7_ei.py	experiment script, step 1's loading table at two reversals	1548	
+mushroom-body	data/kenyon-step7-ei-inada.log	run record, the Inada figures at the declared reversal; `-60.log` and `-109.log` the arms	6250	
+mushroom-body	data/kenyon-step7-ei-loading.log	run record, the loading table at two reversals	16347	
+mushroom-body	data/kenyon-step7-ei-bank.log	run record, the odour bank and its arms at the reversal	49130	
+mushroom-body	data/kenyon-step7-gabab-bank.log	run record, the same arms with the KC GABA-B route pinned at the hold	49237	
+mushroom-body	data/probe_step7_graded.py	experiment script, Fig 5D at `V_GRADED` 20	855	
+mushroom-body	data/kenyon-step7-graded.log	run record	6041	
+mushroom-body	data/probe_step7_graded_pair.py	experiment script, the `V_GRADED` 20 line's reversal and the bank there	1012	
+mushroom-body	data/kenyon-step7-graded-pair.log	run record	10254	
+mushroom-body	data/probe_step7_apl_output.py	experiment script, the APL's voltage and output under the light	2034	
+mushroom-body	data/kenyon-step7-apl-output.log	run record	1153	
+mushroom-body	data/retention-step7-odour.log	run record, step 7's odour-driven rows in the declared preparation; `-graded20.log` the swept arm	1587	
+mushroom-body	data/pytest-step6.log	run record	278	
+mushroom-body	data/tests-steps-4-5-6.log	run record, the suite after steps 4, 5 and 6	818	
+mushroom-body	data/probe_door_scale.py	experiment script, DoOR rates scaled toward Turner's dilution	1274	
+mushroom-body	data/probe-door-scale.log	run record	643	
+mushroom-body	data/probe_gate_sweep.py	experiment script, the mAChR-B gate's steepness on the one-KC toy	1935	
+mushroom-body	data/probe-gate-sweep.log	run record	660	
+mushroom-body	data/malecns-v1.0/mb-synapses.parquet	source/derived dataset	35070228	
+mushroom-body	learn2fly/learning/interference.py	maintained experiment or builder	31804	02ac3e83aaa3cda20f34d0539d1b66f2e8ca148001d430a30c7271918ebe6a66
+mushroom-body	learn2fly/mushroom_body/representation.py	maintained experiment or builder	29578	f1c41d3b6bf3ff7337141e5d25f908f7f2e0793723c0d31d84cb847268c7fc7d

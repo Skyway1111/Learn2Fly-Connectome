@@ -50,6 +50,24 @@ KCs recruited against Turner's 6 +- 5%, a/b five times his share with a'/b' on i
 ratio near 2 against Chen's 1.24, no DAN and no MBON spike under a plain cue, and MBON05's charge
 moving under 1 pC between the learned branches. The class order and the level are 13A's.
 
+## Step 13A. The learning loop's physiology, the sign and gain tests. Complete, 2026-09-18
+
+Recorded in [loop physiology](research/learning/loop-physiology.md), bundle `loop-13a`, plan
+[2026-09-17-loop](docs/plans/2026-09-17-loop.md). The roadmap's third branch is taken and answered:
+no arm moves the DANs at the frozen strengths, and Hige's gamma1pedc charge names the missing
+strength. One KC-to-MBON level, `loop.LEVEL` 6.381 with `loop.APL_AT` 0.5, holds four of five
+held-out charge rows, and at that level MBON05's unitary EPSP is 0.90 of the locust mean that step
+8 pinned independently at 6.936. At the candidate MBON05 fires 2.0 to 3.7 spikes per odour trial at
+Inada's frame where the frozen circuit fires none, MBON05's feedback alone moves the gamma-4 DANs,
+the cholinergic pair moves nothing, and one pairing raises the DANs' reinforcement response. Two
+failures are localized with their measurements. Hige's spike count needs MBON11 six times as
+excitable as the anatomy rule at every threshold within 10 mV of the hold, and it reads resistance
+and threshold together. No arm reproduces Cohn Fig 3D's four compartments: the frozen glutamate
+route inhibits gamma-4 with the whole brain live, the excitatory alternative holds gamma-4 and
+gamma-5 and misses gamma-2 and gamma-3, and Cohn Fig 3A is unsupported, since a dopaminergic spike
+reaches no membrane in this model. The probes are keyed, `Runner.trial(stream=...)`, and the loop
+converges at 10 ms at the candidate.
+
 ## Step 0. Repair the experimental contracts. Complete, 2026-09-17
 
 Recorded in the [review record](research/validation/research-review-2026-09-17.md) and

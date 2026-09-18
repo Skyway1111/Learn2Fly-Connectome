@@ -99,9 +99,9 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/probe_plan_mb.py](../../data/probe_plan_mb.py) | historical experiment script | 2,097 |
 | [data/record-step1.log](../../data/record-step1.log) | historical run record | 8,952 |
 | [data/record_step1.py](../../data/record_step1.py) | historical experiment script | 2,516 |
-| [build_kenyon.py](../../build_kenyon.py) | maintained builder/digitizer | 4,567 |
-| [build_mb_synapses.py](../../build_mb_synapses.py) | maintained builder/digitizer | 9,415 |
-| [conditioning.py](../../conditioning.py) | maintained experiment | 27,552 |
+| [learn2fly/build/build_kenyon.py](../../learn2fly/build/build_kenyon.py) | maintained builder/digitizer | 4,596 |
+| [learn2fly/build/build_mb_synapses.py](../../learn2fly/build/build_mb_synapses.py) | maintained builder/digitizer | 9,479 |
+| [learn2fly/learning/conditioning.py](../../learn2fly/learning/conditioning.py) | maintained experiment | 28,093 |
 | [data/conditioning-step2-entry.log](../../data/conditioning-step2-entry.log) | run record | 23,119 |
 | [data/conditioning-step2.log](../../data/conditioning-step2.log) | run record | 23,174 |
 | [data/learning-fit.log](../../data/learning-fit.log) | run record | 2,333 |
@@ -134,11 +134,11 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/papers/hige-2015/NIHMS736536-supplement.pdf](../../data/papers/hige-2015/NIHMS736536-supplement.pdf) | source paper/supplement | 2,277,004 |
 | [data/papers/hige-2015/NIHMS736536-supplement.txt](../../data/papers/hige-2015/NIHMS736536-supplement.txt) | source text/supplement | 11,835 |
 | [data/papers/fetch_step2_supp.py](../../data/papers/fetch_step2_supp.py) | acquisition/analysis script | 1,754 |
-| [build_handler.py](../../build_handler.py) | maintained builder/digitizer | 20,551 |
-| [learning.py](../../learning.py) | maintained experiment | 80,377 |
-| [plasticity.py](../../plasticity.py) | maintained module | 21,829 |
+| [learn2fly/build/build_handler.py](../../learn2fly/build/build_handler.py) | maintained builder/digitizer | 25,057 |
+| [learn2fly/learning/learning.py](../../learn2fly/learning/learning.py) | maintained experiment | 103,195 |
+| [learn2fly/learning/plasticity.py](../../learn2fly/learning/plasticity.py) | maintained module | 37,476 |
 | [tests/test_plasticity.py](../../tests/test_plasticity.py) | maintained test | 21,466 |
-| [build_vrontou.py](../../build_vrontou.py) | maintained builder/digitizer | 6,161 |
+| [learn2fly/build/build_vrontou.py](../../learn2fly/build/build_vrontou.py) | maintained builder/digitizer | 6,575 |
 | [tests/test_learning.py](../../tests/test_learning.py) | maintained test | 4,235 |
 | [data/build-vrontou.log](../../data/build-vrontou.log) | run record | 3,961 |
 | [data/build-mb-synapses-step3.log](../../data/build-mb-synapses-step3.log) | run record | 5,927 |
@@ -167,10 +167,10 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/learning-step3-attempt1.log](../../data/learning-step3-attempt1.log) | run record | 28,418 |
 | [data/learning-step3-attempt2.log](../../data/learning-step3-attempt2.log) | run record | 5,047 |
 | [data/learning-step3.log](../../data/learning-step3.log) | run record | 30,430 |
-| [build_hige.py](../../build_hige.py) | maintained builder/digitizer | 13,195 |
+| [learn2fly/build/build_hige.py](../../learn2fly/build/build_hige.py) | maintained builder/digitizer | 15,945 |
 | [data/hige-2015/figure-s2.png](../../data/hige-2015/figure-s2.png) | source figure | 65,068 |
 | [data/hige-2015/figure-4.png](../../data/hige-2015/figure-4.png) | source figure, `main.pdf` page 7 | 711,204 |
-| [data/hige-2015/hige.parquet](../../data/hige-2015/hige.parquet) | source/derived dataset, S2 and the Fig 4E and 4H pairs | 3,704 |
+| [data/hige-2015/hige.parquet](../../data/hige-2015/hige.parquet) | source/derived dataset, S2, Fig 3D and the Fig 4E and 4H pairs, each bar with its SEM | 3,854 |
 | [data/hige-2015/overlay-fig-s2.png](../../data/hige-2015/overlay-fig-s2.png) | derived figure/overlay | 49,597 |
 | [data/hige-2015/overlay-fig-4.png](../../data/hige-2015/overlay-fig-4.png) | derived figure/overlay | 696,231 |
 | [data/build-hige.log](../../data/build-hige.log) | run record | 2,364 |
@@ -178,13 +178,13 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/learning-audit.parquet](../../data/learning-audit.parquet) | source/derived dataset | 16,970 |
 | [data/learning-fit-audit.log](../../data/learning-fit-audit.log) | run record, the fit with its start in the identity | 1,403 |
 | [data/tests-step4-audit.log](../../data/tests-step4-audit.log) | run record | 1,607 |
-| [interference.py](../../interference.py) | maintained experiment, step 5 | 23,668 |
+| [learn2fly/learning/interference.py](../../learn2fly/learning/interference.py) | maintained experiment, step 5 | 31,804 |
 | [data/interference-step5.log](../../data/interference-step5.log) | run record | 48,544 |
 | [data/interference-changes.parquet](../../data/interference-changes.parquet) | source/derived dataset, per-group strength changes | 16,430 |
 | [data/interference-match.log](../../data/interference-match.log) | run record, the matching scalars | 305 |
 | [data/interference-tests.log](../../data/interference-tests.log) | run record | 3,922 |
 | [data/learning-launch-arms-step5.log](../../data/learning-launch-arms-step5.log) | run record | 10,476 |
-| [representation.py](../../representation.py) | maintained experiment, step 6 | 25,436 |
+| [learn2fly/mushroom_body/representation.py](../../learn2fly/mushroom_body/representation.py) | maintained experiment, step 6 | 29,578 |
 | [data/kenyon-step6-inada.log](../../data/kenyon-step6-inada.log) | run record, the Inada figures at the hold | 4,816 |
 | [data/kenyon-step6-ei.log](../../data/kenyon-step6-ei.log) | run record, the reversal sweep | 1,686 |
 | [data/kenyon-step6-bank.log](../../data/kenyon-step6-bank.log) | run record, the odour bank and its arms | 65,035 |
@@ -224,15 +224,15 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/tests-step3-gpu-final.log](../../data/tests-step3-gpu-final.log) | run record | 133 |
 | [data/tests-step3-learning.log](../../data/tests-step3-learning.log) | run record | 2,035 |
 | [data/tests-step3-targeted.log](../../data/tests-step3-targeted.log) | run record | 102 |
-| [gpu.py](../../gpu.py) | maintained module | 16,090 |
-| [lif.py](../../lif.py) | maintained module | 47,683 |
-| [parallel.py](../../parallel.py) | maintained module | 6,297 |
-| [session.py](../../session.py) | maintained module | 5,695 |
+| [learn2fly/core/gpu.py](../../learn2fly/core/gpu.py) | maintained module | 28,012 |
+| [learn2fly/core/lif.py](../../learn2fly/core/lif.py) | maintained module | 49,043 |
+| [learn2fly/core/parallel.py](../../learn2fly/core/parallel.py) | maintained module | 7,922 |
+| [learn2fly/core/session.py](../../learn2fly/core/session.py) | maintained module | 9,162 |
 | [tests/test_conditioning.py](../../tests/test_conditioning.py) | maintained test | 7,169 |
 | [tests/test_gpu.py](../../tests/test_gpu.py) | maintained test | 14,137 |
 | [tests/test_rules.py](../../tests/test_rules.py) | maintained test | 13,836 |
 | [data/pathway-step12-entry.log](../../data/pathway-step12-entry.log) | run record, step 12's entry audit | 26,603 |
-| [pathway.py](../../pathway.py) | maintained experiment, step 12's entry | 11,712 |
+| [learn2fly/mushroom_body/pathway.py](../../learn2fly/mushroom_body/pathway.py) | maintained experiment, step 12's entry | 19,419 |
 | [tests/test_pathway.py](../../tests/test_pathway.py) | maintained test | 1,166 |
 | [data/kenyon-12r-frame-inada.log](../../data/kenyon-12r-frame-inada.log) | run record, the Inada figures at the declared frame; `-mixed.log` the reference arm | 5,009 |
 | [data/representation-12r-bank-inada.log](../../data/representation-12r-bank-inada.log) | run record, the bank at Turner's dilution at the declared frame; `-mixed.log` the reference arm | 8,916 |
@@ -240,4 +240,20 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/pathway-12r-entry.log](../../data/pathway-12r-entry.log) | run record, 12R's entry at held-out concentrations, the outputs and DANs probed | 54,758 |
 | [data/retention-12r-odour.log](../../data/retention-12r-odour.log) | run record, the odour-driven rows at the declared frame | 7,140 |
 | [research/assets/bundles/kc-frame-12r.json](../../research/assets/bundles/kc-frame-12r.json) | result bundle, 12R's seven logs with their copies | 5,099 |
+| [data/papers/cohn-2015/mmc1.pdf](../../data/papers/cohn-2015/mmc1.pdf) | source paper/supplement, the genotype table Fig 3D's driver is read from | 318,079 |
+| [data/hige-2015/figure-3.png](../../data/hige-2015/figure-3.png) | source figure, `main.pdf` page 6 | 403,948 |
+| [data/hige-2015/overlay-fig-3.png](../../data/hige-2015/overlay-fig-3.png) | derived figure/overlay | 410,688 |
+| [data/build-hige-13a.log](../../data/build-hige-13a.log) | run record, the digitizer with Fig 3D and the bars' SEMs | 2,682 |
+| [data/loop-13a.log](../../data/loop-13a.log) | run record, 13A's six blocks | 173,617 |
+| [data/loop-gain.parquet](../../data/loop-gain.parquet) | source/derived dataset, every gain arm's run | 38,685 |
+| [data/loop-sign.parquet](../../data/loop-sign.parquet) | source/derived dataset, every DAN probe of the sign arms | 181,383 |
+| [data/loop-silence.parquet](../../data/loop-silence.parquet) | source/derived dataset, the silencing arms' trials | 195,300 |
+| [data/loop-output.parquet](../../data/loop-output.parquet) | source/derived dataset, the outputs under odour per configuration | 52,329 |
+| [data/teaching-13a-launch.log](../../data/teaching-13a-launch.log) | run record, step 8's launch block on the keyed seam | 5,569 |
+| [data/physiology-13a.log](../../data/physiology-13a.log) | run record, the scorecard at the frozen identity | 2,334 |
+| [data/physiology-13a-candidate.log](../../data/physiology-13a-candidate.log) | run record, the scorecard under 13A's candidate | 2,392 |
+| [data/representation-13a-apl.log](../../data/representation-13a-apl.log) | run record, the APL arms at the frame and Turner's dilution | 58,926 |
+| [data/representation-13a-claws.log](../../data/representation-13a-claws.log) | run record, the per-claw drive arm at the frame | 10,222 |
+| [data/tests-13a.log](../../data/tests-13a.log) | run record, the suite at 13A's code | 886 |
+| [research/assets/bundles/loop-13a.json](../../research/assets/bundles/loop-13a.json) | result bundle, 13A's eleven files with their copies | 5,628 |
 | [docs/plans/2026-09-17-kc-frame.md](../../docs/plans/2026-09-17-kc-frame.md) | plan, step 12R | 3,596 |

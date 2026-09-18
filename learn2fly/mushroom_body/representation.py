@@ -49,6 +49,8 @@ CORRELATED_CV = 0.5  # the shared gain's coefficient of variation, gamma distrib
 # 2008's "1:1,000 effective", Chen 2026's 1:50, 1:37.5 and 1:1,000 in a tenth (dose-model.md).
 TURNER_DELIVERED = -3.0
 CHEN_DELIVERED = {"OCT": -2.699, "MCH": -2.574, "PA": -4.0}
+# Hige 2015 STAR Methods: saturated headspace diluted in two air steps "down to 2%", his OCT and MCH.
+HIGE_DELIVERED = {"OCT": float(np.log10(0.02)), "MCH": float(np.log10(0.02))}
 Dilution = float | dict[str, float] | None
 
 
@@ -128,6 +130,7 @@ PROTOCOLS = {
     "turner-declared": ({}, 0.0),
     "chen": (CHEN_DELIVERED, kenyon.HALLEM_FLOW),
     "chen-declared": (CHEN_DELIVERED, 0.0),
+    "hige": (HIGE_DELIVERED, kenyon.HALLEM_FLOW),
 }
 
 
@@ -421,24 +424,26 @@ def graded(mv: float):
         lif.V_GRADED = kept
 
 
-def apl_arms(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,
-             labels: tuple[str, ...], seeds: int) -> None:  # fmt: skip
+def apl_arms(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,  # noqa: PLR0913 - the graph, the circuit, the rules, the bank, its trials and the dilution
+             labels: tuple[str, ...], seeds: int, dilution: Dilution = None) -> None:  # fmt: skip
     """Strength, locality at matched loading, and slow persistence, each on the same bank."""
     reference, loaded = APL_MOHM
     nodes = kenyon.apl_compartments(sub, c)
     for mohm in APL_MOHM:  # strength, and the loading control the locality arm is matched to
         with conditioning.apl_resistance(mohm):
-            report(sub, p, f"whole APL, {mohm:g} MOhm", labels, seeds)
+            report(sub, p, f"whole APL, {mohm:g} MOhm", labels, seeds, dilution=dilution)
     with conditioning.apl_resistance(reference):  # locality at the matched aggregate load
         name = f"{nodes.select(['APL']).size} APL nodes, {reference:g} MOhm"
-        report(nodes, p, name, labels, seeds)
-    report(sub.silenced(sub.select(["APL"])), p, "APL silenced", labels, seeds)
+        report(nodes, p, name, labels, seeds, dilution=dilution)
+    report(sub.silenced(sub.select(["APL"])), p, "APL silenced", labels, seeds, dilution=dilution)
     for mv in V_GRADED:  # strength again, on the graded cell's output scale
         with conditioning.apl_resistance(loaded), graded(mv):
-            report(sub, p, f"whole APL, {loaded:g} MOhm, V_GRADED {mv:g}", labels, seeds)
+            report(sub, p, f"whole APL, {loaded:g} MOhm, V_GRADED {mv:g}", labels, seeds,
+                   dilution=dilution)
     with routes({KC_ROUTE: lif.GABA_B_ROUTES[KC_ROUTE]}):
         with conditioning.apl_resistance(loaded):
-            report(sub, p, f"whole APL, {loaded:g} MOhm, KC GABA-B in force", labels, seeds)
+            report(sub, p, f"whole APL, {loaded:g} MOhm, KC GABA-B in force", labels, seeds,
+                   dilution=dilution)
         # Inada's offsets are read on his own reference cell, not on the odour arm's loading
         # control, so this call re-enters at 120 MOhm with the slow route still in force.
         with conditioning.apl_resistance(reference):
@@ -516,8 +521,8 @@ def _run(a: argparse.Namespace, labels: tuple[str, ...]) -> int:
             trained(c, sub, p, a.seeds, a.apl_mohm, shuffle=a.shuffle, dilution=d)
     if a.dry:
         return 0
-    if a.apl:
-        apl_arms(c, sub, p, labels, a.seeds)
+    if a.apl:  # at the last --dilution given, DoOR's own scale without one
+        apl_arms(c, sub, p, labels, a.seeds, protocol(a.dilution[-1]) if a.dilution else None)
     return 0
 
 

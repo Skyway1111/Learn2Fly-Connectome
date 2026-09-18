@@ -207,6 +207,7 @@ def apl_arm(circ: conditioning.Circuit, scale: float) -> connectome.Connectome:
 
 def route_table(level: float) -> dict:
     """`lif.ROUTES` with every KC-to-output edge at `level`: `efficacy_scan`'s instrument."""
+    # 13A's one level over every MBON is `loop.level_table`.
     return lif.ROUTES | {(("class", "Kenyon_Cell"), ("type", t)): (level, 0.0) for t in OUTPUTS}
 
 
@@ -282,11 +283,13 @@ class Runner(learning.Runner):
                                        conductance_ns=self.optical_ns) for t in onsets)]  # fmt: skip
 
 
-def from_snapshot(runner: Runner, arm: str, phase: str, **key: object) -> None:
+def from_snapshot(
+    runner: Runner, arm: str, phase: str, stream: str | None = None, **key: object
+) -> None:
     """One trial from the runner's mark, as `learning.branch` does, at the caller's phase."""
     runner.brain.restore(runner.snapshot)
     runner.trials = runner.pre_trials
-    runner.trial(arm, phase, **key)
+    runner.trial(arm, phase, stream=stream, **key)
 
 
 def dose(rule: Rule, dan_spikes: float) -> float:
@@ -433,7 +436,7 @@ def unitary(
     s = parallel.run_many([lif.Job(graph, p, ms, stims, 0, conditioning.probe(circ))])[0]
     rows = []
     for k, (t, role, cell) in enumerate(conditioning.probed(circ)):
-        if role != "output" or t not in OUTPUTS:
+        if role != "output":  # every output of the circuit it is handed, MBON11 on Hige's
             continue
         for kc, at in zip(kcs, onsets, strict=True):
             a, width = p.steps(at), p.steps(UNITARY_READ_MS)
@@ -642,22 +645,29 @@ def loop_block(
 
 def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm and its strengths
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, arm: str,
-    graph: connectome.Connectome, level: float,
+    graph: connectome.Connectome, level: float, stream: str | None = None,
+    table: dict | None = None,
 ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
-    """One arm: the DAN response to reinforcement before and after a pairing, and re-exposure."""
+    """One arm: the DAN response to reinforcement before and after a pairing, and re-exposure.
+
+    `stream` keys the probes, so the two reinforcement probes draw one raster and the two cue
+    reads another; `table` replaces `route_table(level)`.
+    """
     geometry = learning.RECORD._replace(hz=CUE_HZ)
     cells = learning.cue_cells(circ)
     rule = Rule.new(learning.comps(c, circ), seeds)
     run = probed(circ)._replace(sub=graph)
-    with operating.routes(route_table(level)):
+    probe = None if stream is None else f"{stream} probe"
+    cue = None if stream is None else f"{stream} cue"
+    with operating.routes(route_table(level) if table is None else table):
         runner = Runner(run, p, seeds, rule, cells, circ.dans, geometry, arm,
                         optical_ns=OPTICAL_NS)  # fmt: skip
         runner.trial("pre", "pre")
         runner.mark()
         # The reinforcement probe is itself a pairing, so it runs from the mark and is discarded
         # (research/methods/evidence.md, "Learning"). The pairing keeps the commanded burst.
-        learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0)
-        from_snapshot(runner, "cue untrained", "post")
+        learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0, stream=probe)
+        from_snapshot(runner, "cue untrained", "post", cue)
         runner.brain.restore(runner.snapshot)
         runner.trials = runner.pre_trials
         runner.optical_ns = None
@@ -665,8 +675,8 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
         runner.optical_ns = OPTICAL_NS
         learned = cued_strength(runner.brain.rule, circ)
         runner.mark()
-        learning.branch(runner, conditioning.FORWARD_MS, "probe after", post=0)
-        from_snapshot(runner, "cue trained", "post")
+        learning.branch(runner, conditioning.FORWARD_MS, "probe after", post=0, stream=probe)
+        from_snapshot(runner, "cue trained", "post", cue)
     df = runner.frame().assign(arm_block=arm)
     print(f"\nthe MBON rows, {arm}:")
     learning.show(mbon_rows(df).groupby(["arm", "output"])[
@@ -804,13 +814,19 @@ def teaching_block(
     return rows, table
 
 
-def launch_block(
-    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
-) -> learning.Bounds:
-    """Currents, spikes, teaching signals and learned state across launch lengths, one raster."""
+def launch_block(  # noqa: PLR0913 - the block's four, the route table and its name
+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int,
+    table: dict | None = None, label: str | None = None,
+) -> learning.Bounds:  # fmt: skip
+    """Currents, spikes, teaching signals and learned state across launch lengths, one raster.
+
+    `table` replaces the pinned level's route table, and `label` names it in the report.
+    """
     _, level = pin_level(circ, p)
+    table = route_table(level) if table is None else table
+    label = f"KC route {level:.4g}" if label is None else label
     print(f"\n== launch: the {CUE_HZ:g} Hz cue and the optical reinforcement at "
-          f"{[a for a, _, _ in LAUNCH_ARMS]} on matched input, KC route {level:.4g} so the loop "
+          f"{[a for a, _, _ in LAUNCH_ARMS]} on matched input, {label} so the loop "
           "is live")  # fmt: skip
     run = probed(circ)
     geometry = learning.RECORD._replace(hz=CUE_HZ)
@@ -819,7 +835,7 @@ def launch_block(
     was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, False
     on_card = was is not False and gpu.available()
     try:
-        with operating.routes(route_table(level)):
+        with operating.routes(table):
             runner = Runner(run, p, seeds, rule, learning.cue_cells(circ), circ.dans, geometry,
                             "launch", optical_ns=OPTICAL_NS)  # fmt: skip
             runner.trial("pre", "pre")

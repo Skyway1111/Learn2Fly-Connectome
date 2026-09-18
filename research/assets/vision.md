@@ -43,4 +43,4 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/waveform-8a.log](../../data/waveform-8a.log) | historical run record | 9,566 |
 | [data/waveform-predict.log](../../data/waveform-predict.log) | historical run record | 2,648 |
 | [data/waveform.log](../../data/waveform.log) | historical run record | 10,353 |
-| [build_waveform.py](../../build_waveform.py) | maintained builder/digitizer | 8,655 |
+| [learn2fly/build/build_waveform.py](../../learn2fly/build/build_waveform.py) | maintained builder/digitizer | 8,662 |

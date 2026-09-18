@@ -96,7 +96,7 @@ peak clamp current on the frozen 5% 100 Hz cue reaches about 1,800 pA where Hige
 odour EPSCs "typically exceeded 200 pA". That phrase is a floor on another cell type under an
 odour, not a ceiling on a gamma-4 cell under a commanded cue, so it does not refute the level.
 **The level is uncalibrated, and only a matched trace, the same cell type, cue and hold, can
-decide it**, roadmap 14's gain test. The alternative reading is the cell, not the synapse: a unitary EPSP is the
+decide it**, 13A's gain test ([loop physiology](loop-physiology.md)). The alternative reading is the cell, not the synapse: a unitary EPSP is the
 synapse times the resistance, and MBON05's 0.208 GOhm is `R_X_N` over its 20,613 input synapses,
 not a recording. The only recorded MBON input resistance, MBON-alpha3's 926 +- 55 MOhm (Hafez 2023,
 n 5), puts the same synapse at **1.012 mV, inside the locust range with no change to the route**,
@@ -144,9 +144,9 @@ Davie 2018 through `build_routes.GENES`, read by `teaching.receptor_prior`: GluC
 78.8% of 222 PAM cells at mean 1.658, on 72.8% of 125 dopaminergic cells and on 64.6% of 257 MBONs,
 all above `build_routes.EXPRESSED` 0.5, so the sign is not an artifact of the transmitter table. The
 gene list holds no ionotropic excitatory glutamate receptor, so it cannot exclude one. Three
-readings stay open and are 14's first experiment: Cohn's net excitation could come from the
-multisynaptic path he names, the PAM cells could carry an excitatory glutamate receptor the gene
-list omits, or his driver could recruit the cholinergic MBON21 and MBON29 beside MBON05.
+readings went to 13A's sign test ([loop physiology](loop-physiology.md)). Cohn's excitation could
+come from the multisynaptic path he names, the PAM cells could carry an excitatory glutamate
+receptor the gene list omits, or his driver could recruit the cholinergic MBON21 and MBON29.
 
 ## The teaching loop under the frozen rule
 

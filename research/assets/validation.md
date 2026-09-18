@@ -95,5 +95,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/shiu-2024/heldout.parquet](../../data/shiu-2024/heldout.parquet) | source/derived dataset | 5,653 |
 | [data/shiu-2024/sez_neurons.pickle](../../data/shiu-2024/sez_neurons.pickle) | saved study/model state | 5,114 |
 | [data/shiu-2024/supp_tables.xlsx](../../data/shiu-2024/supp_tables.xlsx) | source/derived dataset | 2,539,037 |
-| [build_heldout.py](../../build_heldout.py) | maintained builder/digitizer | 5,222 |
-| [build_propagation.py](../../build_propagation.py) | maintained builder/digitizer | 4,496 |
+| [learn2fly/build/build_heldout.py](../../learn2fly/build/build_heldout.py) | maintained builder/digitizer | 5,208 |
+| [learn2fly/build/build_propagation.py](../../learn2fly/build/build_propagation.py) | maintained builder/digitizer | 4,522 |

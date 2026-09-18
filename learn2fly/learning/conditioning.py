@@ -321,15 +321,20 @@ def efficacy_scan(circ: Circuit, p: lif.Params, seeds: int, f: float, hz: float)
 
 
 @contextlib.contextmanager
-def apl_resistance(mohm: float | None) -> Iterator[None]:
-    """`lif.R_IN`'s APL row at `mohm` for the block, the loading control's cell; None: as is."""
+def resistance(key: tuple, mohm: float | None) -> Iterator[None]:
+    """`lif.R_IN` with `key`'s family at `mohm` for the block, named by its value; None: as is."""
     kept = lif.R_IN
     if mohm is not None:
-        lif.R_IN = kept | {"APL": (kept["APL"][0], mohm)}
+        lif.R_IN = kept | {key[-1]: (key, mohm)}
     try:
         yield
     finally:
         lif.R_IN = kept
+
+
+def apl_resistance(mohm: float | None) -> contextlib.AbstractContextManager[None]:
+    """`lif.R_IN`'s APL row at `mohm` for the block, the loading control's cell; None: as is."""
+    return resistance(lif.R_IN["APL"][0], mohm)
 
 
 def apl_rows(

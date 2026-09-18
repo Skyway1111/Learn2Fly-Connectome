@@ -1,0 +1,63 @@
+the pattern: 764 R gamma KCs of 1556 in PATTERN_SEED 0 order; a fraction is a prefix
+  MBON05: output cell 14675 (soma L) with 16,448 synapses from the pattern side against 0 onto the control (soma R); R 0.21 GOhm
+  MBON21: output cell 15091 (soma R) with 4,328 synapses from the pattern side against 24 onto the control (soma L); R 0.66 GOhm
+  MBON29: output cell 15115 (soma R) with 1,833 synapses from the pattern side against 501 onto the control (soma L); R 0.92 GOhm
+  DANs: {'PAM08': np.int64(25), 'PAM07': np.int64(6)} with more synapses onto the pattern side than the other, somas {'R': np.int64(31)}
+  plastic set: 5662 KC-to-output edges, 49,708 synapses, weight equal to the synapse count on 100.0% of edges
+    control MBON05 cell 146: 853 edges, 19,140 synapses, 18,753 in gL (98.0%), 17,108 in g4 (91.2% of the gL ones), 795 edges with a g4 synapse
+    control MBON21 cell 257: 836 edges, 3,980 synapses, 3,824 in gL (96.1%), 2,912 in g4 (76.2% of the gL ones), 755 edges with a g4 synapse
+    control MBON29 cell 14700: 984 edges, 2,452 synapses, 2,250 in gL (91.8%), 1,224 in g4 (54.4% of the gL ones), 663 edges with a g4 synapse
+    output MBON05 cell 14675: 1146 edges, 17,180 synapses, 13,961 in gL (81.3%), 14,996 in g4 (107.4% of the gL ones), 1057 edges with a g4 synapse
+    output MBON21 cell 15091: 810 edges, 4,403 synapses, 3,290 in gL (74.7%), 3,300 in g4 (100.3% of the gL ones), 727 edges with a g4 synapse
+    output MBON29 cell 15115: 1033 edges, 2,553 synapses, 2,042 in gL (80.0%), 1,472 in g4 (72.1% of the gL ones), 771 edges with a g4 synapse
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=7d6acf5b211880ca
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== launch: the 100 Hz cue and the optical reinforcement at ['2 ms', '10 ms', '50 ms', 'block'] on matched input, KC route 6.936 so the loop is live
+
+MBON currents and spikes per launch length:
+                  charge_pc      spikes    peak_mv      gi_ns    factor  g4_strength
+  arm   output                                                                      
+  10 ms MBON05  1005.224494   14.333333 -31.818820  15.708070  1.050760     1.057023
+        MBON21   182.117645  125.000000 -31.627123   0.187640  1.053451     1.056748
+        MBON29    98.290568   93.666667 -31.719323   0.141896  1.053735     1.056756
+  2 ms  MBON05  1006.293954   14.000000 -31.815492  15.729474  1.050759     1.057022
+        MBON21   181.848105  124.833333 -31.628861   0.187195  1.053450     1.056747
+        MBON29    98.597038   93.833333 -31.722539   0.141786  1.053734     1.056754
+  50 ms MBON05  1004.505033   14.166667 -31.828191  15.703788  1.050649     1.056894
+        MBON21   181.965905  125.000000 -31.615535   0.187420  1.053349     1.056620
+        MBON29    98.018991   93.500000 -31.710915   0.141869  1.053650     1.056631
+  block MBON05  1006.301805   14.000000 -31.814397  15.725021  1.050759     1.057022
+        MBON21   182.089875  125.000000 -31.621573   0.186615  1.053450     1.056747
+        MBON29    98.554145   93.833333 -31.721348   0.141698  1.053734     1.056754
+the teaching signal and the learned state per launch length:
+           spikes  per_pulse    peak_mv     gi_ns  dan_outside  dan_endogenous   g4_dose  mean_log_w
+  arm                                                                                               
+  10 ms  2.041667   0.686828 -31.425334  0.087286     4.333333       75.500000  0.174760    0.001008
+  2 ms   2.041667   0.686828 -31.424491  0.087114     4.333333       75.500000  0.174760    0.001008
+  50 ms  2.062500   0.688172 -31.425415  0.087200     4.333333       75.666667  0.175085    0.001007
+  block  2.041667   0.686828 -31.424487  0.087114     4.333333       75.500000  0.174760    0.001008
+launch 10 ms: MBON05 charge relative error 0.00106 against trial CV 0.0186; mean log strength delta 1.5e-08; DAN spikes per cell per pulse gap 0; gamma-4 dose relative gap 0
+launch 50 ms: MBON05 charge relative error 0.00178 against trial CV 0.0186; mean log strength delta 1.39e-06; DAN spikes per cell per pulse gap 0.00134; gamma-4 dose relative gap 0.00186
+launch block: MBON05 charge relative error 7.8e-06 against trial CV 0.0186; mean log strength delta 6.16e-15; DAN spikes per cell per pulse gap 0; gamma-4 dose relative gap 0
+launch block wall 13s
+
+Declared bounds:
+  holds: launch: block ran
+  holds: launch: no run censored
+  holds: launch: every strength finite in [0, W_MAX]
+  holds: launch 10 ms: MBON05 charge within the 2 ms trial CV
+  holds: launch 10 ms: mean log strength within 0.001 of 2 ms
+  holds: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms
+  holds: launch 10 ms: DAN spikes per cell per pulse equal to 2 ms
+  holds: launch 50 ms: MBON05 charge within the 2 ms trial CV
+  holds: launch 50 ms: mean log strength within 0.001 of 2 ms
+  MISS : launch 50 ms: the gamma-4 dose within 0.001 of 2 ms
+  MISS : launch 50 ms: DAN spikes per cell per pulse equal to 2 ms
+  holds: launch block: MBON05 charge within the 2 ms trial CV
+  holds: launch block: mean log strength within 0.001 of 2 ms
+  holds: launch block: the gamma-4 dose within 0.001 of 2 ms
+  holds: launch block: DAN spikes per cell per pulse equal to 2 ms
+
+27s; exit 1; 13/15 declared bounds hold
+exit 1

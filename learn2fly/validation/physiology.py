@@ -5,12 +5,15 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 import time
 
 import numpy as np
 
 from learn2fly.core import connectome, lif, model_identity
+from learn2fly.learning import loop
+from learn2fly.olfaction import operating
 from learn2fly.validation import heldout, propagation, reflexes
 from learn2fly.vision import waveform
 
@@ -69,9 +72,20 @@ COLUMNS = [
 ]
 
 
-def main(seeds: int) -> int:
+def main(seeds: int, *, candidate: bool = False) -> int:
+    """The scorecard at the frozen identity, or under 13A's candidate for the whole brain."""
     t0 = time.perf_counter()
     c = connectome.load()
+    routes = contextlib.nullcontext()
+    if candidate:  # the level on every KC-to-MBON edge and the APL-to-MBON weight (loop.py)
+        c = loop.apl_graph(c, loop.APL_AT)
+        routes = operating.routes(loop.level_table(loop.LEVEL))
+        print(f"13A's candidate: KC-to-MBON level {loop.LEVEL:g}, APL-to-MBON {loop.APL_AT:g}")
+    with routes:
+        return scorecard(c, seeds, t0)
+
+
+def scorecard(c: connectome.Connectome, seeds: int, t0: float) -> int:
     model_identity.print_identity(c, reflexes.PARAMS)
     print(f"PARAMS: {reflexes.PARAMS}")
     print_resistance(c)
@@ -89,4 +103,6 @@ def main(seeds: int) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=6)
-    sys.exit(main(ap.parse_args().seeds))
+    ap.add_argument("--candidate", action="store_true", help="13A's candidate on the whole brain")
+    args = ap.parse_args()
+    sys.exit(main(args.seeds, candidate=args.candidate))

@@ -1,0 +1,1871 @@
+the pattern: 764 R gamma KCs of 1556 in PATTERN_SEED 0 order; a fraction is a prefix
+  MBON05: output cell 14675 (soma L) with 16,448 synapses from the pattern side against 0 onto the control (soma R); R 0.21 GOhm
+  MBON21: output cell 15091 (soma R) with 4,328 synapses from the pattern side against 24 onto the control (soma L); R 0.66 GOhm
+  MBON29: output cell 15115 (soma R) with 1,833 synapses from the pattern side against 501 onto the control (soma L); R 0.92 GOhm
+  DANs: {'PAM08': np.int64(25), 'PAM07': np.int64(6)} with more synapses onto the pattern side than the other, somas {'R': np.int64(31)}
+  plastic set: 5662 KC-to-output edges, 49,708 synapses, weight equal to the synapse count on 100.0% of edges
+    control MBON05 cell 146: 853 edges, 19,140 synapses, 18,753 in gL (98.0%), 17,108 in g4 (91.2% of the gL ones), 795 edges with a g4 synapse
+    control MBON21 cell 257: 836 edges, 3,980 synapses, 3,824 in gL (96.1%), 2,912 in g4 (76.2% of the gL ones), 755 edges with a g4 synapse
+    control MBON29 cell 14700: 984 edges, 2,452 synapses, 2,250 in gL (91.8%), 1,224 in g4 (54.4% of the gL ones), 663 edges with a g4 synapse
+    output MBON05 cell 14675: 1146 edges, 17,180 synapses, 13,961 in gL (81.3%), 14,996 in g4 (107.4% of the gL ones), 1057 edges with a g4 synapse
+    output MBON21 cell 15091: 810 edges, 4,403 synapses, 3,290 in gL (74.7%), 3,300 in g4 (100.3% of the gL ones), 727 edges with a g4 synapse
+    output MBON29 cell 15115: 1033 edges, 2,553 synapses, 2,042 in gL (80.0%), 1,472 in g4 (72.1% of the gL ones), 771 edges with a g4 synapse
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=2e2cbf2fcc76ed0f
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== two hops from MBON05 onto each compartment's DANs, signed input shares
+  g2: direct -1.92e-04, two hops -7.38e-04, Cohn inhibited; largest: KCg-m -1.0e-03, MBON30 +1.7e-04, MBON10 +5.9e-05, CRE052 +5.1e-05, KCa'b'-ap1 -3.6e-05
+  g3: direct -1.46e-03, two hops -1.47e-03, Cohn inhibited; largest: KCg-m -1.6e-03, MBON30 +2.3e-04, LHPV7c1 -5.7e-05, CRE069 -5.3e-05, CRE022 +3.4e-05
+  g4: direct -9.22e-03, two hops -1.82e-03, Cohn excited; largest: KCg-m -1.8e-03, MBON30 +3.2e-04, MBON25 +1.2e-04, LHPV7c1 -1.0e-04, PAM07 -9.9e-05
+  g5: direct -6.87e-04, two hops -2.00e-03, Cohn excited; largest: KCg-m -1.9e-03, CRE042 +7.0e-05, SMP744 -6.3e-05, KCg-s1 -5.8e-05, CRE048 +4.9e-05
+
+== two hops from MBON21 and MBON29 onto each compartment's DANs, signed input shares
+  g2: direct +9.61e-05, two hops +1.07e-04, Cohn inhibited; largest: FB4O -4.9e-05, LAL154 +4.0e-05, FB4R -2.7e-05, LAL159 +2.6e-05, SMP154 +2.3e-05
+  g3: direct +9.25e-03, two hops +4.29e-04, Cohn inhibited; largest: LAL100 -2.1e-04, CRE059 +1.9e-04, PAM12 +1.0e-04, LAL154 +8.2e-05, FB4R -8.0e-05
+  g4: direct +6.55e-04, two hops -8.48e-05, Cohn excited; largest: FB4R -1.2e-04, CRE059 +1.0e-04, SMP114 -5.1e-05, SMP120 -5.0e-05, KCg-m +4.2e-05
+  g5: direct +4.84e-05, two hops -1.67e-04, Cohn excited; largest: SMP165 -1.8e-04, KCg-m +5.4e-05, CB4159 -5.2e-05, LHCENT3 -4.7e-05, SMP744 +2.5e-05
+
+== two hops from all three onto each compartment's DANs, signed input shares
+  g2: direct -9.61e-05, two hops -6.32e-04, Cohn inhibited; largest: KCg-m -1.0e-03, MBON30 +1.7e-04, MBON10 +5.9e-05, CRE052 +4.7e-05, FB4O -4.6e-05
+  g3: direct +7.79e-03, two hops -1.04e-03, Cohn inhibited; largest: KCg-m -1.6e-03, MBON30 +2.3e-04, LAL100 -2.1e-04, CRE059 +1.9e-04, LAL154 +8.2e-05
+  g4: direct -8.56e-03, two hops -1.90e-03, Cohn excited; largest: KCg-m -1.8e-03, MBON30 +3.2e-04, MBON25 +1.2e-04, FB4R -1.0e-04, CRE059 +1.0e-04
+  g5: direct -6.38e-04, two hops -2.17e-03, Cohn excited; largest: KCg-m -1.8e-03, SMP165 -1.8e-04, CRE042 +6.8e-05, KCg-s1 -5.7e-05, CB4159 -5.1e-05
+census block wall 6s
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=aaa1bbf2bb19dc23
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== gain: MBON11 cell 436, 0.155 GOhm by the anatomy rule, under ['OCT', 'MCH'] at 2% for 1000 ms, 6 seeds; Hige's bars:
+              value    sem
+  panel cue               
+  4E    cs+  115.09  11.01
+        cs-  110.11  11.53
+  4H    cs+  244.81  25.96
+        cs-  229.01  25.96
+  3D    cs+  248.50  39.51
+        cs-  272.97  45.95
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+
+the share of each KC class active in Hige's window, at the loading control:
+       kc a/b  kc a'/b'    kc g
+  cue                          
+  cs+  0.2801    0.1626  0.1764
+  cs-  0.1560    0.0844  0.1440
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+
+the APL at Chen's 120 MOhm, A 0.5: the level solves at 743.889 against 6.381 at the loading control; each class's active share at L 1:
+       kc a/b  kc a'/b'    kc g
+  cue                          
+  cs+  0.0070    0.0017  0.0018
+  cs-  0.0043    0.0036  0.0010
+
+the grid, seed means: MBON11's charge in pC per pipette and hold
+                 current clamp, CaCl2 0.1 at -60  current clamp, CaCl2 0.1 at -70  voltage clamp, KCl 1 at -60  voltage clamp, KCl 1 at -70  voltage clamp, QX-314 chloride at -60  voltage clamp, QX-314 chloride at -70  gi_ns
+  cue apl level                                                                                                                                                                                                                 
+  cs+ 0.0 1.0                               61.7                             72.1                         61.9                         72.2                                   62.1                                   72.4    0.0
+          2.0                              118.9                            140.1                        121.2                        142.4                                  124.6                                  145.9    0.0
+          4.0                              223.5                            267.4                        234.5                        278.4                                  250.8                                  294.7    0.2
+          8.0                              434.6                            523.5                        461.7                        550.6                                  502.1                                  591.0    0.5
+      0.2 1.0                               16.2                             31.6                         37.1                         52.5                                   68.2                                   83.6    0.4
+          2.0                               75.2                            101.3                         97.4                        123.4                                  130.5                                  156.5    0.4
+          4.0                              180.8                            229.4                        211.3                        259.9                                  256.7                                  305.4    0.5
+          8.0                              394.3                            487.8                        440.1                        533.7                                  508.4                                  601.9    0.8
+      0.5 1.0                              -52.4                            -29.4                         -0.2                         22.7                                   77.5                                  100.4    1.0
+          2.0                                8.1                             41.6                         60.9                         94.4                                  139.7                                  173.1    1.0
+          4.0                              115.9                            171.7                        176.0                        231.8                                  265.4                                  321.2    1.1
+          8.0                              332.4                            432.8                        406.4                        506.8                                  516.8                                  617.1    1.3
+      1.0 1.0                             -166.8                           -131.2                        -62.5                        -26.9                                   93.0                                  128.5    1.9
+          2.0                             -105.8                            -59.8                         -1.1                         45.0                                  155.1                                  201.1    1.9
+          4.0                                6.0                             73.9                        116.2                        184.1                                  280.4                                  348.3    2.0
+          8.0                              225.0                            337.3                        348.2                        460.5                                  531.6                                  643.9    2.2
+  cs- 0.0 1.0                               41.3                             48.2                         41.3                         48.2                                   41.3                                   48.2    0.0
+          2.0                               82.1                             95.9                         82.3                         96.2                                   82.7                                   96.5    0.0
+          4.0                              156.9                            185.2                        160.4                        188.8                                  165.8                                  194.1    0.1
+          8.0                              290.0                            349.0                        307.5                        366.5                                  333.7                                  392.6    0.3
+      0.2 1.0                               12.4                             22.4                         25.5                         35.6                                   45.2                                   55.3    0.2
+          2.0                               53.4                             70.4                         66.7                         83.7                                   86.6                                  103.5    0.2
+          4.0                              130.2                            161.5                        146.0                        177.3                                  169.5                                  200.8    0.3
+          8.0                              265.7                            327.5                        294.6                        356.4                                  337.6                                  399.4    0.5
+      0.5 1.0                              -31.0                            -16.2                          1.9                         16.8                                   51.1                                   65.9    0.6
+          2.0                               10.1                             31.8                         43.1                         64.9                                   92.3                                  114.1    0.6
+          4.0                               89.6                            125.5                        124.0                        159.9                                  175.3                                  211.1    0.6
+          8.0                              228.3                            294.3                        274.3                        340.4                                  343.0                                  409.0    0.8
+      1.0 1.0                             -103.3                            -80.5                        -37.4                        -14.6                                   60.8                                   83.6    1.2
+          2.0                              -62.0                            -32.3                          3.9                         33.6                                  102.1                                  131.8    1.2
+          4.0                               18.5                             62.1                         85.2                        128.8                                  184.7                                  228.3    1.3
+          8.0                              163.5                            236.8                        239.4                        312.8                                  352.6                                  426.0    1.4
+
+the level per APL weight solved at each of Hige's holds, -60 declared:
+       at -60 mV  at -70 mV
+  apl                      
+  1.0      8.331      6.595
+  0.5      6.381      5.129
+  0.2      5.205      4.247
+  0.0      4.412      3.657
+the level solved on Fig 4H's cs+ at -60 mV per APL weight, and the confirming runs:
+                    current clamp, CaCl2 0.1 at -60  current clamp, CaCl2 0.1 at -70  voltage clamp, KCl 1 at -60  voltage clamp, KCl 1 at -70  voltage clamp, QX-314 chloride at -60  voltage clamp, QX-314 chloride at -70  gi_ns
+  apl level    cue                                                                                                                                                                                                                 
+  0.0 4.412131 cs+                            245.2                            293.8                        257.9                        306.4                                  276.7                                  325.2    0.2
+               cs-                            171.0                            202.4                        175.9                        207.4                                  183.2                                  214.7    0.1
+  0.2 5.205223 cs+                            245.7                            307.8                        280.6                        342.7                                  332.5                                  394.6    0.6
+               cs-                            171.9                            212.4                        191.4                        231.9                                  220.5                                  261.0    0.4
+  0.5 6.380607 cs+                            244.3                            326.6                        312.9                        395.2                                  415.1                                  497.5    1.2
+               cs-                            173.6                            227.5                        214.7                        268.5                                  275.8                                  329.7    0.8
+  1.0 8.330939 cs+                            243.4                            359.4                        367.5                        483.5                                  552.4                                  668.4    2.2
+               cs-                            175.4                            251.3                        252.3                        328.2                                  366.8                                  442.7    1.4
+
+the spike row reads the resistance and the threshold together: CS+ spikes per resistance, threshold and APL weight, against Hige's 93 to 137
+  apl                   0.0    0.2    0.5    1.0
+  resistance   v_th                             
+  Hafez 2023   -50.0  214.7  200.7  184.3  162.5
+               -45.0  178.7  163.7  142.7  116.5
+               -40.0  149.7  130.0  105.7   81.2
+               -32.0  110.3   84.0   54.5   36.2
+  anatomy rule -50.0   79.7   72.3   65.0   57.0
+               -45.0   48.5   43.5   36.0   31.5
+               -40.0   26.2   22.0   18.0   15.0
+               -32.0    5.5    4.7    4.3    4.5
+  pairs inside the band: 4 of 32; Hafez 2023 at -45 mV, APL 1, Hafez 2023 at -40 mV, APL 0.2, Hafez 2023 at -40 mV, APL 0.5, Hafez 2023 at -32 mV, APL 0
+
+per APL weight at its solved level: each held-out row and whether it holds within 2 SEM, the unitary inside Cassenaer's (0.55, 4.0) mV
+  apl                                 1.0         0.5         0.2         0.0
+  row                                                                        
+  level                          8.330939    6.380607    5.205223    4.412131
+  3D cs+                       367.515713  312.860756  280.556153  257.867832
+  3D cs+ holds                      False        True        True        True
+  3D cs-                       252.286064  214.660257  191.429548  175.877772
+  3D cs- holds                       True        True        True       False
+  4H cs+                         243.4026  244.252889   245.70103   245.22792
+  4H cs+ holds                       True        True        True        True
+  4H cs-                       175.416215   173.61908  171.904581  170.972423
+  4H cs- holds                      False       False       False       False
+  gap cs+                      124.113113   68.607867   34.855123   12.639912
+  gap cs+ holds                     False        True        True        True
+  gap cs-                       76.869849   41.041177   19.524967    4.905348
+  gap cs- holds                      True        True        True        True
+  4E cs+ anatomy rule                15.0        18.0        22.0   26.166667
+  4E cs+ anatomy rule holds         False       False       False       False
+  4E cs- anatomy rule            9.166667    9.166667   11.333333   12.666667
+  4E cs- anatomy rule holds         False       False       False       False
+  unitary anatomy rule           0.821494    0.631925    0.516706    0.438722
+  unitary anatomy rule holds         True        True       False       False
+  MBON05 unitary anatomy rule    1.842269     1.42201    1.165444    0.991021
+  4E cs+ Hafez 2023             81.166667  105.666667       130.0  149.666667
+  4E cs+ Hafez 2023 holds           False        True        True       False
+  4E cs- Hafez 2023             72.666667   93.166667  113.666667       125.0
+  4E cs- Hafez 2023 holds           False        True        True        True
+  unitary Hafez 2023             4.531665    3.550207    2.935486    2.511504
+  unitary Hafez 2023 holds          False        True        True        True
+  MBON05 unitary Hafez 2023      1.840928     1.42201    1.165444    0.991021
+gain block wall 99s
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=672a3d3cb88526a0
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== sign: forced (20.0, 50.0) Hz for 1000 ms on every cell of each driver, 6 seeds; the DANs' mean voltage over the drive less the pre-window's
+                                                               dv_mv   dv_se  spikes  call  cohn
+  graph        driver            receptor   hz   compartment                                    
+  brain        MBON05            excitatory 20.0 g2           0.0259  0.0016  0.0000     1    -1
+                                                 g3           0.1856  0.0069  0.0000     1    -1
+                                                 g4           1.0622  0.0345  0.0078     1     1
+                                                 g5           0.0892  0.0032  0.0000     1     1
+                                            50.0 g2           0.0631  0.0033  0.0000     1    -1
+                                                 g3           0.4491  0.0183  0.0000     1    -1
+                                                 g4           2.3602  0.0708  0.2474     1     1
+                                                 g5           0.2196  0.0094  0.0000     1     1
+                                 inhibitory 20.0 g2          -0.0027  0.0010  0.0000    -1    -1
+                                                 g3          -0.0271  0.0021  0.0000    -1    -1
+                                                 g4          -0.1632  0.0057  0.0000    -1     1
+                                                 g5          -0.0125  0.0013  0.0000    -1     1
+                                            50.0 g2          -0.0071  0.0010  0.0000    -1    -1
+                                                 g3          -0.0676  0.0029  0.0000    -1    -1
+                                                 g4          -0.3757  0.0132  0.0000    -1     1
+                                                 g5          -0.0324  0.0015  0.0000    -1     1
+               MBON21 and MBON29 excitatory 20.0 g2           0.0069  0.0008  0.0000     1    -1
+                                                 g3           1.0713  0.0715  0.0000     1    -1
+                                                 g4           0.0756  0.0025  0.0000     1     1
+                                                 g5           0.0058  0.0008  0.0000     1     1
+                                            50.0 g2           0.0261  0.0028  0.0000     1    -1
+                                                 g3           2.7214  0.1006  0.0000     1    -1
+                                                 g4           0.1878  0.0053  0.0000     1     1
+                                                 g5           0.0153  0.0016  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0069  0.0008  0.0000     1    -1
+                                                 g3           1.0713  0.0715  0.0000     1    -1
+                                                 g4           0.0756  0.0025  0.0000     1     1
+                                                 g5           0.0058  0.0008  0.0000     1     1
+                                            50.0 g2           0.0261  0.0028  0.0000     1    -1
+                                                 g3           2.7214  0.1006  0.0000     1    -1
+                                                 g4           0.1878  0.0053  0.0000     1     1
+                                                 g5           0.0153  0.0016  0.0000     1     1
+               all three         excitatory 20.0 g2           0.0345  0.0023  0.0000     1    -1
+                                                 g3           1.2311  0.0544  0.0000     1    -1
+                                                 g4           1.0599  0.0630  0.0026     1     1
+                                                 g5           0.0897  0.0053  0.0000     1     1
+                                            50.0 g2           0.0952  0.0030  0.0000     1    -1
+                                                 g3           3.0137  0.1026  0.0000     1    -1
+                                                 g4           2.5069  0.0708  0.2214     1     1
+                                                 g5           0.2318  0.0089  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0087  0.0008  0.0000     1    -1
+                                                 g3           1.0364  0.0582  0.0000     1    -1
+                                                 g4          -0.0746  0.0128  0.0000    -1     1
+                                                 g5          -0.0058  0.0013  0.0000    -1     1
+                                            50.0 g2           0.0263  0.0029  0.0000     1    -1
+                                                 g3           2.5331  0.1046  0.0000     1    -1
+                                                 g4          -0.1918  0.0154  0.0000    -1     1
+                                                 g5          -0.0175  0.0018  0.0000    -1     1
+  circuit      MBON05            excitatory 20.0 g2           0.0490  0.0185  0.0000     1    -1
+                                                 g3           0.1745  0.0153  0.0000     1    -1
+                                                 g4           0.9804  0.0771  0.0052     1     1
+                                                 g5           0.0889  0.0100  0.0000     1     1
+                                            50.0 g2           0.1033  0.0179  0.0000     1    -1
+                                                 g3           0.4157  0.0050  0.0000     1    -1
+                                                 g4           2.1892  0.0417  0.1589     1     1
+                                                 g5           0.2133  0.0045  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0255  0.0177  0.0000     0    -1
+                                                 g3          -0.0121  0.0068  0.0000     0    -1
+                                                 g4          -0.1405  0.0106  0.0000    -1     1
+                                                 g5          -0.0018  0.0062  0.0000     0     1
+                                            50.0 g2           0.0455  0.0176  0.0000     1    -1
+                                                 g3          -0.0362  0.0077  0.0000    -1    -1
+                                                 g4          -0.3237  0.0068  0.0000    -1     1
+                                                 g5          -0.0100  0.0067  0.0000     0     1
+               MBON21 and MBON29 excitatory 20.0 g2           0.0190  0.0173  0.0000     0    -1
+                                                 g3           1.0292  0.0749  0.0000     1    -1
+                                                 g4           0.0796  0.0061  0.0000     1     1
+                                                 g5           0.0081  0.0063  0.0000     0     1
+                                            50.0 g2           0.0307  0.0171  0.0000     0    -1
+                                                 g3           2.4047  0.0980  0.0000     1    -1
+                                                 g4           0.1891  0.0033  0.0000     1     1
+                                                 g5           0.0152  0.0059  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0190  0.0173  0.0000     0    -1
+                                                 g3           1.0292  0.0749  0.0000     1    -1
+                                                 g4           0.0796  0.0061  0.0000     1     1
+                                                 g5           0.0081  0.0063  0.0000     0     1
+                                            50.0 g2           0.0307  0.0171  0.0000     0    -1
+                                                 g3           2.4047  0.0980  0.0000     1    -1
+                                                 g4           0.1891  0.0033  0.0000     1     1
+                                                 g5           0.0152  0.0059  0.0000     1     1
+               all three         excitatory 20.0 g2           0.0565  0.0184  0.0000     1    -1
+                                                 g3           1.2124  0.0538  0.0000     1    -1
+                                                 g4           1.0543  0.0742  0.0078     1     1
+                                                 g5           0.0934  0.0097  0.0000     1     1
+                                            50.0 g2           0.1200  0.0137  0.0000     1    -1
+                                                 g3           2.7790  0.0496  0.0000     1    -1
+                                                 g4           2.3207  0.0948  0.1510     1     1
+                                                 g5           0.2207  0.0041  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0330  0.0178  0.0000     0    -1
+                                                 g3           1.0305  0.0438  0.0000     1    -1
+                                                 g4          -0.0626  0.0096  0.0000    -1     1
+                                                 g5           0.0029  0.0064  0.0000     0     1
+                                            50.0 g2           0.0639  0.0162  0.0000     1    -1
+                                                 g3           2.3589  0.0584  0.0000     1    -1
+                                                 g4          -0.1329  0.0189  0.0000    -1     1
+                                                 g5           0.0013  0.0071  0.0000     0     1
+  monosynaptic MBON05            excitatory 20.0 g2           0.0232  0.0021  0.0000     1    -1
+                                                 g3           0.1709  0.0127  0.0000     1    -1
+                                                 g4           0.9957  0.0773  0.0052     1     1
+                                                 g5           0.0817  0.0062  0.0000     1     1
+                                            50.0 g2           0.0564  0.0012  0.0000     1    -1
+                                                 g3           0.4123  0.0075  0.0000     1    -1
+                                                 g4           2.2103  0.0426  0.1849     1     1
+                                                 g5           0.2008  0.0038  0.0000     1     1
+                                 inhibitory 20.0 g2          -0.0036  0.0003  0.0000    -1    -1
+                                                 g3          -0.0263  0.0020  0.0000    -1    -1
+                                                 g4          -0.1535  0.0119  0.0000    -1     1
+                                                 g5          -0.0126  0.0009  0.0000    -1     1
+                                            50.0 g2          -0.0087  0.0002  0.0000    -1    -1
+                                                 g3          -0.0634  0.0011  0.0000    -1    -1
+                                                 g4          -0.3499  0.0059  0.0000    -1     1
+                                                 g5          -0.0309  0.0006  0.0000    -1     1
+               MBON21 and MBON29 excitatory 20.0 g2           0.0121  0.0005  0.0000     1    -1
+                                                 g3           1.0616  0.0767  0.0000     1    -1
+                                                 g4           0.0797  0.0047  0.0000     1     1
+                                                 g5           0.0058  0.0004  0.0000     1     1
+                                            50.0 g2           0.0292  0.0007  0.0000     1    -1
+                                                 g3           2.4843  0.1086  0.0000     1    -1
+                                                 g4           0.1918  0.0055  0.0000     1     1
+                                                 g5           0.0144  0.0004  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0121  0.0005  0.0000     1    -1
+                                                 g3           1.0616  0.0767  0.0000     1    -1
+                                                 g4           0.0797  0.0047  0.0000     1     1
+                                                 g5           0.0058  0.0004  0.0000     1     1
+                                            50.0 g2           0.0292  0.0007  0.0000     1    -1
+                                                 g3           2.4843  0.1086  0.0000     1    -1
+                                                 g4           0.1918  0.0055  0.0000     1     1
+                                                 g5           0.0144  0.0004  0.0000     1     1
+               all three         excitatory 20.0 g2           0.0349  0.0022  0.0000     1    -1
+                                                 g3           1.2452  0.0537  0.0000     1    -1
+                                                 g4           1.0712  0.0745  0.0078     1     1
+                                                 g5           0.0875  0.0061  0.0000     1     1
+                                            50.0 g2           0.0840  0.0032  0.0000     1    -1
+                                                 g3           2.8519  0.0496  0.0000     1    -1
+                                                 g4           2.3407  0.0964  0.1875     1     1
+                                                 g5           0.2115  0.0092  0.0000     1     1
+                                 inhibitory 20.0 g2           0.0083  0.0005  0.0000     1    -1
+                                                 g3           1.0533  0.0429  0.0000     1    -1
+                                                 g4          -0.0737  0.0105  0.0000    -1     1
+                                                 g5          -0.0066  0.0006  0.0000    -1     1
+                                            50.0 g2           0.0207  0.0009  0.0000     1    -1
+                                                 g3           2.4103  0.0567  0.0000     1    -1
+                                                 g4          -0.1544  0.0169  0.0000    -1     1
+                                                 g5          -0.0162  0.0017  0.0000    -1     1
+sign block wall 33s
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=ddf0b24f625404cf
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+the MBON rows, frozen, none silenced:
+                        spikes  charge_pc  peak_mv    gi_ns  g4_strength
+  arm           output                                                  
+  cue trained   MBON05     0.0    26.4698 -53.0169  16.1556       0.0568
+                MBON21     0.0     8.2729 -48.6762   0.2447       0.0575
+                MBON29     0.0     6.2756 -48.2421   0.1756       0.0587
+  cue untrained MBON05     0.0   145.9608 -47.5435  16.1556       1.0176
+                MBON21     0.0    35.4434 -37.7516   0.2447       1.0176
+                MBON29     0.0    17.4417 -41.1137   0.1756       1.0175
+  pairing       MBON05     0.0   160.7609 -47.4412  16.3040       0.1061
+                MBON21     0.0    38.8914 -34.8825   0.2469       0.1072
+                MBON29     0.0    18.7952 -38.9616   0.1771       0.1095
+  pre           MBON05     0.0   147.0027 -47.7416  16.3061       1.0104
+                MBON21     0.0    35.5138 -37.9647   0.2470       1.0103
+                MBON29     0.0    17.3567 -41.5668   0.1770       1.0103
+  probe after   MBON05     0.0    30.8650 -53.3470  16.2589       0.1547
+                MBON21     0.0     9.3207 -47.7382   0.2463       0.1548
+                MBON29     0.0     6.8001 -47.9496   0.1769       0.1570
+  probe before  MBON05     0.0   150.4396 -48.1157  16.2591       1.0603
+                MBON21     0.0    36.4490 -37.4123   0.2463       1.0600
+                MBON29     0.0    17.9863 -40.9347   0.1769       1.0610
+the DAN rows, frozen, none silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.1456  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3553  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7278  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4668  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8409  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8527  0.0847     2.4724       8.6667
+  cue untrained PAM07#0   0.0000        NaN -42.1490  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3702  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7308  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4753  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8400  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8524  0.0847     2.4724       8.6667
+  pairing       PAM07#0  46.0000    16.0000 -42.8471  0.1793     6.2588       5.0000
+                PAM07#1  46.0000    16.0000 -39.5577  0.1281     6.7499       5.0000
+                PAM07#2  46.0000    16.0000 -42.2831  0.0798     4.9476       5.0000
+                PAM07#3  46.0000    16.0000 -43.2048  0.1054     4.1880       5.0000
+                PAM08#0  46.0000    16.0000 -37.3390  0.0256     4.0501       5.0000
+                PAM08#1  47.1667    16.0000 -32.3383  0.0000     4.3706       5.0000
+                PAM08#2  46.0000    16.0000 -38.2475  0.0000     2.8273       5.0000
+                PAM08#3  46.0000    16.0000 -45.0955  0.0798     2.3871       5.0000
+  pre           PAM07#0   0.0000        NaN -42.7302  0.1921     6.7737      12.8333
+                PAM07#1   0.0000        NaN -38.5871  0.1372     7.2869      12.8333
+                PAM07#2   0.0000        NaN -41.8402  0.0854     5.3593      12.8333
+                PAM07#3   0.0000        NaN -42.5087  0.1128     4.5538      12.8333
+                PAM08#0   0.0000        NaN -36.5732  0.0274     4.3077      12.8333
+                PAM08#1   3.3333        NaN -31.9611  0.0000     4.7918      12.8333
+                PAM08#2   0.0000        NaN -37.6920  0.0000     3.0374      12.8333
+                PAM08#3   0.0000        NaN -44.6135  0.0854     2.5516      12.8333
+  probe after   PAM07#0   0.0000     0.7097 -32.9494  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7097 -31.2467  0.1361     7.3146       7.5000
+                PAM07#2   0.6667     0.7097 -32.0494  0.0851     5.3820       7.5000
+                PAM07#3   2.0000     0.7097 -31.1267  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7097 -30.8840  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7097 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7097 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7097 -30.7840  0.0848     2.4928       7.5000
+  probe before  PAM07#0   0.0000     0.7083 -32.9682  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7083 -31.2459  0.1360     7.3146       7.5000
+                PAM07#2   0.5000     0.7083 -31.8904  0.0851     5.3845       7.5000
+                PAM07#3   2.0000     0.7083 -31.1298  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7083 -30.8813  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7083 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7083 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7083 -30.7869  0.0848     2.4928       7.5000
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, frozen, none silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.208333        NaN -39.542518  0.079336   4.716215     8.666667     8.666667  0.016923
+  cue untrained   0.208333        NaN -39.546100  0.079337   4.716215     8.666667     8.666667  0.016923
+  pairing        46.145833  16.000000 -40.114132  0.074735   4.472435     5.000000  1989.000000  3.883766
+  pre             0.416667        NaN -39.563245  0.080049   4.832774    12.833333    12.833333  0.025059
+  probe after     2.416667   0.709677 -31.304131  0.079599   4.826096     7.500000    95.500000  0.186475
+  probe before    2.395833   0.708333 -31.286914  0.079589   4.826411     7.500000    95.333333  0.186150
+the cued gamma-4 strength after the pairing: 0.045112 from 1
+the other compartments' DANs under the same cue, frozen, none silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       8.6667 -50.5546  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4457  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3446  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2811  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8313  2.4367    28.0459
+  cue untrained PAM01 g5          0.0       8.6667 -50.5521  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4456  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3480  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2818  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8308  2.4367    28.0459
+  pairing       PAM01 g5          0.0       5.0000 -50.4976  0.0736     0.8416
+                PAM11 a1          0.0       5.0000 -52.4239  0.1434     0.1723
+                PAM12 g3          0.0       5.0000 -50.0612  0.0980     0.9870
+                PPL101 g1pedc     0.0       5.0000 -47.5103  1.1013    37.6302
+                PPL103 g2         0.0       5.0000 -50.4405  2.4570    28.3986
+  pre           PAM01 g5          0.0      12.8333 -50.3676  0.0734     0.8391
+                PAM11 a1          0.0      12.8333 -52.4166  0.1434     0.1720
+                PAM12 g3          0.0      12.8333 -50.2925  0.0977     0.9859
+                PPL101 g1pedc     0.0      12.8333 -47.5109  1.1010    37.4878
+                PPL103 g2         0.0      12.8333 -50.4937  2.4541    28.5141
+  probe after   PAM01 g5          0.0       7.5000 -50.2525  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3863  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2616  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4677  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4895  2.4545    28.5488
+  probe before  PAM01 g5          0.0       7.5000 -50.2515  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3862  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2643  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4693  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4918  2.4546    28.5488
+frozen, none silenced: the DAN response to reinforcement moves +0.0013 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set +0.00 spikes in the read window and the gamma-4 dose +0 pulse units
+
+the MBON rows, frozen, MBON05 silenced:
+                        spikes  charge_pc  peak_mv    gi_ns  g4_strength
+  arm           output                                                  
+  cue trained   MBON05     0.0    26.4698 -53.0169  16.1556       0.0568
+                MBON21     0.0     8.2729 -48.6762   0.2447       0.0575
+                MBON29     0.0     6.2756 -48.2421   0.1756       0.0587
+  cue untrained MBON05     0.0   145.9608 -47.5435  16.1556       1.0176
+                MBON21     0.0    35.4434 -37.7516   0.2447       1.0176
+                MBON29     0.0    17.4417 -41.1137   0.1756       1.0175
+  pairing       MBON05     0.0   160.7609 -47.4412  16.3040       0.1061
+                MBON21     0.0    38.8914 -34.8825   0.2469       0.1072
+                MBON29     0.0    18.7952 -38.9616   0.1771       0.1095
+  pre           MBON05     0.0   147.0027 -47.7416  16.3061       1.0104
+                MBON21     0.0    35.5138 -37.9647   0.2470       1.0103
+                MBON29     0.0    17.3567 -41.5668   0.1770       1.0103
+  probe after   MBON05     0.0    30.8650 -53.3470  16.2589       0.1547
+                MBON21     0.0     9.3207 -47.7382   0.2463       0.1548
+                MBON29     0.0     6.8001 -47.9496   0.1769       0.1570
+  probe before  MBON05     0.0   150.4396 -48.1157  16.2591       1.0603
+                MBON21     0.0    36.4490 -37.4123   0.2463       1.0600
+                MBON29     0.0    17.9863 -40.9347   0.1769       1.0610
+the DAN rows, frozen, MBON05 silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.1456  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3553  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7278  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4668  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8409  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8527  0.0847     2.4724       8.6667
+  cue untrained PAM07#0   0.0000        NaN -42.1490  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3702  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7308  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4753  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8400  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8524  0.0847     2.4724       8.6667
+  pairing       PAM07#0  46.0000    16.0000 -42.8471  0.1793     6.2588       5.0000
+                PAM07#1  46.0000    16.0000 -39.5577  0.1281     6.7499       5.0000
+                PAM07#2  46.0000    16.0000 -42.2831  0.0798     4.9476       5.0000
+                PAM07#3  46.0000    16.0000 -43.2048  0.1054     4.1880       5.0000
+                PAM08#0  46.0000    16.0000 -37.3390  0.0256     4.0501       5.0000
+                PAM08#1  47.1667    16.0000 -32.3383  0.0000     4.3706       5.0000
+                PAM08#2  46.0000    16.0000 -38.2475  0.0000     2.8273       5.0000
+                PAM08#3  46.0000    16.0000 -45.0955  0.0798     2.3871       5.0000
+  pre           PAM07#0   0.0000        NaN -42.7302  0.1921     6.7737      12.8333
+                PAM07#1   0.0000        NaN -38.5871  0.1372     7.2869      12.8333
+                PAM07#2   0.0000        NaN -41.8402  0.0854     5.3593      12.8333
+                PAM07#3   0.0000        NaN -42.5087  0.1128     4.5538      12.8333
+                PAM08#0   0.0000        NaN -36.5732  0.0274     4.3077      12.8333
+                PAM08#1   3.3333        NaN -31.9611  0.0000     4.7918      12.8333
+                PAM08#2   0.0000        NaN -37.6920  0.0000     3.0374      12.8333
+                PAM08#3   0.0000        NaN -44.6135  0.0854     2.5516      12.8333
+  probe after   PAM07#0   0.0000     0.7097 -32.9494  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7097 -31.2467  0.1361     7.3146       7.5000
+                PAM07#2   0.6667     0.7097 -32.0494  0.0851     5.3820       7.5000
+                PAM07#3   2.0000     0.7097 -31.1267  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7097 -30.8840  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7097 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7097 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7097 -30.7840  0.0848     2.4928       7.5000
+  probe before  PAM07#0   0.0000     0.7083 -32.9682  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7083 -31.2459  0.1360     7.3146       7.5000
+                PAM07#2   0.5000     0.7083 -31.8904  0.0851     5.3845       7.5000
+                PAM07#3   2.0000     0.7083 -31.1298  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7083 -30.8813  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7083 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7083 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7083 -30.7869  0.0848     2.4928       7.5000
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, frozen, MBON05 silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.208333        NaN -39.542518  0.079336   4.716215     8.666667     8.666667  0.016923
+  cue untrained   0.208333        NaN -39.546100  0.079337   4.716215     8.666667     8.666667  0.016923
+  pairing        46.145833  16.000000 -40.114132  0.074735   4.472435     5.000000  1989.000000  3.883766
+  pre             0.416667        NaN -39.563245  0.080049   4.832774    12.833333    12.833333  0.025059
+  probe after     2.416667   0.709677 -31.304131  0.079599   4.826096     7.500000    95.500000  0.186475
+  probe before    2.395833   0.708333 -31.286914  0.079589   4.826411     7.500000    95.333333  0.186150
+the cued gamma-4 strength after the pairing: 0.045112 from 1
+the other compartments' DANs under the same cue, frozen, MBON05 silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       8.6667 -50.5546  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4457  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3446  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2811  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8313  2.4367    28.0459
+  cue untrained PAM01 g5          0.0       8.6667 -50.5521  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4456  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3480  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2818  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8308  2.4367    28.0459
+  pairing       PAM01 g5          0.0       5.0000 -50.4976  0.0736     0.8416
+                PAM11 a1          0.0       5.0000 -52.4239  0.1434     0.1723
+                PAM12 g3          0.0       5.0000 -50.0612  0.0980     0.9870
+                PPL101 g1pedc     0.0       5.0000 -47.5103  1.1013    37.6302
+                PPL103 g2         0.0       5.0000 -50.4405  2.4570    28.3986
+  pre           PAM01 g5          0.0      12.8333 -50.3676  0.0734     0.8391
+                PAM11 a1          0.0      12.8333 -52.4166  0.1434     0.1720
+                PAM12 g3          0.0      12.8333 -50.2925  0.0977     0.9859
+                PPL101 g1pedc     0.0      12.8333 -47.5109  1.1010    37.4878
+                PPL103 g2         0.0      12.8333 -50.4937  2.4541    28.5141
+  probe after   PAM01 g5          0.0       7.5000 -50.2525  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3863  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2616  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4677  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4895  2.4545    28.5488
+  probe before  PAM01 g5          0.0       7.5000 -50.2515  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3862  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2643  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4693  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4918  2.4546    28.5488
+frozen, MBON05 silenced: the DAN response to reinforcement moves +0.0013 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set +0.00 spikes in the read window and the gamma-4 dose +0 pulse units
+
+the MBON rows, frozen, MBON21 and MBON29 silenced:
+                        spikes  charge_pc  peak_mv    gi_ns  g4_strength
+  arm           output                                                  
+  cue trained   MBON05     0.0    26.4698 -53.0169  16.1556       0.0568
+                MBON21     0.0     8.2729 -48.6762   0.2447       0.0575
+                MBON29     0.0     6.2756 -48.2421   0.1756       0.0587
+  cue untrained MBON05     0.0   145.9608 -47.5435  16.1556       1.0176
+                MBON21     0.0    35.4434 -37.7516   0.2447       1.0176
+                MBON29     0.0    17.4417 -41.1137   0.1756       1.0175
+  pairing       MBON05     0.0   160.7609 -47.4412  16.3040       0.1061
+                MBON21     0.0    38.8914 -34.8825   0.2469       0.1072
+                MBON29     0.0    18.7952 -38.9616   0.1771       0.1095
+  pre           MBON05     0.0   147.0027 -47.7416  16.3061       1.0104
+                MBON21     0.0    35.5138 -37.9647   0.2470       1.0103
+                MBON29     0.0    17.3567 -41.5668   0.1770       1.0103
+  probe after   MBON05     0.0    30.8650 -53.3470  16.2589       0.1547
+                MBON21     0.0     9.3207 -47.7382   0.2463       0.1548
+                MBON29     0.0     6.8001 -47.9496   0.1769       0.1570
+  probe before  MBON05     0.0   150.4396 -48.1157  16.2591       1.0603
+                MBON21     0.0    36.4490 -37.4123   0.2463       1.0600
+                MBON29     0.0    17.9863 -40.9347   0.1769       1.0610
+the DAN rows, frozen, MBON21 and MBON29 silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.1456  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3553  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7278  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4668  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8409  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8527  0.0847     2.4724       8.6667
+  cue untrained PAM07#0   0.0000        NaN -42.1490  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3702  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7308  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4753  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8400  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8524  0.0847     2.4724       8.6667
+  pairing       PAM07#0  46.0000    16.0000 -42.8471  0.1793     6.2588       5.0000
+                PAM07#1  46.0000    16.0000 -39.5577  0.1281     6.7499       5.0000
+                PAM07#2  46.0000    16.0000 -42.2831  0.0798     4.9476       5.0000
+                PAM07#3  46.0000    16.0000 -43.2048  0.1054     4.1880       5.0000
+                PAM08#0  46.0000    16.0000 -37.3390  0.0256     4.0501       5.0000
+                PAM08#1  47.1667    16.0000 -32.3383  0.0000     4.3706       5.0000
+                PAM08#2  46.0000    16.0000 -38.2475  0.0000     2.8273       5.0000
+                PAM08#3  46.0000    16.0000 -45.0955  0.0798     2.3871       5.0000
+  pre           PAM07#0   0.0000        NaN -42.7302  0.1921     6.7737      12.8333
+                PAM07#1   0.0000        NaN -38.5871  0.1372     7.2869      12.8333
+                PAM07#2   0.0000        NaN -41.8402  0.0854     5.3593      12.8333
+                PAM07#3   0.0000        NaN -42.5087  0.1128     4.5538      12.8333
+                PAM08#0   0.0000        NaN -36.5732  0.0274     4.3077      12.8333
+                PAM08#1   3.3333        NaN -31.9611  0.0000     4.7918      12.8333
+                PAM08#2   0.0000        NaN -37.6920  0.0000     3.0374      12.8333
+                PAM08#3   0.0000        NaN -44.6135  0.0854     2.5516      12.8333
+  probe after   PAM07#0   0.0000     0.7097 -32.9494  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7097 -31.2467  0.1361     7.3146       7.5000
+                PAM07#2   0.6667     0.7097 -32.0494  0.0851     5.3820       7.5000
+                PAM07#3   2.0000     0.7097 -31.1267  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7097 -30.8840  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7097 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7097 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7097 -30.7840  0.0848     2.4928       7.5000
+  probe before  PAM07#0   0.0000     0.7083 -32.9682  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7083 -31.2459  0.1360     7.3146       7.5000
+                PAM07#2   0.5000     0.7083 -31.8904  0.0851     5.3845       7.5000
+                PAM07#3   2.0000     0.7083 -31.1298  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7083 -30.8813  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7083 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7083 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7083 -30.7869  0.0848     2.4928       7.5000
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, frozen, MBON21 and MBON29 silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.208333        NaN -39.542518  0.079336   4.716215     8.666667     8.666667  0.016923
+  cue untrained   0.208333        NaN -39.546100  0.079337   4.716215     8.666667     8.666667  0.016923
+  pairing        46.145833  16.000000 -40.114132  0.074735   4.472435     5.000000  1989.000000  3.883766
+  pre             0.416667        NaN -39.563245  0.080049   4.832774    12.833333    12.833333  0.025059
+  probe after     2.416667   0.709677 -31.304131  0.079599   4.826096     7.500000    95.500000  0.186475
+  probe before    2.395833   0.708333 -31.286914  0.079589   4.826411     7.500000    95.333333  0.186150
+the cued gamma-4 strength after the pairing: 0.045112 from 1
+the other compartments' DANs under the same cue, frozen, MBON21 and MBON29 silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       8.6667 -50.5546  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4457  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3446  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2811  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8313  2.4367    28.0459
+  cue untrained PAM01 g5          0.0       8.6667 -50.5521  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4456  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3480  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2818  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8308  2.4367    28.0459
+  pairing       PAM01 g5          0.0       5.0000 -50.4976  0.0736     0.8416
+                PAM11 a1          0.0       5.0000 -52.4239  0.1434     0.1723
+                PAM12 g3          0.0       5.0000 -50.0612  0.0980     0.9870
+                PPL101 g1pedc     0.0       5.0000 -47.5103  1.1013    37.6302
+                PPL103 g2         0.0       5.0000 -50.4405  2.4570    28.3986
+  pre           PAM01 g5          0.0      12.8333 -50.3676  0.0734     0.8391
+                PAM11 a1          0.0      12.8333 -52.4166  0.1434     0.1720
+                PAM12 g3          0.0      12.8333 -50.2925  0.0977     0.9859
+                PPL101 g1pedc     0.0      12.8333 -47.5109  1.1010    37.4878
+                PPL103 g2         0.0      12.8333 -50.4937  2.4541    28.5141
+  probe after   PAM01 g5          0.0       7.5000 -50.2525  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3863  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2616  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4677  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4895  2.4545    28.5488
+  probe before  PAM01 g5          0.0       7.5000 -50.2515  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3862  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2643  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4693  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4918  2.4546    28.5488
+frozen, MBON21 and MBON29 silenced: the DAN response to reinforcement moves +0.0013 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set +0.00 spikes in the read window and the gamma-4 dose +0 pulse units
+
+the MBON rows, frozen, all three silenced:
+                        spikes  charge_pc  peak_mv    gi_ns  g4_strength
+  arm           output                                                  
+  cue trained   MBON05     0.0    26.4698 -53.0169  16.1556       0.0568
+                MBON21     0.0     8.2729 -48.6762   0.2447       0.0575
+                MBON29     0.0     6.2756 -48.2421   0.1756       0.0587
+  cue untrained MBON05     0.0   145.9608 -47.5435  16.1556       1.0176
+                MBON21     0.0    35.4434 -37.7516   0.2447       1.0176
+                MBON29     0.0    17.4417 -41.1137   0.1756       1.0175
+  pairing       MBON05     0.0   160.7609 -47.4412  16.3040       0.1061
+                MBON21     0.0    38.8914 -34.8825   0.2469       0.1072
+                MBON29     0.0    18.7952 -38.9616   0.1771       0.1095
+  pre           MBON05     0.0   147.0027 -47.7416  16.3061       1.0104
+                MBON21     0.0    35.5138 -37.9647   0.2470       1.0103
+                MBON29     0.0    17.3567 -41.5668   0.1770       1.0103
+  probe after   MBON05     0.0    30.8650 -53.3470  16.2589       0.1547
+                MBON21     0.0     9.3207 -47.7382   0.2463       0.1548
+                MBON29     0.0     6.8001 -47.9496   0.1769       0.1570
+  probe before  MBON05     0.0   150.4396 -48.1157  16.2591       1.0603
+                MBON21     0.0    36.4490 -37.4123   0.2463       1.0600
+                MBON29     0.0    17.9863 -40.9347   0.1769       1.0610
+the DAN rows, frozen, all three silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.1456  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3553  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7278  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4668  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8409  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8527  0.0847     2.4724       8.6667
+  cue untrained PAM07#0   0.0000        NaN -42.1490  0.1903     6.5843       8.6667
+                PAM07#1   0.0000        NaN -38.3702  0.1359     7.1073       8.6667
+                PAM07#2   0.0000        NaN -41.7308  0.0847     5.2712       8.6667
+                PAM07#3   0.0000        NaN -42.4753  0.1119     4.4498       8.6667
+                PAM08#0   0.0000        NaN -36.8400  0.0272     4.3337       8.6667
+                PAM08#1   1.6667        NaN -32.0351  0.0000     4.5835       8.6667
+                PAM08#2   0.0000        NaN -37.9160  0.0000     2.9275       8.6667
+                PAM08#3   0.0000        NaN -44.8524  0.0847     2.4724       8.6667
+  pairing       PAM07#0  46.0000    16.0000 -42.8471  0.1793     6.2588       5.0000
+                PAM07#1  46.0000    16.0000 -39.5577  0.1281     6.7499       5.0000
+                PAM07#2  46.0000    16.0000 -42.2831  0.0798     4.9476       5.0000
+                PAM07#3  46.0000    16.0000 -43.2048  0.1054     4.1880       5.0000
+                PAM08#0  46.0000    16.0000 -37.3390  0.0256     4.0501       5.0000
+                PAM08#1  47.1667    16.0000 -32.3383  0.0000     4.3706       5.0000
+                PAM08#2  46.0000    16.0000 -38.2475  0.0000     2.8273       5.0000
+                PAM08#3  46.0000    16.0000 -45.0955  0.0798     2.3871       5.0000
+  pre           PAM07#0   0.0000        NaN -42.7302  0.1921     6.7737      12.8333
+                PAM07#1   0.0000        NaN -38.5871  0.1372     7.2869      12.8333
+                PAM07#2   0.0000        NaN -41.8402  0.0854     5.3593      12.8333
+                PAM07#3   0.0000        NaN -42.5087  0.1128     4.5538      12.8333
+                PAM08#0   0.0000        NaN -36.5732  0.0274     4.3077      12.8333
+                PAM08#1   3.3333        NaN -31.9611  0.0000     4.7918      12.8333
+                PAM08#2   0.0000        NaN -37.6920  0.0000     3.0374      12.8333
+                PAM08#3   0.0000        NaN -44.6135  0.0854     2.5516      12.8333
+  probe after   PAM07#0   0.0000     0.7097 -32.9494  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7097 -31.2467  0.1361     7.3146       7.5000
+                PAM07#2   0.6667     0.7097 -32.0494  0.0851     5.3820       7.5000
+                PAM07#3   2.0000     0.7097 -31.1267  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7097 -30.8840  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7097 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7097 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7097 -30.7840  0.0848     2.4928       7.5000
+  probe before  PAM07#0   0.0000     0.7083 -32.9682  0.1915     6.7955       7.5000
+                PAM07#1   2.0000     0.7083 -31.2459  0.1360     7.3146       7.5000
+                PAM07#2   0.5000     0.7083 -31.8904  0.0851     5.3845       7.5000
+                PAM07#3   2.0000     0.7083 -31.1298  0.1120     4.5502       7.5000
+                PAM08#0   3.0000     0.7083 -30.8813  0.0272     4.3648       7.5000
+                PAM08#1   5.6667     0.7083 -30.7954  0.0000     4.7303       7.5000
+                PAM08#2   3.0000     0.7083 -30.5974  0.0000     2.9786       7.5000
+                PAM08#3   3.0000     0.7083 -30.7869  0.0848     2.4928       7.5000
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, frozen, all three silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.208333        NaN -39.542518  0.079336   4.716215     8.666667     8.666667  0.016923
+  cue untrained   0.208333        NaN -39.546100  0.079337   4.716215     8.666667     8.666667  0.016923
+  pairing        46.145833  16.000000 -40.114132  0.074735   4.472435     5.000000  1989.000000  3.883766
+  pre             0.416667        NaN -39.563245  0.080049   4.832774    12.833333    12.833333  0.025059
+  probe after     2.416667   0.709677 -31.304131  0.079599   4.826096     7.500000    95.500000  0.186475
+  probe before    2.395833   0.708333 -31.286914  0.079589   4.826411     7.500000    95.333333  0.186150
+the cued gamma-4 strength after the pairing: 0.045112 from 1
+the other compartments' DANs under the same cue, frozen, all three silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       8.6667 -50.5546  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4457  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3446  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2811  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8313  2.4367    28.0459
+  cue untrained PAM01 g5          0.0       8.6667 -50.5521  0.0731     0.8105
+                PAM11 a1          0.0       8.6667 -52.4456  0.1422     0.1653
+                PAM12 g3          0.0       8.6667 -50.3480  0.0972     1.0094
+                PPL101 g1pedc     0.0       8.6667 -47.2818  1.0916    36.9130
+                PPL103 g2         0.0       8.6667 -50.8308  2.4367    28.0459
+  pairing       PAM01 g5          0.0       5.0000 -50.4976  0.0736     0.8416
+                PAM11 a1          0.0       5.0000 -52.4239  0.1434     0.1723
+                PAM12 g3          0.0       5.0000 -50.0612  0.0980     0.9870
+                PPL101 g1pedc     0.0       5.0000 -47.5103  1.1013    37.6302
+                PPL103 g2         0.0       5.0000 -50.4405  2.4570    28.3986
+  pre           PAM01 g5          0.0      12.8333 -50.3676  0.0734     0.8391
+                PAM11 a1          0.0      12.8333 -52.4166  0.1434     0.1720
+                PAM12 g3          0.0      12.8333 -50.2925  0.0977     0.9859
+                PPL101 g1pedc     0.0      12.8333 -47.5109  1.1010    37.4878
+                PPL103 g2         0.0      12.8333 -50.4937  2.4541    28.5141
+  probe after   PAM01 g5          0.0       7.5000 -50.2525  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3863  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2616  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4677  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4895  2.4545    28.5488
+  probe before  PAM01 g5          0.0       7.5000 -50.2515  0.0738     0.8449
+                PAM11 a1          0.0       7.5000 -52.3862  0.1432     0.1742
+                PAM12 g3          0.0       7.5000 -50.2643  0.0980     1.0125
+                PPL101 g1pedc     0.0       7.5000 -47.4693  1.0989    37.4685
+                PPL103 g2         0.0       7.5000 -50.4918  2.4546    28.5488
+frozen, all three silenced: the DAN response to reinforcement moves +0.0013 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set +0.00 spikes in the read window and the gamma-4 dose +0 pulse units
+
+the MBON rows, level 6.381, APL 0.5, none silenced:
+                          spikes  charge_pc  peak_mv   gi_ns  g4_strength
+  arm           output                                                   
+  cue trained   MBON05    0.0000   169.7833 -44.4584  7.4479       0.0538
+                MBON21    0.0000    53.3129 -37.7424  0.7943       0.0545
+                MBON29    0.0000    43.3023 -37.1882  0.7132       0.0558
+  cue untrained MBON05  102.6667   722.2271 -31.6675  5.5704       1.0025
+                MBON21  106.6667   172.3968 -31.6584  0.5696       1.0025
+                MBON29   67.1667    97.7159 -31.7750  0.5216       1.0025
+  pairing       MBON05  110.3333   768.2587 -31.5330  5.6546       0.1074
+                MBON21  114.3333   185.6214 -31.6280  0.5811       0.1085
+                MBON29   73.3333   102.0217 -31.6679  0.5014       0.1108
+  pre           MBON05  102.5000   730.2621 -31.6851  5.6661       1.0011
+                MBON21  108.0000   174.0603 -31.6713  0.5591       1.0011
+                MBON29   67.1667    97.2365 -31.7984  0.5193       1.0011
+  probe after   MBON05    0.0000   196.2505 -42.0793  7.4887       0.1476
+                MBON21    0.0000    59.6095 -35.2875  0.7924       0.1478
+                MBON29    0.0000    46.4800 -36.2561  0.7226       0.1499
+  probe before  MBON05  105.0000   730.2230 -31.6770  5.5398       1.0409
+                MBON21  108.8333   176.6944 -31.6696  0.5729       1.0407
+                MBON29   70.1667    99.9164 -31.7859  0.5154       1.0415
+the DAN rows, level 6.381, APL 0.5, none silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.0339  0.2116     7.2891       5.0000
+                PAM07#1   0.0000        NaN -38.3269  0.1390     7.3121       5.0000
+                PAM07#2   0.0000        NaN -42.5610  0.1377     6.1455       5.0000
+                PAM07#3   0.0000        NaN -41.6603  0.1188     4.9359       5.0000
+                PAM08#0   0.0000        NaN -36.2229  0.0320     4.8156       5.0000
+                PAM08#1   2.0000        NaN -31.9881  0.0022     4.6948       5.0000
+                PAM08#2   0.0000        NaN -39.4897  0.0131     2.9275       5.0000
+                PAM08#3   0.0000        NaN -44.0158  0.0741     2.6011       5.0000
+  cue untrained PAM07#0   0.0000        NaN -44.3650  0.2926     7.2869       1.0000
+                PAM07#1   0.0000        NaN -41.8544  0.2207     7.3115       1.0000
+                PAM07#2   0.0000        NaN -44.5766  0.2043     6.4993       1.0000
+                PAM07#3   0.0000        NaN -43.6345  0.1567     4.9345       1.0000
+                PAM08#0   0.0000        NaN -40.5737  0.0870     4.8223       1.0000
+                PAM08#1   0.0000        NaN -34.2908  0.0369     4.7188       1.0000
+                PAM08#2   0.0000        NaN -41.1636  0.0431     3.2855       1.0000
+                PAM08#3   0.0000        NaN -45.7649  0.1020     2.6005       1.0000
+  pairing       PAM07#0  46.0000    16.0000 -44.8298  0.2796     6.9451       0.3333
+                PAM07#1  46.0000    16.0000 -42.6173  0.2124     6.9521       0.3333
+                PAM07#2  46.0000    16.0000 -44.9334  0.1950     6.1447       0.3333
+                PAM07#3  46.0000    16.0000 -44.2618  0.1496     4.6732       0.3333
+                PAM08#0  46.0000    16.0000 -40.7844  0.0850     4.5356       0.3333
+                PAM08#1  46.0000    16.0000 -35.2491  0.0365     4.5077       0.3333
+                PAM08#2  46.0000    16.0000 -40.9730  0.0417     3.1809       0.3333
+                PAM08#3  46.0000    16.0000 -45.9027  0.0977     2.5077       0.3333
+  pre           PAM07#0   0.0000        NaN -44.7284  0.2947     7.4981       1.6667
+                PAM07#1   0.0000        NaN -41.7797  0.2220     7.4995       1.6667
+                PAM07#2   0.0000        NaN -44.3840  0.2057     6.6294       1.6667
+                PAM07#3   0.0000        NaN -43.3997  0.1579     5.0654       1.6667
+                PAM08#0   0.0000        NaN -40.2562  0.0873     4.8176       1.6667
+                PAM08#1   0.0000        NaN -33.3432  0.0368     4.9633       1.6667
+                PAM08#2   0.0000        NaN -41.0103  0.0431     3.3998       1.6667
+                PAM08#3   0.0000        NaN -45.4196  0.1026     2.6802       1.6667
+  probe after   PAM07#0   0.0000     0.6761 -32.8900  0.2130     7.5129       4.8333
+                PAM07#1   2.0000     0.6761 -31.3556  0.1391     7.5238       4.8333
+                PAM07#2   0.1667     0.6761 -32.6221  0.1388     6.2789       4.8333
+                PAM07#3   2.0000     0.6761 -31.2432  0.1190     5.0508       4.8333
+                PAM08#0   3.0000     0.6761 -30.9278  0.0320     4.8578       4.8333
+                PAM08#1   5.6667     0.6761 -30.7059  0.0022     4.8520       4.8333
+                PAM08#2   3.0000     0.6761 -30.6272  0.0132     2.9786       4.8333
+                PAM08#3   3.0000     0.6761 -30.7404  0.0741     2.6206       4.8333
+  probe before  PAM07#0   0.0000     0.6546 -34.5562  0.2958     7.5106       0.1667
+                PAM07#1   0.5000     0.6546 -31.9362  0.2231     7.5462       0.1667
+                PAM07#2   0.0000     0.6546 -34.0600  0.2065     6.6403       0.1667
+                PAM07#3   2.0000     0.6546 -31.0190  0.1575     5.0486       0.1667
+                PAM08#0   3.0000     0.6546 -30.8883  0.0880     4.8660       0.1667
+                PAM08#1   3.0000     0.6546 -30.7858  0.0373     4.8755       0.1667
+                PAM08#2   3.0000     0.6546 -30.6308  0.0435     3.3428       0.1667
+                PAM08#3   3.0000     0.6546 -30.9154  0.1026     2.6201       0.1667
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, level 6.381, APL 0.5, none silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.250000        NaN -39.537296  0.091051   5.090188     5.000000     5.000000  0.009763
+  cue untrained   0.000000        NaN -42.027934  0.142919   5.182414     1.000000     1.000000  0.001953
+  pairing        46.000000  16.000000 -42.443946  0.137202   4.930873     0.333333  1984.333333  3.874654
+  pre             0.000000        NaN -41.790144  0.143762   5.319145     1.666667     1.666667  0.003254
+  probe after     2.354167   0.676075 -31.389014  0.091435   5.209439     4.833333    88.666667  0.173133
+  probe before    1.812500   0.654570 -31.848967  0.144297   5.306244     0.166667    81.333333  0.158813
+the cued gamma-4 strength after the pairing: 0.045865 from 1
+the other compartments' DANs under the same cue, level 6.381, APL 0.5, none silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       5.0000 -51.3459  0.0999     0.8105
+                PAM11 a1          0.0       5.0000 -52.4456  0.1310     0.1653
+                PAM12 g3          0.0       5.0000 -50.5988  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.0000 -47.9183  1.3071    37.1141
+                PPL103 g2         0.0       5.0000 -50.5928  2.1413    28.8201
+  cue untrained PAM01 g5          0.0       1.0000 -51.3406  0.0992     0.8105
+                PAM11 a1          0.0       1.0000 -52.4456  0.1295     0.1653
+                PAM12 g3          0.0       1.0000 -47.4840  0.1044     2.2624
+                PPL101 g1pedc     0.0       1.0000 -47.1224  1.2870    42.5845
+                PPL103 g2         0.0       1.0000 -50.5473  2.1167    28.8156
+  pairing       PAM01 g5          0.0       0.3333 -51.2113  0.1001     0.8416
+                PAM11 a1          0.0       0.3333 -52.4239  0.1308     0.1723
+                PAM12 g3          0.0       0.3333 -46.6901  0.1050     2.3301
+                PPL101 g1pedc     0.0       0.3333 -47.2861  1.2936    43.7706
+                PPL103 g2         0.0       0.3333 -50.3454  2.1364    29.1745
+  pre           PAM01 g5          0.0       1.6667 -51.1791  0.0997     0.8391
+                PAM11 a1          0.0       1.6667 -52.4151  0.1306     0.1720
+                PAM12 g3          0.0       1.6667 -47.4913  0.1051     2.2545
+                PPL101 g1pedc     0.0       1.6667 -47.3550  1.2979    43.1889
+                PPL103 g2         0.0       1.6667 -50.3001  2.1332    29.2961
+  probe after   PAM01 g5          0.0       4.8333 -51.1097  0.1001     0.8449
+                PAM11 a1          0.0       4.8333 -52.3901  0.1318     0.1742
+                PAM12 g3          0.0       4.8333 -50.5777  0.1030     1.0125
+                PPL101 g1pedc     0.0       4.8333 -48.0838  1.3162    37.6727
+                PPL103 g2         0.0       4.8333 -50.3905  2.1547    29.3252
+  probe before  PAM01 g5          0.0       0.1667 -51.0948  0.0998     0.8449
+                PAM11 a1          0.0       0.1667 -52.3902  0.1304     0.1742
+                PAM12 g3          0.0       0.1667 -47.3293  0.1052     2.2909
+                PPL101 g1pedc     0.0       0.1667 -47.2297  1.2938    43.3396
+                PPL103 g2         0.0       0.1667 -50.3688  2.1335    29.3207
+level 6.381, APL 0.5, none silenced: the DAN response to reinforcement moves +0.0215 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set +4.00 spikes in the read window and the gamma-4 dose +0.00781 pulse units
+
+the MBON rows, level 6.381, APL 0.5, MBON05 silenced:
+                          spikes  charge_pc  peak_mv   gi_ns  g4_strength
+  arm           output                                                   
+  cue trained   MBON05    0.0000   169.3765 -44.4792  7.4479       0.0533
+                MBON21    0.0000    53.2335 -37.7592  0.7943       0.0540
+                MBON29    0.0000    43.2807 -37.1934  0.7132       0.0552
+  cue untrained MBON05  101.6667   727.1160 -31.6788  5.6995       1.0128
+                MBON21  107.6667   173.1467 -31.6593  0.5498       1.0128
+                MBON29   67.1667    97.8166 -31.7618  0.5198       1.0128
+  pairing       MBON05  110.8333   770.5435 -31.5661  5.6658       0.1065
+                MBON21  113.8333   184.5704 -31.6217  0.5676       0.1075
+                MBON29   72.0000   102.7024 -31.7158  0.5318       0.1098
+  pre           MBON05  101.5000   729.4466 -31.6962  5.7097       1.0069
+                MBON21  107.8333   172.8482 -31.7028  0.5424       1.0069
+                MBON29   64.6667    97.5024 -31.7883  0.5456       1.0069
+  probe after   MBON05    0.0000   195.8449 -42.0965  7.4887       0.1471
+                MBON21    0.0000    59.5316 -35.3002  0.7924       0.1473
+                MBON29    0.0000    46.4588 -36.2602  0.7226       0.1494
+  probe before  MBON05  105.6667   734.8653 -31.6591  5.5942       1.0548
+                MBON21  109.6667   177.0962 -31.6773  0.5567       1.0545
+                MBON29   69.1667   100.2174 -31.7685  0.5337       1.0554
+the DAN rows, level 6.381, APL 0.5, MBON05 silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.0339  0.2116     7.2891       5.0000
+                PAM07#1   0.0000        NaN -38.3269  0.1390     7.3121       5.0000
+                PAM07#2   0.0000        NaN -42.5610  0.1377     6.1455       5.0000
+                PAM07#3   0.0000        NaN -41.6603  0.1188     4.9359       5.0000
+                PAM08#0   0.0000        NaN -36.2229  0.0320     4.8156       5.0000
+                PAM08#1   2.0000        NaN -31.9881  0.0022     4.6948       5.0000
+                PAM08#2   0.0000        NaN -39.4897  0.0131     2.9275       5.0000
+                PAM08#3   0.0000        NaN -44.0158  0.0741     2.6011       5.0000
+  cue untrained PAM07#0   0.0000        NaN -42.0618  0.2118     7.2889       5.1667
+                PAM07#1   0.0000        NaN -38.3506  0.1396     7.3118       5.1667
+                PAM07#2   0.0000        NaN -42.0994  0.1377     6.5080       5.1667
+                PAM07#3   0.0000        NaN -41.6930  0.1191     4.9350       5.1667
+                PAM08#0   0.0000        NaN -36.2137  0.0320     4.8218       5.1667
+                PAM08#1   2.0000        NaN -31.9852  0.0022     4.6934       5.1667
+                PAM08#2   0.0000        NaN -38.4868  0.0131     3.2888       5.1667
+                PAM08#3   0.0000        NaN -44.0189  0.0741     2.6013       5.1667
+  pairing       PAM07#0  46.0000    16.0000 -42.7660  0.1989     6.9404       3.5000
+                PAM07#1  46.0000    16.0000 -39.5460  0.1316     6.9507       3.5000
+                PAM07#2  46.0000    16.0000 -42.6661  0.1291     6.1497       3.5000
+                PAM07#3  46.0000    16.0000 -42.4938  0.1120     4.6730       3.5000
+                PAM08#0  46.0000    16.0000 -36.5139  0.0301     4.5312       3.5000
+                PAM08#1  47.3333    16.0000 -32.2969  0.0021     4.4917       3.5000
+                PAM08#2  46.0000    16.0000 -38.7546  0.0123     3.1764       3.5000
+                PAM08#3  46.0000    16.0000 -44.2660  0.0698     2.5068       3.5000
+  pre           PAM07#0   0.0000        NaN -42.3296  0.2137     7.4989       8.0000
+                PAM07#1   0.0000        NaN -38.5296  0.1410     7.4995       8.0000
+                PAM07#2   0.0000        NaN -42.0456  0.1391     6.6271       8.0000
+                PAM07#3   0.0000        NaN -41.5375  0.1202     5.0642       8.0000
+                PAM08#0   0.0000        NaN -35.6777  0.0323     4.8195       8.0000
+                PAM08#1   3.3333        NaN -31.9651  0.0022     4.9163       8.0000
+                PAM08#2   0.0000        NaN -38.2356  0.0132     3.3993       8.0000
+                PAM08#3   0.0000        NaN -43.7974  0.0747     2.6808       8.0000
+  probe after   PAM07#0   0.0000     0.6761 -32.8900  0.2130     7.5129       4.8333
+                PAM07#1   2.0000     0.6761 -31.3556  0.1391     7.5238       4.8333
+                PAM07#2   0.1667     0.6761 -32.6221  0.1388     6.2789       4.8333
+                PAM07#3   2.0000     0.6761 -31.2432  0.1190     5.0508       4.8333
+                PAM08#0   3.0000     0.6761 -30.9278  0.0320     4.8578       4.8333
+                PAM08#1   5.6667     0.6761 -30.7059  0.0022     4.8520       4.8333
+                PAM08#2   3.0000     0.6761 -30.6272  0.0132     2.9786       4.8333
+                PAM08#3   3.0000     0.6761 -30.7404  0.0741     2.6206       4.8333
+  probe before  PAM07#0   0.0000     0.6815 -32.8557  0.2133     7.5162       4.8333
+                PAM07#1   2.0000     0.6815 -31.3289  0.1397     7.5246       4.8333
+                PAM07#2   0.1667     0.6815 -32.2385  0.1390     6.6456       4.8333
+                PAM07#3   2.0000     0.6815 -31.1982  0.1193     5.0519       4.8333
+                PAM08#0   3.0000     0.6815 -30.9428  0.0321     4.8660       4.8333
+                PAM08#1   5.6667     0.6815 -30.6972  0.0022     4.8528       4.8333
+                PAM08#2   3.0000     0.6815 -30.6479  0.0132     3.3453       4.8333
+                PAM08#3   3.0000     0.6815 -30.7399  0.0742     2.6215       4.8333
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, level 6.381, APL 0.5, MBON05 silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.250000        NaN -39.537296  0.091051   5.090188     5.000000     5.000000  0.009763
+  cue untrained   0.250000        NaN -39.363675  0.091212   5.181121     5.166667     5.166667  0.010089
+  pairing        46.166667  16.000000 -39.912910  0.085731   4.927482     3.500000  1987.500000  3.880837
+  pre             0.416667        NaN -39.264782  0.092034   5.313202     8.000000     8.000000  0.015621
+  probe after     2.354167   0.676075 -31.389014  0.091435   5.209439     4.833333    88.666667  0.173133
+  probe before    2.354167   0.681452 -31.331132  0.091636   5.302993     4.833333    89.333333  0.174434
+the cued gamma-4 strength after the pairing: 0.045311 from 1
+the other compartments' DANs under the same cue, level 6.381, APL 0.5, MBON05 silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       5.0000 -51.3459  0.0999     0.8105
+                PAM11 a1          0.0       5.0000 -52.4456  0.1310     0.1653
+                PAM12 g3          0.0       5.0000 -50.5988  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.0000 -47.9183  1.3071    37.1141
+                PPL103 g2         0.0       5.0000 -50.5928  2.1413    28.8201
+  cue untrained PAM01 g5          0.0       5.1667 -51.3491  0.0999     0.8105
+                PAM11 a1          0.0       5.1667 -52.4456  0.1311     0.1653
+                PAM12 g3          0.0       5.1667 -47.3416  0.1023     2.2741
+                PPL101 g1pedc     0.0       5.1667 -47.1942  1.3111    42.6027
+                PPL103 g2         0.0       5.1667 -50.5841  2.1423    28.8229
+  pairing       PAM01 g5          0.0       3.5000 -51.1878  0.1005     0.8416
+                PAM11 a1          0.0       3.5000 -52.4239  0.1322     0.1723
+                PAM12 g3          0.0       3.5000 -46.6030  0.1032     2.3242
+                PPL101 g1pedc     0.0       3.5000 -47.3653  1.3249    43.6898
+                PPL103 g2         0.0       3.5000 -50.3587  2.1585    29.1806
+  pre           PAM01 g5          0.0       8.0000 -51.1790  0.1003     0.8391
+                PAM11 a1          0.0       8.0000 -52.4150  0.1322     0.1720
+                PAM12 g3          0.0       8.0000 -47.4017  0.1028     2.2526
+                PPL101 g1pedc     0.0       8.0000 -47.4455  1.3238    43.0583
+                PPL103 g2         0.0       8.0000 -50.3170  2.1553    29.2972
+  probe after   PAM01 g5          0.0       4.8333 -51.1097  0.1001     0.8449
+                PAM11 a1          0.0       4.8333 -52.3901  0.1318     0.1742
+                PAM12 g3          0.0       4.8333 -50.5777  0.1030     1.0125
+                PPL101 g1pedc     0.0       4.8333 -48.0838  1.3162    37.6727
+                PPL103 g2         0.0       4.8333 -50.3905  2.1547    29.3252
+  probe before  PAM01 g5          0.0       4.8333 -51.0890  0.1003     0.8449
+                PAM11 a1          0.0       4.8333 -52.3900  0.1319     0.1742
+                PAM12 g3          0.0       4.8333 -47.1487  0.1031     2.3007
+                PPL101 g1pedc     0.0       4.8333 -47.2776  1.3209    43.3019
+                PPL103 g2         0.0       4.8333 -50.3870  2.1552    29.3258
+level 6.381, APL 0.5, MBON05 silenced: the DAN response to reinforcement moves -0.0054 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set -0.17 spikes in the read window and the gamma-4 dose -0.0003254 pulse units
+
+the MBON rows, level 6.381, APL 0.5, MBON21 and MBON29 silenced:
+                          spikes  charge_pc  peak_mv   gi_ns  g4_strength
+  arm           output                                                   
+  cue trained   MBON05    0.0000   169.8190 -44.4566  7.4479       0.0539
+                MBON21    0.0000    53.3205 -37.7408  0.7943       0.0546
+                MBON29    0.0000    43.3052 -37.1874  0.7132       0.0558
+  cue untrained MBON05  101.5000   721.3549 -31.6988  5.5943       1.0026
+                MBON21  106.8333   172.5157 -31.6614  0.5587       1.0026
+                MBON29   67.5000    97.3831 -31.7844  0.5122       1.0026
+  pairing       MBON05  110.1667   766.4913 -31.5688  5.6041       0.1075
+                MBON21  114.0000   184.9731 -31.6274  0.5726       0.1086
+                MBON29   73.8333   102.3615 -31.7086  0.4951       0.1109
+  pre           MBON05  102.8333   728.5915 -31.6249  5.6088       1.0013
+                MBON21  107.6667   173.6909 -31.6756  0.5625       1.0013
+                MBON29   66.8333    97.2754 -31.8004  0.5256       1.0013
+  probe after   MBON05    0.0000   196.2848 -42.0779  7.4887       0.1477
+                MBON21    0.0000    59.6166 -35.2863  0.7924       0.1478
+                MBON29    0.0000    46.4827 -36.2555  0.7226       0.1500
+  probe before  MBON05  105.3333   731.2644 -31.6939  5.5389       1.0412
+                MBON21  108.6667   176.0986 -31.6798  0.5730       1.0410
+                MBON29   69.6667    99.6196 -31.7872  0.5275       1.0418
+the DAN rows, level 6.381, APL 0.5, MBON21 and MBON29 silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.0339  0.2116     7.2891       5.0000
+                PAM07#1   0.0000        NaN -38.3269  0.1390     7.3121       5.0000
+                PAM07#2   0.0000        NaN -42.5610  0.1377     6.1455       5.0000
+                PAM07#3   0.0000        NaN -41.6603  0.1188     4.9359       5.0000
+                PAM08#0   0.0000        NaN -36.2229  0.0320     4.8156       5.0000
+                PAM08#1   2.0000        NaN -31.9881  0.0022     4.6948       5.0000
+                PAM08#2   0.0000        NaN -39.4897  0.0131     2.9275       5.0000
+                PAM08#3   0.0000        NaN -44.0158  0.0741     2.6011       5.0000
+  cue untrained PAM07#0   0.0000        NaN -44.3888  0.2914     7.2855       1.0000
+                PAM07#1   0.0000        NaN -41.7945  0.2191     7.3110       1.0000
+                PAM07#2   0.0000        NaN -44.9253  0.2032     6.1368       1.0000
+                PAM07#3   0.0000        NaN -43.6016  0.1559     4.9322       1.0000
+                PAM08#0   0.0000        NaN -40.1535  0.0864     4.8148       1.0000
+                PAM08#1   0.1667        NaN -34.2184  0.0364     4.7174       1.0000
+                PAM08#2   0.0000        NaN -41.9806  0.0426     2.9275       1.0000
+                PAM08#3   0.0000        NaN -45.7795  0.1017     2.6005       1.0000
+  pairing       PAM07#0  46.0000    16.0000 -44.7574  0.2805     6.9451       0.1667
+                PAM07#1  46.0000    16.0000 -42.5151  0.2126     6.9521       0.1667
+                PAM07#2  46.0000    16.0000 -45.1578  0.1960     5.7925       0.1667
+                PAM07#3  46.0000    16.0000 -44.1451  0.1498     4.6735       0.1667
+                PAM08#0  46.0000    16.0000 -41.0274  0.0856     4.5270       0.1667
+                PAM08#1  46.0000    16.0000 -35.1936  0.0369     4.5077       0.1667
+                PAM08#2  46.0000    16.0000 -41.8746  0.0421     2.8273       0.1667
+                PAM08#3  46.0000    16.0000 -45.9160  0.0979     2.5077       0.1667
+  pre           PAM07#0   0.0000        NaN -44.6283  0.2945     7.4983       1.8333
+                PAM07#1   0.0000        NaN -41.5824  0.2214     7.4997       1.8333
+                PAM07#2   0.0000        NaN -44.7853  0.2054     6.2644       1.8333
+                PAM07#3   0.0000        NaN -43.3524  0.1575     5.0659       1.8333
+                PAM08#0   0.0000        NaN -40.2715  0.0875     4.8142       1.8333
+                PAM08#1   0.1667        NaN -33.1577  0.0369     4.9627       1.8333
+                PAM08#2   0.0000        NaN -41.6510  0.0431     3.0374       1.8333
+                PAM08#3   0.0000        NaN -45.3858  0.1027     2.6799       1.8333
+  probe after   PAM07#0   0.0000     0.6761 -32.8900  0.2130     7.5129       4.8333
+                PAM07#1   2.0000     0.6761 -31.3556  0.1391     7.5238       4.8333
+                PAM07#2   0.1667     0.6761 -32.6221  0.1388     6.2789       4.8333
+                PAM07#3   2.0000     0.6761 -31.2432  0.1190     5.0508       4.8333
+                PAM08#0   3.0000     0.6761 -30.9278  0.0320     4.8578       4.8333
+                PAM08#1   5.6667     0.6761 -30.7059  0.0022     4.8520       4.8333
+                PAM08#2   3.0000     0.6761 -30.6272  0.0132     2.9786       4.8333
+                PAM08#3   3.0000     0.6761 -30.7404  0.0741     2.6206       4.8333
+  probe before  PAM07#0   0.0000     0.6546 -34.4786  0.2953     7.5115       0.0000
+                PAM07#1   1.0000     0.6546 -31.7121  0.2222     7.5350       0.0000
+                PAM07#2   0.0000     0.6546 -34.4230  0.2064     6.2719       0.0000
+                PAM07#3   2.0000     0.6546 -31.0406  0.1571     5.0472       0.0000
+                PAM08#0   3.0000     0.6546 -30.7850  0.0882     4.8592       0.0000
+                PAM08#1   3.0000     0.6546 -30.8014  0.0375     4.8746       0.0000
+                PAM08#2   3.0000     0.6546 -30.6534  0.0436     2.9778       0.0000
+                PAM08#3   3.0000     0.6546 -30.9783  0.1026     2.6206       0.0000
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, level 6.381, APL 0.5, MBON21 and MBON29 silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.250000        NaN -39.537296  0.091051   5.090188     5.000000     5.000000  0.009763
+  cue untrained   0.020833        NaN -42.105280  0.142080   5.090713     1.000000     1.000000  0.001953
+  pairing        46.000000  16.000000 -42.573375  0.137678   4.841619     0.166667  1984.166667  3.874329
+  pre             0.020833        NaN -41.851792  0.143622   5.227828     1.833333     1.833333  0.003580
+  probe after     2.354167   0.676075 -31.389014  0.091435   5.209439     4.833333    88.666667  0.173133
+  probe before    1.875000   0.654570 -31.859044  0.144117   5.212235     0.000000    81.166667  0.158488
+the cued gamma-4 strength after the pairing: 0.045911 from 1
+the other compartments' DANs under the same cue, level 6.381, APL 0.5, MBON21 and MBON29 silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       5.0000 -51.3459  0.0999     0.8105
+                PAM11 a1          0.0       5.0000 -52.4456  0.1310     0.1653
+                PAM12 g3          0.0       5.0000 -50.5988  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.0000 -47.9183  1.3071    37.1141
+                PPL103 g2         0.0       5.0000 -50.5928  2.1413    28.8201
+  cue untrained PAM01 g5          0.0       1.0000 -51.3475  0.0992     0.8105
+                PAM11 a1          0.0       1.0000 -52.4456  0.1294     0.1653
+                PAM12 g3          0.0       1.0000 -50.6752  0.1043     1.0094
+                PPL101 g1pedc     0.0       1.0000 -47.8813  1.2811    37.1150
+                PPL103 g2         0.0       1.0000 -50.5432  2.1179    28.8134
+  pairing       PAM01 g5          0.0       0.1667 -51.1628  0.0998     0.8416
+                PAM11 a1          0.0       0.1667 -52.4239  0.1305     0.1723
+                PAM12 g3          0.0       0.1667 -50.4402  0.1051     0.9870
+                PPL101 g1pedc     0.0       0.1667 -48.0810  1.2897    37.8377
+                PPL103 g2         0.0       0.1667 -50.3435  2.1344    29.1778
+  pre           PAM01 g5          0.0       1.8333 -51.1470  0.0995     0.8391
+                PAM11 a1          0.0       1.8333 -52.4148  0.1304     0.1720
+                PAM12 g3          0.0       1.8333 -50.5926  0.1049     0.9859
+                PPL101 g1pedc     0.0       1.8333 -48.1111  1.2924    37.6970
+                PPL103 g2         0.0       1.8333 -50.3000  2.1317    29.2922
+  probe after   PAM01 g5          0.0       4.8333 -51.1097  0.1001     0.8449
+                PAM11 a1          0.0       4.8333 -52.3901  0.1318     0.1742
+                PAM12 g3          0.0       4.8333 -50.5777  0.1030     1.0125
+                PPL101 g1pedc     0.0       4.8333 -48.0838  1.3162    37.6727
+                PPL103 g2         0.0       4.8333 -50.3905  2.1547    29.3252
+  probe before  PAM01 g5          0.0       0.0000 -51.0387  0.0998     0.8449
+                PAM11 a1          0.0       0.0000 -52.3902  0.1302     0.1742
+                PAM12 g3          0.0       0.0000 -50.6471  0.1051     1.0125
+                PPL101 g1pedc     0.0       0.0000 -48.0238  1.2890    37.6743
+                PPL103 g2         0.0       0.0000 -50.3599  2.1305    29.3207
+level 6.381, APL 0.5, MBON21 and MBON29 silenced: the DAN response to reinforcement moves +0.0215 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set +4.00 spikes in the read window and the gamma-4 dose +0.00781 pulse units
+
+the MBON rows, level 6.381, APL 0.5, all three silenced:
+                          spikes  charge_pc  peak_mv   gi_ns  g4_strength
+  arm           output                                                   
+  cue trained   MBON05    0.0000   169.4647 -44.4744  7.4479       0.0534
+                MBON21    0.0000    53.2682 -37.7512  0.7943       0.0540
+                MBON29    0.0000    43.3057 -37.1860  0.7132       0.0553
+  cue untrained MBON05  101.3333   724.5222 -31.7103  5.6652       1.0128
+                MBON21  107.8333   172.7272 -31.6602  0.5289       1.0128
+                MBON29   66.0000    98.0210 -31.7952  0.5379       1.0128
+  pairing       MBON05  112.1667   774.6760 -31.5793  5.6421       0.1066
+                MBON21  114.5000   184.6068 -31.5984  0.5514       0.1077
+                MBON29   72.5000   102.5657 -31.6794  0.5209       0.1100
+  pre           MBON05  102.0000   729.5992 -31.6870  5.6466       1.0070
+                MBON21  108.6667   173.6059 -31.6511  0.5303       1.0070
+                MBON29   66.1667    97.8979 -31.7999  0.5394       1.0070
+  probe after   MBON05    0.0000   195.9282 -42.0928  7.4887       0.1472
+                MBON21    0.0000    59.5647 -35.2933  0.7924       0.1473
+                MBON29    0.0000    46.4832 -36.2529  0.7226       0.1495
+  probe before  MBON05  105.5000   736.5895 -31.6537  5.6169       1.0550
+                MBON21  109.5000   176.9511 -31.6833  0.5551       1.0547
+                MBON29   70.1667   100.1865 -31.7599  0.5249       1.0556
+the DAN rows, level 6.381, APL 0.5, all three silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.0339  0.2116     7.2891       5.0000
+                PAM07#1   0.0000        NaN -38.3269  0.1390     7.3121       5.0000
+                PAM07#2   0.0000        NaN -42.5610  0.1377     6.1455       5.0000
+                PAM07#3   0.0000        NaN -41.6603  0.1188     4.9359       5.0000
+                PAM08#0   0.0000        NaN -36.2229  0.0320     4.8156       5.0000
+                PAM08#1   2.0000        NaN -31.9881  0.0022     4.6948       5.0000
+                PAM08#2   0.0000        NaN -39.4897  0.0131     2.9275       5.0000
+                PAM08#3   0.0000        NaN -44.0158  0.0741     2.6011       5.0000
+  cue untrained PAM07#0   0.0000        NaN -42.0718  0.2116     7.2877       5.1667
+                PAM07#1   0.0000        NaN -38.3301  0.1389     7.3115       5.1667
+                PAM07#2   0.0000        NaN -42.5555  0.1376     6.1480       5.1667
+                PAM07#3   0.0000        NaN -41.6368  0.1188     4.9350       5.1667
+                PAM08#0   0.0000        NaN -36.2159  0.0320     4.8148       5.1667
+                PAM08#1   2.0000        NaN -31.9849  0.0022     4.6934       5.1667
+                PAM08#2   0.0000        NaN -39.4885  0.0131     2.9275       5.1667
+                PAM08#3   0.0000        NaN -44.0057  0.0741     2.6011       5.1667
+  pairing       PAM07#0  46.0000    16.0000 -42.7579  0.1989     6.9474       3.1667
+                PAM07#1  46.0000    16.0000 -39.4895  0.1309     6.9527       3.1667
+                PAM07#2  46.0000    16.0000 -43.0720  0.1290     5.8009       3.1667
+                PAM07#3  46.0000    16.0000 -42.4724  0.1117     4.6758       3.1667
+                PAM08#0  46.0000    16.0000 -36.5509  0.0301     4.5278       3.1667
+                PAM08#1  47.1667    16.0000 -32.2987  0.0021     4.4912       3.1667
+                PAM08#2  46.0000    16.0000 -39.6314  0.0123     2.8273       3.1667
+                PAM08#3  46.0000    16.0000 -44.2737  0.0698     2.5082       3.1667
+  pre           PAM07#0   0.0000        NaN -42.4107  0.2135     7.4992       8.1667
+                PAM07#1   0.0000        NaN -38.5116  0.1403     7.4997       8.1667
+                PAM07#2   0.0000        NaN -42.5125  0.1390     6.2641       8.1667
+                PAM07#3   0.0000        NaN -41.6015  0.1198     5.0651       8.1667
+                PAM08#0   0.0000        NaN -35.6882  0.0323     4.8139       8.1667
+                PAM08#1   3.3333        NaN -31.9638  0.0022     4.9171       8.1667
+                PAM08#2   0.0000        NaN -39.2245  0.0133     3.0374       8.1667
+                PAM08#3   0.0000        NaN -43.7834  0.0746     2.6805       8.1667
+  probe after   PAM07#0   0.0000     0.6761 -32.8900  0.2130     7.5129       4.8333
+                PAM07#1   2.0000     0.6761 -31.3556  0.1391     7.5238       4.8333
+                PAM07#2   0.1667     0.6761 -32.6221  0.1388     6.2789       4.8333
+                PAM07#3   2.0000     0.6761 -31.2432  0.1190     5.0508       4.8333
+                PAM08#0   3.0000     0.6761 -30.9278  0.0320     4.8578       4.8333
+                PAM08#1   5.6667     0.6761 -30.7059  0.0022     4.8520       4.8333
+                PAM08#2   3.0000     0.6761 -30.6272  0.0132     2.9786       4.8333
+                PAM08#3   3.0000     0.6761 -30.7404  0.0741     2.6206       4.8333
+  probe before  PAM07#0   0.0000     0.6788 -32.9361  0.2131     7.5143       4.6667
+                PAM07#1   2.0000     0.6788 -31.3367  0.1390     7.5246       4.6667
+                PAM07#2   0.1667     0.6788 -32.6663  0.1388     6.2806       4.6667
+                PAM07#3   2.0000     0.6788 -31.2163  0.1190     5.0531       4.6667
+                PAM08#0   3.0000     0.6788 -30.9505  0.0320     4.8609       4.6667
+                PAM08#1   5.6667     0.6788 -30.7049  0.0022     4.8522       4.6667
+                PAM08#2   3.0000     0.6788 -30.6231  0.0132     2.9786       4.6667
+                PAM08#3   3.0000     0.6788 -30.7510  0.0742     2.6209       4.6667
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, level 6.381, APL 0.5, all three silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.250000        NaN -39.537296  0.091051   5.090188     5.000000     5.000000  0.009763
+  cue untrained   0.250000        NaN -39.536139  0.091012   5.089874     5.166667     5.166667  0.010089
+  pairing        46.145833  16.000000 -40.068310  0.085602   4.841409     3.166667  1987.166667  3.880187
+  pre             0.416667        NaN -39.462045  0.091866   5.222129     8.166667     8.166667  0.015946
+  probe after     2.354167   0.676075 -31.389014  0.091435   5.209439     4.833333    88.666667  0.173133
+  probe before    2.354167   0.678763 -31.398110  0.091434   5.210662     4.666667    88.833333  0.173458
+the cued gamma-4 strength after the pairing: 0.045395 from 1
+the other compartments' DANs under the same cue, level 6.381, APL 0.5, all three silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       5.0000 -51.3459  0.0999     0.8105
+                PAM11 a1          0.0       5.0000 -52.4456  0.1310     0.1653
+                PAM12 g3          0.0       5.0000 -50.5988  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.0000 -47.9183  1.3071    37.1141
+                PPL103 g2         0.0       5.0000 -50.5928  2.1413    28.8201
+  cue untrained PAM01 g5          0.0       5.1667 -51.3390  0.0998     0.8105
+                PAM11 a1          0.0       5.1667 -52.4456  0.1309     0.1653
+                PAM12 g3          0.0       5.1667 -50.5944  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.1667 -47.9276  1.3073    37.1144
+                PPL103 g2         0.0       5.1667 -50.5878  2.1402    28.8235
+  pairing       PAM01 g5          0.0       3.1667 -51.1870  0.1002     0.8416
+                PAM11 a1          0.0       3.1667 -52.4239  0.1321     0.1723
+                PAM12 g3          0.0       3.1667 -50.3411  0.1031     0.9870
+                PPL101 g1pedc     0.0       3.1667 -48.1478  1.3194    37.8391
+                PPL103 g2         0.0       3.1667 -50.3564  2.1584    29.1834
+  pre           PAM01 g5          0.0       8.1667 -51.1599  0.1000     0.8391
+                PAM11 a1          0.0       8.1667 -52.4150  0.1320     0.1720
+                PAM12 g3          0.0       8.1667 -50.5074  0.1028     0.9859
+                PPL101 g1pedc     0.0       8.1667 -48.1686  1.3194    37.6973
+                PPL103 g2         0.0       8.1667 -50.3115  2.1540    29.2944
+  probe after   PAM01 g5          0.0       4.8333 -51.1097  0.1001     0.8449
+                PAM11 a1          0.0       4.8333 -52.3901  0.1318     0.1742
+                PAM12 g3          0.0       4.8333 -50.5777  0.1030     1.0125
+                PPL101 g1pedc     0.0       4.8333 -48.0838  1.3162    37.6727
+                PPL103 g2         0.0       4.8333 -50.3905  2.1547    29.3252
+  probe before  PAM01 g5          0.0       4.6667 -51.0970  0.1003     0.8449
+                PAM11 a1          0.0       4.6667 -52.3900  0.1318     0.1742
+                PAM12 g3          0.0       4.6667 -50.5622  0.1031     1.0125
+                PPL101 g1pedc     0.0       4.6667 -48.0804  1.3167    37.6743
+                PPL103 g2         0.0       4.6667 -50.3860  2.1550    29.3252
+level 6.381, APL 0.5, all three silenced: the DAN response to reinforcement moves -0.0027 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set -0.17 spikes in the read window and the gamma-4 dose -0.0003254 pulse units
+
+the MBON rows, level 6.381, APL 0.5, MBON05 excitatory, none silenced:
+                          spikes  charge_pc  peak_mv   gi_ns  g4_strength
+  arm           output                                                   
+  cue trained   MBON05    0.0000   165.1089 -44.6982  7.4479       0.0479
+                MBON21    0.0000    52.2482 -37.9703  0.7943       0.0485
+                MBON29    0.0000    42.8607 -37.3088  0.7132       0.0496
+  cue untrained MBON05  108.5000   742.1423 -31.6598  5.4984       1.1235
+                MBON21  109.5000   179.8490 -31.6693  0.6225       1.1234
+                MBON29   73.0000   100.3107 -31.7327  0.4865       1.1228
+  pairing       MBON05  117.1667   784.0294 -31.5052  5.4692       0.0969
+                MBON21  117.3333   190.6355 -31.5695  0.5892       0.0980
+                MBON29   77.0000   104.3096 -31.7060  0.4950       0.1001
+  pre           MBON05  102.5000   730.2621 -31.6851  5.6661       1.0628
+                MBON21  108.0000   174.0603 -31.6713  0.5591       1.0623
+                MBON29   67.1667    97.2365 -31.7984  0.5193       1.0620
+  probe after   MBON05    0.0000   191.5476 -42.2879  7.4887       0.1420
+                MBON21    0.0000    58.5406 -35.4750  0.7924       0.1421
+                MBON29    0.0000    46.0359 -36.3605  0.7226       0.1441
+  probe before  MBON05  113.5000   763.5202 -31.6086  5.5208       1.1616
+                MBON21  112.0000   185.1545 -31.6335  0.6472       1.1607
+                MBON29   76.0000   102.6772 -31.7334  0.4996       1.1626
+the DAN rows, level 6.381, APL 0.5, MBON05 excitatory, none silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.0339  0.2116     7.2891       5.0000
+                PAM07#1   0.0000        NaN -38.3269  0.1390     7.3121       5.0000
+                PAM07#2   0.0000        NaN -42.5610  0.1377     6.1455       5.0000
+                PAM07#3   0.0000        NaN -41.6603  0.1188     4.9359       5.0000
+                PAM08#0   0.0000        NaN -36.2229  0.0320     4.8156       5.0000
+                PAM08#1   2.0000        NaN -31.9881  0.0022     4.6948       5.0000
+                PAM08#2   0.0000        NaN -39.4897  0.0131     2.9275       5.0000
+                PAM08#3   0.0000        NaN -44.0158  0.0741     2.6011       5.0000
+  cue untrained PAM07#0   0.0000        NaN -33.6965  0.2042    15.1150      74.8333
+                PAM07#1   3.5000        NaN -31.9456  0.1352    14.7108      74.8333
+                PAM07#2   0.0000        NaN -33.6787  0.1304    13.0649      74.8333
+                PAM07#3   0.0000        NaN -35.4983  0.1156     8.5760      74.8333
+                PAM08#0  28.8333        NaN -31.9041  0.0298     9.3591      74.8333
+                PAM08#1  26.0000        NaN -31.9060  0.0018     7.4516      74.8333
+                PAM08#2   1.3333        NaN -31.9819  0.0122     6.0177      74.8333
+                PAM08#3   0.0000        NaN -37.6720  0.0732     5.1493      74.8333
+  pairing       PAM07#0  46.0000    16.0000 -34.0064  0.1908    14.8367      41.3333
+                PAM07#1  47.8333    16.0000 -32.0674  0.1276    14.4376      41.3333
+                PAM07#2  46.0000    16.0000 -33.8010  0.1209    12.7620      41.3333
+                PAM07#3  46.0000    16.0000 -35.9756  0.1083     8.3433      41.3333
+                PAM08#0  61.0000    16.0000 -31.9195  0.0288     9.3185      41.3333
+                PAM08#1  60.6667    16.0000 -31.8880  0.0017     7.4340      41.3333
+                PAM08#2  46.5000    16.0000 -32.1104  0.0111     5.9363      41.3333
+                PAM08#3  46.0000    16.0000 -38.1347  0.0690     5.0768      41.3333
+  pre           PAM07#0   0.0000        NaN -34.5269  0.2067    14.8943      75.6667
+                PAM07#1   3.8333        NaN -31.9372  0.1368    14.4770      75.6667
+                PAM07#2   0.0000        NaN -33.8875  0.1320    12.8216      75.6667
+                PAM07#3   0.0000        NaN -35.6729  0.1169     8.5055      75.6667
+                PAM08#0  25.6667        NaN -31.9069  0.0302     9.1228      75.6667
+                PAM08#1  27.3333        NaN -31.9159  0.0019     7.5025      75.6667
+                PAM08#2   1.1667        NaN -32.0676  0.0124     5.9721      75.6667
+                PAM08#3   0.0000        NaN -37.8755  0.0739     5.0883      75.6667
+  probe after   PAM07#0   0.0000     0.6761 -32.8900  0.2130     7.5129       4.8333
+                PAM07#1   2.0000     0.6761 -31.3556  0.1391     7.5238       4.8333
+                PAM07#2   0.1667     0.6761 -32.6221  0.1388     6.2789       4.8333
+                PAM07#3   2.0000     0.6761 -31.2432  0.1190     5.0508       4.8333
+                PAM08#0   3.0000     0.6761 -30.9278  0.0320     4.8578       4.8333
+                PAM08#1   5.6667     0.6761 -30.7059  0.0022     4.8520       4.8333
+                PAM08#2   3.0000     0.6761 -30.6272  0.0132     2.9786       4.8333
+                PAM08#3   3.0000     0.6761 -30.7404  0.0741     2.6206       4.8333
+  probe before  PAM07#0   2.0000     1.0027 -31.3752  0.2042    15.6307      46.1667
+                PAM07#1   6.6667     1.0027 -31.2408  0.1351    15.1760      46.1667
+                PAM07#2   2.0000     1.0027 -31.4691  0.1306    13.4464      46.1667
+                PAM07#3   2.0000     1.0027 -30.9634  0.1157     8.8383      46.1667
+                PAM08#0  33.0000     1.0027 -30.8064  0.0296     9.5803      46.1667
+                PAM08#1  30.0000     1.0027 -30.5516  0.0019     7.6656      46.1667
+                PAM08#2   5.0000     1.0027 -30.6809  0.0123     6.1721      46.1667
+                PAM08#3   3.0000     1.0027 -30.8191  0.0733     5.2712      46.1667
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, level 6.381, APL 0.5, MBON05 excitatory, none silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.250000        NaN -39.537296  0.091051   5.090188     5.000000     5.000000  0.009763
+  cue untrained   7.458333        NaN -33.535374  0.087811   9.930549    74.833333    74.833333  0.146121
+  pairing        50.000000  16.000000 -33.737878  0.082271   9.768157    41.333333  2025.333333  3.954712
+  pre             7.250000        NaN -33.723797  0.088852   9.798014    75.666667    75.666667  0.147748
+  probe after     2.354167   0.676075 -31.389014  0.091435   5.209439     4.833333    88.666667  0.173133
+  probe before   10.458333   1.002688 -30.988319  0.087826  10.222575    46.166667   170.500000  0.332922
+the cued gamma-4 strength after the pairing: 0.039804 from 1
+the other compartments' DANs under the same cue, level 6.381, APL 0.5, MBON05 excitatory, none silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       5.0000 -51.3459  0.0999     0.8105
+                PAM11 a1          0.0       5.0000 -52.4456  0.1310     0.1653
+                PAM12 g3          0.0       5.0000 -50.5988  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.0000 -47.9183  1.3071    37.1141
+                PPL103 g2         0.0       5.0000 -50.5928  2.1413    28.8201
+  cue untrained PAM01 g5          0.0      74.8333 -51.3566  0.0992     0.8105
+                PAM11 a1          0.0      74.8333 -52.4456  0.1294     0.1653
+                PAM12 g3          0.0      74.8333 -46.1928  0.1001     2.6598
+                PPL101 g1pedc     0.0      74.8333 -47.0136  1.2806    43.3044
+                PPL103 g2         0.0      74.8333 -50.5204  2.1130    28.9983
+  pairing       PAM01 g5          0.0      41.3333 -51.1631  0.0998     0.8416
+                PAM11 a1          0.0      41.3333 -52.4239  0.1305     0.1723
+                PAM12 g3          0.0      41.3333 -45.2562  0.1007     2.7585
+                PPL101 g1pedc     0.0      41.3333 -47.1532  1.2889    44.4092
+                PPL103 g2         0.0      41.3333 -50.3214  2.1301    29.3739
+  pre           PAM01 g5          0.0      75.6667 -51.1791  0.0997     0.8391
+                PAM11 a1          0.0      75.6667 -52.4151  0.1306     0.1720
+                PAM12 g3          0.0      75.6667 -46.4998  0.1010     2.5985
+                PPL101 g1pedc     0.0      75.6667 -47.2945  1.2938    43.5329
+                PPL103 g2         0.0      75.6667 -50.2745  2.1311    29.4681
+  probe after   PAM01 g5          0.0       4.8333 -51.1097  0.1001     0.8449
+                PAM11 a1          0.0       4.8333 -52.3901  0.1318     0.1742
+                PAM12 g3          0.0       4.8333 -50.5777  0.1030     1.0125
+                PPL101 g1pedc     0.0       4.8333 -48.0838  1.3162    37.6727
+                PPL103 g2         0.0       4.8333 -50.3905  2.1547    29.3252
+  probe before  PAM01 g5          0.0      46.1667 -51.0924  0.0998     0.8449
+                PAM11 a1          0.0      46.1667 -52.3899  0.1302     0.1742
+                PAM12 g3          0.0      46.1667 -46.0687  0.1011     2.7090
+                PPL101 g1pedc     0.0      46.1667 -47.1347  1.2889    44.0822
+                PPL103 g2         0.0      46.1667 -50.3409  2.1283    29.5146
+level 6.381, APL 0.5, MBON05 excitatory, none silenced: the DAN response to reinforcement moves -0.3266 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set -69.83 spikes in the read window and the gamma-4 dose -0.1364 pulse units
+
+the MBON rows, level 6.381, APL 0.5, MBON05 excitatory, all three silenced:
+                          spikes  charge_pc  peak_mv   gi_ns  g4_strength
+  arm           output                                                   
+  cue trained   MBON05    0.0000   169.4647 -44.4744  7.4479       0.0534
+                MBON21    0.0000    53.2682 -37.7512  0.7943       0.0540
+                MBON29    0.0000    43.3057 -37.1860  0.7132       0.0553
+  cue untrained MBON05  101.3333   724.5222 -31.7103  5.6652       1.0128
+                MBON21  107.8333   172.7272 -31.6602  0.5289       1.0128
+                MBON29   66.0000    98.0210 -31.7952  0.5379       1.0128
+  pairing       MBON05  112.1667   774.6760 -31.5793  5.6421       0.1066
+                MBON21  114.5000   184.6068 -31.5984  0.5514       0.1077
+                MBON29   72.5000   102.5657 -31.6794  0.5209       0.1100
+  pre           MBON05  102.0000   729.5992 -31.6870  5.6466       1.0070
+                MBON21  108.6667   173.6059 -31.6511  0.5303       1.0070
+                MBON29   66.1667    97.8979 -31.7999  0.5394       1.0070
+  probe after   MBON05    0.0000   195.9282 -42.0928  7.4887       0.1472
+                MBON21    0.0000    59.5647 -35.2933  0.7924       0.1473
+                MBON29    0.0000    46.4832 -36.2529  0.7226       0.1495
+  probe before  MBON05  105.5000   736.5895 -31.6537  5.6169       1.0550
+                MBON21  109.5000   176.9511 -31.6833  0.5551       1.0547
+                MBON29   70.1667   100.1865 -31.7599  0.5249       1.0556
+the DAN rows, level 6.381, APL 0.5, MBON05 excitatory, all three silenced: probed cells' spikes and voltage, the set's spikes per cell per pulse:
+                          spikes  per_pulse  peak_mv   gi_ns  charge_pc  dan_outside
+  arm           output                                                              
+  cue trained   PAM07#0   0.0000        NaN -42.0339  0.2116     7.2891       5.0000
+                PAM07#1   0.0000        NaN -38.3269  0.1390     7.3121       5.0000
+                PAM07#2   0.0000        NaN -42.5610  0.1377     6.1455       5.0000
+                PAM07#3   0.0000        NaN -41.6603  0.1188     4.9359       5.0000
+                PAM08#0   0.0000        NaN -36.2229  0.0320     4.8156       5.0000
+                PAM08#1   2.0000        NaN -31.9881  0.0022     4.6948       5.0000
+                PAM08#2   0.0000        NaN -39.4897  0.0131     2.9275       5.0000
+                PAM08#3   0.0000        NaN -44.0158  0.0741     2.6011       5.0000
+  cue untrained PAM07#0   0.0000        NaN -42.0718  0.2116     7.2877       5.1667
+                PAM07#1   0.0000        NaN -38.3301  0.1389     7.3115       5.1667
+                PAM07#2   0.0000        NaN -42.5555  0.1376     6.1480       5.1667
+                PAM07#3   0.0000        NaN -41.6368  0.1188     4.9350       5.1667
+                PAM08#0   0.0000        NaN -36.2159  0.0320     4.8148       5.1667
+                PAM08#1   2.0000        NaN -31.9849  0.0022     4.6934       5.1667
+                PAM08#2   0.0000        NaN -39.4885  0.0131     2.9275       5.1667
+                PAM08#3   0.0000        NaN -44.0057  0.0741     2.6011       5.1667
+  pairing       PAM07#0  46.0000    16.0000 -42.7579  0.1989     6.9474       3.1667
+                PAM07#1  46.0000    16.0000 -39.4895  0.1309     6.9527       3.1667
+                PAM07#2  46.0000    16.0000 -43.0720  0.1290     5.8009       3.1667
+                PAM07#3  46.0000    16.0000 -42.4724  0.1117     4.6758       3.1667
+                PAM08#0  46.0000    16.0000 -36.5509  0.0301     4.5278       3.1667
+                PAM08#1  47.1667    16.0000 -32.2987  0.0021     4.4912       3.1667
+                PAM08#2  46.0000    16.0000 -39.6314  0.0123     2.8273       3.1667
+                PAM08#3  46.0000    16.0000 -44.2737  0.0698     2.5082       3.1667
+  pre           PAM07#0   0.0000        NaN -42.4107  0.2135     7.4992       8.1667
+                PAM07#1   0.0000        NaN -38.5116  0.1403     7.4997       8.1667
+                PAM07#2   0.0000        NaN -42.5125  0.1390     6.2641       8.1667
+                PAM07#3   0.0000        NaN -41.6015  0.1198     5.0651       8.1667
+                PAM08#0   0.0000        NaN -35.6882  0.0323     4.8139       8.1667
+                PAM08#1   3.3333        NaN -31.9638  0.0022     4.9171       8.1667
+                PAM08#2   0.0000        NaN -39.2245  0.0133     3.0374       8.1667
+                PAM08#3   0.0000        NaN -43.7834  0.0746     2.6805       8.1667
+  probe after   PAM07#0   0.0000     0.6761 -32.8900  0.2130     7.5129       4.8333
+                PAM07#1   2.0000     0.6761 -31.3556  0.1391     7.5238       4.8333
+                PAM07#2   0.1667     0.6761 -32.6221  0.1388     6.2789       4.8333
+                PAM07#3   2.0000     0.6761 -31.2432  0.1190     5.0508       4.8333
+                PAM08#0   3.0000     0.6761 -30.9278  0.0320     4.8578       4.8333
+                PAM08#1   5.6667     0.6761 -30.7059  0.0022     4.8520       4.8333
+                PAM08#2   3.0000     0.6761 -30.6272  0.0132     2.9786       4.8333
+                PAM08#3   3.0000     0.6761 -30.7404  0.0741     2.6206       4.8333
+  probe before  PAM07#0   0.0000     0.6788 -32.9361  0.2131     7.5143       4.6667
+                PAM07#1   2.0000     0.6788 -31.3367  0.1390     7.5246       4.6667
+                PAM07#2   0.1667     0.6788 -32.6663  0.1388     6.2806       4.6667
+                PAM07#3   2.0000     0.6788 -31.2163  0.1190     5.0531       4.6667
+                PAM08#0   3.0000     0.6788 -30.9505  0.0320     4.8609       4.6667
+                PAM08#1   5.6667     0.6788 -30.7049  0.0022     4.8522       4.6667
+                PAM08#2   3.0000     0.6788 -30.6231  0.0132     2.9786       4.6667
+                PAM08#3   3.0000     0.6788 -30.7510  0.0742     2.6209       4.6667
+the DAN set as a whole and the gamma-4 dose the rule's own doses inject, level 6.381, APL 0.5, MBON05 excitatory, all three silenced:
+                    spikes  per_pulse    peak_mv     gi_ns  charge_pc  dan_outside   set_spikes   g4_dose
+  arm                                                                                                    
+  cue trained     0.250000        NaN -39.537296  0.091051   5.090188     5.000000     5.000000  0.009763
+  cue untrained   0.250000        NaN -39.536139  0.091012   5.089874     5.166667     5.166667  0.010089
+  pairing        46.145833  16.000000 -40.068310  0.085602   4.841409     3.166667  1987.166667  3.880187
+  pre             0.416667        NaN -39.462045  0.091866   5.222129     8.166667     8.166667  0.015946
+  probe after     2.354167   0.676075 -31.389014  0.091435   5.209439     4.833333    88.666667  0.173133
+  probe before    2.354167   0.678763 -31.398110  0.091434   5.210662     4.666667    88.833333  0.173458
+the cued gamma-4 strength after the pairing: 0.045395 from 1
+the other compartments' DANs under the same cue, level 6.381, APL 0.5, MBON05 excitatory, all three silenced: does a trained cue's expression drive them?
+                               spikes  dan_outside  peak_mv   gi_ns  charge_pc
+  arm           output                                                        
+  cue trained   PAM01 g5          0.0       5.0000 -51.3459  0.0999     0.8105
+                PAM11 a1          0.0       5.0000 -52.4456  0.1310     0.1653
+                PAM12 g3          0.0       5.0000 -50.5988  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.0000 -47.9183  1.3071    37.1141
+                PPL103 g2         0.0       5.0000 -50.5928  2.1413    28.8201
+  cue untrained PAM01 g5          0.0       5.1667 -51.3390  0.0998     0.8105
+                PAM11 a1          0.0       5.1667 -52.4456  0.1309     0.1653
+                PAM12 g3          0.0       5.1667 -50.5944  0.1022     1.0094
+                PPL101 g1pedc     0.0       5.1667 -47.9276  1.3073    37.1144
+                PPL103 g2         0.0       5.1667 -50.5878  2.1402    28.8235
+  pairing       PAM01 g5          0.0       3.1667 -51.1870  0.1002     0.8416
+                PAM11 a1          0.0       3.1667 -52.4239  0.1321     0.1723
+                PAM12 g3          0.0       3.1667 -50.3411  0.1031     0.9870
+                PPL101 g1pedc     0.0       3.1667 -48.1478  1.3194    37.8391
+                PPL103 g2         0.0       3.1667 -50.3564  2.1584    29.1834
+  pre           PAM01 g5          0.0       8.1667 -51.1599  0.1000     0.8391
+                PAM11 a1          0.0       8.1667 -52.4150  0.1320     0.1720
+                PAM12 g3          0.0       8.1667 -50.5074  0.1028     0.9859
+                PPL101 g1pedc     0.0       8.1667 -48.1686  1.3194    37.6973
+                PPL103 g2         0.0       8.1667 -50.3115  2.1540    29.2944
+  probe after   PAM01 g5          0.0       4.8333 -51.1097  0.1001     0.8449
+                PAM11 a1          0.0       4.8333 -52.3901  0.1318     0.1742
+                PAM12 g3          0.0       4.8333 -50.5777  0.1030     1.0125
+                PPL101 g1pedc     0.0       4.8333 -48.0838  1.3162    37.6727
+                PPL103 g2         0.0       4.8333 -50.3905  2.1547    29.3252
+  probe before  PAM01 g5          0.0       4.6667 -51.0970  0.1003     0.8449
+                PAM11 a1          0.0       4.6667 -52.3900  0.1318     0.1742
+                PAM12 g3          0.0       4.6667 -50.5622  0.1031     1.0125
+                PPL101 g1pedc     0.0       4.6667 -48.0804  1.3167    37.6743
+                PPL103 g2         0.0       4.6667 -50.3860  2.1550    29.3252
+level 6.381, APL 0.5, MBON05 excitatory, all three silenced: the DAN response to reinforcement moves -0.0027 spikes per cell per pulse across one pairing; the trained cue alone moves the DAN set -0.17 spikes in the read window and the gamma-4 dose -0.0003254 pulse units
+
+the gamma-4 DANs' response to reinforcement before and after one pairing, keyed probes, spikes per cell per pulse:
+  arm                                                        probe after  probe before     moved  through feedback
+  level                                   silenced                                                                
+  frozen                                  MBON05                0.709677      0.708333  0.001344          0.000000
+                                          MBON21 and MBON29     0.709677      0.708333  0.001344          0.000000
+                                          all three             0.709677      0.708333  0.001344          0.000000
+                                          none                  0.709677      0.708333  0.001344          0.000000
+  level 6.381, APL 0.5                    MBON05                0.676075      0.681452 -0.005376         -0.002688
+                                          MBON21 and MBON29     0.676075      0.654570  0.021505          0.024194
+                                          all three             0.676075      0.678763 -0.002688          0.000000
+                                          none                  0.676075      0.654570  0.021505          0.024194
+  level 6.381, APL 0.5, MBON05 excitatory all three             0.676075      0.678763 -0.002688          0.000000
+                                          none                  0.676075      1.002688 -0.326613         -0.323925
+the DANs under the cue alone, untrained and trained: spikes in the read window, the inhibitory conductance and the excitatory charge:
+                                                              charge_pc               dan_outside                     gi_ns              
+  arm                                                       cue trained cue untrained cue trained cue untrained cue trained cue untrained
+  level                                   silenced                                                                                       
+  frozen                                  MBON05                 4.7162        4.7162      8.6667        8.6667      0.0793        0.0793
+                                          MBON21 and MBON29      4.7162        4.7162      8.6667        8.6667      0.0793        0.0793
+                                          all three              4.7162        4.7162      8.6667        8.6667      0.0793        0.0793
+                                          none                   4.7162        4.7162      8.6667        8.6667      0.0793        0.0793
+  level 6.381, APL 0.5                    MBON05                 5.0902        5.1811      5.0000        5.1667      0.0911        0.0912
+                                          MBON21 and MBON29      5.0902        5.0907      5.0000        1.0000      0.0911        0.1421
+                                          all three              5.0902        5.0899      5.0000        5.1667      0.0911        0.0910
+                                          none                   5.0902        5.1824      5.0000        1.0000      0.0911        0.1429
+  level 6.381, APL 0.5, MBON05 excitatory all three              5.0902        5.0899      5.0000        5.1667      0.0911        0.0910
+                                          none                   5.0902        9.9305      5.0000       74.8333      0.0911        0.0878
+silence block wall 71s
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=0f014db8c98217f6
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+
+== output: the outputs and the DANs under each odour at the frame and Turner's dilution, 6 trials
+                                                                                      charge_pc  gi_ns  peak_mv  spikes
+  level                                     kind        output        odour                                            
+  frozen, MBON05 anatomy rule               output      MBON05        4O:1M              13.320  1.969  -41.216   0.000
+                                                        MBON21        4O:1M               4.346  0.030  -38.286   0.000
+                                                        MBON29        4O:1M               2.060  0.032  -41.229   0.000
+                                            gamma-4 DAN PAM08#0       4O:1M               0.561  0.003  -37.316   0.000
+                                                        PAM08#1       4O:1M               0.587  0.000  -36.846   0.000
+                                                        PAM08#2       4O:1M               0.495  0.000  -37.975   0.000
+                                                        PAM08#3       4O:1M               0.669  0.013  -36.743   0.000
+                                                        PAM07#0       4O:1M               0.787  0.023  -38.921   0.000
+                                                        PAM07#1       4O:1M               0.866  0.017  -37.581   0.000
+                                                        PAM07#2       4O:1M               0.774  0.013  -40.278   0.000
+                                                        PAM07#3       4O:1M               0.605  0.016  -39.314   0.000
+                                            loop DAN    PAM11 a1      4O:1M               1.591  0.023  -42.911   0.000
+                                                        PAM01 g5      4O:1M               0.439  0.025  -42.855   0.000
+                                                        PAM12 g3      4O:1M               0.389  0.025  -42.640   0.000
+                                                        PPL103 g2     4O:1M               6.946  0.492  -43.246   0.000
+                                                        PPL101 g1pedc 4O:1M              13.552  0.159  -42.780   0.000
+                                            control     MBON05        4O:1M              10.830  1.696  -44.298   0.000
+                                                        MBON21        4O:1M               2.507  0.003  -42.084   0.000
+                                                        MBON29        4O:1M               1.645  0.019  -42.888   0.000
+                                            output      MBON05        1O:4M              12.483  1.849  -41.541   0.000
+                                                        MBON21        1O:4M               4.076  0.028  -37.898   0.000
+                                                        MBON29        1O:4M               2.004  0.030  -41.337   0.000
+                                            gamma-4 DAN PAM08#0       1O:4M               0.503  0.003  -38.241   0.000
+                                                        PAM08#1       1O:4M               0.558  0.000  -37.153   0.000
+                                                        PAM08#2       1O:4M               0.484  0.000  -37.425   0.000
+                                                        PAM08#3       1O:4M               0.623  0.012  -37.866   0.000
+                                                        PAM07#0       1O:4M               0.774  0.022  -38.834   0.000
+                                                        PAM07#1       1O:4M               0.793  0.016  -37.499   0.000
+                                                        PAM07#2       1O:4M               0.672  0.012  -40.354   0.000
+                                                        PAM07#3       1O:4M               0.571  0.015  -38.633   0.000
+                                            loop DAN    PAM11 a1      1O:4M               1.482  0.021  -42.881   0.000
+                                                        PAM01 g5      1O:4M               0.402  0.024  -43.568   0.000
+                                                        PAM12 g3      1O:4M               0.372  0.024  -43.432   0.000
+                                                        PPL103 g2     1O:4M               6.687  0.467  -43.474   0.000
+                                                        PPL101 g1pedc 1O:4M              12.656  0.150  -42.810   0.000
+                                            control     MBON05        1O:4M              10.602  1.632  -45.293   0.000
+                                                        MBON21        1O:4M               2.440  0.003  -43.124   0.000
+                                                        MBON29        1O:4M               1.610  0.018  -43.530   0.000
+                                            output      MBON05        pentyl acetate      7.483  2.169  -44.756   0.000
+                                                        MBON21        pentyl acetate      2.277  0.033  -42.224   0.000
+                                                        MBON29        pentyl acetate      1.268  0.036  -43.563   0.000
+                                            gamma-4 DAN PAM08#0       pentyl acetate      0.296  0.004  -41.397   0.000
+                                                        PAM08#1       pentyl acetate      0.328  0.000  -40.762   0.000
+                                                        PAM08#2       pentyl acetate      0.284  0.000  -40.810   0.000
+                                                        PAM08#3       pentyl acetate      0.348  0.015  -40.934   0.000
+                                                        PAM07#0       pentyl acetate      0.372  0.025  -42.951   0.000
+                                                        PAM07#1       pentyl acetate      0.584  0.018  -40.579   0.000
+                                                        PAM07#2       pentyl acetate      0.386  0.015  -43.936   0.000
+                                                        PAM07#3       pentyl acetate      0.307  0.018  -42.857   0.000
+                                            loop DAN    PAM11 a1      pentyl acetate      2.077  0.025  -39.035   0.000
+                                                        PAM01 g5      pentyl acetate      0.234  0.029  -44.690   0.000
+                                                        PAM12 g3      pentyl acetate      0.222  0.029  -43.794   0.000
+                                                        PPL103 g2     pentyl acetate      5.784  0.564  -42.993   0.000
+                                                        PPL101 g1pedc pentyl acetate     14.934  0.178  -41.993   0.000
+                                            control     MBON05        pentyl acetate      6.329  2.034  -45.053   0.000
+                                                        MBON21        pentyl acetate      1.555  0.004  -42.258   0.000
+                                                        MBON29        pentyl acetate      1.003  0.022  -43.598   0.000
+  level 6.381, APL 0.5, MBON05 anatomy rule output      MBON05        4O:1M              79.356  0.983  -31.724   3.667
+                                                        MBON21        4O:1M              25.280  0.050  -31.643   7.833
+                                                        MBON29        4O:1M              13.118  0.124  -31.835   1.667
+                                            gamma-4 DAN PAM08#0       4O:1M               0.586  0.006  -40.746   0.000
+                                                        PAM08#1       4O:1M               0.601  0.001  -39.567   0.000
+                                                        PAM08#2       4O:1M               0.526  0.003  -40.589   0.000
+                                                        PAM08#3       4O:1M               0.693  0.014  -38.804   0.000
+                                                        PAM07#0       4O:1M               0.852  0.029  -42.119   0.000
+                                                        PAM07#1       4O:1M               0.899  0.021  -41.201   0.000
+                                                        PAM07#2       4O:1M               0.887  0.018  -43.174   0.000
+                                                        PAM07#3       4O:1M               0.639  0.018  -41.837   0.000
+                                            loop DAN    PAM11 a1      4O:1M               1.677  0.035  -44.328   0.000
+                                                        PAM01 g5      4O:1M               0.463  0.026  -43.794   0.000
+                                                        PAM12 g3      4O:1M               0.613  0.027  -37.741   0.000
+                                                        PPL103 g2     4O:1M               7.420  0.496  -43.102   0.000
+                                                        PPL101 g1pedc 4O:1M              14.513  0.195  -42.451   0.000
+                                            control     MBON05        4O:1M              65.305  0.846  -31.777   2.667
+                                                        MBON21        4O:1M              15.427  0.033  -31.845   2.500
+                                                        MBON29        4O:1M              10.457  0.102  -31.882   1.333
+                                            output      MBON05        1O:4M              73.307  0.928  -31.690   2.833
+                                                        MBON21        1O:4M              23.763  0.046  -31.737   6.333
+                                                        MBON29        1O:4M              12.764  0.110  -31.783   1.333
+                                            gamma-4 DAN PAM08#0       1O:4M               0.524  0.005  -41.651   0.000
+                                                        PAM08#1       1O:4M               0.564  0.001  -40.106   0.000
+                                                        PAM08#2       1O:4M               0.510  0.003  -40.148   0.000
+                                                        PAM08#3       1O:4M               0.647  0.013  -39.838   0.000
+                                                        PAM07#0       1O:4M               0.824  0.027  -42.649   0.000
+                                                        PAM07#1       1O:4M               0.816  0.019  -41.249   0.000
+                                                        PAM07#2       1O:4M               0.773  0.017  -43.328   0.000
+                                                        PAM07#3       1O:4M               0.607  0.017  -41.086   0.000
+                                            loop DAN    PAM11 a1      1O:4M               1.560  0.033  -44.288   0.000
+                                                        PAM01 g5      1O:4M               0.423  0.025  -44.517   0.000
+                                                        PAM12 g3      1O:4M               0.571  0.025  -38.105   0.000
+                                                        PPL103 g2     1O:4M               7.104  0.470  -43.360   0.000
+                                                        PPL101 g1pedc 1O:4M              13.498  0.180  -42.443   0.000
+                                            control     MBON05        1O:4M              64.849  0.810  -31.840   2.667
+                                                        MBON21        1O:4M              15.253  0.027  -31.902   2.500
+                                                        MBON29        1O:4M              10.301  0.086  -31.927   1.333
+                                            output      MBON05        pentyl acetate     45.141  1.089  -31.802   2.000
+                                                        MBON21        pentyl acetate     14.092  0.047  -31.840   2.667
+                                                        MBON29        pentyl acetate      8.343  0.136  -32.023   1.000
+                                            gamma-4 DAN PAM08#0       pentyl acetate      0.312  0.005  -43.625   0.000
+                                                        PAM08#1       pentyl acetate      0.333  0.001  -42.553   0.000
+                                                        PAM08#2       pentyl acetate      0.302  0.003  -42.568   0.000
+                                                        PAM08#3       pentyl acetate      0.362  0.015  -42.150   0.000
+                                                        PAM07#0       pentyl acetate      0.410  0.029  -45.113   0.000
+                                                        PAM07#1       pentyl acetate      0.606  0.021  -43.240   0.000
+                                                        PAM07#2       pentyl acetate      0.451  0.018  -45.634   0.000
+                                                        PAM07#3       pentyl acetate      0.328  0.019  -44.183   0.000
+                                            loop DAN    PAM11 a1      pentyl acetate      2.187  0.042  -41.276   0.000
+                                                        PAM01 g5      pentyl acetate      0.271  0.031  -45.071   0.000
+                                                        PAM12 g3      pentyl acetate      0.425  0.030  -38.481   0.000
+                                                        PPL103 g2     pentyl acetate      6.287  0.567  -42.644   0.000
+                                                        PPL101 g1pedc pentyl acetate     15.825  0.211  -41.686   0.000
+                                            control     MBON05        pentyl acetate     36.567  1.012  -31.791   1.833
+                                                        MBON21        pentyl acetate      9.350  0.030  -31.837   1.500
+                                                        MBON29        pentyl acetate      6.472  0.112  -31.895   1.000
+  level 6.381, APL 0.5, MBON05 Hafez 2023   output      MBON05        4O:1M              64.407  0.907  -30.779  21.833
+                                                        MBON21        4O:1M              24.780  0.055  -31.701   6.500
+                                                        MBON29        4O:1M              12.816  0.115  -31.769   1.500
+                                            gamma-4 DAN PAM08#0       4O:1M               0.576  0.016  -43.022   0.000
+                                                        PAM08#1       4O:1M               0.587  0.007  -41.327   0.000
+                                                        PAM08#2       4O:1M               0.514  0.008  -42.041   0.000
+                                                        PAM08#3       4O:1M               0.682  0.019  -40.474   0.000
+                                                        PAM07#0       4O:1M               0.841  0.044  -44.040   0.000
+                                                        PAM07#1       4O:1M               0.877  0.036  -43.588   0.000
+                                                        PAM07#2       4O:1M               0.868  0.031  -44.743   0.000
+                                                        PAM07#3       4O:1M               0.628  0.026  -43.183   0.000
+                                            loop DAN    PAM11 a1      4O:1M               1.681  0.035  -44.343   0.000
+                                                        PAM01 g5      4O:1M               0.453  0.026  -43.936   0.000
+                                                        PAM12 g3      4O:1M               0.590  0.027  -37.962   0.000
+                                                        PPL103 g2     4O:1M               7.340  0.494  -43.134   0.000
+                                                        PPL101 g1pedc 4O:1M              14.418  0.189  -42.352   0.000
+                                            control     MBON05        4O:1M              52.056  0.794  -31.163  18.833
+                                                        MBON21        4O:1M              15.216  0.031  -31.874   2.833
+                                                        MBON29        4O:1M              10.267  0.094  -31.859   1.500
+                                            output      MBON05        1O:4M              59.361  0.867  -30.835  18.667
+                                                        MBON21        1O:4M              23.322  0.051  -31.780   5.833
+                                                        MBON29        1O:4M              12.461  0.095  -31.811   1.500
+                                            gamma-4 DAN PAM08#0       1O:4M               0.516  0.014  -44.125   0.000
+                                                        PAM08#1       1O:4M               0.554  0.006  -41.947   0.000
+                                                        PAM08#2       1O:4M               0.498  0.007  -41.740   0.000
+                                                        PAM08#3       1O:4M               0.630  0.018  -41.453   0.000
+                                                        PAM07#0       1O:4M               0.809  0.040  -44.518   0.000
+                                                        PAM07#1       1O:4M               0.797  0.032  -43.772   0.000
+                                                        PAM07#2       1O:4M               0.757  0.028  -45.079   0.000
+                                                        PAM07#3       1O:4M               0.592  0.023  -42.757   0.000
+                                            loop DAN    PAM11 a1      1O:4M               1.560  0.033  -44.225   0.000
+                                                        PAM01 g5      1O:4M               0.413  0.025  -44.689   0.000
+                                                        PAM12 g3      1O:4M               0.551  0.026  -38.355   0.000
+                                                        PPL103 g2     1O:4M               6.993  0.469  -43.409   0.000
+                                                        PPL101 g1pedc 1O:4M              13.373  0.175  -42.394   0.000
+                                            control     MBON05        1O:4M              52.367  0.757  -31.241  19.667
+                                                        MBON21        1O:4M              14.953  0.028  -31.892   2.000
+                                                        MBON29        1O:4M              10.087  0.078  -31.894   1.167
+                                            output      MBON05        pentyl acetate     38.263  1.067  -31.102   7.500
+                                                        MBON21        pentyl acetate     13.925  0.050  -31.813   2.000
+                                                        MBON29        pentyl acetate      8.202  0.131  -32.050   1.000
+                                            gamma-4 DAN PAM08#0       pentyl acetate      0.309  0.008  -45.970   0.000
+                                                        PAM08#1       pentyl acetate      0.326  0.003  -44.533   0.000
+                                                        PAM08#2       pentyl acetate      0.295  0.004  -44.107   0.000
+                                                        PAM08#3       pentyl acetate      0.356  0.017  -43.972   0.000
+                                                        PAM07#0       pentyl acetate      0.399  0.034  -47.065   0.000
+                                                        PAM07#1       pentyl acetate      0.597  0.025  -45.347   0.000
+                                                        PAM07#2       pentyl acetate      0.441  0.021  -47.324   0.000
+                                                        PAM07#3       pentyl acetate      0.321  0.022  -45.817   0.000
+                                            loop DAN    PAM11 a1      pentyl acetate      2.187  0.042  -41.246   0.000
+                                                        PAM01 g5      pentyl acetate      0.270  0.031  -45.149   0.000
+                                                        PAM12 g3      pentyl acetate      0.413  0.030  -38.847   0.000
+                                                        PPL103 g2     pentyl acetate      6.220  0.566  -42.672   0.000
+                                                        PPL101 g1pedc pentyl acetate     15.779  0.208  -41.605   0.000
+                                            control     MBON05        pentyl acetate     29.636  0.993  -31.130   7.167
+                                                        MBON21        pentyl acetate      9.191  0.029  -31.881   1.500
+                                                        MBON29        pentyl acetate      6.325  0.107  -31.947   1.167
+output block wall 5s
+model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=944eb02b9532487a
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== launch: the 100 Hz cue and the optical reinforcement at ['2 ms', '10 ms', '50 ms', 'block'] on matched input, the candidate, level 6.381, APL 0.5 so the loop is live
+
+MBON currents and spikes per launch length:
+                 charge_pc      spikes    peak_mv     gi_ns    factor  g4_strength
+  arm   output                                                                    
+  10 ms MBON05  730.559164  102.666667 -31.656698  5.654230  1.037582     1.041799
+        MBON21  176.203717  109.166667 -31.655277  0.570364  1.040730     1.041645
+        MBON29   98.277235   67.500000 -31.784446  0.524455  1.042400     1.041738
+  2 ms  MBON05  731.784020  103.166667 -31.665966  5.652756  1.037581     1.041799
+        MBON21  175.861251  109.000000 -31.680767  0.562448  1.040729     1.041645
+        MBON29   98.470975   67.000000 -31.773451  0.537961  1.042400     1.041738
+  50 ms MBON05  730.474723  103.333333 -31.663278  5.622069  1.037575     1.041791
+        MBON21  175.706699  109.000000 -31.679367  0.556123  1.040725     1.041639
+        MBON29   98.091223   66.666667 -31.783684  0.531477  1.042395     1.041732
+  block MBON05  730.816388  103.166667 -31.652422  5.635172  1.037489     1.041691
+        MBON21  175.672923  109.000000 -31.682391  0.562342  1.040649     1.041545
+        MBON29   98.541701   67.833333 -31.761606  0.527554  1.042328     1.041634
+the teaching signal and the learned state per launch length:
+           spikes  per_pulse    peak_mv     gi_ns  dan_outside  dan_endogenous   g4_dose  mean_log_w
+  arm                                                                                               
+  10 ms  1.833333   0.649194 -31.834378  0.143426     0.333333       66.833333  0.157837    0.000814
+  2 ms   1.833333   0.649194 -31.839319  0.143674     0.333333       66.833333  0.157837    0.000814
+  50 ms  1.833333   0.649194 -31.831059  0.143741     0.333333       66.833333  0.157837    0.000814
+  block  1.833333   0.651882 -31.833892  0.143683     0.333333       67.166667  0.158488    0.000813
+launch 10 ms: MBON05 charge relative error 0.00167 against trial CV 0.014; mean log strength delta 2.64e-09; DAN spikes per cell per pulse gap 0; gamma-4 dose relative gap 0
+launch 50 ms: MBON05 charge relative error 0.00179 against trial CV 0.014; mean log strength delta 6.35e-08; DAN spikes per cell per pulse gap 0; gamma-4 dose relative gap 0
+launch block: MBON05 charge relative error 0.00132 against trial CV 0.014; mean log strength delta 1.18e-06; DAN spikes per cell per pulse gap 0.00269; gamma-4 dose relative gap 0.00412
+launch block wall 10s
+
+Declared bounds:
+  holds: census: block ran
+  holds: census: MBON05's direct share onto the gamma-4 DANs, -9.22e-03, inhibits
+  MISS : census: MBON05's two-hop share onto them, -1.82e-03, excites
+  holds: gain: block ran
+  holds: gain: no run censored
+  MISS : gain: the anatomy rule reaches Hige's spike count at some threshold, best 80 of 93
+  MISS : gain A 1 at level 8.331: 3D cs+ 367.516
+  holds: gain A 1 at level 8.331: 3D cs- 252.286
+  holds: gain A 1 at level 8.331: 4H cs+ 243.403
+  MISS : gain A 1 at level 8.331: 4H cs- 175.416
+  MISS : gain A 1 at level 8.331: gap cs+ 124.113
+  holds: gain A 1 at level 8.331: gap cs- 76.870
+  MISS : gain A 1 at level 8.331: 4E cs+ anatomy rule 15.000
+  MISS : gain A 1 at level 8.331: 4E cs- anatomy rule 9.167
+  holds: gain A 1 at level 8.331: unitary anatomy rule 0.821
+  MISS : gain A 1 at level 8.331: 4E cs+ Hafez 2023 81.167
+  MISS : gain A 1 at level 8.331: 4E cs- Hafez 2023 72.667
+  MISS : gain A 1 at level 8.331: unitary Hafez 2023 4.532
+  holds: gain A 0.5 at level 6.381: 3D cs+ 312.861
+  holds: gain A 0.5 at level 6.381: 3D cs- 214.660
+  holds: gain A 0.5 at level 6.381: 4H cs+ 244.253
+  MISS : gain A 0.5 at level 6.381: 4H cs- 173.619
+  holds: gain A 0.5 at level 6.381: gap cs+ 68.608
+  holds: gain A 0.5 at level 6.381: gap cs- 41.041
+  MISS : gain A 0.5 at level 6.381: 4E cs+ anatomy rule 18.000
+  MISS : gain A 0.5 at level 6.381: 4E cs- anatomy rule 9.167
+  holds: gain A 0.5 at level 6.381: unitary anatomy rule 0.632
+  holds: gain A 0.5 at level 6.381: 4E cs+ Hafez 2023 105.667
+  holds: gain A 0.5 at level 6.381: 4E cs- Hafez 2023 93.167
+  holds: gain A 0.5 at level 6.381: unitary Hafez 2023 3.550
+  holds: gain A 0.2 at level 5.205: 3D cs+ 280.556
+  holds: gain A 0.2 at level 5.205: 3D cs- 191.430
+  holds: gain A 0.2 at level 5.205: 4H cs+ 245.701
+  MISS : gain A 0.2 at level 5.205: 4H cs- 171.905
+  holds: gain A 0.2 at level 5.205: gap cs+ 34.855
+  holds: gain A 0.2 at level 5.205: gap cs- 19.525
+  MISS : gain A 0.2 at level 5.205: 4E cs+ anatomy rule 22.000
+  MISS : gain A 0.2 at level 5.205: 4E cs- anatomy rule 11.333
+  MISS : gain A 0.2 at level 5.205: unitary anatomy rule 0.517
+  holds: gain A 0.2 at level 5.205: 4E cs+ Hafez 2023 130.000
+  holds: gain A 0.2 at level 5.205: 4E cs- Hafez 2023 113.667
+  holds: gain A 0.2 at level 5.205: unitary Hafez 2023 2.935
+  holds: gain A 0 at level 4.412: 3D cs+ 257.868
+  MISS : gain A 0 at level 4.412: 3D cs- 175.878
+  holds: gain A 0 at level 4.412: 4H cs+ 245.228
+  MISS : gain A 0 at level 4.412: 4H cs- 170.972
+  holds: gain A 0 at level 4.412: gap cs+ 12.640
+  holds: gain A 0 at level 4.412: gap cs- 4.905
+  MISS : gain A 0 at level 4.412: 4E cs+ anatomy rule 26.167
+  MISS : gain A 0 at level 4.412: 4E cs- anatomy rule 12.667
+  MISS : gain A 0 at level 4.412: unitary anatomy rule 0.439
+  MISS : gain A 0 at level 4.412: 4E cs+ Hafez 2023 149.667
+  holds: gain A 0 at level 4.412: 4E cs- Hafez 2023 125.000
+  holds: gain A 0 at level 4.412: unitary Hafez 2023 2.512
+  n/a  : gain: the site of recording, soma against dendrite
+  holds: sign: block ran
+  holds: sign: no run censored
+  MISS : sign monosynaptic, MBON05, inhibitory: 2 of 4 compartments carry Cohn's sign, calls {'g2': -1, 'g3': -1, 'g4': -1, 'g5': -1}
+  MISS : sign monosynaptic, MBON05, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign monosynaptic, MBON21 and MBON29, inhibitory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign monosynaptic, MBON21 and MBON29, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign monosynaptic, all three, inhibitory: 0 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': -1, 'g5': -1}
+  MISS : sign monosynaptic, all three, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign circuit, MBON05, inhibitory: 0 of 4 compartments carry Cohn's sign, calls {'g2': 0, 'g3': 0, 'g4': -1, 'g5': 0}
+  MISS : sign circuit, MBON05, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign circuit, MBON21 and MBON29, inhibitory: 1 of 4 compartments carry Cohn's sign, calls {'g2': 0, 'g3': 1, 'g4': 1, 'g5': 0}
+  MISS : sign circuit, MBON21 and MBON29, excitatory: 1 of 4 compartments carry Cohn's sign, calls {'g2': 0, 'g3': 1, 'g4': 1, 'g5': 0}
+  MISS : sign circuit, all three, inhibitory: 0 of 4 compartments carry Cohn's sign, calls {'g2': 0, 'g3': 1, 'g4': -1, 'g5': 0}
+  MISS : sign circuit, all three, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign brain, MBON05, inhibitory: 2 of 4 compartments carry Cohn's sign, calls {'g2': -1, 'g3': -1, 'g4': -1, 'g5': -1}
+  MISS : sign brain, MBON05, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign brain, MBON21 and MBON29, inhibitory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign brain, MBON21 and MBON29, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  MISS : sign brain, all three, inhibitory: 0 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': -1, 'g5': -1}
+  MISS : sign brain, all three, excitatory: 2 of 4 compartments carry Cohn's sign, calls {'g2': 1, 'g3': 1, 'g4': 1, 'g5': 1}
+  holds: sign: MBON05's frozen route inhibits the gamma-4 DANs monosynaptically, -0.154 mV
+  n/a  : sign: Cohn Fig 3A, the gamma-4 and gamma-5 DANs onto the others
+  holds: silence: block ran
+  holds: frozen, none silenced: no run censored
+  holds: frozen, none silenced: every strength finite in [0, W_MAX]
+  holds: frozen, none silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: frozen, none silenced: the pairing depressed the cued gamma-4 strength
+  holds: frozen, MBON05 silenced: no run censored
+  holds: frozen, MBON05 silenced: every strength finite in [0, W_MAX]
+  holds: frozen, MBON05 silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: frozen, MBON05 silenced: the pairing depressed the cued gamma-4 strength
+  holds: frozen, MBON21 and MBON29 silenced: no run censored
+  holds: frozen, MBON21 and MBON29 silenced: every strength finite in [0, W_MAX]
+  holds: frozen, MBON21 and MBON29 silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: frozen, MBON21 and MBON29 silenced: the pairing depressed the cued gamma-4 strength
+  holds: frozen, all three silenced: no run censored
+  holds: frozen, all three silenced: every strength finite in [0, W_MAX]
+  holds: frozen, all three silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: frozen, all three silenced: the pairing depressed the cued gamma-4 strength
+  holds: level 6.381, APL 0.5, none silenced: no run censored
+  holds: level 6.381, APL 0.5, none silenced: every strength finite in [0, W_MAX]
+  holds: level 6.381, APL 0.5, none silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: level 6.381, APL 0.5, none silenced: the pairing depressed the cued gamma-4 strength
+  holds: level 6.381, APL 0.5, MBON05 silenced: no run censored
+  holds: level 6.381, APL 0.5, MBON05 silenced: every strength finite in [0, W_MAX]
+  holds: level 6.381, APL 0.5, MBON05 silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: level 6.381, APL 0.5, MBON05 silenced: the pairing depressed the cued gamma-4 strength
+  holds: level 6.381, APL 0.5, MBON21 and MBON29 silenced: no run censored
+  holds: level 6.381, APL 0.5, MBON21 and MBON29 silenced: every strength finite in [0, W_MAX]
+  holds: level 6.381, APL 0.5, MBON21 and MBON29 silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: level 6.381, APL 0.5, MBON21 and MBON29 silenced: the pairing depressed the cued gamma-4 strength
+  holds: level 6.381, APL 0.5, all three silenced: no run censored
+  holds: level 6.381, APL 0.5, all three silenced: every strength finite in [0, W_MAX]
+  holds: level 6.381, APL 0.5, all three silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: level 6.381, APL 0.5, all three silenced: the pairing depressed the cued gamma-4 strength
+  holds: level 6.381, APL 0.5, MBON05 excitatory, none silenced: no run censored
+  holds: level 6.381, APL 0.5, MBON05 excitatory, none silenced: every strength finite in [0, W_MAX]
+  holds: level 6.381, APL 0.5, MBON05 excitatory, none silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: level 6.381, APL 0.5, MBON05 excitatory, none silenced: the pairing depressed the cued gamma-4 strength
+  holds: level 6.381, APL 0.5, MBON05 excitatory, all three silenced: no run censored
+  holds: level 6.381, APL 0.5, MBON05 excitatory, all three silenced: every strength finite in [0, W_MAX]
+  holds: level 6.381, APL 0.5, MBON05 excitatory, all three silenced: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: level 6.381, APL 0.5, MBON05 excitatory, all three silenced: the pairing depressed the cued gamma-4 strength
+  holds: silence: at the frozen strengths no arm moves the probe through feedback
+  holds: silence: level 6.381, APL 0.5, MBON05 silenced, the probe moves -0.002688 through feedback
+  holds: silence: level 6.381, APL 0.5, MBON21 and MBON29 silenced, the probe moves +0.024194 through feedback
+  holds: silence: level 6.381, APL 0.5, all three silenced, the probe moves +0.000000 through feedback
+  holds: silence: level 6.381, APL 0.5, none silenced, the probe moves +0.024194 through feedback
+  holds: silence: level 6.381, APL 0.5, MBON05 excitatory, all three silenced, the probe moves +0.000000 through feedback
+  holds: silence: level 6.381, APL 0.5, MBON05 excitatory, none silenced, the probe moves -0.323925 through feedback
+  holds: output: block ran
+  holds: output: no run censored
+  holds: output frozen, MBON05 anatomy rule: MBON05 spikes 0.00 per odour trial
+  holds: output level 6.381, APL 0.5, MBON05 Hafez 2023: MBON05 spikes 16.00 per odour trial
+  holds: output level 6.381, APL 0.5, MBON05 anatomy rule: MBON05 spikes 2.83 per odour trial
+  holds: launch: block ran
+  holds: launch: no run censored
+  holds: launch: every strength finite in [0, W_MAX]
+  holds: launch 10 ms: MBON05 charge within the 2 ms trial CV
+  holds: launch 10 ms: mean log strength within 0.001 of 2 ms
+  holds: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms
+  holds: launch 10 ms: DAN spikes per cell per pulse equal to 2 ms
+  holds: launch 50 ms: MBON05 charge within the 2 ms trial CV
+  holds: launch 50 ms: mean log strength within 0.001 of 2 ms
+  holds: launch 50 ms: the gamma-4 dose within 0.001 of 2 ms
+  holds: launch 50 ms: DAN spikes per cell per pulse equal to 2 ms
+  holds: launch block: MBON05 charge within the 2 ms trial CV
+  holds: launch block: mean log strength within 0.001 of 2 ms
+  MISS : launch block: the gamma-4 dose within 0.001 of 2 ms
+  MISS : launch block: DAN spikes per cell per pulse equal to 2 ms
+
+240s; exit 1; 100/143 declared bounds hold, 2 unsupported
+exit 1

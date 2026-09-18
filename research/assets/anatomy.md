@@ -42,5 +42,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/probe_syn_neuropils.py](../../data/probe_syn_neuropils.py) | historical experiment script | 800 |
 | [data/routes/receptors.parquet](../../data/routes/receptors.parquet) | source/derived dataset | 91,854 |
 | [data/syn-neuropils.log](../../data/syn-neuropils.log) | historical run record | 3,379 |
-| [build_graph.py](../../build_graph.py) | maintained builder/digitizer | 3,845 |
-| [build_routes.py](../../build_routes.py) | maintained builder/digitizer | 10,544 |
+| [learn2fly/build/build_graph.py](../../learn2fly/build/build_graph.py) | maintained builder/digitizer | 4,238 |
+| [learn2fly/build/build_routes.py](../../learn2fly/build/build_routes.py) | maintained builder/digitizer | 10,507 |

@@ -1,4 +1,4 @@
-"""Hige 2015 digitized: Fig S2's burst per light pulse, and Fig 4's spikes against its charge."""
+"""Hige 2015 digitized: Fig S2's burst per light pulse, Fig 3D's charge, Fig 4's spikes and charge."""
 
 # ruff: noqa: T201 - the printed table is the gate
 
@@ -22,9 +22,12 @@ FIGURE = D + "hige-2015/figure-s2.png"
 MAIN_PDF = D + "papers/hige-2015/main.pdf"
 MAIN_PAGE = 7  # Figure 4's page, Neuron 88 p991; its one embedded image is 2,033 px wide
 FIGURE4 = D + "hige-2015/figure-4.png"
+FIG3_PAGE = 6  # Figure 3's page, Neuron 88 p990; its one embedded image is 996 px wide
+FIGURE3 = D + "hige-2015/figure-3.png"
 OUT = D + "hige-2015/hige.parquet"
 OVERLAY = D + "hige-2015/overlay-fig-s2.png"
 OVERLAY4 = D + "hige-2015/overlay-fig-4.png"
+OVERLAY3 = D + "hige-2015/overlay-fig-3.png"
 # S2D: the spike count one 1 ms pulse evokes per cell, one column per driver, by cell type.
 S2D_BOX = (1780, 60, 2140, 580)  # x0, y0, x1, y1 on the figure
 S2D_TICKS = (0.0, 5.0, 10.0, 15.0, 20.0)
@@ -54,10 +57,16 @@ FIG4 = {
     "spikes": ((880, 700, 1070, 900), (1090, 700, 1280, 900), (0.0, 50.0, 100.0, 150.0)),
     "charge pC": ((1505, 700, 1750, 900), (1765, 700, 2000, 900), (0.0, 100.0, 200.0, 300.0)),
 }
+# Fig 3D: the cesium pipette's charge, n 5. Its minor ticks read 100 and 300; the MCH panel's zero
+# tick merges with the axis end, so that panel calibrates on its four drawn ticks.
+FIG3 = {"cs+": ((190, 1040, 470, 1232), (0.0, 100.0, 200.0, 300.0, 400.0)),
+        "cs-": ((675, 1040, 960, 1232), (100.0, 200.0, 300.0, 400.0))}  # fmt: skip
+F3D_REDUCTION = (0.90, 0.037)  # Hige's text: charge transfer fell 90% +- 3.7% under the CS+
 FILL = {"pre": (78, 54, 255), "post": (255, 127, 1)}  # each bar's fill, blue then orange
 FILL_TONE = 40  # a fill pixel lies within this of its colour on every channel
 OUTLINE_PX = 2.5  # the black edge over a bar's fill; the value is that edge's centre
 BAR_INSET = 6  # of a bar's width, the columns at each end a grey per-fly line may notch
+CAP = 60  # an error bar's cap is darker than this on every channel; the grey per-fly lines are not
 F1F_PRE_SPIKES = 118.0  # Fig 1F's pre-pairing count, n 7; Fig 4E's n 6 within SPIKE_TOLERANCE
 SPIKE_TOLERANCE = 0.10
 # 4H has no pre-charge number in Hige's text. Its only external anchor is the order of
@@ -144,7 +153,7 @@ def s2a(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]], float]:
 
 
 def bars(im: np.ndarray, box: tuple[int, int, int, int], ticks: tuple[float, ...]) -> tuple:
-    """One panel's pre and post bar heights in its own units, and the pixels each read used."""
+    """One panel's pre and post bars in its own units, each with its SEM and the pixels read."""
     x0, y0, x1, y1 = box
     panel = im[y0:y1, x0:x1]
     ink = bh.axis_ink(panel)
@@ -158,9 +167,17 @@ def bars(im: np.ndarray, box: tuple[int, int, int, int], ticks: tuple[float, ...
         fill = (np.abs(panel - np.array(colour)) <= FILL_TONE).all(2)
         wide = np.flatnonzero(fill.any(0))
         inset = max(1, (wide[-1] - wide[0]) // BAR_INSET)
-        tops = [np.flatnonzero(fill[:, x])[0] for x in range(wide[0] + inset, wide[-1] - inset)]
+        # A grey line can cross a short bar's every fill row, so an empty column is skipped.
+        tops = [c[0] for x in range(wide[0] + inset, wide[-1] - inset)
+                if (c := np.flatnonzero(fill[:, x])).size]  # fmt: skip
         top = float(np.median(tops)) - OUTLINE_PX
-        out[phase] = (a + b * top, (x0 + (wide[0] + wide[-1]) / 2, y0 + top))
+        # The upper cap: the nearest dark horizontal run above the fill across the centre column,
+        # a run that touches the cut being the bar's own outline.
+        centre = (wide[0] + wide[-1]) // 2
+        dark = bh.runs((panel[: int(top), centre - 1 : centre + 2] < CAP).all(2).all(1))
+        caps = [r for r in dark if r[1] < int(top)]
+        cap = (caps[-1][0] + caps[-1][1] - 1) / 2 if caps else np.nan
+        out[phase] = (a + b * top, b * (cap - top), (x0 + centre, y0 + top), y0 + cap)
     return out, [(x0 + col, y0 + r) for r in rows]
 
 
@@ -172,8 +189,20 @@ def fig4(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]]]:
             read, marks = bars(im, box, values)
             ticks += marks
             out += [{"panel": "4E" if unit == "spikes" else "4H", "series": f"{odour} {unit}",
-                     "x": phase, "value": value, "sem": np.nan, "px": px}
-                    for phase, (value, px) in read.items()]  # fmt: skip
+                     "x": phase, "value": value, "sem": sem, "px": px, "cap": cap}
+                    for phase, (value, sem, px, cap) in read.items()]  # fmt: skip
+    return out, ticks
+
+
+def fig3(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]]]:
+    """Fig 3D's pre and post charge per odour under the cesium pipette, OCT the CS+."""
+    out, ticks = [], []
+    for odour, (box, values) in FIG3.items():
+        read, marks = bars(im, box, values)
+        ticks += marks
+        out += [{"panel": "3D", "series": f"{odour} charge pC", "x": phase, "value": value,
+                 "sem": sem, "px": px, "cap": cap}
+                for phase, (value, sem, px, cap) in read.items()]  # fmt: skip
     return out, ticks
 
 
@@ -200,8 +229,10 @@ def overlay(source: str, out: str, rows: list[dict], ticks: list, lines: list = 
         x, y = r["px"]
         if r["panel"] == "S2D":
             draw.ellipse((x - 8, y - 8, x + 8, y + 8), outline="red", width=2)
-        elif r["panel"] in ("4E", "4H"):
+        elif r["panel"] in ("3D", "4E", "4H"):
             draw.line((x - 30, y, x + 30, y), fill="red", width=3)
+            if np.isfinite(r["cap"]):
+                draw.line((x - 15, r["cap"], x + 15, r["cap"]), fill="green", width=2)
     im.save(out)
 
 
@@ -212,12 +243,14 @@ def main() -> int:
     bursts, lines, bar_ms = s2a(im)
     main_im = figure(MAIN_PDF, MAIN_PAGE, FIGURE4)
     paired, ticks4 = fig4(main_im)
-    rows = points + bursts + paired
-    df = pd.DataFrame([{k: v for k, v in r.items() if k != "px"} for r in rows])
+    clamped, ticks3 = fig3(figure(MAIN_PDF, FIG3_PAGE, FIGURE3))
+    rows = points + bursts + paired + clamped
+    df = pd.DataFrame([{k: v for k, v in r.items() if k not in ("px", "cap")} for r in rows])
     Path(OUT).parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT, index=False)
     overlay(FIGURE, OVERLAY, rows, ticks, lines)
     overlay(FIGURE4, OVERLAY4, paired, ticks4)
+    overlay(FIGURE3, OVERLAY3, clamped, ticks3)
     pd.set_option("display.width", 200)
     print(df.round(3).to_string(index=False))
     per_driver = df[df.panel == "S2D"].groupby("x").size()
@@ -248,7 +281,17 @@ def main() -> int:
         f"text, so its {pre['4H']:.0f} pC is checked against 200 pA sustained over 1.4 s, "
         f"{F3_PRE_CHARGE_PC:g} pC, to a factor of {CHARGE_TOLERANCE:g}: {charge_factor:.2f}"
     )
+    f3 = df[df.panel == "3D"].set_index(["series", "x"]).value
+    fall = 1 - f3["cs+ charge pC", "post"] / f3["cs+ charge pC", "pre"]
+    print(
+        f"Fig 3D: the cesium pipette's charge, OCT {f3['cs+ charge pC', 'pre']:.1f} to "
+        f"{f3['cs+ charge pC', 'post']:.1f} pC, a {fall:.1%} fall against the text's "
+        f"{F3D_REDUCTION[0]:.0%} +- {F3D_REDUCTION[1]:.1%}; MCH {f3['cs- charge pC', 'pre']:.1f} "
+        f"to {f3['cs- charge pC', 'post']:.1f} pC"
+    )
     ok = per_driver.get("MB320C", 0) == CELLS_PER_DRIVER and g1.size == G1PEDC_CELLS
+    ok &= abs(fall - F3D_REDUCTION[0]) <= F3D_REDUCTION[1]
+    ok &= bool(df[df.panel.isin(["3D", "4E", "4H"])]["sem"].gt(0).all())  # `.sem` is the method
     ok &= g1.min() <= first.iloc[0] <= g1.max() and abs(bar_ms / BAR_MS - 1) <= BAR_TOLERANCE
     ok &= abs(fitted["cs+"][2] - fitted["cs-"][2]) <= THRESHOLD_TOLERANCE
     ok &= abs(spikes_off - 1) <= SPIKE_TOLERANCE

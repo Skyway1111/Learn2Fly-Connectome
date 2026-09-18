@@ -11,7 +11,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | Topic | Assets | Catalog |
 |---|---:|---|
 | anatomy | 38 | [Files](anatomy.md) |
-| mushroom-body | 190 | [Files](mushroom-body.md) |
+| mushroom-body | 251 | [Files](mushroom-body.md) |
 | olfaction | 7 | [Files](olfaction.md) |
 | olfaction-circuits | 303 | [Part 1](olfaction-circuits-1.md), [Part 2](olfaction-circuits-2.md) |
 | olfaction-synapses | 153 | [Files](olfaction-synapses.md) |
@@ -33,24 +33,24 @@ recomputes every digest, and `--archive <label>` copies an older bundle's intact
 
 | Script | Source | Output location |
 |---|---|---|
-| [build_graph.py](../../build_graph.py) | MaleCNS and FlyWire source tables | [data/malecns-v1.0](../../data/malecns-v1.0) |
-| [build_heldout.py](../../build_heldout.py) | Shiu supplementary tables and split-GAL4 mapping | [data/shiu-2024](../../data/shiu-2024) |
-| [build_waveform.py](../../build_waveform.py) | Ache voltage and stimulus figure panels | [data/ache-2019](../../data/ache-2019) |
-| [build_propagation.py](../../build_propagation.py) | Franconville OSF pair and drug tables | [data/franconville-2018](../../data/franconville-2018) |
-| [build_kenyon.py](../../build_kenyon.py) | Inada text and figure measurements | [data/inada-2017](../../data/inada-2017) |
-| [build_mb_synapses.py](../../build_mb_synapses.py) | MaleCNS traced synaptic neuropil contacts | [data/malecns-v1.0](../../data/malecns-v1.0) |
-| [build_spontaneous.py](../../build_spontaneous.py) | Dweck ORN bars, Hallem rates, Munch mappings | [data/spontaneous.parquet](../../data/spontaneous.parquet) |
-| [build_nagel.py](../../build_nagel.py) | Nagel fast/slow excitatory charge panels | [data/nagel-2015](../../data/nagel-2015) |
-| [build_receptors.py](../../build_receptors.py) | Wilson-Laurent and Inada inhibitory response panels | [data/receptors](../../data/receptors) |
-| [build_routes.py](../../build_routes.py) | Davie and Ozel receptor-expression atlases | [data/routes](../../data/routes) |
-| [build_odour.py](../../build_odour.py) | DoOR odor rates and receptor/glomerulus mapping | [data/hallem-2006](../../data/hallem-2006) |
-| [build_bhandawat.py](../../build_bhandawat.py) | Bhandawat ORN-to-PN transform panels | [data/bhandawat-2007](../../data/bhandawat-2007) |
-| [build_trains.py](../../build_trains.py) | Kazama 2008 Fig 8D, 8G, 9B, 9C, 9D and S8, and Kazama 2009 Fig 5a, 5c and Supplementary Fig 2a, the vector panels at the PDF's coordinates and Fig 9B's currents by colour | [data/kazama-2008](../../data/kazama-2008) |
-| [build_kazama.py](../../build_kazama.py) | Kazama synaptic, train and Fig 8 raster panels, and Gouwens resting-voltage and Fig 1C holding-current panels | [data/kazama-2008](../../data/kazama-2008) |
-| [build_handler.py](../../build_handler.py) | Handler timing, messenger, receptor and behaviour panels, and Fig S3A's explant traces from the supplement's rendered page | [data/handler-2019](../../data/handler-2019) |
-| [build_vrontou.py](../../build_vrontou.py) | Vrontou Figure 4 PPL1 rate traces and baselines | [data/vrontou-2021](../../data/vrontou-2021) |
-| [build_hige.py](../../build_hige.py) | Hige Fig S2 spikes per light pulse and the burst's extent, from the supplement PDF; Figs 4E and 4H paired spike and charge ratios, from the paper | [data/hige-2015](../../data/hige-2015) |
-| [build_hallem.py](../../build_hallem.py) | Hallem Table S2's dose series and Table S1's screen, tabulated from Cell's supplement PDF, with the dose model fitted on them and its overlay | [data/hallem-2006](../../data/hallem-2006) |
+| [learn2fly/build/build_graph.py](../../learn2fly/build/build_graph.py) | MaleCNS and FlyWire source tables | [data/malecns-v1.0](../../data/malecns-v1.0) |
+| [learn2fly/build/build_heldout.py](../../learn2fly/build/build_heldout.py) | Shiu supplementary tables and split-GAL4 mapping | [data/shiu-2024](../../data/shiu-2024) |
+| [learn2fly/build/build_waveform.py](../../learn2fly/build/build_waveform.py) | Ache voltage and stimulus figure panels | [data/ache-2019](../../data/ache-2019) |
+| [learn2fly/build/build_propagation.py](../../learn2fly/build/build_propagation.py) | Franconville OSF pair and drug tables | [data/franconville-2018](../../data/franconville-2018) |
+| [learn2fly/build/build_kenyon.py](../../learn2fly/build/build_kenyon.py) | Inada text and figure measurements | [data/inada-2017](../../data/inada-2017) |
+| [learn2fly/build/build_mb_synapses.py](../../learn2fly/build/build_mb_synapses.py) | MaleCNS traced synaptic neuropil contacts | [data/malecns-v1.0](../../data/malecns-v1.0) |
+| [learn2fly/build/build_spontaneous.py](../../learn2fly/build/build_spontaneous.py) | Dweck ORN bars, Hallem rates, Munch mappings | [data/spontaneous.parquet](../../data/spontaneous.parquet) |
+| [learn2fly/build/build_nagel.py](../../learn2fly/build/build_nagel.py) | Nagel fast/slow excitatory charge panels | [data/nagel-2015](../../data/nagel-2015) |
+| [learn2fly/build/build_receptors.py](../../learn2fly/build/build_receptors.py) | Wilson-Laurent and Inada inhibitory response panels | [data/receptors](../../data/receptors) |
+| [learn2fly/build/build_routes.py](../../learn2fly/build/build_routes.py) | Davie and Ozel receptor-expression atlases | [data/routes](../../data/routes) |
+| [learn2fly/build/build_odour.py](../../learn2fly/build/build_odour.py) | DoOR odor rates and receptor/glomerulus mapping | [data/hallem-2006](../../data/hallem-2006) |
+| [learn2fly/build/build_bhandawat.py](../../learn2fly/build/build_bhandawat.py) | Bhandawat ORN-to-PN transform panels | [data/bhandawat-2007](../../data/bhandawat-2007) |
+| [learn2fly/build/build_trains.py](../../learn2fly/build/build_trains.py) | Kazama 2008 Fig 8D, 8G, 9B, 9C, 9D and S8, and Kazama 2009 Fig 5a, 5c and Supplementary Fig 2a, the vector panels at the PDF's coordinates and Fig 9B's currents by colour | [data/kazama-2008](../../data/kazama-2008) |
+| [learn2fly/build/build_kazama.py](../../learn2fly/build/build_kazama.py) | Kazama synaptic, train and Fig 8 raster panels, and Gouwens resting-voltage and Fig 1C holding-current panels | [data/kazama-2008](../../data/kazama-2008) |
+| [learn2fly/build/build_handler.py](../../learn2fly/build/build_handler.py) | Handler timing, messenger, receptor and behaviour panels, and Fig S3A's explant traces from the supplement's rendered page | [data/handler-2019](../../data/handler-2019) |
+| [learn2fly/build/build_vrontou.py](../../learn2fly/build/build_vrontou.py) | Vrontou Figure 4 PPL1 rate traces and baselines | [data/vrontou-2021](../../data/vrontou-2021) |
+| [learn2fly/build/build_hige.py](../../learn2fly/build/build_hige.py) | Hige Fig S2 spikes per light pulse and the burst's extent, from the supplement PDF; Figs 4E and 4H paired spike and charge ratios, from the paper | [data/hige-2015](../../data/hige-2015) |
+| [learn2fly/build/build_hallem.py](../../learn2fly/build/build_hallem.py) | Hallem Table S2's dose series and Table S1's screen, tabulated from Cell's supplement PDF, with the dose model fitted on them and its overlay | [data/hallem-2006](../../data/hallem-2006) |
 
 ## Additional source interfaces
 

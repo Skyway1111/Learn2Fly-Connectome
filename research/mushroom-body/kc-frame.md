@@ -161,6 +161,43 @@ gave 13 pC and no spike: the tonic 0.1 Hz on every KC and 0.5 Hz on the weak set
 difference. The learned strength moves MBON05's charge by under 1 pC between branches, inside
 the trial spread, so the frame delivers a written state and not yet a read that separates it.
 
+## The class order against the APL arms, step 13A
+
+Step 13A owns the frame's APL loop. Model result,
+`representation --bank --held --dilution turner --apl` and `--claws`, 25 odours at six trials,
+`data/representation-13a-apl.log` and `data/representation-13a-claws.log`. The share is each
+class's cells called on Turner's criterion, averaged over the bank.
+
+| Arm | a/b | a'/b' | g | every KC |
+|---|---:|---:|---:|---:|
+| Turner 2008 | 0.041 | 0.107 | 0.023 | 0.06 +- 0.05 |
+| the declared arm, 15 MOhm, `V_GRADED` 10 | 0.2056 | 0.1114 | 0.1026 | 0.1500 |
+| the reference cell, 120 MOhm | 0.0070 | 0.0014 | 0.0003 | 0.0035 |
+| 16 APL nodes at 120 MOhm | 0.1864 | 0.1842 | 0.0667 | 0.1402 |
+| APL silenced | 0.6970 | 0.6984 | 0.6703 | 0.6870 |
+| 15 MOhm, `V_GRADED` 5 | 0.1005 | 0.0422 | 0.0362 | 0.0659 |
+| 15 MOhm, `V_GRADED` 20 | 0.3137 | 0.2043 | 0.1981 | 0.2507 |
+| 15 MOhm, KC GABA-B in force | 0.1569 | 0.0865 | 0.0760 | 0.1139 |
+| per-claw drive, 15 MOhm | 0.2158 | 0.1560 | 0.0580 | 0.1451 |
+
+**No APL strength sets the order.** Every whole-cell arm holds a/b above a'/b' by 1.5 to 5 times,
+where Turner reads a'/b' 2.6 times a/b. The APL's resistance and its output scale move the level,
+from 0.35% to 68.7% of KCs, and leave the order. Locality at 16 nodes raises a'/b' to a/b's share,
+1.01 to 1, and does not lower a/b. Per-claw drive brings g to 0.058, near Turner's 0.023, and
+leaves a/b at 0.216.
+
+**The a/b excess follows the APL's own anatomy under a point cell.** Each a/b KC takes 33.6 APL
+synapses against 64.7 on a'/b' and 58.1 on g, so one APL voltage inhibits a/b about half as much:
+Fig 3B's connected row reads -1.96 mV on a/b against -6.57 and -5.86. The drive is not the
+account. Each g KC takes 106.0 PN synapses against a/b's 81.7 and a'/b''s 69.4, and a'/b' sits
+nearest threshold at the hold, 16 mV against 21 and 24.
+
+**A point APL cannot give one KC its own feedback.** Inada Fig 4C reads -1.1 mV per spike on
+a'/b', -0.2 on a/b and -0.1 on g. The model reads -0.009 on all three under the slow route at the
+reference cell, and 0.000 at the frame, since one KC of 4,061 moves a whole-cell APL by nothing.
+Until the model reproduces Fig 4C per class, its class order rests on contact counts alone. The
+measurement that decides it is a per-class odour IPSP, or picrotoxin read per class, beside Fig 4C.
+
 ## What moved, and what did not
 
 - Moved by the frame: Fig 2B's rates, Fig S1G's peak, Fig 1G's slope, the bank's recruitment and
@@ -173,12 +210,13 @@ the trial spread, so the frame delivers a written state and not yet a read that 
 
 ## Open experiments
 
-1. The class order and the level. The frame recruits a/b five times Turner's share and every KC
-   above his band, with nothing fitted. The audit's sensitivity rows read 10.8%, 7.0% and 3.7% at
-   +4, +8 and +12 mV above Inada's thresholds and stay a sensitivity. Inada Fig 4C's
-   a'/b'-specific APL recruitment and Fig 2B's per-class f-V slopes are the candidates, and 13A
-   owns the APL loop.
-2. A read that separates the learned state. The odour block's MBON05 charge moves under 1 pC
-   between branches at a -0.30 strength contrast. 13A's gain test decides the KC-to-MBON level.
+1. The class order. 13A's arms leave it open and localize it: no APL strength changes the order,
+   the a/b excess follows a/b's 33.6 APL synapses per cell, and a point APL reads Fig 4C at -0.009
+   mV per spike against Inada's -1.1 on a'/b'. A local APL that reproduces Fig 4C per class is the
+   candidate, and a per-class odour IPSP is the measurement.
+2. A read that separates the learned state. 13A's gain test fixed the KC-to-MBON level at
+   `loop.LEVEL` 6.381, where MBON05 fires 2.0 to 3.7 spikes per odour trial
+   ([loop physiology](../learning/loop-physiology.md)). Whether that read separates the learned
+   branches is 19A's row.
 3. The tonic-background spikes. MBON05 fires under the odour on `TONIC` and not on a plain cue,
    so 19A's baseline reads the output with and without the background.

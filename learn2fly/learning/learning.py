@@ -232,9 +232,13 @@ class Runner:
     def trial(  # noqa: PLR0913 - the trial's phase, its interval, its cue and its resolution
         self, arm: str, phase: str, isi: float | None = None, cells: np.ndarray | None = None,
         cue_ms: float | None = None, *, fine: bool = False, launch_ms: float | None = None,
-        **key: object,
+        stream: str | None = None, **key: object,
     ) -> None:  # fmt: skip
-        """A lead where early pulses land, the probed head with the cue, the rest of the ITI."""
+        """A lead where early pulses land, the probed head with the cue, the rest of the ITI.
+
+        `stream` names the trial's rasters, one per segment, so two trials under one name draw
+        the same inputs at any experience count (`Session.run(key=...)`); None, the experience's.
+        """
         brain, p, geometry = self.brain, self.p, self.geometry
         arms, isis = self.each(arm), self.each(isi)
         patterns = self.each(self.cells if cells is None else cells)
@@ -248,6 +252,7 @@ class Runner:
         for segment, ms in enumerate((lead, head, ITI_MS - head)):
             if ms <= 0:
                 continue
+            raster = None if stream is None else f"{stream}/{segment}"
             origin = brain.t_ms
             cut = [
                 conditioning.within(
@@ -280,7 +285,7 @@ class Runner:
                         forced,
                         p.steps(total),
                         p.dt,
-                        session.experience_seed(seed, brain.experiences),
+                        session.experience_seed(seed, brain.experiences, raster),
                     )
                     at = np.repeat(np.arange(p.steps(total)), np.diff(ptr)) - p.steps(baseline)
                     commanded.append(
@@ -292,7 +297,8 @@ class Runner:
                             )
                         )
                     )
-            got = brain.run(ms, piece, probe=probed, launch_ms=resolution if segment < 2 else None)
+            got = brain.run(ms, piece, probe=probed, key=raster,
+                            launch_ms=resolution if segment < 2 else None)  # fmt: skip
             records.append(got)
             if probed:
                 head_origin, head_record = origin, got
@@ -414,13 +420,16 @@ def branches(
     ]
 
 
-def branch(runner: Runner, isi: float, arm: str, post: int = POST, **key: object) -> None:
-    """From the runner's snapshot: the pairing trial at `isi`, finely launched, then the reads."""
+def branch(  # noqa: PLR0913 - the runner, the shot, its arm, the reads, the pairing's stream
+    runner: Runner, isi: float, arm: str, post: int = POST, stream: str | None = None,
+    **key: object,
+) -> None:  # fmt: skip
+    """From the runner's snapshot: the pairing at `isi`, finely launched, on `stream`; the reads."""
     runner.brain.restore(runner.snapshot)
     runner.trials = runner.pre_trials
     if runner.brain.rule is not None:
         runner.brain.rule.samples.clear()  # the branch's own observables from here
-    runner.trial(arm, "pairing", isi, fine=True, **key)
+    runner.trial(arm, "pairing", isi, fine=True, stream=stream, **key)
     for _ in range(post):
         runner.trial(arm, "post", cue_ms=runner.geometry.read_ms, **key)
 

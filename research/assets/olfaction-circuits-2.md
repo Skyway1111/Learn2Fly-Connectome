@@ -83,8 +83,8 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/run_9g.py](../../data/run_9g.py) | historical experiment script | 1,039 |
 | [data/score_bhandawat.py](../../data/score_bhandawat.py) | historical experiment script | 3,574 |
 | [data/spontaneous.parquet](../../data/spontaneous.parquet) | source/derived dataset | 4,638 |
-| [lobe.py](../../lobe.py) | maintained experiment, step 12 | 23,653 |
-| [generator.py](../../generator.py) | maintained experiment, step 12 | 12,276 |
+| [learn2fly/olfaction/lobe.py](../../learn2fly/olfaction/lobe.py) | maintained experiment, step 12 | 23,717 |
+| [learn2fly/olfaction/generator.py](../../learn2fly/olfaction/generator.py) | maintained experiment, step 12 | 12,329 |
 | [tests/test_lobe.py](../../tests/test_lobe.py) | maintained test | 5,652 |
 | [data/lobe-step12.log](../../data/lobe-step12.log) | run record | 26,876 |
 | [data/lobe-step12.parquet](../../data/lobe-step12.parquet) | source/derived dataset | 57,837 |
