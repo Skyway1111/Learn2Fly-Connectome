@@ -4,9 +4,9 @@ Roadmap step 19A's record. Every number is a model result from
 `python -m learn2fly.learning.benchmark` at 12 individuals unless labelled. Evidence:
 `data/benchmark-19a.log`, 5,312 s, exit 1, 88 of 121 declared bounds with 5 unsupported, code
 `e270eba03ec95104`; its tables `data/benchmark-19a-*.parquet`; the code table
-`data/benchmark-19a-codes.log` at the final code `fe56638b62510f51`; the aborted first attempt
+`data/benchmark-19a-codes.log` at the final code `357f065e7c5a166c`; the aborted first attempt
 `data/benchmark-19a-attempt1.log`; the suite `data/tests-19a.log`; bundle `benchmark-19a`. The two
-codes differ in the code table alone, which enters no stream number.
+codes differ in the code table and three comments, which enter no stream number.
 Plan: [2026-09-18-benchmark](../../docs/plans/2026-09-18-benchmark.md). The preparation is
 `kenyon.FRAME` at the 15 MOhm loading control, Turner's dilution through the dose model, and
 `learning.TONIC` from a 120 s run-in with the rule at its measured rest, w* 3.2677. Reinforcement

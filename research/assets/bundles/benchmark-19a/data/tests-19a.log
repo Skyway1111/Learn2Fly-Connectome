@@ -10,4 +10,4 @@ tests/test_lif.py: 28 warnings
     parsed = STATEMENT.parse_string(code, parseAll=True)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-362 passed, 28 warnings in 504.81s (0:08:24)
+362 passed, 28 warnings in 506.19s (0:08:26)
