@@ -166,11 +166,9 @@ def signs(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def two_hop(c: connectome.Connectome, src: np.ndarray, dst: np.ndarray) -> tuple[float, pd.Series]:
-    """The signed input share `src` gives `dst` directly, and through each intermediate type.
-
-    A share is an edge's signed synapses over its target's input synapses, averaged over `dst`.
-    Two inhibitory hops make a positive product, the disinhibition a longer route can carry.
-    """
+    """The signed input share `src` gives `dst` directly, and through each intermediate type."""
+    # A share is an edge's signed synapses over its target's input, averaged over `dst`; two
+    # inhibitory hops make a positive product, the disinhibition a longer route can carry.
     share = c.weight / np.maximum(c.in_synapses[c.post], 1.0)
     out, onto = np.isin(c.pre, src), np.isin(c.post, dst)
     first = np.bincount(c.post[out], share[out], c.n)
@@ -206,8 +204,10 @@ def sign_block(
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
 ) -> learning.Bounds:
     """Cohn Fig 3D by sign: each driver and receptor arm, monosynaptic, the circuit, the brain."""
-    print(f"\n== sign: forced {DRIVE_HZ} Hz for {DRIVE_MS:g} ms on every cell of each driver, "
-          f"{seeds} seeds; the DANs' mean voltage over the drive less the pre-window's")
+    print(
+        f"\n== sign: forced {DRIVE_HZ} Hz for {DRIVE_MS:g} ms on every cell of each driver, "
+        f"{seeds} seeds; the DANs' mean voltage over the drive less the pre-window's"
+    )
     graphs = (("monosynaptic", circ.sub), ("circuit", circ.sub), ("brain", c))
     df = pd.concat([sign_runs(g, p, seeds, name) for name, g in graphs], ignore_index=True)
     df.to_parquet("data/loop-sign.parquet", index=False)
@@ -226,11 +226,12 @@ def sign_block(
     mono = at.loc[("monosynaptic", PRIMARY, "inhibitory", conditioning.GAMMA4)]
     rows.append((f"sign: {PRIMARY}'s frozen route inhibits the gamma-4 DANs monosynaptically, "
                  f"{mono.dv_mv:+.3f} mV", mono.call == -1))  # fmt: skip
-    # Cohn Fig 3A: driving the gamma-4 and gamma-5 DANs inhibits the gamma-2 and gamma-3 DANs. A
-    # dopaminergic spike lands on the modulatory state alone (`lif`'s event loop), so no DAN
-    # changes another cell's membrane and the comparison has no operation to run on.
-    return [*rows, ("sign: Cohn Fig 3A, the gamma-4 and gamma-5 DANs onto the others",
-                    learning.UNSUPPORTED)]
+    # Cohn Fig 3A drives the gamma-4 and gamma-5 DANs onto the others, and a dopaminergic spike
+    # lands on the modulatory state alone (`lif`), so no DAN changes another cell's membrane.
+    return [
+        *rows,
+        ("sign: Cohn Fig 3A, the gamma-4 and gamma-5 DANs onto the others", learning.UNSUPPORTED),
+    ]
 
 
 # The gain.
@@ -303,6 +304,7 @@ def hige_runs(  # noqa: PLR0913 - the circuit, the rules, the arms, the trials, 
 
     def mode() -> object:
         return learning.no_threshold(HIGE_OUTPUT) if clamp else current_clamp(v_th)
+
     rows = []
     for level in sorted({at for at, _ in arms}):
         jobs, keys = [], []
@@ -453,8 +455,10 @@ def gain_block(
     inside = reach[(reach >= band[0]) & (reach <= band[1])]
     print(f"  pairs inside the band: {len(inside)} of {len(reach)}; "
           + ", ".join(f"{r} at {t:g} mV, APL {a:g}" for r, t, a in inside.index))  # fmt: skip
-    print(f"\nper APL weight at its solved level: each held-out row and whether it holds within "
-          f"{HELD_SEM:g} SEM, the unitary inside Cassenaer's {teaching.CASSENAER['range']} mV")
+    print(
+        f"\nper APL weight at its solved level: each held-out row and whether it holds within "
+        f"{HELD_SEM:g} SEM, the unitary inside Cassenaer's {teaching.CASSENAER['range']} mV"
+    )
     learning.show(table.T.rename_axis("row"), 3)
     anatomy = reach.xs("anatomy rule")
     rows: learning.Bounds = [
@@ -516,7 +520,8 @@ def silence_block(
     at_level = probes.index.get_level_values("level").map(drift).to_numpy()
     probes["through feedback"] = probes.moved - at_level
     cue = dans[dans.arm.str.startswith("cue ")].pivot_table(
-        index=["level", "silenced"], columns="arm", values=["dan_outside", "gi_ns", "charge_pc"])
+        index=["level", "silenced"], columns="arm", values=["dan_outside", "gi_ns", "charge_pc"]
+    )
     print("\nthe gamma-4 DANs' response to reinforcement before and after one pairing, keyed "
           "probes, spikes per cell per pulse:")  # fmt: skip
     learning.show(probes, 6)

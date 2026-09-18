@@ -245,15 +245,15 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/hige-2015/overlay-fig-3.png](../../data/hige-2015/overlay-fig-3.png) | derived figure/overlay | 410,688 |
 | [data/build-hige-13a.log](../../data/build-hige-13a.log) | run record, the digitizer with Fig 3D and the bars' SEMs | 2,682 |
 | [data/loop-13a.log](../../data/loop-13a.log) | run record, 13A's six blocks | 173,617 |
-| [data/loop-gain.parquet](../../data/loop-gain.parquet) | source/derived dataset, every gain arm's run | 38,685 |
+| [data/loop-gain.parquet](../../data/loop-gain.parquet) | source/derived dataset, every gain arm's run | 38,667 |
 | [data/loop-sign.parquet](../../data/loop-sign.parquet) | source/derived dataset, every DAN probe of the sign arms | 181,383 |
-| [data/loop-silence.parquet](../../data/loop-silence.parquet) | source/derived dataset, the silencing arms' trials | 195,300 |
+| [data/loop-silence.parquet](../../data/loop-silence.parquet) | source/derived dataset, the silencing arms' trials | 194,927 |
 | [data/loop-output.parquet](../../data/loop-output.parquet) | source/derived dataset, the outputs under odour per configuration | 52,329 |
 | [data/teaching-13a-launch.log](../../data/teaching-13a-launch.log) | run record, step 8's launch block on the keyed seam | 5,569 |
 | [data/physiology-13a.log](../../data/physiology-13a.log) | run record, the scorecard at the frozen identity | 2,334 |
 | [data/physiology-13a-candidate.log](../../data/physiology-13a-candidate.log) | run record, the scorecard under 13A's candidate | 2,392 |
 | [data/representation-13a-apl.log](../../data/representation-13a-apl.log) | run record, the APL arms at the frame and Turner's dilution | 58,926 |
-| [data/representation-13a-claws.log](../../data/representation-13a-claws.log) | run record, the per-claw drive arm at the frame | 10,222 |
+| [data/representation-13a-claws.log](../../data/representation-13a-claws.log) | run record, the per-claw drive arm at the frame | 9,059 |
 | [data/tests-13a.log](../../data/tests-13a.log) | run record, the suite at 13A's code | 886 |
 | [research/assets/bundles/loop-13a.json](../../research/assets/bundles/loop-13a.json) | result bundle, 13A's eleven files with their copies | 5,628 |
 | [docs/plans/2026-09-17-kc-frame.md](../../docs/plans/2026-09-17-kc-frame.md) | plan, step 12R | 3,596 |

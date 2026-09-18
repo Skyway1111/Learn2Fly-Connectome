@@ -439,11 +439,11 @@ def apl_arms(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params
     for mv in V_GRADED:  # strength again, on the graded cell's output scale
         with conditioning.apl_resistance(loaded), graded(mv):
             report(sub, p, f"whole APL, {loaded:g} MOhm, V_GRADED {mv:g}", labels, seeds,
-                   dilution=dilution)
+                   dilution=dilution)  # fmt: skip
     with routes({KC_ROUTE: lif.GABA_B_ROUTES[KC_ROUTE]}):
         with conditioning.apl_resistance(loaded):
             report(sub, p, f"whole APL, {loaded:g} MOhm, KC GABA-B in force", labels, seeds,
-                   dilution=dilution)
+                   dilution=dilution)  # fmt: skip
         # Inada's offsets are read on his own reference cell, not on the odour arm's loading
         # control, so this call re-enters at 120 MOhm with the slow route still in force.
         with conditioning.apl_resistance(reference):

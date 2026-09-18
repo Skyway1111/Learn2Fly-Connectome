@@ -857,15 +857,15 @@ mushroom-body	data/hige-2015/figure-3.png	source figure, `main.pdf` page 6	40394
 mushroom-body	data/hige-2015/overlay-fig-3.png	derived figure/overlay	410688	9890c3012b9e8926778a203240689c2e903f9f89c041e7e8d1e696b66c57fca3
 mushroom-body	data/build-hige-13a.log	run record, the digitizer with Fig 3D and the bars' SEMs	2682	
 mushroom-body	data/loop-13a.log	run record, 13A's six blocks	173617	
-mushroom-body	data/loop-gain.parquet	source/derived dataset, every gain arm's run	38685	
+mushroom-body	data/loop-gain.parquet	source/derived dataset, every gain arm's run	38667	
 mushroom-body	data/loop-sign.parquet	source/derived dataset, every DAN probe of the sign arms	181383	
-mushroom-body	data/loop-silence.parquet	source/derived dataset, the silencing arms' trials	195300	
+mushroom-body	data/loop-silence.parquet	source/derived dataset, the silencing arms' trials	194927	
 mushroom-body	data/loop-output.parquet	source/derived dataset, the outputs under odour per configuration	52329	
 mushroom-body	data/teaching-13a-launch.log	run record, step 8's launch block on the keyed seam	5569	
 mushroom-body	data/physiology-13a.log	run record, the scorecard at the frozen identity	2334	
 mushroom-body	data/physiology-13a-candidate.log	run record, the scorecard under 13A's candidate	2392	
 mushroom-body	data/representation-13a-apl.log	run record, the APL arms at the frame and Turner's dilution	58926	
-mushroom-body	data/representation-13a-claws.log	run record, the per-claw drive arm at the frame	10222	
+mushroom-body	data/representation-13a-claws.log	run record, the per-claw drive arm at the frame	9059	
 mushroom-body	data/tests-13a.log	run record, the suite at 13A's code	886	
 mushroom-body	research/assets/bundles/loop-13a.json	result bundle, 13A's eleven files with their copies	5628	
 mushroom-body	data/hige-2015/figure-4.png	source figure, `main.pdf` page 7	711204	fac8b93701b27e9947f6db728b934794b17f27a2285346093f36f8b4692ec75e

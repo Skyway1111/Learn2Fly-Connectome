@@ -10,7 +10,7 @@ the pattern: 764 R gamma KCs of 1556 in PATTERN_SEED 0 order; a fraction is a pr
     output MBON05 cell 14675: 1146 edges, 17,180 synapses, 13,961 in gL (81.3%), 14,996 in g4 (107.4% of the gL ones), 1057 edges with a g4 synapse
     output MBON21 cell 15091: 810 edges, 4,403 synapses, 3,290 in gL (74.7%), 3,300 in g4 (100.3% of the gL ones), 727 edges with a g4 synapse
     output MBON29 cell 15115: 1033 edges, 2,553 synapses, 2,042 in gL (80.0%), 1,472 in g4 (72.1% of the gL ones), 771 edges with a g4 synapse
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=2e2cbf2fcc76ed0f
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=2e2cbf2fcc76ed0f
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 == two hops from MBON05 onto each compartment's DANs, signed input shares
@@ -31,7 +31,7 @@ rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i'
   g4: direct -8.56e-03, two hops -1.90e-03, Cohn excited; largest: KCg-m -1.8e-03, MBON30 +3.2e-04, MBON25 +1.2e-04, FB4R -1.0e-04, CRE059 +1.0e-04
   g5: direct -6.38e-04, two hops -2.17e-03, Cohn excited; largest: KCg-m -1.8e-03, SMP165 -1.8e-04, CRE042 +6.8e-05, KCg-s1 -5.7e-05, CB4159 -5.1e-05
 census block wall 6s
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=aaa1bbf2bb19dc23
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=aaa1bbf2bb19dc23
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 == gain: MBON11 cell 436, 0.155 GOhm by the anatomy rule, under ['OCT', 'MCH'] at 2% for 1000 ms, 6 seeds; Hige's bars:
@@ -52,7 +52,7 @@ the share of each KC class active in Hige's window, at the loading control:
   cs-  0.1560    0.0844  0.1440
 Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
 
-the APL at Chen's 120 MOhm, A 0.5: the level solves at 743.889 against 6.381 at the loading control; each class's active share at L 1:
+the APL at Chen's 120 MOhm, A 0.5: the level solves at 743.890 against 6.381 at the loading control; each class's active share at L 1:
        kc a/b  kc a'/b'    kc g
   cue                          
   cs+  0.0070    0.0017  0.0018
@@ -130,13 +130,13 @@ per APL weight at its solved level: each held-out row and whether it holds withi
   apl                                 1.0         0.5         0.2         0.0
   row                                                                        
   level                          8.330939    6.380607    5.205223    4.412131
-  3D cs+                       367.515713  312.860756  280.556153  257.867832
+  3D cs+                       367.515712  312.860756  280.556153  257.867832
   3D cs+ holds                      False        True        True        True
-  3D cs-                       252.286064  214.660257  191.429548  175.877772
+  3D cs-                       252.286064  214.660256  191.429548  175.877772
   3D cs- holds                       True        True        True       False
-  4H cs+                         243.4026  244.252889   245.70103   245.22792
+  4H cs+                       243.402599  244.252889   245.70103   245.22792
   4H cs+ holds                       True        True        True        True
-  4H cs-                       175.416215   173.61908  171.904581  170.972423
+  4H cs-                       175.416215  173.619079  171.904581  170.972423
   4H cs- holds                      False       False       False       False
   gap cs+                      124.113113   68.607867   34.855123   12.639912
   gap cs+ holds                     False        True        True        True
@@ -157,7 +157,7 @@ per APL weight at its solved level: each held-out row and whether it holds withi
   unitary Hafez 2023 holds          False        True        True        True
   MBON05 unitary Hafez 2023      1.840928     1.42201    1.165444    0.991021
 gain block wall 99s
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=672a3d3cb88526a0
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=672a3d3cb88526a0
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 == sign: forced (20.0, 50.0) Hz for 1000 ms on every cell of each driver, 6 seeds; the DANs' mean voltage over the drive less the pre-window's
@@ -307,8 +307,8 @@ rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i'
                                                  g3           2.4103  0.0567  0.0000     1    -1
                                                  g4          -0.1544  0.0169  0.0000    -1     1
                                                  g5          -0.0162  0.0017  0.0000    -1     1
-sign block wall 33s
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=ddf0b24f625404cf
+sign block wall 32s
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=ddf0b24f625404cf
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 the MBON rows, frozen, none silenced:
@@ -1508,8 +1508,8 @@ the DANs under the cue alone, untrained and trained: spikes in the read window, 
                                           none                   5.0902        5.1824      5.0000        1.0000      0.0911        0.1429
   level 6.381, APL 0.5, MBON05 excitatory all three              5.0902        5.0899      5.0000        5.1667      0.0911        0.0910
                                           none                   5.0902        9.9305      5.0000       74.8333      0.0911        0.0878
-silence block wall 71s
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=0f014db8c98217f6
+silence block wall 70s
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=0f014db8c98217f6
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
 
@@ -1688,7 +1688,7 @@ Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 
                                                         MBON21        pentyl acetate      9.191  0.029  -31.881   1.500
                                                         MBON29        pentyl acetate      6.325  0.107  -31.947   1.167
 output block wall 5s
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=944eb02b9532487a
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=944eb02b9532487a
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 == launch: the 100 Hz cue and the optical reinforcement at ['2 ms', '10 ms', '50 ms', 'block'] on matched input, the candidate, level 6.381, APL 0.5 so the loop is live
@@ -1867,5 +1867,5 @@ Declared bounds:
   MISS : launch block: the gamma-4 dose within 0.001 of 2 ms
   MISS : launch block: DAN spikes per cell per pulse equal to 2 ms
 
-240s; exit 1; 100/143 declared bounds hold, 2 unsupported
+239s; exit 1; 100/143 declared bounds hold, 2 unsupported
 exit 1

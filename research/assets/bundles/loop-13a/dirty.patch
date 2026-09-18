@@ -1,469 +1,99 @@
-diff --git a/learn2fly/build/build_hige.py b/learn2fly/build/build_hige.py
-index 5430a78..0064fed 100644
---- a/learn2fly/build/build_hige.py
-+++ b/learn2fly/build/build_hige.py
-@@ -1,4 +1,4 @@
--"""Hige 2015 digitized: Fig S2's burst per light pulse, and Fig 4's spikes against its charge."""
-+"""Hige 2015 digitized: Fig S2's burst per light pulse, Fig 3D's charge, Fig 4's spikes and charge."""
- 
- # ruff: noqa: T201 - the printed table is the gate
- 
-@@ -22,9 +22,12 @@ FIGURE = D + "hige-2015/figure-s2.png"
- MAIN_PDF = D + "papers/hige-2015/main.pdf"
- MAIN_PAGE = 7  # Figure 4's page, Neuron 88 p991; its one embedded image is 2,033 px wide
- FIGURE4 = D + "hige-2015/figure-4.png"
-+FIG3_PAGE = 6  # Figure 3's page, Neuron 88 p990; its one embedded image is 996 px wide
-+FIGURE3 = D + "hige-2015/figure-3.png"
- OUT = D + "hige-2015/hige.parquet"
- OVERLAY = D + "hige-2015/overlay-fig-s2.png"
- OVERLAY4 = D + "hige-2015/overlay-fig-4.png"
-+OVERLAY3 = D + "hige-2015/overlay-fig-3.png"
- # S2D: the spike count one 1 ms pulse evokes per cell, one column per driver, by cell type.
- S2D_BOX = (1780, 60, 2140, 580)  # x0, y0, x1, y1 on the figure
- S2D_TICKS = (0.0, 5.0, 10.0, 15.0, 20.0)
-@@ -54,10 +57,16 @@ FIG4 = {
-     "spikes": ((880, 700, 1070, 900), (1090, 700, 1280, 900), (0.0, 50.0, 100.0, 150.0)),
-     "charge pC": ((1505, 700, 1750, 900), (1765, 700, 2000, 900), (0.0, 100.0, 200.0, 300.0)),
- }
-+# Fig 3D: the cesium pipette's charge, n 5. Its minor ticks read 100 and 300; the MCH panel's zero
-+# tick merges with the axis end, so that panel calibrates on its four drawn ticks.
-+FIG3 = {"cs+": ((190, 1040, 470, 1232), (0.0, 100.0, 200.0, 300.0, 400.0)),
-+        "cs-": ((675, 1040, 960, 1232), (100.0, 200.0, 300.0, 400.0))}  # fmt: skip
-+F3D_REDUCTION = (0.90, 0.037)  # Hige's text: charge transfer fell 90% +- 3.7% under the CS+
- FILL = {"pre": (78, 54, 255), "post": (255, 127, 1)}  # each bar's fill, blue then orange
- FILL_TONE = 40  # a fill pixel lies within this of its colour on every channel
- OUTLINE_PX = 2.5  # the black edge over a bar's fill; the value is that edge's centre
- BAR_INSET = 6  # of a bar's width, the columns at each end a grey per-fly line may notch
-+CAP = 60  # an error bar's cap is darker than this on every channel; the grey per-fly lines are not
- F1F_PRE_SPIKES = 118.0  # Fig 1F's pre-pairing count, n 7; Fig 4E's n 6 within SPIKE_TOLERANCE
- SPIKE_TOLERANCE = 0.10
- # 4H has no pre-charge number in Hige's text. Its only external anchor is the order of
-@@ -144,7 +153,7 @@ def s2a(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]], float]:
+diff --git a/learn2fly/learning/loop.py b/learn2fly/learning/loop.py
+index 9e26764..d6baec4 100644
+--- a/learn2fly/learning/loop.py
++++ b/learn2fly/learning/loop.py
+@@ -166,11 +166,9 @@ def signs(df: pd.DataFrame) -> pd.DataFrame:
  
  
- def bars(im: np.ndarray, box: tuple[int, int, int, int], ticks: tuple[float, ...]) -> tuple:
--    """One panel's pre and post bar heights in its own units, and the pixels each read used."""
-+    """One panel's pre and post bars in its own units, each with its SEM and the pixels read."""
-     x0, y0, x1, y1 = box
-     panel = im[y0:y1, x0:x1]
-     ink = bh.axis_ink(panel)
-@@ -158,9 +167,17 @@ def bars(im: np.ndarray, box: tuple[int, int, int, int], ticks: tuple[float, ...
-         fill = (np.abs(panel - np.array(colour)) <= FILL_TONE).all(2)
-         wide = np.flatnonzero(fill.any(0))
-         inset = max(1, (wide[-1] - wide[0]) // BAR_INSET)
--        tops = [np.flatnonzero(fill[:, x])[0] for x in range(wide[0] + inset, wide[-1] - inset)]
-+        # A grey line can cross a short bar's every fill row, so an empty column is skipped.
-+        tops = [c[0] for x in range(wide[0] + inset, wide[-1] - inset)
-+                if (c := np.flatnonzero(fill[:, x])).size]  # fmt: skip
-         top = float(np.median(tops)) - OUTLINE_PX
--        out[phase] = (a + b * top, (x0 + (wide[0] + wide[-1]) / 2, y0 + top))
-+        # The upper cap: the nearest dark horizontal run above the fill across the centre column,
-+        # a run that touches the cut being the bar's own outline.
-+        centre = (wide[0] + wide[-1]) // 2
-+        dark = bh.runs((panel[: int(top), centre - 1 : centre + 2] < CAP).all(2).all(1))
-+        caps = [r for r in dark if r[1] < int(top)]
-+        cap = (caps[-1][0] + caps[-1][1] - 1) / 2 if caps else np.nan
-+        out[phase] = (a + b * top, b * (cap - top), (x0 + centre, y0 + top), y0 + cap)
-     return out, [(x0 + col, y0 + r) for r in rows]
- 
- 
-@@ -172,8 +189,20 @@ def fig4(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]]]:
-             read, marks = bars(im, box, values)
-             ticks += marks
-             out += [{"panel": "4E" if unit == "spikes" else "4H", "series": f"{odour} {unit}",
--                     "x": phase, "value": value, "sem": np.nan, "px": px}
--                    for phase, (value, px) in read.items()]  # fmt: skip
-+                     "x": phase, "value": value, "sem": sem, "px": px, "cap": cap}
-+                    for phase, (value, sem, px, cap) in read.items()]  # fmt: skip
-+    return out, ticks
-+
-+
-+def fig3(im: np.ndarray) -> tuple[list[dict], list[tuple[float, float]]]:
-+    """Fig 3D's pre and post charge per odour under the cesium pipette, OCT the CS+."""
-+    out, ticks = [], []
-+    for odour, (box, values) in FIG3.items():
-+        read, marks = bars(im, box, values)
-+        ticks += marks
-+        out += [{"panel": "3D", "series": f"{odour} charge pC", "x": phase, "value": value,
-+                 "sem": sem, "px": px, "cap": cap}
-+                for phase, (value, sem, px, cap) in read.items()]  # fmt: skip
-     return out, ticks
- 
- 
-@@ -200,8 +229,10 @@ def overlay(source: str, out: str, rows: list[dict], ticks: list, lines: list =
-         x, y = r["px"]
-         if r["panel"] == "S2D":
-             draw.ellipse((x - 8, y - 8, x + 8, y + 8), outline="red", width=2)
--        elif r["panel"] in ("4E", "4H"):
-+        elif r["panel"] in ("3D", "4E", "4H"):
-             draw.line((x - 30, y, x + 30, y), fill="red", width=3)
-+            if np.isfinite(r["cap"]):
-+                draw.line((x - 15, r["cap"], x + 15, r["cap"]), fill="green", width=2)
-     im.save(out)
- 
- 
-@@ -212,12 +243,14 @@ def main() -> int:
-     bursts, lines, bar_ms = s2a(im)
-     main_im = figure(MAIN_PDF, MAIN_PAGE, FIGURE4)
-     paired, ticks4 = fig4(main_im)
--    rows = points + bursts + paired
--    df = pd.DataFrame([{k: v for k, v in r.items() if k != "px"} for r in rows])
-+    clamped, ticks3 = fig3(figure(MAIN_PDF, FIG3_PAGE, FIGURE3))
-+    rows = points + bursts + paired + clamped
-+    df = pd.DataFrame([{k: v for k, v in r.items() if k not in ("px", "cap")} for r in rows])
-     Path(OUT).parent.mkdir(parents=True, exist_ok=True)
-     df.to_parquet(OUT, index=False)
-     overlay(FIGURE, OVERLAY, rows, ticks, lines)
-     overlay(FIGURE4, OVERLAY4, paired, ticks4)
-+    overlay(FIGURE3, OVERLAY3, clamped, ticks3)
-     pd.set_option("display.width", 200)
-     print(df.round(3).to_string(index=False))
-     per_driver = df[df.panel == "S2D"].groupby("x").size()
-@@ -248,7 +281,17 @@ def main() -> int:
-         f"text, so its {pre['4H']:.0f} pC is checked against 200 pA sustained over 1.4 s, "
-         f"{F3_PRE_CHARGE_PC:g} pC, to a factor of {CHARGE_TOLERANCE:g}: {charge_factor:.2f}"
-     )
-+    f3 = df[df.panel == "3D"].set_index(["series", "x"]).value
-+    fall = 1 - f3["cs+ charge pC", "post"] / f3["cs+ charge pC", "pre"]
+ def two_hop(c: connectome.Connectome, src: np.ndarray, dst: np.ndarray) -> tuple[float, pd.Series]:
+-    """The signed input share `src` gives `dst` directly, and through each intermediate type.
+-
+-    A share is an edge's signed synapses over its target's input synapses, averaged over `dst`.
+-    Two inhibitory hops make a positive product, the disinhibition a longer route can carry.
+-    """
++    """The signed input share `src` gives `dst` directly, and through each intermediate type."""
++    # A share is an edge's signed synapses over its target's input, averaged over `dst`; two
++    # inhibitory hops make a positive product, the disinhibition a longer route can carry.
+     share = c.weight / np.maximum(c.in_synapses[c.post], 1.0)
+     out, onto = np.isin(c.pre, src), np.isin(c.post, dst)
+     first = np.bincount(c.post[out], share[out], c.n)
+@@ -206,8 +204,10 @@ def sign_block(
+     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
+ ) -> learning.Bounds:
+     """Cohn Fig 3D by sign: each driver and receptor arm, monosynaptic, the circuit, the brain."""
+-    print(f"\n== sign: forced {DRIVE_HZ} Hz for {DRIVE_MS:g} ms on every cell of each driver, "
+-          f"{seeds} seeds; the DANs' mean voltage over the drive less the pre-window's")
 +    print(
-+        f"Fig 3D: the cesium pipette's charge, OCT {f3['cs+ charge pC', 'pre']:.1f} to "
-+        f"{f3['cs+ charge pC', 'post']:.1f} pC, a {fall:.1%} fall against the text's "
-+        f"{F3D_REDUCTION[0]:.0%} +- {F3D_REDUCTION[1]:.1%}; MCH {f3['cs- charge pC', 'pre']:.1f} "
-+        f"to {f3['cs- charge pC', 'post']:.1f} pC"
++        f"\n== sign: forced {DRIVE_HZ} Hz for {DRIVE_MS:g} ms on every cell of each driver, "
++        f"{seeds} seeds; the DANs' mean voltage over the drive less the pre-window's"
 +    )
-     ok = per_driver.get("MB320C", 0) == CELLS_PER_DRIVER and g1.size == G1PEDC_CELLS
-+    ok &= abs(fall - F3D_REDUCTION[0]) <= F3D_REDUCTION[1]
-+    ok &= bool(df[df.panel.isin(["3D", "4E", "4H"])]["sem"].gt(0).all())  # `.sem` is the method
-     ok &= g1.min() <= first.iloc[0] <= g1.max() and abs(bar_ms / BAR_MS - 1) <= BAR_TOLERANCE
-     ok &= abs(fitted["cs+"][2] - fitted["cs-"][2]) <= THRESHOLD_TOLERANCE
-     ok &= abs(spikes_off - 1) <= SPIKE_TOLERANCE
-diff --git a/learn2fly/learning/conditioning.py b/learn2fly/learning/conditioning.py
-index dcff109..4d79a98 100644
---- a/learn2fly/learning/conditioning.py
-+++ b/learn2fly/learning/conditioning.py
-@@ -321,17 +321,22 @@ def efficacy_scan(circ: Circuit, p: lif.Params, seeds: int, f: float, hz: float)
+     graphs = (("monosynaptic", circ.sub), ("circuit", circ.sub), ("brain", c))
+     df = pd.concat([sign_runs(g, p, seeds, name) for name, g in graphs], ignore_index=True)
+     df.to_parquet("data/loop-sign.parquet", index=False)
+@@ -226,11 +226,12 @@ def sign_block(
+     mono = at.loc[("monosynaptic", PRIMARY, "inhibitory", conditioning.GAMMA4)]
+     rows.append((f"sign: {PRIMARY}'s frozen route inhibits the gamma-4 DANs monosynaptically, "
+                  f"{mono.dv_mv:+.3f} mV", mono.call == -1))  # fmt: skip
+-    # Cohn Fig 3A: driving the gamma-4 and gamma-5 DANs inhibits the gamma-2 and gamma-3 DANs. A
+-    # dopaminergic spike lands on the modulatory state alone (`lif`'s event loop), so no DAN
+-    # changes another cell's membrane and the comparison has no operation to run on.
+-    return [*rows, ("sign: Cohn Fig 3A, the gamma-4 and gamma-5 DANs onto the others",
+-                    learning.UNSUPPORTED)]
++    # Cohn Fig 3A drives the gamma-4 and gamma-5 DANs onto the others, and a dopaminergic spike
++    # lands on the modulatory state alone (`lif`), so no DAN changes another cell's membrane.
++    return [
++        *rows,
++        ("sign: Cohn Fig 3A, the gamma-4 and gamma-5 DANs onto the others", learning.UNSUPPORTED),
++    ]
  
  
- @contextlib.contextmanager
--def apl_resistance(mohm: float | None) -> Iterator[None]:
--    """`lif.R_IN`'s APL row at `mohm` for the block, the loading control's cell; None: as is."""
-+def resistance(key: tuple, mohm: float | None) -> Iterator[None]:
-+    """`lif.R_IN` with `key`'s family at `mohm` for the block, named by its value; None: as is."""
-     kept = lif.R_IN
-     if mohm is not None:
--        lif.R_IN = kept | {"APL": (kept["APL"][0], mohm)}
-+        lif.R_IN = kept | {key[-1]: (key, mohm)}
-     try:
-         yield
-     finally:
-         lif.R_IN = kept
+ # The gain.
+@@ -303,6 +304,7 @@ def hige_runs(  # noqa: PLR0913 - the circuit, the rules, the arms, the trials,
  
- 
-+def apl_resistance(mohm: float | None) -> contextlib.AbstractContextManager[None]:
-+    """`lif.R_IN`'s APL row at `mohm` for the block, the loading control's cell; None: as is."""
-+    return resistance(lif.R_IN["APL"][0], mohm)
+     def mode() -> object:
+         return learning.no_threshold(HIGE_OUTPUT) if clamp else current_clamp(v_th)
 +
-+
- def apl_rows(
-     circ: Circuit, p: lif.Params, seeds: int, patterns: Sequence[tuple[float, float]]
- ) -> pd.DataFrame:
-diff --git a/learn2fly/learning/learning.py b/learn2fly/learning/learning.py
-index 61382a6..14b6a70 100644
---- a/learn2fly/learning/learning.py
-+++ b/learn2fly/learning/learning.py
-@@ -232,9 +232,13 @@ class Runner:
-     def trial(  # noqa: PLR0913 - the trial's phase, its interval, its cue and its resolution
-         self, arm: str, phase: str, isi: float | None = None, cells: np.ndarray | None = None,
-         cue_ms: float | None = None, *, fine: bool = False, launch_ms: float | None = None,
--        **key: object,
-+        stream: str | None = None, **key: object,
-     ) -> None:  # fmt: skip
--        """A lead where early pulses land, the probed head with the cue, the rest of the ITI."""
-+        """A lead where early pulses land, the probed head with the cue, the rest of the ITI.
-+
-+        `stream` names the trial's rasters, one per segment, so two trials under one name draw
-+        the same inputs at any experience count (`Session.run(key=...)`); None, the experience's.
-+        """
-         brain, p, geometry = self.brain, self.p, self.geometry
-         arms, isis = self.each(arm), self.each(isi)
-         patterns = self.each(self.cells if cells is None else cells)
-@@ -248,6 +252,7 @@ class Runner:
-         for segment, ms in enumerate((lead, head, ITI_MS - head)):
-             if ms <= 0:
-                 continue
-+            raster = None if stream is None else f"{stream}/{segment}"
-             origin = brain.t_ms
-             cut = [
-                 conditioning.within(
-@@ -280,7 +285,7 @@ class Runner:
-                         forced,
-                         p.steps(total),
-                         p.dt,
--                        session.experience_seed(seed, brain.experiences),
-+                        session.experience_seed(seed, brain.experiences, raster),
-                     )
-                     at = np.repeat(np.arange(p.steps(total)), np.diff(ptr)) - p.steps(baseline)
-                     commanded.append(
-@@ -292,7 +297,8 @@ class Runner:
-                             )
-                         )
-                     )
--            got = brain.run(ms, piece, probe=probed, launch_ms=resolution if segment < 2 else None)
-+            got = brain.run(ms, piece, probe=probed, key=raster,
-+                            launch_ms=resolution if segment < 2 else None)  # fmt: skip
-             records.append(got)
-             if probed:
-                 head_origin, head_record = origin, got
-@@ -414,13 +420,16 @@ def branches(
-     ]
- 
- 
--def branch(runner: Runner, isi: float, arm: str, post: int = POST, **key: object) -> None:
--    """From the runner's snapshot: the pairing trial at `isi`, finely launched, then the reads."""
-+def branch(  # noqa: PLR0913 - the runner, the shot, its arm, the reads, the pairing's stream
-+    runner: Runner, isi: float, arm: str, post: int = POST, stream: str | None = None,
-+    **key: object,
-+) -> None:  # fmt: skip
-+    """From the runner's snapshot: the pairing at `isi`, finely launched, on `stream`; the reads."""
-     runner.brain.restore(runner.snapshot)
-     runner.trials = runner.pre_trials
-     if runner.brain.rule is not None:
-         runner.brain.rule.samples.clear()  # the branch's own observables from here
--    runner.trial(arm, "pairing", isi, fine=True, **key)
-+    runner.trial(arm, "pairing", isi, fine=True, stream=stream, **key)
-     for _ in range(post):
-         runner.trial(arm, "post", cue_ms=runner.geometry.read_ms, **key)
- 
-diff --git a/learn2fly/learning/teaching.py b/learn2fly/learning/teaching.py
-index 24126f0..51ebd35 100644
---- a/learn2fly/learning/teaching.py
-+++ b/learn2fly/learning/teaching.py
-@@ -207,6 +207,7 @@ def apl_arm(circ: conditioning.Circuit, scale: float) -> connectome.Connectome:
- 
- def route_table(level: float) -> dict:
-     """`lif.ROUTES` with every KC-to-output edge at `level`: `efficacy_scan`'s instrument."""
-+    # 13A's one level over every MBON is `loop.level_table`.
-     return lif.ROUTES | {(("class", "Kenyon_Cell"), ("type", t)): (level, 0.0) for t in OUTPUTS}
- 
- 
-@@ -282,11 +283,13 @@ class Runner(learning.Runner):
-                                        conductance_ns=self.optical_ns) for t in onsets)]  # fmt: skip
- 
- 
--def from_snapshot(runner: Runner, arm: str, phase: str, **key: object) -> None:
-+def from_snapshot(
-+    runner: Runner, arm: str, phase: str, stream: str | None = None, **key: object
-+) -> None:
-     """One trial from the runner's mark, as `learning.branch` does, at the caller's phase."""
-     runner.brain.restore(runner.snapshot)
-     runner.trials = runner.pre_trials
--    runner.trial(arm, phase, **key)
-+    runner.trial(arm, phase, stream=stream, **key)
- 
- 
- def dose(rule: Rule, dan_spikes: float) -> float:
-@@ -433,7 +436,7 @@ def unitary(
-     s = parallel.run_many([lif.Job(graph, p, ms, stims, 0, conditioning.probe(circ))])[0]
      rows = []
-     for k, (t, role, cell) in enumerate(conditioning.probed(circ)):
--        if role != "output" or t not in OUTPUTS:
-+        if role != "output":  # every output of the circuit it is handed, MBON11 on Hige's
-             continue
-         for kc, at in zip(kcs, onsets, strict=True):
-             a, width = p.steps(at), p.steps(UNITARY_READ_MS)
-@@ -642,22 +645,29 @@ def loop_block(
- 
- def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm and its strengths
-     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, arm: str,
--    graph: connectome.Connectome, level: float,
-+    graph: connectome.Connectome, level: float, stream: str | None = None,
-+    table: dict | None = None,
- ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
--    """One arm: the DAN response to reinforcement before and after a pairing, and re-exposure."""
-+    """One arm: the DAN response to reinforcement before and after a pairing, and re-exposure.
-+
-+    `stream` keys the probes, so the two reinforcement probes draw one raster and the two cue
-+    reads another; `table` replaces `route_table(level)`.
-+    """
-     geometry = learning.RECORD._replace(hz=CUE_HZ)
-     cells = learning.cue_cells(circ)
-     rule = Rule.new(learning.comps(c, circ), seeds)
-     run = probed(circ)._replace(sub=graph)
--    with operating.routes(route_table(level)):
-+    probe = None if stream is None else f"{stream} probe"
-+    cue = None if stream is None else f"{stream} cue"
-+    with operating.routes(route_table(level) if table is None else table):
-         runner = Runner(run, p, seeds, rule, cells, circ.dans, geometry, arm,
-                         optical_ns=OPTICAL_NS)  # fmt: skip
-         runner.trial("pre", "pre")
-         runner.mark()
-         # The reinforcement probe is itself a pairing, so it runs from the mark and is discarded
-         # (research/methods/evidence.md, "Learning"). The pairing keeps the commanded burst.
--        learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0)
--        from_snapshot(runner, "cue untrained", "post")
-+        learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0, stream=probe)
-+        from_snapshot(runner, "cue untrained", "post", cue)
-         runner.brain.restore(runner.snapshot)
-         runner.trials = runner.pre_trials
-         runner.optical_ns = None
-@@ -665,8 +675,8 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
-         runner.optical_ns = OPTICAL_NS
-         learned = cued_strength(runner.brain.rule, circ)
-         runner.mark()
--        learning.branch(runner, conditioning.FORWARD_MS, "probe after", post=0)
--        from_snapshot(runner, "cue trained", "post")
-+        learning.branch(runner, conditioning.FORWARD_MS, "probe after", post=0, stream=probe)
-+        from_snapshot(runner, "cue trained", "post", cue)
-     df = runner.frame().assign(arm_block=arm)
-     print(f"\nthe MBON rows, {arm}:")
-     learning.show(mbon_rows(df).groupby(["arm", "output"])[
-@@ -804,13 +814,19 @@ def teaching_block(
-     return rows, table
- 
- 
--def launch_block(
--    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int
--) -> learning.Bounds:
--    """Currents, spikes, teaching signals and learned state across launch lengths, one raster."""
-+def launch_block(  # noqa: PLR0913 - the block's four, the route table and its name
-+    c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int,
-+    table: dict | None = None, label: str | None = None,
-+) -> learning.Bounds:  # fmt: skip
-+    """Currents, spikes, teaching signals and learned state across launch lengths, one raster.
-+
-+    `table` replaces the pinned level's route table, and `label` names it in the report.
-+    """
-     _, level = pin_level(circ, p)
-+    table = route_table(level) if table is None else table
-+    label = f"KC route {level:.4g}" if label is None else label
-     print(f"\n== launch: the {CUE_HZ:g} Hz cue and the optical reinforcement at "
--          f"{[a for a, _, _ in LAUNCH_ARMS]} on matched input, KC route {level:.4g} so the loop "
-+          f"{[a for a, _, _ in LAUNCH_ARMS]} on matched input, {label} so the loop "
-           "is live")  # fmt: skip
-     run = probed(circ)
-     geometry = learning.RECORD._replace(hz=CUE_HZ)
-@@ -819,7 +835,7 @@ def launch_block(
-     was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, False
-     on_card = was is not False and gpu.available()
-     try:
--        with operating.routes(route_table(level)):
-+        with operating.routes(table):
-             runner = Runner(run, p, seeds, rule, learning.cue_cells(circ), circ.dans, geometry,
-                             "launch", optical_ns=OPTICAL_NS)  # fmt: skip
-             runner.trial("pre", "pre")
+     for level in sorted({at for at, _ in arms}):
+         jobs, keys = [], []
+@@ -453,8 +455,10 @@ def gain_block(
+     inside = reach[(reach >= band[0]) & (reach <= band[1])]
+     print(f"  pairs inside the band: {len(inside)} of {len(reach)}; "
+           + ", ".join(f"{r} at {t:g} mV, APL {a:g}" for r, t, a in inside.index))  # fmt: skip
+-    print(f"\nper APL weight at its solved level: each held-out row and whether it holds within "
+-          f"{HELD_SEM:g} SEM, the unitary inside Cassenaer's {teaching.CASSENAER['range']} mV")
++    print(
++        f"\nper APL weight at its solved level: each held-out row and whether it holds within "
++        f"{HELD_SEM:g} SEM, the unitary inside Cassenaer's {teaching.CASSENAER['range']} mV"
++    )
+     learning.show(table.T.rename_axis("row"), 3)
+     anatomy = reach.xs("anatomy rule")
+     rows: learning.Bounds = [
+@@ -516,7 +520,8 @@ def silence_block(
+     at_level = probes.index.get_level_values("level").map(drift).to_numpy()
+     probes["through feedback"] = probes.moved - at_level
+     cue = dans[dans.arm.str.startswith("cue ")].pivot_table(
+-        index=["level", "silenced"], columns="arm", values=["dan_outside", "gi_ns", "charge_pc"])
++        index=["level", "silenced"], columns="arm", values=["dan_outside", "gi_ns", "charge_pc"]
++    )
+     print("\nthe gamma-4 DANs' response to reinforcement before and after one pairing, keyed "
+           "probes, spikes per cell per pulse:")  # fmt: skip
+     learning.show(probes, 6)
 diff --git a/learn2fly/mushroom_body/representation.py b/learn2fly/mushroom_body/representation.py
-index 580481d..c9449c6 100644
+index c9449c6..5c81216 100644
 --- a/learn2fly/mushroom_body/representation.py
 +++ b/learn2fly/mushroom_body/representation.py
-@@ -49,6 +49,8 @@ CORRELATED_CV = 0.5  # the shared gain's coefficient of variation, gamma distrib
- # 2008's "1:1,000 effective", Chen 2026's 1:50, 1:37.5 and 1:1,000 in a tenth (dose-model.md).
- TURNER_DELIVERED = -3.0
- CHEN_DELIVERED = {"OCT": -2.699, "MCH": -2.574, "PA": -4.0}
-+# Hige 2015 STAR Methods: saturated headspace diluted in two air steps "down to 2%", his OCT and MCH.
-+HIGE_DELIVERED = {"OCT": float(np.log10(0.02)), "MCH": float(np.log10(0.02))}
- Dilution = float | dict[str, float] | None
- 
- 
-@@ -128,6 +130,7 @@ PROTOCOLS = {
-     "turner-declared": ({}, 0.0),
-     "chen": (CHEN_DELIVERED, kenyon.HALLEM_FLOW),
-     "chen-declared": (CHEN_DELIVERED, 0.0),
-+    "hige": (HIGE_DELIVERED, kenyon.HALLEM_FLOW),
- }
- 
- 
-@@ -421,24 +424,26 @@ def graded(mv: float):
-         lif.V_GRADED = kept
- 
- 
--def apl_arms(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,
--             labels: tuple[str, ...], seeds: int) -> None:  # fmt: skip
-+def apl_arms(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,  # noqa: PLR0913 - the graph, the circuit, the rules, the bank, its trials and the dilution
-+             labels: tuple[str, ...], seeds: int, dilution: Dilution = None) -> None:  # fmt: skip
-     """Strength, locality at matched loading, and slow persistence, each on the same bank."""
-     reference, loaded = APL_MOHM
-     nodes = kenyon.apl_compartments(sub, c)
-     for mohm in APL_MOHM:  # strength, and the loading control the locality arm is matched to
-         with conditioning.apl_resistance(mohm):
--            report(sub, p, f"whole APL, {mohm:g} MOhm", labels, seeds)
-+            report(sub, p, f"whole APL, {mohm:g} MOhm", labels, seeds, dilution=dilution)
-     with conditioning.apl_resistance(reference):  # locality at the matched aggregate load
-         name = f"{nodes.select(['APL']).size} APL nodes, {reference:g} MOhm"
--        report(nodes, p, name, labels, seeds)
--    report(sub.silenced(sub.select(["APL"])), p, "APL silenced", labels, seeds)
-+        report(nodes, p, name, labels, seeds, dilution=dilution)
-+    report(sub.silenced(sub.select(["APL"])), p, "APL silenced", labels, seeds, dilution=dilution)
+@@ -439,11 +439,11 @@ def apl_arms(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params
      for mv in V_GRADED:  # strength again, on the graded cell's output scale
          with conditioning.apl_resistance(loaded), graded(mv):
--            report(sub, p, f"whole APL, {loaded:g} MOhm, V_GRADED {mv:g}", labels, seeds)
-+            report(sub, p, f"whole APL, {loaded:g} MOhm, V_GRADED {mv:g}", labels, seeds,
-+                   dilution=dilution)
+             report(sub, p, f"whole APL, {loaded:g} MOhm, V_GRADED {mv:g}", labels, seeds,
+-                   dilution=dilution)
++                   dilution=dilution)  # fmt: skip
      with routes({KC_ROUTE: lif.GABA_B_ROUTES[KC_ROUTE]}):
          with conditioning.apl_resistance(loaded):
--            report(sub, p, f"whole APL, {loaded:g} MOhm, KC GABA-B in force", labels, seeds)
-+            report(sub, p, f"whole APL, {loaded:g} MOhm, KC GABA-B in force", labels, seeds,
-+                   dilution=dilution)
+             report(sub, p, f"whole APL, {loaded:g} MOhm, KC GABA-B in force", labels, seeds,
+-                   dilution=dilution)
++                   dilution=dilution)  # fmt: skip
          # Inada's offsets are read on his own reference cell, not on the odour arm's loading
          # control, so this call re-enters at 120 MOhm with the slow route still in force.
          with conditioning.apl_resistance(reference):
-@@ -516,8 +521,8 @@ def _run(a: argparse.Namespace, labels: tuple[str, ...]) -> int:
-             trained(c, sub, p, a.seeds, a.apl_mohm, shuffle=a.shuffle, dilution=d)
-     if a.dry:
-         return 0
--    if a.apl:
--        apl_arms(c, sub, p, labels, a.seeds)
-+    if a.apl:  # at the last --dilution given, DoOR's own scale without one
-+        apl_arms(c, sub, p, labels, a.seeds, protocol(a.dilution[-1]) if a.dilution else None)
-     return 0
- 
- 
-diff --git a/learn2fly/validation/physiology.py b/learn2fly/validation/physiology.py
-index ebbc0e9..4d805f8 100644
---- a/learn2fly/validation/physiology.py
-+++ b/learn2fly/validation/physiology.py
-@@ -5,12 +5,15 @@
- from __future__ import annotations
- 
- import argparse
-+import contextlib
- import sys
- import time
- 
- import numpy as np
- 
- from learn2fly.core import connectome, lif, model_identity
-+from learn2fly.learning import loop
-+from learn2fly.olfaction import operating
- from learn2fly.validation import heldout, propagation, reflexes
- from learn2fly.vision import waveform
- 
-@@ -69,9 +72,20 @@ COLUMNS = [
- ]
- 
- 
--def main(seeds: int) -> int:
-+def main(seeds: int, *, candidate: bool = False) -> int:
-+    """The scorecard at the frozen identity, or under 13A's candidate for the whole brain."""
-     t0 = time.perf_counter()
-     c = connectome.load()
-+    routes = contextlib.nullcontext()
-+    if candidate:  # the level on every KC-to-MBON edge and the APL-to-MBON weight (loop.py)
-+        c = loop.apl_graph(c, loop.APL_AT)
-+        routes = operating.routes(loop.level_table(loop.LEVEL))
-+        print(f"13A's candidate: KC-to-MBON level {loop.LEVEL:g}, APL-to-MBON {loop.APL_AT:g}")
-+    with routes:
-+        return scorecard(c, seeds, t0)
-+
-+
-+def scorecard(c: connectome.Connectome, seeds: int, t0: float) -> int:
-     model_identity.print_identity(c, reflexes.PARAMS)
-     print(f"PARAMS: {reflexes.PARAMS}")
-     print_resistance(c)
-@@ -89,4 +103,6 @@ def main(seeds: int) -> int:
- if __name__ == "__main__":
-     ap = argparse.ArgumentParser(description=__doc__)
-     ap.add_argument("--seeds", type=int, default=6)
--    sys.exit(main(ap.parse_args().seeds))
-+    ap.add_argument("--candidate", action="store_true", help="13A's candidate on the whole brain")
-+    args = ap.parse_args()
-+    sys.exit(main(args.seeds, candidate=args.candidate))

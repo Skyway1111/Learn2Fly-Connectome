@@ -10,7 +10,7 @@ the pattern: 764 R gamma KCs of 1556 in PATTERN_SEED 0 order; a fraction is a pr
     output MBON05 cell 14675: 1146 edges, 17,180 synapses, 13,961 in gL (81.3%), 14,996 in g4 (107.4% of the gL ones), 1057 edges with a g4 synapse
     output MBON21 cell 15091: 810 edges, 4,403 synapses, 3,290 in gL (74.7%), 3,300 in g4 (100.3% of the gL ones), 727 edges with a g4 synapse
     output MBON29 cell 15115: 1033 edges, 2,553 synapses, 2,042 in gL (80.0%), 1,472 in g4 (72.1% of the gL ones), 771 edges with a g4 synapse
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=7d6acf5b211880ca
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=7d6acf5b211880ca
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 == launch: the 100 Hz cue and the optical reinforcement at ['2 ms', '10 ms', '50 ms', 'block'] on matched input, KC route 6.936 so the loop is live

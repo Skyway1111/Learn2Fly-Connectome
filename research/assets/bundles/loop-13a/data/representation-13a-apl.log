@@ -30,7 +30,7 @@ the mushroom body alone: 4,505 cells, 11,652 boundary cells at 22.5% of their in
       gamma-valerolactone        0.0      145.6      155.0
                     4O:1M        1.4      161.4      162.8
                     1O:4M        1.4      157.8      163.3
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=9e9306f36cacb156
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=9e9306f36cacb156
 
   reference, APL 15 MOhm, V_GRADED 10, dilution turner: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -114,7 +114,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.577           0.165    1.0     1.217          0.474
      4O:1M vs PA     chen dF/F  2.0 0.499           0.140    1.0     0.961          0.519
      4O:1M vs PA     chen dF/F  1.0 0.297           0.092    1.0     0.504          0.589
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=577874874ee0bc6f
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=577874874ee0bc6f
 
   whole APL, 120 MOhm: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -198,7 +198,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.364           0.608  0.575     0.600          0.607
      4O:1M vs PA     chen dF/F  2.0 0.275           0.457  0.575     0.454          0.606
      4O:1M vs PA     chen dF/F  1.0 0.140           0.234  0.575     0.229          0.613
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=7eb3af166b670da8
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=7eb3af166b670da8
 
   whole APL, 15 MOhm: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -282,7 +282,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.577           0.165    1.0     1.217          0.474
      4O:1M vs PA     chen dF/F  2.0 0.499           0.140    1.0     0.961          0.519
      4O:1M vs PA     chen dF/F  1.0 0.297           0.092    1.0     0.504          0.589
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=bf2db491984a3728 rules=19e67886e4929d69
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=bf2db491984a3728 rules=19e67886e4929d69
 
   16 APL nodes, 120 MOhm: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -366,7 +366,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.594           0.171    1.0     1.220          0.487
      4O:1M vs PA     chen dF/F  2.0 0.511           0.142    1.0     0.963          0.531
      4O:1M vs PA     chen dF/F  1.0 0.302           0.090    1.0     0.505          0.598
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=cce51e449bb36162 rules=d017b3afff4145cf
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=cce51e449bb36162 rules=d017b3afff4145cf
 
   APL silenced: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -450,7 +450,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.835           0.076    1.0     1.399          0.597
      4O:1M vs PA     chen dF/F  2.0 0.707           0.069    1.0     1.065          0.664
      4O:1M vs PA     chen dF/F  1.0 0.407           0.066    1.0     0.541          0.751
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=deed10ecc745d86a
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=deed10ecc745d86a
 
   whole APL, 15 MOhm, V_GRADED 5: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -534,7 +534,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.514           0.289    1.0     1.111          0.462
      4O:1M vs PA     chen dF/F  2.0 0.438           0.238    1.0     0.887          0.494
      4O:1M vs PA     chen dF/F  1.0 0.255           0.140    1.0     0.471          0.542
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=473aef80be409c77
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=473aef80be409c77
 
   whole APL, 15 MOhm, V_GRADED 20: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -618,7 +618,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
      4O:1M vs PA     chen dF/F  3.0 0.616           0.126    1.0     1.275          0.483
      4O:1M vs PA     chen dF/F  2.0 0.532           0.106    1.0     0.997          0.534
      4O:1M vs PA     chen dF/F  1.0 0.316           0.075    1.0     0.518          0.611
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=069b516d013c44ce
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=069b516d013c44ce
 
   whole APL, 15 MOhm, KC GABA-B in force: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
                      z_mean  z_min  z_max  valid_draws
@@ -707,7 +707,7 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
 Inada's preparation, frame inada: KCs held at -60 mV (a/b +0.00 pA, a'/b' +0.00 pA, g +0.00 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
 PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
 the mushroom body alone: 4,505 cells with 11,652 boundary cells supplying 22.5% of their input synapses, 226 uniglomerular PNs at 4.6 Hz
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=46682d4d7feab4c8
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=46682d4d7feab4c8
 
   calibration, Fig 2A to 2C from the pinned reads (rate at a held potential is the LIF's closed form)
   observable                      class     predicted  recorded    sem   n
@@ -723,9 +723,9 @@ model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f2
   v_th_mv                         g           -36.000   -35.900   2.50   8
   rate_hz_at_-30                  g             4.840     4.000          7
   rate_hz_at_-20                  g             8.434    17.000          7
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=27e368cac915e7ba rules=46682d4d7feab4c8
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=794dadea09be5c33 rules=46682d4d7feab4c8
-model: revision=05bd282c672d5bfd8838e1600dee08de4122332b+dirty code=7e7be7cc07f214d3 graph=677c6ba02c890c9a rules=46682d4d7feab4c8
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=27e368cac915e7ba rules=46682d4d7feab4c8
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=794dadea09be5c33 rules=46682d4d7feab4c8
+model: revision=b490e5235ac4e65150511474bdd24042afe8743a+dirty code=8e85fcc8c9d19bc6 graph=677c6ba02c890c9a rules=46682d4d7feab4c8
 
   calibration, Fig 1D and S1G: one glomerulus's PNs, peak KC depolarisation in mV
                   mean    max
