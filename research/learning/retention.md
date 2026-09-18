@@ -190,6 +190,9 @@ the failure this mechanism is exposed to.
 
 ## The odour-driven rows
 
+The rows at the adopted KC frame, where both cues write the gamma-4 set and the sequence runs,
+are in [KC frame](../mushroom-body/kc-frame.md). The rows below are the mixed frame's.
+
 `python -m learn2fly.learning.retention --blocks odour --odour`, six seeds, 23 s, 1 of 5 bounds,
 `data/retention-step7-odour.log`. Step 7's declared preparation
 ([dose model](../olfaction/dose-model.md)): Inada's hold at the per-family Kenyon-cell

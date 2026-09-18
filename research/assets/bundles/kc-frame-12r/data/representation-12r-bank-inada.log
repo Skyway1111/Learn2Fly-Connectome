@@ -1,0 +1,116 @@
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+bank: 25 stimuli, 23 of Turner 2008's 25 odorants in DoOR plus 2 Chen blends; dropped pentenal (CAS 1576-87-0), phenylethanol (CAS 98-85-1)
+the mushroom body alone: 4,505 cells, 11,652 boundary cells at 22.5% of their input synapses, 6 trials per odour
+
+  the bank's prescribed PN rates over the circuit's uniglomerular PNs, at turner, log10 dilution -2.295
+                    odour  pn_hz_p50  pn_hz_p90  pn_hz_max
+                  acetoin        0.0       66.1      162.3
+             benzaldehyde       45.9      147.8      162.3
+               2-butanone        0.0      126.8      163.2
+          2,3-butanedione       78.7      153.8      162.7
+           butyl butyrate        0.0        0.0      158.1
+            ethyl acetate        3.3      148.3      162.9
+           ethyl butyrate        0.3      158.6      163.0
+         ethyl propionate        0.0      143.5      162.9
+          geranyl acetate        0.0      129.3      162.8
+              2-heptanone      102.9      160.6      162.3
+                1-hexanol       56.9      161.5      163.0
+          trans-2-hexenal       98.7      156.8      163.2
+          isoamyl acetate       20.2      155.5      161.8
+                 linalool        0.0      144.1      162.4
+     4-methylcyclohexanol        0.0      151.5      163.4
+        methyl salicylate        0.0      108.2      163.1
+  3-methylthio-1-propanol        0.0      121.2      162.1
+                3-octanol        0.0      161.2      162.6
+             1-octen-3-ol       72.4      160.2      163.3
+           pentyl acetate       76.8      161.3      163.5
+           propionic acid        1.7      159.2      163.1
+               1-propanol        0.0      107.1      154.4
+      gamma-valerolactone        0.0      145.6      155.0
+                    4O:1M        1.4      161.4      162.8
+                    1O:4M        1.4      157.8      163.3
+model: revision=be75b2962e020a1d256db8466ecc607a224f296e+dirty code=8eb5e7dd4c92edd3 graph=27e368cac915e7ba rules=9e9306f36cacb156
+
+  reference, APL 15 MOhm, V_GRADED 10, dilution turner: repeat reliability first, the same odour trial against trial, Fisher z; it caps every pair z below
+                     z_mean  z_min  z_max  valid_draws
+  axis          snr                                   
+  chen dF/F     1.0   0.504  0.487  0.523          1.0
+                2.0   0.961  0.916  1.016          1.0
+                3.0   1.217  1.143  1.309          1.0
+                inf   1.709  1.521  1.983          1.0
+  count         inf   1.698  1.527  1.964          1.0
+  turner binary inf   1.205  1.053  1.612          1.0
+
+  reference, APL 15 MOhm, V_GRADED 10, dilution turner: recruitment over the 25-odour bank, 6 trials, 4061 KCs; Turner's bar 6% +- 5% across odours
+                    odour  any_spike_1_trial  turner_criterion  turner_71_cells  mean_trials_responding
+                  acetoin             0.1177            0.1029           0.0986                  0.1017
+             benzaldehyde             0.1517            0.1502           0.1408                  0.1511
+               2-butanone             0.1239            0.1298           0.0986                  0.1296
+          2,3-butanedione             0.2539            0.2512           0.2254                  0.2433
+           butyl butyrate             0.0822            0.0872           0.0282                  0.0884
+            ethyl acetate             0.1867            0.1795           0.1408                  0.1784
+           ethyl butyrate             0.2076            0.2004           0.1549                  0.1966
+         ethyl propionate             0.1541            0.1502           0.1127                  0.1479
+          geranyl acetate             0.0872            0.0891           0.0704                  0.0892
+              2-heptanone             0.1842            0.1790           0.1268                  0.1765
+                1-hexanol             0.2041            0.1935           0.1549                  0.1890
+          trans-2-hexenal             0.1635            0.1657           0.0986                  0.1642
+          isoamyl acetate             0.1807            0.1884           0.2113                  0.1868
+                 linalool             0.1133            0.1143           0.0704                  0.1116
+     4-methylcyclohexanol             0.1022            0.1064           0.1408                  0.1034
+        methyl salicylate             0.0943            0.0911           0.1127                  0.0896
+  3-methylthio-1-propanol             0.1015            0.1034           0.0563                  0.1027
+                3-octanol             0.1679            0.1667           0.1408                  0.1638
+             1-octen-3-ol             0.1795            0.1800           0.1549                  0.1781
+           pentyl acetate             0.1876            0.1913           0.1268                  0.1898
+           propionic acid             0.1805            0.1790           0.2535                  0.1751
+               1-propanol             0.1044            0.1074           0.0986                  0.1028
+      gamma-valerolactone             0.1076            0.1184           0.1268                  0.1150
+                    4O:1M             0.1751            0.1672           0.1268                  0.1654
+                    1O:4M             0.1768            0.1583           0.1690                  0.1603
+  reference, APL 15 MOhm, V_GRADED 10, dilution turner: recruited per KC class on Turner's criterion, cells
+                           a/b  a'/b'    g
+  acetoin                  261     46  111
+  benzaldehyde             336     67  207
+  2-butanone               347     72  108
+  2,3-butanedione          650    177  193
+  butyl butyrate           235     33   86
+  ethyl acetate            502    113  114
+  ethyl butyrate           550    119  145
+  ethyl propionate         441     99   70
+  geranyl acetate          128     55  179
+  2-heptanone              447     73  207
+  1-hexanol                502    100  184
+  trans-2-hexenal          381     75  217
+  isoamyl acetate          489    101  175
+  linalool                 254     58  152
+  4-methylcyclohexanol     222     38  172
+  methyl salicylate        125     54  191
+  3-methylthio-1-propanol  292     53   75
+  3-octanol                399     67  211
+  1-octen-3-ol             455     80  196
+  pentyl acetate           507    112  158
+  propionic acid           428    111  188
+  1-propanol               295     59   82
+  gamma-valerolactone      280     53  148
+  4O:1M                    403     62  214
+  1O:4M                    374     59  210
+  across the bank, mean +- SD: any spike on one trial 0.1515 +- 0.0451, Turner's criterion 0.1500 +- 0.0429, on 71 drawn cells 0.1296 +- 0.0509; 0 censored runs
+
+  reference, APL 15 MOhm, V_GRADED 10, dilution turner: reuse across the bank, kcs 4061, mean_share 0.15, silent_kcs 0.4418, p90_share 0.52, max_share 1, sum_p2 277.9, uniform_null 91.41, excess_over_null 3.04
+
+  reference, APL 15 MOhm, V_GRADED 10, dilution turner: pair overlap, Fisher z; Chen's normal sleep reads 0.52 similar and 0.42 dissimilar
+            pair          axis  snr     z  across_draw_sd  valid  repeat_z  z_over_repeat
+  4O:1M vs 1O:4M         count  inf 1.535             NaN    1.0     1.698          0.904
+  4O:1M vs 1O:4M turner binary  inf 1.156             NaN    1.0     1.205          0.959
+  4O:1M vs 1O:4M     chen dF/F  inf 1.540           0.197    1.0     1.709          0.901
+  4O:1M vs 1O:4M     chen dF/F  3.0 1.140           0.118    1.0     1.217          0.937
+  4O:1M vs 1O:4M     chen dF/F  2.0 0.916           0.090    1.0     0.961          0.953
+  4O:1M vs 1O:4M     chen dF/F  1.0 0.492           0.070    1.0     0.504          0.976
+     4O:1M vs PA         count  inf 0.641             NaN    1.0     1.698          0.378
+     4O:1M vs PA turner binary  inf 0.574             NaN    1.0     1.205          0.476
+     4O:1M vs PA     chen dF/F  inf 0.666           0.186    1.0     1.709          0.390
+     4O:1M vs PA     chen dF/F  3.0 0.577           0.165    1.0     1.217          0.474
+     4O:1M vs PA     chen dF/F  2.0 0.499           0.140    1.0     0.961          0.519
+     4O:1M vs PA     chen dF/F  1.0 0.297           0.092    1.0     0.504          0.589

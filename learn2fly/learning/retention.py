@@ -483,6 +483,22 @@ def stream_comparator(circ: conditioning.Circuit, cues: Sequence[Cue],
 # Block 4: the odour-driven rows, in step 7's declared preparation.
 
 
+def power(circ: conditioning.Circuit, cells: dict[str, np.ndarray],
+          labels: tuple[str, str]) -> pd.DataFrame:  # fmt: skip
+    """The power statement, per output: each cue's KCs, plastic edges and gamma-4 synapses."""
+    # An odour cue reaches a compartment through the gamma-4 synapses its recruited cells carry,
+    # and the pair separates on an output only where its shared share is under one.
+    g4_col, rows = circ.plastic[GAMMA4].to_numpy(), []
+    for output in conditioning.OUTPUTS:
+        shared = shared_onto(circ, cells[labels[0]], cells[labels[1]], output)
+        for label in labels:
+            sel = cued(circ, cells[label], output)
+            rows.append({"output": output, "cue": label, "kcs": int(cells[label].size),
+                         "plastic_edges": int(sel.sum()), "g4_synapses": int(g4_col[sel].sum()),
+                         "shared_share": shared})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
 def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params, seeds: int,
                 weak_hz: float = WEAK_HZ) -> tuple:  # fmt: skip
     """The dissimilar pair through `sequence_block`, in the dose model's declared preparation."""
@@ -490,41 +506,30 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
 
     # Step 7's declared odour parameter (research/olfaction/dose-model.md) at the model's
     # `lif.V_GRADED`: the swept 20 arm fails Fig 5D's pin (kc-reversal.md), so it is not declared.
+    # The KC frame is `kenyon.FRAME`, step 12R's declared candidate (kc-frame.md).
     dilution = representation.protocol(ODOUR_DILUTION)
     with kenyon.preparation(), conditioning.apl_resistance(ODOUR_APL_MOHM):
         circ = conditioning.circuit(c, sub=sub)
         named = kenyon.glomeruli(c)
         labels = kenyon.DISSIMILAR  # the similar pair's measured gamma-4 share is 1.0000
         print(f"\n== odour: {labels}, dilution {ODOUR_DILUTION}, APL {ODOUR_APL_MOHM:g} MOhm, "
-              f"V_GRADED {lif.V_GRADED:g}, Inada's hold at the per-family KC reversal")  # fmt: skip
+              f"V_GRADED {lif.V_GRADED:g}, Inada's hold at the per-family KC reversal, frame "
+              f"{kenyon.FRAME}")  # fmt: skip
         got = representation.run_bank(circ.sub, p, labels, seeds, "independent", dilution)
         kc = np.concatenate(list(kenyon.kcs(circ.sub).values()))
         _, called = representation.turner_code(got, kc, labels, seeds,
                                                lif.baseline_ms(circ.sub, p))  # fmt: skip
         cells = {label: kc[called[label].to_numpy()] for label in labels}
-        # The power statement, per output: an odour cue reaches a compartment through a handful
-        # of gamma-4 synapses, and the pair separates only where its shared share is under one.
-        g4_col, rows, power = circ.plastic[GAMMA4].to_numpy(), [], []
-        for output in conditioning.OUTPUTS:
-            shared = shared_onto(circ, cells[labels[0]], cells[labels[1]], output)
-            for label in labels:
-                sel = cued(circ, cells[label], output)
-                power.append({"output": output, "cue": label, "kcs": int(cells[label].size),
-                              "plastic_edges": int(sel.sum()),
-                              "g4_synapses": int(g4_col[sel].sum()),
-                              "shared_share": shared})  # fmt: skip
-            rows.append(
-                (
-                    f"odour {output}: the dissimilar pair's gamma-4 share {shared:.4f} is "
-                    "under one, so the pair separates on this output",
-                    shared < 1.0,
-                )
-            )
-        learning.show(pd.DataFrame(power), 4)
-        if min(row["g4_synapses"] for row in power if row["output"] == PRIMARY) == 0:
+        table = power(circ, cells, labels)
+        learning.show(table, 4)
+        rows = [(f"odour {output}: the dissimilar pair's gamma-4 share {shared:.4f} is under "
+                 "one, so the pair separates on this output", bool(shared < 1.0))
+                for output, shared in table.groupby("output", sort=False).shared_share.first()
+                .items()]  # fmt: skip
+        if table[table.output == PRIMARY].g4_synapses.min() == 0:
             return (  # nothing to write or read: the power statement is the row
                 [*rows, (f"odour: each cue writes a gamma-4 synapse on {PRIMARY}", False)],
-                pd.DataFrame(power).assign(block="odour"),
+                table.assign(block="odour"),
             )
         cues = [representation.odour_cue(circ, named, label, cells[label], dilution)
                 for label in labels]  # fmt: skip
@@ -535,7 +540,7 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
         )  # fmt: skip
     return (
         rows + got_rows,
-        pd.DataFrame(power).assign(block="odour"),
+        table.assign(block="odour"),
         table.assign(block="odour"),
         marked.assign(block="odour"),
     )

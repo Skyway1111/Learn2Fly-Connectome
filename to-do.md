@@ -60,31 +60,11 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12 and the contract repair, step 0, are in [history.md](history.md). 12R, 13A and 19A run alongside one another where dependencies permit, 9R follows
-them, and 14, 13B and 15 to 19C wait. "Re-evaluate" means the roadmap changes before the next
+Steps 1 to 12, the contract repair, step 0, and 12R are in [history.md](history.md). 13A and 19A run
+alongside one another where dependencies permit, 9R follows them, and 14, 13B and 15 to 19C wait.
+The odour-driven rows run at `kenyon.FRAME`, Inada's frame
+([KC frame](research/mushroom-body/kc-frame.md)), whose class order and level 13A owns. "Re-evaluate" means the roadmap changes before the next
 step starts, with the reason recorded in the step's topic document.
-
-### 12R. Adopt and test the preparation-consistent KC entry. Now
-
-Promote Inada's frame, his -60 mV hold with his Fig 2C thresholds, to a declared candidate behind
-`python -m learn2fly.mushroom_body.kenyon --held --circuit` and the bank, printing the preparation and the identity so
-the commands demonstrably select it. Keep the mixed frame as the reference arm and report every
-row that moves: Fig 2B's rates, recruitment, the pair z and the -78.4 mV reversal were all solved
-at Chen's thresholds. Measure class recruitment and reliability, weighted overlap, plastic
-contacts reached, MBON input and membrane response and any teaching-loop effect, at held-out
-concentrations and repeated trials. Then run `python -m learn2fly.learning.retention --blocks odour --odour` at the
-adopted frame, where the power statement predicts both cues clear it. Split DoOR's `DL2d/v` label
-with this parameter. `lif._KC` is not edited before the gate runs. Recruitment alone is not learning.
-
-- If both cues write MBON05's gamma-4 set and the pair separates at a share under one: the
-  odour-driven rows of 7 and 9R run on this frame, the class order it does not hold recorded.
-- If the frame recruits but no odour-driven write reaches the readout: name the blocker, the
-  operating point, the mapping or the output, before any lobe expansion.
-- If Turner's class order cannot hold in one frame: Inada Fig 4C's a'/b' APL recruitment and
-  Fig 2B's per-class slopes are the candidates, and 13A owns the APL loop.
-
-**Complete when:** an odour reaches a powered plastic population in one declared configuration
-with output and overlap measured under that identity, or the remaining blocker is isolated.
 
 ### 13A. The learning loop's physiology, with 14's sign and gain tests. Now
 
@@ -192,7 +172,7 @@ feedback interventions change it as predicted, and the physiological configurati
 
 Central-complex resting activity, then LgAG1, WG4, FR1 and the other unresolved loops, on receptor
 atlases as priors with uncertain routes kept explicit; a stated zero is an exclusion assumption.
-Nothing in 12R to 14 waits on it, and no adoption from them lands without its scorecard.
+Nothing in 13A to 14 waits on it, and no adoption from them lands without its scorecard.
 **Complete when** one model identity accompanies the complete physiology scorecard, including
 required-silencing failures, picrotoxin, nulls, and the circuits used for learning.
 

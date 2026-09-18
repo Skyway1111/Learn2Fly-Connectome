@@ -845,3 +845,10 @@ olfaction-synapses	data/traces-step12.log	run record	2520
 olfaction-synapses	data/traces-step12.parquet	source/derived dataset	5900	
 olfaction-synapses	data/build-trains-step12.log	run record	23167	
 olfaction-synapses	data/build-kazama-step12.log	run record	14278	
+mushroom-body	data/kenyon-12r-frame-inada.log	run record, the Inada figures at the declared frame; `-mixed.log` the reference arm	5009	
+mushroom-body	data/representation-12r-bank-inada.log	run record, the bank at Turner's dilution at the declared frame; `-mixed.log` the reference arm	8916	
+mushroom-body	data/pathway-12r-audit.log	run record, step 12's audit rerun with the `DL2d/v` split and the frames	26957	
+mushroom-body	data/pathway-12r-entry.log	run record, 12R's entry at held-out concentrations, the outputs and DANs probed	54758	
+mushroom-body	data/retention-12r-odour.log	run record, the odour-driven rows at the declared frame	7140	
+mushroom-body	research/assets/bundles/kc-frame-12r.json	result bundle, 12R's seven logs with their copies	5099	
+mushroom-body	docs/plans/2026-09-17-kc-frame.md	plan, step 12R	3596	

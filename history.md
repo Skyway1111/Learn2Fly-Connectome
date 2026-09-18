@@ -29,10 +29,26 @@ What the working rule can claim after them: it writes locally among cued cells a
 non-specifically across weakly active ones at the sourced 0.5 Hz; a cue-only read holds the rest
 and contracts a learned contrast 1.2%, one new pairing 25%, so interference and not decay is the
 loss; the gamma-4 teaching loop is inhibitory and open at the frozen strengths; and its only
-memory is one strength per pair, which every read writes and no reminder restores. At Inada's own
-frame the odour bank recruits 5.60% of KCs and the two cues reach 1,323 and 994 of MBON05's
-gamma-4 synapses at a shared share of 0.6066: an unfitted entry condition for odour-driven
-learning, not yet adopted or tested in a learning row.
+memory is one strength per pair, which every read writes and no reminder restores. Step 12's audit
+arm at Inada's thresholds read 5.60% of KCs recruited and 1,323 and 994 of MBON05's gamma-4
+synapses at a shared share of 0.6066. That arm kept Chen's a'/b' reset above Inada's a'/b'
+threshold, so its a'/b' cells fired at the refractory limit and drove the APL eightfold; the
+correction is 12R's ([KC frame](research/mushroom-body/kc-frame.md)).
+
+## Step 12R. Adopt and test the preparation-consistent KC entry. Complete, 2026-09-17
+
+Recorded in [KC frame](research/mushroom-body/kc-frame.md), bundle `kc-frame-12r`, plan
+[2026-09-17-kc-frame](docs/plans/2026-09-17-kc-frame.md). Inada's frame, his -60 mV hold under his
+Fig 2C thresholds with the reset at the hold, is `kenyon.FRAME`, the declared candidate every
+odour command runs at, and `--frame mixed` is the reference arm, which reproduces its archived
+logs to the digit. DoOR's `DL2d/v` label reaches both glomeruli. The first exit: at Turner's
+dilution both cues write MBON05's gamma-4 set, 2,062 and 1,586 synapses at a shared share of
+0.7062, and the odour block runs its sequence, an odour writing -0.302 against the commanded
+cue's -1.862 with A retaining 0.869 after B. Fig 2B's rates land within a factor of two in the
+frame, and Fig 5D, the -78.4 mV reversal and the KC GABA-B pin do not move. Not held: 15.0% of
+KCs recruited against Turner's 6 +- 5%, a/b five times his share with a'/b' on it, the pair
+ratio near 2 against Chen's 1.24, no DAN and no MBON spike under a plain cue, and MBON05's charge
+moving under 1 pC between the learned branches. The class order and the level are 13A's.
 
 ## Step 0. Repair the experimental contracts. Complete, 2026-09-17
 

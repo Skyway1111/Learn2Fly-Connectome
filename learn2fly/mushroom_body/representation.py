@@ -1,6 +1,7 @@
 """Step 6: the odour bank, the three observation models, and what the KC overlap is made of."""
 
 # ruff: noqa: T201 - the printed tables are the report
+# file-length-ok: the bank, its three observation models and its arms share one home
 
 from __future__ import annotations
 
@@ -461,6 +462,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--shuffle", action="store_true", help="--trained on shuffled PN-to-KC edges")
     ap.add_argument("--dry", action="store_true", help="the bank's rates and job count, no launch")
     ap.add_argument("--held", action="store_true", help="Inada's holding current")
+    ap.add_argument("--frame", choices=list(kenyon.FRAMES), default=kenyon.FRAME,
+                    help="the KC frame under --held: the declared candidate or the reference")  # fmt: skip
     ap.add_argument("--seeds", type=int, default=SEEDS)
     ap.add_argument("--odours", type=int, default=len(BANK), help="the first N of the bank")
     # The reference 120 MOhm whole cell leaves under 0.03% of KCs recruited on every arm
@@ -471,7 +474,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graded", type=float, help="these arms' `lif.V_GRADED`, the graded APL's "
                     "output scale; the default is lif.V_GRADED itself")  # fmt: skip
     a = ap.parse_args(argv)
-    held = kenyon.preparation() if a.held else contextlib.nullcontext()
+    held = kenyon.preparation(frame=a.frame) if a.held else contextlib.nullcontext()
     scale = graded(a.graded) if a.graded else contextlib.nullcontext()
     with held, scale:
         return _run(a, BANK[: a.odours])

@@ -83,7 +83,8 @@ gain. A comparison whose operation the model lacks is `learning.UNSUPPORTED`: pr
 tallied apart from the holds and the misses, and never a number a wrong mechanism could pass.
 It records the missing operation and is not evidence for any particular replacement.
 
-A KC frame mixes no two studies' holds and thresholds. Any change to the MBON-to-DAN routes,
+A KC frame mixes no two studies' holds and thresholds: `kenyon.FRAMES` names each, and
+`kenyon.FRAME` is the declared one. Any change to the MBON-to-DAN routes,
 the launch length or a rule read inside the loop reruns `python -m learn2fly.learning.teaching --blocks launch`
 at 10 ms and the block: currents, spikes, the teaching signal, the dose and the learned state
 converge together, or the loop is not evidence.

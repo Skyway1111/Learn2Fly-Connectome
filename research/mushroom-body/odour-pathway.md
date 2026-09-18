@@ -65,13 +65,18 @@ The table gives the share of each class's cells on Turner's criterion, as a mean
 | Turner 2008, observation | 0.041 | 0.107 | 0.023 | 0.06 +- 0.05 | |
 | Declared: Inada's hold, Chen's thresholds | 0.0087 | 0.0319 | 0.0000 | 0.0094 | 0, 0 |
 | Chen's rest, Chen's thresholds | 0.0114 | 0.0686 | 0.0000 | 0.0168 | 0, 2 |
-| **Inada's hold, Inada's thresholds** | 0.0611 | 0.0561 | 0.0499 | **0.0560** | **1,323, 994** |
+| **Inada's hold, Inada's thresholds**, Chen's reset | 0.0611 | 0.0561 | 0.0499 | **0.0560** | **1,323, 994** |
 | The same + 4 mV | 0.1467 | 0.0678 | 0.0609 | 0.1003 | 1,387, 1,014 |
 | The same + 8 mV | 0.1031 | 0.0428 | 0.0363 | 0.0672 | 906, 592 |
 | The same + 12 mV | 0.0621 | 0.0228 | 0.0155 | 0.0375 | 519, 204 |
 
 Inada's frame reads 5.60% against Turner's 6 +- 5% with nothing fitted. It does not hold
 Turner's class order: a'/b' reads 5.6% against 10.7%, and gamma 5.0% against 2.3%.
+
+Correction, 12R. This arm kept Chen's a'/b' reset, -42 mV uncorrected, above Inada's -44 mV a'/b'
+threshold, so a recruited a'/b' cell fired at the refractory limit and drove the APL to 29 to
+39 nS. The frame with its reset at the hold reads 15.0%, a/b 20.6%, a'/b' 11.1% and g 10.3%, in
+[KC frame](kc-frame.md), whose `pathway-12r-audit.log` reruns this table with the `DL2d/v` split.
 
 The offset rows are a sensitivity and not an adoption, and they are not monotone. Raising every
 threshold 4 mV raises a/b from 6.1% to 14.7%. Fewer KC spikes drive the APL less, and the a/b
@@ -128,6 +133,9 @@ MBON09, MBON12, MBON31 and MBON13 at under 3% of each. The a'/b' compartments ca
 `build_mb_synapses.COMPARTMENTS`, and the validated teaching loop is gamma-4's.
 
 ## Open experiments, in order
+
+Items 1, 3 and 4 are done in [KC frame](kc-frame.md): `kenyon.FRAME` is Inada's frame, the odour
+block runs its sequence there, and `DL2d/v` reaches both glomeruli. Item 2 is 13A's.
 
 1. **Adopt one frame for the KC rows, as a declared change.** Inada recorded his thresholds in
    the preparation every Inada row already runs in. The gate is `python -m learn2fly.mushroom_body.kenyon --held

@@ -234,3 +234,10 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/pathway-step12-entry.log](../../data/pathway-step12-entry.log) | run record, step 12's entry audit | 26,603 |
 | [pathway.py](../../pathway.py) | maintained experiment, step 12's entry | 11,712 |
 | [tests/test_pathway.py](../../tests/test_pathway.py) | maintained test | 1,166 |
+| [data/kenyon-12r-frame-inada.log](../../data/kenyon-12r-frame-inada.log) | run record, the Inada figures at the declared frame; `-mixed.log` the reference arm | 5,009 |
+| [data/representation-12r-bank-inada.log](../../data/representation-12r-bank-inada.log) | run record, the bank at Turner's dilution at the declared frame; `-mixed.log` the reference arm | 8,916 |
+| [data/pathway-12r-audit.log](../../data/pathway-12r-audit.log) | run record, step 12's audit rerun with the `DL2d/v` split and the frames | 26,957 |
+| [data/pathway-12r-entry.log](../../data/pathway-12r-entry.log) | run record, 12R's entry at held-out concentrations, the outputs and DANs probed | 54,758 |
+| [data/retention-12r-odour.log](../../data/retention-12r-odour.log) | run record, the odour-driven rows at the declared frame | 7,140 |
+| [research/assets/bundles/kc-frame-12r.json](../../research/assets/bundles/kc-frame-12r.json) | result bundle, 12R's seven logs with their copies | 5,099 |
+| [docs/plans/2026-09-17-kc-frame.md](../../docs/plans/2026-09-17-kc-frame.md) | plan, step 12R | 3,596 |

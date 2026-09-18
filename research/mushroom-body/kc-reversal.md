@@ -50,6 +50,10 @@ GABA-B route pinned at the hold below.
 
 ## The Inada rows at the hold
 
+The rows below are the mixed frame's, `kenyon.preparation(frame="mixed")`. At Inada's own frame,
+the declared one, Fig 5D reads the same -9.755 mV and Fig 2B's rates move
+([KC frame](kc-frame.md)).
+
 Model result, `python -m learn2fly.mushroom_body.kenyon --held --circuit`, seed 0, the bounded circuit at the 120 MOhm
 reference APL. Logs: `data/kenyon-step7-ei-inada.log` at the declared value,
 `data/kenyon-step7-ei-60.log` and `data/kenyon-step7-ei-109.log` at the two arms.

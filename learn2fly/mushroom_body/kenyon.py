@@ -102,31 +102,56 @@ INADA_HOLD_MV = -60.0  # "Cells were held at around -60 mV by injecting a hyperp
 # declared arm, not the model's value: `lif.E_I_FAMILY` carries the KC reversal Fig 5D pins.
 INADA_E_I_MV = -109.3
 KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-i` sweeps
+# Inada 2017 Fig 2C's firing thresholds, mV uncorrected, ex vivo at his -60 mV hold, current
+# steps, n 15, 10, 8. Turner 2008 in vivo reads -36.3 from -58 mV with no class split.
+INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
+# A KC frame is one study's hold with that study's thresholds (research/methods/evidence.md):
+# `inada` is the declared candidate, `mixed` the reference arm every Inada row before step 12R
+# ran in, his hold at Chen 2026's `lif._KC` thresholds (research/mushroom-body/kc-frame.md).
+FRAMES: dict[str, Mapping[str, float] | None] = {"inada": INADA_TH, "mixed": None}
+FRAME = "inada"
 
 
 @contextlib.contextmanager
-def preparation(e_i_mv: float | None = None) -> Iterator[None]:
+def preparation(e_i_mv: float | None = None,
+                frame: str | Mapping[str, float] | None = FRAME) -> Iterator[None]:  # fmt: skip
     """Inada's holding current for the block, printing the pA it injects; `e_i_mv` sweeps the KCs'.
 
-    None keeps `lif.E_I_FAMILY`'s declared Kenyon-cell reversal. The network `lif.E_I` never
+    `frame` is a FRAMES name or a per-class threshold mapping, None Chen's thresholds. None for
+    `e_i_mv` keeps `lif.E_I_FAMILY`'s declared Kenyon-cell reversal. The network `lif.E_I` never
     moves, so no family outside the mushroom body sees the arm.
     """
     # A constant injected current is a leak shift at fixed leak conductance, so the hold is the
-    # KC families' rest; v_th, v_reset, tau_m and R_in are the cell's and do not move.
+    # KC families' rest; tau_m and R_in are the cell's and do not move. The threshold is the
+    # frame's, and so is the reset: every FAMILIES row resets to its rest, and Chen's a'/b' rest,
+    # -42 mV uncorrected, sits above Inada's -44 threshold, where a cell resetting there fires at
+    # the refractory limit. The mixed arm keeps Chen's reset, as every row before 12R ran.
     kept_families, kept_e_i = dict(lif.FAMILIES), dict(lif.E_I_FAMILY)
+    thresholds = FRAMES[frame] if isinstance(frame, str) else frame
     gohm = lif.R_IN["KC"][1] / 1000
     pa = ", ".join(
         f"{name} {(INADA_HOLD_MV - kept_families['type', types[0]][0]) / gohm:+.2f} pA"
         for name, types in CLASSES.items()
     )
-    for key, row in kept_families.items():
-        if key[0] == "type" and str(key[1]).startswith("KC"):
-            lif.FAMILIES[key] = (INADA_HOLD_MV, *row[1:])
+    for name, types in CLASSES.items():
+        for t in types:
+            _, v_th, reset, tau = kept_families["type", t]
+            if thresholds is not None:
+                v_th, reset = thresholds[name], INADA_HOLD_MV
+            lif.FAMILIES["type", t] = (INADA_HOLD_MV, v_th, reset, tau)
     if e_i_mv is not None:
         lif.E_I_FAMILY[KC_FAMILY] = e_i_mv
     held = lif.E_I_FAMILY.get(KC_FAMILY, lif.E_I)
-    print(f"Inada's preparation: KCs held at {INADA_HOLD_MV:g} mV ({pa}), KC reversal "
-          f"{held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
+    at = (
+        "Chen 2026's ramp thresholds, two studies' frames"
+        if thresholds is None
+        else "thresholds "
+        + ", ".join(f"{k} {v:g}" for k, v in thresholds.items())
+        + " mV, the reset at the hold"
+    )
+    name = frame if isinstance(frame, str) else "offset"
+    print(f"Inada's preparation, frame {name}: KCs held at {INADA_HOLD_MV:g} mV ({pa}), {at}, "
+          f"KC reversal {held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
     try:
         yield
     finally:
@@ -193,7 +218,19 @@ def _door() -> tuple[dict[str, str], pd.DataFrame, pd.DataFrame]:
             keys.setdefault(cas, key)
     matrix = pd.read_csv(DOOR + "door_response_matrix.csv", sep=";", index_col=0)
     mapping = pd.read_csv(DOOR + "door_mappings.csv", sep=";").dropna(subset=["glomerulus"])
-    return keys, matrix, mapping[~mapping.glomerulus.str.contains(r"\+")]
+    mapping = mapping[~mapping.glomerulus.str.contains(r"\+")]
+    # DoOR names the ac3A glomerulus `DL2d/v`, "separation unclear"; MaleCNS types its PNs DL2d
+    # and DL2v, so the one label reaches both (research/mushroom-body/kc-frame.md).
+    mapping["glomerulus"] = mapping.glomerulus.map(_split)
+    return keys, matrix, mapping.explode("glomerulus")
+
+
+def _split(glomerulus: str) -> list[str]:
+    """`DL2d/v` as `DL2d` and `DL2v`; any other label as itself."""
+    if "/" not in glomerulus:
+        return [glomerulus]
+    head, tail = glomerulus.split("/")
+    return [head, head[: -len(tail)] + tail]
 
 
 def _receptor_rates(name: str) -> pd.Series:
@@ -657,8 +694,9 @@ def print_population(c: connectome.Connectome, sub: connectome.Connectome, p: li
 def main(  # noqa: PLR0913 - the benchmark's five settings
     seed: int, gain: float | None = None, *, circuit: bool = False, compartments: bool = False,
     odours: bool = False, apl_only: bool = False, held: bool = False, e_i: float | None = None,
+    frame: str = FRAME,
 ) -> int:  # fmt: skip
-    with preparation(e_i) if held else contextlib.nullcontext():
+    with preparation(e_i, frame) if held else contextlib.nullcontext():
         return _run(seed, gain, circuit=circuit, compartments=compartments, odours=odours,
                     apl_only=apl_only)  # fmt: skip
 
@@ -756,6 +794,8 @@ if __name__ == "__main__":
     ap.add_argument("--held", action="store_true", help="Inada's holding current (step 6)")
     ap.add_argument("--e-i", type=float, default=None,
                     help="the KCs' inhibitory reversal in mV; the declared one when absent")  # fmt: skip
+    ap.add_argument("--frame", choices=list(FRAMES), default=FRAME,
+                    help="the KC frame under --held: the declared candidate or the reference")  # fmt: skip
     a = ap.parse_args()
     sys.exit(
         main(
@@ -767,5 +807,6 @@ if __name__ == "__main__":
             apl_only=a.apl_only,
             held=a.held,
             e_i=a.e_i,
+            frame=a.frame,
         )
     )

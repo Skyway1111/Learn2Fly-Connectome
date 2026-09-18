@@ -1,7 +1,7 @@
 """Step 12's entry: the odour pathway audited from receptor mapping to the plastic readout."""
 
-# Record research/mushroom-body/odour-pathway.md. The arms differ only in the Kenyon cells'
-# operating point; the bank, the dilution and the APL are step 7's declared preparation.
+# Record research/mushroom-body/odour-pathway.md; `--entry` is step 12R's, kc-frame.md. The
+# arms differ only in the Kenyon cells' frame; the bank, the dilution and the APL are step 7's.
 
 # ruff: noqa: T201 - the printed tables are the report
 
@@ -15,28 +15,24 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-from learn2fly.core import connectome, lif, parallel
-from learn2fly.learning import conditioning, retention
+from learn2fly.core import connectome, lif, model_identity, parallel
+from learn2fly.learning import conditioning, learning, retention, teaching
 from learn2fly.mushroom_body import kenyon, representation
 from learn2fly.validation import reflexes
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
-# Inada 2017 Fig 2C's firing thresholds, mV uncorrected, ex vivo at his -60 mV hold. Turner 2008
-# in vivo reads -36.3 from a -58 mV hold with no class split, 21.5 mV against these 21, 16, 24.
-INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
-# The KC operating points, each (Inada's hold or not, mV above INADA_TH or None for Chen 2026's
-# `lif.FAMILIES` thresholds); the declared row mixes two studies' frames (odour-pathway.md).
-ARMS = {
-    "declared: Inada's hold, Chen's thresholds": (True, None),
-    "Inada's hold, Inada's thresholds": (True, 0.0),
+# The KC operating points, each (Inada's hold or not, the frame `kenyon.preparation` takes):
+# the two declared frames, Chen's native rest, and a sensitivity above Inada's thresholds that
+# is never an adoption, how far above them Turner's shares sit (odour-pathway.md).
+ARMS: dict[str, tuple[bool, str | Mapping[str, float] | None]] = {
+    "mixed: Inada's hold, Chen's thresholds": (True, "mixed"),
+    "inada: Inada's hold, Inada's thresholds": (True, "inada"),
     "Chen's rest, Chen's thresholds": (False, None),
-    # A sensitivity, never an adoption: how far above Inada's thresholds Turner's shares sit.
-    "Inada's hold, Inada's thresholds + 4 mV": (True, 4.0),
-    "Inada's hold, Inada's thresholds + 8 mV": (True, 8.0),
-    "Inada's hold, Inada's thresholds + 12 mV": (True, 12.0),
-}
+    **{f"Inada's hold, Inada's thresholds + {mv:g} mV":
+       (True, {k: v + mv for k, v in kenyon.INADA_TH.items()}) for mv in (4.0, 8.0, 12.0)},
+}  # fmt: skip
 # Turner 2008 Fig 2D, the share of (cell, odour) pairs with a spiking response per class, its
 # 0 to 10% bin read as no response: 29, 27 and 15 cells, together the text's 6%; 1 of 15 g cells.
 TURNER_CLASS = {"a/b": 0.041, "a'/b'": 0.107, "g": 0.023}
@@ -45,22 +41,21 @@ CUES = (kenyon.DISSIMILAR[0], kenyon.ODOURS[kenyon.DISSIMILAR[1]])  # the bank's
 PROBES = 60  # KCs probed per class and side
 SIDES = ("L", "R")
 READOUTS = 8  # output types listed per cue
+# 12R's entry: the declared frame and its reference, at Turner's dilution, a decade either side
+# of it and Chen's protocol, the held-out concentrations; the pairs are Chen's.
+ENTRY_FRAMES = (kenyon.FRAME, "mixed")
+ENTRY_DILUTIONS = {
+    "turner": 0.0,
+    "turner - 1 decade": -1.0,
+    "turner + 1 decade": 1.0,
+    "chen": None,
+}  # decades from Turner's; None is Chen's own protocol
+PAIRS = {"similar": kenyon.SIMILAR, "dissimilar": kenyon.DISSIMILAR}
 
 
-@contextlib.contextmanager
-def operating_point(held: bool, above: float | None) -> Iterator[None]:  # noqa: FBT001 - ARMS' row
-    """The KC `lif.FAMILIES` rows at one arm: `kenyon.preparation`'s hold, INADA_TH + `above`."""
-    kept = dict(lif.FAMILIES)
-    with kenyon.preparation() if held else contextlib.nullcontext():
-        for name, types in kenyon.CLASSES.items() if above is not None else ():
-            for t in types:
-                rest, _, *row = lif.FAMILIES["type", t]
-                lif.FAMILIES["type", t] = (rest, INADA_TH[name] + above, *row)
-        try:
-            yield
-        finally:
-            lif.FAMILIES.clear()
-            lif.FAMILIES.update(kept)
+def operating_point(held: bool, frame: str | Mapping[str, float] | None) -> Iterator[None]:  # noqa: FBT001 - ARMS' row
+    """One ARMS row: `kenyon.preparation` at `frame`, or the cells' own operating point."""
+    return kenyon.preparation(frame=frame) if held else contextlib.nullcontext()
 
 
 def by_side(sub: connectome.Connectome) -> dict[tuple[str, str], np.ndarray]:
@@ -179,7 +174,7 @@ def arm(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params, nam
     named, dilution = kenyon.glomeruli(c), representation.protocol(retention.ODOUR_DILUTION)
     print(f"\n== {name}")
     settings = {"arm": name, "dilution": retention.ODOUR_DILUTION, "seeds": seeds}
-    representation.model_identity.print_identity(sub, p, settings=settings)
+    model_identity.print_identity(sub, p, settings=settings)
     got = representation.run_bank(sub, p, labels, seeds, "independent", dilution)
     kc = np.concatenate(list(kenyon.kcs(sub).values()))
     _, called = representation.turner_code(got, kc, labels, seeds, lif.baseline_ms(sub, p))
@@ -206,18 +201,150 @@ def arm(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params, nam
     )
 
 
+# 12R: the entry at the declared frame, its reference beside it.
+
+
+def dilutions() -> dict[str, representation.Dilution]:
+    """ENTRY_DILUTIONS resolved: the protocols by name, the held-out decades around Turner's."""
+    turner = representation.protocol("turner")
+    return {name: representation.protocol("chen") if decades is None else turner + decades
+            for name, decades in ENTRY_DILUTIONS.items()}  # fmt: skip
+
+
+def classes(sub: connectome.Connectome, trials: pd.DataFrame, called: pd.DataFrame,
+            seeds: int) -> pd.DataFrame:  # fmt: skip
+    """Per class: the recruited share, mean and SD across odours, the called cells' reliability."""
+    rows = []
+    for name, idx in kenyon.kcs(sub).items():
+        share = called.loc[idx].mean()
+        hit = trials.loc[idx].to_numpy()[called.loc[idx].to_numpy()]
+        rows.append({"class": name, "cells": idx.size, "share_mean": share.mean(),
+                     "share_sd": share.std(), "turner": TURNER_CLASS[name],
+                     "reliability": hit.mean() / seeds if hit.size else np.nan})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+def pairs(circ: conditioning.Circuit, kc: np.ndarray, called: pd.DataFrame,
+          rel: pd.DataFrame) -> pd.DataFrame:  # fmt: skip
+    """Per Chen pair: the binary z against its split-half repeat, and the share on each output."""
+    repeat = rel[rel.axis == representation.BINARY].set_index("odour").repeat_z
+    rows = []
+    for name, pair in PAIRS.items():
+        a, b = (kenyon.ODOURS.get(label, label) for label in pair)
+        z = representation.fisher(*(called[x].to_numpy().astype(float) for x in (a, b)))
+        cells = {x: kc[called[x].to_numpy()] for x in (a, b)}
+        rows.append({"pair": name, "cells": (cells[a].size, cells[b].size), "binary_z": z,
+                     "repeat_z": float(repeat[[a, b]].mean()),
+                     "z_over_repeat": z / float(repeat[[a, b]].mean()),
+                     **{f"share_{o}": retention.shared_onto(circ, cells[a], cells[b], o)
+                        for o in conditioning.OUTPUTS}})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+def outputs(circ: conditioning.Circuit, p: lif.Params, named: set[str], labels: tuple[str, ...],
+            seeds: int, dilution: representation.Dilution) -> pd.DataFrame:  # fmt: skip
+    """The outputs and the DANs under each cue: MBON input, the free membrane, DAN spikes."""
+    # `teaching.probed` adds the gamma-4 DANs and one cell per other loop compartment to the
+    # probe registry, so a teaching-loop effect of the odour reads off the same trial.
+    probed = teaching.probed(circ)
+    probe = conditioning.probe(probed)
+    duration = kenyon.T0 + conditioning.WINDOW_MS + 200
+    jobs = [lif.Job(circ.sub, p, duration,
+                    representation.stimuli(circ.sub, named, label, seed, "independent", dilution),
+                    seed, probe)
+            for label in labels for seed in range(seeds)]  # fmt: skip
+    rows = []
+    for (label, seed), s in zip(((x, k) for x in labels for k in range(seeds)),
+                                parallel.run_many(jobs), strict=True):  # fmt: skip
+        # `read`'s third parameter is `cue`, the onset (TRAPS.md), so the label is `odour`
+        rows += conditioning.read(probed, s, kenyon.T0, 0.0, p, odour=label, trial=seed)
+    df = pd.DataFrame(rows)
+    df["kind"] = np.where(df.output.str.contains("#", regex=False), "gamma-4 DAN",
+                          np.where(df.output.str.contains(" ", regex=False), "loop DAN",
+                                   df.role))  # fmt: skip
+    return df
+
+
+def entry_arm(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params,  # noqa: PLR0913 - the graph, the circuit, the rules, the frame, the dilution and its trials
+              frame: str, name: str, dilution: representation.Dilution, seeds: int,
+              ) -> learning.Bounds:  # fmt: skip
+    """One frame at one dilution: the classes, the pairs, the power statement, the outputs."""
+    named, labels = kenyon.glomeruli(c), representation.BANK
+    print(f"\n== entry: frame {frame}, dilution {name}, "
+          f"{representation.shown(None, dilution)}, APL {retention.ODOUR_APL_MOHM:g} MOhm, "
+          f"V_GRADED {lif.V_GRADED:g}, {seeds} trials")  # fmt: skip
+    model_identity.print_identity(sub, p, settings={"frame": frame, "dilution": name,
+                                                    "seeds": seeds})  # fmt: skip
+    circ = conditioning.circuit(c, sub=sub)
+    got = representation.run_bank(sub, p, labels, seeds, "independent", dilution)
+    censored = sum(s.censored for s in got.values())
+    kc = np.concatenate(list(kenyon.kcs(sub).values()))
+    baseline = lif.baseline_ms(sub, p)
+    trials, called = representation.turner_code(got, kc, labels, seeds, baseline)
+    print(f"  recruitment per class on Turner's criterion over {len(labels)} odours, and the "
+          f"called cells' reliability, their responding trials over {seeds}; {censored} "
+          "censored")  # fmt: skip
+    learning.show(classes(sub, trials, called, seeds), 4)
+    print(f"  every KC {called.to_numpy().mean():.4f} against Turner's "
+          f"{kenyon.TURNER_RECRUITMENT[0]} +- {kenyon.TURNER_RECRUITMENT[1]}")  # fmt: skip
+    cue_labels = tuple(dict.fromkeys(kenyon.ODOURS.get(x, x) for pair in PAIRS.values()
+                                     for x in pair))  # fmt: skip
+    rel = representation.reliability(got, kc, cue_labels, seeds, baseline)
+    print("  the pairs on the binary code, their split-half repeat, and the synapse-weighted "
+          "share of B's gamma-4 read that A also drives, per output")  # fmt: skip
+    learning.show(pairs(circ, kc, called, rel), 4)
+    dissimilar = tuple(kenyon.ODOURS.get(x, x) for x in kenyon.DISSIMILAR)
+    cells = {label: kc[called[label].to_numpy()] for label in dissimilar}
+    print("  the power statement, the dissimilar pair per output")
+    table = retention.power(circ, cells, dissimilar)
+    learning.show(table, 4)
+    out = outputs(circ, p, named, cue_labels, seeds, dilution)
+    print(f"  the outputs, their controls and the DANs under each cue, mean over {seeds} trials:"
+          f" charge at the {conditioning.HOLD_MV:g} mV clamp over {conditioning.WINDOW_MS:g} ms,"
+          " the APL shunt, the free cell's peak and its spikes above the pre-cue window")  # fmt: skip
+    learning.show(out.groupby(["kind", "output", "odour"], sort=False)
+                  [["charge_pc", "gi_ns", "peak_mv", "spikes"]].mean(), 3)  # fmt: skip
+    return [
+        (f"entry {frame} {name}: no run censored", censored == 0 and not out.censored.any()),
+        (
+            f"entry {frame} {name}: both dissimilar cues reach a gamma-4 synapse on "
+            f"{conditioning.PRIMARY}",
+            bool(table[table.output == conditioning.PRIMARY].g4_synapses.min() > 0),
+        ),
+    ]
+
+
+def entry(c: connectome.Connectome, sub: connectome.Connectome, p: lif.Params, seeds: int,
+          frames: tuple[str, ...] = ENTRY_FRAMES) -> int:  # fmt: skip
+    """Every frame at every dilution, the declared bounds at the end."""
+    rows: learning.Bounds = []
+    for frame in frames:
+        with kenyon.preparation(frame=frame), \
+                conditioning.apl_resistance(retention.ODOUR_APL_MOHM):  # fmt: skip
+            for name, d in dilutions().items():
+                rows += entry_arm(c, sub, p, frame, name, d, seeds)
+    result = learning.verdict(rows)
+    print(f"exit {result}; {learning.tally(rows)}")
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=representation.SEEDS)
     ap.add_argument("--odours", type=int, help="the first N of the bank beside the two cues")
+    ap.add_argument("--entry", action="store_true", help="12R's entry at the declared frame")
+    ap.add_argument("--frames", nargs="+", default=ENTRY_FRAMES, choices=list(kenyon.FRAMES),
+                    help="--entry's frames")  # fmt: skip
     a = ap.parse_args(argv)
     labels = tuple(dict.fromkeys((*CUES, *representation.BANK[: a.odours])))
     c, p = connectome.load(), reflexes.PARAMS
     sub, _, _ = kenyon.mushroom_body(c)
     print(f"PARAMS: {p}")
     mapping(sub, kenyon.glomeruli(c), representation.protocol(retention.ODOUR_DILUTION))
-    for name, (held, above) in ARMS.items():
-        with operating_point(held, above), \
+    if a.entry:
+        return entry(c, sub, p, a.seeds, tuple(a.frames))
+    for name, (held, frame) in ARMS.items():
+        with operating_point(held, frame), \
                 conditioning.apl_resistance(retention.ODOUR_APL_MOHM):  # fmt: skip
             arm(c, sub, p, name, a.seeds, labels)
     return 0

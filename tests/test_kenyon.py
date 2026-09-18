@@ -75,7 +75,7 @@ def test_the_preparation_injects_a_holding_current_and_restores_every_table(full
     r = lif.resistance(full)
     kc_reversal = lif.E_I_FAMILY[kenyon.KC_FAMILY]
     assert kc_reversal != lif.E_I, "step 6 refuted the network E_I for a KC at Inada's hold"
-    with kenyon.preparation():
+    with kenyon.preparation(frame="mixed"):  # the hold alone; the frame's thresholds are below
         rest, v_th, reset, tau = lif.operating_point(full, p)
         assert lif.E_I == -60.0  # the preparation is the KCs' alone: the network constant holds
         assert lif.E_I_FAMILY[kenyon.KC_FAMILY] == kc_reversal
@@ -102,6 +102,42 @@ def test_the_preparation_injects_a_holding_current_and_restores_every_table(full
         assert (e_i[~kc] == lif.E_I).all()
     restored = zip(lif.operating_point(full, p), before, strict=True)
     assert all(np.allclose(a, b) for a, b in restored)
+
+
+def test_the_declared_frame_takes_inada_s_thresholds_and_the_reference_keeps_chen_s(full) -> None:
+    p = lif.Params(gain=lif.NETWORK_GAIN)
+    before = lif.operating_point(full, p)
+    assert kenyon.FRAME == "inada"
+    with kenyon.preparation():  # the declared candidate: his hold under his Fig 2C thresholds
+        rest, v_th, reset, tau = lif.operating_point(full, p)
+        for name, idx in kenyon.kcs(full).items():
+            assert np.allclose(rest[idx], kenyon.INADA_HOLD_MV)
+            assert np.allclose(v_th[idx], kenyon.INADA_TH[name])
+            assert np.allclose(reset[idx], kenyon.INADA_HOLD_MV)  # the frame's rest is its reset
+            assert (reset[idx] < v_th[idx]).all()  # Chen's a'/b' reset sat above this threshold
+            assert np.allclose(tau[idx], before[3][idx])
+    with kenyon.preparation(frame="mixed"):  # the reference arm: the hold alone moves
+        _, v_th, reset, _ = lif.operating_point(full, p)
+        for idx in kenyon.kcs(full).values():
+            assert np.allclose(v_th[idx], before[1][idx])
+            assert np.allclose(reset[idx], before[2][idx])
+    for arm in ("inada", "mixed"):
+        with kenyon.preparation(frame=arm):
+            assert lif.operating_point(full, p)[1][kenyon.kcs(full)["g"][0]] == (
+                kenyon.INADA_TH["g"] if arm == "inada" else lif._KC["g"][1]  # noqa: SLF001 - the reference row
+            )
+    restored = zip(lif.operating_point(full, p), before, strict=True)
+    assert all(np.allclose(a, b) for a, b in restored)
+    assert lif.FAMILIES["type", "KCg-m"] == lif._KC["g"]  # noqa: SLF001 - the table restored to the row
+
+
+def test_door_s_dl2d_v_label_reaches_both_glomeruli() -> None:
+    assert kenyon._split("DL2d/v") == ["DL2d", "DL2v"]  # noqa: SLF001 - the mapping's own split
+    assert kenyon._split("DM1") == ["DM1"]  # noqa: SLF001
+    hz = kenyon.odour_rates("propionic acid")  # DoOR's ac3A reads 116 Hz under it
+    assert hz["DL2d"] == hz["DL2v"] > 100
+    assert "DL2d/v" not in hz.index
+    assert (kenyon.dose_rates("propionic acid", kenyon.DOSE_PIN)[["DL2d", "DL2v"]] > 100).all()
 
 
 def test_the_preparation_sweeps_the_kc_reversal_and_restores_the_declared_one(full) -> None:

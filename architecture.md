@@ -58,9 +58,9 @@ are outside the package.
 | The lobe's inhibitory configurations under a PN leak pinned at the recorded no-input rest, the presynaptic factor needed and delivered, the electrical-coupling bound, the GABA-A decay | `lobe.py`, `lif.TAU_I` | [Antennal lobe](research/olfaction/antennal-lobe.md) |
 | The ORN synapse's trace forms on Fig 9B's currents; Fig 8C's step through the generators and persistent sodium's identification on the DC star | `traces.py`, `generator.py` | [Traces and generator](research/olfaction/traces-and-generator.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
-| KC physiology, APL, Inada's preparation | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md) |
+| KC physiology, APL, Inada's preparation and the KC frame, `kenyon.FRAMES` | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md), [KC frame](research/mushroom-body/kc-frame.md) |
 | Odour bank, observation models, reliability, reuse, the PN controls, step 5's odour read | `representation.py` | [Odour representation](research/mushroom-body/odour-representation.md) |
-| The odour pathway's audit: KC operating-point arms, recruitment per class and side, mapping, the readouts an odour reaches | `pathway.py` | [Odour pathway](research/mushroom-body/odour-pathway.md) |
+| The odour pathway's audit: KC operating-point arms, recruitment per class and side, mapping, the readouts an odour reaches; `--entry`, the declared frame's entry at held-out concentrations with the outputs and DANs probed | `pathway.py` | [Odour pathway](research/mushroom-body/odour-pathway.md), [KC frame](research/mushroom-body/kc-frame.md) |
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Gain refit, kinetics scan, resting point, the one-KC candidate screen, and network report | `learning.py`, `build_handler.py`, `build_vrontou.py`, `build_hige.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |
