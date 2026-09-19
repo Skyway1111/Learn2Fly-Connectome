@@ -88,9 +88,9 @@ def _map(blocks: tuple[Block, ...], n: int) -> Graph:
 
 
 def _run(blocks: tuple[Block, ...], n: int, p: lif.Params, run: tuple) -> lif.Spikes:
-    stimuli, total, baseline, seed, probe, names = run
+    stimuli, total, baseline, seed, probe, names, v_graded = run
     graph = _map(blocks, n)._replace(rule_names=names)
-    return lif.simulate(graph, p, stimuli, total, baseline, seed, probe)
+    return lif.simulate(graph, p, stimuli, total, baseline, seed, probe, v_graded=v_graded)
 
 
 def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]:
@@ -114,8 +114,9 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
                   lif.terminals(g), values)  # fmt: skip
         blocks = tuple(map(_block, arrays))
         baseline = lif.baseline_ms(j.c, j.p)
+        # The parent's graded scale rides along: a worker's own module holds the default.
         run = (*lif.forced(j.c, j.stimuli, j.duration_ms, baseline), baseline, j.seed,
-               j.probe, names)  # fmt: skip
+               j.probe, names, lif.V_GRADED)  # fmt: skip
         futures.append(_pool.submit(_run, blocks, j.c.n, j.p, run))
     return [f.result() for f in futures]
 

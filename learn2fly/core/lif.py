@@ -45,7 +45,9 @@ G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
 # near-invariant over the recorded families, the geometric mean pinned by `r_x_n` (gain-wall.md).
 R_X_N = 4294.63
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 2's rule
-# mV of a graded cell's rectified drive per block event, a declared unit
+# mV of a graded cell's rectified drive per block event, a declared unit. Both kernels read it
+# at launch (`launch`'s consts, `gpu.launch`), so a block under `representation.graded` moves
+# them; a pool worker imports its own copy and takes the parent's through `parallel.run_many`.
 V_GRADED = 10.0
 # The least a run spends under SPONTANEOUS before its stimuli (`baseline_ms`), so a trial
 # begins at the network's operating point; `Spikes.t_ms` is negative during it.
@@ -766,14 +768,14 @@ def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record
 
 def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what to record
     c: Connectome, p: Params, stimuli: Sequence[Stimulus], total_ms: float, baseline: float,
-    seed: int, probe: Sequence[int] = (),
+    seed: int, probe: Sequence[int] = (), v_graded: float | None = None,
 ) -> Spikes:  # fmt: skip
     """The kernel over `total_ms` of kernel time under `stimuli`, the trial `baseline` ms in."""
     steps = p.steps(total_ms)
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     run_ = Run(p, steps, p.steps(baseline), force_ptr, force_nrn, stimulated,
                np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
-    return launch(c, run_)[0]
+    return launch(c, run_, v_graded=v_graded)[0]
 
 
 def new_state(c: Connectome, p: Params) -> State:
@@ -790,8 +792,12 @@ def new_state(c: Connectome, p: Params) -> State:
     )  # fmt: skip
 
 
-def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes, State]:
-    """`run` from `state` (`new_state` when None) on this process's kernel; the state after."""
+def launch(c: Connectome, run: Run, state: State | None = None, *,
+           v_graded: float | None = None) -> tuple[Spikes, State]:  # fmt: skip
+    """`run` from `state` (`new_state` when None) on this process's kernel; the state after.
+
+    `v_graded` is this process's V_GRADED unless a pool worker carries its parent's.
+    """
     p = run.p
     if p.refractory_input not in ("drop", "accumulate"):
         msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
@@ -802,7 +808,8 @@ def launch(c: Connectome, run: Run, state: State | None = None) -> tuple[Spikes,
     s = new_state(c, p) if state is None else state
     frozen = np.full(c.n, p.steps(p.refractory), np.int32)
     frozen[run.stimulated | (c.terminal if hasattr(c, "terminal") else terminals(c))] = 0
-    consts = (E_E, np.exp(-p.dt / TAU_MOD), E_K, PRE_HALF * p.gain)
+    consts = (E_E, np.exp(-p.dt / TAU_MOD), E_K, PRE_HALF * p.gain,
+              V_GRADED if v_graded is None else float(v_graded))  # fmt: skip
     table = np.stack(list(rules(c, p).values()), 1)
     out_step, out_nrn = np.empty(SPIKE_CAP, np.int32), np.empty(SPIKE_CAP, np.int32)
     # nan, not empty: a censored run stops before its last step, so every sample it never
@@ -846,7 +853,7 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
     # voltage, and nothing else, so a 49 GOhm ORN terminal cannot fire on a cholinergic LN.
-    e_e, amod, e_k, _ = consts
+    e_e, amod, e_k = consts[0], consts[1], consts[2]
     n = v.size
     chunk = (n + CHUNKS - 1) // CHUNKS
     for ci in prange(CHUNKS):
@@ -927,7 +934,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
     """Brian2's step order on kernel time step0 + t: integrate, threshold, deliver, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt) with g decaying; without
     # accumulate the input landing then is dropped, Brian2's `unless refractory` on the write.
-    pre_half = consts[3]
+    pre_half, v_graded = consts[3], consts[4]  # a launch argument: a compiled global is frozen
     n = frozen.size
     scratch, spk = np.empty(n, np.int32), np.empty(n, np.int32)
     crossed = np.zeros(n, np.bool_)
@@ -963,7 +970,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             for q in range(graded.size):
                 i = graded[q]
                 queue[fut, qn[fut]] = i
-                queue_x[fut, qn[fut]] = max(v[i] - table[i, 9], 0.0) / V_GRADED
+                queue_x[fut, qn[fut]] = max(v[i] - table[i, 9], 0.0) / v_graded
                 queue_x2[fut, qn[fut]] = queue_x[fut, qn[fut]]
                 qn[fut] += 1
         # The reset precedes this step's delivery: a spiking cell is refractory to the input

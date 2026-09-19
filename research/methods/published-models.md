@@ -74,9 +74,10 @@ statements describe the cited survey conditions, not universal bounds.
 
 ## Mushroom-body circuit models
 
-The learning side's named comparison models. Both have compartments and MBON-to-DAN
+The learning side's named comparison models. The first two have compartments and MBON-to-DAN
 feedback with abstract synapses and no connectome geometry; neither carries a tonic
-background, a biochemical cascade fit on recordings, or the crepine's contacts.
+background, a biochemical cascade fit on recordings, or the crepine's contacts. Huang 2024 adds
+recorded voltage and connectome constraints.
 
 ### Jiang and Litwin-Kumar 2021, PLoS Comput Biol 17(8) e1009205
 - Paper: https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1009205
@@ -101,6 +102,19 @@ background, a biochemical cascade fit on recordings, or the crepine's contacts.
   and 8 need. Their standard protocol is 12 training trials, with learning off at the test.
   `benchmark.Springer` runs these equations on this model's PN rates per glomerulus
   ([the benchmark](../learning/benchmark.md)).
+
+### Huang et al. 2024, Nature 634:1141, "Dopamine-mediated interactions between short- and long-term memory dynamics"
+- Paper: https://pmc.ncbi.nlm.nih.gov/articles/PMC11525173/ (open text), read 2026-09-19.
+- Data and model: millisecond voltage imaging of DANs and MBONs in over 500 flies during
+  olfactory conditioning, and a connectome-constrained circuit model. MBON-gamma1pedc>alpha/beta
+  inhibits PPL1-alpha'2alpha2 and PPL1-alpha3. Depression of its CS+ response weakens that
+  feedback, so those DANs carry an integrated valence signal that gates plasticity in
+  MBON-alpha3. The model predicted the inter-stimulus-interval effects on memory and the
+  valence-dependent extinction dynamics.
+- Role here: the named comparison for step 21's compartment array. A short-term trace that
+  regulates when the long-lived compartments learn is neither an independent bank nor a passive
+  transfer into a slow weight, and it cautions against requiring every teaching signal to fall
+  as a prediction improves.
 
 ## Credit-assignment comparators
 

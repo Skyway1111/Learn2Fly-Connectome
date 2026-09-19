@@ -888,3 +888,12 @@ since MBON05 at 41 spikes per odour fills the inbox.
 | `--blocks diagnose`, four reward episodes at twelve individuals | 53 s | `data/teacher-14-diagnose.log` |
 | `--blocks stream --seeds 2`, the smoke | 1,149 s | `data/teacher-14-smoke.log` |
 | `python -m pytest tests/test_teacher.py`, 8 tests | 5 s | the light, its count, the solve, the hops, the window, the arms |
+
+## Review at 805d24d, 2026-09-19
+
+The [review record](research/validation/research-review-2026-09-19.md)'s runs, one RTX 5080.
+
+| What | Wall | Evidence |
+|---|---|---|
+| `python -m learn2fly.validation.heldout --seeds 6` on the 113-condition set | under a minute with the graph load | `data/heldout-contested.log`; mean balanced accuracy 0.530 on five seeds and 0.510 on one |
+| `python -m pytest tests`, 422 tests, the card present | 589 s | `data/tests-review-19.log`; 422 passed, 28 Brian2 deprecation warnings; the 2 new ones in `tests/test_lif.py` and `tests/test_heldout.py`, the pool spawned |

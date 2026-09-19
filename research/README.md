@@ -9,7 +9,7 @@ implementation plans have been consolidated into these records.
 
 - [Execution order](../to-do.md).
 - [Current model and results](validation/status.md).
-- [Research review after learning steps 1 and 2](validation/research-review-2026-09-15.md), [after steps 3 and 4](validation/research-review-2026-09-15-steps-3-4.md), [after steps 7 and 8](validation/research-review-2026-09-16.md), and [after steps 9 to 12](validation/research-review-2026-09-17.md), the source of the roadmap's order and requirements.
+- [Research review after learning steps 1 and 2](validation/research-review-2026-09-15.md), [after steps 3 and 4](validation/research-review-2026-09-15-steps-3-4.md), [after steps 7 and 8](validation/research-review-2026-09-16.md), [after steps 9 to 12](validation/research-review-2026-09-17.md), and [after step 14](validation/research-review-2026-09-19.md), the source of the roadmap's order and requirements.
 - [Bounded learning rule, tonic assumptions, and resting measurements](learning/bounded-rule.md).
 - [Tonic dopamine, read-induced writing, and the transduction candidates](learning/tonic-writing.md).
 - [Evidence conventions](methods/evidence.md).

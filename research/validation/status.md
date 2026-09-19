@@ -54,6 +54,10 @@ The log also prints identities for benchmark-specific derived configurations.
 | Picrotoxin censored | 6 of 6 | 6 of 6 |
 | E-PG/P-EN2 train ignition | 0% / 0% | 0% / 0% |
 
+The held-out set lost Fdg's contested required row on 2026-09-19 and holds 113 conditions. At
+the step-14 model it reads 0.530 on five of six seeds and 0.510 on one
+([held-out assays](heldout.md)).
+
 The 17 failures are six weak-sugar failures, six odor-PN-peak failures, one network-return
 failure, and four MN9-return failures. Four distinct checks fail at least once, so 13 of
 17 checks pass on every seed. This is not 17 failures in a single trial.
@@ -88,8 +92,9 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   type, solved on the frozen twin, delivers Hige's 16.2 spikes per cell on the first pulse, the
   loop converges under it, and on the stream the light reproduces the clamp within a spike per
   read, A's acquisition 0.615 against 0.608. MBON05's feedback moves the next write by under
-  0.3% and no omission signal exists at the rest level; output calibration ranks first among
-  the diagnostics, and 13A's level on the excitatory route is the one arm with an omission
+  0.3% and no omission signal exists at the rest level, under a forced tonic raster that cannot
+  dip; the four diagnostics are four quantities that rank nothing, output calibration's move the
+  largest at 4%, and 13A's level on the excitatory route is the one arm with an omission
   signal, where the lure reads as A. [The teacher](../learning/teacher.md).
 - Step 9R, model selection: no causal M1 predicts Handler's DopR1 rows without a refit. The
   admitted variant holds M0's 21 of 32 held-out rows and, on the network at matched acquisition,
@@ -321,6 +326,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | The odour rows run at Inada's frame, `kenyon.FRAME`, which recruits 15.0% +- 4.3% of KCs against Turner's 6 +- 5%, a/b at five times his share with a'/b' on it and g at four times, an order no APL strength changes and a point APL cannot set, since each a/b KC takes 33.6 APL synapses against 64.7 and 58.1 and Fig 4C reads -0.009 mV per spike against Inada's -1.1; the similar-over-dissimilar ratio stays near 2 against Chen's 1.24; no DAN fires under a plain odour and no MBON fires at the frozen strengths, though MBON05 fires at 13A's candidate level, and MBON05's charge moves under 1 pC between the learned branches at the frozen level, so the frame delivers a written state without a read that separates it; tau_m stays Chen's. The mixed frame, the reference arm, recruits 0.9% and no gamma cell | [KC frame](../mushroom-body/kc-frame.md), [Odour pathway](../mushroom-body/odour-pathway.md) |
 | No write without a KC spike, so Handler's DopR1 forward potentiation is inexpressible; the model has no acetylcholine and no postsynaptic receptor operation, so Pribbenow's Fig 3h and his receptor knockdowns are unsupported comparisons rather than misses; no store a read does not erase, so Yang's reminder recovery is impossible under the affine update at 1 s or 1 min reminders, and no reproduction exists without a context input and the PPL1-alpha'2alpha2 route; a 1 min commanded cue with 12 pulses nets potentiation under this rule; the DopR1 arm's backward ratio sits above wild type at every gain, against Fig 6F; one shared read of `D` cannot carry Himmelreich's eleven-fold branch sensitivity, and the DopR2 arm's lifetime baseline collapses; Handler's Fig S3A explant recovery needs 4.02 times the assumed tonic rate; gamma1pedc and alpha2sc tile with one cell each, so no dose row separates them | [Induction](../learning/induction.md), [Persistence](../learning/persistence.md) |
 | The causal read spends its eligibility wherever a trace meets dopamine, so no M1 variant selects weak responders against lures on the network; no local state at the KC-to-MBON synapse spares A from B's punishment through their shared MBON11 input; the protection reverses extinction on the stream; the latent recovers without the reminder's dopamine or a context, against Yang's controls | [Causal induction](../learning/causal-induction.md), [Persistence candidates](../learning/persistence-candidates.md) |
+| The KC code has hub cells: 15.5% of KCs answer ten or more of the 25 bank odours, PN synapse count predicts a KC's odour count within every class at one gain per class, and global APL inhibition sparsens without decorrelating; the DANs' tonic spikes are forced and survive inhibition; `loop.level_table` runs the 93 non-plastic MBON cells at 31% of 13A's drive; DPM is typed dopaminergic against Haynes 2015's GABA and serotonin; the point KC takes its lobe APL contacts on its spiking compartment; three of 19A's four bursts land after the 500 ms odour; the rest is identified to about 10% over three starts; a recorded cell's hold stands for population rest and a chloride Nernst for a measured reversal | [Review at 805d24d](research-review-2026-09-19.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, the
 2026-09-15 reviews' probes verified the rule findings on the loaded circuit, and the review

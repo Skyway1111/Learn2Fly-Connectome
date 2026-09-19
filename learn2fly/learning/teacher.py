@@ -486,8 +486,6 @@ def sequence(  # noqa: PLR0913 - the graph, the circuit, the brains, the codes, 
         circ.sub, named, context, 0.0, representation.protocol("turner") + benchmark.CONTEXT_DECADES
     )
     w_star = learning.resting_measurement()["w_star"]
-    g4 = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
-    pre, post = run_circ.plastic.pre.to_numpy(), run_circ.plastic.post.to_numpy()
     writes = []
     with (
         operating.routes(table),
@@ -508,10 +506,11 @@ def sequence(  # noqa: PLR0913 - the graph, the circuit, the brains, the codes, 
             change = np.log(np.maximum(runner.brain.rule.w, np.finfo(float).tiny) / w0)
             got = runner.dan_frame()
             got = got[(got.label == label) & (got.cell >= 0)]
-            cued = np.isin(pre, code.cells[key]) & (post == run_circ.outputs[PRIMARY])
             dose = doses(comp, got.groupby("cell")["read"].sum() / seeds)
             writes.append({"label": label, "cue": key, "phase": phase,
-                           "g4 before": float(w0[:, cued, g4].mean()), "rest": w_star,
+                           "g4 before": float(benchmark.written(run_circ, w0, code.cells[key],
+                                                                PRIMARY).mean()),
+                           "rest": w_star,
                            **{f"{t} write": float(benchmark.written(run_circ, change,
                                                                      code.cells[key], t).mean())
                               for t in benchmark.WRITES},
@@ -879,7 +878,7 @@ def diagnose_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the br
     code: benchmark.Codes, named: set[str], ns: dict[str, dict[str, float]],
     tables: dict[str, pd.DataFrame],
 ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
-    """The four diagnostics of rewriting, each its own table, ranked by the write each moves."""
+    """The four diagnostics of rewriting, each its own table and its own quantity, unranked."""
     summary = tables.get("summary")
     if summary is None:
         summary = pd.read_parquet("data/teacher-14-summary.parquet")
@@ -897,15 +896,16 @@ def diagnose_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the br
     got, largest = context_table(responses, writes)
     moved |= got
     moved |= calibration_table(values, writes, responses, metrics)
-    ranked = pd.Series(moved).rename("move of the reward's write, log strength")
-    ranked.index.name = "diagnostic"
-    ranked = ranked.reindex(ranked.abs().sort_values(ascending=False).index)
-    print("\nthe diagnostics ranked by how far each moves A's reward write on its cued gamma-4 "
-          "strength at the same route:")  # fmt: skip
-    learning.show(ranked.to_frame(), 5)
+    # Four sensitivities on four quantities: a rewarded write with MBON05 blocked, a called-cell
+    # write 9R matched by construction, a cue-only read, and a rewarded write at another
+    # resistance. Their sizes do not rank the mechanisms (research-review-2026-09-19.md).
+    moves = pd.Series(moved).rename("move of A's reward write, log strength, its own quantity")
+    moves.index.name = "diagnostic"
+    print("\nthe four sensitivities, each on its own quantity and intervention size, unranked:")
+    learning.show(moves.to_frame(), 5)
     rows: learning.Bounds = [
-        (f"diagnose: the diagnostic moving the reward's write most is {ranked.index[0]}, "
-         f"{ranked.iloc[0]:+.5f} in log strength", True),
+        ("diagnose: four sensitivities on four quantities, unranked: "
+         + ", ".join(f"{k} {v:+.5f}" for k, v in moves.items()), True),
         *((f"diagnose: context, {route}: A's DAN pattern under the context odour differs from "
            f"none by {x:g} spikes per cell at most; "
            + ("identical, the named absence of a context pathway, step 16's" if x <= CONTEXT_TOL

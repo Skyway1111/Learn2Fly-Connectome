@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 
 import pandas as pd
@@ -28,6 +29,14 @@ def _v783_types(neurons: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     cell_type = ann.set_index(ann.root_id.astype("int64")).cell_type
     male = neurons.dropna(subset=["type", "flywireType"]).groupby("flywireType").type.unique()
     return cell_type, male
+
+
+def required_call(cell: str) -> bool | None:
+    """Supp Table 2 col 5's call: True on Yes, False on No, None where the cell carries both."""
+    # Fdg reads "Yes (Flood et al., 2013) No (Shiu, Sterne et al., 2022)", one study each way,
+    # so it has no ground truth and leaves the assay instead of scoring as required.
+    calls = set(re.findall(r"\b(Yes|No)\b", cell))
+    return None if len(calls) != 1 else calls == {"Yes"}
 
 
 def _rows(assay: str, conditions: dict[str, Condition]) -> pd.DataFrame:
@@ -59,16 +68,18 @@ def main() -> int:
 
     # B. Required for sugar PER (Shiu 2022 silencing), Supp Table 2 col 5; MN9 <= 80% of control.
     t2 = x.parse("Supplemental Table 2 Sugar Pred", index_col=0)
-    required = t2.iloc[:, 4].str.startswith("Yes")
+    calls = {name: required_call(cell) for name, cell in t2.iloc[:, 4].items() if name != "MN9"}
+    contested = sorted(name for name, call in calls.items() if call is None)
     syn = neurons.synonyms.fillna("")
     silence = {
         name: (sorted(neurons.type[syn.str.contains(name, case=False, regex=False)].unique()),
-               MN9, bool(required[name]))
-        for name in t2.index if name != "MN9"
+               MN9, call)
+        for name, call in calls.items() if call is not None
     }  # fmt: skip
     print(
         f"required: {len(silence)} sugar-circuit types, {sum(v[2] for v in silence.values())} "
-        f"required: " + ", ".join(f"{k} -> {'/'.join(v[0])}" for k, v in silence.items())
+        f"required, {len(contested)} with no single call excluded ({', '.join(contested)}): "
+        + ", ".join(f"{k} -> {'/'.join(v[0])}" for k, v in silence.items())
     )
 
     # C. Grooming: JO-CE drives aBN1 and aDN1, JO-F does not drive aBN1 (imaging, Hampel 2015).

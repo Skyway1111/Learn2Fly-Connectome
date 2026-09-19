@@ -354,6 +354,29 @@ def test_a_graded_cell_never_spikes_and_drives_its_targets_once_per_block() -> N
     assert (target[: DELIVERED + 1] == P.v_rest).all()
 
 
+def test_the_graded_scale_is_read_at_launch_by_the_kernel_and_the_pool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`lif.V_GRADED` set for a block halves the graded drive on the compiled kernel and pooled."""
+    # A compiled numba global is frozen at its first compile and a spawned worker imports its
+    # own module, so the scale travels as a launch argument (research-review-2026-09-19.md).
+    neurons = pd.DataFrame(
+        {"bodyId": [0, 1, 2], "type": ["a", "APL", "c"], "nt": ["acetylcholine"] * 3}
+    )
+    ptr, post, weight = np.array([0, 1, 2, 2]), np.array([1, 2], np.int32), np.array([2000, 1])
+    c = connectome.Connectome(ptr, post, weight.astype(np.float32), neurons,
+                              np.full(3, TEST_SYNAPSES))  # fmt: skip
+    force = lif.Stimulus(np.array([0]), FORCE_EVERY_STEP, 10.0, 12.0)
+    at_ten = lif.run(c, P, 100.0, stimuli=[force], probe=[2]).v[0] - P.v_rest
+    monkeypatch.setattr(lif, "V_GRADED", 20.0)
+    monkeypatch.setattr(parallel.gpu, "available", lambda: False)
+    halved = lif.run(c, P, 100.0, stimuli=[force], probe=[2]).v[0] - P.v_rest
+    pooled = parallel.run_many([lif.Job(c, P, 100.0, [force], 0, [2])])[0].v[0] - P.v_rest
+    assert at_ten.max() > 0.2
+    assert 0.45 < halved.max() / at_ten.max() < 0.55  # one synapse's drive, near-linear
+    assert np.array_equal(pooled, halved)
+
+
 def test_a_slow_route_input_lands_at_the_blocks_end_and_decays_with_tau_gb(
     fan_in: Callable, monkeypatch: pytest.MonkeyPatch
 ) -> None:

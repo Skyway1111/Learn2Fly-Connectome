@@ -140,6 +140,9 @@ any read, so MBON11's write is the tonic relaxation, +0.0007. **The three declar
 both routes under the light, and hold under the clamp with the same numbers.** The second pairing
 writes 3.6% less than the first because it starts from the depressed strength, 2.84 against
 3.19, the bounded update's own state dependence, since the clamp's dopamine is identical on both.
+Those two strengths are unweighted means over every cued edge, and 7.4% of the edges carry no
+gamma-4 synapse and sit at `W_START`, so both read low. The synapse-weighted writes above do not,
+and the writes table's `g4 before` column now reads `benchmark.written`'s weighted strength.
 An omission read moves A's cued strength +0.00075 toward the rest, the read's own 1.2%
 contraction that [retention](retention.md) measured, and the lure's read writes 0.00066. Through
 feedback the second pairing's write changes by 0.1% and 0.3%. At Hafez's resistance the naive
@@ -193,7 +196,8 @@ individual and twin, 192 episodes over the eight arms, on the two PPL101 cells, 
 ## The four diagnostics
 
 `--blocks diagnose`, each its own table, and the move each makes in A's reward write on its
-cued gamma-4 strength at the same route, the quantity that ranks them:
+cued gamma-4 strength at the same route. The four moves are four quantities, so the table ranks
+nothing ([review at 805d24d](../validation/research-review-2026-09-19.md)):
 
 | Diagnostic | Intervention | Move of the reward's write, inhibitory | excitatory | What the table shows |
 |---|---|---:|---:|---|
@@ -202,8 +206,11 @@ cued gamma-4 strength at the same route, the quantity that ranks them:
 | feedback | MBON05 release-blocked against none | -0.00052 | +0.00018 | 0.5% and 0.2% of the write; the light against the clamp differs by a spike per read |
 | induction selectivity | M2-both against the rule under the light | -0.00004 | -0.00002 | the called cells' write is matched by 9R's scalar; the weak responders write 0.081 of it under M2-both against 0.058 under the rule, and the lure reads 0.810 against 0.861 |
 
-Output calibration moves the reward's write most, 4% of it, as large as the rule's own state
-dependence, 3.6%. The context pathway is a named absence, step 16's: the inhibitory route's DAN
+Output calibration's move is the largest in magnitude, 4% of the write, as large as the rule's
+own state dependence, 3.6%. Feedback is a rewarded write with MBON05 blocked, induction a
+called-cell write 9R matched by construction, context a cue-only read, and output calibration a
+rewarded write at another resistance, so the size of one says nothing about which mechanism is
+missing. The context pathway is a named absence, step 16's: the inhibitory route's DAN
 pattern under the context odour is the pattern without it, to the cell.
 
 ## The branch taken
@@ -213,8 +220,9 @@ state dependence.** Through MBON05's feedback the excitatory route lowers the re
 response by 0.045 spikes per cell per pulse across acquisition, the prediction-consistent sign,
 and the inhibitory route raises it by 0.036, 13A's backwards loop; both move the next write by
 under 0.3%, and no omission signal exists at the rest level on either route. Feedback is not
-the mechanism of prediction on this circuit at this operating point, and the diagnostics rank
-the output's calibration first: MBON05's resistance and level set how much of it reaches the
+the mechanism of prediction on this circuit at this operating point, under a forced tonic
+raster that cannot dip. Of the four sensitivities the output's calibration moves the write most,
+a size that ranks no mechanism: MBON05's resistance and level set how much of it reaches the
 DANs, and at 13A's level on the excitatory route the omission signal appears with the lure
 reading as A. Branch 2's cue-only write is not paid at the rest level, branch 1's sign shows in
 the DAN count and not in the write, and branch 5 is not taken.
@@ -242,6 +250,12 @@ gate failures, held-out 0.522, GF R2 0.52, LC4 decay 10 ms, propagation 0.723, S
   3.6% less from the depressed strength under the clamp, whose dopamine is identical.
 - `benchmark.network` prints each arm's delivered table and returns the learned frame, which
   `benchmark.delivered` cannot read; the two-individual smoke found it after eight arms.
+- A `driven` tonic spike is inserted whatever the membrane does, so no DAN dips below its
+  commanded rate and an absent omission signal under it is unsupported. Step 20 replaces the
+  raster with membrane-generated activity.
+- The plan bound the launch block's four quantities at `teaching.CONVERGE` 1e-3. The code's
+  charge row reads the trial CV, 0.034, under which the 10 ms arm's 0.0019 passed. The stream
+  path's 0.000255 meets the plan's bound. 14R names one bound.
 
 ## Sources
 

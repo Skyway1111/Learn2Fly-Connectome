@@ -32,7 +32,7 @@ from learn2fly.learning import (
     retention,
     teaching,
 )
-from learn2fly.learning.conditioning import FORWARD_MS, GAMMA4, ITI_MS, WINDOW_MS
+from learn2fly.learning.conditioning import FORWARD_MS, ITI_MS, WINDOW_MS
 from learn2fly.learning.plasticity import Rule
 from learn2fly.mushroom_body import kenyon, representation
 from learn2fly.olfaction import operating
@@ -884,8 +884,6 @@ def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
     """The arm's first pairing and test of A at each LAUNCH arm from one state."""
     table, run_circ = configured(circ, arm)
     presented = {A: cues(run_circ, named, code)[A]}
-    edges = retention.cued(run_circ, code.cells[A])
-    col = plasticity.COMPARTMENTS.index(GAMMA4)
     print(f"\n== launch, {arm.name}: A's pairing and test at {[a for a, _, _ in LAUNCH]} from one "
           f"state, level {arm.level:g}, {arm.route} route, TONIC, {seeds} individuals; the "
           f"teacher {'the forced burst' if arm.teacher is None else arm.teacher}")  # fmt: skip
@@ -904,7 +902,11 @@ def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
                 runner.trial(name, "pairing", FORWARD_MS, cells=code.cells[A], launch_ms=ms)
                 runner.trial(name, "test", cells=code.cells[A], launch_ms=ms)
                 frames.append(runner.frame())
-                logw[name] = float(np.log(runner.brain.rule.w[:, edges, col]).mean())
+                # Synapse-weighted (`written`): 7.4% of the cued edges carry no gamma-4 synapse
+                # and sit at W_START, which an unweighted mean over the edges dilutes.
+                logw[name] = float(written(
+                    run_circ, np.log(np.maximum(runner.brain.rule.w, np.finfo(float).tiny)),
+                    code.cells[A], conditioning.PRIMARY).mean())  # fmt: skip
     finally:
         parallel.RULE_ON_DEVICE = was
     df = pd.concat(frames, ignore_index=True)
