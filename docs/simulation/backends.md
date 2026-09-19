@@ -3,23 +3,26 @@
 `learn2fly/core/cuda/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
 state)`, which hands the device `State` back for a session to continue; `gpu.run_many(c,
 jobs)` prepares and launches from rest. Every run has its own `Params`, stimuli, duration,
-baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `m`, `x`, `x2`, `ref`, the ring
-with its two factors, the three pending input arrays, the step count) is laid out
+baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `x`, `x2`, `ref`, the ring
+with its two factors, the two pending slow-input arrays, the step count) is laid out
 (neuron, run) with runs contiguous, so a warp
 owns `32 / B` whole neurons and its lanes tile their runs, filling 30 of 32 lanes over 30
 consecutive words at six replicates where one neuron a warp filled 6; a batch wider than a
 warp keeps one neuron a warp with its lanes striding the runs. Runs are sorted by length so a
 step touches only the runs still live. The per-run constants every step reads sit in shared memory
 as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline;
-`v_out` rows are the longest trial wide). Each edge carries its fast and its slow weight
-(`lif.routed`) and phase E pushes one event per nonzero route, `EV_SLOW` marking the slow
-one, which carries the sender's second factor. Weights are multiplied by per-run
+`v_out` rows are the longest trial wide). Phase E walks `gpu.pushed`'s CSR, the edges a spike
+can push: a nonzero fast or slow weight (`lif.routed`) from a sender that can spike, 15.5% of
+the learning circuit's edges. A modulatory sender's fast weight is zero there, since the state
+`m` it fed has no reader, and the kernel keeps no `m`; the CPU kernel does. Phase E pushes one
+event per nonzero route, `EV_SLOW` marking the slow one, which carries the sender's second
+factor. The pushed CSR, the graded gather's inline weights and the plastic column maps are
+cached on the arrays `lif.routed` returns, which change with `ROUTES`. Weights are multiplied by per-run
 and per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph, and the
 per-neuron rules are a `(n, C, FIELDS)` table (`gpu.rule_tables`, `lif.rules`' fields) with one
 column per distinct rule set in the batch and a column index per run, so a fit batch uploads
-32 columns and a benchmark one. A modulatory sender's events carry `EV_MOD` in `ev_k` and sum
-into `m` at the block's end, slow-route events sum into `gb` or `gs` by their sign the same
-way; probes write `v_out` and `g_out` per step. A graded cell does not push: at a
+32 columns and a benchmark one. Slow-route events sum into `gb` or `gs` by their sign at the
+block's end; probes write `v_out` and `g_out` per step. A graded cell does not push: at a
 kernel-time block's first step it writes one drive per run to `State.gdrive`, and one block
 later each of its targets gathers that drive through its own CSR of graded in-edges
 (`gpu.graded_gather`) and adds it ahead of the step's own events, where the CPU kernel's queue

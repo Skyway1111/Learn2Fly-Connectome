@@ -29,7 +29,7 @@ constexpr int BLOCK = 256;
 // rare, and 512 runs of them would push the f64 struct past 48 KB.
 template <typename T>
 struct Shared {
-    T e_e[MAX_B], e_k[MAX_B], amod[MAX_B], inh[MAX_B];
+    T e_e[MAX_B], e_k[MAX_B], inh[MAX_B];
     float exc[MAX_B];
     int accumulate[MAX_B], steps[MAX_B], trial0[MAX_B], table_col[MAX_B];
 };
@@ -40,7 +40,6 @@ __device__ void load_shared(const Batch<T>& p, Shared<T>& s) {
         const Consts<T>& c = p.consts[b];
         s.e_e[b] = c.e_e;
         s.e_k[b] = c.e_k;
-        s.amod[b] = c.amod;
         s.inh[b] = c.inh;
         s.exc[b] = c.exc;
         s.accumulate[b] = c.accumulate;
@@ -103,7 +102,6 @@ __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int 
             for (int q = warp; q < count; q += nwarps) {
                 const int i = ring[q];
                 const T x = ring_x[q], x2 = ring_x2[q];
-                const int kind = k | (p.mod_mask[i] ? EV_MOD : 0);
                 const int64_t e0 = p.ptr[i], e1 = p.ptr[i + 1];
                 for (int64_t e = e0; e < e1; e += 32) {  // warp-convergent, so reserve() may ballot
                     const bool in = e + lane < e1;
@@ -114,9 +112,9 @@ __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int 
                         if (col >= 0) w *= p.eff[col * p.B + b];
                     }
                     const int slot_e = reserve(fill, p.ev_slice, w != 0.f);
-                    if (w != 0.f) event(p, gen, b, slot_e, p.post[e + lane] * p.B + b, kind, w, x);
+                    if (w != 0.f) event(p, gen, b, slot_e, p.post[e + lane] * p.B + b, k, w, x);
                     const int slot_s = reserve(fill, p.ev_slice, ws != 0.f);
-                    if (ws != 0.f) event(p, gen, b, slot_s, p.post[e + lane] * p.B + b, kind | EV_SLOW, ws, x2);
+                    if (ws != 0.f) event(p, gen, b, slot_s, p.post[e + lane] * p.B + b, k | EV_SLOW, ws, x2);
                 }
             }
             const int lo = p.force_ptr[b * (p.T_max + 1) + t], hi = p.force_ptr[b * (p.T_max + 1) + t + 1];
@@ -173,10 +171,10 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             const int idx = base + b;
             const unsigned long long h = p.head[idx];
             const int first = (h >> 32) == (unsigned long long)gen ? (int)(h & 0xFFFFFFFFu) : -1;
-            T v = p.v[idx], ge = p.ge[idx], gi = p.gi[idx], gs = p.gs[idx], gb = p.gb[idx], m = p.m[idx];
+            T v = p.v[idx], ge = p.ge[idx], gi = p.gi[idx], gs = p.gs[idx], gb = p.gb[idx];
             T x = p.x[idx], x2 = p.x2[idx];
             short r = p.ref[idx];
-            const T e_e = s.e_e[b], e_k = s.e_k[b], amod = s.amod[b];
+            const T e_e = s.e_e[b], e_k = s.e_k[b];
             const T* rule = p.table + (j * p.C + s.table_col[b]) * FIELDS;
             const T rin = rule[R], v_th = rule[V_TH], am = rule[AM], dt_tau = rule[DT_TAU];
             const T ag = rule[AG], agi = rule[AGI];  // the cell's family's (lif.TAU_S, TAU_I)
@@ -190,13 +188,13 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             const int end = min(K, s.steps[b] - t0);
             // The block's inputs per step, summed as batch.h's Sum, plus the forced steps.
             // Per synapse, lif.launch's float order: float32 weight * exc, * inh, * x_i. The
-            // modulatory and slow-route inputs land once, at the block's end, as lif._kernel's do.
+            // slow-route inputs land once, at the block's end, as lif._kernel's do.
             // The per-step accumulators are indexed at run time, so they live in local memory:
             // a lane with no event this block neither clears them nor reads them, and adding
             // their zeros is what it skips. Most lane-blocks carry no event (benchmarks.md).
             using S = typename Sum<T>::type;
             S acc_e[KMAX], acc_i[KMAX];
-            S acc_m = p.pending[idx], acc_b = p.pending_b[idx], acc_s = p.pending_s[idx];
+            S acc_b = p.pending_b[idx], acc_s = p.pending_s[idx];
             unsigned fired_at = 0;  // the rule's cells carry their spike steps to the rule phase
             // The graded senders' drive of the block before lands on this block's first step,
             // ahead of that step's own events as lif._kernel's queue puts it. A target reads one
@@ -205,22 +203,20 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             // multiplier by sign, then the drive the ring carried as a factor.
             T gath_e = 0, gath_i = 0;
             for (int q = g0; q < g1; q++) {
-                const int i = p.grad_pre[q], e = p.grad_edge[q];
-                const T held = p.gdrive[(slot + p.grad_col[i]) * p.B + b];
-                float w32 = p.weight[e];
-                if (p.plastic_col != nullptr) {
-                    const int col = p.plastic_col[e];
+                const T held = p.gdrive[(slot + p.grad_col[p.grad_pre[q]]) * p.B + b];
+                float w32 = p.grad_w[q];
+                if (p.grad_pc != nullptr) {
+                    const int col = p.grad_pc[q];
                     if (col >= 0) w32 *= p.eff[col * p.B + b];
                 }
                 if (w32 != 0.f) {
                     T w = (T)(w32 * exc);
                     if (w32 < 0) w *= inh;
                     w *= held;
-                    if (p.mod_mask[i]) acc_m += fixed(w);
-                    else if (w32 < 0) gath_i -= w;
+                    if (w32 < 0) gath_i -= w;
                     else gath_e += w;
                 }
-                const float ws32 = p.weight_slow[e];
+                const float ws32 = p.grad_ws[q];
                 if (ws32 != 0.f) {
                     T ws = (T)(ws32 * exc);
                     if (ws32 < 0) ws *= inh;
@@ -244,8 +240,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     if (ek & EV_SLOW) {
                         if (w32 < 0) acc_b -= fixed(w);
                         else acc_s += fixed(w);
-                    } else if (ek & EV_MOD) acc_m += fixed(w);
-                    else if (w32 < 0) acc_i[ek] -= fixed(w);
+                    } else if (w32 < 0) acc_i[ek] -= fixed(w);
                     else acc_e[ek] += fixed(w);
                 }
             }
@@ -254,7 +249,6 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 bool crossed = false;
                 x = (T)1 - ((T)1 - x) * ad;  // the release resources recover every step, frozen or not
                 x2 = (T)1 - ((T)1 - x2) * ad2;
-                m *= amod;
                 const T gb_now = gb, gs_now = gs;  // the slow routes enter at the step's start, decay after
                 gb *= agb;
                 gs *= ags;
@@ -318,12 +312,10 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 }
             }
             if ((p.step0 + t0 + end) % p.delay == 0) {
-                m += unfixed(acc_m);
                 gb += unfixed(acc_b);
                 gs += unfixed(acc_s);
-                acc_m = acc_b = acc_s = 0;
+                acc_b = acc_s = 0;
             }
-            p.pending[idx] = acc_m;
             p.pending_b[idx] = acc_b;
             p.pending_s[idx] = acc_s;
             p.v[idx] = v;
@@ -331,7 +323,6 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             p.gi[idx] = gi;
             p.gs[idx] = gs;
             p.gb[idx] = gb;
-            p.m[idx] = m;
             p.x[idx] = x;
             p.x2[idx] = x2;
             p.ref[idx] = r;

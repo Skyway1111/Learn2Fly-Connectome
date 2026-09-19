@@ -215,3 +215,8 @@ of the recorded environment, not permanent properties of external services.
   reductions per second spread over 8 MB, 4.0e10 over 32 MB and 2.4e9 to 2.9e9 past the card's
   64 MB L2 (`gpu_probe --rows`). A scatter into a whole-brain inbox of 95 MB would run near the
   slow figure, so part B sizes its inbox by active lanes and keeps a block's touched lines small.
+- **A cache keyed on the graph alone serves an earlier `ROUTES`' weights.** `lif.routed` hands a
+  graph new arrays when `ROUTES` changes. Part B's first pushed-edge CSR was cached per graph, so
+  after a test ran the full graph under another route table, the f64 split-session parity test
+  drew 6,635 extra spikes, in suite order only. `gpu.pushed`, the graded gather and the plastic
+  maps now key on the routed fast array's identity, with a finalizer on that array.

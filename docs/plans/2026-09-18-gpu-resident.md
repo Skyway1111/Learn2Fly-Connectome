@@ -37,7 +37,8 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 | A2, dose groups | Done for the dopamine; a KC spike still integrates per pair | benchmarks.md, Performance A2 |
 | A2, the next cut | Each group writes per-step prefix integrals of its block, so a KC spike closes in closed form too | the 30 s tonic profile |
 | Part B's S0 | Done: the barrier, reduction and single-brain rows | `data/gpu-rows-s0.json` |
-| A3, A4, part B from S1 | Open; part B's plan is [its own](2026-09-18-part-b.md), which folds in A4 | |
+| Part B's S1 | Done: the pushed-edge CSR, byte-identical, the circuit at 24 brains 309x to 453x | `data/gpu-hashes-s1.log` |
+| A3, part B from S2 | Open; part B's plan is [its own](2026-09-18-part-b.md), which folds in A4 | |
 
 ## Validation
 

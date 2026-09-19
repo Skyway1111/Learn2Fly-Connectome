@@ -5,10 +5,10 @@
 #include "batch.h"
 
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
-    torch::Tensor ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
-        m, pending, pending_b, pending_s, x, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head, ev_next,
+    torch::Tensor ptr, post, weight, weight_slow, consts, live, table, v, ge, gi, gs, gb,
+        pending_b, pending_s, x, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head, ev_next,
         ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow,
-        drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge, gdrive, plastic_col, eff;
+        drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive, plastic_col, eff;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -141,15 +141,12 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.v_graded = (T)v_graded;
     p.table = x.table.data_ptr<T>();
     p.C = (int)x.table.size(1);
-    p.mod_mask = x.mod_mask.data_ptr<bool>();
     p.v = x.v.data_ptr<T>();
     p.ge = x.ge.data_ptr<T>();
     p.gi = x.gi.data_ptr<T>();
     p.gs = x.gs.data_ptr<T>();
     p.gb = x.gb.data_ptr<T>();
-    p.m = x.m.data_ptr<T>();
     using S = typename Sum<T>::type;  // int64 under f32 (batch.h)
-    p.pending = x.pending.data_ptr<S>();
     p.pending_b = x.pending_b.data_ptr<S>();
     p.pending_s = x.pending_s.data_ptr<S>();
     p.x = x.x.data_ptr<T>();
@@ -184,7 +181,9 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.grad_col = x.grad_col.data_ptr<int>();
     p.grad_ptr = x.grad_ptr.data_ptr<int>();
     p.grad_pre = x.grad_pre.numel() ? x.grad_pre.data_ptr<int>() : nullptr;
-    p.grad_edge = x.grad_edge.numel() ? x.grad_edge.data_ptr<int>() : nullptr;
+    p.grad_w = x.grad_w.numel() ? x.grad_w.data_ptr<float>() : nullptr;
+    p.grad_ws = x.grad_ws.numel() ? x.grad_ws.data_ptr<float>() : nullptr;
+    p.grad_pc = x.grad_pc.numel() ? x.grad_pc.data_ptr<int>() : nullptr;
     p.G = (int)x.gdrive.size(1);
     p.gdrive = x.gdrive.numel() ? x.gdrive.data_ptr<T>() : nullptr;
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
@@ -201,12 +200,10 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     TORCH_CHECK(x.ring.size(1) == p.R_ring && x.ev_n.size(0) == 2 && x.ev_n.size(1) == p.B, "ring or pool layout");
     TORCH_CHECK(x.head.numel() == (int64_t)p.n * p.B, "head layout mismatch");
     TORCH_CHECK(p.K >= 1 && p.K <= KMAX, "delay must be 1..KMAX steps");
-    TORCH_CHECK(x.table.size(0) == p.n && x.table.size(2) == FIELDS && x.mod_mask.numel() == p.n,
-                "per-neuron rule layout");
+    TORCH_CHECK(x.table.size(0) == p.n && x.table.size(2) == FIELDS, "per-neuron rule layout");
     TORCH_CHECK(x.x.sizes() == x.v.sizes() && x.x2.sizes() == x.v.sizes() && x.ge.sizes() == x.v.sizes()
                     && x.gi.sizes() == x.v.sizes() && x.gs.sizes() == x.v.sizes()
-                    && x.gb.sizes() == x.v.sizes() && x.m.sizes() == x.v.sizes()
-                    && x.pending.sizes() == x.v.sizes() && x.pending_b.sizes() == x.v.sizes()
+                    && x.gb.sizes() == x.v.sizes() && x.pending_b.sizes() == x.v.sizes()
                     && x.pending_s.sizes() == x.v.sizes()
                     && x.ring_x.sizes() == x.ring.sizes() && x.ring_x2.sizes() == x.ring.sizes(), "state layout");
     TORCH_CHECK(x.weight_slow.numel() == x.weight.numel(), "the two route weights differ in length");
@@ -219,7 +216,10 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     TORCH_CHECK(x.drive_col.numel() == p.n && x.drive_g.size(1) == p.B
                     && x.drive_g.size(2) == T_max, "drive layout");
     TORCH_CHECK(x.grad_col.numel() == p.n && x.grad_ptr.numel() == p.n + 1
-                    && x.grad_pre.numel() == x.grad_edge.numel() && x.gdrive.size(0) == 2
+                    && x.grad_pre.numel() == x.grad_w.numel()
+                    && x.grad_pre.numel() == x.grad_ws.numel()
+                    && (x.grad_pc.numel() == 0 || x.grad_pc.numel() == x.grad_pre.numel())
+                    && x.gdrive.size(0) == 2
                     && x.gdrive.size(2) == p.B, "graded gather layout");
     const char* what = "";
     const int err = std::is_same<T, double>::value
@@ -231,24 +231,25 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
 void run(
     torch::Tensor ptr, torch::Tensor post, torch::Tensor weight, torch::Tensor weight_slow,
     torch::Tensor consts, torch::Tensor live, int delay, int T_max, int t_out, double v_graded,
-    int step0, torch::Tensor table, torch::Tensor mod_mask, torch::Tensor v, torch::Tensor ge,
-    torch::Tensor gi, torch::Tensor gs, torch::Tensor gb, torch::Tensor m,
-    torch::Tensor pending, torch::Tensor pending_b, torch::Tensor pending_s, torch::Tensor x_,
+    int step0, torch::Tensor table, torch::Tensor v, torch::Tensor ge,
+    torch::Tensor gi, torch::Tensor gs, torch::Tensor gb,
+    torch::Tensor pending_b, torch::Tensor pending_s, torch::Tensor x_,
     torch::Tensor x2, torch::Tensor ref, torch::Tensor frozen, torch::Tensor force_ptr,
     torch::Tensor force_nrn, torch::Tensor ring, torch::Tensor ring_x, torch::Tensor ring_x2,
     torch::Tensor ring_n, torch::Tensor head, torch::Tensor ev_next, torch::Tensor ev_k,
     torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n, torch::Tensor probe_col,
     torch::Tensor v_out, torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn,
     torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g,
-    torch::Tensor grad_col, torch::Tensor grad_ptr, torch::Tensor grad_pre,
-    torch::Tensor grad_edge, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
+    torch::Tensor grad_col, torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w,
+    torch::Tensor grad_ws, torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col,
+    torch::Tensor eff,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
-    const Tensors x{ptr, post, weight, weight_slow, consts, live, table, mod_mask, v, ge, gi, gs, gb,
-                    m, pending, pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
+    const Tensors x{ptr, post, weight, weight_slow, consts, live, table, v, ge, gi, gs, gb,
+                    pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
                     ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n,
-                    overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_edge,
-                    gdrive, plastic_col, eff};
+                    overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws,
+                    grad_pc, gdrive, plastic_col, eff};
     const RuleIn in =
         rule_in(rule, (int)v.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);

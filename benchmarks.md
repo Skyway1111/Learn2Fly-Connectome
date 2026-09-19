@@ -695,3 +695,19 @@ A cooperative `grid.sync` costs 0.59 us at 84 x 1024 and 0.92 us at 336 x 256, a
 barrier the same. A 64-bit reduction runs at 6.4e10 per second over 8 MB of targets, 4.0e10 over
 32 MB, and 2.4e9 to 2.9e9 past the 64 MB L2. On 1,024 hot cells it runs at 3.9e10. A second run
 moved the circuit rows by up to 10%.
+
+Part B's S1, 2026-09-18: phase E walks `gpu.pushed`'s CSR of the edges a spike can push, the
+graded gather carries its weights inline, and the unread modulatory state leaves the kernel.
+`--hashes s1 --against s0` reproduces every spike record, strength, read and probe sum exactly
+(`data/gpu-hashes-s1.log`). Rows from `--rows s1` (`data/gpu-rows-s1.log`):
+
+| Row | S0 | S1 |
+|---|---:|---:|
+| Circuit, 1 brain | 63x | 98x |
+| Circuit, 12 / 24 / 96 brains | 249x / 309x / 350x | 379x / 453x / 470x |
+| Whole brain at rest, 1 / 8 brains | 20x / 28x | 22x / 37x |
+| Whole brain under sugar, 1 / 8 brains | 14x / 22x | 15x / 24x |
+| Pinned slices, M0 / M1 / each twin | 32.3 / 33.6 / 13.0 s | 29.4 / 30.7 / 10.1 s |
+
+The circuit at 24 brains takes 95 us per block, under the plan's 103 us gate. The whole brain
+moves little because only 2.6% of its edges are dead.

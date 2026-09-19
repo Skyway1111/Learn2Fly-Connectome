@@ -951,3 +951,7 @@ simulation	docs/plans/2026-09-18-gpu-resident.md	plan, the GPU-resident streams	
 simulation	docs/plans/2026-09-18-part-b.md	plan, part B's one-barrier kernel	16307	
 simulation	data/gpu-rows-s0.log	run record, part B's S0 rows	1326	
 simulation	data/gpu-rows-s0.json	source/derived dataset, part B's S0 rows	1339	
+simulation	data/gpu-hashes-s0.log	run record, part B's reference hashes before S1	493	
+simulation	data/gpu-hashes-s1.log	run record, S1 against S0, byte-identical	1033	
+simulation	data/gpu-rows-s1.log	run record, part B's S1 rows	1326	
+simulation	data/gpu-rows-s1.json	source/derived dataset, part B's S1 rows	1338	

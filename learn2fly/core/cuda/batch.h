@@ -22,12 +22,11 @@ template <typename T> struct Sum { using type = double; };
 template <> struct Sum<float> { using type = int64_t; };
 constexpr float FIX = 1099511627776.0f;  // 2^40 units per nS
 
-constexpr int EV_MOD = 256;   // ev_k bit: the event comes from a MODULATORY sender, lands in m
 constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, gb or gs by sign
 
 template <typename T>
 struct Consts {
-    T e_e, amod, inh;  // amod: exp(-dt / TAU_MOD); inh: the inhibitory multiplier, 1 if none
+    T e_e, inh;  // inh: the inhibitory multiplier, 1 if none
     T e_k, pre_half;            // lif.E_K, lif.PRE_HALF x gain
     float exc;                  // float32(gain * G_SYN), as lif.launch rounds it
     int ref_steps, accumulate, steps;
@@ -111,7 +110,8 @@ struct RuleIn {
 
 template <typename T>
 struct Batch {
-    // graph: the fast-route and slow-route weight per edge (lif.routed)
+    // graph: the pushed edges, a sender's with a nonzero fast or slow weight (lif.routed); a
+    // modulatory sender's fast weight is zero here, since the state it fed has no reader
     const int64_t* ptr;
     const int* post;
     const float* weight;
@@ -124,20 +124,16 @@ struct Batch {
     int step0;                    // kernel steps before this launch: the ring's and the blocks' phase
     const int* live;              // per step: 1 + the highest run index still running
     T v_graded;                   // lif.V_GRADED
-    // per-neuron rules: table [n][C][FIELDS], read by Consts::table_col; mod_mask marks the
-    // neurons whose events land in m
+    // per-neuron rules: table [n][C][FIELDS], read by Consts::table_col
     const T* table;
     int C;
-    const bool* mod_mask;
     // state, index = neuron * B + run
     T* v;
     T* ge;
     T* gi;
     T* gs;  // the slow excitatory route's conductance
     T* gb;  // the slow GABA-B route's conductance
-    T* m;
-    typename Sum<T>::type* pending;  // inputs waiting for the delay block's end
-    typename Sum<T>::type* pending_b;
+    typename Sum<T>::type* pending_b;  // slow inputs waiting for the delay block's end
     typename Sum<T>::type* pending_s;
     T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
     T* x2;
@@ -157,7 +153,7 @@ struct Batch {
     // behind reads as empty and no launch has to clear the array
     unsigned long long* head;
     int* ev_next;
-    int* ev_k;  // step within the block, | EV_MOD for a modulatory sender, or -(k + 1) if forced
+    int* ev_k;  // step within the block, or -(k + 1) if forced
     float* ev_w;
     T* ev_x;  // the event's factor, from ring_x or ring_x2 by route
     int* ev_n;     // [2][B], each run's fill of its slice, alternating by block parity
@@ -177,16 +173,19 @@ struct Batch {
     const int* drive_col;
     const T* drive_g;  // [driven cells][B][T_max], direct conductance at e_e in nS
     // graded senders, gathered by their targets instead of fanned out through the pool:
-    // grad_col[neuron] is its row in gdrive or -1, grad_ptr/grad_pre/grad_edge are each
-    // target's graded in-edges by sender and graph edge, and gdrive [2][G][B] holds the drive
+    // grad_col[neuron] is its row in gdrive or -1, grad_ptr/grad_pre each target's graded
+    // in-edges by sender with their two weights and plastic column inline, the fast one zero from
+    // a modulatory sender, and gdrive [2][G][B] holds the drive
     // a sender last pushed, indexed by the delay block's parity so no block reads its own write
     const int* grad_col;
     const int* grad_ptr;
     const int* grad_pre;
-    const int* grad_edge;
+    const float* grad_w;
+    const float* grad_ws;
+    const int* grad_pc;  // null when no run is plastic
     int G;
     T* gdrive;
-    // plastic edges: plastic_col[edge] is its row in eff or -1, eff [P][B] the run's float32
+    // plastic edges: plastic_col[pushed edge] is its row in eff or -1, eff [P][B] the run's float32
     // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic
     const int* plastic_col;
     float* eff;  // the rule phase rewrites a composed row's edges here

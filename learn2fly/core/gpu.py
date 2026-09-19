@@ -116,9 +116,7 @@ class State:
     gi: torch.Tensor  # (n, B) T, inhibitory conductance
     gs: torch.Tensor  # (n, B) T, the slow excitatory route's conductance
     gb: torch.Tensor  # (n, B) T, the slow GABA-B route's conductance
-    m: torch.Tensor  # (n, B) T, the modulatory state
-    pending: torch.Tensor  # (n, B) inputs waiting for the delay block's end: int64 under f32
-    pending_b: torch.Tensor
+    pending_b: torch.Tensor  # (n, B) slow inputs waiting for the delay block's end, int64 in f32
     pending_s: torch.Tensor
     x: torch.Tensor  # (n, B) T, the release resources
     x2: torch.Tensor  # (n, B) T
@@ -149,54 +147,91 @@ def _upload(a: np.ndarray) -> torch.Tensor:
     return _device[id(a)]
 
 
-_graded: dict[int, tuple[np.ndarray, ...]] = {}  # graph identity -> its graded gather, built once
+# The routed fast array's identity -> the graded gather, and the pushed-edge CSR. `lif.routed`
+# hands a graph new arrays when ROUTES changes, so each key names one graph under one table.
+_graded: dict[int, tuple[np.ndarray, ...]] = {}
+_pushed: dict[int, tuple[np.ndarray, ...]] = {}
+
+
+def _routes(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each edge's sender, and its fast and slow weights with a modulatory sender's fast zero."""
+    # A modulatory sender's fast events fed `m`, which nothing reads (lif.TAU_MOD).
+    fast, slow = lif.routed(c)
+    pre = np.repeat(np.arange(c.n), np.diff(c.ptr))
+    return pre, np.where(c.modulatory[pre], np.float32(0.0), fast), slow
+
+
+def pushed(c: Connectome) -> tuple[np.ndarray, ...]:
+    """Phase E's CSR: every edge a spike pushes, one with a nonzero weight from a spiking sender."""
+    # Returns ptr, post, the fast and slow weights, and each edge's graph index. A graded cell
+    # never spikes, and 84.5% of the circuit's edges are zero on both routes.
+    key = id(lif.routed(c)[0])
+    if key not in _pushed:
+        pre, fast, slow = _routes(c)
+        graded = lif.by_family(c, lif.GRADED, 0.0) != 0
+        edge = np.flatnonzero(((fast != 0) | (slow != 0)) & ~graded[pre])
+        ptr = np.concatenate(([0], np.cumsum(np.bincount(pre[edge], minlength=c.n))))
+        _pushed[key] = (ptr.astype(np.int64), c.post[edge].astype(np.int32), fast[edge],
+                        slow[edge], edge)  # fmt: skip
+        weakref.finalize(lif.routed(c)[0], _pushed.pop, key, None)
+    return _pushed[key]
 
 
 def graded_gather(c: Connectome) -> tuple[np.ndarray, ...]:
     """The graded senders' row per neuron, and each target's graded in-edges as a CSR."""
     # A graded cell drives every target once a block, 94% of the pool's traffic on the circuit.
     # `lif.by_family` is `lif.rules`' own call, so the kernel's flag and `col` name one set.
-    if id(c) not in _graded:
+    # Returns rows, col, ptr, the sender, the fast and slow weights inline, and the graph edge.
+    key = id(lif.routed(c)[0])
+    if key not in _graded:
         rows = np.flatnonzero(lif.by_family(c, lif.GRADED, 0.0))
         col = np.full(c.n, -1, np.int32)
         col[rows] = np.arange(rows.size, dtype=np.int32)
         spans = [np.arange(c.ptr[i], c.ptr[i + 1]) for i in rows]
         edge = np.concatenate(spans) if spans else np.zeros(0, np.int64)
-        src = np.repeat(rows, np.diff(c.ptr)[rows])  # the sender, so mod_mask resolves too
+        src = np.repeat(rows, np.diff(c.ptr)[rows])
         at = np.argsort(c.post[edge], kind="stable")  # the CSR is over the targets
         ptr = np.searchsorted(c.post[edge[at]], np.arange(c.n + 1)).astype(np.int32)
-        _graded[id(c)] = (rows.astype(np.int32), col, ptr, src[at].astype(np.int32),
-                          edge[at].astype(np.int32))  # fmt: skip
-        weakref.finalize(c, _graded.pop, id(c), None)
-    return _graded[id(c)]
+        _, fast, slow = _routes(c)
+        edge = edge[at]
+        _graded[key] = (rows.astype(np.int32), col, ptr, src[at].astype(np.int32), fast[edge],
+                        slow[edge], edge)  # fmt: skip
+        weakref.finalize(lif.routed(c)[0], _graded.pop, key, None)
+    return _graded[key]
 
 
-_columns: dict[int, np.ndarray] = {}  # plastic edge array identity -> its column per graph edge
+# (plastic edge array identity, routed fast array identity) -> its column per pushed and per
+# graded edge
+_columns: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
 
 
 def _plastic(
-    runs: Sequence[Run], m: int, b: int
-) -> tuple[torch.Tensor, torch.Tensor]:  # fmt: skip
-    """`plastic_col` per graph edge and `eff` (P, B): the runs' efficacies, unit where none."""
-    # One edge set per batch, its column map built once per array and kept on the device;
-    # empty tensors, so null pointers in the kernel, when no run is plastic.
+    c: Connectome, runs: Sequence[Run], b: int
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:  # fmt: skip
+    """The plastic column per pushed and per graded edge, and `eff` (P, B), unit where none."""
+    # One edge set per batch, its column maps built once and kept on the device; empty
+    # tensors, so null pointers in the kernel, when no run is plastic.
     sets = [r.plastic for r in runs if r.plastic is not None]
     if not sets:
-        return torch.empty(0, dtype=torch.int32, device="cuda"), torch.empty(0, device="cuda")
+        empty = torch.empty(0, dtype=torch.int32, device="cuda")
+        return empty, empty, torch.empty(0, device="cuda")
     edges = sets[0][0]
     if any(pair[0] is not edges for pair in sets):
         msg = "every plastic run in a batch shares one edge array"
         raise ValueError(msg)
-    if id(edges) not in _columns:
-        col = np.full(m, -1, np.int32)
+    key = (id(edges), id(lif.routed(c)[0]))
+    if key not in _columns:
+        col = np.full(c.post.size, -1, np.int32)
         col[edges] = np.arange(edges.size, dtype=np.int32)
-        _columns[id(edges)] = col
-        weakref.finalize(edges, _columns.pop, id(edges), None)
+        _columns[key] = (col[pushed(c)[4]], col[graded_gather(c)[6]])
+        weakref.finalize(edges, _columns.pop, key, None)
+        weakref.finalize(lif.routed(c)[0], _columns.pop, key, None)
     eff = np.ones((edges.size, b), np.float32)
     for k, r in enumerate(runs):
         if r.plastic is not None:
             eff[:, k] = r.plastic[1]
-    return _upload(_columns[id(edges)]), torch.from_numpy(eff).cuda()
+    push_col, grad_col = _columns[key]
+    return _upload(push_col), _upload(grad_col), torch.from_numpy(eff).cuda()
 
 
 def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the window's steps
@@ -205,14 +240,13 @@ def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the w
 ) -> torch.Tensor:  # fmt: skip
     """The per-run Consts struct, packed exactly as the kernel lays it out, for one launch."""
     size = ext().consts_bytes(f64)
-    fmt = "<5dfiiiii" if f64 else "<5ffiiiii"
+    fmt = "<4dfiiiii" if f64 else "<4ffiiiii"
     rows = []
     for k, r in enumerate(runs):
         p = r.p
         exc = float(np.float32(p.gain * lif.G_SYN))  # lif.launch's float32 weight factor
         row = struct.pack(
-            fmt, lif.E_E, np.exp(-p.dt / lif.TAU_MOD),
-            p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
+            fmt, lif.E_E, p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
             p.steps(p.refractory), p.refractory_input == "accumulate", int(steps[k]),
             int(trial0[k]), int(table_col[k]),
         )  # fmt: skip
@@ -270,8 +304,7 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     column = lambda name: table[:, table_col, FIELDS.index(name)].to(dtype).contiguous()  # noqa: E731 - a local alias
     return State(
         v=column("v_rest"), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
-        gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), m=zeros(n, b, dt=dtype),
-        pending=zeros(n, b, dt=summed), pending_b=zeros(n, b, dt=summed),
+        gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), pending_b=zeros(n, b, dt=summed),
         pending_s=zeros(n, b, dt=summed), x=column("x0"), x2=column("x20"),
         ref=zeros(n, b, dt=torch.int16), ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
@@ -283,7 +316,7 @@ def tile(state: State, branches: int) -> State:
     """`branches` copies of a batch's state side by side, branch-major, for `Session.fork`."""
     # Every copy starts where this one stands, so a forked session's branches share a history
     # and diverge only under their own stimuli.
-    wide = ("v", "ge", "gi", "gs", "gb", "m", "pending", "pending_b", "pending_s", "x", "x2",
+    wide = ("v", "ge", "gi", "gs", "gb", "pending_b", "pending_s", "x", "x2",
             "ref")  # fmt: skip
     rep = lambda name, axis: torch.cat([getattr(state, name)] * branches, dim=axis)  # noqa: E731 - a local alias
     return replace(
@@ -425,9 +458,11 @@ class Context:
     grad_col: torch.Tensor  # (n,) int32, a cell's graded row or -1; then its targets' CSR
     grad_ptr: torch.Tensor
     grad_pre: torch.Tensor
-    grad_edge: torch.Tensor
+    grad_w: torch.Tensor  # the graded in-edges' fast and slow weights, inline
+    grad_ws: torch.Tensor
+    grad_pc: torch.Tensor  # their plastic columns, empty when no run is plastic
     rule: RuleState | None  # the kernel advances the rule itself when a session hands one over
-    plastic_col: torch.Tensor  # empty when no run is plastic
+    plastic_col: torch.Tensor  # per pushed edge, empty when no run is plastic
     eff: torch.Tensor  # (P, B) float32, resident: `launch` scatters a run's updates into it
     cap_out: int
     packed: dict  # (steps, trial0) -> the per-run Consts struct for a window with that shape
@@ -467,7 +502,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     runs = [runs[k] for k in order]  # state rows are in sorted order
     dtype = torch.float64 if precision == "f64" else torch.float32
     table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
-    senders, grad_col, grad_ptr, grad_pre, grad_edge = graded_gather(c)
+    senders, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, _ = graded_gather(c)
     if state is None:
         state = new_state(n, runs, precision, table, table_col, order, senders.size)
     lengths, trial0 = lengths[order], np.array([r.trial0 for r in runs])
@@ -488,14 +523,14 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     probe_col[probes] = np.arange(len(probes))
     cap_out = min(CAP_OUT, RECORD_BUDGET // b)
     i32 = lambda *shape: torch.empty(shape, dtype=torch.int32, device="cuda")  # noqa: E731 - a local alias
-    fast, _ = lif.routed(c)
-    plastic_col, eff = _plastic(runs, fast.size, b)
+    plastic_col, grad_pc, eff = _plastic(c, runs, b)
     return Context(
         c, runs, order, precision, state, lengths, trial0, t_max, table, list(table_col),
         torch.from_numpy(live).cuda(), force_ptr, force_nrn, frozen, probes, probe_col,
         torch.from_numpy(probe_col).cuda(), torch.from_numpy(drive_col).cuda(),
         torch.from_numpy(drive_g).to(dtype).cuda(), _upload(grad_col), _upload(grad_ptr),
-        _upload(grad_pre), _upload(grad_edge), rule, plastic_col, eff, cap_out, {},
+        _upload(grad_pre), _upload(grad_w), _upload(grad_ws), grad_pc, rule, plastic_col, eff,
+        cap_out, {},
         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
         torch.zeros(n * b, dtype=torch.int64, device="cuda"), i32(EV_CAP), i32(EV_CAP),
         torch.empty(EV_CAP, dtype=torch.float32, device="cuda"),
@@ -580,15 +615,15 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     ctx.ev_n.zero_()
     out_n, overflow = ctx.meta[0], ctx.meta[1]
     ext().run(
-        _upload(c.ptr), _upload(c.post), _upload(lif.routed(c)[0]), _upload(lif.routed(c)[1]),
+        *(_upload(a) for a in pushed(c)[:4]),
         consts, live, p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, state.step, ctx.table,
-        _upload(c.modulatory),
-        state.v, state.ge, state.gi, state.gs, state.gb, state.m,
-        state.pending, state.pending_b, state.pending_s, state.x, state.x2, state.ref,
+        state.v, state.ge, state.gi, state.gs, state.gb,
+        state.pending_b, state.pending_s, state.x, state.x2, state.ref,
         ctx.frozen, force_ptr, ctx.force_nrn, state.ring, state.ring_x, state.ring_x2,
         state.ring_n, ctx.head, ctx.ev_next, ctx.ev_k, ctx.ev_w, ctx.ev_x, ctx.ev_n,
         ctx.probe_col_dev, v_out, g_out, ctx.out_rec[0], ctx.out_rec[1], out_n, overflow,
-        ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_edge,
+        ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
+        ctx.grad_ws, ctx.grad_pc,
         state.gdrive, ctx.plastic_col, ctx.eff,
         [] if ctx.rule is None else ctx.rule.tensors,
         0.0 if ctx.rule is None else ctx.rule.t_ms,

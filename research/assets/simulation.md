@@ -45,3 +45,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [docs/plans/2026-09-18-part-b.md](../../docs/plans/2026-09-18-part-b.md) | plan, part B's one-barrier kernel | 16,307 |
 | [data/gpu-rows-s0.log](../../data/gpu-rows-s0.log) | run record, part B's S0 rows | 1,326 |
 | [data/gpu-rows-s0.json](../../data/gpu-rows-s0.json) | source/derived dataset, part B's S0 rows | 1,339 |
+| [data/gpu-hashes-s0.log](../../data/gpu-hashes-s0.log) | run record, part B's reference hashes before S1 | 493 |
+| [data/gpu-hashes-s1.log](../../data/gpu-hashes-s1.log) | run record, S1 against S0, byte-identical | 1,033 |
+| [data/gpu-rows-s1.log](../../data/gpu-rows-s1.log) | run record, part B's S1 rows | 1,326 |
+| [data/gpu-rows-s1.json](../../data/gpu-rows-s1.json) | source/derived dataset, part B's S1 rows | 1,338 |
