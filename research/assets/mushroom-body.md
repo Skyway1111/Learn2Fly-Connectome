@@ -257,6 +257,26 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/tests-13a.log](../../data/tests-13a.log) | run record, the suite at 13A's code | 886 |
 | [research/assets/bundles/loop-13a.json](../../research/assets/bundles/loop-13a.json) | result bundle, 13A's eleven files with their copies | 5,628 |
 | [data/papers/springer-2021/springer-2021.pdf](../../data/papers/springer-2021/springer-2021.pdf) | source paper, eqs 1 to 9 of the comparator `benchmark.Springer` runs | 1,459,696 |
+| [data/teacher-14.log](../../data/teacher-14.log) | run record, 14's six blocks at twelve individuals, one code | 322,792 |
+| [data/teacher-14-diagnose.log](../../data/teacher-14-diagnose.log) | run record, the diagnostics rerun at the final code | 8,658 |
+| [data/teacher-14-census.log](../../data/teacher-14-census.log) | run record, the census alone | 9,273 |
+| [data/teacher-14-launch.log](../../data/teacher-14-launch.log) | run record, the calibration and the launches, development | 12,252 |
+| [data/teacher-14-responses.log](../../data/teacher-14-responses.log) | run record, the reads, development | 36,587 |
+| [data/teacher-14-smoke.log](../../data/teacher-14-smoke.log) | run record, the eight arms at two individuals | 226,295 |
+| [data/teacher-14-ns.json](../../data/teacher-14-ns.json) | source/derived dataset, the solved light per route and type | 317 |
+| [data/teacher-14-census.parquet](../../data/teacher-14-census.parquet) | source/derived dataset, the hop shares and the GRN drives | 11,051 |
+| [data/teacher-14-calibrate.parquet](../../data/teacher-14-calibrate.parquet) | source/derived dataset, the light and the counts across the train | 8,414 |
+| [data/teacher-14-launch.parquet](../../data/teacher-14-launch.parquet) | source/derived dataset, the launch reads on both routes | 35,682 |
+| [data/teacher-14-responses.parquet](../../data/teacher-14-responses.parquet) | source/derived dataset, the DAN reads per cell before and after A's reward | 74,800 |
+| [data/teacher-14-writes.parquet](../../data/teacher-14-writes.parquet) | source/derived dataset, every read's write and dose | 14,112 |
+| [data/teacher-14-reads.parquet](../../data/teacher-14-reads.parquet) | source/derived dataset, every live and twin read on the eight arms | 670,273 |
+| [data/teacher-14-summary.parquet](../../data/teacher-14-summary.parquet) | source/derived dataset, every arm's metrics with intervals | 6,997 |
+| [data/teacher-14-dans.parquet](../../data/teacher-14-dans.parquet) | source/derived dataset, the DAN reads per type per trial on the eight arms | 380,925 |
+| [data/teacher-14-budget.parquet](../../data/teacher-14-budget.parquet) | source/derived dataset, the three budgets and the walls per arm | 3,652 |
+| [data/teacher-14-diagnose.parquet](../../data/teacher-14-diagnose.parquet) | source/derived dataset, A's reward episode's write by group under the light | 4,647 |
+| [data/tests-14.log](../../data/tests-14.log) | run record, the suite and the lint gate at 14's code | 993 |
+| [data/physiology-14.log](../../data/physiology-14.log) | run record, the scorecard at 14's code | 2,327 |
+| [research/assets/bundles/teacher-14.json](../../research/assets/bundles/teacher-14.json) | result bundle, 14's files with their copies | 8,492 |
 | [data/benchmark-19a.log](../../data/benchmark-19a.log) | run record, 19A's four blocks at twelve individuals | 103,993 |
 | [data/benchmark-19a-codes.log](../../data/benchmark-19a-codes.log) | run record, the code table at the final code | 5,264 |
 | [data/benchmark-19a-attempt1.log](../../data/benchmark-19a-attempt1.log) | run record, the first attempt, probes after B's punishment, stopped after the candidate arm | 29,681 |

@@ -1,6 +1,7 @@
 """Step 19A: the old/new/lure baseline, one schedule through the network and every comparator."""
 
 # The record is research/learning/benchmark.md, the plan docs/plans/2026-09-18-benchmark.md.
+# Step 14's teacher enters through `Arm.teacher` and `Arm.route` (teacher.py).
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the schedule, the network's run, the readout, the learners and the verdict
@@ -31,7 +32,7 @@ from learn2fly.learning import (
     retention,
     teaching,
 )
-from learn2fly.learning.conditioning import FORWARD_MS, GAMMA4, ITI_MS
+from learn2fly.learning.conditioning import FORWARD_MS, GAMMA4, ITI_MS, WINDOW_MS
 from learn2fly.learning.plasticity import Rule
 from learn2fly.mushroom_body import kenyon, representation
 from learn2fly.olfaction import operating
@@ -40,7 +41,7 @@ from learn2fly.validation import reflexes
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from learn2fly.core.lif import Params, Stimulus
+    from learn2fly.core.lif import Params, Spikes, Stimulus
 
 SEEDS = 12  # individuals per arm: they estimate uncertainty and never reset between tasks
 CALIBRATION = 1000  # the readout cohort's first seed, naive individuals apart from every stream
@@ -57,6 +58,7 @@ CONTEXT_DECADES = -1.0  # the context odour's dilution against Turner's
 # Two commanded reinforcers on both hemispheres. Aso 2014b: MBON-g4>g1g2 is glutamatergic and
 # drives avoidance, MBON-g1pedc>a/b GABAergic and drives attraction, so approach is -z05 + z11.
 OUTCOMES = {"reward": ("PAM08", "PAM07"), "punishment": ("PPL101",)}
+DAN_TYPES = tuple(teaching.GAMMA_DANS)  # the gamma lobe's six, read per trial by the runner
 US = {"reward": 1, "punishment": -1}
 READOUT = {"MBON05": -1.0, "MBON11": 1.0}
 WRITES = {"MBON05": ("g4",), "MBON11": ("g1", "pedc")}  # where each type's outcome DANs write
@@ -65,6 +67,9 @@ OUTPUT_SPIKES = 1.0  # a working output: each type's naive mean evoked spikes pe
 REVERSALS, EXTINCTION = 4, 6  # B's reward episodes, A's cue-alone exposures
 REST_MS = 600000.0  # between extinction and the recovery test
 GEOMETRY = learning.Geometry(kenyon.ODOUR_MS, 20.0, learning.RECORD.pulses)
+# The window a reward occupies after cue onset, the first pulse to the last burst's end: a
+# trained cue alone is read there for what the reward's absence does to the DANs (step 14).
+OMISSION = (FORWARD_MS, FORWARD_MS + GEOMETRY.pulses[-1] + GEOMETRY.burst_ms)
 # 13A solved its level at the rule's silent start, and at the tonic rest it reads Hige's CS+ four
 # times over, so the level block re-solves the same row at the rest. This is that solve.
 LEVEL_GRID = (1.0, 2.0, 4.0)
@@ -73,6 +78,7 @@ LEVEL_TOL = 0.01  # the declared level against the block's own solve, relative
 # The loop at the stream's operating point: the host at 2 and 10 ms, then the stream's own path,
 # where an unset `RULE_ON_DEVICE` hands the rule to the kernel (teaching.LAUNCH_ARMS).
 LAUNCH = (("2 ms", 2.0, False), ("10 ms", 10.0, False), ("stream path", learning.FINE_MS, None))
+LAUNCH_MS: float | None = None  # the stream's launch length; None, the fine default the kernel takes whole
 # The plan's declared bounds, fixed before the first headline run: a metric at least its floor,
 # at most its ceiling. Acquisition, discrimination and the outcome read their intervals instead.
 FLOORS = {"sparing": 0.8, "reversed": 0.5, "return": 0.5, "extinction": 0.2, "recovery": 0.25,
@@ -208,6 +214,18 @@ def shared(circ: conditioning.Circuit, a: np.ndarray, b: np.ndarray, output: str
     return float(synapses[onto & np.isin(pre, a)].sum() / total) if total else np.nan
 
 
+def written(circ: conditioning.Circuit, change: np.ndarray, cells: np.ndarray,
+            output: str) -> np.ndarray:  # fmt: skip
+    """Per replicate, the synapse-weighted mean of `change` (replicates, edges, compartments) on
+    the edges from `cells` onto the type's two cells over its outcome's compartments, WRITES."""
+    table = circ.plastic
+    onto = np.isin(table.pre.to_numpy(), cells) & np.isin(
+        table.post.to_numpy(), [circ.outputs[output], circ.controls[output]])  # fmt: skip
+    col = [plasticity.COMPARTMENTS.index(x) for x in WRITES[output]]
+    syn = table[list(WRITES[output])].to_numpy()[onto]
+    return (change[:, onto][..., col] * syn).sum((1, 2)) / syn.sum()
+
+
 def population(circ: conditioning.Circuit, code: Codes, keys: Sequence[str]) -> pd.DataFrame:
     """Per cue: the called KCs, their reliability, the weak responders the odour drives itself."""
     kcs = sum(v.size for v in kenyon.kcs(circ.sub).values())
@@ -230,14 +248,84 @@ def population(circ: conditioning.Circuit, code: Codes, keys: Sequence[str]) -> 
 
 
 class Runner(retention.Runner):
-    """retention.Runner under TONIC with no weak stream, and a context odour's drive on demand."""
+    """retention.Runner under TONIC with no weak stream, a context odour's drive on demand, and
+    the teacher: 19A's forced bursts, or step 14's light on the outcome's cells."""
 
     context: Stimulus | None = None
+    launch_ms: float | None = None  # the stream's launch length; None is `trial`'s fine default
+    per_cell: bool = False  # the DAN reads per cell beside the per-type rows
+
+    def __init__(self, *args: object, teacher: dict[str, float] | None = None,
+                 **kw: object) -> None:  # fmt: skip
+        super().__init__(*args, **kw)
+        # The light, nS on every cell of a DAN type over each pulse's burst; None keeps the
+        # commanded bursts. The DAN reads cover DAN_TYPES, the outcome's cells among them.
+        self.teacher = teacher
+        types = self.circ.sub.neurons.type.to_numpy()
+        self.dan_cells = {t: np.flatnonzero(types == t).astype(np.int32) for t in DAN_TYPES}
+        cells = np.concatenate(list(self.dan_cells.values()))
+        self.dan_index = np.full(self.circ.sub.n, -1, np.int64)
+        self.dan_index[cells] = np.arange(cells.size)
+        self.dan_rows: list[dict] = []
+
+    def cue_stimuli(  # noqa: PLR0913 - the base signature, which this overrides
+        self, cells: np.ndarray, dans: np.ndarray, geometry: learning.Geometry, cue_at: float,
+        isi: float | None, p: Params, cue_ms: float | None = None,
+    ) -> list[Stimulus]:  # fmt: skip
+        """The cue, then the forced bursts, or under a teacher the light on each type's cells."""
+        out = super().cue_stimuli(cells, dans, geometry, cue_at, isi, p, cue_ms)
+        if isi is None or self.teacher is None:
+            return out
+        types = self.circ.sub.neurons.type.to_numpy()[dans]
+        if missing := set(types) - set(self.teacher):
+            msg = f"no light solved for {sorted(missing)}"
+            raise ValueError(msg)
+        onsets = cue_at + isi + np.array(geometry.pulses)
+        return [*(s for s in out if not s.driven),
+                *(lif.Stimulus(dans[types == t], 0.0, at, at + geometry.burst_ms,
+                               conductance_ns=self.teacher[t])
+                  for t in dict.fromkeys(types) for at in onsets)]  # fmt: skip
+
+    def pulse_window(self) -> float:
+        """Under the light a pulse's spikes are counted over the light's own extent."""
+        return self.geometry.burst_ms if self.teacher is not None else super().pulse_window()
 
     def background(self, comp: plasticity.Compartments, n: int, ms: float,
                    stims: Sequence[Stimulus] = ()) -> list[Stimulus]:  # fmt: skip
         out = super().background(comp, n, ms, stims)
         return out if self.context is None else [*out, replace(self.context, t1_ms=ms)]
+
+    def dan_reads(  # noqa: PLR0913 - the base signature, which this overrides
+        self, record: Sequence[Spikes], run: int, cue: float, onsets: np.ndarray, window: float,
+        **key: object,
+    ) -> None:  # fmt: skip
+        """Per DAN type, spikes per cell in the cue window, per pulse, in the reward's window
+        and over the read; under `per_cell` each cell's row beside its type's, `cell` -1."""
+        del run  # `key` carries the seed
+        t = np.concatenate([s.t_ms for s in record])
+        k = self.dan_index[np.concatenate([s.neuron for s in record])]
+        t, k = t[k >= 0], k[k >= 0]
+        windows = {"cue": (cue, cue + WINDOW_MS),
+                   **{f"pulse{j + 1}": (at, at + window) for j, at in enumerate(onsets[:4])},
+                   "omission": (cue + OMISSION[0], cue + OMISSION[1]),
+                   "read": (cue, cue + OMISSION[1])}  # fmt: skip
+        counts = {name: np.bincount(k[(t >= a) & (t < b)], minlength=self.dan_index.max() + 1)
+                  for name, (a, b) in windows.items()}  # fmt: skip
+        for name, cells in self.dan_cells.items():
+            if not cells.size:
+                continue
+            at = self.dan_index[cells]
+            per = {w: counts[w][at] if w in counts else np.full(cells.size, np.nan)
+                   for w in ("cue", "pulse1", "pulse2", "pulse3", "pulse4", "omission", "read")}
+            self.dan_rows.append({**key, "type": name, "cells": cells.size, "cell": -1,
+                                  **{w: float(v.mean()) for w, v in per.items()}})  # fmt: skip
+            if self.per_cell:
+                self.dan_rows += [{**key, "type": name, "cells": 1, "cell": int(cell),
+                                   **{w: float(v[j]) for w, v in per.items()}}
+                                  for j, cell in enumerate(cells)]  # fmt: skip
+
+    def dan_frame(self) -> pd.DataFrame:
+        return pd.DataFrame(self.dan_rows)
 
 
 class Arm(NamedTuple):
@@ -246,6 +334,8 @@ class Arm(NamedTuple):
     rule: dict
     sections: tuple[str, ...]
     jitter: float = 0.0
+    route: str = "inhibitory"  # MBON05's DAN edges, `loop.RECEPTORS`
+    teacher: dict[str, float] | None = None  # the light, nS per DAN type; None, the forced burst
 
 
 BOTH = ("adversarial", "load")
@@ -262,10 +352,12 @@ def arms() -> list[Arm]:
 
 
 def configured(circ: conditioning.Circuit, arm: Arm) -> tuple[dict, conditioning.Circuit]:
-    """The arm's route table and circuit, the APL-to-MBON weight at `loop.APL_AT` with a level."""
-    if arm.level is None:
-        return lif.ROUTES, circ
-    return loop.level_table(arm.level), circ._replace(sub=loop.apl_graph(circ.sub, loop.APL_AT))
+    """The arm's route table and circuit: the APL-to-MBON weight at `loop.APL_AT` with a level,
+    and MBON05's DAN edges on the arm's receptor route."""
+    sub = circ.sub if arm.level is None else loop.apl_graph(circ.sub, loop.APL_AT)
+    sub = loop.receptor_graph(sub, loop.RECEPTORS[arm.route])
+    table = lif.ROUTES if arm.level is None else loop.level_table(arm.level)
+    return table, circ if sub is circ.sub else circ._replace(sub=sub)
 
 
 def start_of(rule: dict) -> float:
@@ -308,7 +400,7 @@ def cues(circ: conditioning.Circuit, named: set[str], code: Codes, jitter: float
 
 def individuals(  # noqa: PLR0913 - the circuit, the rules, the rule, the cues and the cohort
     circ: conditioning.Circuit, p: Params, rule: Rule, presented: dict[str, interference.Cue],
-    seeds: int, first: int, name: str,
+    seeds: int, first: int, name: str, teacher: dict[str, float] | None = None,
 ) -> Runner:  # fmt: skip
     """`seeds` individuals from seed `first` after the tonic run-in, every cue registered; a
     twinned rule (`rule_at`) runs each individual's frozen twin beside it as run `seeds` on."""
@@ -318,7 +410,9 @@ def individuals(  # noqa: PLR0913 - the circuit, the rules, the rule, the cues a
         msg = f"{name}: a rule of {rule.w.shape[0]} replicates for {seeds} individuals"
         raise ValueError(msg)
     runner = Runner(circ, p, seeds * copies, rule, listed[0].cells, circ.dans, GEOMETRY, name,
-                    cues=listed, weak_hz=0.0, weak_cells=np.empty(0, np.int64))  # fmt: skip
+                    cues=listed, weak_hz=0.0, weak_cells=np.empty(0, np.int64),
+                    teacher=teacher)  # fmt: skip
+    runner.launch_ms = LAUNCH_MS
     runner.brain = session.Session(circ.sub, p, list(range(first, first + seeds)) * copies, rule)
     ms = learning.RUN_IN_MS
     if any(s.censored for s in runner.brain.run(ms, runner.background(rule.comp, circ.sub.n, ms))):
@@ -355,8 +449,8 @@ def run(runner: Runner, steps: Sequence[Step], code: Codes, dans: dict[str, np.n
             if pair:
                 runner.dans = dans[step.outcome]
             runner.trial(key, "pairing" if pair else "test", FORWARD_MS if pair else None,
-                         cells=code.cells[key], fine=True, label=step.label,
-                         outcome=step.outcome or "none")  # fmt: skip
+                         cells=code.cells[key], fine=True, launch_ms=runner.launch_ms,
+                         label=step.label, outcome=step.outcome or "none")  # fmt: skip
     return runner.frame()
 
 
@@ -783,23 +877,24 @@ def level_block(c: connectome.Connectome, circ: conditioning.Circuit, p: Params,
     return rows, runs
 
 
-def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, the codes, the glomeruli
+def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, the codes, the glomeruli, the arm
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, code: Codes,
-    named: set[str],
+    named: set[str], arm: Arm = CANDIDATE,
 ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
-    """The candidate's first pairing and test of A at each LAUNCH arm from one state."""
-    table, run_circ = configured(circ, CANDIDATE)
+    """The arm's first pairing and test of A at each LAUNCH arm from one state."""
+    table, run_circ = configured(circ, arm)
     presented = {A: cues(run_circ, named, code)[A]}
     edges = retention.cued(run_circ, code.cells[A])
     col = plasticity.COMPARTMENTS.index(GAMMA4)
-    print(f"\n== launch: A's pairing and test at {[a for a, _, _ in LAUNCH]} from one state, "
-          f"level {CANDIDATE.level:g}, TONIC, {seeds} individuals")  # fmt: skip
+    print(f"\n== launch, {arm.name}: A's pairing and test at {[a for a, _, _ in LAUNCH]} from one "
+          f"state, level {arm.level:g}, {arm.route} route, TONIC, {seeds} individuals; the "
+          f"teacher {'the forced burst' if arm.teacher is None else arm.teacher}")  # fmt: skip
     was, frames, logw = parallel.RULE_ON_DEVICE, [], {}
     try:
         with operating.routes(table):
             comp = learning.comps(c, run_circ)
-            runner = individuals(run_circ, p, rule_at(comp, seeds, CANDIDATE.rule, frozen=False),
-                                 presented, seeds, 0, "launch")  # fmt: skip
+            runner = individuals(run_circ, p, rule_at(comp, seeds, arm.rule, frozen=False),
+                                 presented, seeds, 0, "launch", teacher=arm.teacher)  # fmt: skip
             runner.dans = run_circ.sub.select(list(OUTCOMES["reward"]))
             runner.mark()
             for name, ms, device in LAUNCH:
@@ -840,8 +935,9 @@ def delivered(df: pd.DataFrame, dans: dict[str, np.ndarray]) -> pd.DataFrame:
 def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, the arm and its inputs
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, arm: Arm,
     code: Codes, named: set[str], readouts: dict,
-) -> tuple[learning.Bounds, pd.DataFrame, pd.DataFrame]:  # fmt: skip
-    """One arm: its readout's naive cohort where none is cached, then the live and twin stream."""
+) -> tuple[learning.Bounds, pd.DataFrame, pd.DataFrame, pd.DataFrame]:  # fmt: skip
+    """One arm: its readout's naive cohort where none is cached, then the live and twin stream;
+    the rows, the reads, the cohort's reads and the DAN reads per trial."""
     load, novel, context = draw()
     table, run_circ = configured(circ, arm)
     comp = learning.comps(c, run_circ)
@@ -851,11 +947,14 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
     steps = schedule(load, novel, arm.sections)
     learning.identity(run_circ, p, arm.rule, block=f"stream {arm.name}", level=arm.level,
                       frame=kenyon.FRAME, start=start_of(arm.rule), jitter=arm.jitter,
-                      sections=arm.sections)  # fmt: skip
+                      sections=arm.sections, route=arm.route, teacher=arm.teacher,
+                      tonic_dan_hz=learning.TONIC["dan_hz"])  # fmt: skip
     rows: learning.Bounds = []
     with operating.routes(table):
-        key = (arm.level, plasticity.rule_hash(arm.rule))
-        if key not in readouts:  # the readout is the configuration's, calibrated on naive reads
+        # The readout is the configuration's, calibrated on naive reads, which the teacher never
+        # enters: a probe delivers no reinforcement, so the key is the level, the rule, the route.
+        key = (arm.level, plasticity.rule_hash(arm.rule), arm.route)
+        if key not in readouts:
             cohort = individuals(run_circ, p, rule_at(comp, seeds, arm.rule, frozen=False),
                                  cues(run_circ, named, code), seeds, CALIBRATION,
                                  f"{arm.name} readout")  # fmt: skip
@@ -868,9 +967,12 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
         rule = rule_at(comp, seeds, arm.rule, twin=True)
         start = rule.w.copy()
         runner = individuals(run_circ, p, rule, cues(run_circ, named, code, arm.jitter), seeds,
-                             0, arm.name)  # fmt: skip
+                             0, arm.name, teacher=arm.teacher)  # fmt: skip
         frame = run(runner, steps, code, dans, drive)
         twins = frame.seed >= seeds
+        dan_reads = runner.dan_frame().assign(learner=arm.name)
+        dan_reads["twin"] = dan_reads.seed >= seeds
+        dan_reads.loc[dan_reads.twin, "seed"] -= seeds
         got = {False: frame[~twins],
                True: frame[twins].assign(seed=frame.seed[twins] - seeds,
                                          block=f"{arm.name} twin")}  # fmt: skip
@@ -914,7 +1016,7 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
                                                        values="value", sort=False)  # fmt: skip
     print("the snapshot probes, Delta d per cue, diagnostic and never retrievals:")
     learning.show(probes, 3)
-    return rows, reads.assign(learner=arm.name), naive.assign(learner=arm.name)
+    return rows, reads.assign(learner=arm.name), naive.assign(learner=arm.name), dan_reads
 
 
 def comparators(c: connectome.Connectome, circ: conditioning.Circuit, code: Codes,
@@ -968,16 +1070,17 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
     print(f"\n== stream: A {A}, the lure {LURE}, B {B}; load cues {load}; novel lures {novel}; "
           f"context {context} at {CONTEXT_DECADES:+g} decade; {seeds} individuals")  # fmt: skip
     rows: learning.Bounds = []
-    reads, naive, summaries, walls, readouts = [], [], {}, {}, {}
+    reads, naive, dans, summaries, walls, readouts = [], [], [], {}, {}, {}
     for arm in arms():
         if chosen is not None and arm.name not in chosen:
             continue
         started = time.perf_counter()
-        got, table, cohort = network(c, circ, p, seeds, arm, code, named, readouts)
+        got, table, cohort, dan_reads = network(c, circ, p, seeds, arm, code, named, readouts)
         walls[arm.name] = time.perf_counter() - started
         rows += got
         reads.append(table)
         naive.append(cohort)
+        dans.append(dan_reads)
         summaries[arm.name] = summary(table, load if "load" in arm.sections else [], novel)
         rows += criteria(arm.name, summaries[arm.name], arm.sections)
         print(f"{arm.name}: wall {walls[arm.name]:.0f}s")
@@ -1007,7 +1110,8 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
     learning.show(budget, 1)
     return rows, {"reads": pd.concat(reads, ignore_index=True),
                   "naive": pd.concat(naive, ignore_index=True), "summary": table,
-                  "comparators": others, "budget": budget}  # fmt: skip
+                  "comparators": others, "budget": budget,
+                  "dans": pd.concat(dans, ignore_index=True)}  # fmt: skip
 
 
 def main(seeds: int = SEEDS, only: Sequence[str] | None = None,

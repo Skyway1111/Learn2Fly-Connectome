@@ -1,0 +1,24 @@
+model: revision=74f4de16fa722d104c4e6c64c1ad647071279bde+dirty code=63149a27ab5df28b graph=58341e48b057d6d5 rules=ce1decba5697694d
+PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+input resistance: 12 recorded families (lif.R_IN) read their recording; every other cell R_X_N / input synapses at the geometric mean R x N 4294.6348 GOhm.syn (4294.63 pinned), RMS log10 error 0.313
+  GF             75 MOhm at    18368 input synapses, R x N 1377.56 GOhm.syn
+  PN DM1        598 MOhm at    12876 input synapses, R x N 7699.55 GOhm.syn
+  KC          10000 MOhm at      514 input synapses, R x N 5140.00 GOhm.syn
+  APL           120 MOhm at   117013 input synapses, R x N 14041.56 GOhm.syn
+  T4           5280 MOhm at      246 input synapses, R x N 1298.88 GOhm.syn
+  HS            205 MOhm at    18242 input synapses, R x N 3739.61 GOhm.syn
+  E-PG         2300 MOhm at     4350 input synapses, R x N 10005.00 GOhm.syn
+  P-EN1        2520 MOhm at     2254 input synapses, R x N 5680.08 GOhm.syn
+  P-EN2        3300 MOhm at     1828 input synapses, R x N 6030.75 GOhm.syn
+  MBON-a3       926 MOhm at     6028 input synapses, R x N 5581.93 GOhm.syn
+  DNp03         281 MOhm at     9382 input synapses, R x N 2636.48 GOhm.syn
+  LN           2000 MOhm at     1050 input synapses, R x N 2099.00 GOhm.syn
+
+  gate on 6 seeds, held-out on 3, waveform on 24, propagation on 6
+
+                  gate checks failed           held-out BA          GF R2 r/v 40   LC4 decay ms r/v 20        propagation BA              Spearman           IS-P misses   picrotoxin censored          E-PG ignites         P-EN2 ignites  LC4 decay recorded
+model: revision=74f4de16fa722d104c4e6c64c1ad647071279bde+dirty code=556c05894cc7b604 graph=58341e48b057d6d5 rules=ce1decba5697694d
+model: revision=74f4de16fa722d104c4e6c64c1ad647071279bde+dirty code=556c05894cc7b604 graph=3798d8491ad601b8 rules=ce1decba5697694d
+  PARAMS                          17                 0.522                  0.52                    10                 0.723                 0.529                     3                     6                    0%                    0%                   9
+
+351s

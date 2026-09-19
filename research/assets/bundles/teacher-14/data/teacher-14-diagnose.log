@@ -1,0 +1,120 @@
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+model: revision=74f4de16fa722d104c4e6c64c1ad647071279bde+dirty code=556c05894cc7b604 graph=27e368cac915e7ba rules=fb5b929b1e690c45
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== diagnose: continued rewriting taken apart, each diagnostic its own table
+
+1. feedback: the light against the clamp at fixed induction, and the reward's write with MBON05 release-blocked against none, per route:
+  metric                  acquisition  discrimination   lure  sparing  extinction  recovery  novel lures
+  learner                                                                                               
+  clamped, inhibitory           0.608           0.099  0.837    0.082       0.116     3.951        0.544
+  autonomous, inhibitory        0.615           0.085  0.861    0.012       0.019    26.602        0.433
+  clamped, excitatory           0.608           0.099  0.837    0.082       0.116     3.951        0.544
+  autonomous, excitatory        0.615           0.085  0.861    0.012       0.056     9.534        0.433
+  silenced                      none   MBON05  all three
+  route      label                                      
+  inhibitory A reward       -0.10793 -0.10845   -0.10845
+             A acquired      0.00075  0.00075    0.00075
+             A reward again -0.10408 -0.10395   -0.10396
+  excitatory A reward       -0.10774 -0.10757   -0.10757
+             A acquired      0.00076  0.00075    0.00075
+             A reward again -0.10342 -0.10309   -0.10310
+
+2. induction selectivity: M2-both against the rule under the light, and A's reward episode's write by group, the weak responders beside the called cells and the lure:
+  metric                      acquisition  discrimination   lure  sparing  extinction  recovery  novel lures
+  learner                                                                                                   
+  autonomous, inhibitory            0.615           0.085  0.861    0.012       0.019    26.602        0.433
+  autonomous, inhibitory, M2        0.673           0.128  0.810   -0.022      -0.245    -0.545        0.511
+  autonomous, excitatory            0.615           0.085  0.861    0.012       0.056     9.534        0.433
+  autonomous, excitatory, M2        0.673           0.128  0.810   -0.022      -0.245    -0.545        0.512
+  group                        called    weak  silent  weak of called
+  route      induction output                                        
+  inhibitory rule      MBON05 -0.1103 -0.0063  0.0002          0.0575
+                       MBON11  0.0000  0.0000 -0.0000          0.0003
+             M2-both   MBON05 -0.1104 -0.0090 -0.0023          0.0813
+                       MBON11  0.0000 -0.0000 -0.0000          0.0005
+  excitatory rule      MBON05 -0.1097 -0.0063  0.0002          0.0574
+                       MBON11  0.0000  0.0000 -0.0000          0.0003
+             M2-both   MBON05 -0.1097 -0.0089 -0.0022          0.0810
+                       MBON11  0.0000 -0.0000 -0.0000          0.0005
+
+3. context representation: A's DAN pattern under the reduced context odour against none, per cell, the light on each route with nothing silenced:
+                       mean  largest
+  route      type                   
+  excitatory PAM01   0.0000      0.0
+             PAM07  -0.0833      1.0
+             PAM08  -0.0200      1.0
+             PAM12   0.0000      0.0
+             PPL101  0.0000      0.0
+             PPL103  0.0000      0.0
+  inhibitory PAM01   0.0000      0.0
+             PAM07   0.0000      0.0
+             PAM08   0.0000      0.0
+             PAM12   0.0000      0.0
+             PPL101  0.0000      0.0
+             PPL103  0.0000      0.0
+
+4. output calibration: the light at 13A's level against the rest's, and the reward's write and the DAN reads with MBON05 at Hafez's 926 MOhm against the anatomy rule:
+  metric                           acquisition  discrimination   lure  sparing  extinction  recovery  novel lures
+  learner                                                                                                        
+  autonomous, inhibitory                 0.615           0.085  0.861    0.012       0.019    26.602        0.433
+  autonomous, inhibitory, bracket        0.543           0.008  0.985    0.382       0.048    -0.264        0.675
+  autonomous, excitatory                 0.615           0.085  0.861    0.012       0.056     9.534        0.433
+  autonomous, excitatory, bracket        0.557          -0.013  1.024    0.495       0.042    -0.898        0.687
+  resistance                 anatomy rule  Hafez 2023
+  route      label                                   
+  inhibitory A naive              0.00010     0.00010
+             A reward            -0.10793    -0.10377
+             A acquired           0.00075     0.00072
+             A reward again      -0.10408    -0.10111
+  excitatory A naive              0.00010     0.00005
+             A reward            -0.10774    -0.11005
+             A acquired           0.00076     0.00078
+             A reward again      -0.10342    -0.10447
+  resistance                        Hafez 2023  anatomy rule
+  route      label          type                            
+  excitatory A reward       PAM01        0.219         0.219
+                            PAM07       16.568        16.018
+                            PAM08       15.905        15.821
+                            PAM12        0.180         0.180
+                            PPL101       0.208         0.208
+                            PPL103       0.271         0.271
+             A reward again PAM01        0.219         0.219
+                            PAM07       16.390        15.973
+                            PAM08       15.873        15.815
+                            PAM12        0.180         0.180
+                            PPL101       0.208         0.208
+                            PPL103       0.271         0.271
+  inhibitory A reward       PAM01        0.219         0.219
+                            PAM07       15.765        16.199
+                            PAM08       15.749        15.827
+                            PAM12        0.180         0.180
+                            PPL101       0.208         0.208
+                            PPL103       0.271         0.271
+             A reward again PAM01        0.219         0.219
+                            PAM07       15.905        16.235
+                            PAM08       15.778        15.830
+                            PAM12        0.180         0.180
+                            PPL101       0.208         0.208
+                            PPL103       0.271         0.271
+
+the diagnostics ranked by how far each moves A's reward write on its cued gamma-4 strength at the same route:
+                                  move of the reward's write, log strength
+  diagnostic                                                              
+  output calibration, inhibitory                                   0.00416
+  context, inhibitory                                              0.00299
+  context, excitatory                                              0.00298
+  output calibration, excitatory                                  -0.00230
+  feedback, inhibitory                                            -0.00052
+  feedback, excitatory                                             0.00018
+  induction, inhibitory                                           -0.00004
+  induction, excitatory                                           -0.00002
+diagnose block wall 65s
+
+Declared bounds:
+  holds: diagnose: block ran
+  holds: diagnose: the diagnostic moving the reward's write most is output calibration, inhibitory, +0.00416 in log strength
+  holds: diagnose: context, excitatory: A's DAN pattern under the context odour differs from none by 1 spikes per cell at most; the odour's own drive of MBON05 on this route, not a context pathway
+  holds: diagnose: context, inhibitory: A's DAN pattern under the context odour differs from none by 0 spikes per cell at most; identical, the named absence of a context pathway, step 16's
+
+106s; exit 0; 4/4 declared bounds hold

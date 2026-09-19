@@ -82,6 +82,15 @@ held-out mean. Historical scores cannot be combined into one model's validation 
   generator reaches his f-V, a more remote SIZ does not help, and the sodium-shift term that
   comes nearest widens the uEPSP to 45 ms against 26. The roadmap's third branch.
   [PN measurement](../olfaction/pn-measurement.md).
+- Step 14, the teacher: no gustatory route reaches the reward's or the punishment's DANs above
+  2.6e-4 of their input within three synapses and the whole brain live under the GRNs evokes no
+  DAN spike, so the light on the DAN membrane is the declared entry. One conductance per DAN
+  type, solved on the frozen twin, delivers Hige's 16.2 spikes per cell on the first pulse, the
+  loop converges under it, and on the stream the light reproduces the clamp within a spike per
+  read, A's acquisition 0.615 against 0.608. MBON05's feedback moves the next write by under
+  0.3% and no omission signal exists at the rest level; output calibration ranks first among
+  the diagnostics, and 13A's level on the excitatory route is the one arm with an omission
+  signal, where the lure reads as A. [The teacher](../learning/teacher.md).
 - Step 9R, model selection: no causal M1 predicts Handler's DopR1 rows without a refit. The
   admitted variant holds M0's 21 of 32 held-out rows and, on the network at matched acquisition,
   writes 1.36 times M0's share into weak responders. M2-latent carries retrievable content,

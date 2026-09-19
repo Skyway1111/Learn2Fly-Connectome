@@ -870,3 +870,21 @@ warp-uniform branch gave the rows above. The lane's register budget is the other
 gpu-findings.md: the inbox's table and flags took the PLAIN lane from 72 to 80 registers and the
 FULL lane to the 128 cap before the flags moved into the table and the block's constants into
 shared memory.
+
+## Step 14, the teacher
+
+Step 14, 2026-09-19, one RTX 5080 with no other agent, on part B's kernel, twelve individuals
+unless labelled. The light adds nothing to an arm's wall, 333 s against the clamp's 338 s, since
+the kernel already carries every DAN's membrane; the bracket arms at 13A's level cost more,
+since MBON05 at 41 spikes per odour fills the inbox.
+
+| Run | Wall | Evidence |
+|---|---:|---|
+| `python -m learn2fly.learning.teacher --blocks census`, six seeds on the whole brain | 32 s | `data/teacher-14.log` |
+| `--blocks calibrate`, 108 keyed pairing trials of six brains, head only | 33 s | `data/teacher-14.log` |
+| `--blocks launch`, both routes | 61 s | `data/teacher-14.log` |
+| `--blocks responses`, ten sequences of eight trials at six individuals | 153 s | `data/teacher-14.log` |
+| `--blocks stream`, eight arms with their twins | 3,271 s; 333 to 352 s a rule arm, 362 and 395 s M2-both, 428 and 561 s the bracket | `data/teacher-14.log` |
+| `--blocks diagnose`, four reward episodes at twelve individuals | 53 s | `data/teacher-14-diagnose.log` |
+| `--blocks stream --seeds 2`, the smoke | 1,149 s | `data/teacher-14-smoke.log` |
+| `python -m pytest tests/test_teacher.py`, 8 tests | 5 s | the light, its count, the solve, the hops, the window, the arms |

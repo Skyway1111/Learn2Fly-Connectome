@@ -60,8 +60,12 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A and 9R are in [history.md](history.md).
-14 runs now, and 13B and 15 to 19C wait. 9R left `plasticity.RULE` in place: no M1 variant improved
+Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A, 9R and 14 are in [history.md](history.md).
+13B and 15 to 19C wait. 14 took its third branch: MBON05's feedback moves the next write by under
+0.3% at the rest level and no omission signal exists there, so feedback is not the mechanism of
+prediction on this circuit at this operating point, and the output's calibration, MBON05's
+resistance and level, ranks first among the diagnostics ([the teacher](research/learning/teacher.md)).
+9R left `plasticity.RULE` in place: no M1 variant improved
 on it, and each of its local persistence candidates holds one constraint the others miss
 ([persistence candidates](research/learning/persistence-candidates.md)). The odour-driven rows run at `kenyon.FRAME`, Inada's
 frame ([KC frame](research/mushroom-body/kc-frame.md)), whose class order stays open on a local
@@ -74,32 +78,13 @@ kept as the host path's history. The GPU work runs beside the numbered steps und
 its rows in [benchmarks](benchmarks.md). "Re-evaluate" means the
 roadmap changes before the next step starts, with the reason recorded in the step's topic document.
 
-### 14. Replace commanded reinforcement with an identified teacher
-
-Enters on 13A's candidate and 19A's stream. Both MBON05-to-DAN receptor routes travel with it,
-since the frozen route holds Cohn's gamma-2 and gamma-3 signs while the excitatory alternative
-holds gamma-4's and gamma-5's, and they give the loop opposite directions: one pairing moves the
-DANs' reinforcement response +0.024 spikes per cell per pulse through the frozen route and -0.324
-through the excitatory one, where the untrained cue alone already drives them to 74.8 spikes, so a
-cue-only read writes. MBON05's output is read under both resistances until one is recorded
-([loop physiology](research/learning/loop-physiology.md)). Connect the identified sensory pathway
-through step 8's loop. Hold induction fixed and compare the clamped teacher with the autonomous
-one on the same measured DAN pattern, then hold the teacher fixed across induction models, so a
-defect in one cannot hide in the other. The induction models are `plasticity.RULE` and 9R's
-M2-both, whose cue-addressed recovery needs neither dopamine nor a context, where Yang's needs both. Read cue, outcome, omission and feedback responses before
-and after learning, and judge whether the population pattern writes the appropriate next update,
-not whether mean dopamine falls. Diagnose continued full-strength rewriting by testing feedback,
-induction selectivity, context representation and output calibration apart; a predicted cue need
-not silence all teaching, and Felsenberg's parallel opposing trace is a gamma-5 read.
-**Complete when** the continuous old/new/lure task runs with circuit-generated teaching, targeted
-feedback interventions change it as predicted, and the physiological configuration stays explicit.
-
 ### 13B. Recurrent physiology beyond the learning loop. Reconstruction track
 
 Central-complex resting activity, then LgAG1, WG4, FR1 and the other unresolved loops, on receptor
 atlases as priors with uncertain routes kept explicit; a stated zero is an exclusion assumption.
 MBON-alpha2sc's routes beyond two synapses belong here: 9R's circuit store needs one to the gamma
-readout's teachers, and the connectome gives none within two.
+readout's teachers, and the connectome gives none within two. MBON05's input resistance belongs
+here too: 14 ranks the output's calibration first among what could make the next write smaller.
 Nothing in 13A to 14 waits on it, and no adoption from them lands without its scorecard.
 **Complete when** one model identity accompanies the complete physiology scorecard, including
 required-silencing failures, picrotoxin, nulls, and the circuits used for learning.
@@ -119,7 +104,9 @@ and a constrained difference is a finding.
 Odour concentration, trial noise and representation reliability run in 19A's benchmark, and odour
 history is next ([the benchmark](research/learning/benchmark.md)), and so is a context input: Yang's
 recovery needs one that reaches PPL1-alpha'2alpha2, and the reduced context odour does not
-([persistence candidates](research/learning/persistence-candidates.md)). The retina and optic lobe,
+([persistence candidates](research/learning/persistence-candidates.md)); under it the DANs' pattern
+is the pattern without it on the frozen route ([the teacher](research/learning/teacher.md)). The
+retina and optic lobe,
 predicting LC4 and LPLC2 from stimulus input rather than imposing them, wait until the olfactory
 result is informative or a task requires vision. **Complete when** new stimulus conditions
 predict intermediate neural activity and preserve the downstream circuit constraints without

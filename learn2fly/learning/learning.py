@@ -321,7 +321,7 @@ class Runner:
             if got[0].censored:
                 break
         rule = brain.rule
-        window = burst(geometry)[-1] + conditioning.PULSE_WINDOW_MS
+        window = self.pulse_window()
         # The whole rule's extremes and bounds, once per trial: they are the same for every row.
         whole = None if read_rule is None else self.extremes(read_rule)
         bounded = (
@@ -337,6 +337,8 @@ class Runner:
             onsets = np.empty(0) if isi_g is None else cue + isi_g + np.array(geometry.pulses)
             record = [got[run] for got in records]
             timing = dan_timing(record, self.dans, onsets, cue, window)
+            self.dan_reads(record, run, cue, onsets, window, arm=arms[g], phase=phase, seed=seed,
+                           trial=self.trials, **key)  # fmt: skip
             if self.block == "launch":
                 timing["dan_endogenous"] = head_endogenous[run]
             rows = conditioning.read(self.circ, head_record[run], cue, head_origin, p,
@@ -357,6 +359,16 @@ class Runner:
                     row["bounded"] = bounded
             self.rows += rows
         self.trials += 1
+
+    def pulse_window(self) -> float:
+        """How long after a pulse's onset a DAN spike is the pulse's: the burst and its tail."""
+        return burst(self.geometry)[-1] + conditioning.PULSE_WINDOW_MS
+
+    def dan_reads(  # noqa: PLR0913 - the trial's records and the labels its rows carry
+        self, record: Sequence[Spikes], run: int, cue: float, onsets: np.ndarray, window: float,
+        **key: object,
+    ) -> None:  # fmt: skip
+        """A subclass reads the DANs of one run from the trial's records; the base reads none."""
 
     def onto(self, output: str, role: str, cells: np.ndarray) -> np.ndarray:
         """Bool per plastic edge: from `cells` onto that output's or control's cell."""

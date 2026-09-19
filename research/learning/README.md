@@ -22,6 +22,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Persistence: the postsynaptic side, state sufficiency, storage against expression](persistence.md).
 - [9R's causal induction: M1's receptor-coupled transduction, its refusals and its misses](causal-induction.md).
 - [9R's persistence candidates: a local protective or latent state, and the circuit store's module rows](persistence-candidates.md).
+- [The teacher, step 14: the light on the DAN membranes against the commanded burst, both receptor routes, the DAN reads and the four diagnostics](teacher.md).
 - [Learning experiment contract and implementation state](experiments.md).
 - [Local learning mechanisms and biological constraints](mechanisms.md).
 - [Representation, interference, and research hypotheses](representation.md).

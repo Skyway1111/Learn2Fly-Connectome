@@ -335,18 +335,20 @@ def groups(net: Network) -> dict[str, np.ndarray]:
     return {name: trials.index[m].to_numpy() for name, m in picked.items()}
 
 
-def episode(c: connectome.Connectome, net: Network, rule: dict, level: float) -> pd.DataFrame:
-    """A's reward episode against A alone from one state: each group's write per output."""
+def episode(c: connectome.Connectome, net: Network, rule: dict, level: float,
+            route: str = "inhibitory", teacher: dict[str, float] | None = None) -> pd.DataFrame:  # fmt: skip
+    """A's reward episode against A alone from one state: each group's write per output; step
+    14 hands the receptor route and the light (`benchmark.Arm`)."""
     # Two branches of one individual share the state and the raster stream, so the difference
     # is what the reward wrote; a readout type's write is over its outcome's compartments.
-    run_circ = net.circ._replace(sub=loop.apl_graph(net.circ.sub, loop.APL_AT))
+    arm = benchmark.Arm("episode", level, rule, benchmark.BOTH, route=route, teacher=teacher)
+    table, run_circ = benchmark.configured(net.circ, arm)
     comp = learning.comps(c, run_circ)
-    table = run_circ.plastic
-    pre, post = table.pre.to_numpy(), table.post.to_numpy()
-    with operating.routes(loop.level_table(level)):
+    with operating.routes(table):
         start = benchmark.rule_at(comp, net.seeds, rule, frozen=False)
         presented = benchmark.cues(run_circ, net.named, net.code)
-        runner = benchmark.individuals(run_circ, net.p, start, presented, net.seeds, 0, "episode")
+        runner = benchmark.individuals(run_circ, net.p, start, presented, net.seeds, 0, "episode",
+                                       teacher=teacher)  # fmt: skip
         before = runner.brain.rule.w.copy()
         runner.fork(2)
         runner.dans = run_circ.sub.select(list(benchmark.OUTCOMES["reward"]))
@@ -356,15 +358,10 @@ def episode(c: connectome.Connectome, net: Network, rule: dict, level: float) ->
     change = np.log(w[0] / before) - np.log(w[1] / before)
     rows = []
     for name, cells in groups(net).items():
-        for output, cols in benchmark.WRITES.items():
-            onto = np.isin(pre, cells) & np.isin(post, [run_circ.outputs[output],
-                                                        run_circ.controls[output]])  # fmt: skip
-            col = [plasticity.COMPARTMENTS.index(x) for x in cols]
-            syn = table[list(cols)].to_numpy()[onto]
-            per = (change[:, onto][..., col] * syn).sum((1, 2)) / syn.sum()
+        for output in benchmark.WRITES:
+            per = benchmark.written(run_circ, change, cells, output)
             rows.append({"group": name, "output": output, "kcs": cells.size,
-                         "synapses": float(syn.sum()), "write": float(per.mean()),
-                         "sd": float(per.std())})  # fmt: skip
+                         "write": float(per.mean()), "sd": float(per.std())})  # fmt: skip
     return pd.DataFrame(rows)
 
 
@@ -403,8 +400,8 @@ def stream_arm(c: connectome.Connectome, net: Network, name: str, rule: dict,
     learning.show(writes.pivot_table(index=["group", "output"], columns="learner", values="write",
                                      sort=False), 4)  # fmt: skip
     arm = benchmark.Arm(name, level, armed, benchmark.BOTH)
-    rows, reads, _naive = benchmark.network(c, net.circ, net.p, net.seeds, arm, net.code,
-                                            net.named, {})  # fmt: skip
+    rows, reads, _naive, _dans = benchmark.network(c, net.circ, net.p, net.seeds, arm, net.code,
+                                                   net.named, {})  # fmt: skip
     load, novel, _ = benchmark.draw()
     table = benchmark.summary(reads, load, novel)
     rows += benchmark.criteria(name, table, arm.sections)
@@ -423,7 +420,8 @@ def stream_block(c: connectome.Connectome, net: Network) -> tuple[learning.Bound
     # bundle is 19A's host-path arm, kept as that engine's history (the GPU-resident plan).
     m0 = episode(c, net, plasticity.RULE, benchmark.REST_LEVEL)
     arm = benchmark.Arm("M0", benchmark.REST_LEVEL, plasticity.RULE, benchmark.BOTH)
-    _, reads, _ = benchmark.network(c, net.circ, net.p, net.seeds, arm, net.code, net.named, {})
+    _, reads, _, _ = benchmark.network(c, net.circ, net.p, net.seeds, arm, net.code, net.named,
+                                       {})  # fmt: skip
     load, novel, _ = benchmark.draw()
     tables = [
         benchmark.summary(reads, load, novel).assign(learner="M0", level=arm.level, scale=1.0)

@@ -1,0 +1,132 @@
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+model: revision=74f4de16fa722d104c4e6c64c1ad647071279bde+dirty code=c589e885c026c3b9 graph=27e368cac915e7ba rules=1a074182e6808cba
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== calibrate: the light per DAN type and route by bisection over (0.0, 16.0) nS, 24 halvings on one keyed raster, the first pulse at Hige S2D's 16.2 spikes per cell within 0.5; the frozen twin at the rest, level 2.002, TONIC, 6 individuals
+the light per route, outcome and type, and the delivered count per cell per pulse across the train at that light and under the cue alone:
+                                   ns  cells  pulse1 at ns  pulse2 at ns  pulse3 at ns  pulse4 at ns  pulse1 cue alone  pulse2 cue alone  pulse3 cue alone  pulse4 cue alone
+  route      outcome    type                                                                                                                                                
+  inhibitory reward     PAM08   0.242     50        16.200        15.743        15.763        15.700             0.187             0.220             0.240             0.197
+                        PAM07   0.283     14        16.202        16.250        16.274        16.190             0.155             0.155             0.202             0.179
+             punishment PPL101  4.900      2        16.167        15.500        15.500        15.500             0.333             0.167             0.000             0.000
+  excitatory reward     PAM08   0.242     50        16.200        15.737        15.757        15.680             0.187             0.220             0.240             0.197
+                        PAM07   0.279     14        16.202        15.964        15.964        15.952             0.155             0.155             0.202             0.179
+             punishment PPL101  4.900      2        16.167        15.500        15.500        15.500             0.333             0.167             0.000             0.000
+Hige S2A across the train, held out: (13.3, 11.2, 10.6, 9.9); a constant conductance is a declared reduction of ChR2's kinetics, so the train's decline is its limit
+calibrate block wall 34s
+model: revision=74f4de16fa722d104c4e6c64c1ad647071279bde+dirty code=4dfd7390c2ae120e graph=27e368cac915e7ba rules=5c0699671171b940
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== launch, autonomous, inhibitory: A's pairing and test at ['2 ms', '10 ms', 'stream path'] from one state, level 2.002, inhibitory route, TONIC, 6 individuals; the teacher {'PAM08': 0.2422618865966797, 'PAM07': 0.28261661529541016, 'PPL101': 4.8999528884887695}
+                                      spikes_evoked  charge_pc  per_pulse
+  arm         phase   output role                                        
+  10 ms       pairing MBON05 control         3.0000    97.1459    15.9193
+                             output          4.1667    96.2203    15.9193
+                      MBON11 control        10.3333   103.5079    15.9193
+                             output         14.6667   173.6957    15.9193
+              test    MBON05 control         2.3333    83.2630        NaN
+                             output          2.8333    85.1298        NaN
+                      MBON11 control         8.6667   103.1387        NaN
+                             output         14.6667   177.4546        NaN
+  2 ms        pairing MBON05 control         3.0000    97.3573    15.9193
+                             output          4.1667    96.4048    15.9193
+                      MBON11 control        10.3333   103.5944    15.9193
+                             output         14.6667   173.8288    15.9193
+              test    MBON05 control         2.3333    83.2857        NaN
+                             output          2.8333    85.1972        NaN
+                      MBON11 control         8.6667   103.1480        NaN
+                             output         14.8333   177.3882        NaN
+  stream path pairing MBON05 control         3.0000    97.3934    15.9193
+                             output          4.1667    96.4294    15.9193
+                      MBON11 control        10.3333   103.6005    15.9193
+                             output         14.6667   173.8337    15.9193
+              test    MBON05 control         2.3333    83.2889        NaN
+                             output          2.8333    85.2009        NaN
+                      MBON11 control         8.6667   103.1539        NaN
+                             output         14.8333   177.3949        NaN
+launch 10 ms: A's cued gamma-4 mean log strength 1.016707 against 1.016742 at 2 ms
+launch stream path: A's cued gamma-4 mean log strength 1.016742 against 1.016742 at 2 ms
+the pairing's read per launch length, inhibitory route: MBON05's charge and spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and the gamma-4 dose:
+               charge_pc    spikes  per_pulse  g4_strength   g4_dose
+  arm                                                               
+  10 ms        96.220285  4.166667  15.919271     2.922285  7.957426
+  2 ms         96.404846  4.166667  15.919271     2.922292  7.957426
+  stream path  96.429379  4.166667  15.919271     2.922292  7.957426
+
+== launch, autonomous, excitatory: A's pairing and test at ['2 ms', '10 ms', 'stream path'] from one state, level 2.002, excitatory route, TONIC, 6 individuals; the teacher {'PAM08': 0.24200725555419922, 'PAM07': 0.27939701080322266, 'PPL101': 4.8999528884887695}
+                                      spikes_evoked  charge_pc  per_pulse
+  arm         phase   output role                                        
+  10 ms       pairing MBON05 control         3.0000    97.1450    15.8698
+                             output          4.1667    96.2161    15.8698
+                      MBON11 control        10.3333   103.5079    15.8698
+                             output         14.6667   173.6957    15.8698
+              test    MBON05 control         2.3333    83.3305        NaN
+                             output          2.8333    85.1312        NaN
+                      MBON11 control         8.6667   103.1401        NaN
+                             output         14.6667   177.4546        NaN
+  2 ms        pairing MBON05 control         3.0000    97.3564    15.8698
+                             output          4.1667    96.4020    15.8698
+                      MBON11 control        10.3333   103.5944    15.8698
+                             output         14.6667   173.8288    15.8698
+              test    MBON05 control         2.3333    83.3535        NaN
+                             output          2.8333    85.1994        NaN
+                      MBON11 control         8.6667   103.1494        NaN
+                             output         14.8333   177.3882        NaN
+  stream path pairing MBON05 control         3.0000    97.3927    15.8698
+                             output          4.1667    96.4268    15.8698
+                      MBON11 control        10.3333   103.6004    15.8698
+                             output         14.6667   173.8337    15.8698
+              test    MBON05 control         2.3333    83.3568        NaN
+                             output          2.8333    85.2031        NaN
+                      MBON11 control         8.6667   103.1553        NaN
+                             output         14.8333   177.3950        NaN
+launch 10 ms: A's cued gamma-4 mean log strength 1.016935 against 1.016970 at 2 ms
+launch stream path: A's cued gamma-4 mean log strength 1.016970 against 1.016970 at 2 ms
+the pairing's read per launch length, excitatory route: MBON05's charge and spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and the gamma-4 dose:
+               charge_pc    spikes  per_pulse  g4_strength   g4_dose
+  arm                                                               
+  10 ms        96.216147  4.166667  15.869792     2.922122  7.932694
+  2 ms         96.402015  4.166667  15.869792     2.922129  7.932694
+  stream path  96.426793  4.166667  15.869792     2.922129  7.932694
+
+the stream path converges under the light; the stream runs on the kernel
+launch block wall 66s
+
+Declared bounds:
+  holds: calibrate: block ran
+  holds: calibrate inhibitory, PAM08: the light 0.24226 nS delivers 16.200 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate inhibitory, PAM07: the light 0.28262 nS delivers 16.202 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate inhibitory, PPL101: the light 4.9 nS delivers 16.167 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PAM08: the light 0.24201 nS delivers 16.200 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PAM07: the light 0.2794 nS delivers 16.202 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PPL101: the light 4.9 nS delivers 16.167 spikes per cell on the first pulse, 16.2 within 0.5
+  n/a  : calibrate: Hige S2A's decline across the train, 13.3 to 9.9 spikes per pulse, needs ChR2's desensitization, an operation the constant conductance lacks
+  holds: launch: block ran
+  holds: inhibitory: launch: no run censored
+  holds: inhibitory: launch: every strength finite in [0, W_MAX]
+  holds: inhibitory: launch: pairings deliver 15.92 of 16 spikes per cell per pulse, within 0.5
+  holds: inhibitory: launch 10 ms: A's cued mean log strength within 0.001 of 2 ms, gap 3.53e-05
+  holds: inhibitory: launch stream path: A's cued mean log strength within 0.001 of 2 ms, gap 2.61e-09
+  holds: inhibitory: launch 10 ms: MBON05 charge within the 2 ms trial CV 0.0341, relative gap 0.00191
+  holds: inhibitory: launch 10 ms: MBON05 spikes within one of 2 ms, gap 0
+  holds: inhibitory: launch 10 ms: the teaching signal within 0.001 of 2 ms, relative gap 0
+  holds: inhibitory: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms, relative gap 0
+  holds: inhibitory: launch stream path: MBON05 charge within the 2 ms trial CV 0.0341, relative gap 0.000254
+  holds: inhibitory: launch stream path: MBON05 spikes within one of 2 ms, gap 0
+  holds: inhibitory: launch stream path: the teaching signal within 0.001 of 2 ms, relative gap 0
+  holds: inhibitory: launch stream path: the gamma-4 dose within 0.001 of 2 ms, relative gap 0
+  holds: excitatory: launch: no run censored
+  holds: excitatory: launch: every strength finite in [0, W_MAX]
+  holds: excitatory: launch: pairings deliver 15.87 of 16 spikes per cell per pulse, within 0.5
+  holds: excitatory: launch 10 ms: A's cued mean log strength within 0.001 of 2 ms, gap 3.51e-05
+  holds: excitatory: launch stream path: A's cued mean log strength within 0.001 of 2 ms, gap 1.18e-14
+  holds: excitatory: launch 10 ms: MBON05 charge within the 2 ms trial CV 0.0341, relative gap 0.00193
+  holds: excitatory: launch 10 ms: MBON05 spikes within one of 2 ms, gap 0
+  holds: excitatory: launch 10 ms: the teaching signal within 0.001 of 2 ms, relative gap 0
+  holds: excitatory: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms, relative gap 0
+  holds: excitatory: launch stream path: MBON05 charge within the 2 ms trial CV 0.0341, relative gap 0.000257
+  holds: excitatory: launch stream path: MBON05 spikes within one of 2 ms, gap 0
+  holds: excitatory: launch stream path: the teaching signal within 0.001 of 2 ms, relative gap 0
+  holds: excitatory: launch stream path: the gamma-4 dose within 0.001 of 2 ms, relative gap 0
+
+129s; exit 0; 34/34 declared bounds hold, 1 unsupported

@@ -105,6 +105,26 @@ network the protection sharpens discrimination to 0.184 and the latent keeps nov
 0.439. No local state spares A from B's punishment, which cancels A through the shared MBON11
 input. M0 rerun on the kernel's fixed-point sums reproduces 19A's arm to three decimals.
 
+## Step 14. Replace commanded reinforcement with an identified teacher. Complete, 2026-09-19
+
+Recorded in [the teacher](research/learning/teacher.md), bundle `teacher-14`, plan
+[2026-09-19-teacher](docs/plans/2026-09-19-teacher.md). The roadmap's third branch is taken. No
+gustatory route reaches the reward's or the punishment's DANs above 2.6e-4 of their input within
+three synapses, and the whole brain live under the labellar GRNs evokes no DAN spike, so the
+gustatory afferent is unsupported and the light on the DAN membrane is the declared entry. One
+conductance per DAN type, 0.24 and 0.28 nS on PAM08 and PAM07 and 4.9 nS on PPL101, solved on
+the frozen twin, delivers Hige S2D's 16.2 spikes per cell on the first pulse on both receptor
+routes, and the loop converges under it at 2 ms, 10 ms and the kernel's path. On the stream the
+light reproduces the clamp within a spike per read, A's acquisition 0.615 against 0.608, and the
+clamp reproduces 19A to the digit on both routes. MBON05's feedback moves the reward's DAN
+response by 0.04 spikes per cell per pulse across acquisition, backwards on the inhibitory route
+and forwards on the excitatory, and the next write by under 0.3%; no omission signal exists at
+the rest level. The three declared signs hold under the light and under the clamp with the same
+numbers, the rule's own state dependence. Of the four diagnostics, output calibration moves the
+reward's write most, 4% at Hafez's resistance, and 13A's level on the excitatory route is the one
+arm with an omission signal, where the lure reads as A. M2-both under the light keeps 9R's
+discrimination gain, 0.128 against 0.085, and the teacher adds no state.
+
 ## Step 0. Repair the experimental contracts. Complete, 2026-09-17
 
 Recorded in the [review record](research/validation/research-review-2026-09-17.md) and
