@@ -1,0 +1,35 @@
+{
+ "label": "induction-9r",
+ "written": "2026-09-19T00:53:50+00:00",
+ "seeds": null,
+ "files": {
+  "data/selection-9r-m1.log": "8c805482bdc1d2647290703f498b3d59c4b664ed3d1fbb57e78f93b932ce8c05",
+  "data/selection-9r-transduction.parquet": "894dd4497c6f9bafa8447921c105dea7fc655e1647423b417ed79ef2768ab071",
+  "data/selection-9r-module.log": "12ba291ae36e515efef96958ca4bdcb727184f452b6e2f3466b663cab4fec804",
+  "data/selection-9r-voltage-anatomy.parquet": "288be73450c33fb017f98086d2b38bd25aae3f87c539ed7201c3284ce41cb86e",
+  "data/tests-9r.log": "e9ba433049744ac2cd0881faf1d83a630a8be5b8caf0841b3a93c9309a307811"
+ },
+ "identity": [
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=60f1b4f597830bb0 graph=27e368cac915e7ba rules=3f47b6c47e5a15be",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=60f1b4f597830bb0 graph=27e368cac915e7ba rules=5d3f938f54054991",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=60f1b4f597830bb0 graph=27e368cac915e7ba rules=97d958edaaac0e30",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/selection-9r-m1.log": "data/selection-9r-m1.log",
+  "data/selection-9r-transduction.parquet": "data/selection-9r-transduction.parquet",
+  "data/selection-9r-module.log": "data/selection-9r-module.log",
+  "data/selection-9r-voltage-anatomy.parquet": "data/selection-9r-voltage-anatomy.parquet",
+  "data/tests-9r.log": "data/tests-9r.log"
+ },
+ "dirty_patch": "2fe0ca93a1ff7a92505b4039beef80fd79351c48ad74d749d085027abb8baebe"
+}

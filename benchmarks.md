@@ -627,3 +627,55 @@ the whole trial's.
 | `python -m learn2fly.learning.benchmark` | | 5,312 s; level 69, launch 61, candidate 1,387, slow rule 2,051, variable 456, frozen level 585, 13A level 584 | `data/benchmark-19a.log`, bundle `benchmark-19a` |
 | `python -m learn2fly.learning.benchmark --blocks codes` | | 28 s | `data/benchmark-19a-codes.log` |
 | `python -m pytest tests/test_benchmark.py`, 13 tests | | 23 s | The schedule, the readout, the metrics, the three learners, the probe parity on the real circuit |
+
+Performance A1, 2026-09-18, the host trims of
+[the GPU-resident plan](docs/plans/2026-09-18-gpu-resident.md), one RTX 5080 with no other agent.
+The pinned slice is `gpu_probe --hashes`: 19A's 120 s run-in, a test of A, A's reward pairing, a
+lure test and a three-cue snapshot probe at twelve individuals. M0 advances its rule in the kernel
+during heads, and M1 advances it on the host. The pre-A1 reference ran from a worktree of the same
+code with the A1 edits reversed. Spike records and strengths hash identically on all four
+workloads. The read rows agree within 2.4e-7 relative, which is the spread float atomics give
+between two processes.
+
+| Slice | Before | After | Evidence |
+|---|---:|---:|---|
+| M0 | 36.4 s | 34.7 s | `data/gpu-hashes-pre.log`, `data/gpu-hashes-a1.log` |
+| M0's frozen twin | 32.3 s | 16.1 s | A frozen rule skips `observe` and `apply` |
+| M1 | 106.3 s | 62.6 s | `Runner.factors` reduces the whole rule once per trial, and `pairs()` runs only under a latent |
+| M1's frozen twin | 75.4 s | 16.2 s | |
+| All four | 250.4 s | 129.6 s | `python -m learn2fly.validation.gpu_probe --hashes a1 --against pre` |
+
+Performance A2, 2026-09-18, the same slices and machine. The causal rule's event loop runs in the
+kernel (`cuda/causal.cuh`), and the f32 kernel sums events in int64 fixed point. A frozen rule
+runs each experience as one launch, and the dose groups factor the kernel's rule
+(`cuda/phase.cuh`). `auto` keeps the rule in the kernel during the 2 ms heads and on the host
+across coarse launches, and `on` keeps it in the kernel throughout.
+
+| Slice | A1 | Float sums, auto | Fixed point, auto | Per-pair rule, on | Factored rule, on |
+|---|---:|---:|---:|---:|---:|
+| M0 | 34.7 s | 31.9 s | 32.8 s | 60.0 s | 37.1 s |
+| M0's frozen twin | 16.1 s | 16.2 s | 11.6 s | 16.3 s | 11.7 s |
+| M1 | 62.6 s | 34.0 s | 34.7 s | 69.0 s | 42.4 s |
+| M1's frozen twin | 16.2 s | 16.3 s | 11.8 s | 16.2 s | 11.7 s |
+| Evidence | `gpu-hashes-a1.log` | `gpu-hashes-a2-auto.log` | `gpu-hashes-fx.log` | `gpu-hashes-a2-on.log` | `gpu-hashes-fac-on.log` |
+
+Every log is under `data/`, from `python -m learn2fly.validation.gpu_probe --hashes TAG
+[--device on] --against REF`. Under fixed point a second process reproduces every hash, read and
+probe sum exactly (`data/gpu-hashes-fx2.log`). With the factored rule on throughout, both live
+slices keep the fixed-point spike records. Their reads agree within 2.4e-13 of the host rule's.
+
+On 30 s of the tonic stream at twelve individuals, a frozen rule takes 1.53 s, the host rule
+4.10 s and the factored kernel rule 5.14 s. Without the 50 ms sweep the kernel rule takes 28.1 s.
+The brains fire 371 KC and 136 DAN spikes per second each.
+
+Each group now keeps running integrals from an anchor that the sweep resets, and each dosed pair
+caches them, so a KC spike closes its pairs in closed form too. `gpu_probe --rule-cost` gives a
+frozen rule 1.70 s, the host rule 4.44 s and the kernel rule 5.23 s. The slices with the rule on
+throughout keep their spike records, and reads move 7.8e-14 (`data/gpu-hashes-anc-on.log`: M0
+39.4 s, M1 41.9 s, with another process on the machine). Clocks read after each grid sync split
+a block into 135 us of network, 92 us of groups and 80 us of rows. Each block runs 28 group
+steps, 5,263 closed forms, no per-pair quadrature and 8 KC spikes. At 128 registers, where the
+kernel spills 196 B instead of 2,988 B, the split stays 94 and 102 us. The rule is latency-bound:
+a few threads each walk a chain of f64 transcendentals while the grid waits. Part B's plan gives
+the rule its own frame, and a rule batched over the sweep's window turns the sum of each block's
+slowest thread into one slowest thread.

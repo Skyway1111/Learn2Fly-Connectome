@@ -12,13 +12,19 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
-// arrays, the KC trace and its stamp, the strengths, then fired, rule_row, the dose CSR, the
-// edge CSR, the shares and the constants. Empty when the launch carries no rule.
+// arrays, the KC trace and its stamp, the strengths, the causal rule's three M2 arrays, then
+// fired, rule_row, the dose CSR, the edge CSR, the shares, the constants, the collocation
+// table, the first labelled edges, then the dose groups' maps, state and event buffers. Empty
+// when the launch carries no rule; the M2 arrays, the table and the edges are empty under the
+// timing rule, and the groups' seven when the rule is not factored.
 enum RuleArg {
     R_DOP, R_G, R_IP3, R_CAMP, R_ER, R_ALPHA, R_BETA, R_TS, R_COIN, R_K, R_TK, R_W,
+    R_PROT, R_TAG, R_LATENT,
     R_FIRED, R_DAN_ANY, R_ROW, R_DOSE_PTR, R_DOSE_DAN, R_DOSE_COL, R_DOSE_AMT, R_EDGE_PTR,
     R_EDGE_OF,
-    R_SHARE, R_CONSTS, R_COUNT
+    R_SHARE, R_CONSTS, R_COLLOCATION, R_FIRST,
+    R_GROUP_OF, R_GDOSE_PTR, R_GDOSE_DAN, R_GDOSE_AMT, R_GROUP_COL, R_GSTATE, R_EV, R_EV_MASK,
+    R_DOSE_STEPS, R_MEMBER_STEPS, R_CACHE, R_COUNT
 };
 
 static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, int trial_step,
@@ -36,6 +42,36 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
     out.pairs.beta = r[R_BETA].data_ptr<double>();
     out.pairs.ts = r[R_TS].data_ptr<double>();
     out.pairs.coin = r[R_COIN].data_ptr<double>();
+    out.causal = r[R_CONSTS].dim() == 2 ? 1 : 0;
+    out.pairs.prot = out.causal ? r[R_PROT].data_ptr<double>() : nullptr;
+    out.pairs.tag = out.causal ? r[R_TAG].data_ptr<double>() : nullptr;
+    out.pairs.latent = out.causal ? r[R_LATENT].data_ptr<double>() : nullptr;
+    out.collocation = out.causal ? r[R_COLLOCATION].data_ptr<double>() : nullptr;
+    out.first = out.causal ? r[R_FIRST].data_ptr<int>() : nullptr;
+    out.factored = r[R_GROUP_OF].numel() > 0 ? 1 : 0;
+    out.G = (int)r[R_GROUP_COL].numel();
+    if (out.factored) {
+        out.group_of = r[R_GROUP_OF].data_ptr<int>();
+        out.gdose_ptr = r[R_GDOSE_PTR].data_ptr<int64_t>();
+        out.gdose_dan = r[R_GDOSE_DAN].data_ptr<int>();
+        out.gdose_amt = r[R_GDOSE_AMT].data_ptr<double>();
+        out.group_col = r[R_GROUP_COL].data_ptr<int>();
+        out.gstate = r[R_GSTATE].data_ptr<double>();
+        out.ev = r[R_EV].data_ptr<double>();
+        out.ev_mask = reinterpret_cast<unsigned long long*>(r[R_EV_MASK].data_ptr<int64_t>());
+        out.dose_steps = reinterpret_cast<unsigned*>(r[R_DOSE_STEPS].data_ptr<int>());
+        out.member_steps = reinterpret_cast<unsigned*>(r[R_MEMBER_STEPS].data_ptr<int>());
+        out.cache = r[R_CACHE].data_ptr<double>();
+        TORCH_CHECK(r[R_GROUP_OF].numel() == (int64_t)r[R_DOP].size(1) * r[R_DOP].size(2)
+                        && r[R_GDOSE_PTR].numel() == out.G + 1
+                        && r[R_GSTATE].numel() == (int64_t)B * out.G * GS_FIELDS
+                        && r[R_EV].numel() == (int64_t)B * out.G * (KMAX + 1) * EV_FIELDS
+                        && r[R_EV_MASK].numel() == (int64_t)B * out.G
+                        && r[R_DOSE_STEPS].numel() == (int64_t)B * out.G
+                        && r[R_MEMBER_STEPS].numel() == 2 * (int64_t)B * out.G
+                        && r[R_CACHE].numel() == r[R_DOP].numel() * PC_FIELDS,
+                    "dose group layout");
+    }
     out.pairs.k = r[R_K].data_ptr<double>();
     out.pairs.tk = r[R_TK].data_ptr<double>();
     out.pairs.N = (int)r[R_DOP].size(1);
@@ -62,7 +98,14 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
     out.ip3_on = ip3_on;
     TORCH_CHECK(r[R_DOP].size(0) == B && r[R_W].size(0) == B && r[R_FIRED].size(1) == B
                     && r[R_K].size(1) == out.pairs.N && r[R_SHARE].size(0) == out.E
-                    && r[R_SHARE].size(1) == out.pairs.C && r[R_CONSTS].numel() == 13
+                    && r[R_SHARE].size(1) == out.pairs.C
+                    && (out.causal ? r[R_CONSTS].size(0) == out.pairs.C && r[R_CONSTS].size(1) == 28
+                                         && r[R_COLLOCATION].numel() == 75
+                                         && r[R_FIRST].numel() == (int64_t)out.pairs.N * out.pairs.C
+                                         && r[R_PROT].numel() == r[R_DOP].numel()
+                                         && r[R_TAG].numel() == r[R_DOP].numel()
+                                         && r[R_LATENT].numel() == r[R_DOP].numel()
+                                   : r[R_CONSTS].numel() == 13)
                     && r[R_DOSE_PTR].numel() == out.pairs.N + 1
                     && r[R_EDGE_PTR].numel() == out.pairs.N + 1,
                 "rule layout");
@@ -105,9 +148,10 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.gs = x.gs.data_ptr<T>();
     p.gb = x.gb.data_ptr<T>();
     p.m = x.m.data_ptr<T>();
-    p.pending = x.pending.data_ptr<T>();
-    p.pending_b = x.pending_b.data_ptr<T>();
-    p.pending_s = x.pending_s.data_ptr<T>();
+    using S = typename Sum<T>::type;  // int64 under f32 (batch.h)
+    p.pending = x.pending.data_ptr<S>();
+    p.pending_b = x.pending_b.data_ptr<S>();
+    p.pending_s = x.pending_s.data_ptr<S>();
     p.x = x.x.data_ptr<T>();
     p.x2 = x.x2.data_ptr<T>();
     p.ref = x.ref.data_ptr<short>();
@@ -219,7 +263,7 @@ void rule_advance(
     torch::Tensor alpha, torch::Tensor beta, torch::Tensor ts, torch::Tensor coin,
     torch::Tensor k, torch::Tensor tk, torch::Tensor consts, double t, bool camp_on, bool ip3_on,
     torch::Tensor moved) {
-    Pairs p;
+    Pairs p{};  // no M2 state: the timing rule's advance
     p.dop = dop.data_ptr<double>();
     p.g = g.data_ptr<double>();
     p.ip3 = ip3.data_ptr<double>();

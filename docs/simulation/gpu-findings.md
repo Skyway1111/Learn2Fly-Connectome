@@ -196,3 +196,18 @@ of the recorded environment, not permanent properties of external services.
   `retention.py`'s seventeen-branch stream alone. The six-interval blocks of `learning.py` fork
   36 runs and were checked: they watch cAMP and ER, so they ran on the host throughout and
   reproduce bit for bit against the fix.
+- **f32 float event sums let a spike flip between processes.** Phase E pushes a block's events
+  onto per-cell lists through atomics, and phase I summed each list in its order. Two float
+  terms commute, so the order shows only where a lane sums three or more events in one step,
+  as an MBON under a cue does. Identical code in two processes gave read columns that differed
+  by about 2e-7. One stream slice in four runs flipped a spike (`data/gpu-hashes-a2-auto.json`
+  against `-fx.json`). A short test does not reproduce it. The f32 kernel now sums events as
+  int64 at 2^-40 nS (`batch.h` `Sum`). Two processes then agree to the last bit on every read
+  (`data/gpu-hashes-fx2.log`), and the first slices kept the float kernel's spike records.
+- **The kernel's rule costs more than the host's while each pair integrates its own dopamine.**
+  M0's saturable clearance solves a Newton step at every quadrature node. The 50 ms sweep ran
+  that step for every dosed pair of every run, which is 8,313 pairs on 19A's stream circuit.
+  With the rule in the kernel for every launch, the M0 slice took 60.0 s against 31.9 s with
+  coarse launches on the host. Those pairs fall into 17 groups by column and dose list, and a
+  group's pairs share D, G and IP3 exactly. `phase.cuh` steps each group once per event, and a
+  pair that waited on its group closes in a few multiplies.

@@ -105,12 +105,14 @@ class Session:
         # Its phase costs a fixed amount per block whatever fires, so the kernel takes the rule
         # only where the launch would be chunked anyway; `RULE_ON_DEVICE` forces either side.
         want = parallel.RULE_ON_DEVICE
-        able = rule is not None and rule.watch is None
+        # a watched rule samples on the host, and a frozen one's factor never moves
+        able = rule is not None and rule.watch is None and not rule.frozen
         view = rule.device_view() if able and (chunk < steps if want is None else want) else None
         context = parallel.prepare(c, whole, self.state, view)
         on_device = parallel.carries_rule(context)
         if on_device:
             context.rule.t_ms, context.rule.trial0 = self.t_ms, trial0
+        if on_device or (rule is not None and rule.frozen):  # nothing moves between launches
             chunk = steps
         updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
         for a in range(0, steps, chunk):
@@ -135,8 +137,9 @@ class Session:
             if any(s.censored for s in got):
                 break
             if rule is not None and not on_device:  # the record, then the next launch's factor
-                rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
-                rule.apply()
+                if not rule.frozen:  # a frozen rule's factor never moves
+                    rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
+                    rule.apply()
                 updates = [rule.updates(k) for k in range(len(rasters))]
         if on_device:  # the kernel's state back where the report reads it
             parallel.download_rule(context)

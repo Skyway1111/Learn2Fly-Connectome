@@ -920,3 +920,32 @@ mushroom-body	data/probe-gate-sweep.log	run record	660
 mushroom-body	data/malecns-v1.0/mb-synapses.parquet	source/derived dataset	35070228	
 mushroom-body	learn2fly/learning/interference.py	maintained experiment or builder	31804	02ac3e83aaa3cda20f34d0539d1b66f2e8ca148001d430a30c7271918ebe6a66
 mushroom-body	learn2fly/mushroom_body/representation.py	maintained experiment or builder	29578	f1c41d3b6bf3ff7337141e5d25f908f7f2e0793723c0d31d84cb847268c7fc7d
+mushroom-body	data/selection-9r-m1.log	run record, 9R's M1 grid on the one-KC instrument	73205	
+mushroom-body	data/selection-9r-transduction.parquet	source/derived dataset, the M1 grid's rows	25252	
+mushroom-body	data/selection-9r-module.log	run record, 9R's voltage and anatomy module rows	3106	
+mushroom-body	data/selection-9r-voltage-anatomy.parquet	source/derived dataset, the module rows' tables	11005	
+mushroom-body	data/selection-9r-persistence.log	run record, M2's rows on the one-KC instrument	36848	
+mushroom-body	data/selection-9r-persistence.parquet	source/derived dataset, M2's rows	33381	
+mushroom-body	data/selection-9r-stream.log	run record, M0, M1 and three M2 on 19A's stream at twelve individuals	117592	
+mushroom-body	data/selection-9r-stream.parquet	source/derived dataset, every learner's stream metrics	8297	
+mushroom-body	data/selection-9r-stream-smoke.log	run record, M1's stream at two individuals on the host rule	23174	
+mushroom-body	data/selection-9r-coupled.log	run record, the coupled store at M2's accounts	4361	
+mushroom-body	data/selection-9r-coupled.parquet	source/derived dataset, the coupled store's metrics	6133	
+mushroom-body	data/tests-9r.log	run record, the suite at 9R's final code	967	
+mushroom-body	docs/plans/2026-09-18-model-selection.md	plan, step 9R	8885	
+mushroom-body	research/assets/bundles/induction-9r.json	result bundle, 9R's induction files with their copies	1980	
+mushroom-body	research/assets/bundles/persistence-9r.json	result bundle, 9R's persistence and coupled files	1848	
+mushroom-body	research/assets/bundles/stream-9r.json	result bundle, 9R's stream files	4784	
+simulation	data/gpu-hashes-master.log	run record, the first slice hashes, float reads differing between processes	357	
+simulation	data/gpu-hashes-master2.log	run record, the same code in a second process	589	
+simulation	data/gpu-hashes-pre.log	run record, the pinned slices before A1	493	
+simulation	data/gpu-hashes-a1.log	run record, A1 against the pre-A1 reference	1045	
+simulation	data/gpu-hashes-a2-auto.log	run record, the kernel's causal rule in heads, float sums	1028	
+simulation	data/gpu-hashes-a2-on.log	run record, the per-pair kernel rule throughout	1019	
+simulation	data/gpu-hashes-fx.log	run record, fixed-point sums, the reference after them	493	
+simulation	data/gpu-hashes-fx2.log	run record, a second process against the fixed-point reference	1033	
+simulation	data/gpu-hashes-fac-on.log	run record, the dose-group kernel rule throughout	1027	
+simulation	data/gpu-hashes-anc-on.log	run record, the anchored kernel rule throughout	1043	
+simulation	data/partb-panel-2026-09-18.json	source/derived dataset, part B's four designs and two judgements	125673	
+simulation	docs/plans/2026-09-18-gpu-resident.md	plan, the GPU-resident streams	4667	
+simulation	docs/plans/2026-09-18-part-b.md	plan, part B's one-barrier kernel	16307	

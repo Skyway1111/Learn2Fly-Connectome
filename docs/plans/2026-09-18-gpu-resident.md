@@ -1,0 +1,62 @@
+# Resident streams now, a one-barrier deterministic brain next
+
+Performance plan after 9R's stream proved host-bound: the GPU sat 0 to 1% busy while the rule ran
+on the CPU. Chosen by a four-design judge panel on 2026-09-18. The spine is a resident,
+group-factored device rule on today's cooperative kernel. The grafts are fixed-point event sums,
+an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go to
+[benchmarks](../../benchmarks.md).
+
+## Targets
+
+| Workload | Now | Target |
+|---|---:|---:|
+| 19A candidate arm, 12 individuals, live and twin | 23.1 min, measured | under 5 min |
+| 9R arm, with its level grid and matching | 80 to 90 min, extrapolated | under 6 min |
+| The 16k-cell circuit, one brain | about 80x real time | 300x |
+| The 165k-cell whole brain, one brain | unmeasured | 100x or more |
+
+## Decisions
+
+| Decision | Choice and reason |
+|---|---|
+| Order | A1 host trims first, since they are bit-identical and unblock 9R. Then A2 to A4, then part B. Each phase commits its benchmark rows |
+| A1 | `Runner.factors`' whole-rule reductions once per trial, not per row, which removes an O(branches^2) term. A rule with both gains zero in every column skips `observe` and `apply` on host launches. `CausalRule.pairs()` runs only where a column's `rho` is over 0. Rule tables are cached per experience key. `selection.episode` is memoized on its scaled gains. `CausalRule.mod`, always 1, is cut |
+| A2 | `rule.cuh` v2: constants per run and column in `causal.KEYS` order; the dosed pairs grouped by identical dose lists, 17 groups on the stream circuit; one warp per (run, group) closing the group's dopamine intervals once and striding its pairs. It runs in the head's rule phase and as a bulk pass after a coarse launch. The rule state stays on the device between segments |
+| Fixed-point sums | In f32, synaptic events sum as int64 at 2^-40 nS, so a trajectory does not depend on push order or batch width. f64 keeps its float sums for the oracle |
+| A3 | Live and zero-gain twin share one 24-run launch through per-run constants and seed groups |
+| A4 | An exact active-lane list skips cells at exact rest with no live in-edge, a live-edge CSR drops the edges zero on both routes, and the slow route compiles out when every slow weight is zero |
+| Part B | A persistent kernel with one barrier per 1.8 ms block, kind-specialized steps, Philox rasters on the device, and a certified sub-threshold propagator only if a census shows half the lane-blocks at rest |
+
+## Status
+
+| Piece | State | Evidence |
+|---|---|---|
+| A1 | Done: byte-identical on all four slices, 250.4 s to 129.6 s | benchmarks.md, Performance A1 |
+| Fixed-point sums | Done: two processes agree to the last bit | `tests/test_gpu.py`, `data/gpu-hashes-fx2.log` |
+| A2, the causal rule in the kernel | Done: 1e-9 against the numba loop | `tests/test_rule_device.py` |
+| A2, dose groups | Done for the dopamine; a KC spike still integrates per pair | benchmarks.md, Performance A2 |
+| A2, the next cut | Each group writes per-step prefix integrals of its block, so a KC spike closes in closed form too | the 30 s tonic profile |
+| A3, A4, part B | Open; part B's plan is [its own](2026-09-18-part-b.md), which folds in A4 | |
+
+## Validation
+
+- **Tier 1, f64 mechanism.** The numba loops and the CPU LIF stay unchanged as oracles. The network
+  must give identical spikes, v within 1e-9 and g within 1e-12. The rule must hold M0's strengths
+  within 1e-9 and M1 and M2 within a tolerance measured before A2.
+- **Tier 2, f32 bytes.** `learn2fly.validation.gpu_probe --hashes` hashes the spike records, the
+  strengths and the factors on pinned workloads. It compares the read rows and the probe sums
+  within `HASH_READ_TOL`, since today's float atomics move them between processes. A1 must
+  reproduce the pre-A1 hashes. After fixed-point sums, every change must keep the hashes across
+  batch widths, launch partitions and processes.
+- **Tier 3, f32 statistics.** Measure a chaos floor first: one ulp on one plastic factor per
+  individual. A new engine must hold RMS(new - reference) at most 1.25 times that floor on Delta d,
+  MBON charge and counts, keep the mean difference within 2 SE, and flip no verdict the floor does
+  not also flip. 19A's recorded numbers stay as the host path's history; the rebaseline writes a new
+  bundle beside them.
+
+## Success criteria
+
+1. A1: the pre-A1 hashes reproduced on every pinned workload. The 19A arm's wall is recorded before
+   and after.
+2. A2 to A4: tier 1 green, the tier-3 table written, and each wall row committed.
+3. Part B: whole-brain rate rows, one brain and batched, at rest and under sugar, committed.

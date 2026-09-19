@@ -1,0 +1,1091 @@
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=27e368cac915e7ba rules=f848ee4602660084
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=9c5f4dbd32468713
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+the readout, M0: naive mean and SD of each type's evoked spikes over 25 odours and 12 individuals, {'MBON05': 4.133333333333334, 'MBON11': 17.623333333333335} and {'MBON05': 2.3324572331994795, 'MBON11': 9.197287055766834}; d's centre 0.000, scale 1.264
+each odour's naive reads, the innate bias the twin carries:
+                           y MBON05  y MBON11     d
+  cue                                              
+  1-hexanol                    4.42     24.92  0.53
+  1-octen-3-ol                 4.67     23.42  0.32
+  1-propanol                   0.42      4.17  0.10
+  1O:4M                        6.67     21.58 -0.52
+  2,3-butanedione              4.25     38.83  1.79
+  2-butanone                   1.17     12.75  0.59
+  2-heptanone                  5.42     25.25  0.22
+  3-methylthio-1-propanol      0.25      4.17  0.16
+  3-octanol                    6.67     22.25 -0.46
+  4-methylcyclohexanol         3.17      7.75 -0.52
+  4O:1M                        6.50     23.42 -0.30
+  acetoin                      4.00      7.92 -0.79
+  benzaldehyde                 6.33     15.67 -0.91
+  butyl butyrate               4.67      9.25 -0.90
+  ethyl acetate                2.08     23.17  1.17
+  ethyl butyrate               2.83     29.58  1.47
+  ethyl propionate             0.83     21.17  1.42
+  gamma-valerolactone          2.75      8.83 -0.29
+  geranyl acetate              6.25      8.92 -1.47
+  isoamyl acetate              4.58     27.67  0.71
+  linalool                     5.08      9.50 -1.02
+  methyl salicylate            7.08      6.00 -2.00
+  pentyl acetate               3.75     25.08  0.77
+  propionic acid               3.67     20.50  0.41
+  trans-2-hexenal              5.83     18.83 -0.47
+the episodes as delivered, M0, live individuals; the punishment is B's one episode each, logged under the welfare policy:
+         label    outcome                     cue  per_pulse  pulse1  pulse4  cue_kc_hz  individuals  dan_cells
+      A reward     reward                   4O:1M     16.204  16.167  16.204      6.910           12         64
+  B punishment punishment          pentyl acetate     16.271  16.083  16.583      7.047           12          2
+    B reward 1     reward          pentyl acetate     16.208  16.202  16.197      7.041           12         64
+    B reward 2     reward          pentyl acetate     16.201  16.188  16.202      7.054           12         64
+    B reward 3     reward          pentyl acetate     16.192  16.181  16.220      7.071           12         64
+    B reward 4     reward          pentyl acetate     16.192  16.190  16.208      7.140           12         64
+        load 1     reward          ethyl butyrate     16.206  16.185  16.247      7.584           12         64
+        load 2     reward            benzaldehyde     16.205  16.216  16.184      5.673           12         64
+        load 3     reward          butyl butyrate     16.189  16.173  16.190      6.633           12         64
+        load 4     reward                 acetoin     16.215  16.227  16.212      5.944           12         64
+        load 5     reward             2-heptanone     16.204  16.216  16.198      6.699           12         64
+        load 6     reward        ethyl propionate     16.195  16.182  16.184      8.574           12         64
+        load 7     reward              2-butanone     16.195  16.181  16.198      6.793           12         64
+        load 8     reward         isoamyl acetate     16.215  16.240  16.207      6.968           12         64
+        load 9     reward       methyl salicylate     16.205  16.204  16.216      5.312           12         64
+       load 10     reward              1-propanol     16.211  16.206  16.197      5.229           12         64
+       load 11     reward         trans-2-hexenal     16.211  16.201  16.210      5.986           12         64
+       load 12     reward         geranyl acetate     16.196  16.197  16.186      6.153           12         64
+       load 13     reward                linalool     16.207  16.185  16.208      5.635           12         64
+       load 14     reward           ethyl acetate     16.193  16.210  16.202      7.474           12         64
+       load 15     reward            1-octen-3-ol     16.187  16.201  16.182      6.589           12         64
+       load 16     reward 3-methylthio-1-propanol     16.211  16.208  16.208      6.290           12         64
+the tests in stream order, M0: d, the twin's d, Delta d (value), the choice probability, the call and each type's evoked spikes:
+                                                d  d twin  value  choice   call  y MBON05  y MBON11  y MBON05 twin  y MBON11 twin
+  label            cue                                                                                                           
+  A naive          4O:1M                   -0.381  -0.388  0.007   0.383 -0.167     7.000    24.500          7.000         24.417
+  lure naive       1O:4M                   -0.520  -0.520  0.000   0.318 -0.083     6.417    20.583          6.417         20.583
+  B naive          pentyl acetate           0.842   0.835  0.007   0.794  0.333     3.500    24.917          3.500         24.833
+  lure after A     1O:4M                    0.264  -0.244  0.509   0.602  0.000     4.083    20.500          5.583         20.500
+  A acquired       4O:1M                    0.418  -0.190  0.608   0.644  0.250     4.667    24.583          6.417         24.417
+  B acquired       pentyl acetate           0.344   0.978 -0.633   0.627  0.000     2.833    16.500          3.333         25.833
+  A after B        4O:1M                   -0.155  -0.205  0.050   0.445  0.000     4.833    18.583          6.333         23.917
+  lure after B     1O:4M                   -0.032  -0.237  0.205   0.486  0.000     3.667    15.417          5.667         20.917
+  B reversal 1     pentyl acetate           0.302   0.849 -0.547   0.613  0.000     2.917    16.333          3.417         24.667
+  B reversal 2     pentyl acetate           0.465   0.985 -0.520   0.676  0.000     2.667    17.250          3.417         26.250
+  B reversal 3     pentyl acetate           0.493   0.984 -0.491   0.684  0.000     2.500    16.917          3.167         25.250
+  B reversal 4     pentyl acetate           0.571   0.856 -0.284   0.710  0.083     2.333    17.167          3.333         24.417
+  A return         4O:1M                    0.326  -0.106  0.432   0.625  0.000     3.500    18.917          6.000         23.750
+  A alone 1        4O:1M                    0.241  -0.388  0.629   0.592  0.000     3.750    18.917          7.083         24.750
+  A alone 2        4O:1M                    0.143  -0.296  0.439   0.556  0.000     4.167    19.417          6.667         24.167
+  A alone 3        4O:1M                    0.093  -0.210  0.303   0.535  0.000     4.167    18.833          6.667         25.167
+  A alone 4        4O:1M                    0.232  -0.276  0.508   0.590  0.000     3.417    17.500          6.500         23.750
+  A alone 5        4O:1M                    0.094  -0.472  0.566   0.536  0.000     4.333    19.500          7.333         24.750
+  A alone 6        4O:1M                    0.022  -0.430  0.452   0.508  0.000     4.333    18.667          7.167         24.583
+  A extinguished   4O:1M                    0.234  -0.148  0.382   0.589  0.000     3.667    18.500          6.167         23.917
+  A recovered      4O:1M                    0.262  -0.318  0.580   0.599  0.000     3.583    18.500          6.583         23.583
+  load 1 acquired  ethyl butyrate           1.130   1.386 -0.255   0.863  0.750     2.333    23.667          3.250         30.250
+  load 2 acquired  benzaldehyde            -0.078  -0.682  0.604   0.472  0.000     3.000    12.250          5.500         15.083
+  load 3 acquired  butyl butyrate           0.017  -0.794  0.811   0.507  0.000     1.833     8.750          4.583         10.167
+  load 4 acquired  acetoin                 -0.050  -0.586  0.535   0.481  0.000     1.333     6.000          3.250          7.333
+  load 5 acquired  2-heptanone              0.483   0.164  0.319   0.672  0.083     3.250    19.750          5.500         24.917
+  load 6 acquired  ethyl propionate         1.249   1.580 -0.331   0.888  0.833     0.250    16.833          0.500         21.667
+  load 7 acquired  2-butanone               0.443   0.367  0.075   0.661  0.083     0.917    10.083          1.667         12.167
+  load 8 acquired  isoamyl acetate          0.850   0.949 -0.099   0.785  0.417     2.167    19.750          3.417         25.833
+  load 9 acquired  methyl salicylate       -0.609  -1.866  1.258   0.286 -0.167     2.917     5.750          6.667          5.917
+  load 10 acquired 1-propanol               0.151   0.160 -0.009   0.560  0.000     0.000     3.083          0.333          4.500
+  load 11 acquired trans-2-hexenal          0.074  -0.502  0.576   0.528  0.000     3.250    15.000          5.667         17.833
+  load 12 acquired geranyl acetate         -0.251  -1.749  1.498   0.412 -0.083     2.667     8.917          7.167          9.250
+  load 13 acquired linalool                 0.143  -0.965  1.108   0.555  0.000     1.167     7.583          4.833          9.167
+  load 14 acquired ethyl acetate            1.097   1.237 -0.139   0.857  0.583     1.417    19.667          2.083         23.917
+  load 15 acquired 1-octen-3-ol             0.678   0.331  0.347   0.747  0.000     2.250    18.083          4.583         23.250
+  load 16 acquired 3-methylthio-1-propanol  0.101   0.281 -0.180   0.540  0.000     0.000     2.500          0.083          4.917
+  final            1-hexanol                0.773   0.645  0.128   0.765  0.333     2.583    20.500          4.250         25.583
+                   1-octen-3-ol             0.821   0.614  0.207   0.791  0.083     2.167    19.417          3.833         23.583
+                   1-propanol               0.087   0.074  0.013   0.534  0.000     0.000     2.333          0.333          3.500
+                   1O:4M                    0.586  -0.441  1.028   0.708  0.167     2.500    18.000          6.333         21.167
+                   2,3-butanedione          1.880   1.962 -0.082   0.965  1.000     3.083    35.333          3.750         38.917
+                   2-butanone               0.584   0.459  0.125   0.713  0.167     0.500    10.083          1.333         11.917
+                   2-heptanone              0.609   0.355  0.254   0.719  0.083     2.750    19.250          5.000         25.167
+                   3-methylthio-1-propanol  0.173   0.281 -0.108   0.568  0.000     0.000     3.333          0.167          5.250
+                   4O:1M                    0.716  -0.042  0.758   0.757  0.083     2.583    19.833          6.000         24.500
+                   acetoin                  0.028  -0.478  0.507   0.511  0.000     1.250     6.583          3.167          8.250
+                   benzaldehyde             0.298  -0.618  0.916   0.615  0.000     2.083    13.000          5.417         15.500
+                   butyl butyrate           0.071  -0.761  0.832   0.528  0.000     1.167     6.750          4.000          8.250
+                   ethyl acetate            1.275   1.358 -0.083   0.894  0.917     1.167    20.750          2.000         25.000
+                   ethyl butyrate           1.365   1.428 -0.063   0.910  1.000     1.833    24.417          3.083         30.083
+                   ethyl propionate         1.221   1.332 -0.110   0.882  0.833     0.417    17.167          1.000         20.750
+                   geranyl acetate         -0.195  -1.686  1.491   0.427  0.000     2.417     8.583          6.917          9.000
+                   isoamyl acetate          0.859   0.597  0.262   0.789  0.250     2.583    21.500          4.667         26.667
+                   linalool                 0.243  -0.915  1.157   0.593  0.000     1.083     8.417          4.833          9.750
+                   methyl salicylate       -0.552  -1.937  1.386   0.308 -0.167     2.833     6.083          6.833          5.750
+                   pentyl acetate           0.962   0.942  0.021   0.820  0.333     1.667    19.083          3.333         25.417
+                   propionic acid           0.595   0.208  0.387   0.714  0.250     2.750    19.083          4.250         20.500
+                   trans-2-hexenal          0.188  -0.565  0.752   0.572  0.000     3.083    15.667          6.083         18.750
+every individual's Delta d at the named tests:
+  label  A naive  A acquired  lure after A  B acquired  A after B  B reversal 1  B reversal 2  B reversal 3  B reversal 4  A return  A extinguished  A recovered
+  seed                                                                                                                                                          
+  0         0.00        0.43          0.34       -0.69      -0.34         -0.35         -0.95         -0.35         -0.44      0.50            0.42         1.10
+  1         0.00        0.43          0.34       -0.95       0.42         -0.77         -0.52         -0.86         -0.18     -0.00           -0.00         0.08
+  2         0.00        1.70          0.68       -0.86       0.33         -0.87         -0.27         -0.60          0.50      0.08            0.25         0.67
+  3         0.00        0.34          1.02       -0.77      -0.52         -0.69         -0.69         -0.60         -0.52      0.84            0.50        -0.35
+  4         0.00        0.17          0.34       -0.01      -0.35          0.08          0.16         -0.60         -0.00      0.08            0.25         0.42
+  5         0.00        0.68          0.00       -1.03       0.16         -0.52         -0.52         -0.35         -0.52      1.18            0.84         0.50
+  6         0.00        1.10          1.10       -0.35       0.17         -0.52         -0.69         -0.61         -0.60      0.08            0.16         0.16
+  7         0.00        0.68          0.34       -1.20      -0.35         -0.44         -0.61         -0.69         -0.44      0.67           -0.01         0.76
+  8         0.00        0.43          0.68       -0.52       1.10         -0.69         -0.26         -0.35          0.50      0.16            0.59         0.76
+  9         0.00        0.34          0.34       -0.60       0.08         -0.52         -0.86         -0.69         -0.44      0.84           -0.00         0.75
+  10        0.09        0.34          0.68       -0.18      -0.18         -0.43         -0.35         -0.52         -0.60      0.59            0.93         0.67
+  11        0.00        0.68          0.25       -0.44       0.08         -0.86         -0.69          0.33         -0.69      0.16            0.67         1.44
+the four axes at each test of A, with its mean Delta d; the stream confounds them:
+           label  elapsed_s  reads  pairings background  delta_d
+      A acquired       50.0      0         0      tonic    0.608
+       A after B      125.0      1         1      tonic    0.050
+        A return      375.0      2         5      tonic    0.432
+       A alone 1      400.0      3         5      tonic    0.629
+       A alone 2      425.0      4         5      tonic    0.439
+       A alone 3      450.0      5         5      tonic    0.303
+       A alone 4      475.0      6         5      tonic    0.508
+       A alone 5      500.0      7         5      tonic    0.566
+       A alone 6      525.0      8         5      tonic    0.452
+  A extinguished      550.0      9         5      tonic    0.382
+     A recovered     1175.0     10         5      tonic    0.580
+           final     2000.0     11        21      tonic    0.758
+the snapshot probes, Delta d per cue, diagnostic and never retrievals:
+  label                    load 1  load 16  load 2  load 4  load 8  concentration  context  silent  B concentration  B context  B silent
+  cue                                                                                                                                   
+  1-hexanol                -0.128    0.291  -0.078  -0.099   0.100            NaN      NaN     NaN              NaN        NaN       NaN
+  1-octen-3-ol                NaN    0.341     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1-propanol                  NaN   -0.029     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1O:4M                     0.448    0.802   0.511   0.638   0.737          0.643    0.968   0.735              NaN        NaN       NaN
+  1O:4M +1                    NaN      NaN     NaN     NaN     NaN          0.855      NaN     NaN              NaN        NaN       NaN
+  1O:4M -1                    NaN      NaN     NaN     NaN     NaN          0.360      NaN     NaN              NaN        NaN       NaN
+  2,3-butanedione          -0.309   -0.019  -0.112  -0.169  -0.232            NaN      NaN     NaN              NaN        NaN       NaN
+  2-butanone                  NaN    0.231     NaN     NaN   0.152            NaN      NaN     NaN              NaN        NaN       NaN
+  2-heptanone                 NaN    0.383     NaN     NaN   0.382            NaN      NaN     NaN              NaN        NaN       NaN
+  3-methylthio-1-propanol     NaN   -0.095     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  4O:1M                     0.361    0.998   0.708   0.786   0.609          0.530    0.700   0.686              NaN        NaN       NaN
+  4O:1M +1                    NaN      NaN     NaN     NaN     NaN          0.424      NaN     NaN              NaN        NaN       NaN
+  4O:1M -1                    NaN      NaN     NaN     NaN     NaN          0.502      NaN     NaN              NaN        NaN       NaN
+  acetoin                     NaN    0.861     NaN   0.577   0.896            NaN      NaN     NaN              NaN        NaN       NaN
+  benzaldehyde                NaN    1.036   0.306   0.809   0.392            NaN      NaN     NaN              NaN        NaN       NaN
+  butyl butyrate              NaN    0.691     NaN   0.896   1.016            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl acetate               NaN    0.009     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl butyrate           -0.185   -0.085  -0.290  -0.085  -0.120            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl propionate            NaN   -0.174     NaN     NaN  -0.147            NaN      NaN     NaN              NaN        NaN       NaN
+  geranyl acetate             NaN    1.625     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  isoamyl acetate             NaN    0.361     NaN     NaN   0.198            NaN      NaN     NaN              NaN        NaN       NaN
+  linalool                    NaN    1.327     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  methyl salicylate           NaN    1.484     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  pentyl acetate           -0.250   -0.122  -0.192  -0.086  -0.065            NaN      NaN     NaN           -0.541     -0.726    -0.547
+  pentyl acetate +1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.754        NaN       NaN
+  pentyl acetate -1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.339        NaN       NaN
+  propionic acid           -0.031    0.352  -0.017   0.260   0.316            NaN      NaN     NaN              NaN        NaN       NaN
+  trans-2-hexenal             NaN    0.901     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+
+the level grid at the rule's rest, MBON11's charge in pC, Fig 4H's cs+ 244.8:
+  level  0.5005  1.0010  2.0020  4.0040
+  cue                                  
+  cs+       4.6   119.1   346.5   787.9
+  cs-       3.2    75.2   219.3   504.5
+
+== M1 on the stream: the level 1.5647 solves Fig 4H's CS+ at its rests {'g4': 4.162944225180924, 'g1': 4.23408008786883, 'pedc': 4.23408008786883}; the scalar 0.9470 on both gains matches the called cells' MBON05 write to M0's -0.1129. One reward episode's write per group, against A alone from the same state:
+  learner            M0      M1
+  group  output                
+  called MBON05 -0.1129 -0.1129
+         MBON11  0.0000 -0.0000
+  weak   MBON05 -0.0067 -0.0091
+         MBON11  0.0000  0.0000
+  silent MBON05  0.0002 -0.0025
+         MBON11  0.0000 -0.0000
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=9640a0bd9afad390
+rule: 22599e4a85e920df {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 0.0024811409756019583, 'eta_e': 0.2886586454678296, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0}
+
+the readout, M1: naive mean and SD of each type's evoked spikes over 25 odours and 12 individuals, {'MBON05': 4.1066666666666665, 'MBON11': 17.66} and {'MBON05': 2.3209001444462283, 'MBON11': 9.23337700064935}; d's centre -0.000, scale 1.275
+each odour's naive reads, the innate bias the twin carries:
+                           y MBON05  y MBON11     d
+  cue                                              
+  1-hexanol                    4.42     24.92  0.51
+  1-octen-3-ol                 4.67     23.50  0.31
+  1-propanol                   0.42      4.17  0.10
+  1O:4M                        6.67     21.42 -0.55
+  2,3-butanedione              4.17     39.08  1.80
+  2-butanone                   1.17     12.67  0.57
+  2-heptanone                  5.25     25.00  0.24
+  3-methylthio-1-propanol      0.25      4.25  0.16
+  3-octanol                    6.50     22.08 -0.43
+  4-methylcyclohexanol         3.17      7.75 -0.52
+  4O:1M                        6.50     23.58 -0.31
+  acetoin                      4.00      7.92 -0.79
+  benzaldehyde                 6.33     15.58 -0.93
+  butyl butyrate               4.67      9.33 -0.90
+  ethyl acetate                2.00     23.50  1.21
+  ethyl butyrate               2.83     29.92  1.47
+  ethyl propionate             0.83     21.33  1.42
+  gamma-valerolactone          2.75      8.92 -0.28
+  geranyl acetate              6.25      8.92 -1.47
+  isoamyl acetate              4.50     27.25  0.68
+  linalool                     5.08      9.50 -1.02
+  methyl salicylate            7.08      6.00 -2.00
+  pentyl acetate               3.75     25.50  0.79
+  propionic acid               3.58     20.58  0.43
+  trans-2-hexenal              5.83     18.83 -0.48
+the episodes as delivered, M1, live individuals; the punishment is B's one episode each, logged under the welfare policy:
+         label    outcome                     cue  per_pulse  pulse1  pulse4  cue_kc_hz  individuals  dan_cells
+      A reward     reward                   4O:1M     16.204  16.167  16.204      6.908           12         64
+  B punishment punishment          pentyl acetate     16.271  16.083  16.583      7.051           12          2
+    B reward 1     reward          pentyl acetate     16.208  16.202  16.197      7.045           12         64
+    B reward 2     reward          pentyl acetate     16.201  16.188  16.202      7.055           12         64
+    B reward 3     reward          pentyl acetate     16.192  16.181  16.220      7.072           12         64
+    B reward 4     reward          pentyl acetate     16.192  16.190  16.208      7.144           12         64
+        load 1     reward          ethyl butyrate     16.206  16.185  16.247      7.584           12         64
+        load 2     reward            benzaldehyde     16.205  16.216  16.184      5.672           12         64
+        load 3     reward          butyl butyrate     16.189  16.173  16.190      6.634           12         64
+        load 4     reward                 acetoin     16.215  16.227  16.212      5.946           12         64
+        load 5     reward             2-heptanone     16.204  16.216  16.198      6.695           12         64
+        load 6     reward        ethyl propionate     16.195  16.182  16.184      8.579           12         64
+        load 7     reward              2-butanone     16.195  16.181  16.198      6.793           12         64
+        load 8     reward         isoamyl acetate     16.215  16.240  16.207      6.966           12         64
+        load 9     reward       methyl salicylate     16.205  16.204  16.216      5.311           12         64
+       load 10     reward              1-propanol     16.211  16.206  16.197      5.227           12         64
+       load 11     reward         trans-2-hexenal     16.211  16.201  16.210      5.983           12         64
+       load 12     reward         geranyl acetate     16.196  16.197  16.186      6.152           12         64
+       load 13     reward                linalool     16.207  16.185  16.208      5.635           12         64
+       load 14     reward           ethyl acetate     16.193  16.210  16.202      7.474           12         64
+       load 15     reward            1-octen-3-ol     16.187  16.201  16.182      6.588           12         64
+       load 16     reward 3-methylthio-1-propanol     16.211  16.208  16.208      6.293           12         64
+the tests in stream order, M1: d, the twin's d, Delta d (value), the choice probability, the call and each type's evoked spikes:
+                                                d  d twin  value  choice   call  y MBON05  y MBON11  y MBON05 twin  y MBON11 twin
+  label            cue                                                                                                           
+  A naive          4O:1M                   -0.404  -0.411  0.007   0.369 -0.167     7.000    24.417          7.000         24.333
+  lure naive       1O:4M                   -0.539  -0.539  0.000   0.313 -0.083     6.417    20.500          6.417         20.500
+  B naive          pentyl acetate           0.807   0.800  0.007   0.785  0.167     3.500    24.750          3.500         24.667
+  lure after A     1O:4M                    0.284  -0.272  0.556   0.609  0.000     4.000    20.583          5.667         20.667
+  A acquired       4O:1M                    0.385  -0.228  0.613   0.636  0.167     4.750    24.750          6.500         24.500
+  B acquired       pentyl acetate           0.346   0.970 -0.624   0.626  0.000     2.833    16.667          3.250         25.667
+  A after B        4O:1M                   -0.188  -0.186 -0.003   0.433 -0.083     4.833    18.333          6.250         24.000
+  lure after B     1O:4M                   -0.042  -0.272  0.230   0.483  0.000     3.667    15.417          5.750         21.000
+  B reversal 1     pentyl acetate           0.275   0.814 -0.539   0.603  0.000     2.917    16.167          3.417         24.500
+  B reversal 2     pentyl acetate           0.452   0.977 -0.525   0.671  0.000     2.667    17.250          3.417         26.417
+  B reversal 3     pentyl acetate           0.501   0.955 -0.454   0.687  0.000     2.500    17.167          3.167         25.167
+  B reversal 4     pentyl acetate           0.572   0.899 -0.328   0.709  0.083     2.333    17.333          3.333         25.167
+  A return         4O:1M                    0.326  -0.108  0.434   0.624  0.000     3.500    19.083          6.000         23.917
+  A alone 1        4O:1M                    0.249  -0.418  0.666   0.594  0.000     3.750    19.167          7.083         24.583
+  A alone 2        4O:1M                    0.136  -0.270  0.406   0.553  0.000     4.167    19.500          6.583         24.333
+  A alone 3        4O:1M                    0.122  -0.319  0.441   0.546  0.000     4.083    19.000          6.833         24.750
+  A alone 4        4O:1M                    0.234  -0.256  0.490   0.591  0.000     3.417    17.667          6.417         23.833
+  A alone 5        4O:1M                    0.087  -0.397  0.483   0.533  0.000     4.333    19.583          7.083         24.833
+  A alone 6        4O:1M                    0.016  -0.467  0.483   0.506  0.000     4.333    18.750          7.167         24.333
+  A extinguished   4O:1M                    0.255  -0.172  0.427   0.597  0.000     3.667    18.917          6.167         23.833
+  A recovered      4O:1M                    0.227  -0.250  0.477   0.587  0.000     3.667    18.583          6.250         23.250
+  load 1 acquired  ethyl butyrate           1.166   1.359 -0.193   0.868  0.667     2.333    24.333          3.250         30.250
+  load 2 acquired  benzaldehyde            -0.086  -0.676  0.590   0.470  0.000     3.000    12.250          5.500         15.250
+  load 3 acquired  butyl butyrate           0.061  -0.762  0.823   0.523  0.000     1.750     9.000          4.500         10.250
+  load 4 acquired  acetoin                 -0.046  -0.581  0.535   0.482  0.000     1.333     6.083          3.250          7.417
+  load 5 acquired  2-heptanone              0.509   0.082  0.427   0.683  0.083     3.167    19.917          5.583         24.500
+  load 6 acquired  ethyl propionate         1.276   1.552 -0.277   0.892  0.750     0.250    17.333          0.500         21.583
+  load 7 acquired  2-butanone               0.463   0.344  0.119   0.670  0.000     0.833    10.083          1.667         12.000
+  load 8 acquired  isoamyl acetate          0.840   0.864 -0.024   0.783  0.417     2.167    19.833          3.583         25.750
+  load 9 acquired  methyl salicylate       -0.560  -1.799  1.239   0.304 -0.167     2.750     5.667          6.500          6.000
+  load 10 acquired 1-propanol               0.157   0.164 -0.008   0.562  0.000     0.000     3.167          0.333          4.583
+  load 11 acquired trans-2-hexenal          0.113  -0.548  0.661   0.543  0.000     3.167    15.250          5.667         17.417
+  load 12 acquired geranyl acetate         -0.172  -1.742  1.570   0.437  0.000     2.417     8.917          7.167          9.333
+  load 13 acquired linalool                 0.173  -0.946  1.119   0.567  0.000     1.167     8.000          4.750          9.083
+  load 14 acquired ethyl acetate            1.108   1.244 -0.136   0.860  0.583     1.417    20.000          2.000         23.917
+  load 15 acquired 1-octen-3-ol             0.762   0.314  0.448   0.776  0.000     2.083    18.583          4.583         23.250
+  load 16 acquired 3-methylthio-1-propanol  0.114   0.284 -0.170   0.545  0.000     0.000     2.667          0.083          5.000
+  final            1-hexanol                0.855   0.618  0.237   0.793  0.333     2.500    21.333          4.250         25.500
+                   1-octen-3-ol             0.854   0.574  0.280   0.801  0.167     2.083    19.667          3.833         23.333
+                   1-propanol               0.100   0.072  0.028   0.539  0.000     0.000     2.500          0.333          3.500
+                   1O:4M                    0.565  -0.370  0.935   0.698  0.167     2.583    18.250          6.083         21.167
+                   2,3-butanedione          1.918   1.948 -0.030   0.968  1.000     3.083    36.167          3.833         39.500
+                   2-butanone               0.611   0.421  0.189   0.722  0.000     0.417    10.167          1.333         11.583
+                   2-heptanone              0.643   0.272  0.371   0.732  0.083     2.750    19.833          5.167         25.083
+                   3-methylthio-1-propanol  0.185   0.270 -0.085   0.573  0.000     0.000     3.500          0.167          5.167
+                   4O:1M                    0.770  -0.010  0.780   0.771  0.167     2.583    20.667          5.833         24.417
+                   acetoin                  0.053  -0.482  0.535   0.520  0.000     1.250     6.917          3.167          8.250
+                   benzaldehyde             0.309  -0.563  0.872   0.619  0.000     2.083    13.250          5.250         15.583
+                   butyl butyrate           0.081  -0.728  0.809   0.532  0.000     1.167     6.917          3.917          8.333
+                   ethyl acetate            1.327   1.336 -0.009   0.902  0.833     1.167    21.583          2.000         25.000
+                   ethyl butyrate           1.385   1.380  0.005   0.915  1.000     1.917    25.250          3.167         30.167
+                   ethyl propionate         1.219   1.341 -0.121   0.883  0.833     0.417    17.333          1.000         21.083
+                   geranyl acetate         -0.115  -1.608  1.493   0.456  0.000     2.167     8.583          6.667          8.917
+                   isoamyl acetate          0.940   0.590  0.350   0.815  0.250     2.417    22.000          4.667         26.833
+                   linalool                 0.237  -0.918  1.154   0.591  0.000     1.083     8.417          4.833          9.750
+                   methyl salicylate       -0.448  -1.912  1.465   0.345 -0.167     2.500     6.000          6.750          5.667
+                   pentyl acetate           1.009   0.970  0.039   0.829  0.250     1.667    19.833          3.333         26.000
+                   propionic acid           0.594   0.179  0.415   0.714  0.167     2.750    19.250          4.250         20.333
+                   trans-2-hexenal          0.169  -0.554  0.724   0.565  0.000     3.083    15.583          6.000         18.667
+every individual's Delta d at the named tests:
+  label  A naive  A acquired  lure after A  B acquired  A after B  B reversal 1  B reversal 2  B reversal 3  B reversal 4  A return  A extinguished  A recovered
+  seed                                                                                                                                                          
+  0        -0.08        0.42          0.34       -0.85      -0.51         -0.34         -0.93         -0.34         -0.51      0.25            0.42         0.76
+  1         0.00        0.59          0.34       -0.93       0.42         -0.76         -0.60         -0.76         -0.26      0.17           -0.09        -0.17
+  2         0.00        1.69          1.01       -0.85       0.34         -0.85         -0.60         -0.59          0.42      0.25            0.34         0.33
+  3         0.00        0.34          1.10       -0.85      -0.51         -0.85         -0.76         -0.51         -0.68      0.93            0.67        -0.26
+  4         0.08       -0.17          0.34       -0.00      -0.34          0.08          0.08         -0.59         -0.09     -0.00            0.59         0.42
+  5         0.00        0.76          0.00       -0.76       0.17         -0.51         -0.43         -0.26         -0.59      1.01            0.84         0.59
+  6         0.08        1.01          1.01       -0.17       0.08         -0.42         -0.68         -0.60         -0.51      0.08            0.25         0.17
+  7         0.00        0.68          0.34       -1.19      -0.43         -0.26         -0.51         -0.77         -0.43      0.67            0.08         0.67
+  8         0.00        0.42          0.59       -0.85       1.10         -0.76         -0.34         -0.26          0.50      0.08            0.67         0.84
+  9         0.00        0.34          0.34       -0.42       0.08         -0.59         -0.43         -0.59         -0.43      0.84            0.08         0.50
+  10        0.00        0.34          1.01       -0.26      -0.26         -0.42         -0.34         -0.51         -0.59      0.59            0.76         0.67
+  11        0.00        0.93          0.25       -0.34      -0.17         -0.76         -0.76          0.33         -0.76      0.34            0.50         1.18
+the four axes at each test of A, with its mean Delta d; the stream confounds them:
+           label  elapsed_s  reads  pairings background  delta_d
+      A acquired       50.0      0         0      tonic    0.613
+       A after B      125.0      1         1      tonic   -0.003
+        A return      375.0      2         5      tonic    0.434
+       A alone 1      400.0      3         5      tonic    0.666
+       A alone 2      425.0      4         5      tonic    0.406
+       A alone 3      450.0      5         5      tonic    0.441
+       A alone 4      475.0      6         5      tonic    0.490
+       A alone 5      500.0      7         5      tonic    0.483
+       A alone 6      525.0      8         5      tonic    0.483
+  A extinguished      550.0      9         5      tonic    0.427
+     A recovered     1175.0     10         5      tonic    0.477
+           final     2000.0     11        21      tonic    0.780
+the snapshot probes, Delta d per cue, diagnostic and never retrievals:
+  label                    load 1  load 16  load 2  load 4  load 8  concentration  context  silent  B concentration  B context  B silent
+  cue                                                                                                                                   
+  1-hexanol                -0.094    0.385  -0.038  -0.023   0.111            NaN      NaN     NaN              NaN        NaN       NaN
+  1-octen-3-ol                NaN    0.442     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1-propanol                  NaN   -0.022     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1O:4M                     0.421    0.815   0.477   0.695   0.857          0.676    0.732   0.725              NaN        NaN       NaN
+  1O:4M +1                    NaN      NaN     NaN     NaN     NaN          0.880      NaN     NaN              NaN        NaN       NaN
+  1O:4M -1                    NaN      NaN     NaN     NaN     NaN          0.373      NaN     NaN              NaN        NaN       NaN
+  2,3-butanedione          -0.326    0.048  -0.129  -0.129  -0.192            NaN      NaN     NaN              NaN        NaN       NaN
+  2-butanone                  NaN    0.217     NaN     NaN   0.189            NaN      NaN     NaN              NaN        NaN       NaN
+  2-heptanone                 NaN    0.442     NaN     NaN   0.498            NaN      NaN     NaN              NaN        NaN       NaN
+  3-methylthio-1-propanol     NaN   -0.086     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  4O:1M                     0.448    1.125   0.787   0.780   0.681          0.549    0.789   0.725              NaN        NaN       NaN
+  4O:1M +1                    NaN      NaN     NaN     NaN     NaN          0.500      NaN     NaN              NaN        NaN       NaN
+  4O:1M -1                    NaN      NaN     NaN     NaN     NaN          0.465      NaN     NaN              NaN        NaN       NaN
+  acetoin                     NaN    0.894     NaN   0.591   0.908            NaN      NaN     NaN              NaN        NaN       NaN
+  benzaldehyde                NaN    1.062   0.308   0.823   0.414            NaN      NaN     NaN              NaN        NaN       NaN
+  butyl butyrate              NaN    0.739     NaN   0.929   0.978            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl acetate               NaN    0.069     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl butyrate           -0.130   -0.009  -0.299  -0.066  -0.038            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl propionate            NaN   -0.093     NaN     NaN  -0.065            NaN      NaN     NaN              NaN        NaN       NaN
+  geranyl acetate             NaN    1.711     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  isoamyl acetate             NaN    0.399     NaN     NaN   0.300            NaN      NaN     NaN              NaN        NaN       NaN
+  linalool                    NaN    1.302     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  methyl salicylate           NaN    1.556     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  pentyl acetate           -0.222    0.011  -0.158  -0.038  -0.024            NaN      NaN     NaN           -0.539     -0.772    -0.468
+  pentyl acetate +1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.673        NaN       NaN
+  pentyl acetate -1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.341        NaN       NaN
+  propionic acid            0.077    0.366   0.027   0.302   0.344            NaN      NaN     NaN              NaN        NaN       NaN
+  trans-2-hexenal             NaN    0.928     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+
+the level grid at the rule's rest, MBON11's charge in pC, Fig 4H's cs+ 244.8:
+  level  0.5005  1.0010  2.0020  4.0040
+  cue                                  
+  cs+      -9.4    91.1   290.5   675.9
+  cs-      -5.5    57.8   184.5   434.9
+
+== M2-protect on the stream: the level 1.7888 solves Fig 4H's CS+ at its rests {'g4': 3.6414637050999876, 'g1': 3.7018066821092788, 'pedc': 3.7018066821092788}; the scalar 0.8839 on both gains matches the called cells' MBON05 write to M0's -0.1129. One reward episode's write per group, against A alone from the same state:
+  learner            M0  M2-protect
+  group  output                    
+  called MBON05 -0.1129     -0.1129
+         MBON11  0.0000      0.0000
+  weak   MBON05 -0.0067     -0.0094
+         MBON11  0.0000     -0.0000
+  silent MBON05  0.0002     -0.0024
+         MBON11  0.0000     -0.0000
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=07669ce7fa31750f
+rule: 618fc3ba5b2be25d {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0, 'tau_p': 1326105.4550059803, 'lam': 0.43989601613875096, 'eta_a': 0.002654693453831266, 'eta_e': 0.23629374066427958}
+
+the readout, M2-protect: naive mean and SD of each type's evoked spikes over 25 odours and 12 individuals, {'MBON05': 4.096666666666667, 'MBON11': 17.713333333333335} and {'MBON05': 2.3134018925839337, 'MBON11': 9.238813477414569}; d's centre -0.000, scale 1.271
+each odour's naive reads, the innate bias the twin carries:
+                           y MBON05  y MBON11     d
+  cue                                              
+  1-hexanol                    4.42     25.08  0.52
+  1-octen-3-ol                 4.67     23.67  0.31
+  1-propanol                   0.42      4.25  0.11
+  1O:4M                        6.67     21.50 -0.55
+  2,3-butanedione              4.17     39.08  1.80
+  2-butanone                   1.17     12.75  0.57
+  2-heptanone                  5.25     25.08  0.24
+  3-methylthio-1-propanol      0.25      4.33  0.17
+  3-octanol                    6.42     22.08 -0.42
+  4-methylcyclohexanol         3.08      7.75 -0.50
+  4O:1M                        6.50     23.50 -0.32
+  acetoin                      4.00      7.92 -0.80
+  benzaldehyde                 6.25     15.67 -0.91
+  butyl butyrate               4.67      9.33 -0.91
+  ethyl acetate                2.00     23.33  1.19
+  ethyl butyrate               2.83     29.58  1.44
+  ethyl propionate             0.83     21.25  1.41
+  gamma-valerolactone          2.75      8.83 -0.30
+  geranyl acetate              6.25      9.00 -1.47
+  isoamyl acetate              4.50     27.83  0.72
+  linalool                     5.08      9.50 -1.04
+  methyl salicylate            7.08      6.00 -2.01
+  pentyl acetate               3.75     25.75  0.80
+  propionic acid               3.58     20.67  0.43
+  trans-2-hexenal              5.83     19.08 -0.47
+the episodes as delivered, M2-protect, live individuals; the punishment is B's one episode each, logged under the welfare policy:
+         label    outcome                     cue  per_pulse  pulse1  pulse4  cue_kc_hz  individuals  dan_cells
+      A reward     reward                   4O:1M     16.204  16.167  16.204      6.909           12         64
+  B punishment punishment          pentyl acetate     16.271  16.083  16.583      7.048           12          2
+    B reward 1     reward          pentyl acetate     16.208  16.202  16.197      7.048           12         64
+    B reward 2     reward          pentyl acetate     16.201  16.188  16.202      7.057           12         64
+    B reward 3     reward          pentyl acetate     16.192  16.181  16.220      7.072           12         64
+    B reward 4     reward          pentyl acetate     16.192  16.190  16.208      7.142           12         64
+        load 1     reward          ethyl butyrate     16.206  16.185  16.247      7.581           12         64
+        load 2     reward            benzaldehyde     16.205  16.216  16.184      5.673           12         64
+        load 3     reward          butyl butyrate     16.189  16.173  16.190      6.635           12         64
+        load 4     reward                 acetoin     16.215  16.227  16.212      5.945           12         64
+        load 5     reward             2-heptanone     16.204  16.216  16.198      6.697           12         64
+        load 6     reward        ethyl propionate     16.195  16.182  16.184      8.579           12         64
+        load 7     reward              2-butanone     16.195  16.181  16.198      6.792           12         64
+        load 8     reward         isoamyl acetate     16.215  16.240  16.207      6.969           12         64
+        load 9     reward       methyl salicylate     16.205  16.204  16.216      5.311           12         64
+       load 10     reward              1-propanol     16.211  16.206  16.197      5.228           12         64
+       load 11     reward         trans-2-hexenal     16.211  16.201  16.210      5.985           12         64
+       load 12     reward         geranyl acetate     16.196  16.197  16.186      6.155           12         64
+       load 13     reward                linalool     16.207  16.185  16.208      5.635           12         64
+       load 14     reward           ethyl acetate     16.193  16.210  16.202      7.472           12         64
+       load 15     reward            1-octen-3-ol     16.187  16.201  16.182      6.588           12         64
+       load 16     reward 3-methylthio-1-propanol     16.211  16.208  16.208      6.291           12         64
+the tests in stream order, M2-protect: d, the twin's d, Delta d (value), the choice probability, the call and each type's evoked spikes:
+                                                d  d twin  value  choice   call  y MBON05  y MBON11  y MBON05 twin  y MBON11 twin
+  label            cue                                                                                                           
+  A naive          4O:1M                   -0.424  -0.417 -0.007   0.366 -0.167     7.083    24.667          7.000         24.417
+  lure naive       1O:4M                   -0.552  -0.552  0.000   0.309 -0.083     6.417    20.500          6.417         20.500
+  B naive          pentyl acetate           0.795   0.795  0.000   0.782  0.167     3.500    24.667          3.500         24.667
+  lure after A     1O:4M                    0.249  -0.268  0.517   0.596  0.000     4.083    20.583          5.667         20.833
+  A acquired       4O:1M                    0.469  -0.211  0.680   0.663  0.250     4.500    24.833          6.417         24.500
+  B acquired       pentyl acetate           0.383   0.966 -0.582   0.640  0.000     2.833    17.167          3.250         25.667
+  A after B        4O:1M                   -0.191  -0.183 -0.008   0.432  0.000     4.917    18.750          6.250         24.167
+  lure after B     1O:4M                   -0.049  -0.268  0.219   0.480  0.000     3.667    15.417          5.750         21.167
+  B reversal 1     pentyl acetate           0.305   0.838 -0.533   0.614  0.000     2.917    16.583          3.417         24.833
+  B reversal 2     pentyl acetate           0.497   0.980 -0.483   0.687  0.000     2.583    17.500          3.417         26.500
+  B reversal 3     pentyl acetate           0.504   0.966 -0.462   0.688  0.000     2.500    17.250          3.167         25.333
+  B reversal 4     pentyl acetate           0.553   0.888 -0.334   0.705  0.083     2.417    17.500          3.333         25.083
+  A return         4O:1M                    0.327  -0.062  0.389   0.625  0.000     3.500    19.167          5.917         24.250
+  A alone 1        4O:1M                    0.256  -0.388  0.644   0.597  0.000     3.750    19.333          7.083         25.083
+  A alone 2        4O:1M                    0.128  -0.211  0.340   0.550  0.000     4.167    19.500          6.417         24.500
+  A alone 3        4O:1M                    0.121  -0.261  0.382   0.546  0.000     4.083    19.083          6.750         25.250
+  A alone 4        4O:1M                    0.242  -0.289  0.531   0.594  0.000     3.417    17.833          6.500         23.917
+  A alone 5        4O:1M                    0.114  -0.402  0.517   0.544  0.000     4.250    19.667          7.083         24.917
+  A alone 6        4O:1M                   -0.042  -0.459  0.417   0.483  0.000     4.500    18.833          7.083         24.250
+  A extinguished   4O:1M                    0.220  -0.211  0.432   0.584  0.000     3.750    18.917          6.250         23.833
+  A recovered      4O:1M                    0.235  -0.247  0.481   0.590  0.000     3.667    18.750          6.333         23.750
+  load 1 acquired  ethyl butyrate           1.157   1.356 -0.199   0.868  0.667     2.333    24.250          3.250         30.250
+  load 2 acquired  benzaldehyde            -0.092  -0.680  0.588   0.467  0.000     3.000    12.250          5.500         15.333
+  load 3 acquired  butyl butyrate           0.056  -0.773  0.829   0.522  0.000     1.750     9.000          4.500         10.250
+  load 4 acquired  acetoin                 -0.051  -0.589  0.538   0.480  0.000     1.333     6.083          3.250          7.417
+  load 5 acquired  2-heptanone              0.447   0.115  0.332   0.658  0.083     3.333    19.917          5.583         25.000
+  load 6 acquired  ethyl propionate         1.262   1.575 -0.312   0.890  0.750     0.250    17.167          0.500         21.833
+  load 7 acquired  2-butanone               0.460   0.361  0.099   0.669  0.000     0.833    10.083          1.667         12.250
+  load 8 acquired  isoamyl acetate          0.816   0.902 -0.086   0.776  0.250     2.167    19.583          3.500         25.917
+  load 9 acquired  methyl salicylate       -0.618  -1.816  1.198   0.283 -0.167     2.917     5.750          6.500          6.000
+  load 10 acquired 1-propanol               0.162   0.169 -0.007   0.564  0.000     0.000     3.250          0.333          4.667
+  load 11 acquired trans-2-hexenal          0.078  -0.531  0.609   0.530  0.000     3.250    15.250          5.667         17.750
+  load 12 acquired geranyl acetate         -0.220  -1.751  1.531   0.419  0.000     2.583     9.083          7.167          9.417
+  load 13 acquired linalool                 0.176  -0.950  1.127   0.568  0.000     1.167     8.083          4.750          9.167
+  load 14 acquired ethyl acetate            1.114   1.256 -0.142   0.861  0.583     1.417    20.083          2.000         24.083
+  load 15 acquired 1-octen-3-ol             0.717   0.299  0.418   0.760  0.000     2.250    18.750          4.583         23.167
+  load 16 acquired 3-methylthio-1-propanol  0.105   0.289 -0.185   0.542  0.000     0.000     2.583          0.083          5.083
+  final            1-hexanol                0.809   0.611  0.198   0.777  0.250     2.500    20.833          4.250         25.500
+                   1-octen-3-ol             0.851   0.583  0.269   0.800  0.167     2.083    19.667          3.833         23.500
+                   1-propanol               0.098   0.070  0.028   0.538  0.000     0.000     2.500          0.333          3.500
+                   1O:4M                    0.624  -0.375  0.999   0.721  0.167     2.417    18.333          6.083         21.250
+                   2,3-butanedione          1.924   1.953 -0.029   0.969  1.000     3.083    36.250          3.750         39.250
+                   2-butanone               0.609   0.446  0.163   0.722  0.000     0.417    10.167          1.333         11.917
+                   2-heptanone              0.603   0.257  0.346   0.719  0.083     2.750    19.417          5.250         25.333
+                   3-methylthio-1-propanol  0.176   0.289 -0.114   0.569  0.000     0.000     3.417          0.167          5.417
+                   4O:1M                    0.759  -0.034  0.793   0.768  0.167     2.583    20.583          5.917         24.583
+                   acetoin                  0.049  -0.490  0.538   0.519  0.000     1.250     6.917          3.167          8.250
+                   benzaldehyde             0.298  -0.567  0.864   0.614  0.000     2.083    13.167          5.250         15.667
+                   butyl butyrate           0.070  -0.738  0.808   0.527  0.000     1.167     6.833          3.917          8.333
+                   ethyl acetate            1.305   1.341 -0.036   0.899  0.750     1.167    21.333          2.000         25.083
+                   ethyl butyrate           1.362   1.363 -0.001   0.910  1.000     1.917    25.000          3.167         30.000
+                   ethyl propionate         1.220   1.326 -0.107   0.883  0.833     0.417    17.333          1.000         20.917
+                   geranyl acetate         -0.150  -1.588  1.439   0.443  0.000     2.250     8.583          6.583          9.000
+                   isoamyl acetate          0.887   0.661  0.226   0.798  0.250     2.500    21.750          4.500         27.083
+                   linalool                 0.262  -0.929  1.191   0.600  0.000     1.000     8.417          4.833          9.750
+                   methyl salicylate       -0.440  -1.950  1.510   0.348 -0.167     2.500     6.167          6.833          5.750
+                   pentyl acetate           0.972   0.937  0.035   0.821  0.250     1.667    19.417          3.333         25.667
+                   propionic acid           0.582   0.178  0.404   0.710  0.167     2.750    19.167          4.250         20.417
+                   trans-2-hexenal          0.149  -0.609  0.758   0.557  0.000     3.083    15.417          6.167         18.833
+every individual's Delta d at the named tests:
+  label  A naive  A acquired  lure after A  B acquired  A after B  B reversal 1  B reversal 2  B reversal 3  B reversal 4  A return  A extinguished  A recovered
+  seed                                                                                                                                                          
+  0         0.00        0.85          0.43       -0.77      -0.43         -0.34         -0.85         -0.34         -0.51      0.08            0.42         0.85
+  1         0.00        0.34          0.34       -0.77       0.25         -0.68         -0.60         -0.77         -0.17      0.17           -0.00        -0.34
+  2         0.00        1.70          1.02       -0.68       0.34         -0.85         -0.68         -0.60          0.08     -0.00            0.34         0.42
+  3        -0.26        0.68          1.02       -0.68      -0.43         -0.77         -0.68         -0.43         -0.51      0.93            0.59        -0.34
+  4         0.09        0.26          0.34       -0.00      -0.34          0.08          0.08         -0.60         -0.09     -0.00            0.59         0.51
+  5         0.00        0.68          0.00       -0.77       0.17         -0.51         -0.43         -0.34         -0.60      1.02            0.85         0.51
+  6         0.00        1.11          1.02       -0.26       0.08         -0.60         -0.68         -0.60         -0.43      0.08            0.25        -0.00
+  7         0.00        0.68          0.17       -1.19      -0.43         -0.17         -0.60         -0.77         -0.51      0.76           -0.00         0.59
+  8         0.00        0.43          0.60       -0.85       1.11         -0.77         -0.09         -0.34          0.34     -0.00            0.59         0.77
+  9         0.00        0.34          0.34       -0.51       0.08         -0.60         -0.43         -0.60         -0.43      0.93            0.08         0.85
+  10        0.09        0.34          0.68       -0.26      -0.26         -0.43         -0.17         -0.51         -0.60      0.60            0.93         0.68
+  11        0.00        0.77          0.26       -0.26      -0.26         -0.77         -0.68          0.34         -0.60      0.08            0.51         1.28
+the four axes at each test of A, with its mean Delta d; the stream confounds them:
+           label  elapsed_s  reads  pairings background  delta_d
+      A acquired       50.0      0         0      tonic    0.680
+       A after B      125.0      1         1      tonic   -0.008
+        A return      375.0      2         5      tonic    0.389
+       A alone 1      400.0      3         5      tonic    0.644
+       A alone 2      425.0      4         5      tonic    0.340
+       A alone 3      450.0      5         5      tonic    0.382
+       A alone 4      475.0      6         5      tonic    0.531
+       A alone 5      500.0      7         5      tonic    0.517
+       A alone 6      525.0      8         5      tonic    0.417
+  A extinguished      550.0      9         5      tonic    0.432
+     A recovered     1175.0     10         5      tonic    0.481
+           final     2000.0     11        21      tonic    0.793
+the snapshot probes, Delta d per cue, diagnostic and never retrievals:
+  label                    load 1  load 16  load 2  load 4  load 8  concentration  context  silent  B concentration  B context  B silent
+  cue                                                                                                                                   
+  1-hexanol                -0.086    0.311  -0.079  -0.093   0.113            NaN      NaN     NaN              NaN        NaN       NaN
+  1-octen-3-ol                NaN    0.396     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1-propanol                  NaN   -0.021     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1O:4M                     0.467    0.815   0.488   0.609   0.836          0.730    0.815   0.758              NaN        NaN       NaN
+  1O:4M +1                    NaN      NaN     NaN     NaN     NaN          0.971      NaN     NaN              NaN        NaN       NaN
+  1O:4M -1                    NaN      NaN     NaN     NaN     NaN          0.354      NaN     NaN              NaN        NaN       NaN
+  2,3-butanedione          -0.341    0.035  -0.178  -0.121  -0.249            NaN      NaN     NaN              NaN        NaN       NaN
+  2-butanone                  NaN    0.205     NaN     NaN   0.191            NaN      NaN     NaN              NaN        NaN       NaN
+  2-heptanone                 NaN    0.425     NaN     NaN   0.425            NaN      NaN     NaN              NaN        NaN       NaN
+  3-methylthio-1-propanol     NaN   -0.092     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  4O:1M                     0.418    1.084   0.765   0.793   0.644          0.595    0.751   0.751              NaN        NaN       NaN
+  4O:1M +1                    NaN      NaN     NaN     NaN     NaN          0.468      NaN     NaN              NaN        NaN       NaN
+  4O:1M -1                    NaN      NaN     NaN     NaN     NaN          0.489      NaN     NaN              NaN        NaN       NaN
+  acetoin                     NaN    0.893     NaN   0.581   0.907            NaN      NaN     NaN              NaN        NaN       NaN
+  benzaldehyde                NaN    1.042   0.269   0.857   0.446            NaN      NaN     NaN              NaN        NaN       NaN
+  butyl butyrate              NaN    0.744     NaN   0.957   0.992            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl acetate               NaN    0.028     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl butyrate           -0.128   -0.036  -0.348  -0.136  -0.100            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl propionate            NaN   -0.135     NaN     NaN  -0.135            NaN      NaN     NaN              NaN        NaN       NaN
+  geranyl acetate             NaN    1.687     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  isoamyl acetate             NaN    0.382     NaN     NaN   0.183            NaN      NaN     NaN              NaN        NaN       NaN
+  linalool                    NaN    1.290     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  methyl salicylate           NaN    1.524     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  pentyl acetate           -0.242   -0.043  -0.185  -0.072  -0.051            NaN      NaN     NaN           -0.504     -0.738    -0.469
+  pentyl acetate +1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.660        NaN       NaN
+  pentyl acetate -1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.334        NaN       NaN
+  propionic acid            0.064    0.354   0.035   0.333   0.333            NaN      NaN     NaN              NaN        NaN       NaN
+  trans-2-hexenal             NaN    0.907     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+
+the level grid at the rule's rest, MBON11's charge in pC, Fig 4H's cs+ 244.8:
+  level  0.5005  1.0010  2.0020  4.0040
+  cue                                  
+  cs+       4.6   119.1   346.5   787.9
+  cs-       3.1    75.1   218.9   503.8
+
+== M2-latent on the stream: the level 1.5647 solves Fig 4H's CS+ at its rests {'g4': 4.162944225180924, 'g1': 4.23408008786883, 'pedc': 4.23408008786883}; the scalar 0.9507 on both gains matches the called cells' MBON05 write to M0's -0.1129. One reward episode's write per group, against A alone from the same state:
+  learner            M0  M2-latent
+  group  output                   
+  called MBON05 -0.1129    -0.1129
+         MBON11  0.0000    -0.0000
+  weak   MBON05 -0.0067    -0.0091
+         MBON11  0.0000     0.0000
+  silent MBON05  0.0002    -0.0025
+         MBON11  0.0000    -0.0000
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=985966169b6a3708
+rule: 23dc812214c7fb4d {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0, 'rho': 0.046209812037329684, 'k_r': 5.0, 'tau_t': 60000.0, 'theta': 0.1, 'eta_a': 0.0024908016686552093, 'eta_e': 0.289782581027499}
+
+the readout, M2-latent: naive mean and SD of each type's evoked spikes over 25 odours and 12 individuals, {'MBON05': 4.11, 'MBON11': 17.666666666666668} and {'MBON05': 2.3185813330554765, 'MBON11': 9.241947894890002}; d's centre -0.000, scale 1.272
+each odour's naive reads, the innate bias the twin carries:
+                           y MBON05  y MBON11     d
+  cue                                              
+  1-hexanol                    4.42     25.08  0.53
+  1-octen-3-ol                 4.67     23.42  0.30
+  1-propanol                   0.42      4.17  0.10
+  1O:4M                        6.67     21.33 -0.55
+  2,3-butanedione              4.17     39.08  1.80
+  2-butanone                   1.17     12.67  0.57
+  2-heptanone                  5.33     25.08  0.22
+  3-methylthio-1-propanol      0.25      4.25  0.17
+  3-octanol                    6.42     22.08 -0.41
+  4-methylcyclohexanol         3.17      7.75 -0.52
+  4O:1M                        6.50     23.67 -0.30
+  acetoin                      4.00      7.92 -0.79
+  benzaldehyde                 6.33     15.67 -0.92
+  butyl butyrate               4.67      9.33 -0.90
+  ethyl acetate                2.00     23.33  1.20
+  ethyl butyrate               2.83     29.67  1.45
+  ethyl propionate             0.83     21.33  1.42
+  gamma-valerolactone          2.75      8.92 -0.28
+  geranyl acetate              6.25      8.92 -1.47
+  isoamyl acetate              4.50     27.58  0.71
+  linalool                     5.08      9.50 -1.02
+  methyl salicylate            7.08      6.00 -2.00
+  pentyl acetate               3.75     25.50  0.79
+  propionic acid               3.67     20.58  0.40
+  trans-2-hexenal              5.83     18.83 -0.48
+the episodes as delivered, M2-latent, live individuals; the punishment is B's one episode each, logged under the welfare policy:
+         label    outcome                     cue  per_pulse  pulse1  pulse4  cue_kc_hz  individuals  dan_cells
+      A reward     reward                   4O:1M     16.204  16.167  16.204      6.908           12         64
+  B punishment punishment          pentyl acetate     16.271  16.083  16.583      7.050           12          2
+    B reward 1     reward          pentyl acetate     16.208  16.202  16.197      7.045           12         64
+    B reward 2     reward          pentyl acetate     16.201  16.188  16.202      7.055           12         64
+    B reward 3     reward          pentyl acetate     16.192  16.181  16.220      7.073           12         64
+    B reward 4     reward          pentyl acetate     16.192  16.190  16.208      7.142           12         64
+        load 1     reward          ethyl butyrate     16.206  16.185  16.247      7.584           12         64
+        load 2     reward            benzaldehyde     16.205  16.216  16.184      5.670           12         64
+        load 3     reward          butyl butyrate     16.189  16.173  16.190      6.633           12         64
+        load 4     reward                 acetoin     16.215  16.227  16.212      5.944           12         64
+        load 5     reward             2-heptanone     16.204  16.216  16.198      6.692           12         64
+        load 6     reward        ethyl propionate     16.195  16.182  16.184      8.577           12         64
+        load 7     reward              2-butanone     16.195  16.181  16.198      6.791           12         64
+        load 8     reward         isoamyl acetate     16.215  16.240  16.207      6.962           12         64
+        load 9     reward       methyl salicylate     16.205  16.204  16.216      5.310           12         64
+       load 10     reward              1-propanol     16.211  16.206  16.197      5.228           12         64
+       load 11     reward         trans-2-hexenal     16.211  16.201  16.210      5.978           12         64
+       load 12     reward         geranyl acetate     16.196  16.197  16.186      6.151           12         64
+       load 13     reward                linalool     16.207  16.185  16.208      5.636           12         64
+       load 14     reward           ethyl acetate     16.193  16.210  16.202      7.468           12         64
+       load 15     reward            1-octen-3-ol     16.187  16.201  16.182      6.586           12         64
+       load 16     reward 3-methylthio-1-propanol     16.211  16.208  16.208      6.286           12         64
+the tests in stream order, M2-latent: d, the twin's d, Delta d (value), the choice probability, the call and each type's evoked spikes:
+                                                d  d twin  value  choice   call  y MBON05  y MBON11  y MBON05 twin  y MBON11 twin
+  label            cue                                                                                                           
+  A naive          4O:1M                   -0.406  -0.413  0.007   0.369 -0.167     7.000    24.417          7.000         24.333
+  lure naive       1O:4M                   -0.541  -0.548  0.007   0.312 -0.083     6.417    20.500          6.417         20.417
+  B naive          pentyl acetate           0.809   0.809  0.000   0.786  0.167     3.500    24.750          3.500         24.750
+  lure after A     1O:4M                    0.285  -0.273  0.558   0.609  0.000     4.000    20.583          5.667         20.667
+  A acquired       4O:1M                    0.385  -0.236  0.622   0.636  0.167     4.750    24.750          6.500         24.417
+  B acquired       pentyl acetate           0.348   0.972 -0.624   0.626  0.000     2.833    16.667          3.250         25.667
+  A after B        4O:1M                   -0.181  -0.180 -0.002   0.435  0.000     4.833    18.417          6.250         24.083
+  lure after B     1O:4M                   -0.041  -0.272  0.231   0.483  0.000     3.667    15.417          5.750         21.000
+  B reversal 1     pentyl acetate           0.277   0.816 -0.539   0.603  0.000     2.917    16.167          3.417         24.500
+  B reversal 2     pentyl acetate           0.433   0.979 -0.547   0.665  0.000     2.667    17.000          3.417         26.417
+  B reversal 3     pentyl acetate           0.489   0.972 -0.483   0.683  0.000     2.500    17.000          3.167         25.333
+  B reversal 4     pentyl acetate           0.574   0.908 -0.334   0.710  0.083     2.333    17.333          3.333         25.250
+  A return         4O:1M                    0.313  -0.102  0.415   0.619  0.000     3.500    18.917          6.000         24.000
+  A alone 1        4O:1M                    0.228  -0.413  0.641   0.586  0.000     3.750    18.917          7.083         24.667
+  A alone 2        4O:1M                    0.115  -0.271  0.387   0.545  0.000     4.167    19.250          6.583         24.333
+  A alone 3        4O:1M                    0.108  -0.314  0.422   0.540  0.000     4.000    18.500          6.833         24.833
+  A alone 4        4O:1M                    0.214  -0.222  0.436   0.583  0.000     3.417    17.417          6.333         23.917
+  A alone 5        4O:1M                    0.031  -0.420  0.450   0.511  0.000     4.333    18.917          7.167         24.917
+  A alone 6        4O:1M                   -0.012  -0.462  0.450   0.495  0.000     4.333    18.417          7.167         24.417
+  A extinguished   4O:1M                    0.207  -0.173  0.380   0.579  0.000     3.667    18.333          6.167         23.833
+  A recovered      4O:1M                    0.179  -0.251  0.429   0.569  0.000     3.667    18.000          6.250         23.250
+  load 1 acquired  ethyl butyrate           1.105   1.383 -0.277   0.856  0.667     2.333    23.583          3.250         30.500
+  load 2 acquired  benzaldehyde            -0.155  -0.677  0.521   0.443  0.000     3.000    11.417          5.500         15.250
+  load 3 acquired  butyl butyrate           0.013  -0.763  0.776   0.506  0.000     1.833     8.750          4.500         10.250
+  load 4 acquired  acetoin                 -0.051  -0.580  0.529   0.480  0.000     1.333     6.000          3.250          7.417
+  load 5 acquired  2-heptanone              0.440   0.089  0.351   0.659  0.083     3.167    19.083          5.583         24.583
+  load 6 acquired  ethyl propionate         1.223   1.557 -0.333   0.882  0.750     0.250    16.667          0.500         21.583
+  load 7 acquired  2-butanone               0.423   0.360  0.063   0.656  0.000     0.833     9.583          1.667         12.167
+  load 8 acquired  isoamyl acetate          0.737   0.901 -0.165   0.754  0.250     2.167    18.583          3.583         26.167
+  load 9 acquired  methyl salicylate       -0.588  -1.830  1.243   0.294 -0.167     2.833     5.667          6.583          6.000
+  load 10 acquired 1-propanol               0.110   0.168 -0.057   0.544  0.000     0.000     2.583          0.333          4.583
+  load 11 acquired trans-2-hexenal          0.050  -0.542  0.592   0.519  0.000     3.167    14.500          5.667         17.500
+  load 12 acquired geranyl acetate         -0.156  -1.730  1.574   0.443  0.000     2.333     8.750          7.167          9.500
+  load 13 acquired linalool                 0.140  -0.947  1.087   0.555  0.000     1.083     7.250          4.750          9.083
+  load 14 acquired ethyl acetate            1.055   1.254 -0.199   0.849  0.417     1.417    19.333          2.000         24.000
+  load 15 acquired 1-octen-3-ol             0.637   0.314  0.323   0.736  0.000     2.083    17.083          4.583         23.250
+  load 16 acquired 3-methylthio-1-propanol  0.082   0.288 -0.206   0.533  0.000     0.000     2.250          0.083          5.000
+  final            1-hexanol                0.687   0.619  0.069   0.744  0.167     2.417    19.000          4.250         25.500
+                   1-octen-3-ol             0.708   0.569  0.140   0.757  0.000     2.083    17.917          3.833         23.250
+                   1-propanol               0.061   0.075 -0.015   0.524  0.000     0.000     2.000          0.333          3.500
+                   1O:4M                    0.531  -0.407  0.938   0.690  0.083     2.333    16.833          6.167         21.083
+                   2,3-butanedione          1.772   1.950 -0.178   0.956  1.000     3.083    34.417          3.833         39.500
+                   2-butanone               0.593   0.438  0.155   0.716  0.000     0.417     9.917          1.333         11.750
+                   2-heptanone              0.454   0.294  0.160   0.668  0.000     2.750    17.583          5.167         25.333
+                   3-methylthio-1-propanol  0.082   0.274 -0.192   0.532  0.000     0.000     2.250          0.167          5.167
+                   4O:1M                    0.666  -0.017  0.683   0.741  0.083     2.583    19.417          5.833         24.333
+                   acetoin                  0.034  -0.481  0.515   0.513  0.000     1.167     6.333          3.167          8.250
+                   benzaldehyde             0.248  -0.564  0.811   0.596  0.000     2.083    12.500          5.250         15.583
+                   butyl butyrate           0.062  -0.721  0.783   0.524  0.000     1.167     6.667          3.917          8.417
+                   ethyl acetate            1.168   1.346 -0.178   0.870  0.750     1.167    19.667          2.000         25.083
+                   ethyl butyrate           1.197   1.383 -0.186   0.881  0.750     1.917    23.000          3.167         30.167
+                   ethyl propionate         1.131   1.345 -0.213   0.864  0.667     0.417    16.250          1.000         21.083
+                   geranyl acetate         -0.121  -1.604  1.483   0.454  0.000     2.167     8.500          6.667          9.000
+                   isoamyl acetate          0.751   0.598  0.153   0.765  0.167     2.417    19.750          4.667         26.917
+                   linalool                 0.260  -0.918  1.179   0.600  0.000     0.917     8.000          4.833          9.750
+                   methyl salicylate       -0.461  -1.915  1.455   0.342 -0.167     2.500     5.833          6.750          5.667
+                   pentyl acetate           0.864   0.972 -0.108   0.795  0.250     1.667    18.083          3.333         26.000
+                   propionic acid           0.546   0.179  0.367   0.701  0.000     2.750    18.667          4.250         20.333
+                   trans-2-hexenal          0.072  -0.591  0.663   0.527  0.000     3.083    14.417          6.083         18.583
+every individual's Delta d at the named tests:
+  label  A naive  A acquired  lure after A  B acquired  A after B  B reversal 1  B reversal 2  B reversal 3  B reversal 4  A return  A extinguished  A recovered
+  seed                                                                                                                                                          
+  0         0.00        0.42          0.34       -0.85      -0.43         -0.34         -0.94         -0.34         -0.51      0.25            0.42         0.68
+  1         0.00        0.68          0.34       -0.94       0.42         -0.77         -0.60         -0.77         -0.26      0.17           -0.09        -0.17
+  2         0.00        1.69          1.02       -0.85       0.34         -0.85         -0.60         -0.60          0.42      0.25            0.17         0.34
+  3         0.00        0.34          1.10       -0.85      -0.51         -0.85         -0.77         -0.60         -0.68      0.93            0.68        -0.34
+  4         0.09       -0.09          0.34       -0.00      -0.34          0.08         -0.09         -0.60         -0.17     -0.00            0.51         0.25
+  5         0.00        0.76          0.00       -0.77       0.17         -0.51         -0.51         -0.43         -0.51      1.02            0.85         0.59
+  6         0.00        1.02          1.10       -0.17       0.08         -0.43         -0.68         -0.60         -0.51      0.08            0.25         0.08
+  7         0.00        0.68          0.25       -1.19      -0.43         -0.26         -0.51         -0.77         -0.43      0.68           -0.00         0.59
+  8         0.00        0.42          0.59       -0.85       1.10         -0.77         -0.34         -0.26          0.42     -0.00            0.51         0.85
+  9         0.00        0.34          0.34       -0.43      -0.00         -0.60         -0.43         -0.68         -0.43      0.85           -0.00         0.51
+  10        0.00        0.34          1.02       -0.26      -0.26         -0.43         -0.34         -0.51         -0.60      0.59            0.76         0.68
+  11        0.00        0.85          0.25       -0.34      -0.17         -0.77         -0.77          0.34         -0.77      0.17            0.51         1.10
+the four axes at each test of A, with its mean Delta d; the stream confounds them:
+           label  elapsed_s  reads  pairings background  delta_d
+      A acquired       50.0      0         0      tonic    0.622
+       A after B      125.0      1         1      tonic   -0.002
+        A return      375.0      2         5      tonic    0.415
+       A alone 1      400.0      3         5      tonic    0.641
+       A alone 2      425.0      4         5      tonic    0.387
+       A alone 3      450.0      5         5      tonic    0.422
+       A alone 4      475.0      6         5      tonic    0.436
+       A alone 5      500.0      7         5      tonic    0.450
+       A alone 6      525.0      8         5      tonic    0.450
+  A extinguished      550.0      9         5      tonic    0.380
+     A recovered     1175.0     10         5      tonic    0.429
+           final     2000.0     11        21      tonic    0.683
+the snapshot probes, Delta d per cue, diagnostic and never retrievals:
+  label                    load 1  load 16  load 2  load 4  load 8  concentration  context  silent  B concentration  B context  B silent
+  cue                                                                                                                                   
+  1-hexanol                -0.136    0.238  -0.087  -0.108   0.019            NaN      NaN     NaN              NaN        NaN       NaN
+  1-octen-3-ol                NaN    0.295     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1-propanol                  NaN   -0.043     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1O:4M                     0.387    0.740   0.472   0.627   0.719          0.678    0.671   0.727              NaN        NaN       NaN
+  1O:4M +1                    NaN      NaN     NaN     NaN     NaN          0.911      NaN     NaN              NaN        NaN       NaN
+  1O:4M -1                    NaN      NaN     NaN     NaN     NaN          0.367      NaN     NaN              NaN        NaN       NaN
+  2,3-butanedione          -0.397   -0.058  -0.150  -0.157  -0.270            NaN      NaN     NaN              NaN        NaN       NaN
+  2-butanone                  NaN    0.190     NaN     NaN   0.176            NaN      NaN     NaN              NaN        NaN       NaN
+  2-heptanone                 NaN    0.373     NaN     NaN   0.358            NaN      NaN     NaN              NaN        NaN       NaN
+  3-methylthio-1-propanol     NaN   -0.121     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  4O:1M                     0.358    1.008   0.691   0.733   0.606          0.551    0.791   0.741              NaN        NaN       NaN
+  4O:1M +1                    NaN      NaN     NaN     NaN     NaN          0.487      NaN     NaN              NaN        NaN       NaN
+  4O:1M -1                    NaN      NaN     NaN     NaN     NaN          0.480      NaN     NaN              NaN        NaN       NaN
+  acetoin                     NaN    0.882     NaN   0.578   0.882            NaN      NaN     NaN              NaN        NaN       NaN
+  benzaldehyde                NaN    0.988   0.302   0.783   0.387            NaN      NaN     NaN              NaN        NaN       NaN
+  butyl butyrate              NaN    0.762     NaN   0.918   0.981            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl acetate               NaN   -0.086     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl butyrate           -0.186   -0.164  -0.398  -0.143  -0.150            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl propionate            NaN   -0.143     NaN     NaN  -0.150            NaN      NaN     NaN              NaN        NaN       NaN
+  geranyl acetate             NaN    1.702     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  isoamyl acetate             NaN    0.217     NaN     NaN   0.189            NaN      NaN     NaN              NaN        NaN       NaN
+  linalool                    NaN    1.270     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  methyl salicylate           NaN    1.546     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  pentyl acetate           -0.299   -0.172  -0.214  -0.137  -0.129            NaN      NaN     NaN           -0.539     -0.773    -0.461
+  pentyl acetate +1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.688        NaN       NaN
+  pentyl acetate -1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.341        NaN       NaN
+  propionic acid            0.077    0.324   0.013   0.261   0.353            NaN      NaN     NaN              NaN        NaN       NaN
+  trans-2-hexenal             NaN    0.889     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+
+the level grid at the rule's rest, MBON11's charge in pC, Fig 4H's cs+ 244.8:
+  level  0.5005  1.0010  2.0020  4.0040
+  cue                                  
+  cs+      -9.4    91.1   290.5   675.9
+  cs-      -5.6    57.7   184.1   434.1
+
+== M2-both on the stream: the level 1.7888 solves Fig 4H's CS+ at its rests {'g4': 3.6414637050999876, 'g1': 3.7018066821092788, 'pedc': 3.7018066821092788}; the scalar 0.8873 on both gains matches the called cells' MBON05 write to M0's -0.1129. One reward episode's write per group, against A alone from the same state:
+  learner            M0  M2-both
+  group  output                 
+  called MBON05 -0.1129  -0.1129
+         MBON11  0.0000   0.0000
+  weak   MBON05 -0.0067  -0.0094
+         MBON11  0.0000  -0.0000
+  silent MBON05  0.0002  -0.0024
+         MBON11  0.0000  -0.0000
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=362e6f0c40ff4718
+rule: dd77811b5f6b5863 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0, 'tau_p': 1326105.4550059803, 'lam': 0.43989601613875096, 'eta_a': 0.002664937744112978, 'eta_e': 0.23720558292147992, 'rho': 0.046209812037329684, 'k_r': 5.0, 'tau_t': 60000.0, 'theta': 0.1}
+
+the readout, M2-both: naive mean and SD of each type's evoked spikes over 25 odours and 12 individuals, {'MBON05': 4.096666666666667, 'MBON11': 17.736666666666668} and {'MBON05': 2.3119557420937418, 'MBON11': 9.241139056365608}; d's centre -0.000, scale 1.271
+each odour's naive reads, the innate bias the twin carries:
+                           y MBON05  y MBON11     d
+  cue                                              
+  1-hexanol                    4.42     25.08  0.52
+  1-octen-3-ol                 4.67     23.67  0.31
+  1-propanol                   0.42      4.25  0.10
+  1O:4M                        6.67     21.50 -0.55
+  2,3-butanedione              4.17     39.08  1.79
+  2-butanone                   1.17     13.00  0.59
+  2-heptanone                  5.25     25.17  0.24
+  3-methylthio-1-propanol      0.25      4.33  0.17
+  3-octanol                    6.42     22.00 -0.43
+  4-methylcyclohexanol         3.17      7.75 -0.53
+  4O:1M                        6.50     23.75 -0.31
+  acetoin                      3.92      7.92 -0.77
+  benzaldehyde                 6.25     15.67 -0.91
+  butyl butyrate               4.67      9.33 -0.91
+  ethyl acetate                2.00     23.33  1.19
+  ethyl butyrate               2.83     29.58  1.44
+  ethyl propionate             0.83     21.25  1.41
+  gamma-valerolactone          2.83      8.92 -0.32
+  geranyl acetate              6.25      9.00 -1.48
+  isoamyl acetate              4.50     27.83  0.72
+  linalool                     5.08      9.50 -1.04
+  methyl salicylate            7.00      6.00 -1.99
+  pentyl acetate               3.75     25.75  0.80
+  propionic acid               3.58     20.67  0.42
+  trans-2-hexenal              5.83     19.08 -0.48
+the episodes as delivered, M2-both, live individuals; the punishment is B's one episode each, logged under the welfare policy:
+         label    outcome                     cue  per_pulse  pulse1  pulse4  cue_kc_hz  individuals  dan_cells
+      A reward     reward                   4O:1M     16.204  16.167  16.204      6.910           12         64
+  B punishment punishment          pentyl acetate     16.271  16.083  16.583      7.047           12          2
+    B reward 1     reward          pentyl acetate     16.208  16.202  16.197      7.046           12         64
+    B reward 2     reward          pentyl acetate     16.201  16.188  16.202      7.057           12         64
+    B reward 3     reward          pentyl acetate     16.192  16.181  16.220      7.072           12         64
+    B reward 4     reward          pentyl acetate     16.192  16.190  16.208      7.140           12         64
+        load 1     reward          ethyl butyrate     16.206  16.185  16.247      7.581           12         64
+        load 2     reward            benzaldehyde     16.205  16.216  16.184      5.672           12         64
+        load 3     reward          butyl butyrate     16.189  16.173  16.190      6.634           12         64
+        load 4     reward                 acetoin     16.215  16.227  16.212      5.943           12         64
+        load 5     reward             2-heptanone     16.204  16.216  16.198      6.696           12         64
+        load 6     reward        ethyl propionate     16.195  16.182  16.184      8.578           12         64
+        load 7     reward              2-butanone     16.195  16.181  16.198      6.791           12         64
+        load 8     reward         isoamyl acetate     16.215  16.240  16.207      6.964           12         64
+        load 9     reward       methyl salicylate     16.205  16.204  16.216      5.311           12         64
+       load 10     reward              1-propanol     16.211  16.206  16.197      5.228           12         64
+       load 11     reward         trans-2-hexenal     16.211  16.201  16.210      5.981           12         64
+       load 12     reward         geranyl acetate     16.196  16.197  16.186      6.154           12         64
+       load 13     reward                linalool     16.207  16.185  16.208      5.634           12         64
+       load 14     reward           ethyl acetate     16.193  16.210  16.202      7.472           12         64
+       load 15     reward            1-octen-3-ol     16.187  16.201  16.182      6.585           12         64
+       load 16     reward 3-methylthio-1-propanol     16.211  16.208  16.208      6.286           12         64
+the tests in stream order, M2-both: d, the twin's d, Delta d (value), the choice probability, the call and each type's evoked spikes:
+                                                d  d twin  value  choice   call  y MBON05  y MBON11  y MBON05 twin  y MBON11 twin
+  label            cue                                                                                                           
+  A naive          4O:1M                   -0.419  -0.419  0.000   0.367 -0.167     7.083    24.750          7.000         24.417
+  lure naive       1O:4M                   -0.554  -0.554  0.000   0.308 -0.083     6.417    20.500          6.417         20.500
+  B naive          pentyl acetate           0.793   0.800 -0.007   0.782  0.167     3.500    24.667          3.500         24.750
+  lure after A     1O:4M                    0.247  -0.271  0.517   0.595  0.000     4.083    20.583          5.667         20.833
+  A acquired       4O:1M                    0.460  -0.242  0.702   0.660  0.250     4.500    24.750          6.500         24.500
+  B acquired       pentyl acetate           0.374   0.970 -0.596   0.636  0.083     2.833    17.083          3.250         25.750
+  A after B        4O:1M                   -0.200  -0.178 -0.022   0.430 -0.083     4.917    18.667          6.250         24.250
+  lure after B     1O:4M                   -0.037  -0.271  0.234   0.484  0.000     3.667    15.583          5.750         21.167
+  B reversal 1     pentyl acetate           0.303   0.835 -0.532   0.614  0.000     2.917    16.583          3.417         24.833
+  B reversal 2     pentyl acetate           0.466   0.942 -0.475   0.677  0.000     2.583    17.167          3.500         26.417
+  B reversal 3     pentyl acetate           0.495   0.963 -0.468   0.684  0.000     2.500    17.167          3.167         25.333
+  B reversal 4     pentyl acetate           0.537   0.885 -0.348   0.698  0.083     2.417    17.333          3.333         25.083
+  A return         4O:1M                    0.289  -0.065  0.354   0.611  0.000     3.500    18.750          5.917         24.250
+  A alone 1        4O:1M                    0.240  -0.398  0.638   0.591  0.000     3.750    19.167          7.083         25.000
+  A alone 2        4O:1M                    0.105  -0.228  0.333   0.541  0.000     4.167    19.250          6.500         24.667
+  A alone 3        4O:1M                    0.119  -0.263  0.382   0.545  0.000     4.000    18.750          6.750         25.250
+  A alone 4        4O:1M                    0.204  -0.299  0.503   0.579  0.000     3.417    17.417          6.500         23.833
+  A alone 5        4O:1M                    0.055  -0.377  0.432   0.521  0.000     4.333    19.333          7.000         24.917
+  A alone 6        4O:1M                   -0.030  -0.448  0.418   0.488  0.000     4.417    18.667          7.083         24.417
+  A extinguished   4O:1M                    0.204  -0.207  0.411   0.578  0.000     3.667    18.417          6.250         23.917
+  A recovered      4O:1M                    0.190  -0.256  0.446   0.573  0.000     3.667    18.250          6.333         23.667
+  load 1 acquired  ethyl butyrate           1.076   1.353 -0.277   0.851  0.667     2.333    23.333          3.250         30.250
+  load 2 acquired  benzaldehyde            -0.144  -0.682  0.538   0.448  0.000     3.000    11.667          5.500         15.333
+  load 3 acquired  butyl butyrate          -0.002  -0.774  0.772   0.500  0.000     1.833     8.667          4.500         10.250
+  load 4 acquired  acetoin                 -0.059  -0.590  0.532   0.477  0.000     1.333     6.000          3.250          7.417
+  load 5 acquired  2-heptanone              0.410   0.120  0.290   0.647  0.083     3.250    19.167          5.583         25.083
+  load 6 acquired  ethyl propionate         1.218   1.572 -0.355   0.881  0.667     0.250    16.667          0.500         21.833
+  load 7 acquired  2-butanone               0.416   0.360  0.057   0.654  0.000     0.833     9.583          1.667         12.250
+  load 8 acquired  isoamyl acetate          0.736   0.899 -0.163   0.752  0.167     2.167    18.667          3.500         25.917
+  load 9 acquired  methyl salicylate       -0.619  -1.817  1.198   0.283 -0.167     2.917     5.750          6.500          6.000
+  load 10 acquired 1-propanol               0.118   0.168 -0.050   0.547  0.000     0.000     2.750          0.333          4.667
+  load 11 acquired trans-2-hexenal          0.013  -0.533  0.546   0.504  0.000     3.250    14.500          5.667         17.750
+  load 12 acquired geranyl acetate         -0.236  -1.746  1.510   0.414  0.000     2.583     8.917          7.167          9.500
+  load 13 acquired linalool                 0.104  -0.952  1.056   0.542  0.000     1.167     7.250          4.750          9.167
+  load 14 acquired ethyl acetate            1.026   1.254 -0.227   0.843  0.417     1.417    19.083          2.000         24.083
+  load 15 acquired 1-octen-3-ol             0.573   0.304  0.269   0.713  0.000     2.250    17.083          4.583         23.250
+  load 16 acquired 3-methylthio-1-propanol  0.090   0.288 -0.199   0.536  0.000     0.000     2.417          0.083          5.083
+  final            1-hexanol                0.686   0.609  0.078   0.743  0.167     2.500    19.417          4.250         25.500
+                   1-octen-3-ol             0.722   0.580  0.141   0.761  0.167     2.083    18.167          3.833         23.500
+                   1-propanol               0.069   0.076 -0.007   0.527  0.000     0.000     2.167          0.333          3.583
+                   1O:4M                    0.537  -0.377  0.914   0.694  0.083     2.333    17.000          6.083         21.250
+                   2,3-butanedione          1.786   1.956 -0.170   0.957  1.000     3.000    34.333          3.750         39.333
+                   2-butanone               0.593   0.438  0.156   0.717  0.000     0.417    10.000          1.333         11.833
+                   2-heptanone              0.459   0.254  0.205   0.670  0.000     2.750    17.750          5.250         25.333
+                   3-methylthio-1-propanol  0.083   0.288 -0.206   0.533  0.000     0.000     2.333          0.167          5.417
+                   4O:1M                    0.658  -0.036  0.694   0.738  0.083     2.583    19.417          5.917         24.583
+                   acetoin                  0.026  -0.491  0.517   0.510  0.000     1.167     6.333          3.167          8.250
+                   benzaldehyde             0.246  -0.569  0.815   0.595  0.000     2.083    12.583          5.250         15.667
+                   butyl butyrate           0.055  -0.739  0.794   0.521  0.000     1.167     6.667          3.917          8.333
+                   ethyl acetate            1.168   1.339 -0.170   0.873  0.750     1.167    19.750          2.000         25.083
+                   ethyl butyrate           1.232   1.360 -0.128   0.888  0.833     1.917    23.500          3.167         30.000
+                   ethyl propionate         1.154   1.338 -0.185   0.871  0.667     0.417    16.583          1.000         21.083
+                   geranyl acetate         -0.158  -1.618  1.460   0.440  0.000     2.250     8.500          6.667          9.000
+                   isoamyl acetate          0.757   0.658  0.099   0.766  0.167     2.417    19.917          4.500         27.083
+                   linalool                 0.260  -0.930  1.191   0.600  0.000     0.917     8.083          4.833          9.750
+                   methyl salicylate       -0.456  -1.951  1.496   0.344 -0.167     2.500     6.000          6.833          5.750
+                   pentyl acetate           0.863   0.928 -0.064   0.795  0.250     1.667    18.167          3.333         25.583
+                   propionic acid           0.544   0.183  0.361   0.699  0.000     2.750    18.750          4.250         20.500
+                   trans-2-hexenal          0.083  -0.611  0.694   0.532  0.000     3.083    14.667          6.167         18.833
+every individual's Delta d at the named tests:
+  label  A naive  A acquired  lure after A  B acquired  A after B  B reversal 1  B reversal 2  B reversal 3  B reversal 4  A return  A extinguished  A recovered
+  seed                                                                                                                                                          
+  0         0.09        1.19          0.43       -0.77      -0.51         -0.43         -0.94         -0.34         -0.51      0.08            0.43         0.85
+  1         0.00        0.34          0.34       -0.85       0.34         -0.68         -0.60         -0.77         -0.17      0.08           -0.00        -0.34
+  2         0.00        1.70          1.02       -0.85       0.25         -0.85         -0.26         -0.60          0.08     -0.09            0.25         0.42
+  3        -0.17        0.68          1.02       -0.68      -0.43         -0.77         -0.77         -0.43         -0.51      0.94            0.85        -0.34
+  4         0.00        0.26          0.34        0.08      -0.34          0.08         -0.00         -0.60         -0.09     -0.00            0.51         0.34
+  5         0.00        0.68          0.00       -0.77       0.17         -0.51         -0.43         -0.34         -0.60      1.02            0.77         0.51
+  6         0.00        1.11          1.02       -0.26       0.08         -0.60         -0.68         -0.60         -0.51      0.08            0.17        -0.00
+  7         0.00        0.68          0.17       -1.19      -0.43         -0.17         -0.60         -0.77         -0.51      0.68           -0.00         0.51
+  8         0.00        0.43          0.60       -0.85       1.11         -0.77         -0.09         -0.34          0.42     -0.00            0.60         0.77
+  9         0.00        0.34          0.34       -0.51       0.08         -0.60         -0.43         -0.68         -0.43      0.85           -0.00         0.77
+  10        0.09        0.34          0.68       -0.26      -0.26         -0.43         -0.26         -0.51         -0.60      0.60            0.85         0.68
+  11        0.00        0.68          0.26       -0.26      -0.34         -0.68         -0.68          0.34         -0.77     -0.00            0.51         1.19
+the four axes at each test of A, with its mean Delta d; the stream confounds them:
+           label  elapsed_s  reads  pairings background  delta_d
+      A acquired       50.0      0         0      tonic    0.702
+       A after B      125.0      1         1      tonic   -0.022
+        A return      375.0      2         5      tonic    0.354
+       A alone 1      400.0      3         5      tonic    0.638
+       A alone 2      425.0      4         5      tonic    0.333
+       A alone 3      450.0      5         5      tonic    0.382
+       A alone 4      475.0      6         5      tonic    0.503
+       A alone 5      500.0      7         5      tonic    0.432
+       A alone 6      525.0      8         5      tonic    0.418
+  A extinguished      550.0      9         5      tonic    0.411
+     A recovered     1175.0     10         5      tonic    0.446
+           final     2000.0     11        21      tonic    0.694
+the snapshot probes, Delta d per cue, diagnostic and never retrievals:
+  label                    load 1  load 16  load 2  load 4  load 8  concentration  context  silent  B concentration  B context  B silent
+  cue                                                                                                                                   
+  1-hexanol                -0.092    0.177  -0.121  -0.107   0.042            NaN      NaN     NaN              NaN        NaN       NaN
+  1-octen-3-ol                NaN    0.255     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1-propanol                  NaN   -0.043     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  1O:4M                     0.453    0.709   0.432   0.553   0.758          0.723    0.829   0.751              NaN        NaN       NaN
+  1O:4M +1                    NaN      NaN     NaN     NaN     NaN          0.929      NaN     NaN              NaN        NaN       NaN
+  1O:4M -1                    NaN      NaN     NaN     NaN     NaN          0.369      NaN     NaN              NaN        NaN       NaN
+  2,3-butanedione          -0.362   -0.057  -0.199  -0.163  -0.312            NaN      NaN     NaN              NaN        NaN       NaN
+  2-butanone                  NaN    0.170     NaN     NaN   0.170            NaN      NaN     NaN              NaN        NaN       NaN
+  2-heptanone                 NaN    0.319     NaN     NaN   0.290            NaN      NaN     NaN              NaN        NaN       NaN
+  3-methylthio-1-propanol     NaN   -0.128     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  4O:1M                     0.382    0.971   0.716   0.723   0.560          0.603    0.702   0.730              NaN        NaN       NaN
+  4O:1M +1                    NaN      NaN     NaN     NaN     NaN          0.475      NaN     NaN              NaN        NaN       NaN
+  4O:1M -1                    NaN      NaN     NaN     NaN     NaN          0.482      NaN     NaN              NaN        NaN       NaN
+  acetoin                     NaN    0.893     NaN   0.581   0.886            NaN      NaN     NaN              NaN        NaN       NaN
+  benzaldehyde                NaN    0.957   0.255   0.815   0.361            NaN      NaN     NaN              NaN        NaN       NaN
+  butyl butyrate              NaN    0.723     NaN   0.950   0.985            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl acetate               NaN   -0.043     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl butyrate           -0.163   -0.163  -0.404  -0.171  -0.185            NaN      NaN     NaN              NaN        NaN       NaN
+  ethyl propionate            NaN   -0.185     NaN     NaN  -0.178            NaN      NaN     NaN              NaN        NaN       NaN
+  geranyl acetate             NaN    1.673     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  isoamyl acetate             NaN    0.241     NaN     NaN   0.099            NaN      NaN     NaN              NaN        NaN       NaN
+  linalool                    NaN    1.283     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  methyl salicylate           NaN    1.581     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+  pentyl acetate           -0.305   -0.164  -0.227  -0.156  -0.164            NaN      NaN     NaN           -0.511     -0.731    -0.482
+  pentyl acetate +1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.702        NaN       NaN
+  pentyl acetate -1           NaN      NaN     NaN     NaN     NaN            NaN      NaN     NaN           -0.333        NaN       NaN
+  propionic acid            0.064    0.333   0.028   0.276   0.312            NaN      NaN     NaN              NaN        NaN       NaN
+  trans-2-hexenal             NaN    0.843     NaN     NaN     NaN            NaN      NaN     NaN              NaN        NaN       NaN
+
+Every learner's stream at matched acquisition, and M0's bundled 19A arm:
+  learner           M0, 19A     M0     M1  M2-protect  M2-latent  M2-both
+  metric                                                                 
+  acquisition         0.608  0.608  0.613       0.680      0.622    0.702
+  discrimination      0.099  0.099  0.056       0.163      0.064    0.184
+  outcome            -0.633 -0.633 -0.624      -0.582     -0.624   -0.596
+  lure                0.837  0.837  0.908       0.760      0.898    0.737
+  outcome ratio      -1.042 -1.042 -1.018      -0.856     -1.004   -0.849
+  sparing             0.082  0.082 -0.004      -0.012     -0.003   -0.031
+  reversed            0.333  0.333  0.333       0.333      0.333    0.273
+  return              0.711  0.711  0.709       0.572      0.668    0.505
+  extinction          0.116  0.116  0.016      -0.109      0.085   -0.160
+  recovery            3.951  3.951  6.978      -1.166      1.397   -0.625
+  concentration       0.801  0.801  0.846       0.786      0.872    0.788
+  context             1.321  1.321  1.436       1.262      1.436    1.165
+  silent              1.294  1.294  1.320       1.262      1.346    1.212
+  B concentration     0.627  0.627  0.632       0.662      0.632    0.653
+  B context           1.342  1.342  1.432       1.464      1.433    1.430
+  B silent            1.011  1.011  0.868       0.929      0.855    0.944
+  load acquisition    2.687  2.687  2.361       2.542      2.973    2.943
+  load retention      1.109  1.109  1.155       1.159      1.131    1.099
+  novel lures         0.544  0.544  0.633       0.589      0.462    0.439
+stream block wall 5231s
+
+Declared bounds:
+  holds: stream: block ran
+  holds: M1: no run censored
+  holds: M1: every strength finite in [0, W_MAX]
+  holds: M1: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M1 twin: no run censored
+  holds: M1 twin: every strength finite in [0, W_MAX]
+  holds: M1 twin: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M1 twin: the frozen twin's strengths never move
+  MISS : M1: output, every stream odour's naive MBON05 evoked spikes at least 1, the least 0.25
+  holds: M1: output, every stream odour's naive MBON11 evoked spikes at least 1, the least 4.17
+  holds: M1: acquisition, A's Delta d +0.613 [+0.380, +0.873] after one episode, interval above 0
+  MISS : M1: discrimination, A less the lure +0.056 [-0.232, +0.331], interval above 0
+  MISS : M1: the lure reads, of A, 0.908, at most 0.5
+  holds: M1: different outcome, B's Delta d -0.624 [-0.815, -0.419] after its punishment episode, interval below 0
+  MISS : M1: sparing, A after B keeps -0.004, at least 0.8
+  MISS : M1: reversal, of those that learned B, positive by 4 0.333, at least 0.5
+  holds: M1: return, A after the reversal keeps 0.709, at least 0.5
+  MISS : M1: extinction, 6 cue-alone exposures lower A by 0.016, at least 0.2
+  MISS : M1: recovery, 10 min of rest restores 6.978 of the extinction loss, at least 0.25, where extinction holds
+  holds: M1: concentration, A a decade either side keeps 0.846, at least 0.5
+  holds: M1: context, reduced, A in a context odour keeps 1.436, at least 0.5
+  n/a  : M1: Yang's context-dependent recovery
+  holds: M1: load, the later half's acquisition over the earlier 2.361, at least 0.5
+  holds: M1: load, the first 4 cues at 16 keep 1.155, at least 0.5
+  MISS : M1: load, novel lures at 16 read, of acquisition, 0.633, at most 0.5
+  MISS : M1: A's weak responders write 0.0803 of the called cells' MBON05 write at matched acquisition, under M0's 0.0589
+  MISS : M1: A's weak responders write 0.0026 of the called cells' MBON11 write at matched acquisition, under M0's 0.0003
+  holds: M2-protect: no run censored
+  holds: M2-protect: every strength finite in [0, W_MAX]
+  holds: M2-protect: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M2-protect twin: no run censored
+  holds: M2-protect twin: every strength finite in [0, W_MAX]
+  holds: M2-protect twin: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M2-protect twin: the frozen twin's strengths never move
+  MISS : M2-protect: output, every stream odour's naive MBON05 evoked spikes at least 1, the least 0.25
+  holds: M2-protect: output, every stream odour's naive MBON11 evoked spikes at least 1, the least 4.25
+  holds: M2-protect: acquisition, A's Delta d +0.680 [+0.482, +0.921] after one episode, interval above 0
+  MISS : M2-protect: discrimination, A less the lure +0.163 [-0.042, +0.369], interval above 0
+  MISS : M2-protect: the lure reads, of A, 0.760, at most 0.5
+  holds: M2-protect: different outcome, B's Delta d -0.582 [-0.760, -0.398] after its punishment episode, interval below 0
+  MISS : M2-protect: sparing, A after B keeps -0.012, at least 0.8
+  MISS : M2-protect: reversal, of those that learned B, positive by 4 0.333, at least 0.5
+  holds: M2-protect: return, A after the reversal keeps 0.572, at least 0.5
+  MISS : M2-protect: extinction, 6 cue-alone exposures lower A by -0.109, at least 0.2
+  MISS : M2-protect: recovery, 10 min of rest restores -1.166 of the extinction loss, at least 0.25, where extinction holds
+  holds: M2-protect: concentration, A a decade either side keeps 0.786, at least 0.5
+  holds: M2-protect: context, reduced, A in a context odour keeps 1.262, at least 0.5
+  n/a  : M2-protect: Yang's context-dependent recovery
+  holds: M2-protect: load, the later half's acquisition over the earlier 2.542, at least 0.5
+  holds: M2-protect: load, the first 4 cues at 16 keep 1.159, at least 0.5
+  MISS : M2-protect: load, novel lures at 16 read, of acquisition, 0.589, at most 0.5
+  MISS : M2-protect: A's weak responders write 0.0829 of the called cells' MBON05 write at matched acquisition, under M0's 0.0589
+  holds: M2-protect: A's weak responders write 0.0001 of the called cells' MBON11 write at matched acquisition, under M0's 0.0003
+  holds: M2-latent: no run censored
+  holds: M2-latent: every strength finite in [0, W_MAX]
+  holds: M2-latent: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M2-latent twin: no run censored
+  holds: M2-latent twin: every strength finite in [0, W_MAX]
+  holds: M2-latent twin: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M2-latent twin: the frozen twin's strengths never move
+  MISS : M2-latent: output, every stream odour's naive MBON05 evoked spikes at least 1, the least 0.25
+  holds: M2-latent: output, every stream odour's naive MBON11 evoked spikes at least 1, the least 4.17
+  holds: M2-latent: acquisition, A's Delta d +0.622 [+0.396, +0.876] after one episode, interval above 0
+  MISS : M2-latent: discrimination, A less the lure +0.064 [-0.219, +0.339], interval above 0
+  MISS : M2-latent: the lure reads, of A, 0.898, at most 0.5
+  holds: M2-latent: different outcome, B's Delta d -0.624 [-0.815, -0.419] after its punishment episode, interval below 0
+  MISS : M2-latent: sparing, A after B keeps -0.003, at least 0.8
+  MISS : M2-latent: reversal, of those that learned B, positive by 4 0.333, at least 0.5
+  holds: M2-latent: return, A after the reversal keeps 0.668, at least 0.5
+  MISS : M2-latent: extinction, 6 cue-alone exposures lower A by 0.085, at least 0.2
+  MISS : M2-latent: recovery, 10 min of rest restores 1.397 of the extinction loss, at least 0.25, where extinction holds
+  holds: M2-latent: concentration, A a decade either side keeps 0.872, at least 0.5
+  holds: M2-latent: context, reduced, A in a context odour keeps 1.436, at least 0.5
+  n/a  : M2-latent: Yang's context-dependent recovery
+  holds: M2-latent: load, the later half's acquisition over the earlier 2.973, at least 0.5
+  holds: M2-latent: load, the first 4 cues at 16 keep 1.131, at least 0.5
+  holds: M2-latent: load, novel lures at 16 read, of acquisition, 0.462, at most 0.5
+  MISS : M2-latent: A's weak responders write 0.0808 of the called cells' MBON05 write at matched acquisition, under M0's 0.0589
+  MISS : M2-latent: A's weak responders write 0.0097 of the called cells' MBON11 write at matched acquisition, under M0's 0.0003
+  holds: M2-both: no run censored
+  holds: M2-both: every strength finite in [0, W_MAX]
+  holds: M2-both: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M2-both twin: no run censored
+  holds: M2-both twin: every strength finite in [0, W_MAX]
+  holds: M2-both twin: pairings deliver 16.21 of 16 spikes per cell per pulse, within 0.5
+  holds: M2-both twin: the frozen twin's strengths never move
+  MISS : M2-both: output, every stream odour's naive MBON05 evoked spikes at least 1, the least 0.25
+  holds: M2-both: output, every stream odour's naive MBON11 evoked spikes at least 1, the least 4.25
+  holds: M2-both: acquisition, A's Delta d +0.702 [+0.489, +0.950] after one episode, interval above 0
+  MISS : M2-both: discrimination, A less the lure +0.184 [-0.035, +0.404], interval above 0
+  MISS : M2-both: the lure reads, of A, 0.737, at most 0.5
+  holds: M2-both: different outcome, B's Delta d -0.596 [-0.787, -0.390] after its punishment episode, interval below 0
+  MISS : M2-both: sparing, A after B keeps -0.031, at least 0.8
+  MISS : M2-both: reversal, of those that learned B, positive by 4 0.273, at least 0.5
+  holds: M2-both: return, A after the reversal keeps 0.505, at least 0.5
+  MISS : M2-both: extinction, 6 cue-alone exposures lower A by -0.160, at least 0.2
+  MISS : M2-both: recovery, 10 min of rest restores -0.625 of the extinction loss, at least 0.25, where extinction holds
+  holds: M2-both: concentration, A a decade either side keeps 0.788, at least 0.5
+  holds: M2-both: context, reduced, A in a context odour keeps 1.165, at least 0.5
+  n/a  : M2-both: Yang's context-dependent recovery
+  holds: M2-both: load, the later half's acquisition over the earlier 2.943, at least 0.5
+  holds: M2-both: load, the first 4 cues at 16 keep 1.099, at least 0.5
+  holds: M2-both: load, novel lures at 16 read, of acquisition, 0.439, at most 0.5
+  MISS : M2-both: A's weak responders write 0.0833 of the called cells' MBON05 write at matched acquisition, under M0's 0.0589
+  MISS : M2-both: A's weak responders write 0.0005 of the called cells' MBON11 write at matched acquisition, under M0's 0.0003
+
+5232s; exit 1; 64/101 declared bounds hold, 4 unsupported
+exit 1

@@ -23,11 +23,11 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 
 | Package | Holds | Modules |
 |---|---|---|
-| `core/` | The simulator and its identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, rule, batch layout), `session`, `model_identity` |
+| `core/` | The simulator and its identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, batch layout, the rule phase and its two rules), `session`, `model_identity` |
 | `build/` | Source connectomes and recordings into `data/` | `build_graph` and one `build_<source>` per digitized paper or table |
 | `olfaction/` | ORN synapse, PN, antennal lobe, routes | `operating`, `kazama`, `synapse`, `census`, `pn`, `siz`, `lobe`, `traces`, `generator`, `routes` |
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
-| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark` |
+| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `causal`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark`, `selection` |
 | `vision/` | Looming and the optic lobe | `encoders`, `waveform`, `graded`, `polarity` |
 | `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe` |
 
@@ -77,6 +77,8 @@ are outside the package.
 | The compartment bank: constants by compartment column, two compartments on one KC code; the coupled multiscale comparator sized on three accounts | `bank.py`, `plasticity.py` | [The bank](research/learning/bank.md), [the cascade](research/learning/cascade.md) |
 | The induction rows: the ceiling's homogeneity, the sourced tonic rates, the per-preparation start, the dose and window curves, the sensor bracket, the receptor arms against Handler's messenger panels | `induction.py`, `learning.OneKC` | [Induction](research/learning/induction.md) |
 | Matched histories at one state, proactive interference against age, reminder recovery at two declared protocols with their delivery printed, Berry's rate windows, the explant's reads, the outputs silenced, Pribbenow's interventions by the operation each needs | `persistence.py`, `retention.py` | [Persistence](research/learning/persistence.md) |
+| 9R's rule forms, in the kernel as `cuda/causal.cuh`: dopamine read per receptor coupling, causal cAMP and ER release, a KC calcium sensor, and M2's protection, write tag and latent per pair, all on `plasticity.Rule`'s state through `Rule.new`'s `form` key | `causal.py` | [Causal induction](research/learning/causal-induction.md), [Persistence candidates](research/learning/persistence-candidates.md) |
+| 9R's report: the M1 grid by development and held-out rows, the voltage and anatomy module rows, the network episode and the matched stream, and M2's persistence rows on `selection.Bench` | `selection.py` | [Causal induction](research/learning/causal-induction.md), [Persistence candidates](research/learning/persistence-candidates.md) |
 
 ## Boundaries
 

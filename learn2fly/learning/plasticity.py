@@ -90,13 +90,15 @@ def row_bounds(rows: int, parts: int) -> np.ndarray:
 # The rule state a backend advances, in the order `gpu.prepare_rule` uploads it. The first
 # nine are (B, N, C), then the KC trace and its stamp (B, N), then the strengths (B, E, C).
 DEVICE_STATE = ("dop", "g", "ip3", "camp", "er", "alpha", "beta", "ts", "coin", "k", "tk", "w")
+M2_STATE = ("prot", "tag", "latent")  # the causal rule's (B, N, C) after them, empty here
+NO_M2 = dict.fromkeys(M2_STATE, np.empty(0))
 
 
 class DeviceView(NamedTuple):
     """One `Rule` as a backend sees it: the arrays it advances, the maps, and the constants."""
 
-    state: dict  # DEVICE_STATE name -> the rule's own array, written back in place
-    consts: np.ndarray
+    state: dict  # DEVICE_STATE then M2_STATE name -> the rule's own array, written back in place
+    consts: np.ndarray  # (13,), or the causal rule's (C, 28) by column
     rule_row: np.ndarray  # neuron -> its row in the kernel's `fired`, KC rows then DAN rows
     dose_ptr: np.ndarray  # per KC row, its doses in ascending DAN row, the record's order
     dose_dan: np.ndarray
@@ -108,6 +110,9 @@ class DeviceView(NamedTuple):
     rows: int  # `fired` rows: the KC rows and the DAN rows
     camp_on: bool
     ip3_on: bool
+    collocation: np.ndarray  # the causal rule's `causal.COLLOCATION`, empty here
+    first: np.ndarray  # (N, C) int32 its pairs' first labelled edge or -1, empty here
+    groups: tuple  # `dose_groups`, or five empty arrays where the rule is not factored
 
 
 class Compartments(NamedTuple):
@@ -493,6 +498,38 @@ def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
         )  # fmt: skip
 
 
+def dose_groups(comp: Compartments) -> tuple[np.ndarray, ...]:
+    """The dosed pairs grouped by column and dose list, which share D, G and IP3 exactly."""
+    # Returns each pair's group (N, C) or -1, each group's doses as a CSR of DAN row in the
+    # kernel's `fired` and amount in the order a pair takes them, and each group's column.
+    n, ncomp = comp.kcs.size, len(COMPARTMENTS)
+    dan = np.repeat(np.arange(comp.dans.size), np.diff(comp.ptr))
+    at = np.lexsort((dan, comp.target))  # a row's doses in ascending DAN, as the kernel walks
+    pair = comp.target[at] * ncomp + comp.label[at]
+    order = np.argsort(pair, kind="stable")
+    pair, dans, amts = pair[order], dan[at][order], comp.dose[at][order]
+    starts = np.flatnonzero(np.r_[True, pair[1:] != pair[:-1]])
+    group_of, keys, doses = np.full(n * ncomp, -1, np.int32), {}, []
+    for a, z in zip(starts, np.r_[starts[1:], pair.size], strict=True):
+        key = (int(pair[a] % ncomp), dans[a:z].tobytes(), amts[a:z].tobytes())
+        if key not in keys:
+            keys[key] = len(doses)
+            doses.append((dans[a:z], amts[a:z]))
+        group_of[pair[a]] = keys[key]
+    ptr = np.r_[0, np.cumsum([d.size for d, _ in doses])].astype(np.int64)
+    return (
+        group_of.reshape(n, ncomp),
+        ptr,
+        (n + np.concatenate([d for d, _ in doses])).astype(np.int32),
+        np.concatenate([a for _, a in doses]),
+        np.array([k[0] for k in keys], np.int32),
+    )
+
+
+NO_GROUPS = (np.empty(0, np.int32), np.zeros(1, np.int64), np.empty(0, np.int32), np.empty(0),
+             np.empty(0, np.int32))  # fmt: skip
+
+
 @dataclass
 class Rule:
     """The constants, the arm, and every trace per replicate on the session's clock."""
@@ -544,11 +581,21 @@ class Rule:
         if arm not in ARMS:
             msg = f"arm {arm!r} is not one of {ARMS}"
             raise ValueError(msg)
+        if "form" in rule:  # 9R's causal transduction, its own event loop on the same state
+            from learn2fly.learning import causal  # noqa: PLC0415 - causal builds on this module
+
+            return causal.CausalRule.blank(comp, replicates, arm, causal.consts(rule, arm))
         consts = tuple(float(rule[key]) for key in ("tau_k", "tau_d", "tau_i", "tau_a", "tau_e",
                                                      "beta"))  # fmt: skip
         eta = (0.0 if arm == "dopr1" else float(rule["eta_a"]), float(rule["eta_e"]))
         consts += (*eta, float(rule["w_max"]))
         consts += tuple(float(rule.get(key, 0.0)) for key in (*TRANSDUCTION, *GATE))
+        return cls.blank(comp, replicates, arm, consts)
+
+    @classmethod
+    def blank(cls, comp: Compartments, replicates: int, arm: str,
+              consts: tuple[float, ...]) -> Rule:  # fmt: skip
+        """Every trace at zero and every strength at W_START under `consts`."""
         n, c, e = comp.kcs.size, len(COMPARTMENTS), comp.edges.size
         parts = partitions(replicates)
         zeros = lambda *shape: np.zeros((replicates, *shape))  # noqa: E731 - a local alias
@@ -593,6 +640,19 @@ class Rule:
         self.dirty[b, cols] = False
         return cols, self.factors[b, cols]
 
+    def loop(  # noqa: PLR0913 - the sorted events and the event loop's outputs
+        self, ptr_b: np.ndarray, t: np.ndarray, kind: np.ndarray, row: np.ndarray, t1: float,
+        log: np.ndarray, n_reads: np.ndarray, bounds: np.ndarray, *, sweep: bool,
+    ) -> None:  # fmt: skip
+        """The event loop over every replicate's sorted events; a rule form replaces it."""
+        comp, on = self.comp, (self.arm != "dopr1", self.arm not in ("dopr2", "gq"))
+        _observe_all(
+            ptr_b, t, kind, row, t1, self.k, self.tk, self.dop, self.g, self.ip3,
+            self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
+            comp.label, comp.dose, self.by_col, *on, sweep, self.touched, self.coin, log,
+            n_reads, self.hits, self.n_hits, bounds,
+        )  # fmt: skip
+
     def observe(
         self, spikes: Sequence[lif.Spikes], t1: float, *, sweep: bool = True, reads: bool = False
     ) -> None:  # fmt: skip
@@ -600,7 +660,6 @@ class Rule:
         # Without `sweep` the pairs without events wait, unless SWEEP_MS has passed since the
         # last sweep or the observables are watched. `reads` logs every KC spike's read.
         comp = self.comp
-        on = (self.arm != "dopr1", self.arm not in ("dopr2", "gq"))
         sweep = sweep or self.watch is not None or t1 - self.swept >= SWEEP_MS
         # One filter and one sort for the batch: a 2 ms launch carries a handful of events, so
         # ten numpy calls a replicate cost more than the loop. `lexsort` is stable, as before.
@@ -622,12 +681,7 @@ class Rule:
             if reads else 0  # fmt: skip
         log = np.empty((b * parts, cap, 3))
         n_reads = np.zeros((b * parts, 1), np.int64)
-        _observe_all(
-            ptr_b, t, kind, row, float(t1), self.k, self.tk, self.dop, self.g, self.ip3,
-            self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
-            comp.label, comp.dose, self.by_col, *on, sweep, self.touched, self.coin, log,
-            n_reads, self.hits, self.n_hits, bounds,
-        )  # fmt: skip
+        self.loop(ptr_b, t, kind, row, float(t1), log, n_reads, bounds, sweep=sweep)
         if reads:  # one log per replicate, its row blocks in order, each pair's reads in time
             self.reads += [
                 np.concatenate(
@@ -646,6 +700,11 @@ class Rule:
     @property
     def ceiling(self) -> float:
         return self.consts[8]
+
+    @property
+    def frozen(self) -> bool:
+        """Both gains zero in every column and nothing watching: no event moves a strength."""
+        return not self.by_col[:, 6:8].any() and self.watch is None
 
     @property
     def by_col(self) -> np.ndarray:
@@ -741,8 +800,15 @@ class Rule:
             msg = ("the gate and per-compartment constants have no device path: set "
                    "parallel.RULE_ON_DEVICE = False")  # fmt: skip
             raise ValueError(msg)
-        if self._view is not None:
-            return self._view
+        if self._view is None:
+            # the 13 the kernel reads: the gate above it is host-only and never reaches a launch
+            self._view = self._maps(np.array(self.consts[:13]), NO_M2, np.empty(0),
+                                    np.empty(0, np.int32), factored=True)  # fmt: skip
+        return self._view
+
+    def _maps(self, consts: np.ndarray, m2: dict, collocation: np.ndarray, first: np.ndarray,
+              *, factored: bool) -> DeviceView:  # fmt: skip
+        """The view over this rule's own arrays under `consts`, M2's arrays beside them."""
         # A DAN's doses are regrouped by the KC row they land on, ascending DAN inside a row,
         # which is the order the spike record delivers them in; the edges are `edges_of`.
         comp = self.comp
@@ -754,15 +820,14 @@ class Rule:
         rule_row = np.where(
             comp.kc_of >= 0, comp.kc_of, np.where(comp.dan_of >= 0, n + comp.dan_of, -1)
         ).astype(np.int32)
-        self._view = DeviceView(
-            # the 13 the kernel reads: the gate above it is host-only and never reaches a launch
-            {name: getattr(self, name) for name in DEVICE_STATE}, np.array(self.consts[:13]),
+        return DeviceView(
+            {**{name: getattr(self, name) for name in DEVICE_STATE}, **m2}, consts,
             rule_row, dose_ptr, (n + dan[at]).astype(np.int32),
             comp.label[at].astype(np.int32), comp.dose[at], edge_ptr.astype(np.int64),
             edge_of.astype(np.int32), comp.share, n + comp.dans.size,
-            self.arm != "dopr1", self.arm not in ("dopr2", "gq"),
+            self.arm != "dopr1", self.arm not in ("dopr2", "gq"), collocation, first,
+            dose_groups(comp) if factored else NO_GROUPS,
         )  # fmt: skip
-        return self._view
 
     def tile(self, branches: int) -> Rule:
         """`branches` copies of every replicate's state, branch-major, for a forked session."""

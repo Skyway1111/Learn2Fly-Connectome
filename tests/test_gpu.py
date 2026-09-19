@@ -134,6 +134,34 @@ def test_a_session_split_in_two_launches_matches_the_whole_and_lif_run_in_f64(
         assert (got.v == want.v).all()
 
 
+def test_f32_is_the_same_across_batch_widths_launch_splits_and_calls(
+    full: connectome.Connectome,
+) -> None:
+    """batch.h's fixed-point sums: a run's record and probes do not depend on delivery order."""
+    # Two float terms commute, so order shows only where a lane sums three or more events in a
+    # step: the MBONs under a cue, each with thousands of KC inputs.
+    from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
+    from learn2fly.learning import conditioning, learning  # noqa: PLC0415 - the circuit, the cue
+
+    circ = conditioning.circuit(full)
+    p, ms = reflexes.PARAMS, 600.0
+    comp = learning.comps(full, circ)
+    head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+    stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+    probe = conditioning.probe(circ)
+
+    def run(seeds: list[int], launch_ms: float | None = None) -> list[lif.Spikes]:
+        return session.Session(circ.sub, p, seeds).run(ms, stims, probe=probe, launch_ms=launch_ms)
+
+    three = run([0, 3, 5])
+    runs = {"again": run([0, 3, 5]), "split": run([0, 3, 5], 61.3), "alone": [None, *run([3])]}
+    assert three[1].neuron.size > 1000
+    for name, got in runs.items():
+        for k in range(1, 2 if name == "alone" else 3):
+            assert pairs(got[k]) == pairs(three[k]), (name, k)
+            assert (got[k].v == three[k].v).all() and (got[k].g == three[k].g).all(), (name, k)
+
+
 def test_f64_matches_cpu_with_a_random_efficacy_on_a_plastic_set(
     sub5k: connectome.Connectome,
 ) -> None:

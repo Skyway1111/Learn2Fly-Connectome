@@ -35,7 +35,11 @@ forced raster, one block per (run, step) pair, one pool atomic per warp. Phase I
 neuron's `v`, `g` and `ref` once, runs the K steps in registers with integration, threshold or forced-event detection, reset and event recording before
 delivery of that step's pending fast inputs, and stores once. Its per-step accumulators are
 indexed at run time and so live in local memory: a lane with no event in the block neither
-clears them nor reads them, and adding their zeros is what it skips. Two grid syncs per block instead of three per step,
+clears them nor reads them, and adding their zeros is what it skips. In f32 every sum is int64
+at 2^-40 nS (`batch.h` `Sum`), the pending inputs included, so a trajectory does not depend on
+the order phase E's atomics deliver events in: two processes, two batch widths and two launch
+splits give the same bits (`tests/test_gpu.py`). f64 keeps float sums in the pool's order,
+and its parity with the CPU kernel holds v to 1e-9, not to the bit. Two grid syncs per block instead of three per step,
 and one pass over the state per 18 steps instead of 18. Float64 parity is established for the
 cases in `tests/test_gpu.py`, among them a driven cell whose forced spike lands on its own
 threshold crossing. Float32 is the production precision. Individual spike trains can

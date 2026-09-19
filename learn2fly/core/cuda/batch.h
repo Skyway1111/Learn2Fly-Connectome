@@ -15,6 +15,13 @@ enum Field {
     E_I = 17,  // the cell's GABA-A reversal (lif.E_I_FAMILY), per neuron, not per run
     AGI = 18   // gi's decay (lif.TAU_I), ge's where no row names one
 };
+// A lane's summed input. f32 sums its events exactly as int64 at 2^-40 nS, so a trajectory is
+// the same whatever order the pool delivers them in: across launches, batch widths and
+// processes. f64 keeps float sums in the pool's order as the CPU kernel's parity oracle.
+template <typename T> struct Sum { using type = double; };
+template <> struct Sum<float> { using type = int64_t; };
+constexpr float FIX = 1099511627776.0f;  // 2^40 units per nS
+
 constexpr int EV_MOD = 256;   // ev_k bit: the event comes from a MODULATORY sender, lands in m
 constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, gb or gs by sign
 
@@ -33,9 +40,21 @@ struct Consts {
 // plasticity.py's numba loop is the oracle those forms are held against.
 struct Pairs {
     double *dop, *g, *ip3, *camp, *er, *alpha, *beta, *ts, *coin;
+    double *prot, *tag, *latent;  // the causal rule's M2 state, null under the timing rule
     double *k, *tk;
     int N, C;
 };
+
+// A dose group's state per run: D, G and IP3 at its stamp and the running integrals of its
+// read since its anchor, whose epoch counts the sweeps' re-anchors. A record holds the same at
+// one event, and a pair's cache the epoch and integrals at its own stamp (phase.cuh). A block
+// holds KMAX step records and the sweep's, at bit 32.
+enum GroupState { GS_D, GS_G, GS_IP3, GS_TS, GS_ANCHOR, GS_EPOCH, GS_C, GS_CA, GS_CC, GS_FIELDS };
+enum GroupEvent {
+    EV_T, EV_ANCHOR, EV_EPOCH, EV_C, EV_CA, EV_CC, EV_D, EV_G, EV_IP3, EV_NEXT, EV_FIELDS
+};
+enum PairCache { PC_EPOCH, PC_C, PC_CA, PC_CC, PC_FIELDS };
+constexpr int EV_SWEEP = 32;
 
 // The rule advanced inside the launch (gpu-design.md, milestone 5). `fired` is one word per
 // rule cell and run, the block's spike steps as bits, written by phase I and read by the rule
@@ -58,7 +77,12 @@ struct RuleIn {
     const double* share;      // [E][C]
     double* w;                // [B][E][C]
     int E;
-    const double* consts;  // [13] plasticity.Rule.consts
+    // [13] plasticity.Rule.consts, or under the causal rule [C][28] causal.KEYS by column,
+    // with its collocation table [3][5][5] and each pair's first labelled edge [N][C] or -1
+    int causal;
+    const double* consts;
+    const double* collocation;
+    const int* first;
     // An event's session time is t_ms + (step - trial_step) * dt_ms, one product and one sum
     // from an integer step as the host's record has it, so both paths stamp the same double.
     double t_ms;     // session time at the trial's first step
@@ -66,6 +90,23 @@ struct RuleIn {
     double dt_ms;
     double sweep_ms;  // plasticity.SWEEP_MS: a block crossing its grid advances every pair
     int camp_on, ip3_on;
+    // Factored: the dosed pairs grouped by column and dose list, each group's state per run and
+    // its block's records. group_of [N][C] is a pair's group or -1, gdose_* each group's doses in
+    // a pair's order, group_col its column; gstate [B][G][GS_FIELDS], ev [B][G][KMAX + 1]
+    // [EV_FIELDS], ev_mask [B][G] the block's record steps and dose_steps its dose steps;
+    // member_steps [2][B][G] its member KC spikes by block parity; cache [B][N][C][PC_FIELDS].
+    int factored, G;
+    const int* group_of;
+    const int64_t* gdose_ptr;
+    const int* gdose_dan;
+    const double* gdose_amt;
+    const int* group_col;
+    double* gstate;
+    double* ev;
+    unsigned long long* ev_mask;
+    unsigned* dose_steps;
+    unsigned* member_steps;
+    double* cache;
 };
 
 template <typename T>
@@ -95,9 +136,9 @@ struct Batch {
     T* gs;  // the slow excitatory route's conductance
     T* gb;  // the slow GABA-B route's conductance
     T* m;
-    T* pending;
-    T* pending_b;
-    T* pending_s;
+    typename Sum<T>::type* pending;  // inputs waiting for the delay block's end
+    typename Sum<T>::type* pending_b;
+    typename Sum<T>::type* pending_s;
     T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
     T* x2;
     short* ref;

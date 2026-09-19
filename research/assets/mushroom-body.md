@@ -273,3 +273,19 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [docs/plans/2026-09-18-benchmark.md](../../docs/plans/2026-09-18-benchmark.md) | plan, step 19A | 8,983 |
 | [research/assets/bundles/benchmark-19a.json](../../research/assets/bundles/benchmark-19a.json) | result bundle, 19A's thirteen files, the reads table digested and the rest copied | 5,891 |
 | [docs/plans/2026-09-17-kc-frame.md](../../docs/plans/2026-09-17-kc-frame.md) | plan, step 12R | 3,596 |
+| [data/selection-9r-m1.log](../../data/selection-9r-m1.log) | run record, 9R's M1 grid on the one-KC instrument | 73,205 |
+| [data/selection-9r-transduction.parquet](../../data/selection-9r-transduction.parquet) | source/derived dataset, the M1 grid's rows | 25,252 |
+| [data/selection-9r-module.log](../../data/selection-9r-module.log) | run record, 9R's voltage and anatomy module rows | 3,106 |
+| [data/selection-9r-voltage-anatomy.parquet](../../data/selection-9r-voltage-anatomy.parquet) | source/derived dataset, the module rows' tables | 11,005 |
+| [data/selection-9r-persistence.log](../../data/selection-9r-persistence.log) | run record, M2's rows on the one-KC instrument | 36,848 |
+| [data/selection-9r-persistence.parquet](../../data/selection-9r-persistence.parquet) | source/derived dataset, M2's rows | 33,381 |
+| [data/selection-9r-stream.log](../../data/selection-9r-stream.log) | run record, M0, M1 and three M2 on 19A's stream at twelve individuals | 117,592 |
+| [data/selection-9r-stream.parquet](../../data/selection-9r-stream.parquet) | source/derived dataset, every learner's stream metrics | 8,297 |
+| [data/selection-9r-stream-smoke.log](../../data/selection-9r-stream-smoke.log) | run record, M1's stream at two individuals on the host rule | 23,174 |
+| [data/selection-9r-coupled.log](../../data/selection-9r-coupled.log) | run record, the coupled store at M2's accounts | 4,361 |
+| [data/selection-9r-coupled.parquet](../../data/selection-9r-coupled.parquet) | source/derived dataset, the coupled store's metrics | 6,133 |
+| [data/tests-9r.log](../../data/tests-9r.log) | run record, the suite at 9R's final code | 967 |
+| [docs/plans/2026-09-18-model-selection.md](../../docs/plans/2026-09-18-model-selection.md) | plan, step 9R | 8,885 |
+| [research/assets/bundles/induction-9r.json](../../research/assets/bundles/induction-9r.json) | result bundle, 9R's induction files with their copies | 1,980 |
+| [research/assets/bundles/persistence-9r.json](../../research/assets/bundles/persistence-9r.json) | result bundle, 9R's persistence and coupled files | 1,848 |
+| [research/assets/bundles/stream-9r.json](../../research/assets/bundles/stream-9r.json) | result bundle, 9R's stream files | 4,784 |

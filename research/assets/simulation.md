@@ -30,3 +30,16 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/tests-step2.log](../../data/tests-step2.log) | historical run record | 2,611 |
 | [data/tests-step1-learning.log](../../data/tests-step1-learning.log) | run record | 642 |
 | [data/tests-step3.log](../../data/tests-step3.log) | historical run record | 642 |
+| [data/gpu-hashes-master.log](../../data/gpu-hashes-master.log) | run record, the first slice hashes, float reads differing between processes | 357 |
+| [data/gpu-hashes-master2.log](../../data/gpu-hashes-master2.log) | run record, the same code in a second process | 589 |
+| [data/gpu-hashes-pre.log](../../data/gpu-hashes-pre.log) | run record, the pinned slices before A1 | 493 |
+| [data/gpu-hashes-a1.log](../../data/gpu-hashes-a1.log) | run record, A1 against the pre-A1 reference | 1,045 |
+| [data/gpu-hashes-a2-auto.log](../../data/gpu-hashes-a2-auto.log) | run record, the kernel's causal rule in heads, float sums | 1,028 |
+| [data/gpu-hashes-a2-on.log](../../data/gpu-hashes-a2-on.log) | run record, the per-pair kernel rule throughout | 1,019 |
+| [data/gpu-hashes-fx.log](../../data/gpu-hashes-fx.log) | run record, fixed-point sums, the reference after them | 493 |
+| [data/gpu-hashes-fx2.log](../../data/gpu-hashes-fx2.log) | run record, a second process against the fixed-point reference | 1,033 |
+| [data/gpu-hashes-fac-on.log](../../data/gpu-hashes-fac-on.log) | run record, the dose-group kernel rule throughout | 1,027 |
+| [data/gpu-hashes-anc-on.log](../../data/gpu-hashes-anc-on.log) | run record, the anchored kernel rule throughout | 1,043 |
+| [data/partb-panel-2026-09-18.json](../../data/partb-panel-2026-09-18.json) | source/derived dataset, part B's four designs and two judgements | 125,673 |
+| [docs/plans/2026-09-18-gpu-resident.md](../../docs/plans/2026-09-18-gpu-resident.md) | plan, the GPU-resident streams | 4,667 |
+| [docs/plans/2026-09-18-part-b.md](../../docs/plans/2026-09-18-part-b.md) | plan, part B's one-barrier kernel | 16,307 |

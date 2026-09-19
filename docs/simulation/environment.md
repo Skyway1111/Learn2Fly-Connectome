@@ -63,3 +63,7 @@ Removing a worktree that holds the junction: unlink the junction first with
 `Remove-Item -Recurse` and any recursive delete follow it into the shared data. Check the main
 checkout's `data/` file count, then `git worktree remove`, `git branch -d` and the empty
 `Learn2Fly-wt/`, and the worktree's build cache under `~/.claude/tools/torch-ext/<name>`.
+From Git Bash, `cmd //c rmdir` did not find the junction's path. PowerShell's
+`(Get-Item -LiteralPath $p -Force).Delete()` after checking `LinkType` is `Junction` removes the
+link alone. A process that has loaded the extension locks its `.pyd`, so a worktree without its
+own `TORCH_EXTENSIONS_DIR` cannot rebuild the shared cache while another run holds it.

@@ -303,9 +303,9 @@ def dose_block() -> tuple[learning.Bounds, pd.DataFrame]:
     ], table
 
 
-def window_block() -> tuple[learning.Bounds, pd.DataFrame]:
+def window_block(rule: dict | None = None) -> tuple[learning.Bounds, pd.DataFrame]:
     """Row 1's potentiation window: the write against the DAN's lead, at gamma4 and gamma1pedc."""
-    rule = base_rule()
+    rule = base_rule() if rule is None else rule
     print(
         f"\n== the window: the DAN train leading the cue by {LEADS_S} s, from each column's "
         f"own rest; Aso and Rubin read gamma1pedc relief at {RELIEF_S:g} to 60 s. A tiling "
@@ -410,6 +410,12 @@ def observables(toy: OneKC, isi: float, arm: str, w0: float) -> tuple[float, flo
 def messenger_block() -> tuple[learning.Bounds, pd.DataFrame]:
     """Row 2: each receptor arm's messengers and plasticity from the wild-type gains, no refit."""
     rule = base_rule()
+    rows, got = messenger_rows(rule)
+    return [*rows, dopr1_reachable(rule)], got
+
+
+def messenger_rows(rule: dict) -> tuple[learning.Bounds, pd.DataFrame]:
+    """Every arm's peak cAMP, ER release and strength at `rule`'s gains beside Handler's panels."""
     toy = OneKC(rule, learning.TILING["gamma4"])
     print(
         "\n== the messengers: every arm at the wild-type gains, no refit; Handler's Figs 6B, "
@@ -467,7 +473,6 @@ def messenger_block() -> tuple[learning.Bounds, pd.DataFrame]:
             forward != 1.0,
         )
     )
-    rows.append(dopr1_reachable(rule))
     return rows, got
 
 

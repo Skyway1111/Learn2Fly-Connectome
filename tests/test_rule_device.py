@@ -10,6 +10,7 @@ import torch
 
 from learn2fly.core import gpu
 from learn2fly.learning import plasticity
+from tests.test_causal import m1
 from tests.test_plasticity import EQUAL, GATED, GATED_LINEAR, SATURABLE, TEST_RULE
 
 if TYPE_CHECKING:
@@ -21,6 +22,13 @@ pytestmark = pytest.mark.skipif(not gpu.available(), reason="no CUDA device or t
 TOL = 1e-9
 FIELDS = ("dop", "g", "ip3", "camp", "er", "alpha", "beta", "ts", "coin")
 ARMS = ((True, True), (False, True), (True, False))  # wt, dopr1's gain off, dopr2 and gq
+# 9R's rule: both forms, a cooperative sensor, and each M2 state set to act on every write
+CAUSAL = {
+    "production, m 0": m1("production", 0.0),
+    "level, m 3": m1("level", 3.0),
+    "protection": {**m1("production", 0.0), "lam": 50.0, "tau_p": 20000.0},
+    "latent": {**m1("production", 0.0), "rho": 0.2, "k_r": 1.0, "theta": 1e-6},
+}
 
 
 def state(rng: np.random.Generator, n: int, c: int, rule: dict) -> dict:
@@ -175,3 +183,48 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
     for name in ("dop", "g", "ip3", "er", "k", "tk"):
         got, want = getattr(dev, name), getattr(host, name)
         assert np.abs(got - want).max() <= TOL * max(1.0, np.abs(want).max())
+
+
+@pytest.mark.parametrize(("name", "sweep_ms"),
+                         [*((name, np.inf) for name in CAUSAL), ("production, m 0", 50.0)])  # fmt: skip
+def test_the_causal_rule_in_the_kernel_matches_its_numba_loop(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, name: str, sweep_ms: float
+) -> None:
+    """cuda/causal.cuh against causal.py's loop on one experience at block resolution."""
+    # With the sweep off both paths split every pair's intervals at the same events, which
+    # M2's protection needs: its susceptibility holds from an interval's start. The production
+    # form without M2 does not depend on where an interval splits, so it also runs at the sweep.
+    from learn2fly.core import parallel, session  # noqa: PLC0415 - the switch and the session
+    from learn2fly.learning import causal, conditioning, learning  # noqa: PLC0415 - as above
+    from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+
+    circ = conditioning.circuit(full)
+    p, ms, seeds = reflexes.PARAMS, 600.0, 2
+    comp = learning.comps(full, circ)
+    head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+    monkeypatch.setattr(plasticity, "SWEEP_MS", sweep_ms)
+
+    def run(*, on_device: bool) -> tuple[causal.CausalRule, list]:
+        monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+        rule = plasticity.Rule.new(comp, seeds, rule=CAUSAL[name])
+        brain = session.Session(circ.sub, p, range(seeds), rule)
+        stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+        got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=p.delay)
+        return brain.rule, got
+
+    host, got_h = run(on_device=False)
+    dev, got_d = run(on_device=True)
+    assert (np.abs(host.w - plasticity.W_START) > 1e-6).any()  # the experience moved strengths
+    for a, b in zip(got_h, got_d, strict=True):
+        assert np.array_equal(a.neuron, b.neuron)
+        assert np.array_equal(a.t_ms, b.t_ms)
+    assert np.abs(dev.w - host.w).max() <= TOL
+    assert np.array_equal(dev.factors, host.factors)
+    # M2's tag and protection credit a write at its interval's end, so they read the split
+    split = ("prot", "tag") if sweep_ms == np.inf else ()
+    for field in ("dop", "g", "ip3", "camp", "er", "coin", "k", "tk", *split):
+        got, want = getattr(dev, field), getattr(host, field)
+        assert np.abs(got - want).max() <= TOL * max(1.0, np.abs(want).max()), field
+    both = ~np.isnan(host.latent)
+    assert np.array_equal(both, ~np.isnan(dev.latent))
+    assert np.abs(dev.latent[both] - host.latent[both]).max(initial=0.0) <= TOL

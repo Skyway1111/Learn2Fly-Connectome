@@ -322,6 +322,15 @@ class Runner:
                 break
         rule = brain.rule
         window = burst(geometry)[-1] + conditioning.PULSE_WINDOW_MS
+        # The whole rule's extremes and bounds, once per trial: they are the same for every row.
+        whole = None if read_rule is None else self.extremes(read_rule)
+        bounded = (
+            None
+            if rule is None
+            else bool(
+                np.isfinite(rule.w).all() and (rule.w >= 0).all() and (rule.w <= rule.ceiling).all()
+            )
+        )
         for run in range(self.branches * self.seeds):
             g, seed = divmod(run, self.seeds)
             isi_g, cells_g = isis[g], patterns[g]
@@ -339,46 +348,53 @@ class Runner:
             for row in rows:
                 row["spikes_evoked"] = row["spikes"]
                 row["spikes"] = row["spikes_raw"]
-                row.update(self.factors(read_rule, run, row["output"], row["role"], cells_g))
-                row["roi_before"] = self.factors(
-                    before_rule, run, row["output"], row["role"], cells_g
-                ).get("roi", np.nan)
+                row.update(self.factors(read_rule, run, row["output"], row["role"], cells_g,
+                                        whole))  # fmt: skip
+                row["roi_before"] = self.roi(before_rule, run, row["output"], row["role"],
+                                             cells_g)  # fmt: skip
                 row["kc_hz"] = head_record[run].rate(cells_g, cue, cue + cue_ms)  # as delivered
                 if rule is not None:
-                    row["bounded"] = bool(
-                        np.isfinite(rule.w).all()
-                        and (rule.w >= 0).all()
-                        and (rule.w <= rule.ceiling).all()
-                    )
+                    row["bounded"] = bounded
             self.rows += rows
         self.trials += 1
 
-    def factors(
-        self, rule: Rule | None, run: int, output: str, role: str, cells: np.ndarray
+    def onto(self, output: str, role: str, cells: np.ndarray) -> np.ndarray:
+        """Bool per plastic edge: from `cells` onto that output's or control's cell."""
+        table = self.circ.plastic
+        cell = (self.circ.outputs if role == "output" else self.circ.controls)[output]
+        return (table.post.to_numpy() == cell) & np.isin(table.pre.to_numpy(), cells)
+
+    def roi(self, rule: Rule | None, run: int, output: str, role: str,
+            cells: np.ndarray) -> float:  # fmt: skip
+        """The cued edges' gamma-4-weighted strength on that cell, NaN with no rule or no synapse."""
+        if rule is None:
+            return np.nan
+        onto = self.onto(output, role, cells)
+        col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
+        weights = self.circ.plastic.g4.to_numpy()[onto]
+        return float(np.average(rule.w[run, onto, col], weights=weights)) if weights.sum() \
+            else np.nan  # fmt: skip
+
+    @staticmethod
+    def extremes(rule: Rule) -> dict[str, float]:
+        """The whole rule's saturated count and strength extremes, one set per trial."""
+        return {"saturated": rule.saturated(), "strength_min": float(rule.w.min()),
+                "strength_max": float(rule.w.max())}  # fmt: skip
+
+    def factors(  # noqa: PLR0913 - the rule, the run, the cell, the cue and the trial's extremes
+        self, rule: Rule | None, run: int, output: str, role: str, cells: np.ndarray,
+        whole: dict[str, float] | None = None,
     ) -> dict[str, float]:  # fmt: skip
         """The cued edges' synapse-weighted efficacy on that cell, and the rule's extremes."""
         if rule is None:
             return {"factor": 1.0}
-        table = self.circ.plastic
-        cell = (self.circ.outputs if role == "output" else self.circ.controls)[output]
-        onto = (table.post.to_numpy() == cell) & np.isin(table.pre.to_numpy(), cells)
+        onto = self.onto(output, role, cells)
         f = rule.factor(run)
-        factor = float(np.average(f[onto], weights=table.synapses.to_numpy()[onto])) \
+        factor = float(np.average(f[onto], weights=self.circ.plastic.synapses.to_numpy()[onto])) \
             if onto.any() else 1.0  # fmt: skip
-        col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
-        weights = table.g4.to_numpy()[onto]
-        roi = (
-            float(np.average(rule.w[run, onto, col], weights=weights)) if weights.sum() else np.nan
-        )
-        return {
-            "factor": factor,
-            "roi": roi,
-            "factor_min": float(f.min()),
-            "factor_max": float(f.max()),
-            "saturated": rule.saturated(),
-            "strength_min": float(rule.w.min()),
-            "strength_max": float(rule.w.max()),
-        }
+        return {"factor": factor, "roi": self.roi(rule, run, output, role, cells),
+                "factor_min": float(f.min()), "factor_max": float(f.max()),
+                **(self.extremes(rule) if whole is None else whole)}  # fmt: skip
 
     def mark(self) -> None:
         """The snapshot the branches restore, after the pre reads."""
@@ -1163,16 +1179,16 @@ class OneKC:
             events += self.pulses(lead + isi, geometry)
         return float(self.run(events, [lead + read], w0=w0, arm=arm)[0, 0])
 
-    def solve(self, w0: float = 1.0) -> dict:
-        """Refit the two gains on Handler's pinned ratios; the constants otherwise as given."""
+    def solve(self, w0: float = 1.0, x0: tuple[float, float] = (2.2e-5, 0.03)) -> dict:
+        """Refit the two gains on Handler's pinned ratios from `x0`; the rest as given."""
         want = targets()
 
         def residual(log_eta: np.ndarray) -> list[float]:
             self.rule = self.rule | dict(zip(("eta_a", "eta_e"), np.exp(log_eta), strict=True))
             return [np.log(self.strength(isi, w0=w0) / (w0 * want[isi])) for isi in PINNED]
 
-        solved = optimize.least_squares(residual, np.log([2.2e-5, 0.03]), xtol=1e-10,
-                                        ftol=1e-10, gtol=1e-10)  # fmt: skip
+        solved = optimize.least_squares(residual, np.log(x0), xtol=1e-10, ftol=1e-10,
+                                        gtol=1e-10)  # fmt: skip
         if not solved.success or np.max(np.abs(solved.fun)) >= 1e-7:  # noqa: PLR2004 - the pins' tolerance
             msg = (f"the two-gain refit failed at residual {np.max(np.abs(solved.fun)):.3g} in log "
                f"strength: {solved.message}")  # fmt: skip
@@ -1273,7 +1289,8 @@ def candidate_rows(name: str, spec: dict) -> tuple[Bounds, dict]:
     measured = {"candidate": name, "spikes": spikes, "rule": plasticity.rule_hash(rule),
                 **{k: rule[k] for k in ("eta_a", "eta_e")}, "start": start,
                 "unpaired": unpaired, "hige_forward": forward, "one_pulse_cs": one}  # fmt: skip
-    closed = resting(rule, TONIC["dan_hz"], TONIC["kc_hz"], spikes) if rule["n_hill"] == 0 else None
+    linear = rule["n_hill"] == 0 and "form" not in rule  # the closed form is M0's alone
+    closed = resting(rule, TONIC["dan_hz"], TONIC["kc_hz"], spikes) if linear else None
     for dans in TILINGS:
         t = OneKC(rule, dans, spikes, counts, rates)
         rest, hours = t.rest()
@@ -1282,7 +1299,7 @@ def candidate_rows(name: str, spec: dict) -> tuple[Bounds, dict]:
         tag = f"{dans} tiling cell{'s' if dans > 1 else ''}"
         print(f"  {tag}: rest {rest:.3f} after {hours:g} h"
               + (f" (steady-D closed form w* {closed[0]:.3f}, tau {closed[1] / 60:.1f} min)"
-                 if closed else " (no closed form under the cooperative read)")
+                 if closed else " (no closed form under this form)")
               + f"; a read at rest moves the strength {moved:.4f}; first post read retains "
               f"{retained:.3f}; S4 strength over pre at 10 to 40 min {np.round(s4, 3).tolist()}"
               f", whole-cell at 40 min {cell:.3f}")  # fmt: skip

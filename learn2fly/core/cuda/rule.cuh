@@ -175,12 +175,114 @@ __device__ inline bool spike_read(const Pairs& p, int64_t row, int c, const doub
     return x != 0.0;
 }
 
+// int_0^dt exp(-a s) ds, a of either sign.
+__device__ inline double decayed(double a, double dt) { return a == 0.0 ? dt : -expm1(-a * dt) / a; }
+
+// A dose group's D, G and IP3 over dt, and the running integrals of the read x(D) its waiting
+// pairs difference: C, CA and CC weigh it by exp(-u rk), exp(u (ra - rk)) and exp(u ra), u the
+// time since the group's anchor, `w` of it at the step's start (phase.cuh).
+__device__ inline void group_step(const double* consts, double dt, double w, double* s,
+                                  bool ip3_on) {
+    const double tau_k = consts[TAU_K], tau_d = consts[TAU_D];
+    const double rk = 1.0 / tau_k, ra = 1.0 / consts[TAU_A], r = 1.0 / consts[TAU_I];
+    double d0 = s[GS_D];
+    const double g0 = s[GS_G], a_i = exp(-dt * r);
+    const double ec = exp(-w * rk), ea = exp(w * (ra - rk)), ecc = exp(w * ra);
+    if ((consts[KM] > 0.0 || consts[N_HILL] > 0.0) && d0 > FLUSH) {  // transduced()'s nodes
+        const double km = consts[KM], vmax = consts[VMAX];
+        double h = km > 0.0 ? km / vmax : tau_d;
+        if (consts[TAU_I] < h) h = consts[TAU_I];
+        if (tau_k < h) h = tau_k;
+        if (consts[TAU_A] < h) h = consts[TAU_A];
+        h *= 0.5;
+        double c = 0.0, ca = 0.0, cc = 0.0, sg = 0.0, si = 0.0, a = 0.0, d = d0;
+        while (a < dt && d > FLUSH) {
+            const double b = a + h < dt ? a + h : dt;
+            const double hh = b - a;
+            const int n = hh > 0.5 * h ? 0 : (hh > h / 16.0 ? 1 : 2);
+            for (int j = 0; j < GL_N[n]; j++) {
+                const double t = a + 0.5 * hh * (1.0 + GL_X[n][j]);
+                const double wt = 0.5 * hh * GL_W[n][j];
+                const double ds = km > 0.0 ? cleared(d, t - a, km, vmax) : d * exp(-(t - a) / tau_d);
+                const double x = wt * read_of(ds, consts[N_HILL], consts[K_HILL]);
+                const double back = dt - t, e_i = exp(-back * r);
+                const double up = exp(t * ra), down = exp(-t * rk);
+                c += down * x;
+                ca += up * down * x;
+                cc += up * x;
+                sg += e_i * x;
+                si += back * e_i * x;
+            }
+            d = km > 0.0 ? cleared(d, hh, km, vmax) : d * exp(-hh / tau_d);
+            a = b;
+        }
+        s[GS_C] += ec * c;
+        s[GS_CA] += ea * ca;
+        s[GS_CC] += ecc * cc;
+        if (ip3_on) {
+            s[GS_G] = g0 * a_i + r * sg;
+            s[GS_IP3] = s[GS_IP3] * a_i + g0 * r * dt * a_i + r * r * si;
+        }
+        s[GS_D] = d > FLUSH ? d : 0.0;
+        return;
+    }
+    if (consts[KM] > 0.0 || consts[N_HILL] > 0.0) d0 = 0.0;  // spent: the closed forms decay
+    const double d = 1.0 / tau_d, kd = rk + d;
+    if (d0 != 0.0) {
+        s[GS_C] += ec * d0 * decayed(kd, dt);
+        s[GS_CA] += ea * d0 * decayed(kd - ra, dt);
+        s[GS_CC] += ecc * d0 * decayed(d - ra, dt);
+    }
+    if (ip3_on) {
+        const double e21 = r * lag(d, r, dt);
+        const double e31 = r == d ? 0.5 * r * r * dt * dt * a_i
+                                  : r * r * (lag(d, r, dt) - dt * a_i) / (r - d);
+        s[GS_G] = g0 * a_i + d0 * e21;
+        s[GS_IP3] = s[GS_IP3] * a_i + g0 * r * dt * a_i + d0 * e31;
+    }
+    s[GS_D] = d0 * exp(-dt * d);
+}
+
+// A pair whose cache holds its group's integrals at its stamp: advance() to the record's time
+// in closed form. The KC trace since its last spike is k exp(-(u - tk) rk), so the coincidence
+// is the trace at the anchor times the difference of C.
+__device__ inline bool closed(const Pairs& p, int64_t row, int c, const double* rec,
+                              const double* pc, const double* consts, bool camp_on, bool ip3_on) {
+    const int64_t at = row * p.C + c;
+    const double t = rec[EV_T], dt = t - p.ts[at];
+    bool moved = false;
+    if (dt > 0.0) {
+        const double rk = 1.0 / consts[TAU_K], ra = 1.0 / consts[TAU_A];
+        const double kan = p.k[row] * exp(-(rec[EV_ANCHOR] - p.tk[row]) * rk);
+        const double acc = kan * (rec[EV_C] - pc[PC_C]);
+        p.ts[at] = t;
+        p.coin[at] += acc;
+        const double f = exp(-consts[ETA_A] * acc);
+        p.alpha[at] *= f;
+        p.beta[at] *= f;
+        if (camp_on)
+            p.camp[at] = p.camp[at] * exp(-dt * ra)
+                         + exp(-(t - rec[EV_ANCHOR]) * ra)
+                               * (kan * (rec[EV_CA] - pc[PC_CA])
+                                  + consts[CAMP_D] * (rec[EV_CC] - pc[PC_CC]));
+        p.er[at] *= exp(-dt / consts[TAU_E]);
+        moved = f != 1.0;
+    }
+    if (ip3_on) {
+        p.g[at] = rec[EV_G];
+        p.ip3[at] = rec[EV_IP3];
+    }
+    p.dop[at] = rec[EV_D];
+    return moved;
+}
+
 // One replicate's slice of the stack.
 __device__ inline Pairs at(const Pairs& p, int b) {
     Pairs q = p;
     const long long o = (long long)b * p.N * p.C, ok = (long long)b * p.N;
     q.dop += o; q.g += o; q.ip3 += o; q.camp += o; q.er += o;
     q.alpha += o; q.beta += o; q.ts += o; q.coin += o;
+    if (q.prot) { q.prot += o; q.tag += o; q.latent += o; }
     q.k += ok; q.tk += ok;
     return q;
 }
@@ -210,36 +312,6 @@ __device__ inline void compose(const RuleIn& r, const Pairs& pb, int i, int b, i
         pb.alpha[(long long)i * C + c] = 1.0;
         pb.beta[(long long)i * C + c] = 0.0;
     }
-}
-
-// One KC row and run through the block's events in step order: its own spikes read the IP3 its
-// compartments hold and jump its trace, and every firing DAN that doses it adds to D. Returns
-// whether the row's map moved, which is the only reason to compose it.
-__device__ inline bool block_events(const RuleIn& r, const Pairs& pb, int i, int b, int B,
-                                    unsigned mask, int t0) {
-    const int C = pb.C;
-    const unsigned own = r.fired[(long long)i * B + b];
-    const long long q0 = r.dose_ptr[i], q1 = r.dose_ptr[i + 1];
-    bool moved = false;
-    while (mask) {
-        const int k = __ffs((int)mask) - 1;
-        mask &= mask - 1;
-        const double t = r.t_ms + (double)(t0 + k - r.trial_step) * r.dt_ms;
-        if ((own >> k) & 1u) {  // a KC spike reads every compartment, so every one advances
-            for (int c = 0; c < C; c++)
-                moved |= advance(pb, i, c, t, r.consts, r.camp_on != 0, r.ip3_on != 0);
-            for (int c = 0; c < C; c++) moved |= spike_read(pb, i, c, r.consts);
-            pb.k[i] = pb.k[i] * exp(-(t - pb.tk[i]) / r.consts[TAU_K]) + 1.0;
-            pb.tk[i] = t;
-        }
-        for (long long q = q0; q < q1; q++)  // ascending DAN row, the record's order
-            if ((r.fired[(long long)r.dose_dan[q] * B + b] >> k) & 1u) {
-                const int c = r.dose_col[q];  // a dose advances the pair it lands on, alone
-                moved |= advance(pb, i, c, t, r.consts, r.camp_on != 0, r.ip3_on != 0);
-                pb.dop[(long long)i * C + c] += r.dose_amt[q];
-            }
-    }
-    return moved;
 }
 
 }  // namespace rule

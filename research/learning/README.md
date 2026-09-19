@@ -20,6 +20,8 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The cascade: Benna and Fusi's coupled store at the allocated and the independent account](cascade.md).
 - [The induction rows: the start, the dose, the window, the messengers, the sensor](induction.md).
 - [Persistence: the postsynaptic side, state sufficiency, storage against expression](persistence.md).
+- [9R's causal induction: M1's receptor-coupled transduction, its refusals and its misses](causal-induction.md).
+- [9R's persistence candidates: a local protective or latent state, and the circuit store's module rows](persistence-candidates.md).
 - [Learning experiment contract and implementation state](experiments.md).
 - [Local learning mechanisms and biological constraints](mechanisms.md).
 - [Representation, interference, and research hypotheses](representation.md).

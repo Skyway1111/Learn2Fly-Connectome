@@ -7,19 +7,31 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import sys
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import torch
 
 from learn2fly.core import connectome, gpu, lif, parallel, session
-from learn2fly.learning import conditioning, learning
+from learn2fly.learning import benchmark, conditioning, learning, loop, plasticity, selection
 from learn2fly.learning.plasticity import Rule
+from learn2fly.mushroom_body import kenyon
+from learn2fly.olfaction import operating
 from learn2fly.validation import reflexes
+
+# The pinned stream slices the tier-2 hashes run: a test, A's reward, a lure test and a three-cue
+# probe after the run-in, at 19A's width; M1 at the level its 2-seed smoke solved.
+HASH_SEEDS, HASH_M1_LEVEL = 12, 1.5477
+HASH_WORKLOADS = ("m0", "m0 twin", "m1", "m1 twin")
+DEVICE = {"auto": None, "on": True, "off": False}  # --device, to parallel.RULE_ON_DEVICE
+HASH_READ_TOL = 1e-4  # relative: the float reads and probe sums, which atomic order moves
 
 
 @dataclass
@@ -92,7 +104,7 @@ def device() -> None:
     d = torch.cuda.get_device_properties(0)
     print(f"device {d.name}: {d.multi_processor_count} SMs, L2 {d.L2_cache_size >> 20} MB, "
           f"{d.total_memory >> 30} GB; L2F_GRID {os.environ.get('L2F_GRID', 'unset')}, grid "
-          f"{gpu.ext().blocks(False)} f32 and {gpu.ext().blocks(True)} f64")  # fmt: skip
+          f"{gpu.ext().blocks(False)} f32 and {gpu.ext().blocks(True)} f64")  # noqa: FBT003 - the extension's flag is positional  # fmt: skip
 
 
 def census(c: connectome.Connectome, name: str, probed: np.ndarray) -> None:
@@ -163,17 +175,166 @@ def floors(clock: Clock, seeds: int, sizes: tuple[int, ...], ms: float = 25000.0
         )
 
 
+def stream_slice(c: connectome.Connectome, name: str, code: object) -> tuple[dict, pd.DataFrame]:
+    """One pinned slice of 19A's stream: the spikes' and the strengths' hashes, the probes' sums."""
+    # The f32 kernel's spikes reproduce across processes while its float probes move in the last
+    # bits with atomic order, so the spikes are hashed and the probe traces summed.
+    spec, level = (plasticity.RULE, benchmark.REST_LEVEL) if name.startswith("m0") else \
+        (selection.M1, HASH_M1_LEVEL)  # fmt: skip
+    digest, probes, run = hashlib.sha256(), [], session.Session.run
+
+    def hashed(self: session.Session, *args: object, **kwargs: object) -> list:
+        out = run(self, *args, **kwargs)
+        for s in out:
+            digest.update(np.ascontiguousarray(s.t_ms).tobytes())
+            digest.update(np.ascontiguousarray(s.neuron).tobytes())
+            digest.update(bytes([s.censored]))
+            probes.extend(float(np.nansum(x)) for x in (s.v, s.g) if x is not None)
+        return out
+
+    session.Session.run = hashed
+    try:
+        circ = benchmark_circuit(c)
+        run_circ = circ._replace(sub=loop.apl_graph(circ.sub, loop.APL_AT))
+        comp = learning.comps(c, run_circ)
+        named = kenyon.glomeruli(c)
+        dans = {k: run_circ.sub.select(list(v)) for k, v in benchmark.OUTCOMES.items()}
+        steps = [
+            benchmark.Step("test", (benchmark.A,), "A naive"),
+            benchmark.Step("pair", (benchmark.A,), "A reward", "reward"),
+            benchmark.Step("test", (benchmark.LURE,), "lure after A"),
+            benchmark.Step("probe", (benchmark.A, benchmark.LURE, benchmark.B), "probe"),
+        ]
+        with operating.routes(loop.level_table(level)):
+            rule = benchmark.rule_at(comp, HASH_SEEDS, spec, frozen=name.endswith("twin"))
+            started = time.perf_counter()
+            runner = benchmark.individuals(run_circ, reflexes.PARAMS, rule,
+                                           benchmark.cues(run_circ, named, code), HASH_SEEDS, 0,
+                                           name)  # fmt: skip
+            frame = benchmark.run(runner, steps, code, dans, None)
+            wall = time.perf_counter() - started
+    finally:
+        session.Session.run = run
+    final = runner.brain.rule
+    strengths = hashlib.sha256(np.ascontiguousarray(final.w).tobytes()
+                               + np.ascontiguousarray(final.factors).tobytes())  # fmt: skip
+    return {"spikes": digest.hexdigest(), "strengths": strengths.hexdigest(), "probes": probes,
+            "wall_s": wall}, frame  # fmt: skip
+
+
+def rule_cost(c: connectome.Connectome, ms: float = 30000.0) -> None:
+    """The rule's wall on 19A's tonic stream from one run-in state: frozen, host and kernel."""
+    with loop.hige_preparation():
+        circ = benchmark_circuit(c)
+        run_circ = circ._replace(sub=loop.apl_graph(circ.sub, loop.APL_AT))
+        comp, p = learning.comps(c, run_circ), reflexes.PARAMS
+        code = benchmark.codes(circ.sub, p)
+        with operating.routes(loop.level_table(benchmark.REST_LEVEL)):
+            frozen = benchmark.rule_at(comp, HASH_SEEDS, plasticity.RULE, frozen=True)
+            runner = benchmark.individuals(run_circ, p, frozen,
+                                           benchmark.cues(run_circ, kenyon.glomeruli(c), code),
+                                           HASH_SEEDS, 0, "rule cost")  # fmt: skip
+            background = runner.background(comp, run_circ.sub.n, ms)
+            for label, still, on in (("frozen", True, None), ("host", False, False),
+                                     ("kernel", False, True)):  # fmt: skip
+                was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, on
+                rule = benchmark.rule_at(comp, HASH_SEEDS, plasticity.RULE, frozen=still)
+                brain = session.Session(run_circ.sub, p, range(HASH_SEEDS), rule)
+                brain.state, brain.t_ms, brain.experiences = (runner.brain.snapshot()[0],
+                                                              runner.brain.t_ms, 1)  # fmt: skip
+                t0 = time.perf_counter()
+                got = brain.run(ms, background)
+                wall = time.perf_counter() - t0
+                parallel.RULE_ON_DEVICE = was
+                per = HASH_SEEDS * ms / 1000
+                kc = sum(int((comp.kc_of[r.neuron] >= 0).sum()) for r in got) / per
+                dan = sum(int((comp.dan_of[r.neuron] >= 0).sum()) for r in got) / per
+                print(
+                    f"rule {label:7s} {wall:6.2f} s for {ms / 1000:.0f} s tonic at {HASH_SEEDS} "
+                    f"individuals; {kc:.0f} KC and {dan:.0f} DAN spikes per brain-second"
+                )
+
+
+def agree(ref: pd.DataFrame, got: pd.DataFrame) -> tuple[bool, float]:
+    """The read rows equal in every column, floats within HASH_READ_TOL relative; the worst gap."""
+    if list(ref.columns) != list(got.columns) or len(ref) != len(got):
+        return False, np.inf
+    worst = 0.0
+    for column in ref.columns:
+        a, b = ref[column].to_numpy(), got[column].to_numpy()
+        if a.dtype.kind == "f" and b.dtype.kind == "f":
+            gap = np.abs(a - b) / np.maximum(np.abs(a), 1e-12)
+            gap = np.where(np.isnan(a) & np.isnan(b), 0.0, gap)
+            worst = max(worst, float(np.nanmax(gap, initial=0.0)))
+        elif not (pd.Series(a).astype(str) == pd.Series(b).astype(str)).all():
+            return False, np.inf
+    return worst <= HASH_READ_TOL, worst
+
+
+def benchmark_circuit(c: connectome.Connectome) -> conditioning.Circuit:
+    """19A's circuit: the stream's outputs and reward DANs on the mushroom body."""
+    return conditioning.circuit(c, outputs=tuple(benchmark.READOUT),
+                                dans=benchmark.OUTCOMES["reward"],
+                                sub=kenyon.mushroom_body(c)[0])  # fmt: skip
+
+
+def hashes(tag: str, against: str | None) -> int:
+    """Every pinned stream slice, hashed and timed, written to data/; nonzero on a mismatch."""
+    c = connectome.load()
+    got, frames = {}, {}
+    with loop.hige_preparation():
+        code = benchmark.codes(benchmark_circuit(c).sub, reflexes.PARAMS)
+        for name in HASH_WORKLOADS:
+            got[name], frames[name] = stream_slice(c, name, code)
+            frames[name].to_parquet(f"data/gpu-hashes-{tag}-{name.replace(' ', '-')}.parquet")
+            print(
+                f"{name:8s} spikes {got[name]['spikes'][:16]} strengths "
+                f"{got[name]['strengths'][:16]} {got[name]['wall_s']:7.1f} s",
+                flush=True,
+            )
+    Path(f"data/gpu-hashes-{tag}.json").write_text(json.dumps(got, indent=1) + "\n")
+    if against is None:
+        return 0
+    ref = json.loads(Path(f"data/gpu-hashes-{against}.json").read_text())
+    held = True
+    for k in HASH_WORKLOADS:
+        reads, worst = agree(pd.read_parquet(f"data/gpu-hashes-{against}-{k.replace(' ', '-')}"
+                                             ".parquet"), frames[k])  # fmt: skip
+        a, b = np.array(ref[k]["probes"]), np.array(got[k]["probes"])
+        probe = float(np.max(np.abs(a - b) / np.maximum(np.abs(a), 1e-12))) \
+            if a.shape == b.shape else np.inf  # fmt: skip
+        same = (ref[k]["spikes"] == got[k]["spikes"], ref[k]["strengths"] == got[k]["strengths"],
+                reads, probe <= HASH_READ_TOL)  # fmt: skip
+        held &= all(same)
+        print(f"{k:8s} spikes {'identical' if same[0] else 'DIFFER'}, strengths "
+              f"{'identical' if same[1] else 'DIFFER'}, reads {'agree' if reads else 'DIFFER'} "
+              f"(worst {worst:.2e}), probe sums {probe:.2e}; wall {ref[k]['wall_s']:.1f} s then "
+              f"{got[k]['wall_s']:.1f} s against {against}")  # fmt: skip
+    return 0 if held else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=learning.SEEDS)
     ap.add_argument("--census", action="store_true", help="the inert and graded census alone")
     ap.add_argument("--grid", type=int, help="cap the cooperative grid at this many blocks")
+    ap.add_argument("--hashes", metavar="TAG", help="hash and time the pinned stream slices")
+    ap.add_argument("--against", metavar="TAG", help="the reference hashes to compare with")
+    ap.add_argument("--rule-cost", action="store_true", help="the rule's wall on the stream")
+    ap.add_argument("--device", choices=tuple(DEVICE), default="auto",
+                    help="where the slices advance the rule: parallel.RULE_ON_DEVICE")  # fmt: skip
     args = ap.parse_args()
+    parallel.RULE_ON_DEVICE = DEVICE[args.device]
     if args.grid:
         os.environ["L2F_GRID"] = str(args.grid)
     if not gpu.available():
         print("no CUDA device or toolkit: the probe needs the GPU")
         return 1
+    if args.hashes:
+        return hashes(args.hashes, args.against)
+    if args.rule_cost:
+        rule_cost(connectome.load())
+        return 0
     device()
     t0 = time.perf_counter()
     c = connectome.load()

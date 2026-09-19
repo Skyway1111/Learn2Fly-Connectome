@@ -86,6 +86,25 @@ background do not move an association. Shen 2023, the coupled store at two sizin
 Nawrot 2021 ran the same schedule. A snapshot probe now ends at its head, which cut the candidate
 arm from 1,849 s to 1,387 s with every stream read unchanged.
 
+## Step 9R. Reopen step 9 as model selection: induction, then persistence. Complete, 2026-09-18
+
+Recorded in [causal induction](research/learning/causal-induction.md) and
+[persistence candidates](research/learning/persistence-candidates.md), bundles `induction-9r`,
+`persistence-9r` and `stream-9r`, plan [2026-09-18-model-selection](docs/plans/2026-09-18-model-selection.md).
+Induction took the roadmap's second branch. Of eighteen M1 variants declared before any was read,
+nine refuse Fig 6E's pins structurally, since the -1.2 s pairing's cAMP outlasts its lead, and
+eight lose a development row. The one admitted is the production form at the sensor bracket's
+linear end with no calcium sensor. It holds 21 of 32 held-out rows, as M0 does, and 2 of
+Handler's 6 DopR1 rows. mAChR-B's measured voltage dependence puts the weak responders' EC50 at
+0.953 of the called cells', so the voltage arm is the constant arm. On the network at matched
+acquisition, M1 writes 1.36 times M0's share into the weak responders and discriminates at 0.056
+against 0.099. Persistence took the fourth branch, with a local combination beside it. M2-latent
+carries content that a cue retrieves, 0.65 of acquisition after 24 h. M2-protect changes
+susceptibility alone. M3 has no route from the alpha2 store to the readout's teachers. On the
+network the protection sharpens discrimination to 0.184 and the latent keeps novel lures at
+0.439. No local state spares A from B's punishment, which cancels A through the shared MBON11
+input. M0 rerun on the kernel's fixed-point sums reproduces 19A's arm to three decimals.
+
 ## Step 0. Repair the experimental contracts. Complete, 2026-09-17
 
 Recorded in the [review record](research/validation/research-review-2026-09-17.md) and

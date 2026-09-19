@@ -102,9 +102,10 @@ PRIBBENOW = (
 BLOCKS = ("postsynaptic", "sufficiency", "recovery", "forgetting", "silencing")
 
 
-def toy_at_rest(compartment: str = "gamma1pedc", seeds: int = SEEDS) -> tuple[OneKC, float]:
+def toy_at_rest(compartment: str = "gamma1pedc", seeds: int = SEEDS,
+                rule: dict = plasticity.RULE) -> tuple[OneKC, float]:  # fmt: skip
     """That compartment's instrument and its measured tonic resting strength over `seeds` draws."""
-    toy = OneKC(plasticity.RULE, learning.TILING[compartment])
+    toy = OneKC(rule, learning.TILING[compartment])
     return toy, toy.rest(seeds)[0]
 
 
@@ -196,10 +197,11 @@ def history(toy: OneKC, plan: History, reads: Sequence[float], seeds: int = SEED
 # Row 4: the postsynaptic side.
 
 
-def postsynaptic_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+def postsynaptic_block(seeds: int = SEEDS,
+                       rule: dict = plasticity.RULE) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Row 4: the single-input controls, then each Pribbenow intervention as the operations it
     needs; the Fig 3h comparison is unsupported until the model can apply acetylcholine."""
-    toy, rest = toy_at_rest(seeds=seeds)
+    toy, rest = toy_at_rest(seeds=seeds, rule=rule)
     print(
         f"\n== the postsynaptic side: one KC at gamma1pedc's tiling, from its rest {rest:.4f}; "
         "the single-input controls, then Pribbenow 2022's interventions as operations"
@@ -394,10 +396,11 @@ def recovery_schedule(protocol: Recovery) -> tuple[list[float], list[float]]:
     return reminders, reads
 
 
-def recovery_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+def recovery_block(seeds: int = SEEDS,
+                   rule: dict = plasticity.RULE) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Row 5, a reduced diagnostic at two declared protocols: does any recoverable information
     survive the background, read by cue-only reminders on the one-KC instrument?"""
-    toy, rest = toy_at_rest(seeds=seeds)
+    toy, rest = toy_at_rest(seeds=seeds, rule=rule)
     print(
         f"\n== recovery, a reduced diagnostic: one pairing, {YANG_AT_MS / HOUR:g} h of "
         f"background, {YANG_REMINDERS} cue-only reminders {YANG_SPACING_MS / MINUTE:g} min "
@@ -449,9 +452,10 @@ def recovery_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
 # Row 6: storage against expression.
 
 
-def dopr2_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+def dopr2_block(seeds: int = SEEDS,
+                rule: dict = plasticity.RULE) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Row 6: the DopR2 arm's lifetime baseline and its forgetting, Berry's receptor row."""
-    toy, rest = toy_at_rest(seeds=seeds)
+    toy, rest = toy_at_rest(seeds=seeds, rule=rule)
     print(
         f"\n== DopR2: the arm's baseline over {DOPR2_DAYS[-1]} days of background from the "
         f"wild-type rest {rest:.4f}, {seeds} draws; Handler Fig 6G's DopR2 explant reads "
@@ -482,9 +486,10 @@ def dopr2_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
     ], got.reset_index()
 
 
-def forgetting_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+def forgetting_block(seeds: int = SEEDS,
+                     rule: dict = plasticity.RULE) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Row 6: Berry's blocked and driven windows, and the same contrast under the DopR2 arm."""
-    toy, rest = toy_at_rest(seeds=seeds)
+    toy, rest = toy_at_rest(seeds=seeds, rule=rule)
     tonic = learning.TONIC["dan_hz"]
     print(
         f"\n== forgetting: one pairing, then {BERRY_TEST_MS / HOUR:g} h of background; Berry "
@@ -551,9 +556,10 @@ def explant_kept(toy: OneKC, plan: tuple[Sequence[float], Sequence[float]], dan_
     return float((contrast[:, -1] / contrast[:, 0]).mean())
 
 
-def explant_block(seeds: int = SEEDS) -> tuple[learning.Bounds, pd.DataFrame]:
+def explant_block(seeds: int = SEEDS,
+                  rule: dict = plasticity.RULE) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """Row 6: Handler Fig S3A's ten explant reads at 0.5 min, on a silent and a tonic background."""
-    toy, rest = toy_at_rest("gamma4", seeds)
+    toy, rest = toy_at_rest("gamma4", seeds, rule)
     cues = [LEAD_MS + k * EXPLANT_GAP_MS for k in range(EXPLANT_READS + 1)]
     reads = [t + RECORD.cue_ms + READ_MS for t in cues[1:]]  # the ten reads after the pairing
     read = learning.handler()

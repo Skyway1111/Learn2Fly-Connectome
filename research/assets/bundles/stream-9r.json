@@ -1,0 +1,43 @@
+{
+ "label": "stream-9r",
+ "written": "2026-09-19T00:53:52+00:00",
+ "seeds": null,
+ "files": {
+  "data/selection-9r-stream.log": "abc67c7fa0426075509901808b3e56709287f99cd48dde38f247c286cfad17cf",
+  "data/selection-9r-stream.parquet": "c89688a0faefe9a0776bb2db0a94c74f2f518d79d0d57f90a33451fa50341a5f",
+  "data/selection-9r-stream-smoke.log": "444acf581c6f753cf5668e3d81031cb8e4278f400ec126be666f625ea84543a8",
+  "data/tests-9r.log": "e9ba433049744ac2cd0881faf1d83a630a8be5b8caf0841b3a93c9309a307811"
+ },
+ "identity": [
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=18b568db906bde58 graph=5f69c4164a5d7234 rules=34aada7ab40588b6",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=accc76c32182780f graph=27e368cac915e7ba rules=f848ee4602660084",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=27e368cac915e7ba rules=f848ee4602660084",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=07669ce7fa31750f",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=362e6f0c40ff4718",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=9640a0bd9afad390",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=985966169b6a3708",
+  "model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=ae2ab3b6cb4eaff1 graph=5f69c4164a5d7234 rules=9c5f4dbd32468713",
+  "rule: 22599e4a85e920df {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 0.0024811409756019583, 'eta_e': 0.2886586454678296, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0}",
+  "rule: 23dc812214c7fb4d {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0, 'rho': 0.046209812037329684, 'k_r': 5.0, 'tau_t': 60000.0, 'theta': 0.1, 'eta_a': 0.0024908016686552093, 'eta_e': 0.289782581027499}",
+  "rule: 618fc3ba5b2be25d {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0, 'tau_p': 1326105.4550059803, 'lam': 0.43989601613875096, 'eta_a': 0.002654693453831266, 'eta_e': 0.23629374066427958}",
+  "rule: dd77811b5f6b5863 {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0, 'tau_p': 1326105.4550059803, 'lam': 0.43989601613875096, 'eta_a': 0.002664937744112978, 'eta_e': 0.23720558292147992, 'rho': 0.046209812037329684, 'k_r': 5.0, 'tau_t': 60000.0, 'theta': 0.1}",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}",
+  "rule: e2ed56248cabc7dd {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 0.0024867805040536544, 'eta_e': 0.2893147543548101, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0, 'form': 'production', 'scale': 0.013, 'ec50_1s': 0.61, 'ec50_2s': 7.37, 'ec50_2q': 0.0567, 'damb_gs': 0.5, 'elig_m': 0.0, 'elig_k': 3.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/selection-9r-stream.log": "data/selection-9r-stream.log",
+  "data/selection-9r-stream.parquet": "data/selection-9r-stream.parquet",
+  "data/selection-9r-stream-smoke.log": "data/selection-9r-stream-smoke.log",
+  "data/tests-9r.log": "data/tests-9r.log"
+ },
+ "dirty_patch": "2fe0ca93a1ff7a92505b4039beef80fd79351c48ad74d749d085027abb8baebe"
+}

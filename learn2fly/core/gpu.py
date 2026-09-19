@@ -54,6 +54,8 @@ FIELDS = (
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
+# batch.h: a block's steps, a group's state, a record and a pair's cache
+KMAX, GS_FIELDS, EV_FIELDS, PC_FIELDS = 32, 9, 10, 4
 # Event pool, 4.3 GB at f32, split evenly over a batch's runs per block of delay steps: 1.2M per
 # run at fit.WIDTH 32, where the bitter trial at Shiu's gain 0.8 needs 450k (TRAPS.md).
 EV_CAP = 1 << 28
@@ -110,7 +112,7 @@ class State:
     gs: torch.Tensor  # (n, B) T, the slow excitatory route's conductance
     gb: torch.Tensor  # (n, B) T, the slow GABA-B route's conductance
     m: torch.Tensor  # (n, B) T, the modulatory state
-    pending: torch.Tensor  # (n, B) T, inputs waiting for the delay block's end
+    pending: torch.Tensor  # (n, B) inputs waiting for the delay block's end: int64 under f32
     pending_b: torch.Tensor
     pending_s: torch.Tensor
     x: torch.Tensor  # (n, B) T, the release resources
@@ -257,14 +259,15 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     """Every cell at its rest with its resources at their steady state, over `runs` (sorted)."""
     b = len(runs)
     dtype = torch.float64 if precision == "f64" else torch.float32
+    summed = torch.float64 if precision == "f64" else torch.int64  # batch.h's Sum
     ring = 2 * runs[0].p.steps(runs[0].p.delay) + 1  # a block's reads and its pushes
     zeros = lambda *shape, dt=torch.int32: torch.zeros(shape, dtype=dt, device="cuda")  # noqa: E731 - a local alias
     column = lambda name: table[:, table_col, FIELDS.index(name)].to(dtype).contiguous()  # noqa: E731 - a local alias
     return State(
         v=column("v_rest"), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
         gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), m=zeros(n, b, dt=dtype),
-        pending=zeros(n, b, dt=dtype), pending_b=zeros(n, b, dt=dtype),
-        pending_s=zeros(n, b, dt=dtype), x=column("x0"), x2=column("x20"),
+        pending=zeros(n, b, dt=summed), pending_b=zeros(n, b, dt=summed),
+        pending_s=zeros(n, b, dt=summed), x=column("x0"), x2=column("x20"),
         ref=zeros(n, b, dt=torch.int16), ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
         ring_n=zeros(b, ring), gdrive=zeros(2, graded, b, dt=dtype), order=order,
@@ -317,6 +320,7 @@ class RuleState:
     view: object  # plasticity.DeviceView, kept so the download lands in the same arrays
     tensors: list  # binding.cpp's RuleArg order
     dan_any: torch.Tensor  # the runs' dose steps by block parity, cleared at a launch's start
+    member_steps: torch.Tensor  # each group's member KC spikes by block parity, cleared likewise
     # An event's session time is t_ms + (step - trial0) * dt from its integer step, the one
     # product and sum the host's record makes, so the two paths stamp the same double.
     t_ms: float = 0.0  # session time at the trial's first step
@@ -332,24 +336,60 @@ def prepare_rule(view: object, b: int) -> RuleState:
         plasticity,  # noqa: PLC0415 - the state's names, and gpu is imported by plasticity's peers
     )
 
-    state = [torch.from_numpy(view.state[name]).cuda() for name in plasticity.DEVICE_STATE]
+    state = [torch.from_numpy(view.state[name]).cuda()
+             for name in (*plasticity.DEVICE_STATE, *plasticity.M2_STATE)]  # fmt: skip
     fired = torch.zeros((view.rows, b), dtype=torch.int32, device="cuda")
     dan_any = torch.zeros((2, b), dtype=torch.int32, device="cuda")
     maps = [fired, dan_any, _upload(view.rule_row), _upload(view.dose_ptr), _upload(view.dose_dan),
             _upload(view.dose_col), _upload(view.dose_amt), _upload(view.edge_ptr),
             _upload(view.edge_of), _upload(view.share)]  # fmt: skip
-    consts = torch.from_numpy(np.ascontiguousarray(view.consts)).cuda()
-    return RuleState(view, [*state, *maps, consts], dan_any, sweep_ms=plasticity.SWEEP_MS,
+    tables = [torch.from_numpy(np.ascontiguousarray(x)).cuda()
+              for x in (view.consts, view.collocation, view.first, *view.groups)]  # fmt: skip
+    ngroups = view.groups[4].size
+    member_steps = torch.zeros((2, b, ngroups), dtype=torch.int32, device="cuda")
+    start = group_state(view, ngroups)
+    cache = np.zeros((*view.state["ts"].shape, PC_FIELDS))
+    if ngroups:  # a pair at its group's latest stamp holds its epoch, 0; the rest advance alone
+        at = view.groups[0][None].repeat(b, 0)
+        cache[..., 0] = np.where(
+            np.take_along_axis(start[..., 3], at.reshape(b, -1), 1).reshape(at.shape)
+            == view.state["ts"],
+            0.0,
+            -1.0,
+        )
+    groups = [torch.from_numpy(start).cuda(),
+              torch.zeros((b, ngroups, KMAX + 1, EV_FIELDS), dtype=torch.float64, device="cuda"),
+              torch.zeros((b, ngroups), dtype=torch.int64, device="cuda"),
+              torch.zeros((b, ngroups), dtype=torch.int32, device="cuda"), member_steps,
+              torch.from_numpy(cache if ngroups else np.empty(0)).cuda()]  # fmt: skip
+    return RuleState(view, [*state, *maps, *tables, *groups], dan_any, member_steps, sweep_ms=plasticity.SWEEP_MS,
                      camp_on=view.camp_on, ip3_on=view.ip3_on)  # fmt: skip
+
+
+def group_state(view: object, ngroups: int) -> np.ndarray:
+    """(B, G, GS_FIELDS) each group's latest-stamped member pair's D, G, IP3 and stamp, anchored."""
+    # The host may have left a group's pairs at different stamps; the others take their own
+    # advance at the group's next event, where the kernel finds them off its stamp.
+    ts = view.state["ts"]
+    out = np.zeros((ts.shape[0], ngroups, GS_FIELDS))
+    flat = view.groups[0].ravel()
+    for g in range(ngroups):
+        members = np.flatnonzero(flat == g)
+        pick = members[np.argmax(ts.reshape(ts.shape[0], -1)[:, members], axis=1)]
+        for f, name in enumerate(("dop", "g", "ip3", "ts")):
+            out[:, g, f] = view.state[name].reshape(ts.shape[0], -1)[np.arange(ts.shape[0]), pick]
+    out[..., 4] = out[..., 3]  # the anchor at the stamp, epoch 0, its integrals zero
+    return out
 
 
 def download_rule(rs: RuleState) -> None:
     """The advanced state back into the host arrays, in place, after the launches."""
     from learn2fly.learning import plasticity  # noqa: PLC0415 - as above
 
-    state = rs.tensors[: len(plasticity.DEVICE_STATE)]
-    for name, tensor in zip(plasticity.DEVICE_STATE, state, strict=True):
-        rs.view.state[name][...] = tensor.cpu().numpy()
+    names = (*plasticity.DEVICE_STATE, *plasticity.M2_STATE)
+    for name, tensor in zip(names, rs.tensors[: len(names)], strict=True):
+        if tensor.numel():  # the timing rule carries no M2 state
+            rs.view.state[name][...] = tensor.cpu().numpy()
 
 
 @dataclass
@@ -502,6 +542,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         scatter(ctx, eff_updates)
     if ctx.rule is not None:
         ctx.rule.dan_any.zero_()  # both parities, so the launch's first two blocks start clean
+        ctx.rule.member_steps.zero_()
     a, b_end = window
     if not 0 <= a < b_end <= ctx.t_max:
         msg = f"window {window} is not inside the context's {ctx.t_max} steps"

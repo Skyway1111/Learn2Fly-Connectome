@@ -1,0 +1,499 @@
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+model: revision=b639feb3bd472013f7726167d81bc19c2953a704+dirty code=60f1b4f597830bb0 graph=27e368cac915e7ba rules=e2799835279e54a2
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== M2-protect: {'lam': 0.43989601613875096, 'tau_p': 1326105.4550059803}; the gains refit on Fig 6E's pins, eta_a 0.0030035 and eta_e 0.267341
+
+== M2-latent: {'rho': 0.046209812037329684, 'k_r': 5.0, 'tau_t': 60000.0, 'theta': 0.1}; the gains refit on Fig 6E's pins, eta_a 0.0026199 and eta_e 0.304802
+
+== M2-both: {'lam': 0.43989601613875096, 'tau_p': 1326105.4550059803, 'rho': 0.046209812037329684, 'k_r': 5.0, 'tau_t': 60000.0, 'theta': 0.1}; the gains refit on Fig 6E's pins, eta_a 0.0030035 and eta_e 0.267341
+
+== candidate M2-protect: 16 spikes per pulse; rule c9b26f4b9334daa7 {'tau_k': 1000.0, 'eta_a': 0.003003499701277155, 'eta_e': 0.2673409159443894, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.094, -1.2 s +1.350, -0.6 s +0.143, 0 s -0.692, 0.5 s -0.644, 6 s -0.005; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+  31 tiling cells: rest 3.641 after 10.6667 h (no closed form under this form); a read at rest moves the strength 0.0039; first post read retains 1.089; S4 strength over pre at 10 to 40 min [0.474, 0.501, 0.528, 0.554], whole-cell at 40 min 0.652
+  1 tiling cell: rest 3.702 after 10.6667 h (no closed form under this form); a read at rest moves the strength 0.0043; first post read retains 1.095; S4 strength over pre at 10 to 40 min [0.474, 0.506, 0.538, 0.569], whole-cell at 40 min 0.664
+
+== the messengers: every arm at the wild-type gains, no refit; Handler's Figs 6B, 6D, 6F and 6G are held out and Fig 5E's shapes are development data
+  isi_ms  -6000.0  -1200.0  -600.0    0.0      500.0    6000.0
+  arm                                                         
+  dopr1    1.0937   4.4893   3.1812   1.2078   0.9520   0.9998
+  dopr2    1.0000   0.4160   0.3119   0.2845   0.3982   0.9954
+  gq       1.0000   0.4032   0.2997   0.2728   0.3853   0.9952
+  wt       1.0937   2.4621   1.2833   0.3688   0.3853   0.9952
+wild-type cAMP over the six intervals: Spearman 0.829 against Fig 5E
+wild-type ER release over the six intervals: Spearman 0.986 against Fig 5E
+
+== DopR2: the arm's baseline over 4 days of background from the wild-type rest 3.7018, 6 draws; Handler Fig 6G's DopR2 explant reads 0.827 of his wild type before any pairing
+                 day_1    day_2    day_4
+  arm                                   
+  wt           1.02536  1.02953  1.03588
+  dopr2        0.02305  0.00054  0.00000
+  dopr2 of wt  0.02248  0.00053  0.00000
+
+== the window: the DAN train leading the cue by (0.5, 1.2, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0) s, from each column's own rest; Aso and Rubin read gamma1pedc relief at 20 to 60 s. A tiling count divides the dose, so the two rows differ only through the rest each settles at
+  lead_s          0.5      1.2      2.0      5.0      10.0  20.0  30.0  60.0
+  compartment                                                               
+  gamma1pedc  -0.43323 -0.10908  0.42837  0.04409  0.00001   0.0   0.0   0.0
+  gamma4      -0.42828 -0.09850  0.44656  0.04545  0.00001   0.0   0.0   0.0
+
+== candidate M2-latent: 16 spikes per pulse; rule cf69deca4e46b5b1 {'tau_k': 1000.0, 'eta_a': 0.002619903181462796, 'eta_e': 0.304802391744157, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.088, -1.2 s +1.350, -0.6 s +0.142, 0 s -0.695, 0.5 s -0.644, 6 s -0.004; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+  31 tiling cells: rest 4.163 after 10.6667 h (no closed form under this form); a read at rest moves the strength 0.0013; first post read retains 1.082; S4 strength over pre at 10 to 40 min [0.434, 0.444, 0.449, 0.451], whole-cell at 40 min 0.572
+  1 tiling cell: rest 4.234 after 10.6667 h (no closed form under this form); a read at rest moves the strength 0.0026; first post read retains 1.088; S4 strength over pre at 10 to 40 min [0.437, 0.449, 0.454, 0.456], whole-cell at 40 min 0.576
+
+== the messengers: every arm at the wild-type gains, no refit; Handler's Figs 6B, 6D, 6F and 6G are held out and Fig 5E's shapes are development data
+  isi_ms  -6000.0  -1200.0  -600.0    0.0      500.0    6000.0
+  arm                                                         
+  dopr1     1.088   5.1585   3.5914   1.2235   0.9576   0.9998
+  dopr2     1.000   0.3945   0.2667   0.2337   0.3723   0.9960
+  gq        1.000   0.3790   0.2517   0.2193   0.3565   0.9958
+  wt        1.088   2.3497   1.1425   0.3050   0.3565   0.9958
+wild-type cAMP over the six intervals: Spearman 0.829 against Fig 5E
+wild-type ER release over the six intervals: Spearman 0.986 against Fig 5E
+
+== DopR2: the arm's baseline over 4 days of background from the wild-type rest 4.2341, 6 draws; Handler Fig 6G's DopR2 explant reads 0.827 of his wild type before any pairing
+                 day_1    day_2   day_4
+  arm                                  
+  wt           1.02237  1.02593  1.0317
+  dopr2        0.03434  0.00120  0.0000
+  dopr2 of wt  0.03359  0.00117  0.0000
+
+== the window: the DAN train leading the cue by (0.5, 1.2, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0) s, from each column's own rest; Aso and Rubin read gamma1pedc relief at 20 to 60 s. A tiling count divides the dose, so the two rows differ only through the rest each settles at
+  lead_s          0.5      1.2      2.0      5.0   10.0  20.0  30.0  60.0
+  compartment                                                            
+  gamma1pedc  -0.52192 -0.20298  0.39184  0.02292   0.0   0.0   0.0   0.0
+  gamma4      -0.51712 -0.19207  0.41190  0.02375   0.0   0.0   0.0   0.0
+
+== candidate M2-both: 16 spikes per pulse; rule aba989b1759b654b {'tau_k': 1000.0, 'eta_a': 0.003003499701277155, 'eta_e': 0.2673409159443894, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+bounds:
+  the sign at 0 s: depression: holds
+  -6 s within 15% of the largest: holds
+  +6 s within 15% of the largest: holds
+  the zero crossing between -1.2 and 0 s: holds
+  Spearman over the six 1.00 at least 0.8: holds
+  the model's changes -6 s +0.077, -1.2 s +1.350, -0.6 s +0.143, 0 s -0.692, 0.5 s -0.644, 6 s -0.005; Fig 2E's +0.21, +1.58, +0.24, -1.02, -0.82, -0.09
+  31 tiling cells: rest 3.641 after 10.6667 h (no closed form under this form); a read at rest moves the strength 0.0015; first post read retains 1.089; S4 strength over pre at 10 to 40 min [0.466, 0.475, 0.48, 0.482], whole-cell at 40 min 0.596
+  1 tiling cell: rest 3.702 after 10.6667 h (no closed form under this form); a read at rest moves the strength 0.0029; first post read retains 1.095; S4 strength over pre at 10 to 40 min [0.464, 0.474, 0.479, 0.483], whole-cell at 40 min 0.596
+
+== the messengers: every arm at the wild-type gains, no refit; Handler's Figs 6B, 6D, 6F and 6G are held out and Fig 5E's shapes are development data
+  isi_ms  -6000.0  -1200.0  -600.0    0.0      500.0    6000.0
+  arm                                                         
+  dopr1    1.0771   4.4893   3.1812   1.1787   0.9520   0.9998
+  dopr2    1.0000   0.4160   0.3119   0.2863   0.3982   0.9954
+  gq       1.0000   0.4032   0.2997   0.2745   0.3853   0.9952
+  wt       1.0771   2.4621   1.2833   0.3689   0.3853   0.9952
+wild-type cAMP over the six intervals: Spearman 0.829 against Fig 5E
+wild-type ER release over the six intervals: Spearman 0.986 against Fig 5E
+
+== DopR2: the arm's baseline over 4 days of background from the wild-type rest 3.7018, 6 draws; Handler Fig 6G's DopR2 explant reads 0.827 of his wild type before any pairing
+                 day_1    day_2    day_4
+  arm                                   
+  wt           1.02536  1.02953  1.03588
+  dopr2        0.02305  0.00054  0.00000
+  dopr2 of wt  0.02248  0.00053  0.00000
+
+== the window: the DAN train leading the cue by (0.5, 1.2, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0) s, from each column's own rest; Aso and Rubin read gamma1pedc relief at 20 to 60 s. A tiling count divides the dose, so the two rows differ only through the rest each settles at
+  lead_s          0.5      1.2      2.0      5.0   10.0  20.0  30.0  60.0
+  compartment                                                            
+  gamma1pedc  -0.43358 -0.10908  0.42837  0.02607   0.0   0.0   0.0   0.0
+  gamma4      -0.42866 -0.09850  0.44656  0.02688   0.0   0.0   0.0   0.0
+
+== M0: the persistence rows
+  candidate  age_min  shared_over_naive  index   zhao
+         M0  20.0000             0.3486 0.7829 0.8587
+         M0  15.0000             0.3617 0.7872 0.7893
+         M0  10.0000             0.3289 0.7763 0.7267
+         M0   5.0000             0.3638 0.7879 0.6720
+         M0   0.4167             0.3420 0.7807 0.6507
+                       arm candidate  acquired  before   test
+                 reminders        M0       1.0  0.0035 0.0025
+                 wrong cue        M0       1.0  0.0035 0.0026
+    blocked at acquisition        M0       0.0  0.0000 0.0000
+   blocked in the interval        M0       1.0  1.0000 0.7201
+  blocked at the reminders        M0       1.0  0.0035 0.0031
+       blocked at the test        M0       1.0  0.0035 0.0028
+M0: after matching, the mock with the trained state moves +0.0000 of the trained content beyond the mock, and 1.0000 of the mock's own move: neither
+  candidate                   arm  toward_trained  moved
+         M0               trained         -0.0147 0.0273
+         M0                  mock         -0.0147 0.0273
+         M0 trained, mock's state         -0.0147 0.0273
+         M0 mock, trained's state         -0.0147 0.0273
+  candidate        axis  level   kept
+         M0       delay     10 0.9686
+         M0       delay     40 0.8794
+         M0       delay    120 0.6667
+         M0       delay    240 0.4507
+         M0       reads      0 0.8794
+         M0       reads      4 0.8419
+         M0       reads     16 0.7352
+         M0       reads     64 0.4306
+         M0 distractors      0 0.8794
+         M0 distractors      1 0.8538
+         M0 distractors      4 0.7720
+         M0 distractors      8 0.7039
+         M0     overlap      0 0.7978
+         M0     overlap      1 0.1488
+         M0     overlap      2 0.0275
+         M0     overlap      3 0.0051
+
+== forgetting: one pairing, then 3 h of background; Berry blocks dopamine output for (40.0, 80.0) min and drives it for (5.0, 20.0) min
+                        arm receptor  acquired   at_3h    kept      sd  baseline_3h
+                      tonic       wt   1.91717 0.94791 0.49430 0.00462      1.02699
+             blocked 40 min       wt   1.80700 1.02720 0.56866 0.00550      1.02571
+             blocked 80 min       wt   1.80700 1.20679 0.66814 0.00627      1.01836
+   driven 5 min at 10 times       wt   1.85485 0.70932 0.38327 0.01907      1.00532
+  driven 20 min at 10 times       wt   1.85485 0.29473 0.15985 0.01267      1.03194
+               tonic, DopR2    dopr2   2.07381 1.38240 0.66658 0.00482      0.66203
+
+== M1: the persistence rows
+  candidate  age_min  shared_over_naive  index   zhao
+         M1  20.0000             0.3416 0.7805 0.8587
+         M1  15.0000             0.3487 0.7829 0.7893
+         M1  10.0000             0.3143 0.7714 0.7267
+         M1   5.0000             0.3426 0.7809 0.6720
+         M1   0.4167             0.3173 0.7724 0.6507
+                       arm candidate  acquired  before   test
+                 reminders        M1       1.0  0.0005 0.0003
+                 wrong cue        M1       1.0  0.0005 0.0004
+    blocked at acquisition        M1       0.0  0.0000 0.0000
+   blocked in the interval        M1       1.0  0.9999 0.6458
+  blocked at the reminders        M1       1.0  0.0005 0.0004
+       blocked at the test        M1       1.0  0.0005 0.0004
+M1: after matching, the mock with the trained state moves +0.0000 of the trained content beyond the mock, and 1.0000 of the mock's own move: neither
+  candidate                   arm  toward_trained  moved
+         M1               trained          -0.013 0.0324
+         M1                  mock          -0.013 0.0324
+         M1 trained, mock's state          -0.013 0.0324
+         M1 mock, trained's state          -0.013 0.0324
+  candidate        axis  level   kept
+         M1       delay     10 0.9582
+         M1       delay     40 0.8418
+         M1       delay    120 0.5810
+         M1       delay    240 0.3438
+         M1       reads      0 0.8418
+         M1       reads      4 0.7938
+         M1       reads     16 0.6622
+         M1       reads     64 0.3234
+         M1 distractors      0 0.8418
+         M1 distractors      1 0.8137
+         M1 distractors      4 0.7239
+         M1 distractors      8 0.6495
+         M1     overlap      0 0.7528
+         M1     overlap      1 0.1054
+         M1     overlap      2 0.0146
+         M1     overlap      3 0.0020
+
+== forgetting: one pairing, then 3 h of background; Berry blocks dopamine output for (40.0, 80.0) min and drives it for (5.0, 20.0) min
+                        arm receptor  acquired   at_3h    kept      sd  baseline_3h
+                      tonic       wt   2.57946 1.00741 0.39038 0.00535      1.01748
+             blocked 40 min       wt   2.43911 1.14752 0.47069 0.00601      1.01810
+             blocked 80 min       wt   2.43911 1.42372 0.58404 0.00740      1.01264
+   driven 5 min at 10 times       wt   2.48492 0.69369 0.27983 0.01783      0.99817
+  driven 20 min at 10 times       wt   2.48492 0.21903 0.08871 0.00906      1.01489
+               tonic, DopR2    dopr2   2.70986 1.79733 0.66324 0.00485      0.65865
+
+== M2-protect: the persistence rows
+   candidate  age_min  shared_over_naive  index   zhao
+  M2-protect  20.0000             0.3450 0.7817 0.8587
+  M2-protect  15.0000             0.3411 0.7804 0.7893
+  M2-protect  10.0000             0.3099 0.7700 0.7267
+  M2-protect   5.0000             0.3118 0.7706 0.6720
+  M2-protect   0.4167             0.2812 0.7604 0.6507
+                       arm  candidate  acquired  before   test
+                 reminders M2-protect       1.0  0.0008 0.0005
+                 wrong cue M2-protect       1.0  0.0008 0.0005
+    blocked at acquisition M2-protect       0.0  0.0000 0.0000
+   blocked in the interval M2-protect       1.0  1.0000 0.6565
+  blocked at the reminders M2-protect       1.0  0.0008 0.0007
+       blocked at the test M2-protect       1.0  0.0008 0.0006
+M2-protect: after matching, the mock with the trained state moves +0.0018 of the trained content beyond the mock, and 0.8759 of the mock's own move: susceptibility
+   candidate                   arm  toward_trained  moved
+  M2-protect               trained         -0.0128 0.0261
+  M2-protect                  mock         -0.0146 0.0298
+  M2-protect trained, mock's state         -0.0146 0.0298
+  M2-protect mock, trained's state         -0.0128 0.0261
+   candidate        axis  level   kept
+  M2-protect       delay     10 0.9717
+  M2-protect       delay     40 0.8708
+  M2-protect       delay    120 0.6130
+  M2-protect       delay    240 0.3705
+  M2-protect       reads      0 0.8708
+  M2-protect       reads      4 0.8342
+  M2-protect       reads     16 0.7249
+  M2-protect       reads     64 0.4341
+  M2-protect distractors      0 0.8708
+  M2-protect distractors      1 0.8503
+  M2-protect distractors      4 0.7703
+  M2-protect distractors      8 0.7040
+  M2-protect     overlap      0 0.7927
+  M2-protect     overlap      1 0.2481
+  M2-protect     overlap      2 0.0824
+  M2-protect     overlap      3 0.0278
+
+== forgetting: one pairing, then 3 h of background; Berry blocks dopamine output for (40.0, 80.0) min and drives it for (5.0, 20.0) min
+                        arm receptor  acquired   at_3h    kept      sd  baseline_3h
+                      tonic       wt   2.11320 0.89429 0.42310 0.00534      1.01933
+             blocked 40 min       wt   2.03249 0.99346 0.48893 0.00573      1.01998
+             blocked 80 min       wt   2.03249 1.21276 0.59690 0.00684      1.01400
+   driven 5 min at 10 times       wt   2.00424 0.71645 0.35790 0.01788      0.99575
+  driven 20 min at 10 times       wt   2.00424 0.36196 0.18102 0.01303      1.01296
+               tonic, DopR2    dopr2   2.27419 1.41881 0.62386 0.00533      0.62602
+
+== M2-latent: the persistence rows
+  candidate  age_min  shared_over_naive  index   zhao
+  M2-latent  20.0000             0.3512 0.7837 0.8587
+  M2-latent  15.0000             0.3562 0.7854 0.7893
+  M2-latent  10.0000             0.3203 0.7734 0.7267
+  M2-latent   5.0000             0.3462 0.7821 0.6720
+  M2-latent   0.4167             0.3205 0.7735 0.6507
+                       arm candidate  acquired  before   test
+                 reminders M2-latent       1.0  0.0005 0.6465
+                 wrong cue M2-latent       1.0  0.0005 0.0004
+    blocked at acquisition M2-latent       0.0  0.0000 0.0000
+   blocked in the interval M2-latent       1.0  0.9999 0.7325
+  blocked at the reminders M2-latent       1.0  0.0005 0.7432
+       blocked at the test M2-latent       1.0  0.0005 0.7562
+M2-latent: after matching, the mock with the trained state moves +0.8018 of the trained content beyond the mock, and 384.8936 of the mock's own move: content
+  candidate                   arm  toward_trained  moved
+  M2-latent               trained          0.8026 2.0192
+  M2-latent                  mock          0.0007 0.0052
+  M2-latent trained, mock's state          0.0007 0.0052
+  M2-latent mock, trained's state          0.8026 2.0192
+  candidate        axis  level   kept
+  M2-latent       delay     10 0.9582
+  M2-latent       delay     40 0.8418
+  M2-latent       delay    120 0.5810
+  M2-latent       delay    240 0.3438
+  M2-latent       reads      0 0.8418
+  M2-latent       reads      4 0.8815
+  M2-latent       reads     16 0.9297
+  M2-latent       reads     64 0.9010
+  M2-latent distractors      0 0.8418
+  M2-latent distractors      1 0.8137
+  M2-latent distractors      4 0.7239
+  M2-latent distractors      8 0.6495
+  M2-latent     overlap      0 0.7528
+  M2-latent     overlap      1 0.1054
+  M2-latent     overlap      2 0.0146
+  M2-latent     overlap      3 0.0020
+
+== forgetting: one pairing, then 3 h of background; Berry blocks dopamine output for (40.0, 80.0) min and drives it for (5.0, 20.0) min
+                        arm receptor  acquired   at_3h    kept      sd  baseline_3h
+                      tonic       wt   2.56282 1.00092 0.39038 0.00535      1.01682
+             blocked 40 min       wt   2.42275 1.13982 0.47069 0.00601      1.01745
+             blocked 80 min       wt   2.42275 1.41418 0.58404 0.00740      1.01183
+   driven 5 min at 10 times       wt   2.47404 0.69060 0.27983 0.01783      0.99790
+  driven 20 min at 10 times       wt   2.47404 0.21804 0.08871 0.00906      1.01481
+               tonic, DopR2    dopr2   2.69161 1.78523 0.66324 0.00485      0.65935
+
+== M2-both: the persistence rows
+  candidate  age_min  shared_over_naive  index   zhao
+    M2-both  20.0000             0.3554 0.7851 0.8587
+    M2-both  15.0000             0.3490 0.7830 0.7893
+    M2-both  10.0000             0.3159 0.7720 0.7267
+    M2-both   5.0000             0.3150 0.7717 0.6720
+    M2-both   0.4167             0.2848 0.7616 0.6507
+                       arm candidate  acquired  before   test
+                 reminders   M2-both       1.0  0.0008 0.6599
+                 wrong cue   M2-both       1.0  0.0008 0.0005
+    blocked at acquisition   M2-both       0.0  0.0000 0.0000
+   blocked in the interval   M2-both       1.0  1.0000 0.7425
+  blocked at the reminders   M2-both       1.0  0.0008 0.7505
+       blocked at the test   M2-both       1.0  0.0008 0.7658
+M2-both: after matching, the mock with the trained state moves +0.8124 of the trained content beyond the mock, and 299.9606 of the mock's own move: content
+  candidate                   arm  toward_trained  moved
+    M2-both               trained          0.8136 1.6627
+    M2-both                  mock          0.0012 0.0055
+    M2-both trained, mock's state          0.0012 0.0055
+    M2-both mock, trained's state          0.8136 1.6627
+  candidate        axis  level   kept
+    M2-both       delay     10 0.9717
+    M2-both       delay     40 0.8708
+    M2-both       delay    120 0.6131
+    M2-both       delay    240 0.3705
+    M2-both       reads      0 0.8708
+    M2-both       reads      4 0.9022
+    M2-both       reads     16 0.9437
+    M2-both       reads     64 0.9301
+    M2-both distractors      0 0.8708
+    M2-both distractors      1 0.8503
+    M2-both distractors      4 0.7703
+    M2-both distractors      8 0.7039
+    M2-both     overlap      0 0.7926
+    M2-both     overlap      1 0.2479
+    M2-both     overlap      2 0.0823
+    M2-both     overlap      3 0.0278
+
+== forgetting: one pairing, then 3 h of background; Berry blocks dopamine output for (40.0, 80.0) min and drives it for (5.0, 20.0) min
+                        arm receptor  acquired   at_3h    kept      sd  baseline_3h
+                      tonic       wt   2.09672 0.88746 0.42317 0.00533      1.01854
+             blocked 40 min       wt   2.01531 0.98508 0.48894 0.00573      1.01921
+             blocked 80 min       wt   2.01531 1.20252 0.59690 0.00684      1.01306
+   driven 5 min at 10 times       wt   1.99169 0.71218 0.35803 0.01798      0.99542
+  driven 20 min at 10 times       wt   1.99169 0.35992 0.18116 0.01312      1.01281
+               tonic, DopR2    dopr2   2.26094 1.41025 0.62373 0.00535      0.62678
+
+the three accounts, on the stream's circuit:
+   candidate  allocated   bytes  independent  rows_wall_s
+          M0     113856 2930692         8620         16.3
+          M1     147210 3760836         8620         14.2
+  M2-protect     180564 3760836        17240         17.3
+   M2-latent     180564 3760836        17240         17.2
+     M2-both     213918 3760836        25860         17.3
+persistence block wall 195s
+
+Declared bounds:
+  holds: persistence: block ran
+  holds: M2-protect: development rows hold, 4 of 4
+  holds: M2-protect: held out: the sign at 0 s: depression
+  holds: M2-protect: held out: -6 s within 15% of the largest
+  holds: M2-protect: held out: +6 s within 15% of the largest
+  holds: M2-protect: held out: the zero crossing between -1.2 and 0 s
+  holds: M2-protect: held out: Spearman over the six 1.00 at least 0.8
+  holds: M2-protect: held out: unpaired: log change 2.90e-05 under 1e-3
+  holds: M2-protect: held out: DopR1: no depression at +0.5 s
+  holds: M2-protect: held out: DopR1: potentiation at -1.2 s
+  holds: M2-protect: held out: DopR2: depression at +0.5 s
+  holds: M2-protect: held out: DopR2: depression at -1.2 s
+  holds: M2-protect: held out: Gq: no potentiation at -1.2 s
+  MISS : M2-protect: held out: Hige forward: whole-cell reduction 28.8% at least 60%
+  MISS : M2-protect: held out: Hige CS-: reduction 9.6% in 10 to 45%
+  MISS : M2-protect: held out: one pulse CS-: reduction 5.4% in 7 to 33%
+  MISS : M2-protect: held out: 1 tiling cell: S4 CS+ whole-cell 0.664 of pre at 40 min, at most 0.5
+  holds: M2-protect: held out: messengers: DopR1 forward plasticity 0.952 against Fig 6F's 1.230, within 25%
+  MISS : M2-protect: held out: messengers: DopR1 backward plasticity 4.489 against Fig 6F's 1.698, within 25%
+  MISS : M2-protect: held out: messengers: DopR1 forward cAMP 0.042 of wild type against Fig 6B's 0.252, within 30%
+  MISS : M2-protect: held out: messengers: DopR1 backward cAMP 0.042 of wild type against Fig 6B's 0.257, within 30%
+  MISS : M2-protect: held out: messengers: DopR1 backward ER 1.000 of wild type against Fig 6D's 0.731, within 30%
+  holds: M2-protect: held out: messengers: DopR2 forward plasticity 0.398 against Fig 6G's 0.425, within 25%
+  holds: M2-protect: held out: messengers: DopR2 backward plasticity 0.416 against Fig 6G's 0.367, within 25%
+  holds: M2-protect: held out: messengers: DopR2 forward cAMP 0.958 of wild type against Fig 6B's 1.190, within 30%
+  holds: M2-protect: held out: messengers: DopR2 backward cAMP 0.958 of wild type against Fig 6B's 1.300, within 30%
+  holds: M2-protect: held out: messengers: DopR2 backward ER 0.000 of wild type against Fig 6D's -0.024, both under 0.1
+  holds: M2-protect: held out: messengers: wild-type forward ER release 0.000 of the backward release against Fig 6D's 0.088, both under 0.1
+  holds: M2-protect: held out: messengers: the DopR1 arm writes at all under forward pairing, strength ratio 0.95204
+  MISS : M2-protect: held out: DopR2: the arm keeps 0.0000 of wild type over 4 days, at least Handler's 0.827 less 25%
+  MISS : M2-protect: held out: window: at a 20 s lead gamma1pedc still writes 0.0000 of its peak, at least 0.5
+  holds: M2-protect: held out: single input: dopamine alone from the rest 3.7018 leaves 3.701807, exactly the start
+  holds: M2-protect: held out: single input: KC spikes alone from the rest 3.7018 leaves 3.701807, exactly the start
+  MISS : M2-protect: held out: off-target: a weak cell at 0.5 Hz writes 0.4695 of the cued cell, under M0's 0.298
+  holds: M2-latent: development rows hold, 4 of 4
+  holds: M2-latent: held out: the sign at 0 s: depression
+  holds: M2-latent: held out: -6 s within 15% of the largest
+  holds: M2-latent: held out: +6 s within 15% of the largest
+  holds: M2-latent: held out: the zero crossing between -1.2 and 0 s
+  holds: M2-latent: held out: Spearman over the six 1.00 at least 0.8
+  holds: M2-latent: held out: unpaired: log change 2.53e-05 under 1e-3
+  holds: M2-latent: held out: DopR1: no depression at +0.5 s
+  holds: M2-latent: held out: DopR1: potentiation at -1.2 s
+  holds: M2-latent: held out: DopR2: depression at +0.5 s
+  holds: M2-latent: held out: DopR2: depression at -1.2 s
+  holds: M2-latent: held out: Gq: no potentiation at -1.2 s
+  MISS : M2-latent: held out: Hige forward: whole-cell reduction 28.8% at least 60%
+  MISS : M2-latent: held out: Hige CS-: reduction 9.6% in 10 to 45%
+  MISS : M2-latent: held out: one pulse CS-: reduction 4.8% in 7 to 33%
+  MISS : M2-latent: held out: 1 tiling cell: S4 CS+ whole-cell 0.576 of pre at 40 min, at most 0.5
+  holds: M2-latent: held out: messengers: DopR1 forward plasticity 0.958 against Fig 6F's 1.230, within 25%
+  MISS : M2-latent: held out: messengers: DopR1 backward plasticity 5.158 against Fig 6F's 1.698, within 25%
+  MISS : M2-latent: held out: messengers: DopR1 forward cAMP 0.042 of wild type against Fig 6B's 0.252, within 30%
+  MISS : M2-latent: held out: messengers: DopR1 backward cAMP 0.042 of wild type against Fig 6B's 0.257, within 30%
+  MISS : M2-latent: held out: messengers: DopR1 backward ER 1.000 of wild type against Fig 6D's 0.731, within 30%
+  holds: M2-latent: held out: messengers: DopR2 forward plasticity 0.372 against Fig 6G's 0.425, within 25%
+  holds: M2-latent: held out: messengers: DopR2 backward plasticity 0.394 against Fig 6G's 0.367, within 25%
+  holds: M2-latent: held out: messengers: DopR2 forward cAMP 0.958 of wild type against Fig 6B's 1.190, within 30%
+  holds: M2-latent: held out: messengers: DopR2 backward cAMP 0.958 of wild type against Fig 6B's 1.300, within 30%
+  holds: M2-latent: held out: messengers: DopR2 backward ER 0.000 of wild type against Fig 6D's -0.024, both under 0.1
+  holds: M2-latent: held out: messengers: wild-type forward ER release 0.000 of the backward release against Fig 6D's 0.088, both under 0.1
+  holds: M2-latent: held out: messengers: the DopR1 arm writes at all under forward pairing, strength ratio 0.95759
+  MISS : M2-latent: held out: DopR2: the arm keeps 0.0000 of wild type over 4 days, at least Handler's 0.827 less 25%
+  MISS : M2-latent: held out: window: at a 20 s lead gamma1pedc still writes 0.0000 of its peak, at least 0.5
+  holds: M2-latent: held out: single input: dopamine alone from the rest 4.2341 leaves 4.234080, exactly the start
+  holds: M2-latent: held out: single input: KC spikes alone from the rest 4.2341 leaves 4.234080, exactly the start
+  MISS : M2-latent: held out: off-target: a weak cell at 0.5 Hz writes 0.5717 of the cued cell, under M0's 0.298
+  holds: M2-both: development rows hold, 4 of 4
+  holds: M2-both: held out: the sign at 0 s: depression
+  holds: M2-both: held out: -6 s within 15% of the largest
+  holds: M2-both: held out: +6 s within 15% of the largest
+  holds: M2-both: held out: the zero crossing between -1.2 and 0 s
+  holds: M2-both: held out: Spearman over the six 1.00 at least 0.8
+  holds: M2-both: held out: unpaired: log change 2.90e-05 under 1e-3
+  holds: M2-both: held out: DopR1: no depression at +0.5 s
+  holds: M2-both: held out: DopR1: potentiation at -1.2 s
+  holds: M2-both: held out: DopR2: depression at +0.5 s
+  holds: M2-both: held out: DopR2: depression at -1.2 s
+  holds: M2-both: held out: Gq: no potentiation at -1.2 s
+  MISS : M2-both: held out: Hige forward: whole-cell reduction 28.6% at least 60%
+  MISS : M2-both: held out: Hige CS-: reduction 9.5% in 10 to 45%
+  MISS : M2-both: held out: one pulse CS-: reduction 5.3% in 7 to 33%
+  MISS : M2-both: held out: 1 tiling cell: S4 CS+ whole-cell 0.596 of pre at 40 min, at most 0.5
+  holds: M2-both: held out: messengers: DopR1 forward plasticity 0.952 against Fig 6F's 1.230, within 25%
+  MISS : M2-both: held out: messengers: DopR1 backward plasticity 4.489 against Fig 6F's 1.698, within 25%
+  MISS : M2-both: held out: messengers: DopR1 forward cAMP 0.042 of wild type against Fig 6B's 0.252, within 30%
+  MISS : M2-both: held out: messengers: DopR1 backward cAMP 0.042 of wild type against Fig 6B's 0.257, within 30%
+  MISS : M2-both: held out: messengers: DopR1 backward ER 1.000 of wild type against Fig 6D's 0.731, within 30%
+  holds: M2-both: held out: messengers: DopR2 forward plasticity 0.398 against Fig 6G's 0.425, within 25%
+  holds: M2-both: held out: messengers: DopR2 backward plasticity 0.416 against Fig 6G's 0.367, within 25%
+  holds: M2-both: held out: messengers: DopR2 forward cAMP 0.958 of wild type against Fig 6B's 1.190, within 30%
+  holds: M2-both: held out: messengers: DopR2 backward cAMP 0.958 of wild type against Fig 6B's 1.300, within 30%
+  holds: M2-both: held out: messengers: DopR2 backward ER 0.000 of wild type against Fig 6D's -0.024, both under 0.1
+  holds: M2-both: held out: messengers: wild-type forward ER release 0.000 of the backward release against Fig 6D's 0.088, both under 0.1
+  holds: M2-both: held out: messengers: the DopR1 arm writes at all under forward pairing, strength ratio 0.95204
+  MISS : M2-both: held out: DopR2: the arm keeps 0.0000 of wild type over 4 days, at least Handler's 0.827 less 25%
+  MISS : M2-both: held out: window: at a 20 s lead gamma1pedc still writes 0.0000 of its peak, at least 0.5
+  holds: M2-both: held out: single input: dopamine alone from the rest 3.7018 leaves 3.701807, exactly the start
+  holds: M2-both: held out: single input: KC spikes alone from the rest 3.7018 leaves 3.701807, exactly the start
+  MISS : M2-both: held out: off-target: a weak cell at 0.5 Hz writes 0.4719 of the cued cell, under M0's 0.298
+  holds: M0: Zhao, a fresh A lowers B's write on the cells they share, 0.3420 of a naive cell's
+  MISS : M0: Zhao, the interference falls 0.0101 of itself by 20 min, at least 0.5 of his 0.5954
+  MISS : M0: recovery, the reminders raise the contrast from 0.0035 to 0.0025 of acquisition, past the wrong cue's 0.0026
+  MISS : M0: recovery needs dopamine at the reminders, reduced: blocked 0.0031 under the reminders' 0.0025
+  holds: M0: swap, the future follows neither
+  holds: M0: forgetting: a blocked window keeps more than plain background and a longer block more still, 0.6681 > 0.5687 > 0.4943, as Berry Figs 1A and 1B read
+  holds: M0: forgetting: a driven window keeps less and a longer drive less still, 0.1599 < 0.3833 < 0.4943, as Berry Figs 1C and 1D read
+  holds: M0: forgetting: the DopR2 arm keeps more than wild type, 0.6666 against 0.4943, as Berry Fig 6A reads
+  holds: M1: Zhao, a fresh A lowers B's write on the cells they share, 0.3173 of a naive cell's
+  MISS : M1: Zhao, the interference falls 0.0356 of itself by 20 min, at least 0.5 of his 0.5954
+  MISS : M1: recovery, the reminders raise the contrast from 0.0005 to 0.0003 of acquisition, past the wrong cue's 0.0004
+  MISS : M1: recovery needs dopamine at the reminders, reduced: blocked 0.0004 under the reminders' 0.0003
+  holds: M1: swap, the future follows neither
+  holds: M1: forgetting: a blocked window keeps more than plain background and a longer block more still, 0.5840 > 0.4707 > 0.3904, as Berry Figs 1A and 1B read
+  holds: M1: forgetting: a driven window keeps less and a longer drive less still, 0.0887 < 0.2798 < 0.3904, as Berry Figs 1C and 1D read
+  holds: M1: forgetting: the DopR2 arm keeps more than wild type, 0.6632 against 0.3904, as Berry Fig 6A reads
+  holds: M2-protect: Zhao, a fresh A lowers B's write on the cells they share, 0.2812 of a naive cell's
+  MISS : M2-protect: Zhao, the interference falls 0.0887 of itself by 20 min, at least 0.5 of his 0.5954
+  MISS : M2-protect: recovery, the reminders raise the contrast from 0.0008 to 0.0005 of acquisition, past the wrong cue's 0.0005
+  MISS : M2-protect: recovery needs dopamine at the reminders, reduced: blocked 0.0007 under the reminders' 0.0005
+  holds: M2-protect: swap, the future follows susceptibility
+  holds: M2-protect: forgetting: a blocked window keeps more than plain background and a longer block more still, 0.5969 > 0.4889 > 0.4231, as Berry Figs 1A and 1B read
+  holds: M2-protect: forgetting: a driven window keeps less and a longer drive less still, 0.1810 < 0.3579 < 0.4231, as Berry Figs 1C and 1D read
+  holds: M2-protect: forgetting: the DopR2 arm keeps more than wild type, 0.6239 against 0.4231, as Berry Fig 6A reads
+  holds: M2-latent: Zhao, a fresh A lowers B's write on the cells they share, 0.3205 of a naive cell's
+  MISS : M2-latent: Zhao, the interference falls 0.0452 of itself by 20 min, at least 0.5 of his 0.5954
+  holds: M2-latent: recovery, the reminders raise the contrast from 0.0005 to 0.6465 of acquisition, past the wrong cue's 0.0004
+  MISS : M2-latent: recovery needs dopamine at the reminders, reduced: blocked 0.7432 under the reminders' 0.6465
+  holds: M2-latent: swap, the future follows content
+  holds: M2-latent: forgetting: a blocked window keeps more than plain background and a longer block more still, 0.5840 > 0.4707 > 0.3904, as Berry Figs 1A and 1B read
+  holds: M2-latent: forgetting: a driven window keeps less and a longer drive less still, 0.0887 < 0.2798 < 0.3904, as Berry Figs 1C and 1D read
+  holds: M2-latent: forgetting: the DopR2 arm keeps more than wild type, 0.6632 against 0.3904, as Berry Fig 6A reads
+  holds: M2-both: Zhao, a fresh A lowers B's write on the cells they share, 0.2848 of a naive cell's
+  MISS : M2-both: Zhao, the interference falls 0.0986 of itself by 20 min, at least 0.5 of his 0.5954
+  holds: M2-both: recovery, the reminders raise the contrast from 0.0008 to 0.6599 of acquisition, past the wrong cue's 0.0005
+  MISS : M2-both: recovery needs dopamine at the reminders, reduced: blocked 0.7505 under the reminders' 0.6599
+  holds: M2-both: swap, the future follows content
+  holds: M2-both: forgetting: a blocked window keeps more than plain background and a longer block more still, 0.5969 > 0.4889 > 0.4232, as Berry Figs 1A and 1B read
+  holds: M2-both: forgetting: a driven window keeps less and a longer drive less still, 0.1812 < 0.3580 < 0.4232, as Berry Figs 1C and 1D read
+  holds: M2-both: forgetting: the DopR2 arm keeps more than wild type, 0.6237 against 0.4232, as Berry Fig 6A reads
+
+196s; exit 1; 94/140 declared bounds hold

@@ -22,6 +22,7 @@ from scipy import stats
 from learn2fly.core import connectome, lif, parallel, session
 from learn2fly.learning import (
     bank,
+    causal,
     conditioning,
     interference,
     learning,
@@ -268,16 +269,20 @@ def configured(circ: conditioning.Circuit, arm: Arm) -> tuple[dict, conditioning
 
 
 def start_of(rule: dict) -> float:
-    """A rule's starting strength: the measured rest for `RULE`, else its closed-form rest."""
+    """A rule's starting strength: the measured rest for `RULE`, a form's gamma4 rest on the
+    one-KC instrument (`causal.rests`), else its closed-form rest."""
     if rule == plasticity.RULE:
         return learning.resting_measurement()["w_star"]
+    if "form" in rule:
+        return causal.rests(rule)["g4"]
     return bank.rest_of(rule, bank.scale())
 
 
 def rule_at(comp: plasticity.Compartments, seeds: int, spec: dict, *, frozen: bool) -> Rule:
     """`spec` at its rest; the frozen twin keeps the same start with both gains zero."""
     rule = Rule.new(comp, seeds, "wt", {**spec, "eta_a": 0.0, "eta_e": 0.0} if frozen else spec)
-    bank.start_at(rule, {}, start_of(spec))
+    own = {k: v for k, v in causal.rests(spec).items() if k != "g4"} if "form" in spec else {}
+    bank.start_at(rule, own, start_of(spec))
     return rule
 
 
@@ -700,14 +705,15 @@ def criteria(name: str, s: pd.DataFrame, sections: Sequence[str]) -> learning.Bo
 
 def hige_at_rest(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, the glomeruli and the level
     c: connectome.Connectome, run_circ: conditioning.Circuit, p: Params, seeds: int,
-    named: set[str], level: float,
+    named: set[str], level: float, rule: dict = plasticity.RULE,
 ) -> pd.DataFrame:  # fmt: skip
-    """MBON11 under Hige's two odours at `level`, clamped, on TONIC with the rule at its rest."""
+    """MBON11 under Hige's two odours at `level`, clamped, on TONIC with `rule` at its rest."""
     comp = learning.comps(c, run_circ)
     cell, ms, n = run_circ.outputs[loop.HIGE_OUTPUT], conditioning.duration(), run_circ.sub.n
     rows = []
+    start = learning.at_rest(comp, seeds) if rule == plasticity.RULE else         rule_at(comp, seeds, rule, frozen=False)  # fmt: skip
     with operating.routes(loop.level_table(level)), learning.no_threshold(loop.HIGE_OUTPUT):
-        brain = session.Session(run_circ.sub, p, range(seeds), learning.at_rest(comp, seeds))
+        brain = session.Session(run_circ.sub, p, range(seeds), start)
         brain.run(learning.RUN_IN_MS, learning.tonic_stimuli(comp, n, learning.RUN_IN_MS))
         for cue in loop.HIGE_CUES:
             stims = learning.tonic_stimuli(comp, n, ms, loop.hige_cue(run_circ.sub, named, cue))

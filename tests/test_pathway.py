@@ -22,8 +22,9 @@ def test_an_arm_moves_only_the_kc_thresholds_and_restores_every_row(full) -> Non
     after = lif.operating_point(full, p)
     assert all(np.allclose(a, b) for a, b in zip(before, after, strict=True))
     with pathway.operating_point(False, None):  # noqa: FBT003 - ARMS' row
-        assert all(np.allclose(a, b) for a, b in zip(before, lif.operating_point(full, p),
-                                                     strict=True))
+        assert all(
+            np.allclose(a, b) for a, b in zip(before, lif.operating_point(full, p), strict=True)
+        )
 
 
 def test_the_entry_dilutions_bracket_turner_s_by_a_decade_and_carry_chen_s() -> None:

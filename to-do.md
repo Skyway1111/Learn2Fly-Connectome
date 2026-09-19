@@ -60,61 +60,19 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, the contract repair, step 0, 12R, 13A and 19A are in [history.md](history.md). 9R
-runs now, and 14, 13B and 15 to 19C wait. The odour-driven rows run at `kenyon.FRAME`, Inada's
+Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A and 9R are in [history.md](history.md).
+14 runs now, and 13B and 15 to 19C wait. 9R left `plasticity.RULE` in place: no M1 variant improved
+on it, and each of its local persistence candidates holds one constraint the others miss
+([persistence candidates](research/learning/persistence-candidates.md)). The odour-driven rows run at `kenyon.FRAME`, Inada's
 frame ([KC frame](research/mushroom-body/kc-frame.md)), whose class order stays open on a local
 APL. The KC-to-MBON level is 13A's `loop.LEVEL` at the rule's silent start and
 `benchmark.REST_LEVEL` under `TONIC` at the rule's rest, where 13A's level reads Hige's charge four
 times over ([the benchmark](research/learning/benchmark.md)). A candidate is scored on 19A's stream
-by its own arm and frozen-plasticity twin against the bundled baseline. "Re-evaluate" means the
+by its own arm and frozen-plasticity twin against M0 rerun on the same engine, with 19A's bundle
+kept as the host path's history. The GPU work runs beside the numbered steps under
+[the resident plan](docs/plans/2026-09-18-gpu-resident.md) and [part B](docs/plans/2026-09-18-part-b.md),
+its rows in [benchmarks](benchmarks.md). "Re-evaluate" means the
 roadmap changes before the next step starts, with the reason recorded in the step's topic document.
-
-### 9R. Reopen step 9 as model selection: induction, then persistence
-
-Step 9's findings stand. This step adds the repair: nested candidates at matched acquisition,
-sensory code, budget and evaluation, with module-level rejections before any day-long run.
-
-| Candidate | Definition | Question |
-|---|---|---|
-| M0 | The frozen rule under the corrected contracts | What does the real baseline do? 19A's stream answers it ([the benchmark](research/learning/benchmark.md)) |
-| M1 | Causally connected receptor and eligibility induction, no new long-lived store | How much apparent forgetting was inappropriate writing or wrong induction? |
-| M2 | M1 plus one explicit local persistent or protective state | Does local state improve useful retention and intervention predictions? |
-| M3 | M1 plus an anatomically specified latent and recovery pathway | Can circuit storage and retrieval explain the missing history dependence? |
-| M4 | Both, only if the simpler candidates fail distinct constraints | Are both needed at the requested level of explanation? |
-
-**Induction first.** Make the messenger states causal where the interventions require it, or
-justify a reduced equivalent that predicts them; cAMP and ER calcium drive no update today.
-Separate receptor availability from downstream coupling, `G_s = g_1 r_1 + g_2 r_2` and
-`G_q = q_2 r_2`, so a DAMB deletion removes both of its contributions and a Gq inhibition changes
-one coupling; Himmelreich's eleven-fold sensitivity gap is a transduction row, not a second
-process. Carry the dopamine dose, the sensor bracket and each preparation's start explicitly, and
-predict Handler's DopR1 rows, the residual cAMP, the timing reversal and the single-input controls
-with no refit per mutant. Give the write a local eligibility that persists between spikes and
-rejects background coincidence: at matched reliable-cue acquisition compare false associations in
-weak responders and novel lures under absent, constant and voltage-dependent modulation, on an
-odour-driven cue where a KC's depolarization is the circuit's own, with the weak population drawn
-at Honegger's fraction and reliability. A gate that acts as a smaller learning rate is not a gate.
-
-**Then persistence,** once induction defects are separated from storage defects: M0 to M4 under
-the three budgets, with a properly matched coupled multiscale comparator. Separate eligibility,
-protection and content: after matching expressed efficacy, swap or erase the candidate state
-between trained and control simulations and ask whether the future follows the content, changes
-only susceptibility, or does not move. Intervene during acquisition, the interval, the reminder
-and the test apart, with trained, naive and wrong-context controls, and vary delay, read count,
-distractor count and overlap independently. A reproduction of Yang's recovery needs the context
-input and the PPL1-alpha'2alpha2 route; until both exist the row stays step 0's reduced diagnostic.
-
-- If M1 closes the DopR1 rows and cuts the lure write at matched acquisition: the induction was
-  the defect, and persistence candidates enter on M1.
-- If no M1 predicts a held-out intervention without a refit: the unsupported operation is named,
-  and the vocabulary grows by that operation, never by an unconstrained molecular expansion.
-- If M2 or M3 improves retrieval and interference beyond what weaker acquisition or uncounted
-  memory explains: it is the candidate, the other the comparator on the next constraint.
-- If neither does at matched budgets: report the full trade-off. M4 only then.
-
-**Complete when:** a candidate predicts held-out interventions and improves the
-acquisition-specificity trade-off with no hidden baseline or retention regression, and the
-recovery and intervention rows discriminate the remaining candidates.
 
 ### 14. Replace commanded reinforcement with an identified teacher
 
@@ -127,7 +85,8 @@ cue-only read writes. MBON05's output is read under both resistances until one i
 ([loop physiology](research/learning/loop-physiology.md)). Connect the identified sensory pathway
 through step 8's loop. Hold induction fixed and compare the clamped teacher with the autonomous
 one on the same measured DAN pattern, then hold the teacher fixed across induction models, so a
-defect in one cannot hide in the other. Read cue, outcome, omission and feedback responses before
+defect in one cannot hide in the other. The induction models are `plasticity.RULE` and 9R's
+M2-both, whose cue-addressed recovery needs neither dopamine nor a context, where Yang's needs both. Read cue, outcome, omission and feedback responses before
 and after learning, and judge whether the population pattern writes the appropriate next update,
 not whether mean dopamine falls. Diagnose continued full-strength rewriting by testing feedback,
 induction selectivity, context representation and output calibration apart; a predicted cue need
@@ -139,6 +98,8 @@ feedback interventions change it as predicted, and the physiological configurati
 
 Central-complex resting activity, then LgAG1, WG4, FR1 and the other unresolved loops, on receptor
 atlases as priors with uncertain routes kept explicit; a stated zero is an exclusion assumption.
+MBON-alpha2sc's routes beyond two synapses belong here: 9R's circuit store needs one to the gamma
+readout's teachers, and the connectome gives none within two.
 Nothing in 13A to 14 waits on it, and no adoption from them lands without its scorecard.
 **Complete when** one model identity accompanies the complete physiology scorecard, including
 required-silencing failures, picrotoxin, nulls, and the circuits used for learning.
@@ -156,7 +117,9 @@ and a constrained difference is a finding.
 ### 16. Sensory encoding. Variability now, vision later
 
 Odour concentration, trial noise and representation reliability run in 19A's benchmark, and odour
-history is next ([the benchmark](research/learning/benchmark.md)). The retina and optic lobe,
+history is next ([the benchmark](research/learning/benchmark.md)), and so is a context input: Yang's
+recovery needs one that reaches PPL1-alpha'2alpha2, and the reduced context odour does not
+([persistence candidates](research/learning/persistence-candidates.md)). The retina and optic lobe,
 predicting LC4 and LPLC2 from stimulus input rather than imposing them, wait until the olfactory
 result is informative or a task requires vision. **Complete when** new stimulus conditions
 predict intermediate neural activity and preserve the downstream circuit constraints without

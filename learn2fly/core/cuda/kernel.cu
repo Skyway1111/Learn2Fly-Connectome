@@ -17,7 +17,7 @@
 #include <cstdlib>
 
 #include "batch.h"
-#include "rule.cuh"
+#include "phase.cuh"
 
 namespace cg = cooperative_groups;
 
@@ -142,6 +142,11 @@ __device__ inline void push(const Batch<T>& p, int b, int t, int j, T factor, T 
     }
 }
 
+__device__ inline int64_t fixed(float w) { return __float2ll_rn(w * FIX); }
+__device__ inline double fixed(double w) { return w; }
+__device__ inline float unfixed(int64_t s) { return (float)s * (1.0f / FIX); }
+__device__ inline double unfixed(double s) { return s; }
+
 // I: a warp per `per` neurons, lanes over their runs; K steps in registers with the block's
 // events applied. A batch narrower than a warp tiles whole neurons across the lanes: six
 // replicates put 30 of 32 lanes to work over 30 consecutive state words, against 6 of 32 over 6.
@@ -183,14 +188,15 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
             const float exc = s.exc[b];
             const T inh = s.inh[b];
             const int end = min(K, s.steps[b] - t0);
-            // The block's inputs per step, summed in the list's order, plus the forced steps.
+            // The block's inputs per step, summed as batch.h's Sum, plus the forced steps.
             // Per synapse, lif.launch's float order: float32 weight * exc, * inh, * x_i. The
             // modulatory and slow-route inputs land once, at the block's end, as lif._kernel's do.
             // The per-step accumulators are indexed at run time, so they live in local memory:
             // a lane with no event this block neither clears them nor reads them, and adding
             // their zeros is what it skips. Most lane-blocks carry no event (benchmarks.md).
-            T acc_e[KMAX], acc_i[KMAX];
-            T acc_m = p.pending[idx], acc_b = p.pending_b[idx], acc_s = p.pending_s[idx];
+            using S = typename Sum<T>::type;
+            S acc_e[KMAX], acc_i[KMAX];
+            S acc_m = p.pending[idx], acc_b = p.pending_b[idx], acc_s = p.pending_s[idx];
             unsigned fired_at = 0;  // the rule's cells carry their spike steps to the rule phase
             // The graded senders' drive of the block before lands on this block's first step,
             // ahead of that step's own events as lif._kernel's queue puts it. A target reads one
@@ -210,7 +216,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     T w = (T)(w32 * exc);
                     if (w32 < 0) w *= inh;
                     w *= held;
-                    if (p.mod_mask[i]) acc_m += w;
+                    if (p.mod_mask[i]) acc_m += fixed(w);
                     else if (w32 < 0) gath_i -= w;
                     else gath_e += w;
                 }
@@ -219,8 +225,8 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     T ws = (T)(ws32 * exc);
                     if (ws32 < 0) ws *= inh;
                     ws *= held;
-                    if (ws32 < 0) acc_b -= ws;
-                    else acc_s += ws;
+                    if (ws32 < 0) acc_b -= fixed(ws);
+                    else acc_s += fixed(ws);
                 }
             }
             unsigned forced_at = 0;
@@ -236,11 +242,11 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     if (w32 < 0) w *= inh;
                     w *= p.ev_x[e];
                     if (ek & EV_SLOW) {
-                        if (w32 < 0) acc_b -= w;
-                        else acc_s += w;
-                    } else if (ek & EV_MOD) acc_m += w;
-                    else if (w32 < 0) acc_i[ek] -= w;
-                    else acc_e[ek] += w;
+                        if (w32 < 0) acc_b -= fixed(w);
+                        else acc_s += fixed(w);
+                    } else if (ek & EV_MOD) acc_m += fixed(w);
+                    else if (w32 < 0) acc_i[ek] -= fixed(w);
+                    else acc_e[ek] += fixed(w);
                 }
             }
             for (int k = 0; k < end; k++) {
@@ -306,15 +312,15 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                         gi += gath_i;
                     }
                     if (events) {
-                        ge += acc_e[k];
-                        gi += acc_i[k];
+                        ge += unfixed(acc_e[k]);
+                        gi += unfixed(acc_i[k]);
                     }
                 }
             }
             if ((p.step0 + t0 + end) % p.delay == 0) {
-                m += acc_m;
-                gb += acc_b;
-                gs += acc_s;
+                m += unfixed(acc_m);
+                gb += unfixed(acc_b);
+                gs += unfixed(acc_s);
                 acc_m = acc_b = acc_s = 0;
             }
             p.pending[idx] = acc_m;
@@ -333,6 +339,13 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 p.rule.fired[(int64_t)rrow * p.B + b] = fired_at;
                 if (fired_at && rrow >= p.rule.pairs.N)  // a DAN: the run carries a dose
                     atomicOr(&p.rule.dan_any[(blk & 1) * p.B + b], fired_at);
+                else if (fired_at && p.rule.factored)  // a KC: its groups step to its spikes
+                    for (int c = 0; c < p.rule.pairs.C; c++) {
+                        const int g = p.rule.group_of[(int64_t)rrow * p.rule.pairs.C + c];
+                        if (g >= 0)
+                            atomicOr(&p.rule.member_steps[((blk & 1) * p.B + b) * p.rule.G + g],
+                                     fired_at);
+                    }
             }
         }
     }
@@ -346,22 +359,30 @@ constexpr int PER_SM = 3;
 // The rule's block: every KC row and run whose own cell or a dosing DAN fired in the block
 // just integrated, advanced through its events in step order and composed onto its edges. The
 // composed efficacy reaches phase E at the next block, the one-block lag the plan declares.
-template <typename T>
-__device__ void rule_block(const Batch<T>& p, int t0, int K, int live, int blk) {
+template <class M, typename T>
+__device__ void rule_block(const Batch<T>& p, int t0, int K, int live, int blk,
+                           cg::grid_group& grid) {
     const RuleIn& r = p.rule;
     const int stride = gridDim.x * blockDim.x;
+    const int tid = blockIdx.x * blockDim.x + threadIdx.x;
     // A pair with live dopamine and a warm KC trace accrues depression with no event of its
     // own, so a block crossing the sweep grid advances every pair, as the host rule's
     // `SWEEP_MS` does. Both bound how stale an event-less factor reaches phase E.
-    const double t_start = r.t_ms + (double)(t0 - r.trial_step) * r.dt_ms;
-    const double t_end = r.t_ms + (double)(t0 + K - r.trial_step) * r.dt_ms;
+    const double t_start = phase::at_step(r, t0, 0), t_end = phase::at_step(r, t0, K);
     const bool sweep = r.sweep_ms > 0.0
                        && floor(t_end / r.sweep_ms) > floor(t_start / r.sweep_ms);
+    if (r.factored) {  // each (group, run) once, before any row reads its events
+        for (int item = tid; item < r.G * live; item += stride) {
+            const int g = item / live, b = item % live;
+            if (p.overflow[b]) r.ev_mask[(int64_t)b * r.G + g] = 0;
+            else phase::group_block<M>(r, g, b, p.B, t0, blk, sweep, t_end);
+        }
+        grid.sync();
+    }
     // A warp owns 32 / live whole rows and its lanes tile their runs, as phase I does, so
     // the walk costs two integer divisions a thread rather than two an item. A lane cannot
     // hold more than one run, so above 32 live runs the warp walks them in groups of 32:
     // without that loop every run past the thirty-second keeps a stale efficacy.
-    const int tid = blockIdx.x * blockDim.x + threadIdx.x;
     const int warp = tid >> 5, nwarps = stride >> 5, lane = threadIdx.x & 31;
     const int rows = live <= 32 ? 32 / live : 1;
     const int di = live <= 32 ? lane / live : 0;
@@ -372,44 +393,67 @@ __device__ void rule_block(const Batch<T>& p, int t0, int K, int live, int blk) 
         for (int i = warp * rows + di; i - di < r.pairs.N; i += nwarps * rows) {
             if (i >= r.pairs.N || lane >= rows * live) continue;
             if (p.overflow[b]) continue;  // a dead run's `fired` is stale: phase I stopped it
-            unsigned mask = r.fired[(int64_t)i * p.B + b];
-            if (r.dan_any[(blk & 1) * p.B + b])  // most blocks carry no dose in this run
-                for (int64_t q = r.dose_ptr[i]; q < r.dose_ptr[i + 1]; q++)
-                    mask |= r.fired[(int64_t)r.dose_dan[q] * p.B + b];
-            if (!mask && !sweep) continue;
             const Pairs pb = rule::at(r.pairs, b);
-            bool moved = mask != 0 && rule::block_events(r, pb, i, b, p.B, mask, t0);
-            if (sweep)  // a pair with no dopamine accrues nothing, so its map cannot move: its
-                for (int c = 0; c < r.pairs.C; c++)  // stamp waits for its next event, exactly
-                    if (pb.dop[(int64_t)i * r.pairs.C + c] > 0.0)
-                        moved |= rule::advance(pb, i, c, t_end, r.consts, r.camp_on != 0,
-                                               r.ip3_on != 0);  // fmt: skip
+            bool moved;
+            if (r.factored) {
+                moved = phase::row_block<M>(r, pb, i, b, p.B, t0);
+            } else {
+                unsigned mask = r.fired[(int64_t)i * p.B + b];
+                if (r.dan_any[(blk & 1) * p.B + b])  // most blocks carry no dose in this run
+                    for (int64_t q = r.dose_ptr[i]; q < r.dose_ptr[i + 1]; q++)
+                        mask |= r.fired[(int64_t)r.dose_dan[q] * p.B + b];
+                if (!mask && !sweep) continue;
+                moved = mask != 0 && phase::events<M>(r, pb, i, b, p.B, mask, t0);
+                if (sweep) moved |= phase::sweep<M>(r, pb, i, b, t_end, false);
+            }
             if (moved) rule::compose(r, pb, i, b, p.B, p.eff);
         }
     }
     // the parity the next block's phase I will OR into, idle now and read by nobody
-    for (int q = blockIdx.x * blockDim.x + threadIdx.x; q < p.B; q += stride)
-        r.dan_any[((blk + 1) & 1) * p.B + q] = 0;
+    for (int q = tid; q < p.B; q += stride) r.dan_any[((blk + 1) & 1) * p.B + q] = 0;
+    if (r.factored)
+        for (int q = tid; q < p.B * r.G; q += stride)
+            r.member_steps[((blk + 1) & 1) * p.B * r.G + q] = 0;
 }
 
-// The launch's end: every pair swept to `t`, then every row it moved composed.
-__global__ void finish_all(RuleIn r, float* eff, int B, double t) {
-    const int64_t items = (int64_t)r.pairs.N * B;
+// The launch's end: every group to `t`, then every pair, then every row it moved composed.
+template <class M>
+__global__ void finish_groups(RuleIn r, int B, double t) {
     const int64_t stride = (int64_t)gridDim.x * blockDim.x;
-    for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; item < items;
+    for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; item < (int64_t)r.G * B;
          item += stride) {
+        const int g = (int)(item / B), b = (int)(item % B);
+        double* s = r.gstate + ((int64_t)b * r.G + g) * GS_FIELDS;
+        double* e = phase::record(r, b, g, 0);
+        phase::step_to<M>(r, g, s, t, e);
+        phase::settle(s, e);
+        phase::reanchor(s, e);
+    }
+}
+
+template <class M>
+__global__ void finish_rows(RuleIn r, float* eff, int B, double t) {
+    const int64_t stride = (int64_t)gridDim.x * blockDim.x;
+    for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+         item < (int64_t)r.pairs.N * B; item += stride) {
         const int i = (int)(item / B), b = (int)(item % B);
         const Pairs pb = rule::at(r.pairs, b);
-        bool moved = false;
-        for (int c = 0; c < r.pairs.C; c++)
-            moved |= rule::advance(pb, i, c, t, r.consts, r.camp_on != 0, r.ip3_on != 0);
+        const bool moved = r.factored ? phase::row_finish<M>(r, pb, i, b, t)
+                                      : phase::sweep<M>(r, pb, i, b, t, true);
         if (moved) rule::compose(r, pb, i, b, B, eff);
     }
 }
 
+template <class M>
+static void finish(const RuleIn& r, float* eff, int B, double t, cudaStream_t stream) {
+    const auto grid = [](int64_t items) { return (int)(items > 0 ? (items + BLOCK - 1) / BLOCK : 1); };
+    if (r.factored) finish_groups<M><<<grid((int64_t)r.G * B), BLOCK, 0, stream>>>(r, B, t);
+    finish_rows<M><<<grid((int64_t)r.pairs.N * B), BLOCK, 0, stream>>>(r, eff, B, t);
+}
+
 int finish_rule(const RuleIn& r, float* eff, int B, double t, cudaStream_t stream) {
-    const int64_t blocks = ((int64_t)r.pairs.N * B + BLOCK - 1) / BLOCK;
-    finish_all<<<(int)(blocks > 0 ? blocks : 1), BLOCK, 0, stream>>>(r, eff, B, t);
+    if (r.causal) finish<phase::Causal>(r, eff, B, t, stream);
+    else finish<phase::Timing>(r, eff, B, t, stream);
     return (int)cudaGetLastError();
 }
 
@@ -435,7 +479,8 @@ __global__ void __launch_bounds__(BLOCK, PER_SM) step_loop(Batch<T> p) {
                 p.ring_n[b * p.R_ring + (p.step0 + t0 + k) % p.R_ring] = 0;
         if (p.rule.on) {
             grid.sync();  // phase I's `fired` before the rule reads it
-            rule_block(p, t0, K, live, blk);
+            if (p.rule.causal) rule_block<phase::Causal>(p, t0, K, live, blk, grid);
+            else rule_block<phase::Timing>(p, t0, K, live, blk, grid);
         }
         grid.sync();
     }
