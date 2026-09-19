@@ -8,7 +8,7 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 
 ## Targets
 
-| Workload | Now | Target |
+| Workload | Original baseline | Target |
 |---|---:|---:|
 | 19A candidate arm, 12 individuals, live and twin | 23.1 min, measured | under 5 min |
 | 9R arm, with its level grid and matching | 80 to 90 min, extrapolated | under 6 min |
@@ -20,7 +20,7 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 | Decision | Choice and reason |
 |---|---|
 | Order | A1 host trims first, since they are bit-identical and unblock 9R. Then A2 to A4, then part B. Each phase commits its benchmark rows |
-| A1 | `Runner.factors`' whole-rule reductions once per trial, not per row, which removes an O(branches^2) term. A rule with both gains zero in every column skips `observe` and `apply` on host launches. `CausalRule.pairs()` runs only where a column's `rho` is over 0. Rule tables are cached per experience key. `selection.episode` is memoized on its scaled gains. `CausalRule.mod`, always 1, is cut |
+| A1 | `Runner.factors`' whole-rule reductions once per trial, not per row, which removes an O(branches^2) term. A zero-gain rule skips `observe` and `apply` only if no latent gap can retrieve. `CausalRule.pairs()` runs only where a column's `rho` is over 0. Rule tables are cached per experience key. `selection.episode` is memoized on its scaled gains. `CausalRule.mod`, always 1, is cut |
 | A2 | `rule.cuh` v2: constants per run and column in `causal.KEYS` order; the dosed pairs grouped by identical dose lists, 17 groups on the stream circuit; one warp per (run, group) closing the group's dopamine intervals once and striding its pairs. It runs in the head's rule phase and as a bulk pass after a coarse launch. The rule state stays on the device between segments |
 | Fixed-point sums | In f32, synaptic events sum as int64 at 2^-40 nS, so a trajectory does not depend on push order or batch width. f64 keeps its float sums for the oracle |
 | A3 | Live and zero-gain twin share one 24-run launch through per-run constants and seed groups |
@@ -31,14 +31,18 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 
 | Piece | State | Evidence |
 |---|---|---|
-| A1 | Done: byte-identical on all four slices, 250.4 s to 129.6 s | benchmarks.md, Performance A1 |
+| A1 | Host trims implemented, including reuse of the matched episode. Original slices: 250.4 s to 129.6 s. Full-arm before/after acceptance remains open | benchmarks.md, Performance A1; `tests/test_selection.py` |
 | Fixed-point sums | Done: two processes agree to the last bit | `tests/test_gpu.py`, `data/gpu-hashes-fx2.log` |
 | A2, the causal rule in the kernel | Done: 1e-9 against the numba loop | `tests/test_rule_device.py` |
-| A2, dose groups | Done for the dopamine; a KC spike still integrates per pair | benchmarks.md, Performance A2 |
-| A2, the next cut | Each group writes per-step prefix integrals of its block, so a KC spike closes in closed form too | the 30 s tonic profile |
-| Part B's S0 | Done: the barrier, reduction and single-brain rows | `data/gpu-rows-s0.json` |
+| A2, dose groups and KC closure | Implemented: shared dopamine integration and anchored integrals close KC spikes in closed form | benchmarks.md, Performance A2 |
+| A2, coarse replay and residency | Open: no bulk device pass after coarse launches. Each experience uploads and downloads rule state. `auto` keeps coarse launches on the faster host path | `session.Session.run`, `gpu.prepare_rule`, `gpu.download_rule` |
+| Part B's S0 | Barrier, reduction and single-brain rows measured. Device sleep census and spill gate remain open | `data/gpu-rows-s0.json` |
 | Part B's S1 | Done: the pushed-edge CSR, byte-identical, the circuit at 24 brains 309x to 453x | `data/gpu-hashes-s1.log` |
 | A3, part B from S2 | Open; part B's plan is [its own](2026-09-18-part-b.md), which folds in A4 | |
+
+The strict fixed-point comparison defaults to zero tolerance. Historical float-sum references
+require `--read-tol 1e-4`. The four pinned slices do not cover Part B's full width, window,
+whole-brain and grid matrix. The tier-3 chaos floor, result table and new 19A bundle remain open.
 
 ## Validation
 
@@ -46,10 +50,10 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
   must give identical spikes, v within 1e-9 and g within 1e-12. The rule must hold M0's strengths
   within 1e-9 and M1 and M2 within a tolerance measured before A2.
 - **Tier 2, f32 bytes.** `learn2fly.validation.gpu_probe --hashes` hashes the spike records, the
-  strengths and the factors on pinned workloads. It compares the read rows and the probe sums
-  within `HASH_READ_TOL`, since today's float atomics move them between processes. A1 must
-  reproduce the pre-A1 hashes. After fixed-point sums, every change must keep the hashes across
-  batch widths, launch partitions and processes.
+  strengths and the factors on pinned workloads. Historical float-sum reads and probe sums allow
+  relative tolerance through `--read-tol`. Fixed-point comparisons require exact reads and sums.
+  A1 must reproduce the pre-A1 hashes. After fixed-point sums, every change must keep the hashes
+  across batch widths, launch partitions and processes.
 - **Tier 3, f32 statistics.** Measure a chaos floor first: one ulp on one plastic factor per
   individual. A new engine must hold RMS(new - reference) at most 1.25 times that floor on Delta d,
   MBON charge and counts, keep the mean difference within 2 SE, and flip no verdict the floor does

@@ -1,4 +1,4 @@
-"""Milestone 2 of the GPU plan: where a launch's time goes, and the census the kernel rows need."""
+"""CUDA timing rows and deterministic comparisons on the pinned learning-circuit slices."""
 
 # The plan is docs/plans/2026-09-15-gpu-design.md; the numbers go to benchmarks.md.
 
@@ -35,7 +35,7 @@ DEVICE = {"auto": None, "on": True, "off": False}  # --device, to parallel.RULE_
 ROW_MS, ROW_WIDTHS = 2000.0, (1, 12, 24, 96)
 # the probe-heavy row, 9R's voltage block's 150 KCs a group: median of alternating launches
 PROBED, PROBED_MS, PROBED_REPS = 150, 1000.0, 5
-HASH_READ_TOL = 1e-4  # relative: the float reads and probe sums, which atomic order moves
+HASH_READ_TOL = 0.0  # fixed-point references require exact reads and probe sums
 
 
 @dataclass
@@ -181,8 +181,7 @@ def floors(clock: Clock, seeds: int, sizes: tuple[int, ...], ms: float = 25000.0
 
 def stream_slice(c: connectome.Connectome, name: str, code: object) -> tuple[dict, pd.DataFrame]:
     """One pinned slice of 19A's stream: the spikes' and the strengths' hashes, the probes' sums."""
-    # The f32 kernel's spikes reproduce across processes while its float probes move in the last
-    # bits with atomic order, so the spikes are hashed and the probe traces summed.
+    # Hash records and strengths; keep read columns and probe sums numeric to report their gaps.
     spec, level = (plasticity.RULE, benchmark.REST_LEVEL) if name.startswith("m0") else \
         (selection.M1, HASH_M1_LEVEL)  # fmt: skip
     digest, probes, run = hashlib.sha256(), [], session.Session.run
@@ -317,8 +316,8 @@ def rows(tag: str) -> int:
     return 0
 
 
-def agree(ref: pd.DataFrame, got: pd.DataFrame) -> tuple[bool, float]:
-    """The read rows equal in every column, floats within HASH_READ_TOL relative; the worst gap."""
+def agree(ref: pd.DataFrame, got: pd.DataFrame, tolerance: float = HASH_READ_TOL) -> tuple[bool, float]:
+    """The read rows equal in every column, with an explicit tolerance for historical floats."""
     if list(ref.columns) != list(got.columns) or len(ref) != len(got):
         return False, np.inf
     worst = 0.0
@@ -326,11 +325,11 @@ def agree(ref: pd.DataFrame, got: pd.DataFrame) -> tuple[bool, float]:
         a, b = ref[column].to_numpy(), got[column].to_numpy()
         if a.dtype.kind == "f" and b.dtype.kind == "f":
             gap = np.abs(a - b) / np.maximum(np.abs(a), 1e-12)
-            gap = np.where(np.isnan(a) & np.isnan(b), 0.0, gap)
-            worst = max(worst, float(np.nanmax(gap, initial=0.0)))
+            gap = np.where((a == b) | (np.isnan(a) & np.isnan(b)), 0.0, gap)
+            worst = max(worst, float(np.max(np.nan_to_num(gap, nan=np.inf), initial=0.0)))
         elif not (pd.Series(a).astype(str) == pd.Series(b).astype(str)).all():
             return False, np.inf
-    return worst <= HASH_READ_TOL, worst
+    return worst <= tolerance, worst
 
 
 def benchmark_circuit(c: connectome.Connectome) -> conditioning.Circuit:
@@ -340,7 +339,7 @@ def benchmark_circuit(c: connectome.Connectome) -> conditioning.Circuit:
                                 sub=kenyon.mushroom_body(c)[0])  # fmt: skip
 
 
-def hashes(tag: str, against: str | None) -> int:
+def hashes(tag: str, against: str | None, tolerance: float = HASH_READ_TOL) -> int:
     """Every pinned stream slice, hashed and timed, written to data/; nonzero on a mismatch."""
     c = connectome.load()
     got, frames = {}, {}
@@ -361,12 +360,12 @@ def hashes(tag: str, against: str | None) -> int:
     held = True
     for k in HASH_WORKLOADS:
         reads, worst = agree(pd.read_parquet(f"data/gpu-hashes-{against}-{k.replace(' ', '-')}"
-                                             ".parquet"), frames[k])  # fmt: skip
+                                             ".parquet"), frames[k], tolerance)  # fmt: skip
         a, b = np.array(ref[k]["probes"]), np.array(got[k]["probes"])
         probe = float(np.max(np.abs(a - b) / np.maximum(np.abs(a), 1e-12))) \
             if a.shape == b.shape else np.inf  # fmt: skip
         same = (ref[k]["spikes"] == got[k]["spikes"], ref[k]["strengths"] == got[k]["strengths"],
-                reads, probe <= HASH_READ_TOL)  # fmt: skip
+                reads, probe <= tolerance)  # fmt: skip
         held &= all(same)
         print(f"{k:8s} spikes {'identical' if same[0] else 'DIFFER'}, strengths "
               f"{'identical' if same[1] else 'DIFFER'}, reads {'agree' if reads else 'DIFFER'} "
@@ -382,11 +381,15 @@ def main() -> int:
     ap.add_argument("--grid", type=int, help="cap the cooperative grid at this many blocks")
     ap.add_argument("--hashes", metavar="TAG", help="hash and time the pinned stream slices")
     ap.add_argument("--against", metavar="TAG", help="the reference hashes to compare with")
+    ap.add_argument("--read-tol", type=float, default=HASH_READ_TOL,
+                    help="relative read tolerance for historical float-sum references only")
     ap.add_argument("--rule-cost", action="store_true", help="the rule's wall on the stream")
     ap.add_argument("--rows", metavar="TAG", help="part B's S0 rows, written to data/")
     ap.add_argument("--device", choices=tuple(DEVICE), default="auto",
                     help="where the slices advance the rule: parallel.RULE_ON_DEVICE")  # fmt: skip
     args = ap.parse_args()
+    if not np.isfinite(args.read_tol) or args.read_tol < 0:
+        ap.error("--read-tol must be finite and nonnegative")
     parallel.RULE_ON_DEVICE = DEVICE[args.device]
     if args.grid:
         os.environ["L2F_GRID"] = str(args.grid)
@@ -394,7 +397,7 @@ def main() -> int:
         print("no CUDA device or toolkit: the probe needs the GPU")
         return 1
     if args.hashes:
-        return hashes(args.hashes, args.against)
+        return hashes(args.hashes, args.against, args.read_tol)
     if args.rows:
         return rows(args.rows)
     if args.rule_cost:

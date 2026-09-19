@@ -502,6 +502,8 @@ def dose_groups(comp: Compartments) -> tuple[np.ndarray, ...]:
     """The dosed pairs grouped by column and dose list, which share D, G and IP3 exactly."""
     # Returns each pair's group (N, C) or -1, each group's doses as a CSR of DAN row in the
     # kernel's `fired` and amount in the order a pair takes them, and each group's column.
+    if not comp.dose.size:
+        return NO_GROUPS
     n, ncomp = comp.kcs.size, len(COMPARTMENTS)
     dan = np.repeat(np.arange(comp.dans.size), np.diff(comp.ptr))
     at = np.lexsort((dan, comp.target))  # a row's doses in ascending DAN, as the kernel walks
@@ -733,6 +735,7 @@ class Rule:
                 msg = f"{what} is one value for every compartment, not a per-compartment constant"
                 raise ValueError(msg)
         self._by_col = table
+        self._view = None
 
     @property
     def gated(self) -> bool:

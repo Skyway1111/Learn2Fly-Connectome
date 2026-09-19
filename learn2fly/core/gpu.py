@@ -147,10 +147,13 @@ def _upload(a: np.ndarray) -> torch.Tensor:
     return _device[id(a)]
 
 
-# The routed fast array's identity -> the graded gather, and the pushed-edge CSR. `lif.routed`
-# hands a graph new arrays when ROUTES changes, so each key names one graph under one table.
-_graded: dict[int, tuple[np.ndarray, ...]] = {}
-_pushed: dict[int, tuple[np.ndarray, ...]] = {}
+# Routed weights and graded configuration -> each graph's two edge partitions.
+_graded: dict[tuple, tuple[np.ndarray, ...]] = {}
+_pushed: dict[tuple, tuple[np.ndarray, ...]] = {}
+
+
+def _route_key(c: Connectome) -> tuple:
+    return id(lif.routed(c)[0]), tuple(lif.GRADED.items())
 
 
 def _routes(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -158,6 +161,9 @@ def _routes(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     # A modulatory sender's fast events fed `m`, which nothing reads (lif.TAU_MOD).
     fast, slow = lif.routed(c)
     pre = np.repeat(np.arange(c.n), np.diff(c.ptr))
+    if np.any(c.modulatory[pre] & (slow != 0)):
+        msg = "modulatory senders cannot carry a slow route on the GPU"
+        raise ValueError(msg)
     return pre, np.where(c.modulatory[pre], np.float32(0.0), fast), slow
 
 
@@ -165,7 +171,7 @@ def pushed(c: Connectome) -> tuple[np.ndarray, ...]:
     """Phase E's CSR: every edge a spike pushes, one with a nonzero weight from a spiking sender."""
     # Returns ptr, post, the fast and slow weights, and each edge's graph index. A graded cell
     # never spikes, and 84.5% of the circuit's edges are zero on both routes.
-    key = id(lif.routed(c)[0])
+    key = _route_key(c)
     if key not in _pushed:
         pre, fast, slow = _routes(c)
         graded = lif.by_family(c, lif.GRADED, 0.0) != 0
@@ -182,7 +188,7 @@ def graded_gather(c: Connectome) -> tuple[np.ndarray, ...]:
     # A graded cell drives every target once a block, 94% of the pool's traffic on the circuit.
     # `lif.by_family` is `lif.rules`' own call, so the kernel's flag and `col` name one set.
     # Returns rows, col, ptr, the sender, the fast and slow weights inline, and the graph edge.
-    key = id(lif.routed(c)[0])
+    key = _route_key(c)
     if key not in _graded:
         rows = np.flatnonzero(lif.by_family(c, lif.GRADED, 0.0))
         col = np.full(c.n, -1, np.int32)
@@ -200,9 +206,8 @@ def graded_gather(c: Connectome) -> tuple[np.ndarray, ...]:
     return _graded[key]
 
 
-# (plastic edge array identity, routed fast array identity) -> its column per pushed and per
-# graded edge
-_columns: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
+# Plastic edges and routing configuration -> columns per pushed and graded edge.
+_columns: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
 
 
 def _plastic(
@@ -219,7 +224,7 @@ def _plastic(
     if any(pair[0] is not edges for pair in sets):
         msg = "every plastic run in a batch shares one edge array"
         raise ValueError(msg)
-    key = (id(edges), id(lif.routed(c)[0]))
+    key = (id(edges), _route_key(c))
     if key not in _columns:
         col = np.full(c.post.size, -1, np.int32)
         col[edges] = np.arange(edges.size, dtype=np.int32)

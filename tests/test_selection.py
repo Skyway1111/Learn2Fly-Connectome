@@ -49,3 +49,17 @@ def test_a_fork_keeps_the_per_row_edge_map() -> None:
     forked = rule.tile(3)
     assert isinstance(forked, causal.CausalRule)
     assert forked.pairs().shape == (6, *first[1:])
+
+
+def test_matching_reuses_the_solved_episode(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    def measured(_c: object, _net: object, rule: dict, _level: float) -> pd.DataFrame:
+        calls.append((rule["eta_a"], rule["eta_e"]))
+        return pd.DataFrame({"group": ["called"], "output": ["MBON05"], "write": [rule["eta_a"]]})
+
+    monkeypatch.setattr(selection, "episode", measured)
+    scale, got = selection.matched(None, None, {"eta_a": 1.0, "eta_e": 2.0}, 1.0, 2.0)
+    assert scale == pytest.approx(2.0, rel=selection.MATCH_TOL)
+    assert selection.cued(got) == scale
+    assert len(calls) == len(set(calls))

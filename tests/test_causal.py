@@ -144,8 +144,37 @@ def test_a_zero_gain_rule_is_frozen_and_a_retrieving_one_moves_nothing_without_w
     assert not fresh(m1("production", 0.0)).frozen
 
 
+def test_zero_gains_still_allow_retrieval_of_a_different_latent() -> None:
+    rule = fresh({**m1("production", 0.0), "eta_a": 0.0, "eta_e": 0.0,
+                  "rho": np.log(2), "k_r": 1.0})
+    col = plasticity.COMPARTMENTS.index("g4")
+    rule.w[:] = 2.0
+    rule.latent[0, 0, col] = 1.0
+    assert not rule.frozen
+    feed(rule, [(1.0, 0)], 2.0)
+    assert rule.w[0, 0, col] == 1.5
+
+
 def fresh(rule: dict) -> plasticity.Rule:
     return plasticity.Rule.new(learning.one_kc(2, learning.PULSE_SPIKES), 1, "wt", rule)
+
+
+def test_per_compartment_retrieval_initializes_its_latent_and_updates_the_device_view() -> None:
+    spec = m1("production", 0.0)
+    rule = fresh(spec)
+    rule.device_view()
+    rule.per_compartment({"g4": {**spec, "rho": np.log(2), "k_r": 1.0}})
+    col = plasticity.COMPARTMENTS.index("g4")
+    assert rule.device_view().consts[col, causal.KEYS.index("rho")] == np.log(2)
+    feed(rule, [(1.0, 0)], 2.0)
+    assert rule.w[0, 0, col] == plasticity.W_START
+
+
+def test_a_rule_without_doses_has_a_device_view() -> None:
+    comp = learning.one_kc(2, learning.PULSE_SPIKES)
+    comp = comp._replace(ptr=np.zeros_like(comp.ptr), target=comp.target[:0],
+                         label=comp.label[:0], dose=comp.dose[:0])
+    assert plasticity.Rule.new(comp, 1).device_view().groups[4].size == 0
 
 
 def feed(rule: plasticity.Rule, record: list[tuple[float, int]], end: float) -> None:

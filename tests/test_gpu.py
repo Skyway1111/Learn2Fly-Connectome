@@ -51,6 +51,23 @@ def cpu(job: lif.Job) -> lif.Spikes:
     )
 
 
+def test_edge_caches_follow_the_graded_table(fan_in: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
+    c = fan_in([10.0])
+    c.neurons.loc[0, "type"] = "APL"
+    assert gpu.pushed(c)[1].size == 0
+    assert gpu.graded_gather(c)[0].tolist() == [0]
+    monkeypatch.setattr(lif, "GRADED", {})
+    assert gpu.pushed(c)[1].size == 1
+    assert gpu.graded_gather(c)[0].size == 0
+
+
+def test_modulatory_slow_routes_are_rejected(fan_in: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
+    c = fan_in([10.0], ["dopamine", "acetylcholine"])
+    monkeypatch.setattr(lif, "ROUTES", {(("nt", "dopamine"), ("nt", "acetylcholine")): (0.0, 1.0)})
+    with pytest.raises(ValueError, match="modulatory.*slow"):
+        gpu.pushed(c)
+
+
 def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(
     sub5k: connectome.Connectome,
 ) -> None:

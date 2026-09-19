@@ -352,7 +352,18 @@ class CausalRule(Rule):
     @property
     def m2(self) -> tuple[bool, bool]:
         """Whether the protection and the latent are on."""
-        return self.consts[KEYS.index("lam")] > 0.0, self.consts[KEYS.index("rho")] > 0.0
+        return tuple(bool((self.by_col[:, KEYS.index(key)] > 0).any()) for key in ("lam", "rho"))
+
+    @property
+    def frozen(self) -> bool:
+        """Zero gains freeze strengths only when no column can retrieve a different latent."""
+        if not super().frozen:
+            return False
+        retrieves = self.by_col[:, KEYS.index("rho")] > 0
+        if not retrieves.any():
+            return True
+        initialized = ~np.isnan(self.latent) & retrieves
+        return not initialized.any() or not ((self.latent != self.pairs()) & initialized).any()
 
     @property
     def states(self) -> int:

@@ -1,6 +1,6 @@
 # GPU implementation findings
 
-Findings from recorded development and validation runs through 2026-09-15.
+Findings from recorded development and validation runs through 2026-09-18.
 Historical parameter values and timings describe those runs. Current behavior is stated where
 a prior implementation was corrected. Source-specific acquisition failures are observations
 of the recorded environment, not permanent properties of external services.
@@ -220,3 +220,18 @@ of the recorded environment, not permanent properties of external services.
   after a test ran the full graph under another route table, the f64 split-session parity test
   drew 6,635 extra spikes, in suite order only. `gpu.pushed`, the graded gather and the plastic
   maps now key on the routed fast array's identity, with a finalizer on that array.
+
+- **The edge partition also depends on `GRADED`.** A cached partition can omit a newly spiking
+  sender or give a newly graded sender row -1. Both CSR caches and the plastic maps include
+  the ordered graded table in their keys. Modulatory slow routes are rejected because the CPU
+  oracle drops them while the GPU would deliver them.
+- **Per-compartment constants invalidate the device view.** Retrieval is enabled if any
+  column has positive `rho`. Checking the base vector alone skips latent initialization and
+  produces NaN strengths. Replacing the column table clears the cached view and its grouping
+  choice. A rule with no doses uses the empty group representation.
+- **Zero write gains do not disable retrieval.** A trained M2 rule can still pull its strength
+  toward a different latent. The frozen shortcut checks initialized latents in retrieving
+  columns. Fresh twins without a latent gap retain the shortcut.
+- **Ignoring NaNs can turn missing reads into a passing comparison.** `gpu_probe.agree` rejects
+  mismatched missing values. Post-fixed-point reads and probe sums require zero tolerance by
+  default. `--read-tol` is an explicit allowance for historical float-sum references.

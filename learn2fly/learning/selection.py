@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
@@ -373,23 +374,27 @@ def cued(got: pd.DataFrame) -> float:
 
 
 def matched(c: connectome.Connectome, net: Network, rule: dict, level: float,
-            target: float) -> float:  # fmt: skip
-    """The scalar on both gains putting the called cells' MBON05 write at `target`."""
+            target: float) -> tuple[float, pd.DataFrame]:  # fmt: skip
+    """The matching scalar and its episode, measured once per gain pair within this solve."""
+
+    @cache
+    def measured(eta_a: float, eta_e: float) -> pd.DataFrame:
+        return episode(c, net, {**rule, "eta_a": eta_a, "eta_e": eta_e}, level)
 
     def gap(log_s: float) -> float:
-        scaled = {**rule, **{k: rule[k] * np.exp(log_s) for k in ("eta_a", "eta_e")}}
-        return cued(episode(c, net, scaled, level)) / target - 1.0
+        got = measured(rule["eta_a"] * np.exp(log_s), rule["eta_e"] * np.exp(log_s))
+        return cued(got) / target - 1.0
 
-    return float(np.exp(optimize.brentq(gap, *np.log(MATCH_BRACKET), xtol=MATCH_TOL)))
+    scale = float(np.exp(optimize.brentq(gap, *np.log(MATCH_BRACKET), xtol=MATCH_TOL)))
+    return scale, measured(rule["eta_a"] * scale, rule["eta_e"] * scale)
 
 
 def stream_arm(c: connectome.Connectome, net: Network, name: str, rule: dict,
                m0: pd.DataFrame) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """`rule` and its twin on 19A's stream at its own level, matched to M0's cued write `m0`."""
     level = level_at(c, net, rule)
-    scale = matched(c, net, rule, level, cued(m0))
+    scale, got = matched(c, net, rule, level, cued(m0))
     armed = {**rule, **{k: rule[k] * scale for k in ("eta_a", "eta_e")}}
-    got = episode(c, net, armed, level)
     print(f"\n== {name} on the stream: the level {level:.4f} solves Fig 4H's CS+ at its rests "
           f"{causal.rests(rule)}; the scalar {scale:.4f} on both gains matches the called cells' "
           f"MBON05 write to M0's {cued(m0):+.4f}. One reward episode's write per group, "
