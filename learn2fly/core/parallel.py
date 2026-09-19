@@ -189,8 +189,9 @@ def _run_gpu(jobs: Sequence[Job], batch: int) -> list[lif.Spikes]:
     for k, j in enumerate(jobs):
         by_graph.setdefault(id(j.c), []).append(k)
     for group in by_graph.values():
-        for start in range(0, len(group), batch):
-            chunk = group[start : start + batch]
+        per = min(batch, gpu.max_runs(jobs[group[0]].c.n))  # the inbox's budget per launch
+        for start in range(0, len(group), per):
+            chunk = group[start : start + per]
             runs = [jobs[k] for k in chunk]
             got = gpu.run_many(runs[0].c, runs, precision=PRECISION)
             for k, g in zip(chunk, got, strict=True):

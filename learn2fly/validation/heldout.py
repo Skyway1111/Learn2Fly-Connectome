@@ -19,8 +19,7 @@ TRUTH = f"{DATA}/shiu-2024/heldout.parquet"
 DRIVE_HZ = {"screen": 50, "grooming": 150, "ir94e": 100}  # rate of the condition's `types`
 REQUIRED_BELOW = 0.8  # Shiu's rule: silencing leaves MN9 at or under 80% of control
 HALVED_BELOW = 0.5
-# Runs per launch: gpu.EV_CAP splits per launch, and a 150 Hz grooming drive under a depressing
-# candidate burst past the slice at 119 runs; 32 gives each run four times the events.
+# Runs per launch; the inbox's budget caps a launch lower on a big graph (gpu.max_runs).
 BATCH = 32
 
 

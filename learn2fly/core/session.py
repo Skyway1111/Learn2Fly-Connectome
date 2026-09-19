@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -82,11 +83,14 @@ class Session:
         steps, trial0 = p.steps(total), p.steps(baseline)
         drives = [lif.drive(f, steps, p.dt) for f, _ in per]
         draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
-        rasters = [
-            draw(c.n, per[g][0], steps, p.dt, experience_seed(seed, self.experiences, key))
-            for g in range(self.branches)
-            for seed in self.seeds
-        ]
+        # one draw per run, each from its own seed, so a thread pool leaves every raster the
+        # same and numpy's generator releases the lock over the bulk of it
+        with ThreadPoolExecutor() as pool:
+            rasters = list(pool.map(
+                lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
+                                experience_seed(gs[1], self.experiences, key)),
+                [(g, seed) for g in range(self.branches) for seed in self.seeds],
+            ))  # fmt: skip
         probe = np.asarray(probe, np.int32)
         chunk = steps if launch_ms is None else max(p.steps(launch_ms), 1)
         pieces: list[list[Spikes]] = []

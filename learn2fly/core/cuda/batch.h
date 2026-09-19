@@ -4,25 +4,37 @@
 #include <cuda_runtime_api.h>
 
 constexpr int MAX_B = 512;  // runs per batch; the per-run constants live in shared memory
-constexpr int KMAX = 32;    // steps per block at most, so delay <= 3.2 ms at dt 0.1
+constexpr int KMAX = 32;    // the rule's records per block at most
+// A lane's mask word, carried in the state: a block's e, i and forced steps at fixed offsets
+// (KBITS steps a block at most), the two pending routes, the awake bit the lane's last
+// integration left for the block that integrates next, and the static bits gpu.prepare sets
+// per context: a role that keeps the lane active always or whenever its run's graded drive is
+// nonzero, and the lane's kind.
+constexpr int KBITS = 18;
+constexpr int BIT_FORCED = 2 * KBITS;
+constexpr unsigned long long M_PEND_S = 1ull << (3 * KBITS), M_PEND_B = 1ull << (3 * KBITS + 1);
+constexpr unsigned long long M_INPUT = M_PEND_B | (M_PEND_B - 1);
+constexpr unsigned long long M_AWAKE = 1ull << 56, M_ALWAYS = 1ull << 57;
+constexpr unsigned long long M_GTARGET = 1ull << 58, M_FULL = 1ull << 59;
+constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL;
 
-// Per-neuron rule fields, one table column per distinct rule set in the batch (gpu._tables),
-// in lif.rules' order.
-constexpr int FIELDS = 19;
-enum Field {
-    R = 0, V_TH = 1, AM = 2, DT_TAU = 3, RELEASE = 4, AD = 5, GRADED = 6, AGB = 7, PRESYN = 8,
-    V_REST = 9, V_RESET = 10, RELEASE2 = 11, AD2 = 12, AGS = 13, X0 = 14, X20 = 15, AG = 16,
-    E_I = 17,  // the cell's GABA-A reversal (lif.E_I_FAMILY), per neuron, not per run
-    AGI = 18   // gi's decay (lif.TAU_I), ge's where no row names one
+// Per-neuron rules, split by what varies: four constants per (cell, column) and a family row
+// per (cell, column) of the decays, reversal and release terms, 8 to 11 distinct rows a graph
+// (gpu.families); a run reads its column. lif.rules' 19 fields stay the host's table.
+enum CellField { C_R, C_V_TH, C_V_REST, C_V_RESET, CELL_FIELDS };
+enum FamField {
+    F_AM, F_DT_TAU, F_AG, F_AGI, F_AGB, F_AGS, F_AD, F_AD2, F_E_I, F_RELEASE, F_RELEASE2,
+    F_GRADED, F_PRESYN, NFAM
 };
+// A lane's kind (M_FULL): PLAIN holds v, ge, gi and ref; FULL adds gs, gb, x, x2, the drive,
+// the probe and the graded push.
+
 // A lane's summed input. f32 sums its events exactly as int64 at 2^-40 nS, so a trajectory is
-// the same whatever order the pool delivers them in: across launches, batch widths and
-// processes. f64 keeps float sums in the pool's order as the CPU kernel's parity oracle.
+// the same whatever order the inbox receives them in: across launches, batch widths and
+// processes. f64 keeps float sums as the CPU kernel's parity oracle, in the atomics' order.
 template <typename T> struct Sum { using type = double; };
 template <> struct Sum<float> { using type = int64_t; };
 constexpr float FIX = 1099511627776.0f;  // 2^40 units per nS
-
-constexpr int EV_SLOW = 512;  // ev_k bit: the event is the edge's slow-route weight, gb or gs by sign
 
 template <typename T>
 struct Consts {
@@ -31,7 +43,7 @@ struct Consts {
     float exc;                  // float32(gain * G_SYN), as lif.launch rounds it
     int ref_steps, accumulate, steps;
     int trial0;     // the run's trial start in steps: its own baseline (lif.baseline_ms)
-    int table_col;  // this run's column of Batch::table
+    int table_col;  // this run's column of Batch::cell, fam_id and kind
 };
 
 // The rule's state over every replicate, [replicate][KC row][compartment] as plasticity.Rule
@@ -56,9 +68,10 @@ enum PairCache { PC_EPOCH, PC_C, PC_CA, PC_CC, PC_FIELDS };
 constexpr int EV_SWEEP = 32;
 
 // The rule advanced inside the launch (gpu-design.md, milestone 5). `fired` is one word per
-// rule cell and run, the block's spike steps as bits, written by phase I and read by the rule
-// phase behind a grid sync. A KC row's doses and its plastic edges are CSRs over the rows, the
-// doses in ascending DAN order, which is the order the CPU record delivers them in.
+// rule cell and run, the block's spike steps as bits, written by the lane and read by the rule
+// phase behind a grid sync; the prologue zeroes it, and a sleeping lane's word stays zero. A KC
+// row's doses and its plastic edges are CSRs over the rows, the doses in ascending DAN order,
+// which is the order the CPU record delivers them in.
 struct RuleIn {
     Pairs pairs;
     int on;  // 0 when the launch carries no rule, and every field below goes unread
@@ -144,44 +157,52 @@ struct Batch {
     // runs
     int B;
     const Consts<T>* consts;
-    int delay, K, R_ring, T_max;  // K = delay steps per block; R_ring = K + delay + 1 ring slots
+    int delay, K, R_ring, T_max;  // K = delay steps per block; R_ring = delay ring slots
     int step0;                    // kernel steps before this launch: the ring's and the blocks' phase
     const int* live;              // per step: 1 + the highest run index still running
     T v_graded;                   // lif.V_GRADED
-    // per-neuron rules: table [n][C][FIELDS], read by Consts::table_col
-    const T* table;
-    int C;
+    // per-neuron rules: cell [n][C][CELL_FIELDS] and fam_id [n][C] into fam [F][NFAM], read by
+    // Consts::table_col
+    const T* cell;
+    const unsigned char* fam_id;
+    const T* fam;
+    int F, C;
+    int force_awake;  // L2F_AWAKE: every lane integrates every block, the sleep's check
     // state, index = neuron * B + run
     T* v;
     T* ge;
     T* gi;
     T* gs;  // the slow excitatory route's conductance
     T* gb;  // the slow GABA-B route's conductance
-    typename Sum<T>::type* pending_b;  // slow inputs waiting for the delay block's end
+    // slow inputs waiting for their delay block's end, [2][n * B] by that block's parity
+    typename Sum<T>::type* pending_b;
     typename Sum<T>::type* pending_s;
     T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
     T* x2;
     short* ref;
+    unsigned long long* mask;  // [2][n * B] by the block's parity, the M_ bits above
     const short* frozen;
-    // forced raster: per run (T_max + 1) offsets into force_nrn
+    // the forced raster by delay block: force_ptr [blocks + 1] into the lanes and their forced
+    // bits, so the block before ORs them in one pass
     const int* force_ptr;
-    const int* force_nrn;
-    // delay ring [B][R_ring][cap_ring]: senders, and the two factors each event carries
+    const int* force_lane;
+    const int64_t* force_bit;
+    // delay ring [B][R_ring][cap_ring]: the senders delivered at or after T_max with the two
+    // factors each carries, the one carry between launches; the prologue expands it
     int* ring;
     T* ring_x;
     T* ring_x2;
     int* ring_n;
     int cap_ring;
-    // this block's inputs as linked lists per state index: head = generation << 32 | first
-    // event, the generation the block's own kernel time, so a head an earlier launch left
-    // behind reads as empty and no launch has to clear the array
-    unsigned long long* head;
-    int* ev_next;
-    int* ev_k;  // step within the block, or -(k + 1) if forced
-    float* ev_w;
-    T* ev_x;  // the event's factor, from ring_x or ring_x2 by route
-    int* ev_n;     // [2][B], each run's fill of its slice, alternating by block parity
-    int ev_slice;  // events per run per block: run b owns [b * ev_slice, (b + 1) * ev_slice)
+    // The inbox: a block's inputs per lane, acc [2][n * B][2 * delay] by the block's parity,
+    // entry 2 k + s for step k of the block on route s (0 e, 1 i), summed as batch.h's Sum by
+    // atomic adds, so they are order-free; the mask flags the entries a lane reads (bit k for
+    // e, KBITS + k for i). A lane that reads its entries stores zeros back, so the inbox is
+    // empty at every launch's end. The block's active lanes, PLAIN then FULL, gather in alist
+    // [2][n * B] behind acount [2 parities][2 kinds], so every CTA integrates an equal slice.
+    typename Sum<T>::type* acc;
+    int* alist;
+    int* acount;
     // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][t_out][B], t_out the
     // longest trial in steps; g_out [P][4][t_out][B], ge, gi, gs and gb at the same write,
     // runs fastest so the lanes over one cell's runs write contiguous words
@@ -194,27 +215,38 @@ struct Batch {
     int* out_nrn;
     int* out_n;
     int cap_out;
-    int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 event pool
+    int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap
     const int* drive_col;
     const T* drive_g;  // [driven cells][T_max][B], direct conductance at e_e in nS
-    // graded senders, gathered by their targets instead of fanned out through the pool:
-    // grad_col[neuron] is its row in gdrive or -1, grad_ptr/grad_pre each target's graded
-    // in-edges by sender with their two weights and plastic column inline, the fast one zero from
-    // a modulatory sender, and gdrive [2][G][B] holds the drive
-    // a sender last pushed, indexed by the delay block's parity so no block reads its own write
+    // graded senders, gathered by their targets instead of fanned out through the inbox:
+    // grad_col[neuron] is its row in gdrive or -1, grad_ptr/grad_row each target's graded
+    // in-edges by the sender's row with their two weights and plastic column inline, the fast
+    // one zero from a modulatory sender, and gdrive [2][G][B] holds the drive a sender last
+    // pushed, indexed by the delay block's parity so no block reads its own write
     const int* grad_col;
     const int* grad_ptr;
-    const int* grad_pre;
+    const int* grad_row;
     const float* grad_w;
     const float* grad_ws;
     const int* grad_pc;  // null when no run is plastic
     int G;
     T* gdrive;
     // plastic edges: plastic_col[pushed edge] is its row in eff or -1, eff [P][B] the run's float32
-    // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic
+    // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic.
+    // pushed_of_eff [P] is the pushed edge of each row, or -1: the rule phase scatters a KC
+    // row's plastic edges itself once it has composed the row's efficacy
     const int* plastic_col;
     float* eff;  // the rule phase rewrites a composed row's edges here
-    RuleIn rule;  // advanced in its own phase each block, behind phase I's grid sync
+    const int* pushed_of_eff;
+    // CTA 0's nanoseconds per phase over the launch, summed per block (gpu_probe --split):
+    // the scan, the first barrier, the lanes, the scatter, the second barrier, the rule, then
+    // the blocks, the prologue and the block's active lanes
+    unsigned long long* clocks;
+    RuleIn rule;  // advanced in its own phase each block, behind the block's grid syncs
+};
+enum Clock {
+    CL_SCAN, CL_GATHER, CL_LANES, CL_SCATTER, CL_BARRIER, CL_RULE, CL_BLOCKS, CL_PROLOGUE, CL_ACTIVE,
+    CL_FIELDS
 };
 
 // Returns a cudaError_t; the launcher in kernel.cu, called from binding.cpp.

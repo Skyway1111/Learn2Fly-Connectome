@@ -56,9 +56,19 @@ FIELDS = (
 CAP_RING = 4096
 # batch.h: a block's steps, a group's state, a record, a pair's cache and a closed epoch
 KMAX, GS_FIELDS, EV_FIELDS, PC_FIELDS, EP_FIELDS = 32, 9, 10, 4, 4
-# Event pool, 4.3 GB at f32, split evenly over a batch's runs per block of delay steps: 1.2M per
-# run at fit.WIDTH 32, where the bitter trial at Shiu's gain 0.8 needs 450k (TRAPS.md).
-EV_CAP = 1 << 28
+KBITS = 18  # batch.h: delay steps a block holds at most; the mask has 3 K + 6 bits
+# batch.h's mask bits above the steps: the pending routes, awake, and the static three
+M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL = (1 << b for b in (56, 57, 58, 59))
+M_STATIC = M_ALWAYS | M_GTARGET | M_FULL
+# The inbox is 592 B per (cell, run) at delay 18: two parities of 2 x 18 int64 sums and a mask.
+# A launch stays under this, so `max_runs` is 40 whole brains or 400 circuit brains.
+INBOX_BUDGET = 4 << 30
+# batch.h's family and per-cell fields, in lif.rules' names
+# batch.h's Clock: what a launch's CTA 0 times, in nanoseconds summed per block
+CLOCKS = ("scan", "gather", "lanes", "scatter", "barrier", "rule", "blocks", "prologue", "active")
+FAMILY = ("am", "dt_tau", "ag", "agi", "agb", "ags", "ad", "ad2", "e_i", "release", "release2",
+          "graded", "presyn")  # fmt: skip
+CELL = ("r", "v_th", "v_rest", "v_reset")
 # (step, neuron) records per batch, split evenly over its runs
 RECORD_BUDGET = 128_000_000
 # records per run at most, 10x a loom trial; lif.SPIKE_CAP is the CPU's
@@ -116,15 +126,22 @@ class State:
     gi: torch.Tensor  # (n, B) T, inhibitory conductance
     gs: torch.Tensor  # (n, B) T, the slow excitatory route's conductance
     gb: torch.Tensor  # (n, B) T, the slow GABA-B route's conductance
-    pending_b: torch.Tensor  # (n, B) slow inputs waiting for the delay block's end, int64 in f32
+    # (2, n, B) slow inputs waiting for their delay block's end, by that block's parity; int64
+    # in f32
+    pending_b: torch.Tensor
     pending_s: torch.Tensor
     x: torch.Tensor  # (n, B) T, the release resources
     x2: torch.Tensor  # (n, B) T
     ref: torch.Tensor  # (n, B) int16
-    ring: torch.Tensor  # (B, R, CAP_RING) int32
-    ring_x: torch.Tensor  # (B, R, CAP_RING) T, the two factors each ring event carries
-    ring_x2: torch.Tensor  # (B, R, CAP_RING) T
-    ring_n: torch.Tensor  # (B, R) int32
+    # (2, n, B) int64, batch.h's mask by delay-block parity: a block's pending inputs and forced
+    # steps, the awake bit its last integration left for the block that integrates next (a lane
+    # at a fixed point of the no-input map sleeps until an input or a role wakes it), and the
+    # static role and kind bits `prepare` sets per context
+    mask: torch.Tensor
+    ring: torch.Tensor  # (B, delay, CAP_RING) int32: the senders delivered past a launch's end
+    ring_x: torch.Tensor  # (B, delay, CAP_RING) T, the two factors each ring event carries
+    ring_x2: torch.Tensor  # (B, delay, CAP_RING) T
+    ring_n: torch.Tensor  # (B, delay) int32
     gdrive: torch.Tensor  # (2, G, B) T, each graded sender's drive by delay-block parity
     order: np.ndarray  # (B,) caller's run index per state row; rows are sorted by length
     # kernel steps run so far by every row, the ring's phase and the delay blocks' (`step0`);
@@ -187,7 +204,8 @@ def graded_gather(c: Connectome) -> tuple[np.ndarray, ...]:
     """The graded senders' row per neuron, and each target's graded in-edges as a CSR."""
     # A graded cell drives every target once a block, 94% of the pool's traffic on the circuit.
     # `lif.by_family` is `lif.rules`' own call, so the kernel's flag and `col` name one set.
-    # Returns rows, col, ptr, the sender, the fast and slow weights inline, and the graph edge.
+    # Returns rows, col, ptr, the sender's row, the fast and slow weights inline, and the graph
+    # edge.
     key = _route_key(c)
     if key not in _graded:
         rows = np.flatnonzero(lif.by_family(c, lif.GRADED, 0.0))
@@ -200,26 +218,59 @@ def graded_gather(c: Connectome) -> tuple[np.ndarray, ...]:
         ptr = np.searchsorted(c.post[edge[at]], np.arange(c.n + 1)).astype(np.int32)
         _, fast, slow = _routes(c)
         edge = edge[at]
-        _graded[key] = (rows.astype(np.int32), col, ptr, src[at].astype(np.int32), fast[edge],
-                        slow[edge], edge)  # fmt: skip
+        _graded[key] = (rows.astype(np.int32), col, ptr, col[src[at]], fast[edge], slow[edge],
+                        edge)  # fmt: skip
         weakref.finalize(lif.routed(c)[0], _graded.pop, key, None)
     return _graded[key]
 
 
+_slow: dict[tuple, np.ndarray] = {}
+
+
+def slow_targets(c: Connectome) -> np.ndarray:
+    """Bool per neuron: an edge with a nonzero slow weight, pushed or graded, lands on it."""
+    # A slow route feeds gs or gb, so its target is a FULL lane whatever its own family says.
+    key = _route_key(c)
+    if key not in _slow:
+        _, post, _, slow, _ = pushed(c)
+        _, _, ptr, _, _, gslow, _ = graded_gather(c)
+        hit = np.zeros(c.n, bool)
+        hit[post[slow != 0]] = True
+        hit[np.repeat(np.arange(c.n), np.diff(ptr))[gslow != 0]] = True
+        _slow[key] = hit
+        weakref.finalize(lif.routed(c)[0], _slow.pop, key, None)
+    return _slow[key]
+
+
+def families(table: torch.Tensor) -> tuple[torch.Tensor, ...]:
+    """The kernel's split of the rule table: cell (n, C, 4), fam_id (n, C), fam (F, 13), full (F)."""
+    # The family fields come from per-family tables, so a graph has 8 to 11 distinct rows; a
+    # row with any release, presynaptic or graded term makes its lanes FULL (batch.h).
+    n, c_, _ = table.shape
+    cell = table[:, :, [FIELDS.index(f) for f in CELL]].contiguous()
+    rows = table[:, :, [FIELDS.index(f) for f in FAMILY]].reshape(n * c_, len(FAMILY))
+    fam, inv = torch.unique(rows, dim=0, return_inverse=True)
+    if fam.shape[0] > 255:  # noqa: PLR2004 - a u8 family id
+        msg = f"{fam.shape[0]} rule families; the kernel's family id is a byte"
+        raise ValueError(msg)
+    full = (fam[:, [FAMILY.index(f) for f in ("release", "release2", "graded", "presyn")]] != 0).any(1)
+    return cell, inv.to(torch.uint8).reshape(n, c_), fam.contiguous(), full
+
+
 # Plastic edges and routing configuration -> columns per pushed and graded edge.
-_columns: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
+_columns: dict[tuple, tuple[np.ndarray, ...]] = {}
 
 
 def _plastic(
     c: Connectome, runs: Sequence[Run], b: int
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:  # fmt: skip
-    """The plastic column per pushed and per graded edge, and `eff` (P, B), unit where none."""
+) -> tuple[torch.Tensor, ...]:  # fmt: skip
+    """The plastic column per pushed and per graded edge, `eff` (P, B), and each row's pushed edge."""
     # One edge set per batch, its column maps built once and kept on the device; empty
     # tensors, so null pointers in the kernel, when no run is plastic.
     sets = [r.plastic for r in runs if r.plastic is not None]
     if not sets:
         empty = torch.empty(0, dtype=torch.int32, device="cuda")
-        return empty, empty, torch.empty(0, device="cuda")
+        return empty, empty, torch.empty(0, device="cuda"), empty
     edges = sets[0][0]
     if any(pair[0] is not edges for pair in sets):
         msg = "every plastic run in a batch shares one edge array"
@@ -228,15 +279,18 @@ def _plastic(
     if key not in _columns:
         col = np.full(c.post.size, -1, np.int32)
         col[edges] = np.arange(edges.size, dtype=np.int32)
-        _columns[key] = (col[pushed(c)[4]], col[graded_gather(c)[6]])
+        push_col = col[pushed(c)[4]]
+        of_eff = np.full(edges.size, -1, np.int32)
+        of_eff[push_col[push_col >= 0]] = np.flatnonzero(push_col >= 0)
+        _columns[key] = (push_col, col[graded_gather(c)[6]], of_eff)
         weakref.finalize(edges, _columns.pop, key, None)
         weakref.finalize(lif.routed(c)[0], _columns.pop, key, None)
     eff = np.ones((edges.size, b), np.float32)
     for k, r in enumerate(runs):
         if r.plastic is not None:
             eff[:, k] = r.plastic[1]
-    push_col, grad_col = _columns[key]
-    return _upload(push_col), _upload(grad_col), torch.from_numpy(eff).cuda()
+    push_col, grad_col, of_eff = _columns[key]
+    return _upload(push_col), _upload(grad_col), torch.from_numpy(eff).cuda(), _upload(of_eff)
 
 
 def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the window's steps
@@ -304,14 +358,18 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     b = len(runs)
     dtype = torch.float64 if precision == "f64" else torch.float32
     summed = torch.float64 if precision == "f64" else torch.int64  # batch.h's Sum
-    ring = 2 * runs[0].p.steps(runs[0].p.delay) + 1  # a block's reads and its pushes
+    ring = runs[0].p.steps(runs[0].p.delay)  # the spikes delivered past a launch's end
     zeros = lambda *shape, dt=torch.int32: torch.zeros(shape, dtype=dt, device="cuda")  # noqa: E731 - a local alias
     column = lambda name: table[:, table_col, FIELDS.index(name)].to(dtype).contiguous()  # noqa: E731 - a local alias
+    # every lane starts awake: a resource below its steady level moves, and the first block
+    # sorts the rest to sleep
     return State(
         v=column("v_rest"), ge=zeros(n, b, dt=dtype), gi=zeros(n, b, dt=dtype),
-        gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), pending_b=zeros(n, b, dt=summed),
-        pending_s=zeros(n, b, dt=summed), x=column("x0"), x2=column("x20"),
-        ref=zeros(n, b, dt=torch.int16), ring=zeros(b, ring, CAP_RING),
+        gs=zeros(n, b, dt=dtype), gb=zeros(n, b, dt=dtype), pending_b=zeros(2, n, b, dt=summed),
+        pending_s=zeros(2, n, b, dt=summed), x=column("x0"), x2=column("x20"),
+        ref=zeros(n, b, dt=torch.int16),
+        mask=torch.full((2, n, b), M_AWAKE, dtype=torch.int64, device="cuda"),
+        ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
         ring_n=zeros(b, ring), gdrive=zeros(2, graded, b, dt=dtype), order=order,
     )  # fmt: skip
@@ -321,21 +379,32 @@ def tile(state: State, branches: int) -> State:
     """`branches` copies of a batch's state side by side, branch-major, for `Session.fork`."""
     # Every copy starts where this one stands, so a forked session's branches share a history
     # and diverge only under their own stimuli.
-    wide = ("v", "ge", "gi", "gs", "gb", "pending_b", "pending_s", "x", "x2",
-            "ref")  # fmt: skip
+    wide = ("v", "ge", "gi", "gs", "gb", "x", "x2", "ref")
     rep = lambda name, axis: torch.cat([getattr(state, name)] * branches, dim=axis)  # noqa: E731 - a local alias
     return replace(
         state, **{k: rep(k, 1) for k in wide},
+        **{k: rep(k, 2) for k in ("pending_b", "pending_s", "gdrive", "mask")},
         **{k: rep(k, 0) for k in ("ring", "ring_x", "ring_x2", "ring_n")},
-        gdrive=rep("gdrive", 2), order=np.arange(branches * state.v.shape[1]),
+        order=np.arange(branches * state.v.shape[1]),
     )  # fmt: skip
 
 
-def _check(runs: Sequence[Run]) -> None:
-    if not 0 < len(runs) <= MAX_RUNS:
-        msg = f"{len(runs)} runs; a batch holds 1-{MAX_RUNS}"
+def max_runs(n: int, delay_steps: int = 18) -> int:
+    """Runs a launch on `n` cells may hold: MAX_RUNS, or fewer where the inbox would pass its budget."""
+    return int(min(MAX_RUNS, INBOX_BUDGET // (n * (2 * 2 * delay_steps * 8 + 16))))
+
+
+def _check(c: Connectome, runs: Sequence[Run]) -> None:
+    p0 = runs[0].p if runs else None
+    if not 0 < len(runs) <= max_runs(c.n, p0.steps(p0.delay) if p0 else 18):
+        msg = f"{len(runs)} runs; a batch on {c.n} cells holds 1-{max_runs(c.n)}"
         raise ValueError(msg)
-    p0 = runs[0].p
+    if p0.steps(p0.delay) > KBITS:
+        msg = f"delay {p0.delay} ms is {p0.steps(p0.delay)} steps; the inbox holds {KBITS}"
+        raise ValueError(msg)
+    if lif.E_E != 0:  # a PLAIN lane drops the (ge + gs) e_e term, which is exact only at 0
+        msg = "the kernel takes lif.E_E at 0"
+        raise ValueError(msg)
     for r in runs:
         if r.p.dt != p0.dt or r.p.delay != p0.delay:
             msg = "every run in a batch shares dt and delay"
@@ -512,8 +581,11 @@ class Context:
     lengths: np.ndarray  # (B,) each run's steps over the experience
     trial0: np.ndarray  # (B,) each run's trial start over the experience
     t_max: int
-    table: torch.Tensor
     table_col: list
+    cell: torch.Tensor  # (n, C, 4) T; fam_id (n, C) u8 into fam (F, 13) T (batch.h)
+    fam_id: torch.Tensor
+    fam: torch.Tensor
+    kind: torch.Tensor  # (n, C) bool, a FULL lane under that column; the mask's static bits
     live: torch.Tensor  # (t_max,) int32
     force_ptr: torch.Tensor  # (B, t_max + 1) int32, global offsets into force_nrn
     force_nrn: torch.Tensor
@@ -532,16 +604,17 @@ class Context:
     rule: RuleState | None  # the kernel advances the rule itself when a session hands one over
     plastic_col: torch.Tensor  # per pushed edge, empty when no run is plastic
     eff: torch.Tensor  # (P, B) float32, resident: `launch` scatters a run's updates into it
+    pushed_of_eff: torch.Tensor  # (P,) int32, each row's pushed edge or -1
     cap_out: int
     packed: dict  # (steps, trial0) -> the per-run Consts struct for a window with that shape
     out_rec: torch.Tensor  # (2, B, cap_out) int32: the records' steps, then their cells
     meta: torch.Tensor  # (2, B) int32: each run's record count, then its overflow flags
-    head: torch.Tensor
-    ev_next: torch.Tensor
-    ev_k: torch.Tensor
-    ev_w: torch.Tensor
-    ev_x: torch.Tensor
-    ev_n: torch.Tensor
+    # the inbox (batch.h): acc (2, n * B, 2 delay) sums, empty at every launch boundary, since
+    # each lane clears what it reads
+    acc: torch.Tensor
+    clocks: torch.Tensor  # (CLOCKS,) int64, CTA 0's nanoseconds per phase, summed over launches
+    alist: torch.Tensor  # (2, n * B) int32, a block's active lanes by kind; acount (2, 2) by parity
+    acount: torch.Tensor
     launches: int = 0
 
 
@@ -551,7 +624,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     rule: RuleState | None = None,
 ) -> Context:  # fmt: skip
     """The context for `runs` from `state` (every cell at rest when None), uploaded once."""
-    _check(runs)
+    _check(c, runs)
     if rule is not None and rule.bulk and not rule.view.groups[0].size:
         msg = "the bulk pass takes a factored rule"
         raise ValueError(msg)
@@ -572,6 +645,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         raise ValueError(msg)
     runs = [runs[k] for k in order]  # state rows are in sorted order
     dtype = torch.float64 if precision == "f64" else torch.float32
+    summed = torch.float64 if precision == "f64" else torch.int64  # batch.h's Sum
     table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
     senders, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, _ = graded_gather(c)
     if state is None:
@@ -594,20 +668,74 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     probe_col[probes] = np.arange(len(probes))
     cap_out = min(CAP_OUT, RECORD_BUDGET // b)
     i32 = lambda *shape: torch.empty(shape, dtype=torch.int32, device="cuda")  # noqa: E731 - a local alias
-    plastic_col, grad_pc, eff = _plastic(c, runs, b)
+    plastic_col, grad_pc, eff, pushed_of_eff = _plastic(c, runs, b)
+    if rule is not None and not rule.bulk and eff.numel():  # the rule phase scatters with x = 1
+        pre = np.repeat(np.arange(n), np.diff(c.ptr))[runs[0].plastic[0]]
+        t = table.cpu().numpy()[pre]
+        if (t[..., FIELDS.index("x0")] != 1).any() or any(
+            (t[..., FIELDS.index(f)] != 0).any() for f in ("release", "presyn")
+        ):
+            msg = "a plastic sender must carry no release or presynaptic factor"
+            raise ValueError(msg)
+    cell, fam_id, fam, full = families(table)
+    always = np.zeros(n, bool)  # a probe, a driven cell or a graded sender is active always
+    always[probes] = always[driven] = always[senders] = True
+    kind = full[fam_id.long()] | torch.from_numpy(slow_targets(c) | always).cuda()[:, None]
+    # A carried state off a PLAIN lane's fixed values (a slow conductance without a route, a
+    # resource below one) keeps its cell FULL, whatever the table says.
+    cols = torch.tensor(table_col, device="cuda")
+    off = (state.gs != 0) | (state.gb != 0) | (state.x != 1) | (state.x2 != 1)
+    off |= (state.pending_b != 0).any(0) | (state.pending_s != 0).any(0)
+    kind[(~kind[:, cols] & off).any(1)] = True
+    # the mask's static bits, per lane, for this context; the rest of the word is the state's
+    static = kind[:, cols].to(torch.int64) * M_FULL
+    static |= torch.from_numpy(always * M_ALWAYS + (np.diff(grad_ptr) > 0) * M_GTARGET).cuda()[:, None]
+    state.mask &= ~M_STATIC
+    state.mask |= static[None]
+    delay = runs[0].p.steps(runs[0].p.delay)
     return Context(
-        c, runs, order, precision, state, lengths, trial0, t_max, table, list(table_col),
-        torch.from_numpy(live).cuda(), force_ptr, force_nrn, frozen, probes, probe_col,
+        c, runs, order, precision, state, lengths, trial0, t_max, list(table_col), cell, fam_id,
+        fam, kind, torch.from_numpy(live).cuda(), force_ptr, force_nrn, frozen, probes, probe_col,
         torch.from_numpy(probe_col).cuda(), torch.from_numpy(drive_col).cuda(),
         torch.from_numpy(drive_g).to(dtype).cuda(), _upload(grad_col), _upload(grad_ptr),
         _upload(grad_pre), _upload(grad_w), _upload(grad_ws), grad_pc, rule, plastic_col, eff,
-        cap_out, {},
+        pushed_of_eff, cap_out, {},
         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
-        torch.zeros(n * b, dtype=torch.int64, device="cuda"), i32(EV_CAP), i32(EV_CAP),
-        torch.empty(EV_CAP, dtype=torch.float32, device="cuda"),
-        torch.empty(EV_CAP, dtype=dtype, device="cuda"),
-        torch.zeros((2, b), dtype=torch.int32, device="cuda"),
+        torch.zeros(2 * n * b * 2 * delay, dtype=summed, device="cuda"),
+        torch.zeros(len(CLOCKS), dtype=torch.int64, device="cuda"),
+        torch.empty(2 * n * b, dtype=torch.int32, device="cuda"),
+        torch.zeros(4, dtype=torch.int32, device="cuda"),
     )  # fmt: skip
+
+
+def split(ctx: Context) -> dict[str, float]:
+    """CTA 0's microseconds per block by phase over the context's launches, and the active lanes."""
+    got = dict(zip(CLOCKS, ctx.clocks.cpu().numpy().tolist(), strict=True))
+    blocks = max(got["blocks"], 1)
+    out = {k: got[k] / blocks / 1000 for k in ("scan", "gather", "lanes", "scatter", "barrier", "rule")}
+    out["prologue"] = got["prologue"] / max(ctx.launches, 1) / 1000
+    out["active"] = got["active"] / blocks
+    return out
+
+
+def bucketed(ctx: Context, window: tuple[int, int], step0: int) -> tuple[torch.Tensor, ...]:
+    """The window's forced spikes by delay block: offsets, then each spike's lane and mask bit."""
+    # The kernel ORs a block's bits in one pass during the block before, so the raster comes
+    # sorted by the kernel-time block, a bit per absolute step offset (batch.h's BIT_FORCED).
+    a, b_end = window
+    b, delay = len(ctx.runs), ctx.runs[0].p.steps(ctx.runs[0].p.delay)
+    ptr = ctx.force_ptr[:, a : b_end + 1].cpu().numpy()
+    nrn = ctx.force_nrn.cpu().numpy()
+    run = np.repeat(np.arange(b), ptr[:, -1] - ptr[:, 0])
+    t = np.concatenate([np.repeat(np.arange(b_end - a), np.diff(ptr[k])) for k in range(b)])
+    cell = np.concatenate([nrn[ptr[k, 0] : ptr[k, -1]] for k in range(b)])
+    at = step0 + t
+    blocks = (step0 % delay + b_end - a + delay - 1) // delay
+    order = np.argsort(at // delay, kind="stable")
+    fptr = np.r_[0, np.cumsum(np.bincount(at // delay - step0 // delay, minlength=blocks))]
+    dev = lambda x, dt: torch.from_numpy(np.ascontiguousarray(x, dt)).cuda()  # noqa: E731 - a local alias
+    return (dev(fptr, np.int32), dev(cell[order] * b + run[order], np.int32),
+            dev(np.int64(1) << (36 + at[order] % delay), np.int64))  # fmt: skip
 
 
 def scatter(ctx: Context, updates: Sequence[tuple[np.ndarray, np.ndarray] | None]) -> int:
@@ -671,7 +799,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
             runs, ctx.table_col, f64=precision == "f64", steps=steps, trial0=trial0
         )
     consts = ctx.packed[shape]
-    force_ptr = ctx.force_ptr[:, a : b_end + 1].contiguous()
+    force_ptr, force_lane, force_bit = bucketed(ctx, window, state.step)
     drive_g = ctx.drive_g[:, a:b_end].contiguous()
     live = ctx.live[a:b_end]
     probes, probe_col = ctx.probes, ctx.probe_col
@@ -684,20 +812,20 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         probe_buf[n_v:].view(len(probes), 4, t_out, b),
     )
     ctx.meta.zero_()
-    ctx.ev_n.zero_()
     out_n, overflow = ctx.meta[0], ctx.meta[1]
     ext().run(
         *(_upload(a) for a in pushed(c)[:4]),
-        consts, live, p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, state.step, ctx.table,
+        consts, live, p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, state.step,
+        int(os.environ.get("L2F_AWAKE", "0")), ctx.cell, ctx.fam_id, ctx.fam,
         state.v, state.ge, state.gi, state.gs, state.gb,
-        state.pending_b, state.pending_s, state.x, state.x2, state.ref,
-        ctx.frozen, force_ptr, ctx.force_nrn, state.ring, state.ring_x, state.ring_x2,
-        state.ring_n, ctx.head, ctx.ev_next, ctx.ev_k, ctx.ev_w, ctx.ev_x, ctx.ev_n,
+        state.pending_b, state.pending_s, state.x, state.x2, state.ref, state.mask,
+        ctx.frozen, force_ptr, force_lane, force_bit, state.ring, state.ring_x, state.ring_x2,
+        state.ring_n, ctx.acc,
         ctx.probe_col_dev, v_out, g_out, ctx.out_rec[0], ctx.out_rec[1], out_n, overflow,
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
-        state.gdrive, ctx.plastic_col, ctx.eff,
-        ctx.rule.tensors if inside else [],
+        state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.clocks, ctx.alist,
+        ctx.acount, ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
         0.0 if ctx.rule is None else ctx.rule.sweep_ms,
@@ -709,6 +837,9 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     # Three copies back per launch: the counts and flags, then the records they size, and the
     # probes; each run's slice is cut on the host.
     counts, flags = ctx.meta.cpu().numpy()
+    if flags.any():  # a dead run's lanes stopped mid-launch with their inbox entries unread
+        ctx.acc.zero_()
+        state.mask &= M_STATIC
     kept = np.minimum(counts, ctx.cap_out)
     rec = ctx.out_rec[:, :, : int(kept.max())].cpu().numpy() if kept.max() > 0 else None
     if ctx.rule is not None:  # the launch's rule events, then every pair swept to its end

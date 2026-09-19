@@ -765,3 +765,55 @@ spikes, strengths, reads and probe sums. In one warm process at 12 brains, 1 s l
 alternately plain and probing 150 cells, the probes cost 16.8% of the kernel before and 3.7%
 after (medians of five pairs). `--rows coalesce` reads that overhead at 2.9%. The absolute rows
 drift about 10% between processes, which is why the row measures inside one.
+
+Part B's S3 and S4, 2026-09-19, one kernel: the inbox schedule, the PLAIN and FULL lanes and
+the sleep shipped together, since S2's lane split has no home without the inbox
+(`docs/plans/2026-09-18-part-b.md`). `--hashes s4e --against bulk` reproduces every pinned
+slice's spikes, strengths, reads and probe sums exactly, and `L2F_AWAKE=1` (every lane
+integrated every block) gives the same bytes again (`data/gpu-s4e-validation.log`,
+`data/gpu-s4c-validation.log`). The wider
+tier-2 matrix against the S1 kernel (`learn2fly.validation.gpu_matrix`, its reference run from
+a worktree at 287079e with its own extension cache) is byte-identical on sixteen workloads: the
+whole brain at rest and under sugar at 1 and 8 brains with a continued launch each, the circuit
+at 1, 12, 24 and 33 brains, 1.0 ms launches (shorter than the delay), mid-block launches, a grid
+capped at 42, and a 300-run fork under a cue (`data/gpu-matrix-s4d.log` against
+`data/gpu-matrix-old.json`). That last row is there because the 19A arm found two faults the
+rest missed, both past the CTA's 512 threads (gpu-findings.md). Tier 1 is green: `tests/test_gpu.py` (20) and
+`tests/test_rule_device.py` (27), the f64 split-session and windowed checks now within 1e-12,
+since f64 sums land in the atomics' order. Rows from `--rows s4e` (`data/gpu-rows-s4e.log`):
+
+| Row | S0 | S1 | S3 + S4 | Plan's target |
+|---|---:|---:|---:|---:|
+| Circuit, 1 brain | 85x | 108x | 119x | 300x |
+| Circuit, 12 / 24 / 96 brains | 379x / 455x / 484x | 397x / 478x / 475x | 711x / 1,238x / 1,606x | 250x |
+| Whole brain at rest, 1 / 8 brains | 20x / 37x | 23x / 39x | 77x / 195x | 100x |
+| Whole brain under sugar, 1 / 8 brains | 16x / 23x | 18x / 28x | 58x / 13x | 100x |
+| Pinned slices, M0 / M1 / each twin | 32.3 / 33.6 / 13.0 s | 29.4 / 30.7 / 10.1 s | 14.7 / 15.7 / 6.3 s | |
+| 150 probed cells at 12 brains, overhead | 4.2% | 2.9% | within the noise: -2%, 4%, 10% in three runs | |
+
+The batched rows pass the plan's targets and the single-brain rows do not, for a reason the
+plan's cost model missed: a block is a chain of dependent memory round trips of about 0.7 us
+each, not a sum of issue slots. `gpu.split` reads CTA 0's clocks per block on the whole brain
+at one brain at rest: scan 3.5 us, the list's barrier 0.9, the lanes 6.3, the scatter 7.3 and
+the closing barrier 3.8, 21.9 us for 20,700 active lanes, where the plan projected 5.0. A lone
+lane's 18 steps cost 2.9 us on their own, the fixed point of the design's latency, so 300x on
+the circuit at one brain (6 us a block) is out of this design's reach; the batched rows are
+issue-bound and scale as the plan projected. Eight brains under sugar regressed from 28x to 13x:
+337,000 active lanes a block touch about 100 MB of inbox lines, past the 64 MB L2, so the
+reductions run at the S0 microbenchmark's DRAM rate (2.4e9 a second) and the lanes' reads and
+clears with them; a compact per-lane inbox that touches one line a lane is the open experiment
+for that row. The path from the first byte-identical draft (whole brain at rest 55x, sugar
+34x, circuit at one brain 71x, probed overhead 60%) to these rows is in
+`docs/simulation/gpu-findings.md`: the per-lane flag read that serialized every block on one
+L2 line, spills sent to L2 by the shared allocation, the branch-free step, the unrolled loop
+that thrashed the instruction cache, the chunk counter that balanced nothing, the global
+active-lane list that does, and the phase clock that timed itself.
+
+S5, the same day: `session.Session.run` draws a batch's rasters on a thread pool, exact by
+construction (one generator per run); twelve 30 s tonic rasters take 0.08 s against 0.28 s
+serial. The 19A candidate arm at twelve individuals, `python -m learn2fly.learning.benchmark
+--blocks stream --arms candidate`, takes 330 s (`data/benchmark-19a-partb.log`) against 437 s
+for the S1 kernel run from its worktree in the same session and the 467 s recorded after the
+bulk pass; 10% short of the plan's 5 min, with the host's rule and replay now the larger share.
+Every metric and verdict line reproduces the S1 kernel's arm; the first run of this arm did
+not, which is how the two width faults above the CTA's 512 threads were found (gpu-findings.md).

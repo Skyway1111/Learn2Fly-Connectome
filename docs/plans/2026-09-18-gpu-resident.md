@@ -39,11 +39,13 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 | A2, residency | Measured and not built: a slice uploads its rule in 8.0 ms and downloads it in 3.7 ms per experience, 0.5% of the slice, so the state keeps crossing per experience and the host's snapshot, fork and reports keep reading host arrays | benchmarks.md, Performance A2's bulk pass |
 | Part B's S0 | Done: barrier, reduction and single-brain rows, the f32 census on the card (88.2% of whole-brain lanes at a fixed point at rest, 59.8% under sugar) and the ptxas register and spill gate | `data/gpu-rows-s0b.json`, `tests/test_gpu.py` |
 | Part B's S1 | Done: the pushed-edge CSR, byte-identical, the circuit at 24 brains 309x to 453x | `data/gpu-hashes-s1.log` |
-| A3, part B from S2 | Open; part B's plan is [its own](2026-09-18-part-b.md), which folds in A4 | |
+| Part B's S3 and S4, A4 | Done as one kernel: the inbox schedule, the PLAIN and FULL lanes and the exact sleep; byte-identical on the pinned slices, with every lane forced awake, and on a fifteen-workload matrix against the S1 kernel; the circuit at 12 brains 711x, the whole brain at rest 77x and 195x at 1 and 8 brains. The single-brain targets are latency-bound and out of reach; 8 brains under sugar is L2-bound | benchmarks.md, Part B's S3 and S4; `data/gpu-rows-s4e.json`, `gpu_matrix`, `data/gpu-matrix-s4d.log` |
+| S5 | Done: the rasters on a thread pool; the 19A candidate arm 437 s to 330 s on one card, every metric reproduced | benchmarks.md, S5; `data/benchmark-19a-partb.log` |
+| A3, S6, S7 | Open; A3's one-launch twin is unbuilt, S6's per-brain barriers are moot while the block is latency-bound, S7 is tier 3 | |
 
 The strict fixed-point comparison defaults to zero tolerance. Historical float-sum references
-require `--read-tol 1e-4`. The four pinned slices do not cover Part B's full width, window,
-whole-brain and grid matrix. The tier-3 chaos floor, result table and new 19A bundle remain open.
+require `--read-tol 1e-4`. The width, window, whole-brain and grid matrix is
+`gpu_matrix`, `data/gpu-matrix-s4d.log`. The tier-3 chaos floor, result table and new 19A bundle remain open.
 
 ## Validation
 

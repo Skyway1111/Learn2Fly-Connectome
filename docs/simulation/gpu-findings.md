@@ -247,3 +247,47 @@ of the recorded environment, not permanent properties of external services.
 - **Ignoring NaNs can turn missing reads into a passing comparison.** `gpu_probe.agree` rejects
   mismatched missing values. Post-fixed-point reads and probe sums require zero tolerance by
   default. `--read-tol` is an explicit allowance for historical float-sum references.
+- **Every thread reading one run's flag word serializes a block on one L2 line.** Part B's first
+  scan read `overflow[b]` per lane, so at one brain 2,688 warps a block hit one line: 4.5 us
+  per block on a two-cell graph. One thread per run reads it and publishes it through shared
+  memory, the mask loads already in flight (the ballot rule above, for throughput as well).
+- **A per-block chunk counter cannot balance activity.** The scan runs at about 1 us a pass
+  against 4 to 5 us for a lane pass, so every chunk is handed out before any CTA finishes its
+  first pass, the regional imbalance stays, and the barrier wait cost 5 to 17 us a block. The
+  block's active lanes gather on one global list behind an extra 0.6 us barrier, and every CTA
+  integrates an equal slice.
+- **A block is a chain of dependent memory round trips, about 0.7 us each on this card.** The
+  scan, the list, the state, the graded gather, the queue and the edges, then two barriers: a
+  sparse block costs 20 to 28 us whatever its activity, and the plan's cost model, which put
+  the latency floor at 1.3 us, was off fourfold for one brain. Each phase issues its loads
+  together, a spike carries its edge range onto the queue, the forced raster comes bucketed by
+  block from the host, and the next block's constants load before the barrier.
+- **Spills go to L2 when shared memory squeezes L1.** At 1,024 threads a CTA the lanes had 64
+  registers and spilled 100 to 300 B each; the 70 KB shared allocation rounds the carve-out to
+  100 KB and leaves 28 KB of L1, so each spilled reload in the step loop was an L2 round trip
+  and a lone lane's 18 steps took 7 us. At 512 threads and 128 registers the lanes spill
+  nothing and the lone lane's block is 3 us.
+- **A branch-free step halves the chain.** Five reconvergence points a step serialized the
+  division, the exponential and the state selects; a select for the refractory hold and
+  predicated input adds let them overlap: a lone lane's 18 steps went from 5.7 to 2.9 us.
+- **Unrolling the 18-step loop in full thrashes the instruction cache.** Eighteen copies of a
+  100-instruction step per lane kind took a 512-lane pass from 3.6 to 9.3 us. The loop stays
+  rolled and reads each step's inbox entry one step ahead.
+- **A phase clock that read-modify-writes global memory per phase times its own round trips.**
+  Six a block put CTA 0 4 us behind the grid; the sums accumulate in registers and land once.
+  A `%globaltimer` read without a "memory" clobber moves across barriers, so the totals held
+  and the attribution did not.
+- **The pinned slices, a two-seed smoke and a fifteen-workload matrix all missed a batch of
+  300.** The 19A arm's naive readout cohort forks 25 odours over 12 individuals, wider than any
+  pinned workload, and its reads diverged there while everything narrower was byte-identical.
+  Two faults, found by bisecting the width on both kernels: the scatter's pair prefix gave a
+  thread the queue entries `t` and `t + 512`, so once a CTA queued more than 512 spikes in a
+  block (a cue burst at 192 runs) the offsets were not monotone in entry order, the bisection
+  mapped pairs to the wrong spikes, and the queue's order made it nondeterministic; and the
+  graded drives loaded one per thread stopped at the CTA's 512 threads, so past 256 runs a
+  second graded sender's targets gathered a stale drive, deterministically. A thread owns two
+  consecutive entries now and the drives' tail loads in a loop; `tests/test_gpu.py` runs 300
+  runs under two graded senders and 700 cells forced at once at 100 runs, and each fault made it
+  fail before the fix. A width-dependent path needs a width past the CTA's threads in the
+  matrix; the cheapest bisection of a nondeterministic divergence is the width itself, then
+  single-block launches, which were deterministic and so pointed at the in-launch scatter.

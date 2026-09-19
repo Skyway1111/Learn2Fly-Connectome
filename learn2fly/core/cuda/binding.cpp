@@ -5,10 +5,11 @@
 #include "batch.h"
 
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
-    torch::Tensor ptr, post, weight, weight_slow, consts, live, table, v, ge, gi, gs, gb,
-        pending_b, pending_s, x, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head, ev_next,
-        ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow,
-        drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive, plastic_col, eff;
+    torch::Tensor ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
+        gs, gb, pending_b, pending_s, x, x2, ref, mask, frozen, force_ptr, force_lane, force_bit,
+        ring, ring_x, ring_x2, ring_n, acc, probe_col, v_out, g_out, out_step,
+        out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
+        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, clocks, alist, acount;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -161,7 +162,7 @@ void rule_replay(std::vector<torch::Tensor> r, std::vector<torch::Tensor> q, int
 
 template <typename T>
 static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double v_graded,
-                      int step0, const RuleIn& rule) {
+                      int step0, int force_awake, const RuleIn& rule) {
     Batch<T> p;
     p.ptr = x.ptr.data_ptr<int64_t>();
     p.post = x.post.data_ptr<int>();
@@ -173,12 +174,16 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.live = x.live.data_ptr<int>();
     p.delay = delay;
     p.K = delay;
-    p.R_ring = 2 * delay + 1;
+    p.R_ring = delay;
     p.T_max = T_max;
     p.step0 = step0;
     p.v_graded = (T)v_graded;
-    p.table = x.table.data_ptr<T>();
-    p.C = (int)x.table.size(1);
+    p.cell = x.cell.data_ptr<T>();
+    p.fam_id = x.fam_id.data_ptr<unsigned char>();
+    p.fam = x.fam.data_ptr<T>();
+    p.F = (int)x.fam.size(0);
+    p.C = (int)x.cell.size(1);
+    p.force_awake = force_awake;
     p.v = x.v.data_ptr<T>();
     p.ge = x.ge.data_ptr<T>();
     p.gi = x.gi.data_ptr<T>();
@@ -190,21 +195,19 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.x = x.x.data_ptr<T>();
     p.x2 = x.x2.data_ptr<T>();
     p.ref = x.ref.data_ptr<short>();
+    p.mask = reinterpret_cast<unsigned long long*>(x.mask.data_ptr<int64_t>());
     p.frozen = x.frozen.data_ptr<short>();
     p.force_ptr = x.force_ptr.data_ptr<int>();
-    p.force_nrn = x.force_nrn.data_ptr<int>();
+    p.force_lane = x.force_lane.data_ptr<int>();
+    p.force_bit = x.force_bit.data_ptr<int64_t>();
     p.ring = x.ring.data_ptr<int>();
     p.ring_x = x.ring_x.data_ptr<T>();
     p.ring_x2 = x.ring_x2.data_ptr<T>();
     p.ring_n = x.ring_n.data_ptr<int>();
     p.cap_ring = (int)x.ring.size(2);
-    p.head = reinterpret_cast<unsigned long long*>(x.head.data_ptr<int64_t>());
-    p.ev_next = x.ev_next.data_ptr<int>();
-    p.ev_k = x.ev_k.data_ptr<int>();
-    p.ev_w = x.ev_w.data_ptr<float>();
-    p.ev_x = x.ev_x.data_ptr<T>();
-    p.ev_n = x.ev_n.data_ptr<int>();
-    p.ev_slice = (int)(x.ev_next.size(0) / p.B);
+    p.acc = x.acc.data_ptr<S>();
+    p.alist = x.alist.data_ptr<int>();
+    p.acount = x.acount.data_ptr<int>();
     p.probe_col = x.probe_col.data_ptr<int>();
     p.v_out = x.v_out.data_ptr<T>();
     p.g_out = x.g_out.data_ptr<T>();
@@ -218,7 +221,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.drive_g = x.drive_g.data_ptr<T>();
     p.grad_col = x.grad_col.data_ptr<int>();
     p.grad_ptr = x.grad_ptr.data_ptr<int>();
-    p.grad_pre = x.grad_pre.numel() ? x.grad_pre.data_ptr<int>() : nullptr;
+    p.grad_row = x.grad_pre.numel() ? x.grad_pre.data_ptr<int>() : nullptr;
     p.grad_w = x.grad_w.numel() ? x.grad_w.data_ptr<float>() : nullptr;
     p.grad_ws = x.grad_ws.numel() ? x.grad_ws.data_ptr<float>() : nullptr;
     p.grad_pc = x.grad_pc.numel() ? x.grad_pc.data_ptr<int>() : nullptr;
@@ -226,26 +229,36 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.gdrive = x.gdrive.numel() ? x.gdrive.data_ptr<T>() : nullptr;
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
     p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
+    p.pushed_of_eff = x.pushed_of_eff.numel() ? x.pushed_of_eff.data_ptr<int>() : nullptr;
+    p.clocks = reinterpret_cast<unsigned long long*>(x.clocks.data_ptr<int64_t>());
     p.rule = rule;
+    const int64_t nB = (int64_t)p.n * p.B;
     TORCH_CHECK((size_t)x.consts.nbytes() == sizeof(Consts<T>) * p.B, "consts layout mismatch");
     TORCH_CHECK((p.plastic_col == nullptr) == (p.eff == nullptr)
                     && (p.eff == nullptr || (x.plastic_col.numel() == x.weight.numel()
                                              && x.eff.size(0) == x.eff.numel() / p.B
-                                             && x.eff.size(1) == p.B)),
+                                             && x.eff.size(1) == p.B
+                                             && x.pushed_of_eff.numel() == x.eff.size(0))),
                 "plastic layout");
     TORCH_CHECK(p.B <= MAX_B && x.live.size(0) == T_max, "batch too wide or live mismatch");
     TORCH_CHECK(step0 >= 0, "step0 must be a step count");
-    TORCH_CHECK(x.ring.size(1) == p.R_ring && x.ev_n.size(0) == 2 && x.ev_n.size(1) == p.B, "ring or pool layout");
-    TORCH_CHECK(x.head.numel() == (int64_t)p.n * p.B, "head layout mismatch");
-    TORCH_CHECK(p.K >= 1 && p.K <= KMAX, "delay must be 1..KMAX steps");
-    TORCH_CHECK(x.table.size(0) == p.n && x.table.size(2) == FIELDS, "per-neuron rule layout");
+    TORCH_CHECK(p.K >= 1 && p.K <= KBITS, "delay must be 1..KBITS steps");
+    TORCH_CHECK(x.ring.size(1) == p.R_ring, "ring layout");
+    const int nblocks = (step0 % delay + T_max + delay - 1) / delay;
+    TORCH_CHECK(x.acc.numel() == 2 * nB * 2 * delay && x.mask.numel() == 2 * nB, "inbox layout");
+    TORCH_CHECK(x.force_ptr.numel() == nblocks + 1 && x.force_lane.numel() == x.force_bit.numel(),
+                "forced raster layout");
+    TORCH_CHECK(x.cell.size(0) == p.n && x.cell.size(2) == CELL_FIELDS && x.fam_id.size(0) == p.n
+                    && x.fam_id.size(1) == p.C && x.fam.size(1) == NFAM && p.F >= 1 && p.F <= 64,
+                "per-neuron rule layout");
     TORCH_CHECK(x.x.sizes() == x.v.sizes() && x.x2.sizes() == x.v.sizes() && x.ge.sizes() == x.v.sizes()
                     && x.gi.sizes() == x.v.sizes() && x.gs.sizes() == x.v.sizes()
-                    && x.gb.sizes() == x.v.sizes() && x.pending_b.sizes() == x.v.sizes()
-                    && x.pending_s.sizes() == x.v.sizes()
+                    && x.gb.sizes() == x.v.sizes()
+                    && x.pending_b.numel() == 2 * nB && x.pending_s.numel() == 2 * nB
                     && x.ring_x.sizes() == x.ring.sizes() && x.ring_x2.sizes() == x.ring.sizes(), "state layout");
     TORCH_CHECK(x.weight_slow.numel() == x.weight.numel(), "the two route weights differ in length");
-    TORCH_CHECK(x.ev_x.numel() == x.ev_next.numel(), "event pool layout");
+    TORCH_CHECK(x.clocks.numel() == CL_FIELDS && x.alist.numel() == 2 * nB && x.acount.numel() == 4,
+                "clocks or active list layout");
     TORCH_CHECK(x.probe_col.numel() == p.n && (x.v_out.numel() == 0 || (x.v_out.size(1) == t_out
                     && x.v_out.size(2) == p.B)), "probe layout");
     TORCH_CHECK(x.g_out.numel() == 4 * x.v_out.numel() && (x.g_out.numel() == 0
@@ -269,31 +282,30 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
 void run(
     torch::Tensor ptr, torch::Tensor post, torch::Tensor weight, torch::Tensor weight_slow,
     torch::Tensor consts, torch::Tensor live, int delay, int T_max, int t_out, double v_graded,
-    int step0, torch::Tensor table, torch::Tensor v, torch::Tensor ge,
-    torch::Tensor gi, torch::Tensor gs, torch::Tensor gb,
-    torch::Tensor pending_b, torch::Tensor pending_s, torch::Tensor x_,
-    torch::Tensor x2, torch::Tensor ref, torch::Tensor frozen, torch::Tensor force_ptr,
-    torch::Tensor force_nrn, torch::Tensor ring, torch::Tensor ring_x, torch::Tensor ring_x2,
-    torch::Tensor ring_n, torch::Tensor head, torch::Tensor ev_next, torch::Tensor ev_k,
-    torch::Tensor ev_w, torch::Tensor ev_x, torch::Tensor ev_n, torch::Tensor probe_col,
-    torch::Tensor v_out, torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn,
-    torch::Tensor out_n, torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g,
-    torch::Tensor grad_col, torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w,
-    torch::Tensor grad_ws, torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col,
-    torch::Tensor eff,
+    int step0, int force_awake, torch::Tensor cell, torch::Tensor fam_id, torch::Tensor fam,
+    torch::Tensor v, torch::Tensor ge, torch::Tensor gi, torch::Tensor gs, torch::Tensor gb,
+    torch::Tensor pending_b, torch::Tensor pending_s, torch::Tensor x_, torch::Tensor x2,
+    torch::Tensor ref, torch::Tensor mask, torch::Tensor frozen, torch::Tensor force_ptr,
+    torch::Tensor force_lane, torch::Tensor force_bit, torch::Tensor ring, torch::Tensor ring_x,
+    torch::Tensor ring_x2, torch::Tensor ring_n, torch::Tensor acc, torch::Tensor probe_col, torch::Tensor v_out,
+    torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn, torch::Tensor out_n,
+    torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g, torch::Tensor grad_col,
+    torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w, torch::Tensor grad_ws,
+    torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
+    torch::Tensor pushed_of_eff, torch::Tensor clocks, torch::Tensor alist, torch::Tensor acount,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
-    const Tensors x{ptr, post, weight, weight_slow, consts, live, table, v, ge, gi, gs, gb,
-                    pending_b, pending_s, x_, x2, ref, frozen, force_ptr, force_nrn, ring, ring_x, ring_x2, ring_n, head,
-                    ev_next, ev_k, ev_w, ev_x, ev_n, probe_col, v_out, g_out, out_step, out_nrn, out_n,
-                    overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws,
-                    grad_pc, gdrive, plastic_col, eff};
+    const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
+                    gs, gb, pending_b, pending_s, x_, x2, ref, mask, frozen, force_ptr,
+                    force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
+                    drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
+                    plastic_col, eff, pushed_of_eff, clocks, alist, acount};
     const RuleIn in =
         rule_in(rule, (int)v.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);
     if (v.scalar_type() == torch::kFloat64)
-        run_typed<double>(x, delay, T_max, t_out, v_graded, step0, in);
-    else run_typed<float>(x, delay, T_max, t_out, v_graded, step0, in);
+        run_typed<double>(x, delay, T_max, t_out, v_graded, step0, force_awake, in);
+    else run_typed<float>(x, delay, T_max, t_out, v_graded, step0, force_awake, in);
 }
 
 // The device rule over one replicate's pair state, the entry the parity test drives.

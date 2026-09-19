@@ -45,9 +45,17 @@ class Clock:
     kernel_ms: list = field(default_factory=list)
     wall_ms: list = field(default_factory=list)
     rule_ms: list = field(default_factory=list)
+    context: object = None  # the last context prepared, for `gpu.split`; earlier ones are freed
 
     def wrap(self) -> None:
         ext = gpu.ext()
+        prepare = gpu.prepare
+
+        def prepared(*args: object, **kwargs: object) -> object:
+            self.context = prepare(*args, **kwargs)
+            return self.context
+
+        gpu.prepare = prepared
 
         def timed(fn: object, *, add: bool = False) -> object:
             def wrapped(*args: object) -> None:
@@ -266,16 +274,24 @@ def per_brain(clock: Clock, runs: int, ms: float) -> float:
 
 def asleep(brain: session.Session, stims: list) -> float:
     """The share of the session's lanes one delay block leaves exactly where it found them."""
-    # Part B's S4 skips a lane at a fixed point of the no-input map, which is exact: adding
-    # zero is the identity. The census reads the card's own f32 state before and after one
-    # block, every field, so a forced, driven or graded-fed lane counts as awake.
+    # The sleep skips a lane at a fixed point of the no-input map, which is exact; the census
+    # reads the card's own f32 state before and after one block, every field.
     before = brain.state.copy()
     brain.run(brain.p.delay, stims)
     after = brain.state
     same = torch.ones_like(before.v, dtype=torch.bool)
-    for name in ("v", "ge", "gi", "gs", "gb", "x", "x2", "ref", "pending_b", "pending_s"):
+    for name in ("v", "ge", "gi", "gs", "gb", "x", "x2", "ref"):
         same &= getattr(before, name) == getattr(after, name)
+    for name in ("pending_b", "pending_s"):  # both parities
+        same &= (getattr(before, name) == getattr(after, name)).all(0)
     return float(same.float().mean())
+
+
+def _shown(value: object) -> object:
+    """A row's value for the log: floats to four figures, a split's phases on one line."""
+    if isinstance(value, dict):
+        return ", ".join(f"{k} {v}" for k, v in value.items())
+    return f"{value:.4g}" if isinstance(value, float) else value
 
 
 def rows(tag: str) -> int:
@@ -313,6 +329,8 @@ def rows(tag: str) -> int:
         for b in (1, 8):
             session.Session(c, p, range(b)).run(ROW_MS, stims)
             got[f"whole brain {label}, B={b}, ms per brain-second"] = per_brain(clock, b, total)
+            split = gpu.split(clock.context)  # CTA 0's phases, us per block
+            got[f"whole brain {label}, B={b}, split"] = {k: round(v, 2) for k, v in split.items()}
     # the sleep census, one brain in f32: at rest, under sugar, and at rest again after it
     brain = session.Session(c, p, range(1))
     brain.run(ROW_MS)
@@ -333,14 +351,16 @@ def rows(tag: str) -> int:
         for op in ("ADD", "OR"):
             got[f"RED.{op}.64 {where}, per s"] = bench.reduction_rate(n, 64, op == "OR")
     for key, value in got.items():
-        shown = f"{value:.4g}" if isinstance(value, float) else value
+        shown = _shown(value)
         extra = f", {1000.0 / value:.0f}x real time" if "brain-second" in key else ""
         print(f"{key}: {shown}{extra}")
     Path(f"data/gpu-rows-{tag}.json").write_text(json.dumps(got, indent=1) + "\n")
     return 0
 
 
-def agree(ref: pd.DataFrame, got: pd.DataFrame, tolerance: float = HASH_READ_TOL) -> tuple[bool, float]:
+def agree(
+    ref: pd.DataFrame, got: pd.DataFrame, tolerance: float = HASH_READ_TOL
+) -> tuple[bool, float]:
     """The read rows equal in every column, with an explicit tolerance for historical floats."""
     if list(ref.columns) != list(got.columns) or len(ref) != len(got):
         return False, np.inf
@@ -405,10 +425,14 @@ def main() -> int:
     ap.add_argument("--grid", type=int, help="cap the cooperative grid at this many blocks")
     ap.add_argument("--hashes", metavar="TAG", help="hash and time the pinned stream slices")
     ap.add_argument("--against", metavar="TAG", help="the reference hashes to compare with")
-    ap.add_argument("--read-tol", type=float, default=HASH_READ_TOL,
-                    help="relative read tolerance for historical float-sum references only")
+    ap.add_argument(
+        "--read-tol",
+        type=float,
+        default=HASH_READ_TOL,
+        help="relative read tolerance for historical float-sum references only",
+    )
     ap.add_argument("--rule-cost", action="store_true", help="the rule's wall on the stream")
-    ap.add_argument("--rows", metavar="TAG", help="part B's S0 rows, written to data/")
+    ap.add_argument("--rows", metavar="TAG", help="part B's rows, written to data/")
     ap.add_argument("--device", choices=tuple(DEVICE), default="auto",
                     help="where the slices advance the rule: parallel.RULE_ON_DEVICE")  # fmt: skip
     args = ap.parse_args()

@@ -29,7 +29,7 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
 | `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `causal`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark`, `selection` |
 | `vision/` | Looming and the optic lobe | `encoders`, `waveform`, `graded`, `polarity` |
-| `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe` |
+| `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe and its byte matrix | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe`, `gpu_matrix` |
 
 `tests/` is flat, one file per module under test. Throwaway scripts live under `data/` and
 are outside the package.

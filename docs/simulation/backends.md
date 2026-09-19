@@ -3,67 +3,71 @@
 `learn2fly/core/cuda/kernel.cu` runs N brains over one graph in one cooperative launch, `gpu.launch(c, runs,
 state)`, which hands the device `State` back for a session to continue; `gpu.run_many(c,
 jobs)` prepares and launches from rest. Every run has its own `Params`, stimuli, duration,
-baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `x`, `x2`, `ref`, the ring
-with its two factors, the two pending slow-input arrays, the step count) is laid out
-(neuron, run) with runs contiguous, so a warp
-owns `32 / B` whole neurons and its lanes tile their runs, filling 30 of 32 lanes over 30
-consecutive words at six replicates where one neuron a warp filled 6; a batch wider than a
-warp keeps one neuron a warp with its lanes striding the runs. Runs are sorted by length so a
-step touches only the runs still live. The per-run constants every step reads sit in shared memory
-as struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline;
-`v_out` rows are the longest trial wide). Phase E walks `gpu.pushed`'s CSR, the edges a spike
-can push: a nonzero fast or slow weight (`lif.routed`) from a sender that can spike, 15.5% of
-the learning circuit's edges. A modulatory sender's fast weight is zero there, since the state
-`m` it fed has no reader, and the kernel keeps no `m`; the CPU kernel does. Phase E pushes one
-event per nonzero route, `EV_SLOW` marking the slow one, which carries the sender's second
-factor. The pushed CSR, the graded gather's inline weights and the plastic column maps are
-cached on the arrays `lif.routed` returns, which change with `ROUTES`. Weights are multiplied by per-run
-and per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph, and the
-per-neuron rules are a `(n, C, FIELDS)` table (`gpu.rule_tables`, `lif.rules`' fields) with one
-column per distinct rule set in the batch and a column index per run, so a fit batch uploads
-32 columns and a benchmark one. Slow-route events sum into `gb` or `gs` by their sign at the
-block's end; probes write `v_out` and `g_out` per step. A graded cell does not push: at a
-kernel-time block's first step it writes one drive per run to `State.gdrive`, and one block
-later each of its targets gathers that drive through its own CSR of graded in-edges
-(`gpu.graded_gather`) and adds it ahead of the step's own events, where the CPU kernel's queue
-puts it. Two APL cells were 94% of the learning circuit's event pool traffic before that.
-A launch ending inside a block stores the pending inputs without applying them early.
+baseline and probes; the state (`v`, `ge`, `gi`, `gs`, `gb`, `x`, `x2`, `ref`, the mask, the
+ring with its two factors, the two pending slow-input arrays by block parity, the step count)
+is laid out (neuron, run) with runs contiguous. Runs are sorted by length so a step touches
+only the runs still live. The per-run constants every step reads sit in shared memory as
+struct-of-arrays, the run's trial start among them (`Consts.trial0`, its own baseline; `v_out`
+rows are the longest trial wide). A spike's edges are `gpu.pushed`'s CSR, the edges it can
+push: a nonzero fast or slow weight (`lif.routed`) from a sender that can spike, 15.5% of the
+learning circuit's edges. A modulatory sender's fast weight is zero there, since the state `m`
+it fed has no reader, and the kernel keeps no `m`; the CPU kernel does. The pushed CSR, the
+graded gather's inline weights and the plastic column maps are cached on the arrays
+`lif.routed` returns, which change with `ROUTES`. Weights are multiplied by per-run and
+per-neuron factors at delivery, so `gain` and `inh_ratio` never copy the graph. The per-neuron
+rules are a `(n, C, FIELDS)` table on the host (`gpu.rule_tables`, `lif.rules`' fields) with
+one column per distinct rule set in the batch and a column index per run; the kernel reads
+`gpu.families`' split of it, four constants per (cell, column) and a family row of the decays,
+reversal and release terms, 8 to 11 rows a graph (`batch.h`). Slow-route inputs sum into `gb`
+or `gs` by their sign at the block's end; probes write `v_out` and `g_out` per step. A graded
+cell does not push: at a kernel-time block's first step it writes one drive per run to
+`State.gdrive`, and one block later each of its targets gathers that drive through its own
+CSR of graded in-edges (`gpu.graded_gather`) and adds it ahead of the step's own events,
+where the CPU kernel's queue puts it. A launch ending inside a block stores the pending inputs
+without applying them early.
 
 The loop advances `K = delay` steps per block on kernel time `Batch.step0 + t`, the first
 block of a continued launch ending at the next block boundary so the blocks are the CPU
-kernel's. Every input that lands inside a block comes from
-a spike at least `delay` steps old, so it already sits in the ring when the block starts.
-Phase E builds the block's inputs as per-neuron linked lists from the K ring slots and the
-forced raster, one block per (run, step) pair, one pool atomic per warp. Phase I loads each
-neuron's `v`, `g` and `ref` once, runs the K steps in registers with integration, threshold or forced-event detection, reset and event recording before
-delivery of that step's pending fast inputs, and stores once. Its per-step accumulators are
-indexed at run time and so live in local memory: a lane with no event in the block neither
-clears them nor reads them, and adding their zeros is what it skips. In f32 every sum is int64
-at 2^-40 nS (`batch.h` `Sum`), the pending inputs included, so a trajectory does not depend on
-the order phase E's atomics deliver events in: two processes, two batch widths and two launch
-splits give the same bits (`tests/test_gpu.py`). f64 keeps float sums in the pool's order,
-and its parity with the CPU kernel holds v to 1e-9, not to the bit. Two grid syncs per block instead of three per step,
-and one pass over the state per 18 steps instead of 18. Float64 parity is established for the
-cases in `tests/test_gpu.py`, among them a driven cell whose forced spike lands on its own
-threshold crossing. Float32 is the production precision. Individual spike trains can
-diverge even when the tested gate outcomes agree.
+kernel's. A spike at step t lands `delay` steps on, at the same offset of the next block, so
+its edges scatter into the next block's inbox while the current block reads its own: `acc`
+holds a lane's inputs per step and route, summed by atomic adds, and the lane's mask word
+flags the entries it must read, its forced steps and its pending routes. In f32 every sum is
+int64 at 2^-40 nS (`batch.h` `Sum`), the pending inputs included, so a trajectory does not
+depend on the order the atomics land in: two processes, two batch widths, two launch splits and
+a run with every lane forced awake give the same bits (`tests/test_gpu.py`). f64 sums doubles
+in the atomics' order, and its parity with the CPU kernel holds v to 1e-9, not to the bit.
+The ring carries only the spikes delivered at or after a launch's end, and the next launch's
+prologue expands them with the efficacy then in force, which is where host updates and the
+rule's finish land. Per block each CTA scans its chunks of lanes, one mask word per lane, ORs
+the next block's forced bits from the raster bucketed by block (`gpu.bucketed`), and appends
+the active lanes to the block's list; after a grid barrier every CTA integrates an equal slice
+of that list, PLAIN lanes (`v`, `ge`, `gi`, `ref`; 98% of the whole brain) and FULL lanes
+(the slow conductances, the resources, the drive, the probe and the graded push) through
+two `__noinline__` functions whose arithmetic is the same to the bit, scatters the spikes its
+lanes made as (spike, edge) pairs balanced over the CTA, and arrives at the second barrier.
+A lane is active when its mask holds the awake bit its last integration left, an input or a
+forced step, when its cell has a role (a probe, a driven cell, a graded sender, or a graded
+target whose run's drive is nonzero), and it sleeps when its last step was the identity on it
+with no input: the no-input map is autonomous, so a skipped block is the identity too. At
+`PARAMS` 88% of the whole brain's lanes sleep at rest and 60% under sugar. `L2F_AWAKE=1`
+integrates every lane every block for the check. Float64 parity is established for the cases
+in `tests/test_gpu.py`, among them a driven cell whose forced spike lands on its own threshold
+crossing. Float32 is the production precision. Individual spike trains can diverge even when
+the tested gate outcomes agree.
 
-An active-set pass was tried and dropped: 94% of neurons receive some input within a second of
-the gate's stimuli, so skipping quiet neurons bought nothing on this graph. `benchmarks.md` has
-the phase timings that led to the blocked design.
+A block is a chain of dependent memory round trips of about 0.7 us each, the scan, the list,
+the state, the graded gather, the queue and the edges, plus the two barriers, so a sparse block
+costs 10 to 20 us whatever its activity; `gpu.split` reads CTA 0's phase clocks. `step_loop`
+runs one CTA of 512 threads per SM at 128 registers, so the lanes spill nothing and the shared
+allocation leaves L1 room for the rest (`tests/test_gpu.py` pins both); `L2F_GRID` caps the
+grid for `gpu_probe.py --grid`, and `gpu.ext().blocks(f64)` reports the grid a build resolves to.
 
-Registers set the cooperative grid. `step_loop` carries `__launch_bounds__(BLOCK, PER_SM)` so
-ptxas fits `PER_SM` blocks of 256 threads in an SM's 65,536 registers rather than letting the
-integrate phase's live range decide; the grid is that many blocks per SM, capped below by
-`L2F_GRID` for the scan in `gpu_probe.py --grid`. `gpu.ext().blocks(f64)` reports what a build
-resolves to, which is the number to read first when a kernel edit changes the wall.
-
-The depression resources `x` and `x2` are two more registers per neuron in phase I, recovered
-every step and released at spike time. The ring holds both factors beside each sender, phase E
-copies the route's onto every event, and phase I multiplies it in last, in `lif.launch`'s
-float order. A run
-past its spike cap, ring cap or event pool comes back censored in its slot, its records to
-that time kept, and the rest of the batch completes. A censored row leaves `State.step` -1,
+The depression resources `x` and `x2` are two more registers per FULL lane, recovered every
+step and released at spike time; the ring holds both factors beside each sender, and the
+scatter multiplies the route's in last, in `lif.launch`'s float order. A run past its spike
+cap or ring cap comes back censored in its slot, its records to that time kept, and the rest of
+the batch completes. The inbox is 592 B per (cell, run), so a launch holds at most
+`gpu.max_runs` runs, 40 whole brains or 400 circuit brains under `INBOX_BUDGET`. A censored row leaves `State.step` -1,
 as an uneven batch does, so no launch continues that state. The spike cap per run is
 `RECORD_BUDGET` over the launch's runs, so a caller whose runs fire millions of spikes
 launches fewer at a time (`parallel.run_many`'s `batch`).
@@ -131,15 +135,15 @@ a card, and what a watched rule needs.
 
 `gpu.prepare(c, runs, state)` builds a `Context`: the rule table, the whole experience's
 raster as a `(B, steps + 1)` table of global offsets into one `force_nrn`, the light drive,
-the terminal mask, the probe and drive columns, the efficacy and every pool and output buffer,
-uploaded or allocated once. `gpu.launch(c, runs, context=ctx, window=(a, b), eff_updates=...)`
+the terminal mask, the probe and drive columns, the efficacy, the inbox and every output
+buffer, uploaded or allocated once. `gpu.launch(c, runs, context=ctx, window=(a, b), eff_updates=...)`
 then runs steps `[a, b)` of it: the window's raster and drive are contiguous slices made on
 the device, `live` a view, and the rule's changed efficacies (`Rule.updates`, per run in the
 caller's order) one index put into the resident `eff`. The per-run `Consts` differ between
 windows only in `steps` and `trial0`, and a chunked experience takes three shapes of those at
 most (before its trial, across it, after), so the context keeps the packed struct per shape.
-The event lists' generation tag is the block's own kernel time, so a head an earlier launch
-left behind reads as empty and no launch clears the `(n, B)` array. A launch on a context
+Each lane clears the inbox entries it reads, so the inbox is empty at every launch's end and no
+launch clears it; the mask's role and kind bits are set per context. A launch on a context
 reads nothing off the `runs` it is passed, so a session cuts them per window only for this
 process's kernel. Three copies come back per launch, the counts and flags, the records they size, and one
 buffer holding `v` and the four conductances, and each run's slice is cut on the host. A launch
