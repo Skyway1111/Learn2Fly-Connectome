@@ -71,7 +71,9 @@ bias, from methyl salicylate's -2.00 to 2,3-butanedione's +1.79.
 
 Every arm runs a frozen-plasticity twin: the same rule at the same rest with both gains zero, on
 the same stimuli and seeds. Its strengths never move, and its rasters are the live individual's,
-so Delta d = d - d(twin) isolates the learned efficacy. At the naive tests Delta d is 0.00 in 11 of
+so Delta d = d - d(twin) isolates the learned efficacy. The twin is the second half of the live
+rule's replicates, `Rule.live` False, and runs in the live individuals' session, so every launch
+carries both (benchmarks.md, part B's A3). At the naive tests Delta d is 0.00 in 11 of
 12 individuals and 0.09 in one, the rest's own tonic writing.
 
 ## The stream at the candidate

@@ -317,6 +317,38 @@ def test_small_graph_closed_forms_hold_in_both_precisions(fan_in: Callable) -> N
         assert pairs(out[-1]).count((at, 2)) == 1  # the collision is one event on both kernels
 
 
+def test_a_lane_past_the_line_s_slots_spills_exactly() -> None:
+    """Forty senders each forced at its own step of one block onto one cell: the target's
+    line holds seven keys and the rest land in the dense entries, on both kernels."""
+    import pandas as pd  # noqa: PLC0415 - the graph's table
+
+    from learn2fly.core import connectome  # noqa: PLC0415 - built by hand, past the fixture's shape
+
+    k = 40  # 20 excitatory then 20 inhibitory senders, at 40 distinct (step, route) keys
+    assert k > 5 * gpu.SLOTS
+    c = connectome.Connectome(
+        np.arange(k + 2).clip(max=k), np.full(k, k, np.int32),
+        np.array([300.0] * 20 + [-300.0] * 20, np.float32),
+        pd.DataFrame({"bodyId": range(k + 1), "type": "none",
+                      "nt": ["acetylcholine"] * 20 + ["gaba"] * 20 + ["acetylcholine"]}),
+        np.full(k + 1, lif.R_X_N / 0.075),
+    )  # fmt: skip
+    stims = [Stimulus(np.array([i]), FORCE_EVERY_STEP, 10.0 + (i % 18) * P.dt,
+                      10.0 + (i % 18 + 1) * P.dt) for i in range(k)]  # fmt: skip
+    stims += [Stimulus(np.array([i]), FORCE_EVERY_STEP, 12.0 + (i % 18) * P.dt,
+                       12.0 + (i % 18 + 1) * P.dt) for i in range(k)]  # fmt: skip
+    job = lif.Job(c, lif.Params(gain=0.05), 60.0, stims, 0, [k])
+    want = cpu(job)
+    assert want.g[0, 0].max() > 0 and want.g[0, 1].max() > 0  # both routes reached the target
+    for precision in ("f64", "f32"):
+        got = gpu.run_many(c, [job] * 3, precision=precision)
+        for run in got:
+            assert pairs(run) == pairs(want)
+            tol = 1e-12 if precision == "f64" else 1e-4  # f32 against the f64 CPU
+            assert np.abs(run.v - want.v).max() <= tol
+            assert np.abs(run.g - want.g).max() <= tol
+
+
 def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
     fan_in: Callable,
     monkeypatch: pytest.MonkeyPatch,
@@ -562,7 +594,7 @@ def test_the_kernel_keeps_its_registers_and_its_lanes_spill_nothing() -> None:
     }
     assert registers["_Z9step_loopIfEv5BatchIT_E"] == 128
     assert registers["_Z9step_loopIdEv5BatchIT_E"] == 128
-    lanes = {"_Z4laneIfLb0EEvR4SmemIT_Eiiiiii": (0, 0), "_Z4laneIfLb1EEvR4SmemIT_Eiiiiii": (0, 0)}
+    lanes = {"_Z4laneIfLb0EEvR4SmemIT_Ei": (0, 0), "_Z4laneIfLb1EEvR4SmemIT_Ei": (0, 0)}
     for name, budget in lanes.items():
         assert spills[name] <= budget, (name, spills[name])
     for name, at in spills.items():

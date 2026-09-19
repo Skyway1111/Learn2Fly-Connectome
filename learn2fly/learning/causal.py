@@ -312,12 +312,14 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
 def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
     ptr_b, t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label,
     dose, consts, prot, tag, latent, wp, sweep, touched, coin, reads, n_reads, hits, n_hits,
-    bounds,
+    bounds, live,
 ):  # fmt: skip
-    """Every replicate's record over every row block, `ptr_b` its events, one thread each."""
+    """Every live replicate's record over every row block, `ptr_b` its events, one thread each."""
     parts = bounds.size - 1
     for job in prange((ptr_b.size - 1) * parts):
         b, q = job // parts, job % parts
+        if not live[b]:  # a frozen twin: no event and no sweep, so nothing moves
+            continue
         a, z = ptr_b[b], ptr_b[b + 1]
         _observe(
             t[a:z], kind[a:z], row[a:z], t1, k[b], tk[b], dop[b], g[b], ip3[b], camp[b],
@@ -356,13 +358,15 @@ class CausalRule(Rule):
 
     @property
     def frozen(self) -> bool:
-        """Zero gains freeze strengths only when no column can retrieve a different latent."""
+        """Zero gains freeze strengths only when no live column can retrieve a different latent."""
+        if not self.live.any():
+            return True
         if not super().frozen:
             return False
         retrieves = self.by_col[:, KEYS.index("rho")] > 0
         if not retrieves.any():
             return True
-        initialized = ~np.isnan(self.latent) & retrieves
+        initialized = ~np.isnan(self.latent) & retrieves & self.live[:, None, None]
         return not initialized.any() or not ((self.latent != self.pairs()) & initialized).any()
 
     @property
@@ -421,7 +425,7 @@ class CausalRule(Rule):
             ptr_b, t, kind, row, t1, self.k, self.tk, self.dop, self.g, self.ip3, self.camp,
             self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target, comp.label,
             comp.dose, self.by_col, self.prot, self.tag, self.latent, self.wp, sweep, self.touched,
-            self.coin, log, n_reads, self.hits, self.n_hits, bounds,
+            self.coin, log, n_reads, self.hits, self.n_hits, bounds, self.live,
         )  # fmt: skip
 
     def device_view(self) -> plasticity.DeviceView:

@@ -7,22 +7,22 @@
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
     torch::Tensor ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
         gs, gb, pending_b, pending_s, x, x2, ref, mask, frozen, force_ptr, force_lane, force_bit,
-        ring, ring_x, ring_x2, ring_n, acc, probe_col, v_out, g_out, out_step,
+        ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
         grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, clocks, alist, acount;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
-// arrays, the KC trace and its stamp, the strengths, the causal rule's three M2 arrays, then
-// fired, rule_row, the dose CSR, the edge CSR, the shares, the constants, the collocation
-// table, the first labelled edges, then the dose groups' maps, state and event buffers, and
+// arrays, the KC trace and its stamp, the strengths, the causal rule's three M2 arrays, the
+// runs the rule writes, then fired, rule_row, the dose CSR, the edge CSR, the shares, the
+// constants, the collocation table, the first labelled edges, then the dose groups' maps, state and event buffers, and
 // last the bulk pass's epoch table and base epochs. Empty when the launch carries no rule; the
 // M2 arrays, the table and the edges are empty under the timing rule, and the groups' nine when
 // the rule is not factored. `bulk` hands the epoch table to the kernel; the per-block path
 // leaves it null.
 enum RuleArg {
     R_DOP, R_G, R_IP3, R_CAMP, R_ER, R_ALPHA, R_BETA, R_TS, R_COIN, R_K, R_TK, R_W,
-    R_PROT, R_TAG, R_LATENT,
+    R_PROT, R_TAG, R_LATENT, R_LIVE,
     R_FIRED, R_DAN_ANY, R_ROW, R_DOSE_PTR, R_DOSE_DAN, R_DOSE_COL, R_DOSE_AMT, R_EDGE_PTR,
     R_EDGE_OF,
     R_SHARE, R_CONSTS, R_COLLOCATION, R_FIRST,
@@ -84,6 +84,7 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
                         && r[R_CACHE].numel() == r[R_DOP].numel() * PC_FIELDS,
                     "dose group layout");
     }
+    out.live = r[R_LIVE].data_ptr<int>();
     out.pairs.k = r[R_K].data_ptr<double>();
     out.pairs.tk = r[R_TK].data_ptr<double>();
     out.pairs.N = (int)r[R_DOP].size(1);
@@ -109,6 +110,7 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
     out.camp_on = camp_on;
     out.ip3_on = ip3_on;
     TORCH_CHECK(r[R_DOP].size(0) == B && r[R_W].size(0) == B && r[R_FIRED].size(1) == B
+                    && r[R_LIVE].numel() == B
                     && r[R_K].size(1) == out.pairs.N && r[R_SHARE].size(0) == out.E
                     && r[R_SHARE].size(1) == out.pairs.C
                     && (out.causal ? r[R_CONSTS].size(0) == out.pairs.C && r[R_CONSTS].size(1) == 28
@@ -206,6 +208,8 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.ring_n = x.ring_n.data_ptr<int>();
     p.cap_ring = (int)x.ring.size(2);
     p.acc = x.acc.data_ptr<S>();
+    p.front = reinterpret_cast<unsigned long long*>(x.front.data_ptr<int64_t>());
+    p.bitmap = reinterpret_cast<unsigned long long*>(x.bitmap.data_ptr<int64_t>());
     p.alist = x.alist.data_ptr<int>();
     p.acount = x.acount.data_ptr<int>();
     p.probe_col = x.probe_col.data_ptr<int>();
@@ -233,6 +237,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.clocks = reinterpret_cast<unsigned long long*>(x.clocks.data_ptr<int64_t>());
     p.rule = rule;
     const int64_t nB = (int64_t)p.n * p.B;
+    p.bwords = (int)((nB + 63) / 64);
     TORCH_CHECK((size_t)x.consts.nbytes() == sizeof(Consts<T>) * p.B, "consts layout mismatch");
     TORCH_CHECK((p.plastic_col == nullptr) == (p.eff == nullptr)
                     && (p.eff == nullptr || (x.plastic_col.numel() == x.weight.numel()
@@ -245,7 +250,9 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     TORCH_CHECK(p.K >= 1 && p.K <= KBITS, "delay must be 1..KBITS steps");
     TORCH_CHECK(x.ring.size(1) == p.R_ring, "ring layout");
     const int nblocks = (step0 % delay + T_max + delay - 1) / delay;
-    TORCH_CHECK(x.acc.numel() == 2 * nB * 2 * delay && x.mask.numel() == 2 * nB, "inbox layout");
+    TORCH_CHECK(x.acc.numel() == 2 * nB * 2 * delay && x.mask.numel() == 2 * nB
+                    && x.front.numel() == 2 * nB * LINE && x.bitmap.numel() == 2 * p.bwords,
+                "inbox layout");
     TORCH_CHECK(x.force_ptr.numel() == nblocks + 1 && x.force_lane.numel() == x.force_bit.numel(),
                 "forced raster layout");
     TORCH_CHECK(x.cell.size(0) == p.n && x.cell.size(2) == CELL_FIELDS && x.fam_id.size(0) == p.n
@@ -287,7 +294,8 @@ void run(
     torch::Tensor pending_b, torch::Tensor pending_s, torch::Tensor x_, torch::Tensor x2,
     torch::Tensor ref, torch::Tensor mask, torch::Tensor frozen, torch::Tensor force_ptr,
     torch::Tensor force_lane, torch::Tensor force_bit, torch::Tensor ring, torch::Tensor ring_x,
-    torch::Tensor ring_x2, torch::Tensor ring_n, torch::Tensor acc, torch::Tensor probe_col, torch::Tensor v_out,
+    torch::Tensor ring_x2, torch::Tensor ring_n, torch::Tensor acc, torch::Tensor front,
+    torch::Tensor bitmap, torch::Tensor probe_col, torch::Tensor v_out,
     torch::Tensor g_out, torch::Tensor out_step, torch::Tensor out_nrn, torch::Tensor out_n,
     torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g, torch::Tensor grad_col,
     torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w, torch::Tensor grad_ws,
@@ -297,7 +305,8 @@ void run(
     double sweep_ms, int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
                     gs, gb, pending_b, pending_s, x_, x2, ref, mask, frozen, force_ptr,
-                    force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
+                    force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, front, bitmap,
+                    probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
                     drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
                     plastic_col, eff, pushed_of_eff, clocks, alist, acount};
     const RuleIn in =

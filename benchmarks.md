@@ -817,3 +817,56 @@ for the S1 kernel run from its worktree in the same session and the 467 s record
 bulk pass; 10% short of the plan's 5 min, with the host's rule and replay now the larger share.
 Every metric and verdict line reproduces the S1 kernel's arm; the first run of this arm did
 not, which is how the two width faults above the CTA's 512 threads were found (gpu-findings.md).
+
+A3, 2026-09-19: the live individuals and their frozen twins run in one 24-run session
+(`benchmark.rule_at(twin=True)`). The twin is the rule's second half of replicates with
+`Rule.live` False, which the host loop, the kernel's rule phase, the bulk replay and the finish
+skip, so its strengths and efficacy hold their start while it takes every launch beside its
+individual on the same rasters. A probe fork wider than a launch, 22 cues at 24 runs, runs as
+two forks from one state. The arm takes 302 s (`data/benchmark-19a-a3.log`, from a worktree
+at this change alone) against S5's 330 s, every metric, table and verdict line identical to
+S5's log. The pinned slices are unchanged in bytes and walls (`--hashes a3 --against s4e`),
+since a rule that is wholly live or wholly frozen takes the path it took, and
+`tests/test_rule_device.py` holds a mixed batch bit for bit against its two separate sessions
+on the bulk, per-block and host rule paths for both rule families.
+
+The compact inbox, 2026-09-19, the open experiment the S4 rows named. A sugar block at eight
+brains delivers 342,585 events from 2,048 spikes onto 107,432 lanes at 303,805 distinct (lane,
+step, route) entries, and L2 allocates by 128 B line, so the dense inbox's 288 B per lane spread
+those entries over some 200,000 lines a parity, past the 64 MB L2 with the state; the lanes read
+their entries from DRAM at 805 us a block. Of the touched lanes 88.6% carry at most six entries
+under sugar and 93.3% at rest (`--rows` census scripts, kept out of the tree). Each lane now
+owns a 64 B line per parity (`batch.h` `front`): a keys word of six 6-bit (step, route) keys
+claimed by CAS in arrival order and a sum behind each; a seventh key spills to the dense entry,
+flagged in the mask's low bits, and a bitmap bit per lane tells the scan the lane has input.
+Every sum is still an order-free int64, and which place a key lands in changes no sum. The lane
+reads its line with its state and walks a 3-bit slot table per route through the steps; the
+spill's entry sits behind a branch a warp skips unless one of its lanes spilled. `--hashes inbox
+--against s4e` and `gpu_matrix inbox --against s4d` are byte-identical on every slice and all
+sixteen workloads (`data/gpu-hashes-inbox.log`, `data/gpu-matrix-inbox.log`); tier 1 is green
+with both f32 lanes at 0 spill bytes, and `tests/test_gpu.py` holds a cell taking forty keys in
+one block against the CPU on both kernels. Rows from `--rows inbox` (`data/gpu-rows-inbox.log`):
+
+| Row | S3 + S4 | Compact inbox |
+|---|---:|---:|
+| Circuit, 1 brain | 119x | 119x |
+| Circuit, 12 / 24 / 96 brains | 711x / 1,238x / 1,606x | 775x / 1,143x / 1,376x |
+| Whole brain at rest, 1 / 8 brains | 77x / 195x | 72x / 181x |
+| Whole brain under sugar, 1 / 8 brains | 58x / 13x | 53x / 52x |
+| Pinned slices, M0 / M1 / each twin | 14.7 / 15.7 / 6.3 s | 14.4 / 15.4 / 6.0 s |
+
+The 19A candidate arm on this kernel takes 297 s (`data/benchmark-19a-inbox.log`), every line
+identical to the record apart from the wall. The L2-bound row is 4x faster: a sugar block at
+eight brains went from 1,086 us to 273 us, its
+lanes from 805 to 101 us and its scatter from 221 to 69 us; the barrier, 77 us, now carries the
+scatter's imbalance, the next cut there. The other rows sit 0 to 9% under S4 on the whole brain
+and the circuit at 24 brains, within the 10% drift between processes on the single-brain rows
+and consistent in sign, and 14% under it on the circuit at 96 brains, which is issue-bound and
+pays the slot table's shifts and compares per step. The first build cost more: a bitmap word
+read by every thread queued on the few L2 slices that hold the 20 KB array, 36 us of scan a
+block at eight brains at rest against 19 before, and the spill's dense address computed every
+step took the 96-brain circuit to 1,315x; one word per warp shuffled and the spill behind a
+warp-uniform branch gave the rows above. The lane's register budget is the other cost, in
+gpu-findings.md: the inbox's table and flags took the PLAIN lane from 72 to 80 registers and the
+FULL lane to the 128 cap before the flags moved into the table and the block's constants into
+shared memory.

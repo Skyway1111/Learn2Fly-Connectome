@@ -185,6 +185,57 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
         assert np.abs(got - want).max() <= TOL * max(1.0, np.abs(want).max())
 
 
+@pytest.mark.parametrize("name", ["timing", "latent"])
+@pytest.mark.parametrize("on_device", [None, True, False], ids=["bulk", "phase", "host"])
+def test_frozen_twins_in_the_live_batch_match_their_own_sessions(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, name: str,
+    on_device: bool | None,
+) -> None:  # fmt: skip
+    """A rule whose second half is frozen twins (`live` False) in one launch with the live
+    half: the live runs reproduce a live session and the twins a frozen one, bit for bit,
+    with the rule in bulk, in a phase every block, and on the host."""
+    from learn2fly.core import parallel, session  # noqa: PLC0415 - the switch and the session
+    from learn2fly.learning import conditioning, learning  # noqa: PLC0415 - as above
+    from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+
+    monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+    circ = conditioning.circuit(full)
+    p, ms, seeds = reflexes.PARAMS, 300.0, 3
+    comp = learning.comps(full, circ)
+    head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 100.0, None, p)
+    spec = None if name == "timing" else CAUSAL[name]
+    still = {**(spec or plasticity.RULE), "eta_a": 0.0, "eta_e": 0.0}
+    launch_ms = p.delay if on_device else None  # the phase lines up with the host at one block
+
+    def run(rule: plasticity.Rule, runs: list[int]) -> tuple[plasticity.Rule, list]:
+        brain = session.Session(circ.sub, p, runs, rule)
+        got = brain.run(ms, learning.tonic_stimuli(comp, circ.sub.n, ms, head), launch_ms=launch_ms)
+        got += brain.run(ms, learning.tonic_stimuli(comp, circ.sub.n, ms, []), launch_ms=launch_ms)
+        return brain.rule, got
+
+    live, got_live = run(plasticity.Rule.new(comp, seeds, rule=spec), list(range(seeds)))
+    twin, got_twin = run(plasticity.Rule.new(comp, seeds, rule=still), list(range(seeds)))
+    both = plasticity.Rule.new(comp, 2 * seeds, rule=spec)
+    both.live[seeds:] = False
+    assert twin.frozen and not both.frozen and not live.frozen
+    mixed, got_mixed = run(both, list(range(seeds)) * 2)
+    assert (np.abs(live.w - plasticity.W_START) > 1e-6).any()  # the experiences moved strengths
+    assert np.array_equal(twin.w, np.full_like(twin.w, plasticity.W_START))
+    want = [*got_live[:seeds], *got_twin[:seeds], *got_live[seeds:], *got_twin[seeds:]]
+    for a, b in zip(want, got_mixed, strict=True):  # each experience: the live runs, then the twins
+        assert np.array_equal(a.neuron, b.neuron)
+        assert np.array_equal(a.t_ms, b.t_ms)
+    assert np.array_equal(mixed.w[:seeds], live.w)
+    assert np.array_equal(mixed.w[seeds:], twin.w)
+    assert np.array_equal(mixed.factors[:seeds], live.factors)
+    assert np.array_equal(mixed.factors[seeds:], twin.factors)
+    for field in ("dop", "g", "ip3", "k", "tk", "ts"):
+        assert np.array_equal(getattr(mixed, field)[:seeds], getattr(live, field)), field
+        assert np.array_equal(getattr(mixed, field)[seeds:], getattr(twin, field)), field
+    both.live[:] = False
+    assert both.frozen
+
+
 @pytest.mark.parametrize(("name", "sweep_ms"),
                          [*((name, np.inf) for name in CAUSAL), ("production, m 0", 50.0)])  # fmt: skip
 def test_the_causal_rule_in_the_kernel_matches_its_numba_loop(

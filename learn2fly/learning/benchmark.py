@@ -278,11 +278,15 @@ def start_of(rule: dict) -> float:
     return bank.rest_of(rule, bank.scale())
 
 
-def rule_at(comp: plasticity.Compartments, seeds: int, spec: dict, *, frozen: bool) -> Rule:
-    """`spec` at its rest; the frozen twin keeps the same start with both gains zero."""
-    rule = Rule.new(comp, seeds, "wt", {**spec, "eta_a": 0.0, "eta_e": 0.0} if frozen else spec)
+def rule_at(comp: plasticity.Compartments, seeds: int, spec: dict, *, frozen: bool = False,
+            twin: bool = False) -> Rule:  # fmt: skip
+    """`spec` at its rest. `frozen` keeps that start with both gains zero; `twin` adds each
+    individual's frozen twin as replicate `seeds` on, so both halves share every launch."""
+    rule = Rule.new(comp, seeds * (1 + twin), "wt",
+                    {**spec, "eta_a": 0.0, "eta_e": 0.0} if frozen else spec)  # fmt: skip
     own = {k: v for k, v in causal.rests(spec).items() if k != "g4"} if "form" in spec else {}
     bank.start_at(rule, own, start_of(spec))
+    rule.live[seeds:] = False
     return rule
 
 
@@ -306,11 +310,16 @@ def individuals(  # noqa: PLR0913 - the circuit, the rules, the rule, the cues a
     circ: conditioning.Circuit, p: Params, rule: Rule, presented: dict[str, interference.Cue],
     seeds: int, first: int, name: str,
 ) -> Runner:  # fmt: skip
-    """`seeds` individuals from seed `first` after the tonic run-in, every cue registered."""
+    """`seeds` individuals from seed `first` after the tonic run-in, every cue registered; a
+    twinned rule (`rule_at`) runs each individual's frozen twin beside it as run `seeds` on."""
     listed = list(presented.values())
-    runner = Runner(circ, p, seeds, rule, listed[0].cells, circ.dans, GEOMETRY, name, cues=listed,
-                    weak_hz=0.0, weak_cells=np.empty(0, np.int64))  # fmt: skip
-    runner.brain = session.Session(circ.sub, p, range(first, first + seeds), rule)
+    copies, spare = divmod(rule.w.shape[0], seeds)  # 2 with the twins, on their seeds' rasters
+    if spare or copies not in (1, 2):
+        msg = f"{name}: a rule of {rule.w.shape[0]} replicates for {seeds} individuals"
+        raise ValueError(msg)
+    runner = Runner(circ, p, seeds * copies, rule, listed[0].cells, circ.dans, GEOMETRY, name,
+                    cues=listed, weak_hz=0.0, weak_cells=np.empty(0, np.int64))  # fmt: skip
+    runner.brain = session.Session(circ.sub, p, list(range(first, first + seeds)) * copies, rule)
     ms = learning.RUN_IN_MS
     if any(s.censored for s in runner.brain.run(ms, runner.background(rule.comp, circ.sub.n, ms))):
         msg = f"{name}: the tonic run-in censored"
@@ -326,17 +335,21 @@ def run(runner: Runner, steps: Sequence[Step], code: Codes, dans: dict[str, np.n
         if step.kind == "rest":
             runner.brain.run(REST_MS, runner.background(comp, n, REST_MS))
         elif step.kind == "probe":  # a snapshot branch: the fork's writes never reach the stream
-            main = runner.brain
-            runner.fork(len(step.cues))
-            runner.tonic = step.condition != "silent"
-            runner.context = context if step.condition == "context" else None
-            try:
-                runner.trial(list(step.cues), "probe",
-                             cells=[code.cells[k] for k in step.cues],
-                             stream=f"probe {step.label}", whole=False, label=step.label,
-                             outcome="none")  # fmt: skip
-            finally:
-                runner.brain, runner.branches, runner.tonic, runner.context = main, 1, True, None
+            main, trials = runner.brain, runner.trials
+            per = max(parallel.max_runs(runner.circ.sub) // main.runs, 1)  # cues a launch holds
+            for at in range(0, len(step.cues), per):  # one probe trial, in forks a launch holds
+                group = step.cues[at : at + per]
+                runner.fork(len(group))
+                runner.tonic = step.condition != "silent"
+                runner.context = context if step.condition == "context" else None
+                runner.trials = trials
+                try:
+                    runner.trial(list(group), "probe", cells=[code.cells[k] for k in group],
+                                 stream=f"probe {step.label}", whole=False, label=step.label,
+                                 outcome="none")  # fmt: skip
+                finally:
+                    runner.brain, runner.branches, runner.tonic, runner.context = main, 1, True, None
+            runner.trials = trials + 1
         else:
             key, pair = step.cues[0], step.kind == "pair"
             if pair:
@@ -828,7 +841,7 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
     c: connectome.Connectome, circ: conditioning.Circuit, p: Params, seeds: int, arm: Arm,
     code: Codes, named: set[str], readouts: dict,
 ) -> tuple[learning.Bounds, pd.DataFrame, pd.DataFrame]:  # fmt: skip
-    """One arm: its readout's naive cohort where none is cached, then the live and twin streams."""
+    """One arm: its readout's naive cohort where none is cached, then the live and twin stream."""
     load, novel, context = draw()
     table, run_circ = configured(circ, arm)
     comp = learning.comps(c, run_circ)
@@ -850,17 +863,21 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
                                   code, dans, drive))  # fmt: skip
             readouts[key] = calibrate(naive), naive
         readout, naive = readouts[key]
-        got = {}
-        for twin in (False, True):
-            rule = rule_at(comp, seeds, arm.rule, frozen=twin)
-            start, name = rule.w.copy(), f"{arm.name}{' twin' if twin else ''}"
-            runner = individuals(run_circ, p, rule, cues(run_circ, named, code, arm.jitter), seeds,
-                                 0, name)  # fmt: skip
-            got[twin] = run(runner, steps, code, dans, drive)
+        # The live individuals and their frozen twins in one session, so every launch carries
+        # both halves (part B's A3); a twin's rows come back under its own seed.
+        rule = rule_at(comp, seeds, arm.rule, twin=True)
+        start = rule.w.copy()
+        runner = individuals(run_circ, p, rule, cues(run_circ, named, code, arm.jitter), seeds,
+                             0, arm.name)  # fmt: skip
+        frame = run(runner, steps, code, dans, drive)
+        twins = frame.seed >= seeds
+        got = {False: frame[~twins],
+               True: frame[twins].assign(seed=frame.seed[twins] - seeds,
+                                         block=f"{arm.name} twin")}  # fmt: skip
+        for twin, name in ((False, arm.name), (True, f"{arm.name} twin")):
             rows += learning.frame_bounds(got[twin], name)
-            if twin:
-                rows.append((f"{name}: the frozen twin's strengths never move",
-                             bool(np.array_equal(runner.brain.rule.w, start))))  # fmt: skip
+        rows.append((f"{arm.name} twin: the frozen twin's strengths never move",
+                     bool(np.array_equal(runner.brain.rule.w[seeds:], start[seeds:]))))  # fmt: skip
     print(f"\nthe readout, {arm.name}: naive mean and SD of each type's evoked spikes over "
           f"{naive.cue.nunique()} odours and {seeds} individuals, {readout.mean} and "
           f"{readout.sd}; d's centre {readout.center:.3f}, scale {readout.scale:.3f}")  # fmt: skip

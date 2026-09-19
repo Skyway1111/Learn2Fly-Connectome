@@ -60,8 +60,10 @@ KBITS = 18  # batch.h: delay steps a block holds at most; the mask has 3 K + 6 b
 # batch.h's mask bits above the steps: the pending routes, awake, and the static three
 M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL = (1 << b for b in (56, 57, 58, 59))
 M_STATIC = M_ALWAYS | M_GTARGET | M_FULL
-# The inbox is 592 B per (cell, run) at delay 18: two parities of 2 x 18 int64 sums and a mask.
-# A launch stays under this, so `max_runs` is 40 whole brains or 400 circuit brains.
+SLOTS, LINE = 6, 8  # batch.h: keys a lane's inbox line holds, and the line's words, 64 B
+# The inbox is 720 B per (cell, run) at delay 18: two parities of a 64 B line, 2 x 18 int64
+# dense entries and a mask. A launch stays under this, so `max_runs` is 36 whole brains or 360
+# circuit brains.
 INBOX_BUDGET = 4 << 30
 # batch.h's family and per-cell fields, in lif.rules' names
 # batch.h's Clock: what a launch's CTA 0 times, in nanoseconds summed per block
@@ -391,7 +393,8 @@ def tile(state: State, branches: int) -> State:
 
 def max_runs(n: int, delay_steps: int = 18) -> int:
     """Runs a launch on `n` cells may hold: MAX_RUNS, or fewer where the inbox would pass its budget."""
-    return int(min(MAX_RUNS, INBOX_BUDGET // (n * (2 * 2 * delay_steps * 8 + 16))))
+    per = 2 * (2 * delay_steps * 8 + 8 * LINE) + 16  # both parities' entries and line, the mask
+    return int(min(MAX_RUNS, INBOX_BUDGET // (n * per)))
 
 
 def _check(c: Connectome, runs: Sequence[Run]) -> None:
@@ -454,6 +457,7 @@ def prepare_rule(view: object, b: int, *, bulk: bool = False) -> RuleState:
 
     state = [torch.from_numpy(view.state[name]).cuda()
              for name in (*plasticity.DEVICE_STATE, *plasticity.M2_STATE)]  # fmt: skip
+    live = torch.from_numpy(view.live.astype(np.int32)).cuda()  # the runs the rule writes
     fired = torch.zeros((view.rows, b), dtype=torch.int32, device="cuda")
     dan_any = torch.zeros((2, b), dtype=torch.int32, device="cuda")
     maps = [fired, dan_any, _upload(view.rule_row), _upload(view.dose_ptr), _upload(view.dose_dan),
@@ -484,7 +488,7 @@ def prepare_rule(view: object, b: int, *, bulk: bool = False) -> RuleState:
         q = np.argsort(view.groups[2], kind="stable")
         ptr = np.searchsorted(view.groups[2][q], np.arange(view.rows + 1))
         dan_groups = (ptr.astype(np.int64), q.astype(np.int64))
-    return RuleState(view, [*state, *maps, *tables, *groups], dan_any, member_steps, bulk,
+    return RuleState(view, [*state, live, *maps, *tables, *groups], dan_any, member_steps, bulk,
                      dan_groups, sweep_ms=plasticity.SWEEP_MS, camp_on=view.camp_on,
                      ip3_on=view.ip3_on)  # fmt: skip
 
@@ -523,7 +527,7 @@ def _replay(ctx: Context, window: tuple[int, int], rec: np.ndarray | None,
         step = np.concatenate([rec[0, k, : kept[k]] for k in range(b)]).astype(np.int64)
         nrn = np.concatenate([rec[1, k, : kept[k]] for k in range(b)])
     row = view.rule_row[nrn]
-    keep = row >= 0
+    keep = (row >= 0) & view.live[run]  # a frozen twin's runs replay nothing
     run, step, row = run[keep], step[keep], row[keep]
     kc = row < n_rows
     key = run[kc] * n_rows + row[kc]
@@ -609,9 +613,12 @@ class Context:
     packed: dict  # (steps, trial0) -> the per-run Consts struct for a window with that shape
     out_rec: torch.Tensor  # (2, B, cap_out) int32: the records' steps, then their cells
     meta: torch.Tensor  # (2, B) int32: each run's record count, then its overflow flags
-    # the inbox (batch.h): acc (2, n * B, 2 delay) sums, empty at every launch boundary, since
-    # each lane clears what it reads
+    # the inbox (batch.h): front (2, n * B, LINE) lines, acc (2, n * B, 2 delay) dense
+    # entries and bitmap (2, words) bits, empty at every launch boundary, since each lane
+    # clears what it reads and the scan the bits
+    front: torch.Tensor
     acc: torch.Tensor
+    bitmap: torch.Tensor
     clocks: torch.Tensor  # (CLOCKS,) int64, CTA 0's nanoseconds per phase, summed over launches
     alist: torch.Tensor  # (2, n * B) int32, a block's active lanes by kind; acount (2, 2) by parity
     acount: torch.Tensor
@@ -701,7 +708,9 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         _upload(grad_pre), _upload(grad_w), _upload(grad_ws), grad_pc, rule, plastic_col, eff,
         pushed_of_eff, cap_out, {},
         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
+        torch.zeros(2 * n * b * LINE, dtype=torch.int64, device="cuda"),
         torch.zeros(2 * n * b * 2 * delay, dtype=summed, device="cuda"),
+        torch.zeros(2 * ((n * b + 63) // 64), dtype=torch.int64, device="cuda"),
         torch.zeros(len(CLOCKS), dtype=torch.int64, device="cuda"),
         torch.empty(2 * n * b, dtype=torch.int32, device="cuda"),
         torch.zeros(4, dtype=torch.int32, device="cuda"),
@@ -820,7 +829,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         state.v, state.ge, state.gi, state.gs, state.gb,
         state.pending_b, state.pending_s, state.x, state.x2, state.ref, state.mask,
         ctx.frozen, force_ptr, force_lane, force_bit, state.ring, state.ring_x, state.ring_x2,
-        state.ring_n, ctx.acc,
+        state.ring_n, ctx.acc, ctx.front, ctx.bitmap,
         ctx.probe_col_dev, v_out, g_out, ctx.out_rec[0], ctx.out_rec[1], out_n, overflow,
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
@@ -839,6 +848,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     counts, flags = ctx.meta.cpu().numpy()
     if flags.any():  # a dead run's lanes stopped mid-launch with their inbox entries unread
         ctx.acc.zero_()
+        ctx.front.zero_()
+        ctx.bitmap.zero_()
         state.mask &= M_STATIC
     kept = np.minimum(counts, ctx.cap_out)
     rec = ctx.out_rec[:, :, : int(kept.max())].cpu().numpy() if kept.max() > 0 else None

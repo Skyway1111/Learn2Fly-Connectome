@@ -17,6 +17,9 @@ constexpr unsigned long long M_INPUT = M_PEND_B | (M_PEND_B - 1);
 constexpr unsigned long long M_AWAKE = 1ull << 56, M_ALWAYS = 1ull << 57;
 constexpr unsigned long long M_GTARGET = 1ull << 58, M_FULL = 1ull << 59;
 constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL;
+constexpr unsigned long long M_BOXED = 1ull << 60;  // the scan's own: the bitmap flagged the lane
+constexpr int SLOTS = 6;  // keys a lane's inbox line holds; a seventh spills to the dense entry
+constexpr int LINE = 8;   // words a lane's line holds: the keys, SLOTS sums and a pad, 64 B
 
 // Per-neuron rules, split by what varies: four constants per (cell, column) and a family row
 // per (cell, column) of the decays, reversal and release terms, 8 to 11 distinct rows a graph
@@ -76,6 +79,7 @@ struct RuleIn {
     Pairs pairs;
     int on;  // 0 when the launch carries no rule, and every field below goes unread
     int R;   // rows of `fired`: the KC rows, then the DAN rows
+    const int* live;  // [B] 1 where the rule writes the run; a frozen twin keeps its start
     unsigned* fired;
     unsigned* dan_any;        // [2][B] every DAN's steps OR-ed, by block parity: most blocks
                               // carry no dose at all and skip the scan of a row's dosing cells
@@ -194,12 +198,19 @@ struct Batch {
     T* ring_x2;
     int* ring_n;
     int cap_ring;
-    // The inbox: a block's inputs per lane, acc [2][n * B][2 * delay] by the block's parity,
-    // entry 2 k + s for step k of the block on route s (0 e, 1 i), summed as batch.h's Sum by
-    // atomic adds, so they are order-free; the mask flags the entries a lane reads (bit k for
-    // e, KBITS + k for i). A lane that reads its entries stores zeros back, so the inbox is
-    // empty at every launch's end. The block's active lanes, PLAIN then FULL, gather in alist
-    // [2][n * B] behind acount [2 parities][2 kinds], so every CTA integrates an equal slice.
+    // The inbox, by the block's parity. front [2][n * B][LINE] is a lane's 64 B line: the
+    // first word holds SLOTS six-bit keys, 2 k + s + 1 for step k of the block on route s (0 e,
+    // 1 i) and 0 empty, claimed by CAS in arrival order, with a sum behind each, summed as
+    // batch.h's Sum by atomic adds, so they are order-free and an event and its lane touch one
+    // line. A key past SLOTS spills to the dense acc [2][n * B][2 * delay], entry 2 k + s,
+    // flagged in the mask (bit k for e, KBITS + k for i); bitmap [2][bwords] holds a bit per
+    // lane with any input, which the scan reads and clears. A lane that reads its line stores
+    // zeros back, so the inbox is empty at every launch's end. The block's active lanes, PLAIN
+    // then FULL, gather in alist [2][n * B] behind acount [2 parities][2 kinds], so every CTA
+    // integrates an equal slice.
+    unsigned long long* front;
+    unsigned long long* bitmap;
+    int bwords;
     typename Sum<T>::type* acc;
     int* alist;
     int* acount;

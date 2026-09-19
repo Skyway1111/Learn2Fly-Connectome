@@ -29,9 +29,11 @@ without applying them early.
 The loop advances `K = delay` steps per block on kernel time `Batch.step0 + t`, the first
 block of a continued launch ending at the next block boundary so the blocks are the CPU
 kernel's. A spike at step t lands `delay` steps on, at the same offset of the next block, so
-its edges scatter into the next block's inbox while the current block reads its own: `acc`
-holds a lane's inputs per step and route, summed by atomic adds, and the lane's mask word
-flags the entries it must read, its forced steps and its pending routes. In f32 every sum is
+its edges scatter into the next block's inbox while the current block reads its own: a lane's
+64 B line (`front`) holds six (step, route) keys claimed by CAS in arrival order with a sum
+behind each, summed by atomic adds, a seventh key spills to the dense `acc` entry the mask's
+low bits flag, a bitmap bit per lane tells the scan the lane has input, and the mask word also
+carries the forced steps and the pending routes. In f32 every sum is
 int64 at 2^-40 nS (`batch.h` `Sum`), the pending inputs included, so a trajectory does not
 depend on the order the atomics land in: two processes, two batch widths, two launch splits and
 a run with every lane forced awake give the same bits (`tests/test_gpu.py`). f64 sums doubles
@@ -66,8 +68,9 @@ The depression resources `x` and `x2` are two more registers per FULL lane, reco
 step and released at spike time; the ring holds both factors beside each sender, and the
 scatter multiplies the route's in last, in `lif.launch`'s float order. A run past its spike
 cap or ring cap comes back censored in its slot, its records to that time kept, and the rest of
-the batch completes. The inbox is 592 B per (cell, run), so a launch holds at most
-`gpu.max_runs` runs, 40 whole brains or 400 circuit brains under `INBOX_BUDGET`. A censored row leaves `State.step` -1,
+the batch completes. The inbox is 720 B per (cell, run), so a launch holds at most
+`gpu.max_runs` runs, 36 whole brains or 360 circuit brains under `INBOX_BUDGET`; a fork wider
+than that runs as several forks (`benchmark.run`). A censored row leaves `State.step` -1,
 as an uneven batch does, so no launch continues that state. The spike cap per run is
 `RECORD_BUDGET` over the launch's runs, so a caller whose runs fire millions of spikes
 launches fewer at a time (`parallel.run_many`'s `batch`).
@@ -142,8 +145,8 @@ the device, `live` a view, and the rule's changed efficacies (`Rule.updates`, pe
 caller's order) one index put into the resident `eff`. The per-run `Consts` differ between
 windows only in `steps` and `trial0`, and a chunked experience takes three shapes of those at
 most (before its trial, across it, after), so the context keeps the packed struct per shape.
-Each lane clears the inbox entries it reads, so the inbox is empty at every launch's end and no
-launch clears it; the mask's role and kind bits are set per context. A launch on a context
+Each lane clears the line and entries it reads and the scan the bitmap words, so the inbox is
+empty at every launch's end and no launch clears it; the mask's role and kind bits are set per context. A launch on a context
 reads nothing off the `runs` it is passed, so a session cuts them per window only for this
 process's kernel. Three copies come back per launch, the counts and flags, the records they size, and one
 buffer holding `v` and the four conductances, and each run's slice is cut on the host. A launch

@@ -113,6 +113,7 @@ class DeviceView(NamedTuple):
     collocation: np.ndarray  # the causal rule's `causal.COLLOCATION`, empty here
     first: np.ndarray  # (N, C) int32 its pairs' first labelled edge or -1, empty here
     groups: tuple  # `dose_groups`, or five empty arrays where the rule is not factored
+    live: np.ndarray  # (B,) bool, the replicates the rule writes; a frozen twin is False
 
 
 class Compartments(NamedTuple):
@@ -484,11 +485,14 @@ def _observe(  # noqa: PLR0913 - numba takes flat arrays
 def _observe_all(  # noqa: PLR0913 - numba takes flat arrays
     ptr_b, t, kind, row, t1, k, tk, dop, g, ip3, camp, er, alpha, beta, ts, ptr, target, label,
     dose, consts, camp_on, ip3_on, sweep, touched, coin, reads, n_reads, hits, n_hits, bounds,
+    live,
 ):  # fmt: skip
-    """Every replicate's record over every row block, `ptr_b` its events, one thread each."""
+    """Every live replicate's record over every row block, `ptr_b` its events, one thread each."""
     parts = bounds.size - 1
     for job in prange((ptr_b.size - 1) * parts):
         b, q = job // parts, job % parts
+        if not live[b]:  # a frozen twin: no event and no sweep, so nothing moves
+            continue
         a, z = ptr_b[b], ptr_b[b + 1]
         _observe(
             t[a:z], kind[a:z], row[a:z], t1, k[b], tk[b], dop[b], g[b], ip3[b], camp[b],
@@ -562,6 +566,10 @@ class Rule:
     factors: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), np.float32))
     # (B, E) the edges whose efficacy changed since `updates` handed them to the kernel
     dirty: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), bool))
+    # (B,) the replicates the rule writes. A frozen twin is False: never observed or swept,
+    # skipped by the kernel's rule passes, its strengths and efficacy held at their start,
+    # so it shares every launch with the live replicate whose rasters it takes
+    live: np.ndarray = field(default_factory=lambda: np.ones(0, bool))
     watch: tuple[np.ndarray, int] | None = None  # (KC rows, compartment column) sampled per launch
     samples: list = field(default_factory=list)  # (t1, mean cAMP, mean ER) per replicate per launch
     swept: float = T_START  # session time of the last sweep of every pair to a launch's end
@@ -609,6 +617,7 @@ class Rule:
             np.zeros((replicates, parts, -(-n // parts) * c), np.int64),
             np.zeros((replicates, parts, 1), np.int64), zeros(n, c),
             np.ones((replicates, e), np.float32), np.ones((replicates, e), bool),
+            np.ones(replicates, bool),
         )  # fmt: skip
 
     @property
@@ -652,7 +661,7 @@ class Rule:
             ptr_b, t, kind, row, t1, self.k, self.tk, self.dop, self.g, self.ip3,
             self.camp, self.er, self.alpha, self.beta, self.ts, comp.ptr, comp.target,
             comp.label, comp.dose, self.by_col, *on, sweep, self.touched, self.coin, log,
-            n_reads, self.hits, self.n_hits, bounds,
+            n_reads, self.hits, self.n_hits, bounds, self.live,
         )  # fmt: skip
 
     def observe(
@@ -670,7 +679,7 @@ class Rule:
         nrn = np.concatenate([rec.neuron for rec in spikes])
         t_all = np.concatenate([rec.t_ms for rec in spikes])
         kc, dan = comp.kc_of[nrn], comp.dan_of[nrn]
-        keep = np.flatnonzero((kc >= 0) | (dan >= 0))
+        keep = np.flatnonzero(((kc >= 0) | (dan >= 0)) & self.live[at])  # a twin's are dropped
         keep = keep[np.lexsort((t_all[keep], at[keep]))]  # replicate major, time inside it
         is_dan = dan[keep] >= 0
         t, kind = np.ascontiguousarray(t_all[keep]), is_dan.astype(np.int8)
@@ -705,8 +714,8 @@ class Rule:
 
     @property
     def frozen(self) -> bool:
-        """Both gains zero in every column and nothing watching: no event moves a strength."""
-        return not self.by_col[:, 6:8].any() and self.watch is None
+        """No event moves a strength: no live replicate, or both gains zero and nothing watching."""
+        return not self.live.any() or (not self.by_col[:, 6:8].any() and self.watch is None)
 
     @property
     def by_col(self) -> np.ndarray:
@@ -829,7 +838,7 @@ class Rule:
             comp.label[at].astype(np.int32), comp.dose[at], edge_ptr.astype(np.int64),
             edge_of.astype(np.int32), comp.share, n + comp.dans.size,
             self.arm != "dopr1", self.arm not in ("dopr2", "gq"), collocation, first,
-            dose_groups(comp) if factored else NO_GROUPS,
+            dose_groups(comp) if factored else NO_GROUPS, self.live,
         )  # fmt: skip
 
     def tile(self, branches: int) -> Rule:

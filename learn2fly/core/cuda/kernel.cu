@@ -75,7 +75,9 @@ template <typename T>
 struct Smem {
     Batch<T> p;
     int n_plain, n_full, nq_plain, nq_full, nrec, at[2];
+    int t0;  // the block's first step, read by the lanes here so it crosses no call
     int wsum[2][32], woff[2][32], tot[2];
+    unsigned long long clk[CL_FIELDS];  // CTA 0's phase clock: in shared, so it holds no registers
     Run<T>* run;         // [B]
     T* fam;              // [F][NFAM]
     T* drive;            // [G][B] the graded senders' drive from the block before
@@ -121,6 +123,57 @@ __device__ inline void add(int64_t* at, int64_t v) {
 }
 __device__ inline void add(double* at, double v) { atomicAdd(at, v); }
 
+// A line's keys word: SLOTS six-bit fields filled from the bottom. The slot holding `key`, or
+// -1; and the slots in use.
+__device__ inline int slot_of(unsigned long long keys, int key) {
+    int s = -1;
+#pragma unroll
+    for (int i = 0; i < SLOTS; i++)
+        if ((int)((keys >> (6 * i)) & 63ull) == key) s = i;
+    return s;
+}
+__device__ inline int slots_used(unsigned long long keys) {
+    int n = 0;
+#pragma unroll
+    for (int i = 0; i < SLOTS; i++) n += ((keys >> (6 * i)) & 63ull) != 0ull;
+    return n;
+}
+
+// One event onto lane `idx` of parity `par` at key 2 ka + route + 1: into the slot of its line
+// that holds the key, into a free slot claimed by CAS, or past SLOTS keys into the dense entry,
+// flagged in the mask; then the lane's bit in the bitmap. Order-free: a key's whole sum lands
+// in one place, and which place changes no sum.
+template <typename T>
+__device__ inline void land(const Batch<T>& p, int par, int idx, int key,
+                            typename Sum<T>::type v) {
+    using S = typename Sum<T>::type;
+    const int64_t nB = (int64_t)p.n * p.B;
+    unsigned long long* line = p.front + ((int64_t)par * nB + idx) * LINE;
+    unsigned long long keys = __ldcg(line);  // L2's word: a stale L1 line could name a cleared slot
+    int s;
+    for (;;) {
+        s = slot_of(keys, key);
+        if (s >= 0) break;
+        const int n = slots_used(keys);
+        if (n == SLOTS) break;
+        const unsigned long long want = keys | ((unsigned long long)key << (6 * n));
+        const unsigned long long got = atomicCAS(line, keys, want);
+        if (got == keys) {
+            s = n;
+            break;
+        }
+        keys = got;
+    }
+    if (s >= 0) {
+        add(reinterpret_cast<S*>(line + 1) + s, v);
+    } else {
+        const int ka = (key - 1) >> 1, route = (key - 1) & 1;
+        add(p.acc + ((int64_t)par * nB + idx) * (2 * p.delay) + (key - 1), v);
+        atomicOr(p.mask + (int64_t)par * nB + idx, 1ull << (route * KBITS + ka));
+    }
+    atomicOr(p.bitmap + (int64_t)par * p.bwords + (idx >> 6), 1ull << (idx & 63));
+}
+
 // A spike delivered at or after T_max: into the ring, for the next launch's prologue.
 template <typename T>
 __device__ inline void push(const Batch<T>& p, int b, int t, int j, T factor, T factor2) {
@@ -140,11 +193,9 @@ __device__ inline void push(const Batch<T>& p, int b, int t, int j, T factor, T 
 // release factor. `defer` leaves a plastic edge's fast weight to the rule phase, which
 // scatters it with the efficacy it has just composed.
 template <typename T>
-__device__ inline void deliver(const Batch<T>& p, const Run<T>& r, int64_t e, int b, int ka,
+__device__ __noinline__ void deliver(const Batch<T>& p, const Run<T>& r, int64_t e, int b, int ka,
                                int par, T x, T x2, bool defer) {
-    using S = typename Sum<T>::type;
     const int64_t nB = (int64_t)p.n * p.B;
-    S* acc = p.acc + (int64_t)par * nB * (2 * p.delay);
     unsigned long long* mask = p.mask + (int64_t)par * nB;
     const int idx = p.post[e] * p.B + b;
     float w32 = p.weight[e];
@@ -157,8 +208,7 @@ __device__ inline void deliver(const Batch<T>& p, const Run<T>& r, int64_t e, in
         if (w32 < 0) w *= r.inh;
         w *= x;
         const int route = w32 < 0 ? 1 : 0;
-        add(acc + (int64_t)idx * (2 * p.delay) + 2 * ka + route, route ? -fixed(w) : fixed(w));
-        atomicOr(mask + idx, 1ull << (route * KBITS + ka));
+        land(p, par, idx, 2 * ka + route + 1, route ? -fixed(w) : fixed(w));
     }
     const float ws = p.weight_slow[e];
     if (ws != 0.f) {
@@ -271,10 +321,15 @@ __device__ __noinline__ void enqueue_plain(Smem<T>& s, int idx, int j, int b, in
 // stores zeros back, and sets its awake bit for the next block only when the last step moved
 // it or an input landed there, so a block it skips would be the identity.
 template <typename T, bool FULL>
-__device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, int par,
-                                  int blk) {
+__device__ __noinline__ void lane(Smem<T>& s, int idx) {
     using S = typename Sum<T>::type;
     const Batch<T>& p = s.p;
+    // the block's phase, parity, index and length from its first step: nothing else crosses
+    // the call, so the caller's spills stay its own
+    const int t0 = s.t0;
+    const int phi0 = (p.step0 + t0) % p.delay, par = ((p.step0 + t0) / p.delay) & 1;
+    const int blk = (p.step0 + t0) / p.delay - p.step0 / p.delay;
+    const int K = min(p.delay - phi0, p.T_max - t0);
     const int B = p.B, j = idx / B, b = idx - j * B;
     const Run<T>& r = s.run[b];
     const int64_t nB = (int64_t)p.n * B;
@@ -285,7 +340,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
     const T am = f[F_AM], dt_tau = f[F_DT_TAU], ag = f[F_AG], agi = f[F_AGI], e_i = f[F_E_I];
     const T agb = FULL ? f[F_AGB] : (T)0, ags = FULL ? f[F_AGS] : (T)0;
     const T ad = FULL ? f[F_AD] : (T)0, ad2 = FULL ? f[F_AD2] : (T)0;
-    const T release = FULL ? f[F_RELEASE] : (T)0, release2 = FULL ? f[F_RELEASE2] : (T)0;
+    // the release factors are read from the family row at a spike, so they hold no register
     const bool graded = FULL && f[F_GRADED] != (T)0, presyn = FULL && f[F_PRESYN] != (T)0;
     const T e_e = r.e_e, e_k = r.e_k, inh = r.inh;
     const float exc = r.exc;
@@ -297,14 +352,19 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
     T gs = FULL ? p.gs[idx] : (T)0, gb = FULL ? p.gb[idx] : (T)0;
     T x = FULL ? p.x[idx] : (T)1, x2 = FULL ? p.x2[idx] : (T)1;
     short rf = p.ref[idx];
-    unsigned long long* mask_at = p.mask + (int64_t)par * nB + idx;
-    const unsigned long long m = *mask_at;
-    S* acc = p.acc + ((int64_t)par * nB + idx) * (2 * p.delay);
+    // The lane's words of the parity: its mask, its pending sums and its dense spill entries,
+    // each addressed where it is used, so no pointer to them holds registers through the steps.
+    auto at = [&]() -> int64_t { return (int64_t)par * ((int64_t)p.n * B) + idx; };
+    auto dense = [&](int e) -> S* { return p.acc + at() * (2 * p.delay) + e; };
+    const unsigned long long m = p.mask[(int64_t)par * nB + idx];
+    S* vals = reinterpret_cast<S*>(p.front + ((int64_t)par * nB + idx) * LINE + 1);
+    const unsigned long long keys = reinterpret_cast<unsigned long long*>(vals)[-1];
     const unsigned forced_at = (unsigned)(m >> BIT_FORCED) & ((1u << KBITS) - 1u);
     const int probe = FULL ? p.probe_col[j] : -1, drive = FULL ? p.drive_col[j] : -1;
     const T* drive_at = FULL && drive >= 0 ? p.drive_g + ((int64_t)drive * p.T_max + t0) * B + b : nullptr;
     const int rrow = p.rule.on ? p.rule.rule_row[j] : -1;  // this cell's row in `fired`
-    const bool defer = rrow >= 0 && rrow < p.rule.pairs.N;  // a KC row: the rule scatters its plastic edges
+    // a live KC row: the rule scatters its plastic edges; a frozen twin's keep their efficacy
+    const bool defer = rrow >= 0 && rrow < p.rule.pairs.N && p.rule.live[b];
     // The graded senders' drive of the block before lands on this block's first step, ahead of
     // that step's own events as lif._kernel's queue puts it: weight x exc, the inhibitory
     // multiplier by sign, then the drive the ring carried as a factor. A slow graded weight
@@ -312,9 +372,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
     const bool gathering = p.G > 0 && phi0 == 0;
     const int g0 = gathering ? p.grad_ptr[j] : 0, g1 = gathering ? p.grad_ptr[j + 1] : 0;
     T gath_e = 0, gath_i = 0;
-    S* pend_b = p.pending_b + (int64_t)par * nB + idx;
-    S* pend_s = p.pending_s + (int64_t)par * nB + idx;
-    S acc_b = FULL ? *pend_b : (S)0, acc_s = FULL ? *pend_s : (S)0;
+    S acc_b = FULL ? p.pending_b[at()] : (S)0, acc_s = FULL ? p.pending_s[at()] : (S)0;
     for (int q = g0; q < g1; q++) {
         const T held = s.drive[p.grad_row[q] * B + b];
         float w32 = p.grad_w[q];
@@ -340,17 +398,47 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
             }
         }
     }
+    if (FULL) {  // the slow sums wait in their pending words through the steps, not in registers
+        p.pending_b[at()] = acc_b;
+        p.pending_s[at()] = acc_s;
+    }
     unsigned fired_at = 0;
-    const unsigned me = (unsigned)m & ((1u << KBITS) - 1u);
-    const unsigned mi = (unsigned)(m >> KBITS) & ((1u << KBITS) - 1u);
+    // Where each key's sum sits, 3 bits per step and route: its slot, 6 for the dense spill
+    // the mask's low bits name, 7 for none; a step shifts both tables down by one field.
+    unsigned long long tab_e = ~0ull, tab_i = ~0ull;
+    auto place = [&](int f, unsigned long long where) {
+        const int k = 3 * (f >> 1);
+        if (f & 1) tab_i = (tab_i & ~(7ull << k)) | (where << k);
+        else tab_e = (tab_e & ~(7ull << k)) | (where << k);
+    };
+#pragma unroll
+    for (int s = 0; s < SLOTS; s++) {
+        const int f = (int)((keys >> (6 * s)) & 63ull) - 1;  // the key's field, -1 empty
+        if (f >= 0) place(f, (unsigned long long)s);
+    }
+    for (unsigned long long d = m & ((1ull << (2 * KBITS)) - 1ull); d; d &= d - 1) {
+        const int bit = __ffsll((long long)d) - 1;  // route KBITS + step, as the mask lays it out
+        place(bit < KBITS ? 2 * bit : 2 * (bit - KBITS) + 1, 6ull);
+    }
+    tab_e >>= 3 * phi0;
+    tab_i >>= 3 * phi0;
     const bool gather = g1 > g0;
-    // A flagged inbox entry is read and cleared one step ahead, so its load is in flight
-    // through the step before it lands; the steps wait on no load.
+    // A step's entries are read one step ahead, so the load is in flight through the step
+    // before it lands; the steps wait on no load. A key in its slot is one predicated load;
+    // a spilled key first reads the line's zero pad, then its dense entry behind a branch the
+    // warp skips unless one of its lanes spilled.
     T ev_e = 0, ev_i = 0;
     auto fetch = [&](int ka) {
         ev_e = ev_i = (T)0;
-        if ((me >> ka) & 1u) ev_e = unfixed(acc[2 * ka]), acc[2 * ka] = 0;
-        if ((mi >> ka) & 1u) ev_i = unfixed(acc[2 * ka + 1]), acc[2 * ka + 1] = 0;
+        const int se = (int)tab_e & 7, si = (int)tab_i & 7;
+        tab_e >>= 3;
+        tab_i >>= 3;
+        if (se != 7) ev_e = unfixed(vals[se]);
+        if (si != 7) ev_i = unfixed(vals[si]);
+        if (__any_sync(__activemask(), se == 6 || si == 6)) {
+            if (se == 6) ev_e = unfixed(*dense(2 * ka));
+            if (si == 6) ev_i = unfixed(*dense(2 * ka + 1));
+        }
     };
     fetch(phi0);
     // One step, without branches on the common path: a held cell's update is computed and
@@ -401,8 +489,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
                 // component carries less and depletes less (lif._kernel)
                 const T fp = presyn ? (T)1 / ((T)1 + gb / p.consts[b].pre_half) : (T)1;
                 enqueue(s, idx, j, b, e0, e1, t0, k, phi0, par, x * fp, x2 * fp, defer);
-                x *= (T)1 - release * fp;
-                x2 *= (T)1 - release2 * fp;
+                x *= (T)1 - f[F_RELEASE] * fp;
+                x2 *= (T)1 - f[F_RELEASE2] * fp;
             }
         }
         const T in_e = ev_e, in_i = ev_i;
@@ -412,8 +500,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
                 ge += gath_e;
                 gi += gath_i;
             }
-            if ((me >> ka) & 1u) ge += in_e;
-            if ((mi >> ka) & 1u) gi += in_i;
+            ge += in_e;  // zero where no entry landed, which is exact: 0 + x is x
+            gi += in_i;
         }
     };
     for (int k = 0; k < end - 1; k++) step(k);
@@ -422,19 +510,26 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
     const short pr = rf;
     step(end - 1);
     const int ka_last = phi0 + end - 1;
-    const bool input_last = (((me | mi) >> ka_last) & 1u) || ((forced_at >> ka_last) & 1u)
-                            || (end == 1 && gather);
+    // an input at the last step: a key on the line, still there, or a dense entry the mask flags
+    const unsigned long long keys1 = reinterpret_cast<unsigned long long*>(vals)[-1];
+    const unsigned long long m1 = p.mask[at()];  // the lane's own word, unchanged since its load
+    const bool input_last = slot_of(keys1, 2 * ka_last + 1) >= 0
+                            || slot_of(keys1, 2 * ka_last + 2) >= 0
+                            || ((m1 >> ka_last) & 1ull) || ((m1 >> (KBITS + ka_last)) & 1ull)
+                            || ((forced_at >> ka_last) & 1u) || (end == 1 && gather);
     bool landed = false;
     const bool boundary = (p.step0 + t0 + end) % p.delay == 0;
     if (FULL) {  // the slow inputs land at the delay block's end, as lif._kernel's do
+        acc_b = p.pending_b[at()];
+        acc_s = p.pending_s[at()];
         if (boundary) {
             gb += unfixed(acc_b);
             gs += unfixed(acc_s);
             landed = acc_b != 0 || acc_s != 0;
             acc_b = acc_s = 0;
         }
-        *pend_b = acc_b;
-        *pend_s = acc_s;
+        p.pending_b[at()] = acc_b;
+        p.pending_s[at()] = acc_s;
         p.gs[idx] = gs;
         p.gb[idx] = gb;
         p.x[idx] = x;
@@ -444,6 +539,16 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
     p.ge[idx] = ge;
     p.gi[idx] = gi;
     p.ref[idx] = rf;
+    if (keys1 != 0ull) {  // the line read, cleared in one store; then the dense spill
+        unsigned long long* line = reinterpret_cast<unsigned long long*>(vals) - 1;
+#pragma unroll
+        for (int q = 0; q < LINE; q++) line[q] = 0ull;
+    }
+    unsigned long long* mask_at = p.mask + at();
+    for (unsigned long long d = m1 & ((1ull << (2 * KBITS)) - 1ull); d; d &= d - 1) {
+        const int bit = __ffsll((long long)d) - 1;  // route KBITS + step, as the mask lays it out
+        *dense(bit < KBITS ? 2 * bit : 2 * (bit - KBITS) + 1) = 0;
+    }
     const bool same = v == pv && ge == pge && gi == pgi && rf == pr
                       && (!FULL || (gs == pgs && gb == pgb && x == px && x2 == px2));
     const bool awake = !same || rf > 0 || fired_at != 0 || input_last || landed
@@ -451,10 +556,10 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx, int t0, int K, int phi0, 
     // The verdict goes to the block that integrates next: the next parity after a boundary,
     // this one when the launch ends inside the block, whose next launch resumes it.
     if (boundary) {
-        *mask_at = m & M_STATIC;
-        if (awake) atomicOr(p.mask + (int64_t)(par ^ 1) * nB + idx, M_AWAKE);
+        *mask_at = m1 & M_STATIC;
+        if (awake) atomicOr(p.mask + (int64_t)(par ^ 1) * ((int64_t)p.n * B) + idx, M_AWAKE);
     } else {
-        *mask_at = (m & M_STATIC) | (awake ? M_AWAKE : 0ull);
+        *mask_at = (m1 & M_STATIC) | (awake ? M_AWAKE : 0ull);
     }
     if (rrow >= 0) {
         p.rule.fired[(int64_t)rrow * B + b] = fired_at;
@@ -512,10 +617,16 @@ __device__ void scan(Smem<T>& s, int chunk0, int live, int t0, int par, bool fir
     const int tid = threadIdx.x, warp = tid >> 5, lane_id = tid & 31, nwarps = THREADS >> 5;
     const int64_t nB = (int64_t)p.n * p.B;
     const bool gathering = (p.step0 + t0) % p.delay == 0;
+    // the lane's mask word, its bitmap bit folded in as M_BOXED; a warp's lanes share one
+    // bitmap word, read once and shuffled, since every thread reading the small array would
+    // queue on the few L2 slices that hold it
     unsigned long long m[CH];
     for (int c = 0; c < CH; c++) {
         const int64_t idx = (int64_t)(chunk0 + c * gridDim.x) * THREADS + tid;
-        m[c] = idx < nB ? p.mask[par * nB + idx] : 0ull;
+        const unsigned long long word = lane_id == 0 && idx < nB
+                                            ? p.bitmap[par * p.bwords + (idx >> 6)] : 0ull;
+        const unsigned long long bm = __shfl_sync(0xffffffffu, word, 0);
+        m[c] = idx < nB ? p.mask[par * nB + idx] | (((bm >> (idx & 63)) & 1ull) << 60) : 0ull;
     }
     if (first) {
         for (int q = flo + blockIdx.x * THREADS + tid; q < fhi; q += gridDim.x * THREADS)
@@ -538,7 +649,7 @@ __device__ void scan(Smem<T>& s, int chunk0, int live, int t0, int par, bool fir
                 bool drive = false;
                 if ((m[c] & M_GTARGET) && gathering)
                     for (int g = 0; g < p.G; g++) drive |= s.drive[g * p.B + b] != (T)0;
-                active = p.force_awake || (m[c] & (M_AWAKE | M_ALWAYS | M_INPUT)) || drive;
+                active = p.force_awake || (m[c] & (M_AWAKE | M_ALWAYS | M_INPUT | M_BOXED)) || drive;
                 full = active && (m[c] & M_FULL);
             }
         }
@@ -549,6 +660,10 @@ __device__ void scan(Smem<T>& s, int chunk0, int live, int t0, int par, bool fir
     }
     if (lane_id == 0) s.wsum[0][warp] = np, s.wsum[1][warp] = nf;
     __syncthreads();
+    for (int c = 0; c < CH; c++) {  // the chunk's bitmap words, read by every thread above
+        const int64_t idx = (int64_t)(chunk0 + c * gridDim.x) * THREADS + tid;
+        if (idx < nB && (idx & 63) == 0) p.bitmap[par * p.bwords + (idx >> 6)] = 0ull;
+    }
     if (tid < 32) {  // an exclusive prefix over the warps' counts
         int vp = tid < nwarps ? s.wsum[0][tid] : 0, vf = tid < nwarps ? s.wsum[1][tid] : 0;
         const int op = vp, of = vf;
@@ -674,11 +789,7 @@ __device__ void expand_ring(Smem<T>& s) {
 template <typename T>
 __device__ inline void deferred(const Batch<T>& p, const Run<T>& r, int i, int b, unsigned own,
                                 int t0, int phi0, int par_next) {
-    using S = typename Sum<T>::type;
     const RuleIn& ru = p.rule;
-    const int64_t nB = (int64_t)p.n * p.B;
-    S* acc = p.acc + (int64_t)par_next * nB * (2 * p.delay);
-    unsigned long long* mask = p.mask + (int64_t)par_next * nB;
     for (unsigned m = own; m; m &= m - 1) {
         const int k = __ffs((int)m) - 1, t = t0 + k;
         if (t + p.delay >= p.T_max) continue;  // the ring carried the whole spike
@@ -691,8 +802,7 @@ __device__ inline void deferred(const Batch<T>& p, const Run<T>& r, int i, int b
             T w = (T)(w32 * r.exc);
             if (w32 < 0) w *= r.inh;
             const int idx = p.post[pe] * p.B + b, route = w32 < 0 ? 1 : 0;
-            add(acc + (int64_t)idx * (2 * p.delay) + 2 * ka + route, route ? -fixed(w) : fixed(w));
-            atomicOr(mask + idx, 1ull << (route * KBITS + ka));
+            land(p, par_next, idx, 2 * ka + route + 1, route ? -fixed(w) : fixed(w));
         }
     }
 }
@@ -716,6 +826,7 @@ __device__ __noinline__ void rule_block(const Batch<T>& p, const Run<T>* run, in
     if (r.factored) {  // each (group, run) once, before any row reads its events
         for (int item = tid; item < r.G * live; item += stride) {
             const int g = item / live, b = item % live;
+            if (!r.live[b]) continue;  // a frozen twin
             if (p.overflow[b]) r.ev_mask[(int64_t)b * r.G + g] = 0;
             else phase::group_block<M>(r, g, b, p.B, t0, blk, sweep, t_end);
         }
@@ -734,7 +845,8 @@ __device__ __noinline__ void rule_block(const Batch<T>& p, const Run<T>* run, in
         if (b >= live) continue;  // the last group's spare lanes own no run
         for (int i = warp * rows + di; i - di < r.pairs.N; i += nwarps * rows) {
             if (i >= r.pairs.N || lane_id >= rows * live) continue;
-            if (p.overflow[b]) continue;  // a dead run's `fired` is stale: the lanes stopped it
+            // a dead run's `fired` is stale, since the lanes stopped it; a frozen twin takes no write
+            if (p.overflow[b] || !r.live[b]) continue;
             const Pairs pb = rule::at(r.pairs, b);
             const unsigned own = r.fired[(int64_t)i * p.B + b];
             bool moved;
@@ -767,6 +879,7 @@ __global__ void finish_groups(RuleIn r, int B, double t) {
     for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; item < (int64_t)r.G * B;
          item += stride) {
         const int g = (int)(item / B), b = (int)(item % B);
+        if (!r.live[b]) continue;
         double* s = r.gstate + ((int64_t)b * r.G + g) * GS_FIELDS;
         double* e = phase::record(r, b, g, 0);
         phase::anchored_to<M>(r, g, b, s, t, e);
@@ -783,6 +896,7 @@ __global__ void replay_groups(RuleIn r, Replay q, int B) {
     for (int64_t bg = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; bg < (int64_t)r.G * B;
          bg += stride) {
         const int b = (int)(bg / r.G), g = (int)(bg % r.G);
+        if (!r.live[b]) continue;
         double* s = r.gstate + bg * GS_FIELDS;
         r.epoch0[bg] = s[GS_EPOCH];
         for (int64_t e = q.gev_ptr[bg]; e < q.gev_ptr[bg + 1]; e++) {
@@ -815,6 +929,7 @@ __global__ void replay_rows(RuleIn r, Replay q, int B) {
     for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
          item < (int64_t)r.pairs.N * B; item += stride) {
         const int b = (int)(item / r.pairs.N), i = (int)(item % r.pairs.N);
+        if (!r.live[b]) continue;
         const Pairs pb = rule::at(r.pairs, b);
         const int* grp = r.group_of + (int64_t)i * C;
         int64_t own = q.own_ptr[item];
@@ -873,6 +988,7 @@ __global__ void finish_rows(RuleIn r, float* eff, int B, double t) {
     for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
          item < (int64_t)r.pairs.N * B; item += stride) {
         const int i = (int)(item / B), b = (int)(item % B);
+        if (!r.live[b]) continue;
         const Pairs pb = rule::at(r.pairs, b);
         const bool moved = r.factored ? phase::row_finish<M>(r, pb, i, b, t)
                                       : phase::sweep<M>(r, pb, i, b, t, true);
@@ -931,11 +1047,13 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
     const int nblocks = (p.step0 % p.delay + p.T_max + p.delay - 1) / p.delay;
     // Prologue: the rule's spike words, the ring's spikes into the first blocks' inbox, the
     // first block's forced bits. Then a barrier.
-    // CTA 0's thread 0 times the phases in registers and writes the sums once at the end: a
-    // read-modify-write of global memory per phase would put its own round trips on the clock
+    // CTA 0's thread 0 times the phases in shared memory and writes the sums once at the end:
+    // a read-modify-write of global memory per phase would put its own round trips on the
+    // clock, and nine counters in registers would sit in every thread through the lanes
     const bool timing = gtid == 0;
-    unsigned long long c0 = timing ? now_ns() : 0, c1, clk[CL_FIELDS];
-    for (int f = 0; f < CL_FIELDS; f++) clk[f] = 0;
+    unsigned long long c0 = timing ? now_ns() : 0, c1;
+    if (timing)
+        for (int f = 0; f < CL_FIELDS; f++) s.clk[f] = 0;
     if (p.rule.on)
         for (int64_t q = gtid; q < (int64_t)p.rule.R * p.B; q += gstride) p.rule.fired[q] = 0;
     if (gtid < 4) p.acount[gtid] = 0;
@@ -946,13 +1064,13 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
     // the next block's constants load before each barrier, so no round trip starts a block
     int live = p.live[0], flo = p.force_ptr[1], fhi = p.force_ptr[nblocks > 1 ? 2 : 1];
     grid.sync();
-    if (timing) c1 = now_ns(), clk[CL_PROLOGUE] += c1 - c0;
+    if (timing) c1 = now_ns(), s.clk[CL_PROLOGUE] += c1 - c0;
     int blk = 0;
     // the first block ends at the next kernel-time block boundary, the rest are K = delay long
     for (int t0 = 0, K = p.K - p.step0 % p.K; t0 < p.T_max; t0 += K, K = p.K, blk++) {
         K = min(K, p.T_max - t0);
         const int phi0 = (p.step0 + t0) % p.delay, par = ((p.step0 + t0) / p.delay) & 1;
-        if (tid == 0) s.n_plain = s.n_full = s.nq_plain = s.nq_full = s.nrec = 0;
+        if (tid == 0) s.n_plain = s.n_full = s.nq_plain = s.nq_full = s.nrec = 0, s.t0 = t0;
         // W: the per-run flags and the graded drives, one thread each, for the first scan;
         // MAX_B is THREADS, and a second graded sender's tail loads in the scan
         const int dead = tid < p.B ? p.overflow[tid] : 0;
@@ -974,40 +1092,40 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
             if (s.n_plain + s.n_full >= THREADS || chunk >= nchunks) flush(s, blk & 1);
             if (chunk >= nchunks) break;
         }
-        if (timing) c1 = now_ns(), clk[CL_SCAN] += c1 - c0, c0 = c1;
+        if (timing) c1 = now_ns(), s.clk[CL_SCAN] += c1 - c0, c0 = c1;
         grid.sync();
-        if (timing) c1 = now_ns(), clk[CL_GATHER] += c1 - c0, c0 = c1;
+        if (timing) c1 = now_ns(), s.clk[CL_GATHER] += c1 - c0, c0 = c1;
         // P1 over this CTA's equal slice of each list, then P2 over the spikes its lanes made
         const int tp = p.acount[(blk & 1) * 2], tf = p.acount[(blk & 1) * 2 + 1];
         const int per_p = (tp + gridDim.x - 1) / gridDim.x, per_f = (tf + gridDim.x - 1) / gridDim.x;
         const int lo_p = min(blockIdx.x * per_p, tp), np = min(per_p, tp - lo_p);
         const int lo_f = min(blockIdx.x * per_f, tf), nf = min(per_f, tf - lo_f);
-        if (timing) clk[CL_ACTIVE] += tp + tf;
+        if (timing) s.clk[CL_ACTIVE] += tp + tf;
         for (int i = tid; i < np + nf; i += THREADS) {
-            if (i < np) lane<T, false>(s, p.alist[lo_p + i], t0, K, phi0, par, blk);
-            else lane<T, true>(s, p.alist[nB + lo_f + i - np], t0, K, phi0, par, blk);
+            if (i < np) lane<T, false>(s, p.alist[lo_p + i]);
+            else lane<T, true>(s, p.alist[nB + lo_f + i - np]);
         }
         __syncthreads();
-        if (timing) c1 = now_ns(), clk[CL_LANES] += c1 - c0, c0 = c1;
+        if (timing) c1 = now_ns(), s.clk[CL_LANES] += c1 - c0, c0 = c1;
         if (s.nrec > 0) flush_records(s);
         if (s.nq_plain + s.nq_full > 0) {
             scatter(s, t0, phi0, par ^ 1);
             __syncthreads();
         }
-        if (timing) c1 = now_ns(), clk[CL_SCATTER] += c1 - c0, c0 = c1;
-        if (timing) c1 = now_ns(), clk[CL_LANES] += c1 - c0, c0 = c1;
+        if (timing) c1 = now_ns(), s.clk[CL_SCATTER] += c1 - c0, c0 = c1;
+        if (timing) c1 = now_ns(), s.clk[CL_LANES] += c1 - c0, c0 = c1;
         grid.sync();
-        if (timing) c1 = now_ns(), clk[CL_BARRIER] += c1 - c0, c0 = c1, clk[CL_BLOCKS] += 1;
+        if (timing) c1 = now_ns(), s.clk[CL_BARRIER] += c1 - c0, c0 = c1, s.clk[CL_BLOCKS] += 1;
         if (p.rule.on) {  // this block's live runs, before the next block's take over
             if (p.rule.causal) rule_block<phase::Causal>(p, s.run, t0, K, live, blk, phi0, par ^ 1, grid);
             else rule_block<phase::Timing>(p, s.run, t0, K, live, blk, phi0, par ^ 1, grid);
             grid.sync();
-            if (timing) c1 = now_ns(), clk[CL_RULE] += c1 - c0;
+            if (timing) c1 = now_ns(), s.clk[CL_RULE] += c1 - c0;
         }
         live = live1, flo = flo1, fhi = fhi1;
     }
     if (timing)
-        for (int f = 0; f < CL_FIELDS; f++) p.clocks[f] += clk[f];
+        for (int f = 0; f < CL_FIELDS; f++) p.clocks[f] += s.clk[f];
 }
 
 // The cooperative grid: one CTA per SM for this instantiation, or 0 if it does not fit.

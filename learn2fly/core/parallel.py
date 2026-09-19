@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import atexit
+import sys
 import weakref
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import shared_memory
@@ -131,6 +132,11 @@ def prepare(
         return None
     resident = None if rule is None else gpu.prepare_rule(rule, len(runs), bulk=bulk)
     return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident)
+
+
+def max_runs(c: Connectome) -> int:
+    """Runs one launch holds on `c`: the GPU's inbox budget, or every run on the CPU."""
+    return gpu.max_runs(c.n) if gpu.available() else sys.maxsize
 
 
 def tile(state: object, branches: int) -> object:

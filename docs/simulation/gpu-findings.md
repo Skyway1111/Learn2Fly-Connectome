@@ -291,3 +291,32 @@ of the recorded environment, not permanent properties of external services.
   fail before the fix. A width-dependent path needs a width past the CTA's threads in the
   matrix; the cheapest bisection of a nondeterministic divergence is the width itself, then
   single-block launches, which were deterministic and so pointed at the in-launch scatter.
+- **L2 allocates by 128 B line, so a dense per-lane inbox's footprint is its entries, not its
+  events.** A sugar block at eight brains lands 343k events on 107k lanes but at 304k distinct
+  (lane, step, route) entries, each in its own line of a 288 B span, some 200,000 lines a parity;
+  the lanes then read their entries from DRAM, 805 us a block. A lane's line of six CAS-claimed
+  keys and their sums holds 89% of touched lanes under sugar, and the rest spill to the dense
+  entry; the block fell to 273 us. Count distinct lines, not bytes or events, against the L2.
+- **A small hot array read by every thread queues on the L2 slices that hold it.** The scan
+  read each lane's bitmap word, 1.3 million loads of a 20 KB array a block, and took 36 us at
+  eight brains against 19 without it; one load per warp, shuffled to the lanes, costs 6 us.
+- **A rare path's address computed every step is paid every step.** The spill's dense entry
+  address in the fetch took the issue-bound 96-brain circuit from 1,606x to 1,315x; behind a
+  warp-uniform `__any_sync` branch it costs the common path one ballot.
+- **The spill's dense entry is indexed 2 k + s and its mask bit s KBITS + k.** The first spill
+  path set the mask at bit 2 k + s and cleared the entry at the bit's index; the sugar subgraph's
+  f64 parity lost a spike at once, and `tests/test_gpu.py` forces forty keys onto one cell.
+- **A `__noinline__` lane can read its arguments from the caller's spill slots.** ptxas allocates
+  across the call, so when `step_loop` spills a loop variable it passes to the lane, the lane
+  loads it from the caller's frame, which lives in L2 at 512 threads: "0 bytes spill stores,
+  28 bytes spill loads" in a lane with no frame of its own. Isolated in a wrapper kernel the
+  inbox's table and flags had taken the PLAIN lane from 72 to 80 registers and the FULL lane to
+  the 128 cap. What paid: the dense-spill flag encoded in the slot table (six slots, 6 for the
+  spill, 7 for none) so no predicate crosses the step loop, since past seven live predicates each
+  costs a register; the block's first step handed to the lanes through shared memory instead of
+  an argument; the release factors read from the family row at the spike and the slow sums left
+  in their pending words through the steps; the nine 64-bit phase counters moved from registers,
+  where every thread held them through the lanes, to shared memory; and `deliver` in its own
+  frame, since four inlined copies of the claim loop sat in `step_loop`. Measure a lane's
+  registers with a wrapper kernel that calls it alone, and read ptxas for the lane and its
+  caller together.
