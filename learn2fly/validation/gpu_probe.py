@@ -31,6 +31,8 @@ from learn2fly.validation import reflexes
 HASH_SEEDS, HASH_M1_LEVEL = 12, 1.5477
 HASH_WORKLOADS = ("m0", "m0 twin", "m1", "m1 twin")
 DEVICE = {"auto": None, "on": True, "off": False}  # --device, to parallel.RULE_ON_DEVICE
+# Part B's S0 rows: simulated ms per launch after the baseline, the circuit's batch widths
+ROW_MS, ROW_WIDTHS = 2000.0, (1, 12, 24, 96)
 HASH_READ_TOL = 1e-4  # relative: the float reads and probe sums, which atomic order moves
 
 
@@ -255,6 +257,52 @@ def rule_cost(c: connectome.Connectome, ms: float = 30000.0) -> None:
                 )
 
 
+def per_brain(clock: Clock, runs: int, ms: float) -> float:
+    """The last launch's kernel ms per brain per simulated second."""
+    return clock.kernel_ms[-1] / (runs * ms / 1000.0)
+
+
+def rows(tag: str) -> int:
+    """Part B's S0 rows, kernel time per brain-second and the card's barrier and reduction costs."""
+    c, p = connectome.load(), reflexes.PARAMS
+    clock = Clock()
+    clock.wrap()
+    got = {"device": torch.cuda.get_device_name(0),
+           "grid": [gpu.ext().blocks(False), gpu.ext().blocks(True)]}  # noqa: FBT003 - the extension's flag is positional  # fmt: skip
+    with loop.hige_preparation():
+        circ = benchmark_circuit(c)
+        run_circ = circ._replace(sub=loop.apl_graph(circ.sub, loop.APL_AT))
+        comp = learning.comps(c, run_circ)
+        total = ROW_MS + lif.baseline_ms(run_circ.sub, p)
+        with operating.routes(loop.level_table(benchmark.REST_LEVEL)):
+            for b in ROW_WIDTHS:  # 19A's circuit at its level, tonic, no rule
+                stims = learning.tonic_stimuli(comp, run_circ.sub.n, ROW_MS, [])
+                session.Session(run_circ.sub, p, range(b)).run(ROW_MS, stims)
+                got[f"circuit, B={b}, ms per brain-second"] = per_brain(clock, b, total)
+    total = ROW_MS + lif.baseline_ms(c, p)
+    sugar = [lif.Stimulus(c.select(reflexes.SUGAR), 100.0, 0.0, ROW_MS)]
+    for label, stims in (("rest", []), ("sugar", sugar)):
+        for b in (1, 8):
+            session.Session(c, p, range(b)).run(ROW_MS, stims)
+            got[f"whole brain {label}, B={b}, ms per brain-second"] = per_brain(clock, b, total)
+    bench = gpu.build("l2f_bench", ("bench.cu",))
+    for blocks, threads in ((84, 1024), (336, 256)):
+        for kind in ("grid.sync", "counter"):
+            got[f"barrier {blocks}x{threads} {kind}, us"] = bench.barrier_us(
+                blocks, threads, 2000, kind == "counter"
+            )
+    for n, where in ((1 << 20, "over 8 MB"), (1 << 22, "over 32 MB"), (1 << 24, "over 128 MB"),
+                     (1 << 26, "over 512 MB"), (1024, "on 1,024 cells")):  # fmt: skip
+        for op in ("ADD", "OR"):
+            got[f"RED.{op}.64 {where}, per s"] = bench.reduction_rate(n, 64, op == "OR")
+    for key, value in got.items():
+        shown = f"{value:.4g}" if isinstance(value, float) else value
+        extra = f", {1000.0 / value:.0f}x real time" if "brain-second" in key else ""
+        print(f"{key}: {shown}{extra}")
+    Path(f"data/gpu-rows-{tag}.json").write_text(json.dumps(got, indent=1) + "\n")
+    return 0
+
+
 def agree(ref: pd.DataFrame, got: pd.DataFrame) -> tuple[bool, float]:
     """The read rows equal in every column, floats within HASH_READ_TOL relative; the worst gap."""
     if list(ref.columns) != list(got.columns) or len(ref) != len(got):
@@ -321,6 +369,7 @@ def main() -> int:
     ap.add_argument("--hashes", metavar="TAG", help="hash and time the pinned stream slices")
     ap.add_argument("--against", metavar="TAG", help="the reference hashes to compare with")
     ap.add_argument("--rule-cost", action="store_true", help="the rule's wall on the stream")
+    ap.add_argument("--rows", metavar="TAG", help="part B's S0 rows, written to data/")
     ap.add_argument("--device", choices=tuple(DEVICE), default="auto",
                     help="where the slices advance the rule: parallel.RULE_ON_DEVICE")  # fmt: skip
     args = ap.parse_args()
@@ -332,6 +381,8 @@ def main() -> int:
         return 1
     if args.hashes:
         return hashes(args.hashes, args.against)
+    if args.rows:
+        return rows(args.rows)
     if args.rule_cost:
         rule_cost(connectome.load())
         return 0

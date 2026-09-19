@@ -76,29 +76,34 @@ def available() -> bool:
 _ext = None
 
 
+def build(name: str, sources: Sequence[str]) -> types.ModuleType:
+    """One extension from `sources` under cuda/, built by nvcc 12.8 and MSVC in torch's cache."""
+    if "VCToolsInstallDir" not in os.environ:  # import the MSVC environment vcvars64 sets
+        out = subprocess.run(  # noqa: S603 - our own vcvars path, no user input
+            f'cmd /c "call "{VCVARS}" >nul && set"',
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for line in out.stdout.splitlines():
+            key, _, value = line.partition("=")
+            if key.upper() in ("PATH", "INCLUDE", "LIB", "LIBPATH", "VCTOOLSINSTALLDIR"):
+                os.environ[key] = value
+    os.environ["CUDA_HOME"] = CUDA
+    os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0")
+    from torch.utils import cpp_extension  # noqa: PLC0415 - reads CUDA_HOME at import
+
+    return cpp_extension.load(
+        name, [str(SRC / f) for f in sources], extra_cflags=["/O2"],
+        extra_cuda_cflags=["-O3", "-fmad=false", "-std=c++17"], verbose=False,
+    )  # fmt: skip
+
+
 def ext() -> types.ModuleType:
-    """The compiled kernel, built once by nvcc 12.8 and MSVC under torch's extension cache."""
+    """The compiled kernel, built once per process."""
     global _ext  # noqa: PLW0603 - one build per process
     if _ext is None:
-        if "VCToolsInstallDir" not in os.environ:  # import the MSVC environment vcvars64 sets
-            out = subprocess.run(  # noqa: S603 - our own vcvars path, no user input
-                f'cmd /c "call "{VCVARS}" >nul && set"',
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            for line in out.stdout.splitlines():
-                key, _, value = line.partition("=")
-                if key.upper() in ("PATH", "INCLUDE", "LIB", "LIBPATH", "VCTOOLSINSTALLDIR"):
-                    os.environ[key] = value
-        os.environ["CUDA_HOME"] = CUDA
-        os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0")
-        from torch.utils import cpp_extension  # noqa: PLC0415 - reads CUDA_HOME at import
-
-        _ext = cpp_extension.load(
-            "l2f_gpu", [str(SRC / "kernel.cu"), str(SRC / "binding.cpp")], extra_cflags=["/O2"],
-            extra_cuda_cflags=["-O3", "-fmad=false", "-std=c++17"], verbose=False,
-        )  # fmt: skip
+        _ext = build("l2f_gpu", ("kernel.cu", "binding.cpp"))
     return _ext
 
 

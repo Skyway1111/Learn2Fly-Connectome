@@ -679,3 +679,19 @@ kernel spills 196 B instead of 2,988 B, the split stays 94 and 102 us. The rule 
 a few threads each walk a chain of f64 transcendentals while the grid waits. Part B's plan gives
 the rule its own frame, and a rule batched over the sweep's window turns the sum of each block's
 slowest thread into one slowest thread.
+
+Part B's S0, 2026-09-18, `python -m learn2fly.validation.gpu_probe --rows s0` on today's kernel
+(`data/gpu-rows-s0.log` and `.json`). The rows are kernel time per brain per simulated second,
+2 s after the baseline, no rule. The circuit is 19A's at `REST_LEVEL` under tonic drive.
+
+| Row | ms per brain-second | Real-time multiple |
+|---|---:|---:|
+| Circuit, 1 brain | 15.8 | 63x |
+| Circuit, 12 / 24 / 96 brains | 4.02 / 3.23 / 2.86 | 249x / 309x / 350x |
+| Whole brain at rest, 1 / 8 brains | 49.4 / 35.8 | 20x / 28x |
+| Whole brain under sugar, 1 / 8 brains | 71.7 / 45.0 | 14x / 22x |
+
+A cooperative `grid.sync` costs 0.59 us at 84 x 1024 and 0.92 us at 336 x 256, and a counter
+barrier the same. A 64-bit reduction runs at 6.4e10 per second over 8 MB of targets, 4.0e10 over
+32 MB, and 2.4e9 to 2.9e9 past the 64 MB L2. On 1,024 hot cells it runs at 3.9e10. A second run
+moved the circuit rows by up to 10%.

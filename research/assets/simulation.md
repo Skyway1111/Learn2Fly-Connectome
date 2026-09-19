@@ -43,3 +43,5 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/partb-panel-2026-09-18.json](../../data/partb-panel-2026-09-18.json) | source/derived dataset, part B's four designs and two judgements | 125,673 |
 | [docs/plans/2026-09-18-gpu-resident.md](../../docs/plans/2026-09-18-gpu-resident.md) | plan, the GPU-resident streams | 4,667 |
 | [docs/plans/2026-09-18-part-b.md](../../docs/plans/2026-09-18-part-b.md) | plan, part B's one-barrier kernel | 16,307 |
+| [data/gpu-rows-s0.log](../../data/gpu-rows-s0.log) | run record, part B's S0 rows | 1,326 |
+| [data/gpu-rows-s0.json](../../data/gpu-rows-s0.json) | source/derived dataset, part B's S0 rows | 1,339 |

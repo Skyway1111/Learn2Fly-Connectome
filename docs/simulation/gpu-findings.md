@@ -211,3 +211,7 @@ of the recorded environment, not permanent properties of external services.
   coarse launches on the host. Those pairs fall into 17 groups by column and dose list, and a
   group's pairs share D, G and IP3 exactly. `phase.cuh` steps each group once per event, and a
   pair that waited on its group closes in a few multiplies.
+- **A 64-bit reduction is fast only while its targets fit in L2.** `bench.cu` measures 6.4e10
+  reductions per second spread over 8 MB, 4.0e10 over 32 MB and 2.4e9 to 2.9e9 past the card's
+  64 MB L2 (`gpu_probe --rows`). A scatter into a whole-brain inbox of 95 MB would run near the
+  slow figure, so part B sizes its inbox by active lanes and keeps a block's touched lines small.
