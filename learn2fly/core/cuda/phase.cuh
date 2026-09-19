@@ -31,8 +31,15 @@ struct Timing {  // plasticity.Rule
         rule::group_step(r.consts, dt, w, s, r.ip3_on != 0);
     }
     static __device__ bool closed(const RuleIn& r, const Pairs& pb, int i, int c, int,
-                                  const double* rec, const double* pc) {
-        return rule::closed(pb, i, c, rec, pc, r.consts, r.camp_on != 0, r.ip3_on != 0);
+                                  const double* rec, double acc, double camp_add) {
+        return rule::closed(pb, i, c, rec, acc, camp_add, r.consts, r.camp_on != 0,
+                            r.ip3_on != 0);
+    }
+    // the KC trace's and cAMP's rates and the DAN-alone cAMP drive a closed form sums with
+    static __device__ void rates(const RuleIn& r, int, double& rk, double& ra, double& drive) {
+        rk = 1.0 / r.consts[rule::TAU_K];
+        ra = 1.0 / r.consts[rule::TAU_A];
+        drive = r.consts[rule::CAMP_D];
     }
     static __device__ bool swept(const RuleIn&, const Pairs& pb, int64_t at, int) {
         return pb.dop[at] > 0.0;  // no dopamine accrues nothing: the stamp waits, exactly
@@ -53,8 +60,14 @@ struct Causal {  // causal.CausalRule
         causal::group_step(causal::col(r, r.group_col[g]), dt, w, s);
     }
     static __device__ bool closed(const RuleIn& r, const Pairs& pb, int i, int c, int b,
-                                  const double* rec, const double* pc) {
-        return causal::closed(r, pb, i, c, b, rec, pc);
+                                  const double* rec, double acc, double camp_add) {
+        return causal::closed(r, pb, i, c, b, rec, acc, camp_add);
+    }
+    static __device__ void rates(const RuleIn& r, int c, double& rk, double& ra, double& drive) {
+        const double* cs = causal::col(r, c);
+        rk = 1.0 / cs[causal::TAU_K];
+        ra = 1.0 / cs[causal::TAU_A];
+        drive = cs[causal::BETA];
     }
     static __device__ bool swept(const RuleIn& r, const Pairs& pb, int64_t at, int c) {
         return pb.dop[at] > 0.0 || (causal::col(r, c)[causal::LEVEL] != 0.0 && pb.camp[at] > 0.0);
@@ -135,6 +148,31 @@ __device__ inline void reanchor(double* s, double* rec) {
     s[GS_C] = s[GS_CA] = s[GS_CC] = 0.0;
 }
 
+// A group to t on the bulk pass: while it holds dopamine or an open integral, each sweep grid
+// time before t closes an epoch onto the table, so no record stands more than a grid from its
+// anchor and a pair trailing several epochs closes over the table (terms). Then step_to.
+template <class M>
+__device__ void anchored_to(const RuleIn& r, int g, int b, double* s, double t, double* rec) {
+    if (r.ep_table != nullptr && r.sweep_ms > 0.0) {
+        const int64_t bg = (int64_t)b * r.G + g;
+        double* table = r.ep_table + bg * r.ep_stride * EP_FIELDS;
+        for (double m = floor(s[GS_TS] / r.sweep_ms) + 1.0; m * r.sweep_ms < t; m += 1.0) {
+            if (s[GS_D] == 0.0 && s[GS_C] == 0.0 && s[GS_CA] == 0.0 && s[GS_CC] == 0.0) break;
+            step_to<M>(r, g, s, m * r.sweep_ms, rec);
+            const int e = (int)(s[GS_EPOCH] - r.epoch0[bg]);
+            if (e < r.ep_stride) {
+                double* row = table + (int64_t)e * EP_FIELDS;
+                row[EP_ANCHOR] = s[GS_ANCHOR];
+                row[EP_C] = s[GS_C];
+                row[EP_CA] = s[GS_CA];
+                row[EP_CC] = s[GS_CC];
+            }
+            reanchor(s, rec);
+        }
+    }
+    step_to<M>(r, g, s, t, rec);
+}
+
 __device__ inline double* record(const RuleIn& r, int b, int g, int j) {
     return r.ev + (((int64_t)b * r.G + g) * (KMAX + 1) + j) * EV_FIELDS;
 }
@@ -171,16 +209,59 @@ __device__ void group_block(const RuleIn& r, int g, int b, int B, int t0, int bl
     r.dose_steps[(int64_t)b * r.G + g] = doses;
 }
 
-// A pair at its group's record: closed form from its cache where it holds this epoch, else its
-// own advance; then the cache takes the record's integrals, or the new anchor's zeros.
+// What a pair closes over from its cache to the record: its coincidence, the KC trace at each
+// epoch's anchor times that epoch's difference of C, and the cAMP its production leaves at the
+// record's time. One epoch reads the record alone; several read the closed ones off the table.
 template <class M>
-__device__ bool at_event(const RuleIn& r, const Pairs& pb, int i, int c, int b,
+__device__ void terms(const RuleIn& r, const Pairs& pb, int i, int c, int b, int g,
+                      const double* rec, const double* pc, double& acc, double& camp_add) {
+    double rk, ra, drive;
+    M::rates(r, c, rk, ra, drive);
+    const double t = rec[EV_T], last = rec[EV_EPOCH];
+    if (pc[PC_EPOCH] == last) {
+        const double kan = pb.k[i] * exp(-(rec[EV_ANCHOR] - pb.tk[i]) * rk);
+        acc = kan * (rec[EV_C] - pc[PC_C]);
+        camp_add = exp(-(t - rec[EV_ANCHOR]) * ra)
+                   * (kan * (rec[EV_CA] - pc[PC_CA]) + drive * (rec[EV_CC] - pc[PC_CC]));
+        return;
+    }
+    acc = camp_add = 0.0;
+    const int64_t bg = (int64_t)b * r.G + g;
+    const double* table = r.ep_table + bg * r.ep_stride * EP_FIELDS;
+    const double base = r.epoch0[bg];
+    for (double e = pc[PC_EPOCH]; e <= last; e += 1.0) {
+        // a closed epoch's entry off the table, or the record's own open one
+        const double* row = table + (int)(e - base) * EP_FIELDS;
+        const double anchor = e < last ? row[EP_ANCHOR] : rec[EV_ANCHOR];
+        const double end_c = e < last ? row[EP_C] : rec[EV_C];
+        const double end_ca = e < last ? row[EP_CA] : rec[EV_CA];
+        const double end_cc = e < last ? row[EP_CC] : rec[EV_CC];
+        const bool first = e == pc[PC_EPOCH];
+        const double dc = end_c - (first ? pc[PC_C] : 0.0);
+        const double dca = end_ca - (first ? pc[PC_CA] : 0.0);
+        const double dcc = end_cc - (first ? pc[PC_CC] : 0.0);
+        if (dc == 0.0 && dca == 0.0 && dcc == 0.0) continue;
+        const double kan = pb.k[i] * exp(-(anchor - pb.tk[i]) * rk);
+        acc += kan * dc;
+        camp_add += exp(-(t - anchor) * ra) * (kan * dca + drive * dcc);
+    }
+}
+
+// A pair at its group's record: closed form from its cache where the epochs between are this
+// one or on the table, else its own advance; then the cache takes the record's integrals, or
+// the new anchor's zeros.
+template <class M>
+__device__ bool at_event(const RuleIn& r, const Pairs& pb, int i, int c, int b, int g,
                          const double* rec) {
     const int64_t at = (int64_t)i * pb.C + c;
     double* pc = r.cache + (((int64_t)b * pb.N + i) * pb.C + c) * PC_FIELDS;
     bool moved;
-    if (pc[PC_EPOCH] == rec[EV_EPOCH]) {
-        moved = M::closed(r, pb, i, c, b, rec, pc);
+    const bool tabled = r.ep_table != nullptr && pc[PC_EPOCH] >= r.epoch0[(int64_t)b * r.G + g]
+                        && rec[EV_EPOCH] - r.epoch0[(int64_t)b * r.G + g] <= r.ep_stride;
+    if (pc[PC_EPOCH] == rec[EV_EPOCH] || (tabled && pc[PC_EPOCH] < rec[EV_EPOCH])) {
+        double acc, camp_add;
+        terms<M>(r, pb, i, c, b, g, rec, pc, acc, camp_add);
+        moved = M::closed(r, pb, i, c, b, rec, acc, camp_add);
     } else {
         moved = M::advance(r, pb, i, c, b, rec[EV_T]);
         pb.dop[at] = rec[EV_D];
@@ -217,7 +298,7 @@ __device__ bool row_block(const RuleIn& r, const Pairs& pb, int i, int b, int B,
             for (int c = 0; c < pb.C; c++) {
                 const int g = grp[c];
                 moved |= g < 0 ? M::advance(r, pb, i, c, b, t)
-                               : at_event<M>(r, pb, i, c, b,
+                               : at_event<M>(r, pb, i, c, b, g,
                                              record(r, b, g, __popcll(masks[g] & before)));
             }
             moved |= M::read(r, pb, i, b, t);
@@ -228,20 +309,24 @@ __device__ bool row_block(const RuleIn& r, const Pairs& pb, int i, int b, int B,
             if (g < 0) continue;
             const bool here = k == EV_SWEEP ? (masks[g] >> EV_SWEEP) & 1ull : (doses[g] >> k) & 1u;
             if (here)
-                moved |= at_event<M>(r, pb, i, c, b, record(r, b, g, __popcll(masks[g] & before)));
+                moved |= at_event<M>(r, pb, i, c, b, g,
+                                     record(r, b, g, __popcll(masks[g] & before)));
         }
     }
     return moved;
 }
 
-// The launch's end for (row i, run b): every pair to its group's final record or, undosed, to t.
+// The launch's end for (row i, run b): every pair to its group's final record or, undosed, to
+// t. A map the bulk pass moved and nothing composed since is not the identity, so it counts.
 template <class M>
 __device__ bool row_finish(const RuleIn& r, const Pairs& pb, int i, int b, double t) {
     bool moved = false;
     for (int c = 0; c < pb.C; c++) {
-        const int g = r.group_of[(int64_t)i * pb.C + c];
+        const int64_t at = (int64_t)i * pb.C + c;
+        moved |= pb.alpha[at] != 1.0 || pb.beta[at] != 0.0;
+        const int g = r.group_of[at];
         moved |= g < 0 ? M::advance(r, pb, i, c, b, t)
-                       : at_event<M>(r, pb, i, c, b, record(r, b, g, 0));
+                       : at_event<M>(r, pb, i, c, b, g, record(r, b, g, 0));
     }
     return moved;
 }

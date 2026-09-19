@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -406,3 +407,36 @@ def test_a_context_launched_in_windows_matches_one_launch_and_scatters_efficacy(
                         eff_updates=[(np.arange(edges.size), factor)])  # fmt: skip
     assert pairs(got[0]) == pairs(whole[1])
     assert (got[0].v == whole[1].v).all()
+
+
+def test_the_kernels_keep_their_registers_and_spill_no_more_than_pinned() -> None:
+    """ptxas on kernel.cu: the network kernel's 80 registers set the grid, the rule kernels spill 0."""
+    # Part B's S0 gate. A register can move the whole cooperative grid (benchmarks.md, the grid
+    # scan), and a rule kernel that spills is one whose frame outgrew the card; each budget is
+    # today's figure, so growth is a deliberate edit here.
+    import re  # noqa: PLC0415 - the gate's parser
+    import subprocess  # noqa: PLC0415 - nvcc, the same one that built the extension
+
+    gpu.ext()  # imports the MSVC environment nvcc needs
+    with tempfile.TemporaryDirectory() as tmp:
+        out = subprocess.run(  # noqa: S603 - our own toolkit path, no user input
+            [gpu.CUDA + "/bin/nvcc.exe", "-arch=sm_120", "-cubin", "-O3", "-fmad=false",
+             "-std=c++17", "-Xptxas", "-v", str(gpu.SRC / "kernel.cu"), "-o", tmp + "/k.cubin"],
+            capture_output=True, text=True, check=True,
+        )  # fmt: skip
+    found = {
+        m.group(1): (int(m.group(4)), int(m.group(2)), int(m.group(3)))
+        for m in re.finditer(
+            r"Compiling entry function '(\w+)'.*?(\d+) bytes spill stores, (\d+) bytes spill "
+            r"loads.*?Used (\d+) registers", out.stdout + out.stderr, re.S,
+        )
+    }  # name -> (registers, spill stores, spill loads)
+    budget = {"_Z9step_loopIfEv5BatchIT_E": (80, 2988, 3988),
+              "_Z9step_loopIdEv5BatchIT_E": (80, 3060, 4056)}  # fmt: skip
+    assert set(budget) <= set(found)
+    for name, (regs, stores, loads) in found.items():
+        if name in budget:
+            assert regs == budget[name][0], (name, regs)
+            assert (stores, loads) <= budget[name][1:], (name, stores, loads)
+        else:
+            assert (stores, loads) == (0, 0), (name, stores, loads)

@@ -102,13 +102,18 @@ class Session:
         # The GPU's context holds the whole experience once and each launch hands it the rule's
         # changes since (`Rule.updates`); a backend advancing the rule needs no chunking at all.
         whole = [run_of(k, 0, steps) for k in range(len(rasters))]
-        # Its phase costs a fixed amount per block whatever fires, so the kernel takes the rule
-        # only where the launch would be chunked anyway; `RULE_ON_DEVICE` forces either side.
+        # The kernel's rule phase costs a fixed amount per block whatever fires, so it runs
+        # inside the launch only where the launch would be chunked anyway, and a coarse launch
+        # runs frozen with the rule replayed over its record after; `RULE_ON_DEVICE` forces
+        # the phase inside every launch or the host throughout. A watched rule samples on the
+        # host, a frozen one's factor never moves, and only a factored rule replays.
         want = parallel.RULE_ON_DEVICE
-        # a watched rule samples on the host, and a frozen one's factor never moves
         able = rule is not None and rule.watch is None and not rule.frozen
-        view = rule.device_view() if able and (chunk < steps if want is None else want) else None
-        context = parallel.prepare(c, whole, self.state, view)
+        view = rule.device_view() if able and want is not False else None
+        bulk = view is not None and want is None and chunk >= steps
+        if bulk and not view.groups[0].size:
+            view, bulk = None, False
+        context = parallel.prepare(c, whole, self.state, view, bulk=bulk)
         on_device = parallel.carries_rule(context)
         if on_device:
             context.rule.t_ms, context.rule.trial0 = self.t_ms, trial0

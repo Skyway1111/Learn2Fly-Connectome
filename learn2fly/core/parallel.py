@@ -120,14 +120,16 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
 
 
 def prepare(
-    c: Connectome, runs: Sequence[lif.Run], state: object = None, rule: object = None
-) -> object:
+    c: Connectome, runs: Sequence[lif.Run], state: object = None, rule: object = None, *,
+    bulk: bool = False,
+) -> object:  # fmt: skip
     """An experience's launch context on the GPU, built once for its launches; None on the CPU."""
     # The table, raster, drive, efficacy and pools land once per experience and a launch slices
-    # its window. With a `rule` the kernel advances it, and no launch's spikes reach the host.
+    # its window. With a `rule` the kernel advances it, every block or, `bulk`, in one pass over
+    # each launch's spike record after it, and the host rule sees no launch's spikes.
     if not gpu.available():
         return None
-    resident = None if rule is None else gpu.prepare_rule(rule, len(runs))
+    resident = None if rule is None else gpu.prepare_rule(rule, len(runs), bulk=bulk)
     return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident)
 
 

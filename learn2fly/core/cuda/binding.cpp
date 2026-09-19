@@ -14,9 +14,11 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
 // arrays, the KC trace and its stamp, the strengths, the causal rule's three M2 arrays, then
 // fired, rule_row, the dose CSR, the edge CSR, the shares, the constants, the collocation
-// table, the first labelled edges, then the dose groups' maps, state and event buffers. Empty
-// when the launch carries no rule; the M2 arrays, the table and the edges are empty under the
-// timing rule, and the groups' seven when the rule is not factored.
+// table, the first labelled edges, then the dose groups' maps, state and event buffers, and
+// last the bulk pass's epoch table and base epochs. Empty when the launch carries no rule; the
+// M2 arrays, the table and the edges are empty under the timing rule, and the groups' nine when
+// the rule is not factored. `bulk` hands the epoch table to the kernel; the per-block path
+// leaves it null.
 enum RuleArg {
     R_DOP, R_G, R_IP3, R_CAMP, R_ER, R_ALPHA, R_BETA, R_TS, R_COIN, R_K, R_TK, R_W,
     R_PROT, R_TAG, R_LATENT,
@@ -24,11 +26,11 @@ enum RuleArg {
     R_EDGE_OF,
     R_SHARE, R_CONSTS, R_COLLOCATION, R_FIRST,
     R_GROUP_OF, R_GDOSE_PTR, R_GDOSE_DAN, R_GDOSE_AMT, R_GROUP_COL, R_GSTATE, R_EV, R_EV_MASK,
-    R_DOSE_STEPS, R_MEMBER_STEPS, R_CACHE, R_COUNT
+    R_DOSE_STEPS, R_MEMBER_STEPS, R_CACHE, R_EP_TABLE, R_EPOCH0, R_COUNT
 };
 
 static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, int trial_step,
-                      double dt_ms, double sweep_ms, int camp_on, int ip3_on) {
+                      double dt_ms, double sweep_ms, int camp_on, int ip3_on, bool bulk = false) {
     RuleIn out{};
     out.on = r.empty() ? 0 : 1;
     if (!out.on) return out;
@@ -62,6 +64,15 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
         out.dose_steps = reinterpret_cast<unsigned*>(r[R_DOSE_STEPS].data_ptr<int>());
         out.member_steps = reinterpret_cast<unsigned*>(r[R_MEMBER_STEPS].data_ptr<int>());
         out.cache = r[R_CACHE].data_ptr<double>();
+        if (bulk) {
+            out.ep_table = r[R_EP_TABLE].data_ptr<double>();
+            out.epoch0 = r[R_EPOCH0].data_ptr<double>();
+            out.ep_stride = (int)r[R_EP_TABLE].size(2);
+            TORCH_CHECK(r[R_EP_TABLE].dim() == 4 && r[R_EP_TABLE].size(0) == B
+                            && r[R_EP_TABLE].size(1) == out.G && r[R_EP_TABLE].size(3) == EP_FIELDS
+                            && r[R_EPOCH0].numel() == (int64_t)B * out.G,
+                        "epoch table layout");
+        }
         TORCH_CHECK(r[R_GROUP_OF].numel() == (int64_t)r[R_DOP].size(1) * r[R_DOP].size(2)
                         && r[R_GDOSE_PTR].numel() == out.G + 1
                         && r[R_GSTATE].numel() == (int64_t)B * out.G * GS_FIELDS
@@ -113,12 +124,39 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
 }
 
 // The launch's end: every pair swept to `t` and every row it moved composed onto `eff`.
-void rule_finish(std::vector<torch::Tensor> r, torch::Tensor eff, int B, double t, int camp_on,
-                 int ip3_on) {
-    const RuleIn in = rule_in(r, B, 0.0, 0, 0.1, 0.0, camp_on, ip3_on);
+void rule_finish(std::vector<torch::Tensor> r, torch::Tensor eff, int B, double t,
+                 double sweep_ms, int camp_on, int ip3_on, bool bulk) {
+    const RuleIn in = rule_in(r, B, 0.0, 0, 0.1, sweep_ms, camp_on, ip3_on, bulk);
     const int err = finish_rule(in, eff.data_ptr<float>(), B, t,
                                 c10::cuda::getCurrentCUDAStream().stream());
     TORCH_CHECK(err == 0, "rule finish failed: ", cudaGetErrorString((cudaError_t)err));
+}
+
+// The bulk pass over a launch's spike record (gpu._replay): the (run, group) event lists with
+// their doses and dosed subsets, the (run, KC row) spike lists, and a record per event.
+void rule_replay(std::vector<torch::Tensor> r, std::vector<torch::Tensor> q, int B, double t_ms,
+                 int trial_step, double dt_ms, double sweep_ms, int camp_on, int ip3_on) {
+    const RuleIn in = rule_in(r, B, t_ms, trial_step, dt_ms, sweep_ms, camp_on, ip3_on, true);
+    TORCH_CHECK(in.factored, "the bulk pass takes a factored rule");
+    TORCH_CHECK(q.size() == 9, "the replay takes 9 tensors");
+    Replay lists{};
+    lists.gev_ptr = q[0].data_ptr<int64_t>();
+    lists.gev_step = q[1].data_ptr<int>();
+    lists.gev_dose_ptr = q[2].data_ptr<int64_t>();
+    lists.gev_dose_amt = q[3].data_ptr<double>();
+    lists.gdose_ptr = q[4].data_ptr<int64_t>();
+    lists.gdose_ev = q[5].data_ptr<int>();
+    lists.own_ptr = q[6].data_ptr<int64_t>();
+    lists.own_step = q[7].data_ptr<int>();
+    lists.rec = q[8].data_ptr<double>();
+    const int64_t events = q[1].numel();
+    TORCH_CHECK(q[0].numel() == (int64_t)B * in.G + 1 && q[2].numel() == events + 1
+                    && q[4].numel() == (int64_t)B * in.G + 1
+                    && q[6].numel() == (int64_t)B * in.pairs.N + 1
+                    && q[8].numel() == events * EV_FIELDS && in.pairs.C <= 16,
+                "replay layout");
+    const int err = replay_rule(in, lists, B, c10::cuda::getCurrentCUDAStream().stream());
+    TORCH_CHECK(err == 0, "rule replay failed: ", cudaGetErrorString((cudaError_t)err));
 }
 
 template <typename T>
@@ -293,6 +331,7 @@ int consts_bytes(bool f64) { return f64 ? (int)sizeof(Consts<double>) : (int)siz
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("run", &run, "step N brains over one graph in one cooperative launch");
     m.def("rule_finish", &rule_finish, "sweep every pair to a time and compose what moved");
+    m.def("rule_replay", &rule_replay, "the bulk pass over a frozen launch's spike record");
     m.def("rule_advance", &rule_advance, "advance one replicate's rule pairs to a time");
     m.def("blocks", &blocks, "the cooperative grid this build resolves to on this device");
     m.def("consts_bytes", &consts_bytes, "sizeof(Consts<T>) so Python packs the struct exactly");

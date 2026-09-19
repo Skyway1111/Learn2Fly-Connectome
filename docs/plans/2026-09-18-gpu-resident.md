@@ -10,7 +10,7 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 
 | Workload | Original baseline | Target |
 |---|---:|---:|
-| 19A candidate arm, 12 individuals, live and twin | 23.1 min, measured | under 5 min |
+| 19A candidate arm, 12 individuals, live and twin | 23.1 min, measured; 7.8 min after A1, A2 and S1 | under 5 min |
 | 9R arm, with its level grid and matching | 80 to 90 min, extrapolated | under 6 min |
 | The 16k-cell circuit, one brain | about 80x real time | 300x |
 | The 165k-cell whole brain, one brain | unmeasured | 100x or more |
@@ -31,12 +31,13 @@ an exact kernel diet, and a successor one-barrier kernel. Canonical numbers go t
 
 | Piece | State | Evidence |
 |---|---|---|
-| A1 | Host trims implemented, including reuse of the matched episode. Original slices: 250.4 s to 129.6 s. Full-arm before/after acceptance remains open | benchmarks.md, Performance A1; `tests/test_selection.py` |
+| A1 | Done: host trims, including reuse of the matched episode; slices 250.4 s to 129.6 s. The full arm at twelve individuals, with A2, the fixed-point sums and S1, 1,387 s to 467 s with every metric reproduced to three decimals | benchmarks.md, Performance A1 and A2's bulk pass; `tests/test_selection.py` |
 | Fixed-point sums | Done: two processes agree to the last bit | `tests/test_gpu.py`, `data/gpu-hashes-fx2.log` |
 | A2, the causal rule in the kernel | Done: 1e-9 against the numba loop | `tests/test_rule_device.py` |
 | A2, dose groups and KC closure | Implemented: shared dopamine integration and anchored integrals close KC spikes in closed form | benchmarks.md, Performance A2 |
-| A2, coarse replay and residency | Open: no bulk device pass after coarse launches. Each experience uploads and downloads rule state. `auto` keeps coarse launches on the faster host path | `session.Session.run`, `gpu.prepare_rule`, `gpu.download_rule` |
-| Part B's S0 | Barrier, reduction and single-brain rows measured. Device sleep census and spill gate remain open | `data/gpu-rows-s0.json` |
+| A2, coarse replay | Done: `auto` replays a coarse launch's record on the device after a frozen network launch, matching the host rule to 1e-9 with M2's state; M0's slice 28.6 s to 19.1 s. The replay's group chain is latency-bound, and a doses-only chain is the next cut | benchmarks.md, Performance A2's bulk pass; `tests/test_rule_device.py` |
+| A2, residency | Measured and not built: a slice uploads its rule in 8.0 ms and downloads it in 3.7 ms per experience, 0.5% of the slice, so the state keeps crossing per experience and the host's snapshot, fork and reports keep reading host arrays | benchmarks.md, Performance A2's bulk pass |
+| Part B's S0 | Done: barrier, reduction and single-brain rows, the f32 census on the card (88.2% of whole-brain lanes at a fixed point at rest, 59.8% under sugar) and the ptxas register and spill gate | `data/gpu-rows-s0b.json`, `tests/test_gpu.py` |
 | Part B's S1 | Done: the pushed-edge CSR, byte-identical, the circuit at 24 brains 309x to 453x | `data/gpu-hashes-s1.log` |
 | A3, part B from S2 | Open; part B's plan is [its own](2026-09-18-part-b.md), which folds in A4 | |
 

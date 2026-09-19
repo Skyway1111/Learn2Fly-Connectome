@@ -23,7 +23,7 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 
 | Package | Holds | Modules |
 |---|---|---|
-| `core/` | The simulator and its identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, batch layout, the rule phase and its two rules), `session`, `model_identity` |
+| `core/` | The simulator and its identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, batch layout, the rule phase, its bulk replay and its two rules), `session`, `model_identity` |
 | `build/` | Source connectomes and recordings into `data/` | `build_graph` and one `build_<source>` per digitized paper or table |
 | `olfaction/` | ORN synapse, PN, antennal lobe, routes | `operating`, `kazama`, `synapse`, `census`, `pn`, `siz`, `lobe`, `traces`, `generator`, `routes` |
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |

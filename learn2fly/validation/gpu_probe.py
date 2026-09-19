@@ -65,6 +65,7 @@ class Clock:
             return wrapped
 
         ext.run, ext.rule_finish = timed(ext.run), timed(ext.rule_finish, add=True)
+        ext.rule_replay = timed(ext.rule_replay, add=True)
         launch = parallel.launch
 
         def walled(*args: object, **kwargs: object) -> tuple:
@@ -226,7 +227,7 @@ def stream_slice(c: connectome.Connectome, name: str, code: object) -> tuple[dic
 
 
 def rule_cost(c: connectome.Connectome, ms: float = 30000.0) -> None:
-    """The rule's wall on 19A's tonic stream from one run-in state: frozen, host and kernel."""
+    """The rule's wall on 19A's tonic stream from one run-in state, frozen and on each path."""
     with loop.hige_preparation():
         circ = benchmark_circuit(c)
         run_circ = circ._replace(sub=loop.apl_graph(circ.sub, loop.APL_AT))
@@ -239,7 +240,7 @@ def rule_cost(c: connectome.Connectome, ms: float = 30000.0) -> None:
                                            HASH_SEEDS, 0, "rule cost")  # fmt: skip
             background = runner.background(comp, run_circ.sub.n, ms)
             for label, still, on in (("frozen", True, None), ("host", False, False),
-                                     ("kernel", False, True)):  # fmt: skip
+                                     ("kernel", False, True), ("bulk", False, None)):  # fmt: skip
                 was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, on
                 rule = benchmark.rule_at(comp, HASH_SEEDS, plasticity.RULE, frozen=still)
                 brain = session.Session(run_circ.sub, p, range(HASH_SEEDS), rule)
@@ -261,6 +262,20 @@ def rule_cost(c: connectome.Connectome, ms: float = 30000.0) -> None:
 def per_brain(clock: Clock, runs: int, ms: float) -> float:
     """The last launch's kernel ms per brain per simulated second."""
     return clock.kernel_ms[-1] / (runs * ms / 1000.0)
+
+
+def asleep(brain: session.Session, stims: list) -> float:
+    """The share of the session's lanes one delay block leaves exactly where it found them."""
+    # Part B's S4 skips a lane at a fixed point of the no-input map, which is exact: adding
+    # zero is the identity. The census reads the card's own f32 state before and after one
+    # block, every field, so a forced, driven or graded-fed lane counts as awake.
+    before = brain.state.copy()
+    brain.run(brain.p.delay, stims)
+    after = brain.state
+    same = torch.ones_like(before.v, dtype=torch.bool)
+    for name in ("v", "ge", "gi", "gs", "gb", "x", "x2", "ref", "pending_b", "pending_s"):
+        same &= getattr(before, name) == getattr(after, name)
+    return float(same.float().mean())
 
 
 def rows(tag: str) -> int:
@@ -298,6 +313,15 @@ def rows(tag: str) -> int:
         for b in (1, 8):
             session.Session(c, p, range(b)).run(ROW_MS, stims)
             got[f"whole brain {label}, B={b}, ms per brain-second"] = per_brain(clock, b, total)
+    # the sleep census, one brain in f32: at rest, under sugar, and at rest again after it
+    brain = session.Session(c, p, range(1))
+    brain.run(ROW_MS)
+    got["whole brain rest, lanes at a fixed point"] = asleep(brain, [])
+    brain.run(ROW_MS, sugar)
+    held = [lif.Stimulus(c.select(reflexes.SUGAR), 100.0, 0.0, p.delay)]
+    got["whole brain sugar, lanes at a fixed point"] = asleep(brain, held)
+    brain.run(ROW_MS)
+    got["whole brain after sugar, lanes at a fixed point"] = asleep(brain, [])
     bench = gpu.build("l2f_bench", ("bench.cu",))
     for blocks, threads in ((84, 1024), (336, 256)):
         for kind in ("grid.sync", "counter"):

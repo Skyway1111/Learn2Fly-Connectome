@@ -114,8 +114,18 @@ those edges' efficacy, which phase E reads at the next block. Phase I hands it t
 one word per rule cell and run with the block's steps as bits, behind a grid sync, and a
 per-run word of the block's dose steps lets most rows skip the scan of the cells that dose
 them. `gpu.download_rule` writes the state back where the report reads it, once per experience.
-`parallel.RULE_ON_DEVICE` forces either path; the host rule is the parity oracle, the only path
-without a card, and what a watched rule needs.
+
+A coarse launch, one the session would not chunk, runs the network frozen and replays the rule
+over the launch's spike record after it (`gpu._replay`, `replay_groups` and `replay_rows` in
+`kernel.cu`): one thread per dose group and run walks the group's doses and member spikes in
+step order, re-anchoring its running integrals at the sweep grid between events onto an epoch
+table, and one thread per KC row and run then closes its pairs at its own spikes and its groups'
+doses, summing over the epochs it trails. The intervals split where the host's event loop
+splits them, so the result matches the host rule to a strength's 1e-9 with M2's protection
+and tag included (`tests/test_rule_device.py`). Only a factored rule replays; an unfactored
+rule's coarse launches stay on the host. `parallel.RULE_ON_DEVICE` forces the phase inside
+every launch or the host throughout; the host rule is the parity oracle, the only path without
+a card, and what a watched rule needs.
 
 ## One context per experience
 

@@ -106,6 +106,30 @@ struct RuleIn {
     unsigned* dose_steps;
     unsigned* member_steps;
     double* cache;
+    // A bulk pass closes a launch's events in one kernel pair rather than a phase per block, so
+    // a group re-anchors at the sweep grid between events and a pair may close over several
+    // epochs: ep_table [B][G][ep_stride][EP_FIELDS] holds each closed epoch's anchor and final
+    // integrals from epoch0 [B][G], the group's epoch at the launch's start. Null on the
+    // per-block path, where every pair meets each sweep and so never trails an epoch.
+    double* ep_table;
+    double* epoch0;
+    int ep_stride;
+};
+enum Epoch { EP_ANCHOR, EP_C, EP_CA, EP_CC, EP_FIELDS };
+
+// A launch's rule events for the bulk pass, from its spike record (gpu._replay): per (run,
+// group) its events in step order with each event's doses in ascending DAN, the subset of
+// those that dose, and per (run, KC row) its own spikes. rec holds one record per event.
+struct Replay {
+    const int64_t* gev_ptr;       // [B * G + 1]
+    const int* gev_step;          // [events] the launch window's step
+    const int64_t* gev_dose_ptr;  // [events + 1]
+    const double* gev_dose_amt;
+    const int64_t* gdose_ptr;     // [B * G + 1] into gdose_ev, absolute event indices
+    const int* gdose_ev;
+    const int64_t* own_ptr;       // [B * N + 1]
+    const int* own_step;
+    double* rec;                  // [events][EV_FIELDS]
 };
 
 template <typename T>
@@ -198,6 +222,8 @@ int advance_pairs(const Pairs& p, const double* consts, double t, bool camp_on, 
                   char* moved, cudaStream_t stream);
 // The launch's end: every pair swept to `t`, then every row composed onto `w` and `eff`.
 int finish_rule(const RuleIn& r, float* eff, int B, double t, cudaStream_t stream);
+// The bulk pass: every (group, run) through the launch's events, then every (KC row, run).
+int replay_rule(const RuleIn& r, const Replay& q, int B, cudaStream_t stream);
 int grid_blocks(bool f64);  // the cooperative grid this build resolves to, 0 if it does not fit
 int launch_f32(const Batch<float>& p, cudaStream_t stream, const char** what);
 int launch_f64(const Batch<double>& p, cudaStream_t stream, const char** what);

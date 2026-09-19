@@ -228,3 +228,46 @@ def test_the_causal_rule_in_the_kernel_matches_its_numba_loop(
     both = ~np.isnan(host.latent)
     assert np.array_equal(both, ~np.isnan(dev.latent))
     assert np.abs(dev.latent[both] - host.latent[both]).max(initial=0.0) <= TOL
+
+
+@pytest.mark.parametrize("name", ["timing", "production, m 0", "protection", "latent"])
+def test_a_coarse_launch_replayed_on_the_device_matches_the_host_rule(
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Two experiences in one launch each: the bulk pass against `observe` and `apply`."""
+    # The bulk pass splits every pair's intervals where the host does, at its own spikes, its
+    # doses and the launch's end, so M2's protection and tag agree too, sweep and all. The
+    # second experience continues the first's state, epochs and caches across a launch.
+    from learn2fly.core import parallel, session  # noqa: PLC0415 - the switch and the session
+    from learn2fly.learning import conditioning, learning  # noqa: PLC0415 - as above
+    from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+
+    circ = conditioning.circuit(full)
+    p, ms, seeds = reflexes.PARAMS, 400.0, 3
+    comp = learning.comps(full, circ)
+    head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 150.0, None, p)
+    spec = None if name == "timing" else CAUSAL[name]
+
+    def run(*, on_device: bool | None) -> tuple[plasticity.Rule, list]:
+        monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+        brain = session.Session(circ.sub, p, range(seeds), plasticity.Rule.new(comp, seeds, rule=spec))
+        got = brain.run(ms, learning.tonic_stimuli(comp, circ.sub.n, ms, head))
+        got += brain.run(ms, learning.tonic_stimuli(comp, circ.sub.n, ms, []))
+        return brain.rule, got
+
+    host, got_h = run(on_device=False)
+    dev, got_d = run(on_device=None)
+    assert (np.abs(host.w - plasticity.W_START) > 1e-6).any()  # the experiences moved strengths
+    for a, b in zip(got_h, got_d, strict=True):
+        assert np.array_equal(a.neuron, b.neuron)
+        assert np.array_equal(a.t_ms, b.t_ms)
+    assert np.abs(dev.w - host.w).max() <= TOL
+    assert np.array_equal(dev.factors, host.factors)
+    fields = ("dop", "g", "ip3", "camp", "er", "coin", "k", "tk", "ts")
+    for field in (*fields, *(("prot", "tag") if spec else ())):
+        got, want = getattr(dev, field), getattr(host, field)
+        assert np.abs(got - want).max() <= TOL * max(1.0, np.abs(want).max()), field
+    if spec:
+        both = ~np.isnan(host.latent)
+        assert np.array_equal(both, ~np.isnan(dev.latent))
+        assert np.abs(dev.latent[both] - host.latent[both]).max(initial=0.0) <= TOL

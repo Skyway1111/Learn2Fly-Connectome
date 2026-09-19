@@ -244,27 +244,21 @@ __device__ inline void group_step(const double* consts, double dt, double w, dou
 }
 
 // A pair whose cache holds its group's integrals at its stamp: advance() to the record's time
-// in closed form. The KC trace since its last spike is k exp(-(u - tk) rk), so the coincidence
-// is the trace at the anchor times the difference of C.
-__device__ inline bool closed(const Pairs& p, int64_t row, int c, const double* rec,
-                              const double* pc, const double* consts, bool camp_on, bool ip3_on) {
+// in closed form. `acc` is its coincidence since the stamp, the KC trace at each epoch's anchor
+// times the difference of C, and `camp_add` the cAMP its production leaves at t (phase::terms).
+__device__ inline bool closed(const Pairs& p, int64_t row, int c, const double* rec, double acc,
+                              double camp_add, const double* consts, bool camp_on, bool ip3_on) {
     const int64_t at = row * p.C + c;
     const double t = rec[EV_T], dt = t - p.ts[at];
     bool moved = false;
     if (dt > 0.0) {
-        const double rk = 1.0 / consts[TAU_K], ra = 1.0 / consts[TAU_A];
-        const double kan = p.k[row] * exp(-(rec[EV_ANCHOR] - p.tk[row]) * rk);
-        const double acc = kan * (rec[EV_C] - pc[PC_C]);
+        const double ra = 1.0 / consts[TAU_A];
         p.ts[at] = t;
         p.coin[at] += acc;
         const double f = exp(-consts[ETA_A] * acc);
         p.alpha[at] *= f;
         p.beta[at] *= f;
-        if (camp_on)
-            p.camp[at] = p.camp[at] * exp(-dt * ra)
-                         + exp(-(t - rec[EV_ANCHOR]) * ra)
-                               * (kan * (rec[EV_CA] - pc[PC_CA])
-                                  + consts[CAMP_D] * (rec[EV_CC] - pc[PC_CC]));
+        if (camp_on) p.camp[at] = p.camp[at] * exp(-dt * ra) + camp_add;
         p.er[at] *= exp(-dt / consts[TAU_E]);
         moved = f != 1.0;
     }

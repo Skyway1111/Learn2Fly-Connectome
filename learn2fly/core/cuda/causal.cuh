@@ -206,26 +206,22 @@ __device__ inline void group_step(const double* cs, double dt, double w, double*
 }
 
 // A pair whose cache holds its group's integrals at its stamp: advance() to the record's time
-// in closed form, the coincidence the KC trace at the anchor times the difference of C.
+// in closed form, `acc` and `camp_add` the sums phase::terms formed over the epochs it trails.
 __device__ inline bool closed(const RuleIn& r, const Pairs& p, int i, int c, int b,
-                              const double* rec, const double* pc) {
+                              const double* rec, double acc, double camp_add) {
     const double* cs = col(r, c);
     const int64_t at = (int64_t)i * p.C + c;
     const double t = rec[EV_T], dt = t - p.ts[at];
     bool moved = false;
     if (dt > 0.0) {
-        const double rk = 1.0 / cs[TAU_K], ra = 1.0 / cs[TAU_A];
-        const double kan = p.k[i] * exp(-(rec[EV_ANCHOR] - p.tk[i]) * rk);
+        const double ra = 1.0 / cs[TAU_A];
         p.ts[at] = t;
         const double sus = 1.0 - p.prot[at];
         if (cs[LAM] > 0.0) p.prot[at] *= exp(-dt / cs[TAU_P]);
         p.tag[at] *= exp(-dt / cs[TAU_T]);
         if (p.dop[at] != 0.0 || p.g[at] != 0.0 || p.ip3[at] != 0.0 || p.camp[at] != 0.0
             || p.er[at] != 0.0) {
-            const double acc = kan * (rec[EV_C] - pc[PC_C]);
-            p.camp[at] = p.camp[at] * exp(-dt * ra)
-                         + exp(-(t - rec[EV_ANCHOR]) * ra)
-                               * (kan * (rec[EV_CA] - pc[PC_CA]) + cs[BETA] * (rec[EV_CC] - pc[PC_CC]));
+            p.camp[at] = p.camp[at] * exp(-dt * ra) + camp_add;
             p.er[at] *= exp(-dt / cs[TAU_E]);
             p.coin[at] += acc;
             const double x = cs[ETA_A] * acc * sus;

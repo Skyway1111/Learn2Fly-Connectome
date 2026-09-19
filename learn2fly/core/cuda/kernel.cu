@@ -14,6 +14,7 @@
 #include <cooperative_groups.h>
 #include <cuda_runtime.h>
 
+#include <climits>
 #include <cstdlib>
 
 #include "batch.h"
@@ -422,10 +423,102 @@ __global__ void finish_groups(RuleIn r, int B, double t) {
         const int g = (int)(item / B), b = (int)(item % B);
         double* s = r.gstate + ((int64_t)b * r.G + g) * GS_FIELDS;
         double* e = phase::record(r, b, g, 0);
-        phase::step_to<M>(r, g, s, t, e);
+        phase::anchored_to<M>(r, g, b, s, t, e);
         phase::settle(s, e);
         phase::reanchor(s, e);
     }
+}
+
+// The bulk pass over a launch the network ran frozen: each (group, run) through its events in
+// step order, re-anchoring at the sweep grid between them, one record per event.
+template <class M>
+__global__ void replay_groups(RuleIn r, Replay q, int B) {
+    const int64_t stride = (int64_t)gridDim.x * blockDim.x;
+    for (int64_t bg = blockIdx.x * (int64_t)blockDim.x + threadIdx.x; bg < (int64_t)r.G * B;
+         bg += stride) {
+        const int b = (int)(bg / r.G), g = (int)(bg % r.G);
+        double* s = r.gstate + bg * GS_FIELDS;
+        r.epoch0[bg] = s[GS_EPOCH];
+        for (int64_t e = q.gev_ptr[bg]; e < q.gev_ptr[bg + 1]; e++) {
+            double* rec = q.rec + e * EV_FIELDS;
+            phase::anchored_to<M>(r, g, b, s, phase::at_step(r, q.gev_step[e], 0), rec);
+            for (int64_t d = q.gev_dose_ptr[e]; d < q.gev_dose_ptr[e + 1]; d++)
+                s[GS_D] += q.gev_dose_amt[d];
+            phase::settle(s, rec);
+        }
+    }
+}
+
+// The group's record at `step`, which its member KC's spike put there.
+__device__ inline int64_t event_at(const Replay& q, int64_t lo, int64_t hi, int step) {
+    while (hi - lo > 1) {
+        const int64_t mid = (lo + hi) >> 1;
+        if (q.gev_step[mid] <= step) lo = mid;
+        else hi = mid;
+    }
+    return lo;
+}
+
+// Then each (KC row, run) through its own spikes and its groups' doses in step order, as
+// row_block walks a block's: a spike closes every compartment at its step and reads, a dose
+// closes the dosed compartment. The launch's end is finish_rule's.
+template <class M>
+__global__ void replay_rows(RuleIn r, Replay q, int B) {
+    const int64_t stride = (int64_t)gridDim.x * blockDim.x;
+    const int C = r.pairs.C;
+    for (int64_t item = blockIdx.x * (int64_t)blockDim.x + threadIdx.x;
+         item < (int64_t)r.pairs.N * B; item += stride) {
+        const int b = (int)(item / r.pairs.N), i = (int)(item % r.pairs.N);
+        const Pairs pb = rule::at(r.pairs, b);
+        const int* grp = r.group_of + (int64_t)i * C;
+        int64_t own = q.own_ptr[item];
+        const int64_t own_end = q.own_ptr[item + 1];
+        int64_t at[16];  // ceiling: 16 compartments; COMPARTMENTS has 9
+        for (int c = 0; c < C; c++) at[c] = grp[c] >= 0 ? q.gdose_ptr[(int64_t)b * r.G + grp[c]] : 0;
+        for (;;) {
+            int k = own < own_end ? q.own_step[own] : INT_MAX;
+            for (int c = 0; c < C; c++)
+                if (grp[c] >= 0 && at[c] < q.gdose_ptr[(int64_t)b * r.G + grp[c] + 1])
+                    k = min(k, q.gev_step[q.gdose_ev[at[c]]]);
+            if (k == INT_MAX) break;
+            const double t = phase::at_step(r, k, 0);
+            const bool spike = own < own_end && q.own_step[own] == k;
+            for (int c = 0; c < C; c++) {
+                const int g = grp[c];
+                const int64_t bg = (int64_t)b * r.G + g;
+                const bool dosed = g >= 0 && at[c] < q.gdose_ptr[bg + 1]
+                                   && q.gev_step[q.gdose_ev[at[c]]] == k;
+                if (spike) {
+                    if (g < 0) M::advance(r, pb, i, c, b, t);
+                    else {
+                        const int64_t e = dosed ? q.gdose_ev[at[c]]
+                                                : event_at(q, q.gev_ptr[bg], q.gev_ptr[bg + 1], k);
+                        phase::at_event<M>(r, pb, i, c, b, g, q.rec + e * EV_FIELDS);
+                    }
+                } else if (dosed) {
+                    phase::at_event<M>(r, pb, i, c, b, g, q.rec + q.gdose_ev[at[c]] * EV_FIELDS);
+                }
+                if (dosed) at[c]++;
+            }
+            if (spike) {
+                M::read(r, pb, i, b, t);
+                own++;
+            }
+        }
+    }
+}
+
+template <class M>
+static void replay(const RuleIn& r, const Replay& q, int B, cudaStream_t stream) {
+    const auto grid = [](int64_t items) { return (int)(items > 0 ? (items + BLOCK - 1) / BLOCK : 1); };
+    replay_groups<M><<<grid((int64_t)r.G * B), BLOCK, 0, stream>>>(r, q, B);
+    replay_rows<M><<<grid((int64_t)r.pairs.N * B), BLOCK, 0, stream>>>(r, q, B);
+}
+
+int replay_rule(const RuleIn& r, const Replay& q, int B, cudaStream_t stream) {
+    if (r.causal) replay<phase::Causal>(r, q, B, stream);
+    else replay<phase::Timing>(r, q, B, stream);
+    return (int)cudaGetLastError();
 }
 
 template <class M>

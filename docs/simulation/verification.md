@@ -101,7 +101,7 @@ digitized approximations and model-generated plots have different evidence roles
 | `python -m learn2fly.learning.induction` | Step 9's rows 1 to 3 on the one-KC instrument: the ceiling's homogeneity and the reachability scan, Vrontou's rates, the per-preparation start, the dose against the pulse count, the potentiation window against the DAN's lead, the sensor bracket, and each receptor arm's messengers against Handler's panels |
 | `python -m learn2fly.learning.persistence` | Step 9's rows 4 to 6: the single-input controls and Pribbenow's interventions by the operation each needs, matched histories and one subsequent input, proactive interference against A's age, the recovery diagnostic at RECORD's and at Yang's durations, the DopR2 baseline, Berry's blocked and driven windows, Handler's explant reads, and the outputs silenced |
 | `python -m learn2fly.learning.bank` | Step 7's bank: the entry condition on one gamma-4 compartment out to three hours, then the fast gamma and slow alpha bank against every column fast and every column slow at one state, at two overlaps and with B taught backward; `--grid` prints the declared search over the clearance constant off the card |
-| `python -m learn2fly.validation.gpu_probe` | Where a launch's time goes: the inert and graded census on both graphs, the kernel, host and rule split of a 25 s launch and of a 3 s probed head both ways, and the per-block floors a graph with no edges gives. `--census` skips the launches, `--grid N` caps the cooperative grid. `--hashes TAG [--against REF] [--device auto|on|off]` hashes the pinned stream slices' spikes and strengths, compares their reads within `HASH_READ_TOL` and times them, about 2 min; `--rule-cost` times the rule frozen, on the host and in the kernel on 30 s of tonic stream; `--rows TAG` writes part B's rows, kernel time per brain-second on the circuit and the whole brain and `cuda/bench.cu`'s barrier and reduction costs, about 3 min |
+| `python -m learn2fly.validation.gpu_probe` | Where a launch's time goes: the inert and graded census on both graphs, the kernel, host and rule split of a 25 s launch and of a 3 s probed head both ways, and the per-block floors a graph with no edges gives. `--census` skips the launches, `--grid N` caps the cooperative grid. `--hashes TAG [--against REF] [--device auto|on|off]` hashes the pinned stream slices' spikes and strengths, compares their reads within `HASH_READ_TOL` and times them, about 2 min; `--rule-cost` times the rule frozen, on the host, in the kernel every block and replayed in bulk on 30 s of tonic stream; `--rows TAG` writes part B's rows, kernel time per brain-second on the circuit and the whole brain, the whole brain's share of lanes at a fixed point over one block at rest, under sugar and after it, and `cuda/bench.cu`'s barrier and reduction costs, about 4 min |
 | `python -m learn2fly.validation.reflexes` | Rest, sugar, bitter, looming, odor, post-stimulus return, nulls |
 | `python -m learn2fly.validation.heldout` | Shiu activation and silencing assays |
 | `python -m learn2fly.vision.waveform` | GF voltage shape across speeds and conditions |
@@ -138,10 +138,12 @@ release resources, terminals, probes, and session continuation.
 `tests/test_rule_device.py` checks the rule's forms in the kernel against the numba loop on
 random states across five rule variants and three receptor arms, a fifty-dose chain on the
 composed map, and one experience run both ways at a block's `launch_ms`, for the timing rule at
-2 and 33 runs and for 9R's causal rule in five variants, the factored dose groups included.
+2 and 33 runs and for 9R's causal rule in five variants, the factored dose groups included, and
+two coarse experiences replayed in bulk against the host rule for both rules, M2's state included.
 `tests/test_gpu.py` checks float64 parity, float32 gate outcomes, float32 bits across batch
 widths, launch splits and calls under the fixed-point sums, mixed batches, split launches,
-and an experience's context launched in windows with its efficacy scattered in place. Its
+an experience's context launched in windows with its efficacy scattered in place, and ptxas's
+registers and spill bytes per kernel against their pinned budgets. Its
 windowed-context check reconstructs `gpu.launch`'s trial-start convention, which includes the
 clip into the window.
 `tests/test_rules.py` checks family precedence, forced inputs, and steady initialization.

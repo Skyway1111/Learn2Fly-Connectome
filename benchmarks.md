@@ -712,6 +712,52 @@ graded gather carries its weights inline, and the unread modulatory state leaves
 The circuit at 24 brains takes 95 us per block, under the plan's 103 us gate. The whole brain
 moves little because only 2.6% of its edges are dead.
 
+Performance A2's bulk pass, 2026-09-18, the same machine. A coarse launch, one the session would
+not chunk, runs the network frozen and the kernel replays the rule over its spike record after it
+(`gpu._replay`, `replay_groups` and `replay_rows`); `auto` takes that path on every such launch
+and keeps the phase inside the launch for the 2 ms heads. The intervals split where the host's
+event loop splits them, so the strengths match the host rule to 1e-9 on both rules with M2's
+protection, tag and latent (`tests/test_rule_device.py`). `gpu_probe --rule-cost`
+(`data/gpu-rule-cost-bulk.log`), 30 s of tonic stream at twelve individuals:
+
+| Rule path | Wall | The rule's own share |
+|---|---:|---:|
+| Frozen | 1.24 s | |
+| Host | 3.82 s | 2.58 s |
+| Kernel, a phase every block | 4.31 s | 3.07 s |
+| Bulk replay | 2.39 s | 1.15 s |
+
+Profiled in one process, the bulk's 1.15 s is 0.86 s in the replay kernels, 0.09 s building the
+event lists on the host and 2 ms in the finish. The replay is latency-bound in the group chain:
+one transduced interval costs about 100 us of a lone thread on this card (`rule_advance` over
+8,313 pairs at once takes 85 to 135 us), and the longest (group, run) chain walks 3,325 events,
+its members' spikes included, against 923 doses. The next cut is a doses-only group chain whose
+epoch table carries D, G and IP3 at each grid time, so a row evaluates its own spike times from
+the nearest entry in parallel; about 4x on the replay, a few seconds of the 19A arm.
+
+`--hashes bulk --against coalesce --read-tol 1e-9` (`data/gpu-hashes-bulk.log`): spike records
+identical on all four slices, both twins identical in every hash, read and probe sum, and the
+live slices' reads within 2.7e-13 of the host rule's, their strength hashes differing by the
+device's libm. Walls: M0 28.6 s to 19.1 s, M1 31.1 s to 20.6 s, each twin 9.7 s to 10.0 s.
+
+The 19A candidate arm at twelve individuals, `python -m learn2fly.learning.benchmark --blocks
+stream --arms candidate`, takes 467 s against the recorded 1,387 s, which predates A1, the
+fixed-point sums, S1 and this pass (`data/benchmark-19a-bulk.log`; the run's tables were not
+kept, the bundled 19A tables stand). Every metric of the candidate's table and every verdict line
+reproduces the recorded arm's to the printed three decimals, as 9R found for the fixed-point sums
+alone. Keeping the rule resident between experiences is not worth a path: an M0 slice uploads
+its rule in 8.0 ms and downloads it in 3.7 ms per experience, 0.5% of the slice, with the
+replay and finish kernels excluded from the copy's clock.
+
+Part B's S0, the census and the spill gate, 2026-09-18. `--rows s0b` (`data/gpu-rows-s0b.log`)
+reads the circuit at 1 / 12 / 24 / 96 brains at 85x / 379x / 455x / 484x and the whole brain at
+rest 20x / 37x and under sugar 16x / 23x at 1 / 8 brains, within the 10% drift between
+processes, and adds the whole brain's share of lanes one delay block leaves exactly where it
+found them, in f32 at one brain: 88.2% at rest after 2 s, 59.8% under sugar and 65.6% at rest
+2 s after it (the plan's f64 census on the host read 78.6, 66.2 and 58.4). ptxas: `step_loop`
+holds 80 registers with 2,988 B of spill stores in f32 and 3,060 B in f64, and every rule kernel
+spills 0 bytes at 122 to 188 registers; `tests/test_gpu.py` pins both.
+
 Run-fastest probes and drive, 2026-09-18: `v_out` is `[P][t_out][B]`, `g_out` `[P][4][t_out][B]`
 and `drive_g` `[driven][T_max][B]`, so the lanes over one cell's runs touch contiguous words and
 the transpose moves to the host's readback. `--hashes coalesce --against s1b` is identical in

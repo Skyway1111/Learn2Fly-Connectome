@@ -54,8 +54,8 @@ FIELDS = (
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
-# batch.h: a block's steps, a group's state, a record and a pair's cache
-KMAX, GS_FIELDS, EV_FIELDS, PC_FIELDS = 32, 9, 10, 4
+# batch.h: a block's steps, a group's state, a record, a pair's cache and a closed epoch
+KMAX, GS_FIELDS, EV_FIELDS, PC_FIELDS, EP_FIELDS = 32, 9, 10, 4, 4
 # Event pool, 4.3 GB at f32, split evenly over a batch's runs per block of delay steps: 1.2M per
 # run at fit.WIDTH 32, where the bitter trial at Shiu's gain 0.8 needs 450k (TRAPS.md).
 EV_CAP = 1 << 28
@@ -359,11 +359,15 @@ class RuleState:
     """One `plasticity.Rule` resident on the card while a session's launches advance it."""
 
     # The kernel owns the rule for an experience: uploaded once, advanced and composed where it
-    # sits every block, written back by `download_rule`. The host rule sees no launch's spikes.
+    # sits every block, or in one bulk pass over each launch's spike record when `bulk`, and
+    # written back by `download_rule`. The host rule sees no launch's spikes.
     view: object  # plasticity.DeviceView, kept so the download lands in the same arrays
     tensors: list  # binding.cpp's RuleArg order
     dan_any: torch.Tensor  # the runs' dose steps by block parity, cleared at a launch's start
     member_steps: torch.Tensor  # each group's member KC spikes by block parity, cleared likewise
+    bulk: bool = False  # the network runs each launch frozen and the rule replays it after
+    # each DAN row's entries in the groups' dose lists, a CSR over the DAN rows, for `_replay`
+    dan_groups: tuple[np.ndarray, np.ndarray] | None = None
     # An event's session time is t_ms + (step - trial0) * dt from its integer step, the one
     # product and sum the host's record makes, so the two paths stamp the same double.
     t_ms: float = 0.0  # session time at the trial's first step
@@ -373,7 +377,7 @@ class RuleState:
     ip3_on: bool = True
 
 
-def prepare_rule(view: object, b: int) -> RuleState:
+def prepare_rule(view: object, b: int, *, bulk: bool = False) -> RuleState:
     """Upload a rule's state and its maps; the launches advance them where they sit."""
     from learn2fly.learning import (
         plasticity,  # noqa: PLC0415 - the state's names, and gpu is imported by plasticity's peers
@@ -404,9 +408,16 @@ def prepare_rule(view: object, b: int) -> RuleState:
               torch.zeros((b, ngroups, KMAX + 1, EV_FIELDS), dtype=torch.float64, device="cuda"),
               torch.zeros((b, ngroups), dtype=torch.int64, device="cuda"),
               torch.zeros((b, ngroups), dtype=torch.int32, device="cuda"), member_steps,
-              torch.from_numpy(cache if ngroups else np.empty(0)).cuda()]  # fmt: skip
-    return RuleState(view, [*state, *maps, *tables, *groups], dan_any, member_steps, sweep_ms=plasticity.SWEEP_MS,
-                     camp_on=view.camp_on, ip3_on=view.ip3_on)  # fmt: skip
+              torch.from_numpy(cache if ngroups else np.empty(0)).cuda(),
+              torch.empty(0, device="cuda"), torch.empty(0, device="cuda")]  # fmt: skip
+    dan_groups = None
+    if bulk:  # each DAN row's (group, position) entries, so a DAN spike finds its groups
+        q = np.argsort(view.groups[2], kind="stable")
+        ptr = np.searchsorted(view.groups[2][q], np.arange(view.rows + 1))
+        dan_groups = (ptr.astype(np.int64), q.astype(np.int64))
+    return RuleState(view, [*state, *maps, *tables, *groups], dan_any, member_steps, bulk,
+                     dan_groups, sweep_ms=plasticity.SWEEP_MS, camp_on=view.camp_on,
+                     ip3_on=view.ip3_on)  # fmt: skip
 
 
 def group_state(view: object, ngroups: int) -> np.ndarray:
@@ -423,6 +434,58 @@ def group_state(view: object, ngroups: int) -> np.ndarray:
             out[:, g, f] = view.state[name].reshape(ts.shape[0], -1)[np.arange(ts.shape[0]), pick]
     out[..., 4] = out[..., 3]  # the anchor at the stamp, epoch 0, its integrals zero
     return out
+
+
+def _replay(ctx: Context, window: tuple[int, int], rec: np.ndarray | None,
+            kept: np.ndarray) -> None:  # fmt: skip
+    """The bulk pass: the launch's rule events as lists per (run, group) and (run, KC row)."""
+    # A KC spike is a member event of each of its groups, a DAN spike a dose on each group its
+    # doses belong to, in ascending position so the kernel adds amounts in the walk's order.
+    # The events sort by (run, group, step); a dose list per event and the dosed subset per
+    # (run, group) are CSRs over them. Then the group and row kernels, and `finish` composes.
+    rs, b, (a, b_end) = ctx.rule, len(ctx.runs), window
+    view, p0 = rs.view, ctx.runs[0].p
+    group_of, gdose_ptr, _, gdose_amt, group_col = view.groups
+    n_rows, ngroups, ncomp, steps = group_of.shape[0], group_col.size, group_of.shape[1], b_end - a
+    if rec is None:
+        run, step, nrn = (np.empty(0, np.int64),) * 3
+    else:
+        run = np.repeat(np.arange(b), kept)
+        step = np.concatenate([rec[0, k, : kept[k]] for k in range(b)]).astype(np.int64)
+        nrn = np.concatenate([rec[1, k, : kept[k]] for k in range(b)])
+    row = view.rule_row[nrn]
+    keep = row >= 0
+    run, step, row = run[keep], step[keep], row[keep]
+    kc = row < n_rows
+    key = run[kc] * n_rows + row[kc]
+    own_ptr = np.r_[0, np.cumsum(np.bincount(key, minlength=b * n_rows))]
+    own_step = step[kc][np.lexsort((step[kc], key))]
+    member = group_of[row[kc]].ravel()
+    m_key = (np.repeat(run[kc], ncomp) * ngroups + member) * steps + np.repeat(step[kc], ncomp)
+    dg_ptr, dg_q = rs.dan_groups
+    d = row[~kc]
+    count = dg_ptr[d + 1] - dg_ptr[d]
+    q = dg_q[np.repeat(dg_ptr[d], count) + (np.arange(int(count.sum())) - np.repeat(np.cumsum(count) - count, count))]
+    g_of_q = np.repeat(np.arange(ngroups), np.diff(gdose_ptr))
+    d_key = (np.repeat(run[~kc], count) * ngroups + g_of_q[q]) * steps + np.repeat(step[~kc], count)
+    order = np.lexsort((q, d_key))
+    d_key, amt = d_key[order], gdose_amt[q[order]]
+    ev_key = np.unique(np.concatenate((m_key[member >= 0], d_key)))
+    bg = ev_key // steps
+    gev_ptr = np.r_[0, np.cumsum(np.bincount(bg, minlength=b * ngroups))]
+    gev_dose_ptr = np.r_[0, np.cumsum(np.bincount(np.searchsorted(ev_key, d_key), minlength=ev_key.size))]
+    dosed = np.flatnonzero(np.diff(gev_dose_ptr) > 0)
+    gdose_ev_ptr = np.r_[0, np.cumsum(np.bincount(bg[dosed], minlength=b * ngroups))]
+    sweeps = int(steps * p0.dt / rs.sweep_ms) + 2 if rs.sweep_ms > 0 else 1
+    rs.tensors[-2:] = [torch.zeros((b, ngroups, sweeps, EP_FIELDS), dtype=torch.float64, device="cuda"),
+                       torch.zeros(b * ngroups, dtype=torch.float64, device="cuda")]  # fmt: skip
+    dev = lambda x, dt: torch.from_numpy(np.ascontiguousarray(x, dt)).cuda()  # noqa: E731 - a local alias
+    lists = [dev(gev_ptr, np.int64), dev(ev_key % steps, np.int32), dev(gev_dose_ptr, np.int64),
+             dev(amt, np.float64), dev(gdose_ev_ptr, np.int64), dev(dosed, np.int32),
+             dev(own_ptr, np.int64), dev(own_step, np.int32),
+             torch.empty(ev_key.size * EV_FIELDS, dtype=torch.float64, device="cuda")]  # fmt: skip
+    ext().rule_replay(rs.tensors, lists, b, rs.t_ms, rs.trial0 - a, p0.dt, rs.sweep_ms,
+                      1 if rs.camp_on else 0, 1 if rs.ip3_on else 0)  # fmt: skip
 
 
 def download_rule(rs: RuleState) -> None:
@@ -489,6 +552,9 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
 ) -> Context:  # fmt: skip
     """The context for `runs` from `state` (every cell at rest when None), uploaded once."""
     _check(runs)
+    if rule is not None and rule.bulk and not rule.view.groups[0].size:
+        msg = "the bulk pass takes a factored rule"
+        raise ValueError(msg)
     n, b = c.n, len(runs)
     lengths = np.array([r.steps for r in runs])
     if state is None:
@@ -585,7 +651,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         raise ValueError(msg)
     if eff_updates is not None:
         scatter(ctx, eff_updates)
-    if ctx.rule is not None:
+    inside = ctx.rule is not None and not ctx.rule.bulk  # the rule phase runs every block
+    if inside:
         ctx.rule.dan_any.zero_()  # both parities, so the launch's first two blocks start clean
         ctx.rule.member_steps.zero_()
     a, b_end = window
@@ -630,22 +697,13 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
         state.gdrive, ctx.plastic_col, ctx.eff,
-        [] if ctx.rule is None else ctx.rule.tensors,
+        ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
         0.0 if ctx.rule is None else ctx.rule.sweep_ms,
         1 if ctx.rule is None or ctx.rule.camp_on else 0,
         1 if ctx.rule is None or ctx.rule.ip3_on else 0,
     )  # fmt: skip
-    if ctx.rule is not None:  # the launch's last events, then every pair swept to its end
-        ext().rule_finish(
-            ctx.rule.tensors,
-            ctx.eff,
-            b,
-            (b_end - ctx.rule.trial0) * p0.dt + ctx.rule.t_ms,
-            1 if ctx.rule.camp_on else 0,
-            1 if ctx.rule.ip3_on else 0,
-        )
     torch.cuda.synchronize()
     ctx.launches += 1
     # Three copies back per launch: the counts and flags, then the records they size, and the
@@ -653,6 +711,14 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     counts, flags = ctx.meta.cpu().numpy()
     kept = np.minimum(counts, ctx.cap_out)
     rec = ctx.out_rec[:, :, : int(kept.max())].cpu().numpy() if kept.max() > 0 else None
+    if ctx.rule is not None:  # the launch's rule events, then every pair swept to its end
+        if ctx.rule.bulk:
+            _replay(ctx, window, rec, kept)
+        ext().rule_finish(
+            ctx.rule.tensors, ctx.eff, b, (b_end - ctx.rule.trial0) * p0.dt + ctx.rule.t_ms,
+            ctx.rule.sweep_ms, 1 if ctx.rule.camp_on else 0, 1 if ctx.rule.ip3_on else 0,
+            ctx.rule.bulk,
+        )  # fmt: skip
     probed = probe_buf.cpu().numpy().astype(np.float64) if probes else None
     # one state object for the batch: a censored row or uneven lengths leave it uncontinuable
     state.step = state.step + t_max if (steps == t_max).all() and not flags.any() else -1

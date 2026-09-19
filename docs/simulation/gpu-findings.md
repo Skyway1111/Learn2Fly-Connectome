@@ -232,6 +232,18 @@ of the recorded environment, not permanent properties of external services.
 - **Zero write gains do not disable retrieval.** A trained M2 rule can still pull its strength
   toward a different latent. The frozen shortcut checks initialized latents in retrieving
   columns. Fresh twins without a latent gap retain the shortcut.
+- **A coarse launch's rule belongs in one pass after the launch, not in a phase per block.**
+  The phase per block is latency-bound (above), and the host rule cost 2.6 s per 30 s of tonic
+  stream at twelve brains. The bulk pass runs the network frozen and replays the record: one
+  thread per (group, run) through its doses and member spikes, one per (KC row, run) through its
+  own spikes and its groups' doses, the intervals split where the host splits them. It costs
+  1.15 s on the same stream and cut the M0 slice from 28.6 s to 19.1 s. It is latency-bound in
+  turn: one transduced interval is about 100 us of a lone thread on this card, so a chain of
+  3,325 group events is a third of a second. Count the longest serial chain, not the work.
+- **A group record and an epoch entry do not share a layout.** The record lays out anchor,
+  epoch, C; the entry anchor, C. The first multi-epoch closure aliased the record as an entry
+  and read its epoch number as C, which the sweep-off run isolated at once because it takes no
+  epochs. A read of a record's fields is by its own enum, never by another's offset.
 - **Ignoring NaNs can turn missing reads into a passing comparison.** `gpu_probe.agree` rejects
   mismatched missing values. Post-fixed-point reads and probe sums require zero tolerance by
   default. `--read-tol` is an explicit allowance for historical float-sum references.
