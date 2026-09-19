@@ -547,9 +547,9 @@ def test_a_session_carries_pending_inputs_and_restores_them(
         assert (value == state_arrays(split)[name]).all(), name
     busy = lif.Stimulus(np.arange(3), FORCE_EVERY_STEP, 0, 1.7)
     split.run(1.7, [busy])
-    assert all(
-        state_arrays(split)[name].sum() > 0 for name in ("pending", "pending_b", "pending_s")
-    )
+    # the kernel keeps no `m`, so its modulatory pending array is the CPU kernel's alone
+    carried = ("pending_b", "pending_s") + (("pending",) if backend == "cpu" else ())
+    assert all(state_arrays(split)[name].sum() > 0 for name in carried)
     snap = split.snapshot()
     a = split.run(2.3, probe=[3])[0]
     saved = parallel.snapshot(split.state)

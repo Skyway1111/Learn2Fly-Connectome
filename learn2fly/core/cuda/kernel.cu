@@ -80,12 +80,17 @@ __device__ inline void event(const Batch<T>& p, int gen, int b, int e, int idx, 
     p.ev_next[e] = (old >> 32) == (unsigned long long)gen ? (int)(old & 0xFFFFFFFFu) : -1;
 }
 
-// E: one block per (run, step) pair; warps over that ring slot's senders, lanes over edges.
+// E: a group of blocks per (run, step) pair, one block once the pairs outnumber the grid;
+// warps over that ring slot's senders, lanes over edges. One brain has K pairs a block, so
+// without the groups 18 of the grid's blocks would walk every edge the block pushes.
 template <typename T>
 __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int live, int gen, int* ev_n) {
     const int warp = threadIdx.x >> 5, nwarps = blockDim.x >> 5, lane = threadIdx.x & 31;
+    const int items = live * K, per = items < (int)gridDim.x ? gridDim.x / items : 1;
+    const int part = blockIdx.x % per;  // this block's share of its pair's work
+    const int wq = part * nwarps + warp, wstride = per * nwarps;
     __shared__ int dead;  // read once per block: lanes that disagreed would deadlock the ballot
-    for (int item = blockIdx.x; item < live * K; item += gridDim.x) {
+    for (int item = blockIdx.x / per; item < items; item += gridDim.x / per) {
         const int b = item / K, k = item % K;
         int* fill = ev_n + b;
         __syncthreads();  // the previous item's readers are done with `dead`
@@ -99,7 +104,7 @@ __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int 
             const int* ring = p.ring + (b * p.R_ring + slot) * p.cap_ring;
             const T* ring_x = p.ring_x + (b * p.R_ring + slot) * p.cap_ring;
             const T* ring_x2 = p.ring_x2 + (b * p.R_ring + slot) * p.cap_ring;
-            for (int q = warp; q < count; q += nwarps) {
+            for (int q = wq; q < count; q += wstride) {
                 const int i = ring[q];
                 const T x = ring_x[q], x2 = ring_x2[q];
                 const int64_t e0 = p.ptr[i], e1 = p.ptr[i + 1];
@@ -118,7 +123,7 @@ __device__ void build(const Batch<T>& p, const Shared<T>& s, int t0, int K, int 
                 }
             }
             const int lo = p.force_ptr[b * (p.T_max + 1) + t], hi = p.force_ptr[b * (p.T_max + 1) + t + 1];
-            for (int q = lo; q < hi; q += blockDim.x) {
+            for (int q = lo + part * blockDim.x; q < hi; q += per * blockDim.x) {
                 const bool active = q + (int)threadIdx.x < hi;
                 const int slot_e = reserve(fill, p.ev_slice, active);
                 if (active) event(p, gen, b, slot_e, p.force_nrn[q + threadIdx.x] * p.B + b, -(k + 1), 0.f, (T)0);
