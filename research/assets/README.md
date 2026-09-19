@@ -15,7 +15,7 @@ Large datasets are cataloged without an extra full-file read. Byte counts descri
 | olfaction | 7 | [Files](olfaction.md) |
 | olfaction-circuits | 303 | [Part 1](olfaction-circuits-1.md), [Part 2](olfaction-circuits-2.md) |
 | olfaction-synapses | 153 | [Files](olfaction-synapses.md) |
-| simulation | 43 | [Files](simulation.md) |
+| simulation | 47 | [Files](simulation.md) |
 | validation | 91 | [Files](validation.md) |
 | vision | 38 | [Files](vision.md) |
 

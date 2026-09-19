@@ -711,3 +711,11 @@ graded gather carries its weights inline, and the unread modulatory state leaves
 
 The circuit at 24 brains takes 95 us per block, under the plan's 103 us gate. The whole brain
 moves little because only 2.6% of its edges are dead.
+
+Run-fastest probes and drive, 2026-09-18: `v_out` is `[P][t_out][B]`, `g_out` `[P][4][t_out][B]`
+and `drive_g` `[driven][T_max][B]`, so the lanes over one cell's runs touch contiguous words and
+the transpose moves to the host's readback. `--hashes coalesce --against s1b` is identical in
+spikes, strengths, reads and probe sums. In one warm process at 12 brains, 1 s launches
+alternately plain and probing 150 cells, the probes cost 16.8% of the kernel before and 3.7%
+after (medians of five pairs). `--rows coalesce` reads that overhead at 2.9%. The absolute rows
+drift about 10% between processes, which is why the row measures inside one.

@@ -955,3 +955,7 @@ simulation	data/gpu-hashes-s0.log	run record, part B's reference hashes before S
 simulation	data/gpu-hashes-s1.log	run record, S1 against S0, byte-identical	1033	
 simulation	data/gpu-rows-s1.log	run record, part B's S1 rows	1326	
 simulation	data/gpu-rows-s1.json	source/derived dataset, part B's S1 rows	1338	
+simulation	data/gpu-rows-pre-coalesce.log	run record, rows before the run-fastest probes	1394	
+simulation	data/gpu-rows-coalesce.log	run record, rows after them, the probe overhead in one process	1367	
+simulation	data/gpu-rows-coalesce.json	source/derived dataset, the same rows	1400	
+simulation	data/gpu-hashes-coalesce.log	run record, the run-fastest probes against S1b, byte-identical	1035	

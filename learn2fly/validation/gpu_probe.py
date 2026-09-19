@@ -33,6 +33,8 @@ HASH_WORKLOADS = ("m0", "m0 twin", "m1", "m1 twin")
 DEVICE = {"auto": None, "on": True, "off": False}  # --device, to parallel.RULE_ON_DEVICE
 # Part B's S0 rows: simulated ms per launch after the baseline, the circuit's batch widths
 ROW_MS, ROW_WIDTHS = 2000.0, (1, 12, 24, 96)
+# the probe-heavy row, 9R's voltage block's 150 KCs a group: median of alternating launches
+PROBED, PROBED_MS, PROBED_REPS = 150, 1000.0, 5
 HASH_READ_TOL = 1e-4  # relative: the float reads and probe sums, which atomic order moves
 
 
@@ -279,6 +281,18 @@ def rows(tag: str) -> int:
                 stims = learning.tonic_stimuli(comp, run_circ.sub.n, ROW_MS, [])
                 session.Session(run_circ.sub, p, range(b)).run(ROW_MS, stims)
                 got[f"circuit, B={b}, ms per brain-second"] = per_brain(clock, b, total)
+            # probes' overhead in one warm session, launches alternately probed, so the card's
+            # clock drift between processes cancels
+            stims = learning.tonic_stimuli(comp, run_circ.sub.n, PROBED_MS, [])
+            brain = session.Session(run_circ.sub, p, range(12))
+            brain.run(PROBED_MS, stims)
+            ratios = []
+            for _ in range(PROBED_REPS):
+                brain.run(PROBED_MS, stims)
+                plain = clock.kernel_ms[-1]
+                brain.run(PROBED_MS, stims, probe=np.arange(PROBED))
+                ratios.append(clock.kernel_ms[-1] / plain)
+            got[f"circuit, B=12, {PROBED} probed, overhead %"] = 100 * (np.median(ratios) - 1)
     total = ROW_MS + lif.baseline_ms(c, p)
     sugar = [lif.Stimulus(c.select(reflexes.SUGAR), 100.0, 0.0, ROW_MS)]
     for label, stims in (("rest", []), ("sugar", sugar)):

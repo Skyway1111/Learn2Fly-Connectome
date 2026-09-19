@@ -454,7 +454,7 @@ class Context:
     probe_col: np.ndarray
     probe_col_dev: torch.Tensor
     drive_col: torch.Tensor
-    drive_g: torch.Tensor  # (driven cells, B, t_max) T
+    drive_g: torch.Tensor  # (driven cells, t_max, B) T, runs fastest
     grad_col: torch.Tensor  # (n,) int32, a cell's graded row or -1; then its targets' CSR
     grad_ptr: torch.Tensor
     grad_pre: torch.Tensor
@@ -512,10 +512,10 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     driven = sorted({int(i) for r in runs if r.drive_idx is not None for i in r.drive_idx})
     drive_col = np.full(n, -1, np.int32)
     drive_col[driven] = np.arange(len(driven))
-    drive_g = np.zeros((len(driven), b, t_max))
+    drive_g = np.zeros((len(driven), t_max, b))
     for k, r in enumerate(runs):
         if r.drive_idx is not None:
-            drive_g[drive_col[r.drive_idx], k, : r.steps] = r.drive_g
+            drive_g[drive_col[r.drive_idx], : r.steps, k] = r.drive_g
     ref_steps = np.array([r.p.steps(r.p.refractory) for r in runs], np.int16)
     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
     probes = sorted({int(i) for r in runs for i in r.probe})
@@ -600,7 +600,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         )
     consts = ctx.packed[shape]
     force_ptr = ctx.force_ptr[:, a : b_end + 1].contiguous()
-    drive_g = ctx.drive_g[:, :, a:b_end].contiguous()
+    drive_g = ctx.drive_g[:, a:b_end].contiguous()
     live = ctx.live[a:b_end]
     probes, probe_col = ctx.probes, ctx.probe_col
     # nan, not empty: a run the kernel stops early never writes the rest of its trace, and an
@@ -608,8 +608,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     n_v = len(probes) * b * t_out
     probe_buf = torch.full((5 * n_v,), np.nan, dtype=dtype, device="cuda")
     v_out, g_out = (
-        probe_buf[:n_v].view(len(probes), b, t_out),
-        probe_buf[n_v:].view(len(probes), b, 4, t_out),
+        probe_buf[:n_v].view(len(probes), t_out, b),
+        probe_buf[n_v:].view(len(probes), 4, t_out, b),
     )
     ctx.meta.zero_()
     ctx.ev_n.zero_()
@@ -659,8 +659,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         v = g = None
         if r.probe.size:
             rows = probe_col[r.probe]
-            v = probed[:n_v].reshape(len(probes), b, t_out)[rows, k, : steps[k] - trial0[k]]
-            g = probed[n_v:].reshape(len(probes), b, 4, t_out)[rows, k, :, : steps[k] - trial0[k]]
+            v = probed[:n_v].reshape(len(probes), t_out, b)[rows, : steps[k] - trial0[k], k]
+            g = probed[n_v:].reshape(len(probes), 4, t_out, b)[rows, :, : steps[k] - trial0[k], k]
         out[ctx.order[k]] = lif.Spikes(
             (step[at] - trial0[k]) * p0.dt, nrn[at], n, bool(flags[k]), v, g
         )

@@ -262,7 +262,7 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                     ge *= ag;
                     gi *= agi;
                 } else {
-                    const T ge_now = ge + (drive >= 0 ? p.drive_g[(drive * p.B + b) * p.T_max + t] : (T)0);
+                    const T ge_now = ge + (drive >= 0 ? p.drive_g[((int64_t)drive * p.T_max + t) * p.B + b] : (T)0);
                     const T total = rin * (ge_now + gi + gb_now + gs_now);
                     const T v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi * e_i + gb_now * e_k)) / ((T)1 + total);
                     v = v_inf + (v - v_inf) * am * exp(-dt_tau * total);
@@ -272,12 +272,13 @@ __device__ void integrate(const Batch<T>& p, const Shared<T>& s, int t0, int K, 
                 }
                 if (probe >= 0 && t >= s.trial0[b]) {  // after the decay, before the deliveries
                     const int at = t - s.trial0[b];
-                    p.v_out[(probe * p.B + b) * p.t_out + at] = v;
-                    T* g = p.g_out + ((probe * p.B + b) * 4) * p.t_out + at;
+                    const int64_t row = (int64_t)p.t_out * p.B;  // run-fastest: a warp's lanes coalesce
+                    p.v_out[probe * row + (int64_t)at * p.B + b] = v;
+                    T* g = p.g_out + 4 * probe * row + (int64_t)at * p.B + b;
                     g[0] = ge;
-                    g[p.t_out] = gi;
-                    g[2 * p.t_out] = gs;
-                    g[3 * p.t_out] = gb;
+                    g[row] = gi;
+                    g[2 * row] = gs;
+                    g[3 * row] = gb;
                 }
                 if (graded && (p.step0 + t) % p.delay == 0) {
                     // what this cell's targets gather one block on, where the ring carried it

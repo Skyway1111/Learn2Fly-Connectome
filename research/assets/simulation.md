@@ -49,3 +49,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/gpu-hashes-s1.log](../../data/gpu-hashes-s1.log) | run record, S1 against S0, byte-identical | 1,033 |
 | [data/gpu-rows-s1.log](../../data/gpu-rows-s1.log) | run record, part B's S1 rows | 1,326 |
 | [data/gpu-rows-s1.json](../../data/gpu-rows-s1.json) | source/derived dataset, part B's S1 rows | 1,338 |
+| [data/gpu-rows-pre-coalesce.log](../../data/gpu-rows-pre-coalesce.log) | run record, rows before the run-fastest probes | 1,394 |
+| [data/gpu-rows-coalesce.log](../../data/gpu-rows-coalesce.log) | run record, rows after them, the probe overhead in one process | 1,367 |
+| [data/gpu-rows-coalesce.json](../../data/gpu-rows-coalesce.json) | source/derived dataset, the same rows | 1,400 |
+| [data/gpu-hashes-coalesce.log](../../data/gpu-hashes-coalesce.log) | run record, the run-fastest probes against S1b, byte-identical | 1,035 |

@@ -158,8 +158,9 @@ struct Batch {
     T* ev_x;  // the event's factor, from ring_x or ring_x2 by route
     int* ev_n;     // [2][B], each run's fill of its slice, alternating by block parity
     int ev_slice;  // events per run per block: run b owns [b * ev_slice, (b + 1) * ev_slice)
-    // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][B][t_out], t_out the
-    // longest trial in steps; g_out [P][B][4][t_out], ge, gi, gs and gb at the same write
+    // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][t_out][B], t_out the
+    // longest trial in steps; g_out [P][4][t_out][B], ge, gi, gs and gb at the same write,
+    // runs fastest so the lanes over one cell's runs write contiguous words
     const int* probe_col;
     T* v_out;
     T* g_out;
@@ -171,7 +172,7 @@ struct Batch {
     int cap_out;
     int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 event pool
     const int* drive_col;
-    const T* drive_g;  // [driven cells][B][T_max], direct conductance at e_e in nS
+    const T* drive_g;  // [driven cells][T_max][B], direct conductance at e_e in nS
     // graded senders, gathered by their targets instead of fanned out through the pool:
     // grad_col[neuron] is its row in gdrive or -1, grad_ptr/grad_pre each target's graded
     // in-edges by sender with their two weights and plastic column inline, the fast one zero from

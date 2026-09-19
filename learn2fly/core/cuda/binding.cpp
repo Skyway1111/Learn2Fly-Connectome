@@ -208,13 +208,13 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
                     && x.ring_x.sizes() == x.ring.sizes() && x.ring_x2.sizes() == x.ring.sizes(), "state layout");
     TORCH_CHECK(x.weight_slow.numel() == x.weight.numel(), "the two route weights differ in length");
     TORCH_CHECK(x.ev_x.numel() == x.ev_next.numel(), "event pool layout");
-    TORCH_CHECK(x.probe_col.numel() == p.n && (x.v_out.numel() == 0 || (x.v_out.size(1) == p.B
-                    && x.v_out.size(2) == t_out)), "probe layout");
+    TORCH_CHECK(x.probe_col.numel() == p.n && (x.v_out.numel() == 0 || (x.v_out.size(1) == t_out
+                    && x.v_out.size(2) == p.B)), "probe layout");
     TORCH_CHECK(x.g_out.numel() == 4 * x.v_out.numel() && (x.g_out.numel() == 0
-                    || (x.g_out.size(1) == p.B && x.g_out.size(2) == 4 && x.g_out.size(3) == t_out)),
+                    || (x.g_out.size(1) == 4 && x.g_out.size(2) == t_out && x.g_out.size(3) == p.B)),
                 "conductance probe layout");
-    TORCH_CHECK(x.drive_col.numel() == p.n && x.drive_g.size(1) == p.B
-                    && x.drive_g.size(2) == T_max, "drive layout");
+    TORCH_CHECK(x.drive_col.numel() == p.n && x.drive_g.size(1) == T_max
+                    && x.drive_g.size(2) == p.B, "drive layout");
     TORCH_CHECK(x.grad_col.numel() == p.n && x.grad_ptr.numel() == p.n + 1
                     && x.grad_pre.numel() == x.grad_w.numel()
                     && x.grad_pre.numel() == x.grad_ws.numel()
