@@ -5,6 +5,16 @@ and kernel semantics they ran under are in the
 [simulation reference](docs/simulation/state-and-integration.md).
 Documentation changes do not constitute new performance measurements.
 
+Step 14R, 2026-09-20. `feedback --blocks forks` runs ten configurations of five forks, two
+reads, two states and the light range, 24 reads of six individuals each with 66 teacher DAN
+cells probed over a 4,040 ms head, at 128 to 142 s per configuration on the kernel, 1,337 s
+for the block; the same configuration on the host at one delay block takes 1,656 s, 13 times
+the kernel's 129 s, and reproduces it to the printed digit. The launch block with its four arms
+on both routes takes 650 s, the codes 40 s of it. Peak job counter 7.55 GiB for the forks and
+6.56 for the launches. Logs:
+`data/feedback-14r.log`, `data/feedback-14r-launch.log`. A host launch of one delay block is the
+kernel's schedule; a longer one is not (`docs/simulation/numerical-findings.md`).
+
 Step 20 GPU instruments, 2026-09-19. Four KC arms over 96 odours and two trials take
 1,014.61 s for 32 passes. Their held-out banks take 114.09 s and Inada assays 154.12 s.
 The eligibility verification takes 38.14 s for one pass across four frozen arms, 105.45 s

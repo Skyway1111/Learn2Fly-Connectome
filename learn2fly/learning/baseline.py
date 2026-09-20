@@ -282,13 +282,20 @@ def resting_checks(measured, spec):
              bool(abs(rate[name]/value-1) <= .05)) for name, value in target.items()]
 
 
-def load_light(path, level):
-    kept = teacher.NS_FILE, teacher.REST_LEVEL
-    teacher.NS_FILE, teacher.REST_LEVEL = str(path), level
+@contextlib.contextmanager
+def teacher_at(level, path):
+    """teacher.py's blocks at this level and light file for the block: its module constants."""
+    kept = teacher.REST_LEVEL, teacher.NS_FILE
+    teacher.REST_LEVEL, teacher.NS_FILE = level, str(path)
     try:
-        return teacher.load_ns()
+        yield
     finally:
-        teacher.NS_FILE, teacher.REST_LEVEL = kept
+        teacher.REST_LEVEL, teacher.NS_FILE = kept
+
+
+def load_light(path, level):
+    with teacher_at(level, path):
+        return teacher.load_ns()
 
 
 def modulation(sub, p, *, prepared=False):
@@ -562,17 +569,12 @@ def stream(c, arm, seeds, selected=("pins", "setpoint", "result")):
 def launch(c, sub, p):
     circ = conditioning.circuit(c, sub=sub, outputs=tuple(benchmark.READOUT), dans=teacher.TEACHERS)
     code, named = benchmark.codes(loop.apl_graph(sub, loop.APL_AT), p), kenyon.glomeruli(c)
-    kept = teacher.REST_LEVEL, teacher.NS_FILE
-    teacher.REST_LEVEL = load_level()["level"]
-    teacher.NS_FILE = str(DIRECTORY / "20-ns.json")
-    try:
+    with teacher_at(load_level()["level"], DIRECTORY / "20-ns.json"):
         checks, _ = teacher.calibrate_block(c, circ, p, SEEDS, code, named)
         checks2, table = teacher.launch_block(c, circ, p, SEEDS, code, named, teacher.load_ns()["ns"])
         learning.verdict(checks + checks2)
         table.attrs["checks"] = checks + checks2
         return table
-    finally:
-        teacher.REST_LEVEL, teacher.NS_FILE = kept
 
 
 def scorecard(c, arm, seeds):

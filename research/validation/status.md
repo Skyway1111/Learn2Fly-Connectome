@@ -26,7 +26,9 @@ none. The table is empty, so every run is unchanged to the digit, and the rules 
 KC-to-MBON unitary, and MBON05 at Hige's chloride reversal is hyperpolarized by its APL shunt
 ([teaching loop](../learning/teaching-loop.md)).
 The session owns bounded strength per KC-to-MBON pair and compartment, `plasticity.RULE`,
-hash `dfacca024c1686ca`, mixed linearly into the factor read by both kernels per launch.
+hash `dfacca024c1686ca`, mixed linearly into the factor read by both kernels per launch. The host
+advances it per launch of `learning.FINE_MS`, one delay block, the kernel's own schedule
+([feedback](../learning/feedback.md)).
 Dopamine clears saturably at a 100 ms low-level constant with `vmax` pinned by Handler's
 1.9 s train decay, and a commanded pulse is a burst of 16 spikes over 240 ms, Hige's Fig S2D.
 The anatomy remains immutable. `learning.TONIC` pins KC 0.1 Hz and DAN 0.888657 Hz with
@@ -116,6 +118,18 @@ or reliable post-sugar recovery. Historical scores cannot be combined into one m
   dip; the four diagnostics are four quantities that rank nothing, output calibration's move the
   largest at 4%, and 13A's level on the excitatory route is the one arm with an omission
   signal, where the lure reads as A. [The teacher](../learning/teacher.md).
+- Step 14R, the feedback on step 20's DANs: forked from one state into clones that share their
+  raster, MBON05's synapses onto the reward's DANs are 5.6% of their synaptic conductance on a
+  cue-only read and 1.5% of their drive under the light; the DANs' membrane-generated count falls
+  twelve spikes over the batch under that feedback on the inhibitory route and rises 7.5% on the
+  excitatory, the teaching moves 0.6 to 0.8% and the write 1.7 to 2.5%, and the write follows the
+  light a third either side for a tenth of it. The omission signal is one or two spikes over the
+  batch on both routes, the feedback's reach times the 5% of MBON05's response one pairing
+  removes; ten times the pathway shows the prediction-consistent dip on the excitatory route only.
+  Step 14's release block read MBON05's KCg-m output more than its feedback. The route's sign is
+  the conflicting measurement and no constant moved. The launch blocks read every quantity at one
+  bound against the host at one delay block, `learning.FINE_MS`, since a longer host launch
+  delivers its first steps with a stale efficacy. [Feedback](../learning/feedback.md).
 - Step 9R, model selection: no causal M1 predicts Handler's DopR1 rows without a refit. The
   admitted variant holds M0's 21 of 32 held-out rows and, on the network at matched acquisition,
   writes 1.36 times M0's share into weak responders. M2-latent carries retrievable content,

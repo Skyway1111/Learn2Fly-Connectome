@@ -402,8 +402,9 @@ def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
     code: benchmark.Codes, named: set[str], ns: dict[str, dict[str, float]],
 ) -> tuple[learning.Bounds, pd.DataFrame]:  # fmt: skip
     """19A's launch block under the light on each route, the loop's reads per launch length."""
-    # MBON05's charge and spikes, the teaching signal, the dose and A's cued strength at 2 ms,
-    # 10 ms and the stream path.
+    # MBON05's charge and spikes, the teaching signal, the dose and A's cued strength on every
+    # `benchmark.LAUNCH` arm against the first, one bound on the four (14R): a relative gap of
+    # the mean within `teaching.CONVERGE`, printed beside the gap one spike over the batch makes.
     rows: learning.Bounds = []
     frames = []
     col = plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
@@ -420,27 +421,22 @@ def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
         pairing = per.loc["pairing"].copy()
         pairing["g4_dose"] = (pairing.per_pulse * dans * PULSES
                               * comp.dose[comp.label == col].mean())  # fmt: skip
-        cv = float(primary[(primary.arm == ref) & (primary.phase == "pairing")].charge_pc.std()
-                   / pairing.charge_pc[ref])  # fmt: skip
         print(f"the pairing's read per launch length, {route} route: {PRIMARY}'s charge and "
               "spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and "
               "the gamma-4 dose:")  # fmt: skip
         learning.show(pairing, 6)
+        # the gap one spike over the batch makes in each count; the charge has none
+        one = {"charge_pc": np.nan, "spikes": 1 / (seeds * pairing.spikes[ref]),
+               "per_pulse": 1 / (seeds * dans * PULSES * pairing.per_pulse[ref])}  # fmt: skip
+        one["g4_dose"] = one["per_pulse"]
+        quantities = {"charge_pc": f"{PRIMARY} charge", "spikes": f"{PRIMARY} spikes",
+                      "per_pulse": "the teaching signal", "g4_dose": "the gamma-4 dose"}  # fmt: skip
         for name, _, _ in benchmark.LAUNCH[1:]:
-            charge = abs(pairing.charge_pc[name] / pairing.charge_pc[ref] - 1)
-            spikes = abs(pairing.spikes[name] - pairing.spikes[ref])
-            teach = abs(pairing.per_pulse[name] / pairing.per_pulse[ref] - 1)
-            dose = abs(pairing.g4_dose[name] / pairing.g4_dose[ref] - 1)
-            rows += [
-                (f"{route}: launch {name}: {PRIMARY} charge within the {ref} trial CV {cv:.3g}, "
-                 f"relative gap {charge:.3g}", charge <= cv),
-                (f"{route}: launch {name}: {PRIMARY} spikes within one of {ref}, gap "
-                 f"{spikes:.3g}", spikes <= 1.0),
-                (f"{route}: launch {name}: the teaching signal within {teaching.CONVERGE:g} of "
-                 f"{ref}, relative gap {teach:.3g}", teach <= teaching.CONVERGE),
-                (f"{route}: launch {name}: the gamma-4 dose within {teaching.CONVERGE:g} of {ref}, "
-                 f"relative gap {dose:.3g}", dose <= teaching.CONVERGE),
-            ]  # fmt: skip
+            for column, what in quantities.items():
+                gap = abs(pairing[column][name] / pairing[column][ref] - 1)
+                rows.append((f"{route}: launch {name}: {what} within {teaching.CONVERGE:g} of "
+                             f"{ref}, relative gap {gap:.3g}; one spike over the batch moves it "
+                             f"{one[column]:.3g}", gap <= teaching.CONVERGE))  # fmt: skip
         frames.append(df.assign(route=route))
     stream = benchmark.LAUNCH[-1][0]
     host = not all(

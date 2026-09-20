@@ -252,10 +252,13 @@ gate failures, held-out 0.522, GF R2 0.52, LC4 decay 10 ms, propagation 0.723, S
   `benchmark.delivered` cannot read; the two-individual smoke found it after eight arms.
 - A `driven` tonic spike is inserted whatever the membrane does, so no DAN dips below its
   commanded rate and an absent omission signal under it is unsupported. Step 20 replaces the
-  raster with membrane-generated activity.
+  raster with membrane-generated activity, and 14R reads the feedback on it.
+- The MBON05-blocked forks silenced every MBON05 output, its 2,649 synapses onto KCg-m among
+  them, so their feedback reading carries the KCs' disinhibition; 14R cuts the DAN pathway alone.
 - The plan bound the launch block's four quantities at `teaching.CONVERGE` 1e-3. The code's
   charge row reads the trial CV, 0.034, under which the 10 ms arm's 0.0019 passed. The stream
-  path's 0.000255 meets the plan's bound. 14R names one bound.
+  path's 0.000255 meets the plan's bound. 14R reads every launch quantity at one bound against
+  the host at one delay block ([feedback](feedback.md)).
 
 ## Sources
 

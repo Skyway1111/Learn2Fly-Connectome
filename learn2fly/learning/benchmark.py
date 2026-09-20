@@ -76,9 +76,11 @@ OMISSION = (FORWARD_MS, FORWARD_MS + GEOMETRY.pulses[-1] + GEOMETRY.burst_ms)
 LEVEL_GRID = (1.0, 2.0, 4.0)
 REST_LEVEL = 2.002
 LEVEL_TOL = 0.01  # the declared level against the block's own solve, relative
-# The loop at the stream's operating point: the host at 2 and 10 ms, then the stream's own path,
-# where an unset `RULE_ON_DEVICE` hands the rule to the kernel (teaching.LAUNCH_ARMS).
-LAUNCH = (("2 ms", 2.0, False), ("10 ms", 10.0, False), ("stream path", learning.FINE_MS, None))
+# The loop at the stream's operating point: the host at one block, the reference every arm is
+# read against and the host fallback's length, the host at 2 and 10 ms, then the stream's own
+# path, where an unset `RULE_ON_DEVICE` hands the rule to the kernel (teaching.LAUNCH_ARMS).
+LAUNCH = ((f"{learning.FINE_MS:g} ms", learning.FINE_MS, False), ("2 ms", 2.0, False),
+          ("10 ms", 10.0, False), ("stream path", learning.FINE_MS, None))  # fmt: skip
 LAUNCH_MS: float | None = None  # the stream's launch length; None, the fine default the kernel takes whole
 # The plan's declared bounds, fixed before the first headline run: a metric at least its floor,
 # at most its ceiling. Acquisition, discrimination and the outcome read their intervals instead.
@@ -411,17 +413,19 @@ def cues(circ: conditioning.Circuit, named: set[str], code: Codes, jitter: float
 def individuals(  # noqa: PLR0913 - the circuit, the rules, the rule, the cues and the cohort
     circ: conditioning.Circuit, p: Params, rule: Rule, presented: dict[str, interference.Cue],
     seeds: int, first: int, name: str, teacher: dict[str, float] | None = None,
+    kind: type[Runner] = Runner,
 ) -> Runner:  # fmt: skip
     """`seeds` individuals from seed `first` after the tonic run-in, every cue registered; a
-    twinned rule (`rule_at`) runs each individual's frozen twin beside it as run `seeds` on."""
+    twinned rule (`rule_at`) runs each individual's frozen twin beside it as run `seeds` on.
+    `kind` is the runner class, this module's or a subclass reading more of the head."""
     listed = list(presented.values())
     copies, spare = divmod(rule.w.shape[0], seeds)  # 2 with the twins, on their seeds' rasters
     if spare or copies not in (1, 2):
         msg = f"{name}: a rule of {rule.w.shape[0]} replicates for {seeds} individuals"
         raise ValueError(msg)
-    runner = Runner(circ, p, seeds * copies, rule, listed[0].cells, circ.dans, GEOMETRY, name,
-                    cues=listed, weak_hz=0.0, weak_cells=np.empty(0, np.int64),
-                    teacher=teacher)  # fmt: skip
+    runner = kind(circ, p, seeds * copies, rule, listed[0].cells, circ.dans, GEOMETRY, name,
+                  cues=listed, weak_hz=0.0, weak_cells=np.empty(0, np.int64),
+                  teacher=teacher)  # fmt: skip
     runner.launch_ms = LAUNCH_MS
     runner.brain = session.Session(circ.sub, p, list(range(first, first + seeds)) * copies, rule)
     ms = learning.RUN_IN_MS

@@ -1,0 +1,143 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=fcfa256b3eba46920fca785fec6e023b8a81dcf2+dirty code=2c550b032759c084 graph=5deffaac3caf0a64 rules=476ff54d836f9e3c
+rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
+
+== launch, autonomous, inhibitory: A's pairing and test at ['1.8 ms', '2 ms', '10 ms', 'stream path'] from one state, level 27.5, inhibitory route, TONIC, 6 individuals; the teacher {'PAM08': 0.2389354705810547, 'PAM07': 0.2860145568847656, 'PPL101': 3.5082883834838867}
+                                      spikes_evoked  charge_pc  per_pulse
+  arm         phase   output role                                        
+  1.8 ms      pairing MBON05 control         9.8333   196.2641    16.5319
+                             output          9.6667   166.5634    16.5319
+                      MBON11 control        11.6667   365.8792    16.5319
+                             output         14.6667   461.4248    16.5319
+              test    MBON05 control         5.8333   182.8249        NaN
+                             output          7.8333   169.8975        NaN
+                      MBON11 control        14.3333   373.0082        NaN
+                             output         14.1667   465.3577        NaN
+  10 ms       pairing MBON05 control         9.8333   196.0269    16.5462
+                             output          8.6667   163.8991    16.5462
+                      MBON11 control        11.8333   363.6531    16.5462
+                             output         15.8333   452.1886    16.5462
+              test    MBON05 control         5.8333   183.3828        NaN
+                             output          7.5000   168.0642        NaN
+                      MBON11 control        13.1667   366.2101        NaN
+                             output         12.3333   445.1092        NaN
+  2 ms        pairing MBON05 control         9.8333   196.3202    16.5326
+                             output          9.5000   166.1785    16.5326
+                      MBON11 control        12.3333   366.8064    16.5326
+                             output         15.1667   460.9070    16.5326
+              test    MBON05 control         5.8333   183.0519        NaN
+                             output          7.6667   168.8555        NaN
+                      MBON11 control        13.5000   369.8151        NaN
+                             output         13.5000   461.3613        NaN
+  stream path pairing MBON05 control         9.8333   196.2639    16.5319
+                             output          9.6667   166.5635    16.5319
+                      MBON11 control        11.6667   365.8792    16.5319
+                             output         14.6667   461.4256    16.5319
+              test    MBON05 control         5.8333   182.9651        NaN
+                             output          7.8333   169.8975        NaN
+                      MBON11 control        14.5000   373.6570        NaN
+                             output         14.1667   465.3756        NaN
+launch 2 ms: A's cued gamma-4 mean log strength 1.143413 against 1.143684 at 1.8 ms
+launch 10 ms: A's cued gamma-4 mean log strength 1.143512 against 1.143684 at 1.8 ms
+launch stream path: A's cued gamma-4 mean log strength 1.143684 against 1.143684 at 1.8 ms
+the pairing's read per launch length, inhibitory route: MBON05's charge and spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and the gamma-4 dose:
+                charge_pc     spikes  per_pulse  g4_strength   g4_dose
+  arm                                                                 
+  1.8 ms       166.563361  12.166667  16.531901     3.144648  8.263657
+  10 ms        163.899063  11.166667  16.546224     3.144339  8.270816
+  2 ms         166.178530  12.000000  16.532552     3.143965  8.263982
+  stream path  166.563485  12.166667  16.531901     3.144648  8.263657
+
+== launch, autonomous, excitatory: A's pairing and test at ['1.8 ms', '2 ms', '10 ms', 'stream path'] from one state, level 27.5, excitatory route, TONIC, 6 individuals; the teacher {'PAM08': 0.2351846694946289, 'PAM07': 0.25359153747558594, 'PPL101': 3.5082836151123047}
+                                      spikes_evoked  charge_pc  per_pulse
+  arm         phase   output role                                        
+  1.8 ms      pairing MBON05 control         9.8333   196.2448    15.9421
+                             output          9.6667   166.5534    15.9421
+                      MBON11 control        11.6667   365.8809    15.9421
+                             output         14.6667   461.4752    15.9421
+              test    MBON05 control         5.8333   182.8994        NaN
+                             output          7.8333   169.8067        NaN
+                      MBON11 control        14.0000   371.5152        NaN
+                             output         14.3333   463.8074        NaN
+  10 ms       pairing MBON05 control         9.8333   196.0305    15.9225
+                             output          8.6667   163.9033    15.9225
+                      MBON11 control        11.8333   363.6456    15.9225
+                             output         15.6667   451.6778    15.9225
+              test    MBON05 control         5.6667   183.2137        NaN
+                             output          7.5000   168.6838        NaN
+                      MBON11 control        13.0000   365.1632        NaN
+                             output         12.8333   446.9012        NaN
+  2 ms        pairing MBON05 control         9.8333   196.3038    15.9414
+                             output          9.5000   166.1697    15.9414
+                      MBON11 control        12.3333   366.7855    15.9414
+                             output         15.1667   460.9250    15.9414
+              test    MBON05 control         5.5000   182.1062        NaN
+                             output          7.8333   169.2180        NaN
+                      MBON11 control        13.3333   369.4418        NaN
+                             output         13.6667   461.4481        NaN
+  stream path pairing MBON05 control         9.8333   196.2447    15.9421
+                             output          9.6667   166.5536    15.9421
+                      MBON11 control        11.6667   365.8809    15.9421
+                             output         14.6667   461.4760    15.9421
+              test    MBON05 control         5.8333   182.8999        NaN
+                             output          7.8333   169.8067        NaN
+                      MBON11 control        14.0000   371.5178        NaN
+                             output         14.3333   463.8077        NaN
+launch 2 ms: A's cued gamma-4 mean log strength 1.146197 against 1.146475 at 1.8 ms
+launch 10 ms: A's cued gamma-4 mean log strength 1.146563 against 1.146475 at 1.8 ms
+launch stream path: A's cued gamma-4 mean log strength 1.146475 against 1.146475 at 1.8 ms
+the pairing's read per launch length, excitatory route: MBON05's charge and spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and the gamma-4 dose:
+                charge_pc     spikes  per_pulse  g4_strength   g4_dose
+  arm                                                                 
+  1.8 ms       166.553376  12.166667  15.942057     3.150230  7.968816
+  10 ms        163.903280  11.166667  15.922526     3.150732  7.959054
+  2 ms         166.169733  12.000000  15.941406     3.149554  7.968491
+  stream path  166.553553  12.166667  15.942057     3.150230  7.968816
+
+the stream path converges under the light; the stream runs on the kernel
+launch block wall 637s
+
+Declared bounds:
+  holds: launch: block ran
+  holds: inhibitory: launch: no run censored
+  holds: inhibitory: launch: every strength finite in [0, W_MAX]
+  MISS : inhibitory: launch: pairings deliver 16.54 of 16 spikes per cell per pulse, within 0.5
+  holds: inhibitory: launch 2 ms: A's cued mean log strength within 0.001 of 1.8 ms, gap 0.00027
+  holds: inhibitory: launch 10 ms: A's cued mean log strength within 0.001 of 1.8 ms, gap 0.000172
+  holds: inhibitory: launch stream path: A's cued mean log strength within 0.001 of 1.8 ms, gap 5.93e-08
+  MISS : inhibitory: launch 2 ms: MBON05 charge within 0.001 of 1.8 ms, relative gap 0.00231; one spike over the batch moves it nan
+  MISS : inhibitory: launch 2 ms: MBON05 spikes within 0.001 of 1.8 ms, relative gap 0.0137; one spike over the batch moves it 0.0137
+  holds: inhibitory: launch 2 ms: the teaching signal within 0.001 of 1.8 ms, relative gap 3.94e-05; one spike over the batch moves it 3.94e-05
+  holds: inhibitory: launch 2 ms: the gamma-4 dose within 0.001 of 1.8 ms, relative gap 3.94e-05; one spike over the batch moves it 3.94e-05
+  MISS : inhibitory: launch 10 ms: MBON05 charge within 0.001 of 1.8 ms, relative gap 0.016; one spike over the batch moves it nan
+  MISS : inhibitory: launch 10 ms: MBON05 spikes within 0.001 of 1.8 ms, relative gap 0.0822; one spike over the batch moves it 0.0137
+  holds: inhibitory: launch 10 ms: the teaching signal within 0.001 of 1.8 ms, relative gap 0.000866; one spike over the batch moves it 3.94e-05
+  holds: inhibitory: launch 10 ms: the gamma-4 dose within 0.001 of 1.8 ms, relative gap 0.000866; one spike over the batch moves it 3.94e-05
+  holds: inhibitory: launch stream path: MBON05 charge within 0.001 of 1.8 ms, relative gap 7.43e-07; one spike over the batch moves it nan
+  holds: inhibitory: launch stream path: MBON05 spikes within 0.001 of 1.8 ms, relative gap 0; one spike over the batch moves it 0.0137
+  holds: inhibitory: launch stream path: the teaching signal within 0.001 of 1.8 ms, relative gap 0; one spike over the batch moves it 3.94e-05
+  holds: inhibitory: launch stream path: the gamma-4 dose within 0.001 of 1.8 ms, relative gap 0; one spike over the batch moves it 3.94e-05
+  holds: excitatory: launch: no run censored
+  holds: excitatory: launch: every strength finite in [0, W_MAX]
+  holds: excitatory: launch: pairings deliver 15.94 of 16 spikes per cell per pulse, within 0.5
+  holds: excitatory: launch 2 ms: A's cued mean log strength within 0.001 of 1.8 ms, gap 0.000278
+  holds: excitatory: launch 10 ms: A's cued mean log strength within 0.001 of 1.8 ms, gap 8.79e-05
+  holds: excitatory: launch stream path: A's cued mean log strength within 0.001 of 1.8 ms, gap 2.55e-12
+  MISS : excitatory: launch 2 ms: MBON05 charge within 0.001 of 1.8 ms, relative gap 0.0023; one spike over the batch moves it nan
+  MISS : excitatory: launch 2 ms: MBON05 spikes within 0.001 of 1.8 ms, relative gap 0.0137; one spike over the batch moves it 0.0137
+  holds: excitatory: launch 2 ms: the teaching signal within 0.001 of 1.8 ms, relative gap 4.08e-05; one spike over the batch moves it 4.08e-05
+  holds: excitatory: launch 2 ms: the gamma-4 dose within 0.001 of 1.8 ms, relative gap 4.08e-05; one spike over the batch moves it 4.08e-05
+  MISS : excitatory: launch 10 ms: MBON05 charge within 0.001 of 1.8 ms, relative gap 0.0159; one spike over the batch moves it nan
+  MISS : excitatory: launch 10 ms: MBON05 spikes within 0.001 of 1.8 ms, relative gap 0.0822; one spike over the batch moves it 0.0137
+  MISS : excitatory: launch 10 ms: the teaching signal within 0.001 of 1.8 ms, relative gap 0.00123; one spike over the batch moves it 4.08e-05
+  MISS : excitatory: launch 10 ms: the gamma-4 dose within 0.001 of 1.8 ms, relative gap 0.00123; one spike over the batch moves it 4.08e-05
+  holds: excitatory: launch stream path: MBON05 charge within 0.001 of 1.8 ms, relative gap 1.06e-06; one spike over the batch moves it nan
+  holds: excitatory: launch stream path: MBON05 spikes within 0.001 of 1.8 ms, relative gap 0; one spike over the batch moves it 0.0137
+  holds: excitatory: launch stream path: the teaching signal within 0.001 of 1.8 ms, relative gap 0; one spike over the batch moves it 4.08e-05
+  holds: excitatory: launch stream path: the gamma-4 dose within 0.001 of 1.8 ms, relative gap 0; one spike over the batch moves it 4.08e-05
+
+650s; exit 1; 26/37 declared bounds hold
+Windows peak job counter: 6.556 GiB (can include refused allocations).
+exit 1

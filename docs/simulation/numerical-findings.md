@@ -1,6 +1,6 @@
 # Numerical implementation findings
 
-Findings from recorded development and validation runs through 2026-09-14.
+Findings from recorded development and validation runs through 2026-09-20.
 Historical parameter values and timings describe those runs. Current behavior is stated where
 a prior implementation was corrected. Source-specific acquisition failures are observations
 of the recorded environment, not permanent properties of external services.
@@ -348,3 +348,20 @@ of the recorded environment, not permanent properties of external services.
   running a second block alone: at six replicates seven blocks beat three by 1.4x. Six
   replicates cost 156 ms where they cost 300 and one costs 29 where it cost 296, and every
   record, voltage and strength is bit-identical.
+
+- **A host launch longer than the delay block delivers its first steps with the launch's
+  starting efficacy.** The kernel scatters a spike's plastic edges with the efficacy the rule
+  composed at the spike's block end. A host launch of at most one block, 18 steps, delivers every
+  spike through the ring at the next launch's start, after `Session.run` has observed the
+  spike's own launch and scattered the update, the same schedule. A longer host launch delivers
+  the spikes of its first steps inside itself, with the efficacy scattered at its start, one
+  launch staler. On step 20's live loop, where MBON05 feeds the KCs that feed it, host launches
+  of 1.0, 1.7 and 1.8 ms agree with the kernel on MBON05's pairing charge to 1e-6, on its spike
+  count exactly and on the cued strength to 1e-9, while 1.9 ms moves the charge 0.55%, 2 ms
+  0.23%, 3 ms 1.0%, 3.6 ms 0.75%, 5.4 ms 0.54% and 10 ms 1.6%, each flipping one to six of 73
+  spikes, the strength within 4e-4 (`data/feedback-14r-periods.log`). With no rule every launch
+  length reproduces one launch spike for spike. `learning.FINE_MS` is therefore the delay block,
+  and `benchmark.LAUNCH` and `teaching.LAUNCH_ARMS` read every arm against the host at one block
+  under one bound, `teaching.CONVERGE`; the 2 ms arm every earlier record called its reference
+  carried the stale schedule, and no recorded loop claim rested on MBON05's own read
+  ([feedback](../../research/learning/feedback.md)).

@@ -27,7 +27,7 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 | `build/` | Source connectomes and recordings into `data/` | `build_graph` and one `build_<source>` per digitized paper or table |
 | `olfaction/` | ORN synapse, PN, antennal lobe, routes | `operating`, `kazama`, `synapse`, `census`, `pn`, `siz`, `lobe`, `traces`, `generator`, `routes` |
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
-| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `causal`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark`, `selection`, `teacher` |
+| `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `causal`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark`, `selection`, `teacher`, `baseline`, `feedback` |
 | `vision/` | Looming and the optic lobe | `encoders`, `waveform`, `graded`, `polarity` |
 | `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe and its byte matrix | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe`, `gpu_matrix` |
 
@@ -81,6 +81,7 @@ are outside the package.
 | 9R's rule forms, in the kernel as `cuda/causal.cuh`: dopamine read per receptor coupling, causal cAMP and ER release, a KC calcium sensor, and M2's protection, write tag and latent per pair, all on `plasticity.Rule`'s state through `Rule.new`'s `form` key | `causal.py` | [Causal induction](research/learning/causal-induction.md), [Persistence candidates](research/learning/persistence-candidates.md) |
 | 9R's report: the M1 grid by development and held-out rows, the voltage and anatomy module rows, the network episode and the matched stream, and M2's persistence rows on `selection.Bench` | `selection.py` | [Causal induction](research/learning/causal-induction.md), [Persistence candidates](research/learning/persistence-candidates.md) |
 | Step 14's teacher: the gustatory census within three synapses and the whole brain live under the GRNs, the light per DAN type solved on the frozen twin, the launches under it, the DAN reads per type and cell with the write each produces, the eight arms on 19A's stream through `benchmark.Arm.teacher` and `Arm.route`, and the four diagnostics | `teacher.py`, `benchmark.py` | [The teacher](research/learning/teacher.md) |
+| Step 14R's forks: step 20's circuit forked from one state into clones sharing their raster, MBON05's synapses onto the teacher DANs cut, scaled or the cell silenced (`Connectome.cut`, `scaled`), the teacher DANs' membranes probed over a head that covers the reward's window, the four stages from synaptic input to write, the light range and the launch block's one bound | `feedback.py`, `benchmark.py` | [Feedback](research/learning/feedback.md) |
 
 ## Boundaries
 

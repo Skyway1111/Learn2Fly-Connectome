@@ -55,6 +55,25 @@ def test_silenced_zeroes_the_out_weights_of_idx_only(sub: connectome.Connectome)
     assert (quiet.weight[~silenced] == sub.weight[~silenced]).all()
 
 
+def test_scaled_moves_one_pathway_and_cut_zeroes_it(sub: connectome.Connectome) -> None:
+    """`scaled` multiplies the edges from `src` onto `dst` alone; `cut` is the factor 0."""
+    rng = np.random.default_rng(3)
+    src, dst = rng.choice(sub.n, 400, replace=False), rng.choice(sub.n, 400, replace=False)
+    own = np.isin(sub.pre, src) & np.isin(sub.post, dst)
+    assert own.sum() > 0
+    tripled, cut = sub.scaled(src, dst, 3.0), sub.cut(src, dst)
+    for got in (tripled, cut):
+        assert got.ptr is sub.ptr
+        assert got.post is sub.post
+        assert got.weight.dtype == np.float32
+        assert got.reference is sub.reference
+        assert (got.weight[~own] == sub.weight[~own]).all()
+    assert np.allclose(tripled.weight[own], 3.0 * sub.weight[own])
+    assert (cut.weight[own] == 0).all()
+    # the source's other edges and the target's other inputs are kept
+    assert (cut.weight[np.isin(sub.pre, src) & ~own] == sub.weight[np.isin(sub.pre, src) & ~own]).all()
+
+
 def test_blocked_scales_exactly_each_transmitters_out_weights(sub: connectome.Connectome) -> None:
     quiet = sub.blocked({"gaba": 0.25, "glutamate": 0.0})
     assert quiet.ptr is sub.ptr

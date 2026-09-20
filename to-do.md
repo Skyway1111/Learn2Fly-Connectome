@@ -55,7 +55,10 @@ meet one says so in its verdict.
   during it. A pin fitted to one figure names the figure and what moved when a set point replaced it.
 - A commanded input names what it cannot express. A forced tonic raster cannot dip, so an absent
   negative response under it is unsupported, not absent.
-- The closed loop converges as a loop: `python -m learn2fly.learning.teaching --blocks launch` after any change inside it.
+- The closed loop converges as a loop: `python -m learn2fly.learning.teaching --blocks launch` after any change inside it,
+  every launch quantity at one bound against the host at one delay block, `learning.FINE_MS`.
+- An intervention names its pathway. A cell's release block removes every output it has, so a
+  feedback read cuts the pathway (`Connectome.cut`) beside the block, from one state on one raster.
 - Retention has four axes, reported apart. At 0.98778 per read, four reads keep 95% of a
   contrast and ninety-six 31%, so "40 min" says nothing without the reads.
 - Weak activity is a population, not a rate.
@@ -69,13 +72,18 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A, 9R, 14 and 20 are in [history.md](history.md).
-14 took its third branch: MBON05's feedback moves the next write by under 0.3% at the rest level
-and no omission signal exists there. The DANs' tonic spikes were forced, so no DAN could dip, and
-the four diagnostics are four quantities that rank nothing, so feedback is untested as the
-mechanism of prediction on this circuit rather than ruled out
-([the teacher](research/learning/teacher.md)). 9R left `plasticity.RULE` in place: no M1 variant
-improved on it, and each of its local persistence candidates holds one constraint the others miss
+Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A, 9R, 14, 20 and 14R are in
+[history.md](history.md). 14 took its third branch: MBON05's feedback moves the next write by under
+0.3% at the rest level and no omission signal exists there, under forced tonic spikes no DAN could
+dip below ([the teacher](research/learning/teacher.md)). 14R read the feedback on step 20's
+membrane-generated DANs from one state: it is 5.6% of the reward DANs' synaptic input and 1.5% of
+their drive under the light, the DANs dip under it, and the omission signal is one or two spikes
+over the batch because one pairing removes 5% of MBON05's response; the route's sign, Cohn 2015
+Fig 3D against MaleCNS's glutamate call, is the conflicting measurement, and a prediction-error
+teacher on gamma-4 needs the excitatory sign, step 22's write depth and a pathway several times
+the anatomy's count or MBON05 at Hafez's excitability ([feedback](research/learning/feedback.md)).
+9R left `plasticity.RULE` in place: no M1 variant improved on it, and each of its local
+persistence candidates holds one constraint the others miss
 ([persistence candidates](research/learning/persistence-candidates.md)). The reference odour-driven rows
 run at `kenyon.FRAME`, Inada's frame ([KC frame](research/mushroom-body/kc-frame.md)), whose code
 has hub cells: 15.5% of KCs answer ten or more of the 25 bank odours, every write lands on them
@@ -94,24 +102,6 @@ step starts, with the reason recorded in the step's topic document.
 DPM's GABA override is adopted. The other replacements remain candidates: the KC arms miss
 Inada, and the native stream fails acquisition and discrimination despite a reward-specific write.
 The bounded circuit's resting context does not transfer unchanged to the whole brain.
-
-### 14R. The teacher's and the observation's contracts, on step 20's DANs. Learning track
-
-Use step 20's bounded-circuit candidate with its declared KC tonic; its frozen parameters
-do not preserve those baselines under historical whole-brain inputs. Keep the two contexts
-explicit. The device launch passes, but the excitatory 10 ms host arm misses its teaching
-and dose tolerance; the fallback is the 2 ms reference.
-
-Acute feedback forks: acquire with the intact circuit, clone the whole acquired state, block
-MBON05's release in one clone, reuse the raster, and read membrane input, DAN spikes, dopamine
-exposure and the next write in both clones, from the naive and from the acquired state. A small
-light-drive range read at all four stages, since a OneKC check at 15, 16 and 17 spikes moves the
-write and a flat response is not why the feedback effect is small. One bound for the launch
-block's four quantities, where the plan said 1e-3 and the code's charge row reads the trial CV.
-**Complete when** the teacher increases and decreases from its own baseline, the feedback effect
-is read from one acquired state and stays interpretable across the admissible physiological
-configurations, and where no configuration meets the data the conflicting measurement is named
-before any learning constant moves.
 
 ### 16A. Information against expression, the 19A revision. Learning track
 
@@ -139,7 +129,9 @@ pathways the update protocol needs: octopamine onto PAM cells through OAMB for t
 (Burke 2012, with OA-VUMa2 among step 14's largest two-hop intermediates), the opponent pathway
 appetitive extinction needs (Felsenberg 2017), and PPL1 dopamine on the APL during pairing (Zhou
 2019). Huang 2024, gamma-1 feedback gating the alpha compartments' learning, is the named
-comparison. 19C's compartment bank moves here. **Complete when** Aso and Rubin 2016's retention
+comparison. 19C's compartment bank moves here. 14R's forks read any MBON-to-DAN pathway from one
+state at four stages, and the array carries its MBON-to-DAN gains as declared sensitivities
+beside the anatomy, since gamma-4's pathway at its count teaches nothing a read resolves. **Complete when** Aso and Rubin 2016's retention
 and capacity, Felsenberg 2018's two traces and Ichinose 2015's window hold as development and
 held-out rows, outcome, learned-cue and omission responses predict the next write, a pathway
 perturbation changes the measured behaviour as predicted, and 19A's sparing, reversal and
@@ -150,7 +142,9 @@ extinction are reported on the array.
 One pairing removes 80 to 90% of a gamma1pedc MBON's odour response (Hige 2015), and a 19A
 episode removes about 10% of the cued strength. Fit Hige's in-vivo LTD beside Handler's explant
 pins as two preparation contracts, and give each episode an odour that spans its reinforcement,
-since three of `benchmark.GEOMETRY`'s four bursts land after the 500 ms odour. Compare M0 with
+since three of `benchmark.GEOMETRY`'s four bursts land after the 500 ms odour. 14R's omission
+signal is the feedback's reach times the depression one pairing leaves on MBON05, 5% here against
+Hige's 80 to 90%, so the write's depth is also the teacher's. Compare M0 with
 one downstream coincidence candidate on Yamada 2024's panel: activity alone, dopamine alone,
 forskolin alone, forskolin with KC activation, and PKA against CaMKII inhibition, with one
 intervention or timing regime reserved before fitting. Pribbenow's nicotinic roles enter only in

@@ -92,12 +92,13 @@ PIN_TOLERANCE = 0.1  # of Cassenaer's mean: how far the solved level's realised 
 ODOUR = kenyon.DISSIMILAR[1]  # "PA", pentyl acetate: an ODOURS key with a DoOR entry
 LOADED_MOHM = conditioning.APL_LOADED_MOHM  # the whole-cell loading control an odour cue runs at
 DAN_PROBES = 4  # DAN cells probed per type, those with the most synapses from MBON05
-# The declared convergence axis: 2, 10 and 50 ms on the host rule path, then the kernel's own
-# 1.8 ms block. `Session.run` hands the rule to the device and stops chunking whenever
-# `RULE_ON_DEVICE` is unset and a launch length is given, so the host arms force it off.
-LAUNCH_ARMS = (("2 ms", 2.0, False), ("10 ms", 10.0, False), ("50 ms", 50.0, False),
-               ("block", 0.0, True))  # fmt: skip
-CONVERGE = 1e-3  # the mean log strength's and the dose's allowed gap from the 2 ms arm
+# The declared convergence axis: the host rule path at one block, the reference, then 2, 10
+# and 50 ms on it, then the kernel's own 1.8 ms block. `Session.run` hands the rule to the device
+# and stops chunking whenever `RULE_ON_DEVICE` is unset and a launch length is given, so the
+# host arms force it off.
+LAUNCH_ARMS = ((f"{learning.FINE_MS:g} ms", learning.FINE_MS, False), ("2 ms", 2.0, False),
+               ("10 ms", 10.0, False), ("50 ms", 50.0, False), ("block", 0.0, True))  # fmt: skip
+CONVERGE = 1e-3  # every launch quantity's allowed relative gap from the reference arm
 ALPHA1 = {"mbon": "MBON07", "dan": "PAM11"}  # Ichinose 2015's loop, MBON-alpha1 onto PAM-alpha1
 GAMMA_DANS = {
     "PAM08": "g4",
@@ -868,23 +869,25 @@ def launch_block(  # noqa: PLR0913 - the block's four, the route table and its n
     ref = LAUNCH_ARMS[0][0]
     primary = mbon_rows(pairing).query("output == @PRIMARY")
     at_ref = primary[primary.arm == ref].charge_pc
-    cv = float(at_ref.std() / at_ref.mean())
     # Every pairing here is the optical probe, not the commanded burst, so the burst's delivered
     # count is not a bound of this block; `per_pulse` is reported in the table above instead.
     rows = learning.frame_bounds(df.drop(columns=["per_pulse"]), "launch")
+    # One bound on the loop's quantities (14R): each mean's relative gap from the reference
+    # within CONVERGE, the strength's in log units, so the trial CV bounds nothing here.
     for arm, _, _ in LAUNCH_ARMS[1:]:
         error = float(abs(primary[primary.arm == arm].charge_pc.mean() / at_ref.mean() - 1))
         delta = float(abs(teach.mean_log_w[arm] - teach.mean_log_w[ref]))
-        teach_gap = float(abs(teach.per_pulse[arm] - teach.per_pulse[ref]))
+        teach_gap = float(abs(teach.per_pulse[arm] / teach.per_pulse[ref] - 1))
         dose_gap = float(abs(teach.g4_dose[arm] / teach.g4_dose[ref] - 1))
-        print(f"launch {arm}: {PRIMARY} charge relative error {error:.3g} against trial CV "
-              f"{cv:.3g}; mean log strength delta {delta:.3g}; DAN spikes per cell per pulse gap "
-              f"{teach_gap:.3g}; gamma-4 dose relative gap {dose_gap:.3g}")  # fmt: skip
+        print(f"launch {arm}: {PRIMARY} charge relative gap {error:.3g}; mean log strength delta "
+              f"{delta:.3g}; DAN spikes per cell per pulse relative gap {teach_gap:.3g}; gamma-4 "
+              f"dose relative gap {dose_gap:.3g}")  # fmt: skip
         rows += [
-            (f"launch {arm}: {PRIMARY} charge within the {ref} trial CV", error <= cv),
+            (f"launch {arm}: {PRIMARY} charge within {CONVERGE:g} of {ref}", error <= CONVERGE),
             (f"launch {arm}: mean log strength within {CONVERGE:g} of {ref}", delta <= CONVERGE),
             (f"launch {arm}: the gamma-4 dose within {CONVERGE:g} of {ref}", dose_gap <= CONVERGE),
-            (f"launch {arm}: DAN spikes per cell per pulse equal to {ref}", teach_gap == 0.0),
+            (f"launch {arm}: DAN spikes per cell per pulse within {CONVERGE:g} of {ref}",
+             teach_gap <= CONVERGE),
         ]
     df.to_parquet("data/teaching-launch.parquet", index=False)
     return rows

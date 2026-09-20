@@ -125,6 +125,26 @@ reward's write most, 4% at Hafez's resistance, and 13A's level on the excitatory
 arm with an omission signal, where the lure reads as A. M2-both under the light keeps 9R's
 discrimination gain, 0.128 against 0.085, and the teacher adds no state.
 
+## Step 14R. The teacher's and the observation's contracts on step 20's DANs. Complete, 2026-09-20
+
+Recorded in [feedback](research/learning/feedback.md), bundle `feedback-14r`, plan
+[2026-09-20-feedback](docs/plans/2026-09-20-feedback.md). On step 20's bounded circuit, forked
+from one state into clones that share their raster, MBON05's feedback is read at four stages: it
+is 5.6% of the reward's DANs' synaptic conductance on a cue-only read and 1.5% of their drive
+under the light, it lowers their membrane-generated count by twelve spikes over the batch on the
+inhibitory route and raises it 7.5% on the excitatory, it moves the reward's teaching 0.6 to 0.8%
+and the write 1.7 to 2.5%, and the light range shows the write a third either side for a tenth
+of the light, so the effect is small upstream and not in a flat write. The omission signal is
+one or two spikes over the batch at the native point on both routes, the feedback's reach times
+the 5% of MBON05's response one pairing removes; ten times the pathway shows the
+prediction-consistent dip on the excitatory route and nothing on the inhibitory, whose boundary
+events a shunt barely moves. Step 14's release block read MBON05's 2,649 synapses onto KCg-m
+more than its feedback, with the opposite sign on the excitatory route. The route's sign is the
+conflicting measurement, Cohn 2015 Fig 3D against MaleCNS's glutamate call, and no constant
+moved. A host launch longer than the delay block delivers its first steps with a stale efficacy,
+so `learning.FINE_MS` is the block, the launch blocks read every quantity at one bound against
+the host at one block, and the stream path holds every row exactly.
+
 ## Step 20. Operating points. Investigation complete, 2026-09-20
 
 Recorded in [operating points](research/mushroom-body/operating-points.md), plan

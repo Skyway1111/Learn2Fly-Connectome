@@ -110,6 +110,20 @@ class Connectome:
         quiet[idx] = True
         return replace(self, weight=self.weight * ~quiet[self.pre])
 
+    def scaled(self, src: np.ndarray, dst: np.ndarray, factor: float) -> Connectome:
+        """The graph with the edges from `src` onto `dst` scaled by `factor` and every other
+        edge kept: one pathway's strength as a declared intervention, `cut` at 0."""
+        from_src, onto_dst = np.zeros(self.n, bool), np.zeros(self.n, bool)
+        from_src[src], onto_dst[dst] = True, True
+        own = from_src[self.pre] & onto_dst[self.post]
+        return replace(self, weight=np.where(own, self.weight * factor, self.weight)
+                       .astype(np.float32))
+
+    def cut(self, src: np.ndarray, dst: np.ndarray) -> Connectome:
+        """The graph with the edges from `src` onto `dst` zeroed: one pathway's release blocked,
+        where `silenced` blocks a cell's every output."""
+        return self.scaled(src, dst, 0.0)
+
     def blocked(self, fractions: dict[str, float]) -> Connectome:
         """A receptor blocker: each transmitter's out-weights scaled to its fraction kept."""
         factor = np.ones(self.n, np.float32)

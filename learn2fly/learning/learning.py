@@ -47,8 +47,11 @@ PRE, POST = 2, 2  # reads before and after one pairing, Handler's two and two
 FRACTION = 0.05  # of the pattern side's KCs, the frozen cue's and the Hige cues'
 OVERLAP = 1 / 3  # the CS- shares this of the CS+'s cells
 # The probed head's launch length where the host advances the rule, and the resolution of its
-# efficacy there; the kernel's own rule makes that a block, 1.8 ms. benchmarks.md has the rows.
-FINE_MS = 2.0
+# efficacy there: one delay block, `lif.Params.delay`, the kernel's own. A host launch longer than
+# the block delivers the spikes of its first steps with the launch's starting efficacy, where a
+# launch of at most one block, like the kernel, delivers every spike with the efficacy through its
+# own block; at 2 ms that moved MBON05's charge 0.23% and a spike on step 20's loop (14R).
+FINE_MS = 1.8
 FIT_WINDOW_MS = (-7000.0, 10000.0)  # the fit's raster window around the cue onset
 # The declared bounds (docs/plans/2026-09-15-local-learning-rule.md)
 EDGE_SHARE = 0.15  # the change at -6 and +6 s, of the largest magnitude, at most
@@ -246,7 +249,7 @@ class Runner:
         cue_ms = cue_ms or geometry.cue_ms
         lead = max(lead_ms(i) for i in isis)
         cue = brain.t_ms + lead + CUE_AT_MS
-        head = max(head_ms(geometry, i, cue_ms) for i in isis)
+        head = max(self.head(i, cue_ms) for i in isis)
         per = [self.cue_stimuli(cs, self.dans, geometry, cue, i, p, cue_ms)
                for i, cs in zip(isis, patterns, strict=True)]  # fmt: skip
         records, head_origin, head_record, read_rule, before_rule = [], 0.0, None, None, None
@@ -263,7 +266,7 @@ class Runner:
                 )  # fmt: skip
                 for stims in per
             ]
-            probed = conditioning.probe(self.circ) if origin <= cue < origin + ms else ()
+            probed = self.probe() if origin <= cue < origin + ms else ()
             if probed:  # the strengths before the head: what its cue then writes
                 before_rule = None if brain.rule is None else brain.rule.copy()
             if self.tonic:
@@ -363,6 +366,15 @@ class Runner:
     def pulse_window(self) -> float:
         """How long after a pulse's onset a DAN spike is the pulse's: the burst and its tail."""
         return burst(self.geometry)[-1] + conditioning.PULSE_WINDOW_MS
+
+    def probe(self) -> list[int]:
+        """The head's probed cells: the outputs and controls first, as `conditioning.read`
+        indexes them; a subclass appends cells whose membranes it reads itself."""
+        return conditioning.probe(self.circ)
+
+    def head(self, isi: float | None, cue_ms: float) -> float:
+        """A probed trial's length, `head_ms`; a subclass extends it over a window it reads."""
+        return head_ms(self.geometry, isi, cue_ms)
 
     def dan_reads(  # noqa: PLR0913 - the trial's records and the labels its rows carry
         self, record: Sequence[Spikes], run: int, cue: float, onsets: np.ndarray, window: float,
