@@ -114,6 +114,7 @@ class DeviceView(NamedTuple):
     first: np.ndarray  # (N, C) int32 its pairs' first labelled edge or -1, empty here
     groups: tuple  # `dose_groups`, or five empty arrays where the rule is not factored
     live: np.ndarray  # (B,) bool, the replicates the rule writes; a frozen twin is False
+    normalizer: float = 1.0  # fixed operating strength, not learned state
 
 
 class Compartments(NamedTuple):
@@ -581,6 +582,7 @@ class Rule:
     _by_col: np.ndarray | None = field(default=None, repr=False, compare=False)
     _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
     _view: DeviceView | None = field(default=None, repr=False, compare=False)
+    normalizer: float = 1.0
 
     @classmethod
     def new(
@@ -642,7 +644,7 @@ class Rule:
 
     def refresh(self) -> None:
         """Every replicate's efficacy from `w` in full, after a direct write to the strengths."""
-        self.factors[:] = (1 + (self.comp.share * (self.w - 1)).sum(-1)).astype(np.float32)
+        self.factors[:] = (1 + (self.comp.share * (self.w / self.normalizer - 1)).sum(-1)).astype(np.float32)
         self.dirty[:] = True
 
     def updates(self, b: int) -> tuple[np.ndarray, np.ndarray]:
@@ -790,7 +792,7 @@ class Rule:
         self.touched[b, i, c] = False
         pair = np.unique(bb * n_edges + e)
         bb, e = pair // n_edges, pair % n_edges
-        self.factors[bb, e] = (1 + (share[e] * (self.w[bb, e] - 1)).sum(-1)).astype(np.float32)
+        self.factors[bb, e] = (1 + (share[e] * (self.w[bb, e] / self.normalizer - 1)).sum(-1)).astype(np.float32)
         self.dirty[bb, e] = True
 
     def saturated(self) -> int:
@@ -838,13 +840,20 @@ class Rule:
             comp.label[at].astype(np.int32), comp.dose[at], edge_ptr.astype(np.int64),
             edge_of.astype(np.int32), comp.share, n + comp.dans.size,
             self.arm != "dopr1", self.arm not in ("dopr2", "gq"), collocation, first,
-            dose_groups(comp) if factored else NO_GROUPS, self.live,
+            dose_groups(comp) if factored else NO_GROUPS, self.live, self.normalizer,
         )  # fmt: skip
+
+    def _fork_arrays(self) -> dict[str, np.ndarray]:
+        return {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray) and k != "_by_col"}
+
+    @property
+    def fork_nbytes(self) -> int:
+        """Array bytes copied for one branch, including scratch state for every replicate."""
+        return sum(v.nbytes for v in self._fork_arrays().values())
 
     def tile(self, branches: int) -> Rule:
         """`branches` copies of every replicate's state, branch-major, for a forked session."""
-        arrays = {k: np.concatenate([v] * branches) for k, v in vars(self).items()
-                  if isinstance(v, np.ndarray) and k != "_by_col"}  # fmt: skip
+        arrays = {k: np.concatenate([v] * branches) for k, v in self._fork_arrays().items()}
         return replace(self, samples=[], reads=[], _view=None, **arrays)
 
     def copy(self) -> Rule:

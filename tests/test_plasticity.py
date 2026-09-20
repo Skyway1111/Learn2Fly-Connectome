@@ -50,6 +50,21 @@ def spikes(events: list[tuple[float, int]], n: int = 3) -> lif.Spikes:
     return lif.Spikes(t, np.array([i for _, i in events], np.int32), n)
 
 
+@pytest.mark.parametrize("causal", [False, True])
+def test_fork_byte_account_counts_the_arrays_actually_copied(causal):
+    from tests.test_causal import m1
+
+    rule = Rule.new(toy(), 3, rule=m1("level", 3) if causal else TEST_RULE)
+    if causal:
+        rule.first()
+    else:
+        _ = rule.by_col
+    tiled = rule.tile(2)
+    copied = sum(v.nbytes for k, v in vars(tiled).items() if isinstance(v, np.ndarray)
+                 and not np.shares_memory(v, getattr(rule, k)))
+    assert rule.fork_nbytes == copied // 2
+
+
 def observed(events: list[tuple[float, int]], t1: float, arm: str = "wt", rule: dict | None = None,
              splits: tuple[float, ...] = ()) -> Rule:  # fmt: skip
     """One replicate through the rule, the record cut at `splits`, `apply` after each piece."""

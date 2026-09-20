@@ -1,0 +1,19 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=cadce32ccece0aef graph=51d07c95b117b5e1 rules=01f4287214379831
+{'block': 'Campbell named-pair spike proxy', 'pulse_ms': 1000, 'count_window_ms': [0, 4500], 'delivered_log10': -2, 'model_log10': -1.295, 'trials': 6}
+               a             b  spike_proxy_r  source_calcium_r  scored  a_in_calibration  b_in_calibration  a_measured_receptors  b_measured_receptors
+  pentyl acetate butyl acetate       0.306966              0.70   False             False              True                    65                    41
+  pentyl acetate ethyl lactate       0.017164              0.15   False             False             False                    65                    25
+   butyl acetate ethyl lactate       0.279948              0.11   False              True             False                    41                    25
+Unscored: spike proxy lacks the GCaMP3 observation model; butyl acetate was in calibration.
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=cadce32ccece0aef graph=2b7fcdd4ab17dd5e rules=9e65c8b7b93ae3c0
+    type  rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms    arm  weight  lambda_hz  target_hz
+  MBON17 13.83125 1.346849      2 0.338521   1.131773    1.396515    1.475218      1.43662 intact   2.375 959.110104     13.418
+    type   rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms             arm  weight  lambda_hz  target_hz
+  MBON17 10.265625 1.408044      2 0.330201   1.208636    1.516655    1.602593     1.540158 zero own source     0.0 959.110104     13.418
+    type   rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms                             arm  weight  lambda_hz  target_hz
+  MBON17 13.686458 0.464057      2 0.004328   0.729188    0.450147     0.39703     0.381832 afferents removed, rate matched  9.9375 959.110104     13.418
+wall 157.06926849999945
+Windows peak job counter: 6.020 GiB (can include refused allocations).

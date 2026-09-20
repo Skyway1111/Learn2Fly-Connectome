@@ -1,0 +1,22 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=80d3235f83c14b64 rules=3e330eeaa133dc0e
+  compartment  dosed_pools  above_capacity  max_influx_per_s  capacity_per_s
+           g1         1925               0          1.419097         1.52084
+           g2          188               0          0.717535         1.52084
+           g3          552               0          0.070544         1.52084
+           g4         1576               0          0.059980         1.52084
+           g5          717               0          0.057480         1.52084
+         pedc         1884               0          1.419097         1.52084
+           a1         1062               0          0.104985         1.52084
+           a2          282               0          0.638021         1.52084
+           a3          127               0          0.969271         1.52084
+   time_s  dopamine  influx_minus_capacity_bound
+      5.0  0.900017                          0.0
+     15.0  2.039004                          0.0
+     30.0  2.069598                          0.0
+     60.0  2.400810                          0.0
+Diagnostic: a persistent mean influx above capacity precludes a stationary dopamine level.
+wall 27.951941600000282
+Windows peak job counter: 4.123 GiB (can include refused allocations).

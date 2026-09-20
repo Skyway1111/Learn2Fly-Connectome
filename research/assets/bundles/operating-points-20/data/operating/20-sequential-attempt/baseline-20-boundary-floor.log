@@ -1,0 +1,18 @@
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+  type  rate_hz    fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms  level
+MBON11      0.0     NaN      2      NaN        NaN         NaN         NaN          NaN    1.0
+MBON14      0.0     NaN      4      NaN        NaN         NaN         NaN          NaN    1.0
+PPL101     20.7 1.00358      2 0.300427   0.818313    0.821909    0.691792     0.672363    1.0
+  type   rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms  level
+MBON11  0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN    8.0
+MBON14  0.000000      NaN      4      NaN        NaN         NaN         NaN          NaN    8.0
+PPL101 20.733333 1.000252      2 0.300655   0.818664    0.816468     0.68416       0.6675    8.0
+  type  rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms  level
+MBON11    0.000      NaN      2      NaN        NaN         NaN         NaN          NaN   16.0
+MBON14    0.825 0.822415      4 0.047202   0.986714    1.050929    1.163318     1.220870   16.0
+PPL101   20.800 0.990259      2 0.301607   0.813711    0.810723    0.690685     0.681276   16.0
+  type   rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms  level
+MBON11  3.683333 1.169179      2 0.009092   0.930054    0.936702    0.717685     0.812891   32.0
+MBON14 11.125000 1.026574      4 0.171461   0.891680    0.994657    1.064116     1.085211   32.0
+PPL101 20.783333 0.844410      2 0.299447   0.814408    0.825423    0.685456     0.671765   32.0

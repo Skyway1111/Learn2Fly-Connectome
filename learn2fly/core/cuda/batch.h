@@ -5,6 +5,7 @@
 
 constexpr int MAX_B = 512;  // runs per batch; the per-run constants live in shared memory
 constexpr int KMAX = 32;    // the rule's records per block at most
+constexpr int RULE_CONSTS = 13, CAUSAL_CONSTS = 28;
 // A lane's mask word, carried in the state: a block's e, i and forced steps at fixed offsets
 // (KBITS steps a block at most), the two pending routes, the awake bit the lane's last
 // integration left for the block that integrates next, and the static bits gpu.prepare sets
@@ -93,7 +94,7 @@ struct RuleIn {
     const double* share;      // [E][C]
     double* w;                // [B][E][C]
     int E;
-    // [13] plasticity.Rule.consts, or under the causal rule [C][28] causal.KEYS by column,
+    // [13] plasticity.Rule.consts, or flattened [C][28] causal.KEYS, then the fixed normalizer,
     // with its collocation table [3][5][5] and each pair's first labelled edge [N][C] or -1
     int causal;
     const double* consts;

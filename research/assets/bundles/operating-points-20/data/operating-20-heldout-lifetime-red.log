@@ -1,0 +1,14 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating_20_heldout_lifetime.py", line 41, in <module>
+    got = heldout.score(Graph(), lif.Params(.0565), 7)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\heldout.py", line 47, in score
+    k = job(c.silenced(types), 1000, Stimulus(sugar, 100, 200, 800))
+            ~~~~~~~~~~^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating_20_heldout_lifetime.py", line 23, in silenced
+    assert all(ref() is None for ref in refs), "silenced graphs overlap in lifetime"
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: silenced graphs overlap in lifetime
+Windows peak job counter: 0.941 GiB (can include refused allocations).

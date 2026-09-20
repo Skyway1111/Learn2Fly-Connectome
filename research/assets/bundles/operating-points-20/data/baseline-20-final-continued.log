@@ -1,0 +1,726 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=5deffaac3caf0a64 rules=3262bfd2ef3836c9
+    type    rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms      route        arm                                                           light_source
+  MBON11  36.933333 0.457447      2 0.441353   0.552775    0.473330    0.461090     0.416467 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON12  21.300000 1.298989      4 0.413935   0.992818    1.216706    1.159692     1.273258 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON13  15.900000 0.639316      2 0.262591   0.914136    0.928700    0.642669     0.880282 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON14  15.766667 1.225243      4 0.215073   0.828279    0.759661    0.724956     0.731487 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON17  12.550000 0.747984      2 0.320885   1.119935    1.292044    1.128424     1.618849 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON18  10.750000 1.813587      2 0.431503   1.456208    1.855922    2.190071     1.962555 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM01   0.868939 0.714297     44 0.029155   1.005155    1.038588    1.011278     0.989770 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM02   0.831373 1.107504     17 0.019407   0.994460    1.006766    1.017738     0.979408 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM03   0.883333 0.601040     12 0.019188   0.994886    1.023332    1.004489     0.984322 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM04   0.885417 0.640511     32 0.046228   1.006896    1.048526    1.104362     1.051729 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM05   0.896667 0.875503     20 0.024832   1.000649    1.017657    1.056138     1.071955 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM06   0.922619 1.069637     28 0.034908   1.022419    1.030425    1.040983     1.053594 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM07   0.828571 1.142861     14 0.035046   0.997596    1.037030    1.051853     1.013696 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM08   0.858667 1.023095     50 0.043189   1.011166    1.042225    1.014045     0.982511 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM09   0.874074 1.213807      9 0.044023   1.030803    1.038082    1.034669     1.074579 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM10   0.860000 1.096358     15 0.019492   0.995437    1.010812    1.033613     1.034848 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM11   0.940000 0.748879     15 0.038098   1.004452    1.028475    1.065727     1.078609 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM12   0.903030 0.804127     22 0.031688   1.010418    1.020076    1.079512     1.009169 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM13   0.939583 1.149155     16 0.022304   1.000428    1.004392    0.981009     0.941129 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM14   0.896296 0.897262     18 0.026829   0.996524    1.016814    0.979712     0.946170 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM15   0.933333 1.320410      4 0.020528   1.011697    1.101956    1.045745     0.942386 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL101  19.566667 0.871132      2 0.290447   0.822449    0.897970    0.862823     0.927081 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL102   0.866667 0.478571      2 0.020833   0.986613    0.987245    0.925926     0.876736 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL103  12.283333 0.641865      2 0.177383   0.890251    0.887102    0.860213     0.723020 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL104   9.966667 1.625674      2 0.173770   0.884503    0.967081    1.006236     1.063683 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL105   9.416667 0.673155      2 0.215580   0.986168    1.096650    1.129745     1.191066 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL106  15.400000 0.806060      2 0.263836   0.916797    0.945820    0.845834     0.913074 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL107   0.866667 1.107692      2 0.038462   1.007530    0.998785    1.064741     0.953456 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL108   0.800000 1.170909      2 0.045455   1.086832    1.039270    0.886925     0.759154 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL201   0.766667 1.090769      2 0.025000   0.988621    0.984694    1.066138     1.115575 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL202   0.900000 1.844444      2 0.000000   0.985944    0.928571    0.996793     1.242154 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL203   0.783333 1.212088      2 0.000000   0.988286    0.961735    0.944444     0.927083 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL204   0.766667 1.463158      2 0.052632   1.050607    1.063176    1.049152     0.866468 inhibitory       rest C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON11  36.933333 0.457447      2 0.441353   0.552775    0.473330    0.461090     0.416467 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON12  21.300000 1.298989      4 0.413935   0.992818    1.216706    1.159692     1.273258 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON13  15.900000 0.639316      2 0.262591   0.914136    0.928700    0.642669     0.880282 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON14  15.766667 1.225243      4 0.215073   0.828279    0.759661    0.724956     0.731487 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON17  12.550000 0.747984      2 0.320885   1.119935    1.292044    1.128424     1.618849 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON18  10.750000 1.813587      2 0.431503   1.456208    1.855922    2.190071     1.962555 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM01 357.803788 0.000061     44 0.999438   0.024358    0.005206    0.001277     0.000666 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM02 369.758824 0.000141     17 0.999458   0.021271    0.004378    0.001223     0.000654 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM03 420.075000 0.000012     12 0.999524   0.021764    0.004796    0.001194     0.000504 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM04 360.745833 0.000021     32 0.999439   0.022063    0.005471    0.001257     0.000612 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM05 363.350000 0.000220     20 0.999447   0.020253    0.005373    0.001294     0.000759 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM06 381.308333 0.000031     28 0.999475   0.023364    0.003062    0.000900     0.000584 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM07  73.759524 0.046354     14 0.984860   0.154050    0.061037    0.050245     0.043955 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM08  69.312667 0.053956     50 0.728936   0.188584    0.072984    0.052308     0.047094 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM09 353.774074 0.000117      9 0.999434   0.025074    0.004917    0.001298     0.000752 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM10 279.291111 0.000338     15 0.999282   0.033538    0.006907    0.001440     0.000939 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM11 353.582222 0.000045     15 0.999428   0.021735    0.004662    0.001178     0.000597 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM12 371.507576 0.000042     22 0.999461   0.026616    0.004487    0.001249     0.000718 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM13 395.187500 0.000028     16 0.999493   0.014086    0.003121    0.000696     0.000329 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM14 411.166667 0.000030     18 0.999513   0.017930    0.003648    0.000869     0.000376 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM15 374.216667 0.000035      4 0.999465   0.026407    0.005002    0.001234     0.000711 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL101  70.283333 0.190028      2 0.800631   0.315252    0.256970    0.273746     0.294956 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL102 106.900000 0.020602      2 0.998123   0.069484    0.032958    0.018901     0.024664 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL103  67.316667 0.113702      2 0.995243   0.213174    0.189893    0.160429     0.149059 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL104 222.650000 0.001808      2 0.999101   0.054088    0.010185    0.004244     0.003839 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL105 123.283333 0.040701      2 0.998374   0.109697    0.060172    0.051751     0.062138 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL106 128.266667 0.104017      2 0.998440   0.113685    0.062788    0.045375     0.050402 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL107 149.500000 0.009356      2 0.998635   0.084142    0.019380    0.011145     0.010753 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL108 173.900000 0.005090      2 0.998839   0.042521    0.013582    0.006662     0.006172 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL201 134.233333 0.008185      2 0.998510   0.086308    0.020519    0.013035     0.014440 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL202 241.633333 0.001051      2 0.999172   0.028619    0.007802    0.002178     0.001448 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL203 242.250000 0.001325      2 0.999174   0.028228    0.008402    0.002610     0.002172 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL204 345.300000 0.000000      2 0.999420   0.025358    0.006314    0.001446     0.000730 inhibitory      light C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON11  36.933333 0.457447      2 0.441353   0.552775    0.473330    0.461090     0.416467 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON12  21.300000 1.298989      4 0.413935   0.992818    1.216706    1.159692     1.273258 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON13  15.900000 0.639316      2 0.262591   0.914136    0.928700    0.642669     0.880282 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON14  15.766667 1.225243      4 0.215073   0.828279    0.759661    0.724956     0.731487 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON17  12.550000 0.747984      2 0.320885   1.119935    1.292044    1.128424     1.618849 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON18  10.750000 1.813587      2 0.431503   1.456208    1.855922    2.190071     1.962555 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM01   0.000000      NaN     44      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM02   0.000000      NaN     17      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM03   0.000000      NaN     12      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM04   0.000000      NaN     32      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM05   0.000000      NaN     20      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM06   0.000000      NaN     28      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM07   0.009524 0.285714     14 0.000000   1.000000    1.000000    1.000000     1.000000 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM08   0.030667 0.492000     50 0.010417   0.999470    1.011480    1.000772     0.984375 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM09   0.000000      NaN      9      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM10   0.000000      NaN     15      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM11   0.000000      NaN     15      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM12   0.000000      NaN     22      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM13   0.000000      NaN     16      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM14   0.000000      NaN     18      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+   PAM15   0.000000      NaN      4      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL101   5.633333 0.617233      2 0.107881   0.962753    1.076303    1.197182     1.245212 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL102   0.016667 0.500000      2 0.000000   1.000000    1.000000    1.000000     1.000000 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL103   1.950000 1.712632      2 0.136842   1.104623    1.160590    0.989321     1.065366 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL104   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL105   0.500000 1.191855      2 0.029412   0.993976    0.993683    0.932540     0.939980 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL106   0.933333 1.462500      2 0.020833   0.983668    1.010733    1.039771     1.032738 inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL107   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL108   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL201   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL202   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL203   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  PPL204   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+  MBON11  35.966667 0.381398      2 0.432094   0.559646    0.484718    0.476761     0.359962 inhibitory     MBON05 C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating\20-ns.json
+final-modulation wall 22.65s
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=80d3235f83c14b64 rules=f58c21815e09c668
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=80d3235f83c14b64 rules=5b7fe81b416cbd91
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=80d3235f83c14b64 rules=90ef66b33952db5f
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=80d3235f83c14b64 rules=6921a12599365997
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=b96790303fa38770 graph=80d3235f83c14b64 rules=c73a223b45b7a281
+       arm     cue  seed  bodyId        type  evoked_spikes  baseline_hz
+  declared acetoin     0   10013      MBON01              5    10.714286
+  declared acetoin     0   10079      MBON06              7     0.714286
+  declared acetoin     0   10267      MBON14             26    12.142857
+  declared acetoin     0   10495      MBON05              4     1.428571
+  declared acetoin     0   10599      MBON35              0     0.000000
+  declared acetoin     0   10704      MBON11             -1    45.714286
+  declared acetoin     0   10804      MBON20              1     0.000000
+  declared acetoin     0   10816      MBON31            -32    57.857143
+  declared acetoin     0   10826      MBON21             -1     0.714286
+  declared acetoin     0   11145      MBON20              0     0.000000
+  declared acetoin     0   11176      MBON26             -9    19.285714
+  declared acetoin     0   11402      MBON11             14    30.000000
+  declared acetoin     0   11455      MBON32             -5     9.285714
+  declared acetoin     0   11777      MBON15             20     8.571429
+  declared acetoin     0   11785      MBON33              0     0.000000
+  declared acetoin     0   11805      MBON31              4    24.285714
+  declared acetoin     0   11873      MBON14              8    10.000000
+  declared acetoin     0   11990      MBON22             18     2.857143
+  declared acetoin     0   12690      MBON06             15     3.571429
+  declared acetoin     0   12726      MBON13              1    21.428571
+  declared acetoin     0   12859      MBON07             19     5.000000
+  declared acetoin     0   12918      MBON22              5     0.000000
+  declared acetoin     0   13728      MBON12            -12    27.857143
+  declared acetoin     0   13768      MBON12            -23    43.571429
+  declared acetoin     0   14221      MBON18             20    10.000000
+  declared acetoin     0   15626      MBON07              8     0.714286
+  declared acetoin     0   15708      MBON24             16     0.000000
+  declared acetoin     0   17946      MBON14             31    20.714286
+  declared acetoin     0   18406      MBON24             -1     2.142857
+  declared acetoin     0   18603      MBON07              4     2.142857
+  declared acetoin     0   18713      MBON09             16     6.428571
+  declared acetoin     0   19267      MBON09             13     9.285714
+  declared acetoin     0   19366      MBON14              6     8.571429
+  declared acetoin     0   20835      MBON23             12     4.285714
+  declared acetoin     0   21242      MBON09             -4    29.285714
+  declared acetoin     0   26485      MBON28              1    30.714286
+  declared acetoin     0   26853      MBON19             13     7.142857
+  declared acetoin     0   28622      MBON28            -30    60.000000
+  declared acetoin     0   31016      MBON17             -6    21.428571
+  declared acetoin     0   31083 MBON15-like             -8    27.142857
+  declared acetoin     0   33617      MBON19             17     6.428571
+  declared acetoin     0   36094      MBON19             11     2.857143
+  declared acetoin     0   38853      MBON15             -3    17.857143
+  declared acetoin     0   38859 MBON15-like              6     5.000000
+  declared acetoin     0   39608      MBON10            -36    81.428571
+  declared acetoin     0   41692      MBON17             46     7.857143
+  declared acetoin     0   44619 MBON15-like             39     2.857143
+  declared acetoin     0   47551      MBON19             17     3.571429
+  declared acetoin     0   49262      MBON10             12     7.857143
+  declared acetoin     0   58401      MBON15             32     5.000000
+  declared acetoin     0   70924      MBON10            -15    27.142857
+  declared acetoin     0   76585 MBON25-like            -13    25.000000
+  declared acetoin     0   87077      MBON25              7     0.714286
+  declared acetoin     0   92112      MBON34              0     0.000000
+  declared acetoin     0  110448 MBON25-like              0     1.428571
+  declared acetoin     0  133427      MBON10              9     0.000000
+  declared acetoin     0  160320 MBON25-like              9     2.142857
+  declared acetoin     0  187741 MBON15-like             29     2.142857
+  declared acetoin     0  208566      MBON34              0     0.000000
+  declared acetoin     0  394860      MBON25              4     2.857143
+  declared acetoin     0  508595      MBON35              0     0.000000
+  declared acetoin     0  512788      MBON18              6     8.571429
+  declared acetoin     0  512789      MBON23              1     3.571429
+  declared acetoin     0  513174      MBON30              1     0.000000
+  declared acetoin     0  513387 MBON17-like              6    14.285714
+  declared acetoin     0  513391 MBON17-like             36     2.857143
+  declared acetoin     0  514853      MBON13             33    14.285714
+  declared acetoin     0  515015      MBON30              5     1.428571
+  declared acetoin     0  515034      MBON27              6     4.285714
+  declared acetoin     0  515338      MBON07             18     4.285714
+  declared acetoin     0  519128      MBON27              2     3.571429
+  declared acetoin     0  519131      MBON32             -1     5.000000
+  declared acetoin     0  519368      MBON12             18    10.714286
+  declared acetoin     0  519371      MBON05             11     2.142857
+  declared acetoin     0  519373      MBON03             20    20.000000
+  declared acetoin     0  519619      MBON29              0     0.000000
+  declared acetoin     0  520151      MBON01             -7    23.571429
+  declared acetoin     0  520186      MBON16            -32    70.000000
+  declared acetoin     0  520395      MBON15              0    10.714286
+  declared acetoin     0  521086      MBON12             17    12.857143
+  declared acetoin     0  521526      MBON03             -7    35.714286
+  declared acetoin     0  522444      MBON02             17     0.714286
+  declared acetoin     0  522749      MBON02             11     4.285714
+  declared acetoin     0  523043      MBON33              0     0.000000
+  declared acetoin     0  523060      MBON09             -6    27.857143
+  declared acetoin     0  523628      MBON21              5     1.428571
+  declared acetoin     0  523987      MBON29              0     0.000000
+  declared acetoin     0  524733      MBON10             -5    13.571429
+  declared acetoin     0  524893      MBON26            -24    42.857143
+  declared acetoin     0  525780      MBON04             -4    14.285714
+  declared acetoin     0  530875      MBON04              1    12.857143
+  declared acetoin     0  531829      MBON10            -22    45.000000
+  declared acetoin     0  540383      MBON10              6     0.000000
+  declared acetoin     0  556300 MBON25-like              4     0.714286
+  declared acetoin     0  558665      MBON10              6    32.142857
+  declared acetoin     0  562782      MBON16             21    33.571429
+  declared acetoin     0  579919      MBON10            -15    37.142857
+  declared acetoin     1   10013      MBON01              4     7.142857
+  declared acetoin     1   10079      MBON06             11     5.000000
+  declared acetoin     1   10267      MBON14              6    12.857143
+sensitivity wall 135.31s
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+
+== codes at Turner's dilution and a decade either side: called KCs, reliability, the odour's own weak responders, and each readout type's share with A over both cells in its outcome's compartments, {'MBON05': ('g4',), 'MBON11': ('g1', 'pedc')}:
+                      cue  called  called_share  called_reliability  weak  weak_share  weak_reliability  MBON05 share with A  MBON11 share with A
+                 4O:1M -1     539         0.133               0.864   296       0.073             0.230                0.857                0.902
+                    4O:1M     679         0.167               0.861   400       0.098             0.218                1.000                1.000
+                 4O:1M +1     777         0.191               0.857   470       0.116             0.229                0.728                0.751
+                 1O:4M -1     440         0.108               0.857   257       0.063             0.220                0.781                0.853
+                    1O:4M     643         0.158               0.862   419       0.103             0.232                0.825                0.858
+                 1O:4M +1     762         0.188               0.856   428       0.105             0.231                0.712                0.758
+        pentyl acetate -1     609         0.150               0.869   325       0.080             0.228                0.783                0.744
+           pentyl acetate     777         0.191               0.859   448       0.110             0.230                0.638                0.614
+        pentyl acetate +1     853         0.210               0.854   520       0.128             0.225                0.573                0.546
+           ethyl butyrate     814         0.200               0.870   400       0.098             0.225                0.518                0.508
+             benzaldehyde     610         0.150               0.849   424       0.104             0.225                0.588                0.644
+           butyl butyrate     354         0.087               0.922   156       0.038             0.209                0.553                0.628
+                  acetoin     418         0.103               0.881   208       0.051             0.216                0.457                0.501
+              2-heptanone     727         0.179               0.850   437       0.108             0.225                0.722                0.728
+         ethyl propionate     610         0.150               0.886   265       0.065             0.226                0.365                0.393
+               2-butanone     527         0.130               0.872   298       0.073             0.224                0.296                0.371
+          isoamyl acetate     765         0.188               0.861   427       0.105             0.233                0.709                0.668
+        methyl salicylate     370         0.091               0.859   197       0.049             0.234                0.337                0.375
+               1-propanol     436         0.107               0.855   188       0.046             0.238                0.399                0.483
+          trans-2-hexenal     673         0.166               0.840   449       0.111             0.226                0.501                0.547
+          geranyl acetate     362         0.089               0.875   211       0.052             0.216                0.389                0.398
+                 linalool     464         0.114               0.850   264       0.065             0.223                0.611                0.707
+            ethyl acetate     729         0.180               0.867   397       0.098             0.232                0.451                0.430
+             1-octen-3-ol     731         0.180               0.863   405       0.100             0.229                0.584                0.618
+  3-methylthio-1-propanol     420         0.103               0.876   223       0.055             0.220                0.514                0.595
+           propionic acid     727         0.179               0.847   417       0.103             0.228                0.256                0.285
+          2,3-butanedione    1020         0.251               0.864   467       0.115             0.230                0.333                0.340
+                1-hexanol     786         0.194               0.858   411       0.101             0.227                0.492                0.535
+stage pins wall 15.3s
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+
+== codes at Turner's dilution and a decade either side: called KCs, reliability, the odour's own weak responders, and each readout type's share with A over both cells in its outcome's compartments, {'MBON05': ('g4',), 'MBON11': ('g1', 'pedc')}:
+                      cue  called  called_share  called_reliability  weak  weak_share  weak_reliability  MBON05 share with A  MBON11 share with A
+                 4O:1M -1     399         0.098               0.840   292       0.072             0.216                0.786                0.809
+                    4O:1M     474         0.117               0.844   259       0.064             0.223                1.000                1.000
+                 4O:1M +1     543         0.134               0.851   278       0.068             0.227                0.811                0.784
+                 1O:4M -1     399         0.098               0.856   237       0.058             0.230                0.695                0.737
+                    1O:4M     464         0.114               0.838   329       0.081             0.228                0.811                0.826
+                 1O:4M +1     515         0.127               0.848   296       0.073             0.227                0.746                0.773
+        pentyl acetate -1     395         0.097               0.855   222       0.055             0.221                0.517                0.484
+           pentyl acetate     506         0.125               0.864   260       0.064             0.231                0.606                0.496
+        pentyl acetate +1     592         0.146               0.851   341       0.084             0.227                0.600                0.483
+           ethyl butyrate     575         0.142               0.875   251       0.062             0.230                0.236                0.257
+             benzaldehyde     414         0.102               0.824   281       0.069             0.221                0.356                0.368
+           butyl butyrate     392         0.097               0.871   188       0.046             0.230                0.488                0.521
+                  acetoin     385         0.095               0.861   155       0.038             0.231                0.436                0.435
+              2-heptanone     495         0.122               0.849   286       0.070             0.227                0.555                0.526
+         ethyl propionate     503         0.124               0.895   205       0.050             0.215                0.282                0.250
+               2-butanone     495         0.122               0.851   263       0.065             0.215                0.309                0.320
+          isoamyl acetate     497         0.122               0.850   301       0.074             0.222                0.531                0.453
+        methyl salicylate     316         0.078               0.843   177       0.044             0.217                0.301                0.330
+               1-propanol     373         0.092               0.826   215       0.053             0.226                0.295                0.335
+          trans-2-hexenal     404         0.099               0.825   260       0.064             0.222                0.451                0.436
+          geranyl acetate     328         0.081               0.841   183       0.045             0.223                0.349                0.355
+                 linalool     391         0.096               0.850   273       0.067             0.223                0.652                0.651
+            ethyl acetate     575         0.142               0.877   267       0.066             0.215                0.207                0.211
+             1-octen-3-ol     513         0.126               0.844   323       0.080             0.227                0.530                0.496
+  3-methylthio-1-propanol     317         0.078               0.860   212       0.052             0.229                0.288                0.269
+           propionic acid     678         0.167               0.860   403       0.099             0.233                0.300                0.276
+          2,3-butanedione     874         0.215               0.871   350       0.086             0.227                0.259                0.211
+                1-hexanol     451         0.111               0.833   275       0.068             0.230                0.548                0.502
+stage front wall 21.2s
+Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
+Inada's preparation, frame inada: KCs held at -60 mV (a/b +0.00 pA, a'/b' +0.00 pA, g +0.00 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -70.0141 mV against the network's -60
+
+== codes at Turner's dilution and a decade either side: called KCs, reliability, the odour's own weak responders, and each readout type's share with A over both cells in its outcome's compartments, {'MBON05': ('g4',), 'MBON11': ('g1', 'pedc')}:
+                      cue  called  called_share  called_reliability  weak  weak_share  weak_reliability  MBON05 share with A  MBON11 share with A
+                 4O:1M -1    1581         0.389               0.927   325       0.080             0.226                0.911                0.920
+                    4O:1M    1690         0.416               0.938   267       0.066             0.217                1.000                1.000
+                 4O:1M +1    1838         0.453               0.935   295       0.073             0.241                0.872                0.862
+                 1O:4M -1    1538         0.379               0.929   307       0.076             0.229                0.867                0.877
+                    1O:4M    1735         0.427               0.926   313       0.077             0.234                0.891                0.908
+                 1O:4M +1    1825         0.449               0.936   303       0.075             0.236                0.842                0.853
+        pentyl acetate -1    1272         0.313               0.924   355       0.087             0.229                0.786                0.760
+           pentyl acetate    1696         0.418               0.936   300       0.074             0.227                0.797                0.741
+        pentyl acetate +1    1904         0.469               0.939   335       0.082             0.235                0.758                0.706
+           ethyl butyrate    1756         0.432               0.937   350       0.086             0.239                0.595                0.585
+             benzaldehyde    1705         0.420               0.917   380       0.094             0.240                0.622                0.616
+           butyl butyrate    1200         0.295               0.935   290       0.071             0.229                0.744                0.769
+                  acetoin    1241         0.306               0.921   226       0.056             0.232                0.711                0.713
+              2-heptanone    1866         0.459               0.930   329       0.081             0.235                0.741                0.720
+         ethyl propionate    1487         0.366               0.939   307       0.076             0.230                0.521                0.529
+               2-butanone    1760         0.433               0.934   320       0.079             0.241                0.609                0.599
+          isoamyl acetate    1794         0.442               0.933   342       0.084             0.230                0.717                0.684
+        methyl salicylate    1083         0.267               0.921   284       0.070             0.226                0.660                0.660
+               1-propanol    1333         0.328               0.907   281       0.069             0.234                0.629                0.637
+          trans-2-hexenal    1649         0.406               0.915   383       0.094             0.232                0.684                0.668
+          geranyl acetate    1162         0.286               0.920   265       0.065             0.230                0.657                0.658
+                 linalool    1548         0.381               0.927   369       0.091             0.227                0.819                0.822
+            ethyl acetate    1687         0.415               0.941   313       0.077             0.231                0.535                0.528
+             1-octen-3-ol    1836         0.452               0.936   335       0.082             0.230                0.729                0.711
+  3-methylthio-1-propanol    1148         0.283               0.912   345       0.085             0.236                0.637                0.620
+           propionic acid    2145         0.528               0.952   312       0.077             0.244                0.576                0.560
+          2,3-butanedione    2220         0.547               0.954   300       0.074             0.235                0.519                0.514
+                1-hexanol    1752         0.431               0.928   382       0.094             0.240                0.747                0.708
+stage split wall 21.4s
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+
+== codes at Turner's dilution and a decade either side: called KCs, reliability, the odour's own weak responders, and each readout type's share with A over both cells in its outcome's compartments, {'MBON05': ('g4',), 'MBON11': ('g1', 'pedc')}:
+                      cue  called  called_share  called_reliability  weak  weak_share  weak_reliability  MBON05 share with A  MBON11 share with A
+                 4O:1M -1     262         0.065               0.803   263       0.065             0.220                0.758                0.768
+                    4O:1M     343         0.084               0.807   294       0.072             0.224                1.000                1.000
+                 4O:1M +1     489         0.120               0.822   301       0.074             0.235                0.619                0.578
+                 1O:4M -1     237         0.058               0.757   225       0.055             0.219                0.518                0.597
+                    1O:4M     336         0.083               0.810   328       0.081             0.226                0.738                0.745
+                 1O:4M +1     464         0.114               0.828   242       0.060             0.233                0.551                0.550
+        pentyl acetate -1     171         0.042               0.749   144       0.035             0.216                0.143                0.103
+           pentyl acetate     318         0.078               0.764   261       0.064             0.224                0.284                0.222
+        pentyl acetate +1     456         0.112               0.817   385       0.095             0.223                0.435                0.231
+           ethyl butyrate     496         0.122               0.853   276       0.068             0.232                0.000                0.020
+             benzaldehyde     255         0.063               0.807   223       0.055             0.220                0.026                0.026
+           butyl butyrate     221         0.054               0.775   158       0.039             0.229                0.095                0.161
+                  acetoin     203         0.050               0.773   129       0.032             0.249                0.069                0.126
+              2-heptanone     360         0.089               0.808   279       0.069             0.228                0.183                0.211
+         ethyl propionate     514         0.127               0.894   176       0.043             0.229                0.000                0.006
+               2-butanone     411         0.101               0.876   193       0.048             0.234                0.010                0.042
+          isoamyl acetate     352         0.087               0.789   290       0.071             0.222                0.133                0.118
+        methyl salicylate     196         0.048               0.815   118       0.029             0.227                0.065                0.065
+               1-propanol      60         0.015               0.703   121       0.030             0.226                0.000                0.004
+          trans-2-hexenal     242         0.060               0.760   251       0.062             0.232                0.096                0.141
+          geranyl acetate     226         0.056               0.901   114       0.028             0.225                0.102                0.100
+                 linalool     239         0.059               0.815   230       0.057             0.213                0.537                0.451
+            ethyl acetate     596         0.147               0.905   187       0.046             0.225                0.000                0.012
+             1-octen-3-ol     392         0.097               0.807   280       0.069             0.220                0.239                0.245
+  3-methylthio-1-propanol     114         0.028               0.763   146       0.036             0.229                0.107                0.052
+           propionic acid     762         0.188               0.855   304       0.075             0.229                0.016                0.015
+          2,3-butanedione     981         0.242               0.905   307       0.076             0.223                0.012                0.036
+                1-hexanol     325         0.080               0.749   284       0.070             0.224                0.240                0.276
+stage setpoint wall 22.6s
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+
+== codes at Turner's dilution and a decade either side: called KCs, reliability, the odour's own weak responders, and each readout type's share with A over both cells in its outcome's compartments, {'MBON05': ('g4',), 'MBON11': ('g1', 'pedc')}:
+                      cue  called  called_share  called_reliability  weak  weak_share  weak_reliability  MBON05 share with A  MBON11 share with A
+                 4O:1M -1     272         0.067               0.790   247       0.061             0.229                0.784                0.776
+                    4O:1M     374         0.092               0.801   287       0.071             0.221                1.000                1.000
+                 4O:1M +1     513         0.126               0.814   378       0.093             0.227                0.687                0.624
+                 1O:4M -1     230         0.057               0.757   297       0.073             0.228                0.517                0.516
+                    1O:4M     348         0.086               0.801   275       0.068             0.230                0.778                0.761
+                 1O:4M +1     478         0.118               0.818   325       0.080             0.221                0.606                0.594
+        pentyl acetate -1     187         0.046               0.777   151       0.037             0.227                0.118                0.125
+           pentyl acetate     325         0.080               0.792   292       0.072             0.232                0.308                0.213
+        pentyl acetate +1     492         0.121               0.797   403       0.099             0.228                0.453                0.266
+           ethyl butyrate     510         0.126               0.847   286       0.070             0.228                0.055                0.029
+             benzaldehyde     256         0.063               0.805   208       0.051             0.222                0.044                0.040
+           butyl butyrate     200         0.049               0.795   194       0.048             0.233                0.093                0.159
+                  acetoin     197         0.049               0.791   148       0.036             0.221                0.043                0.127
+              2-heptanone     370         0.091               0.817   289       0.071             0.232                0.229                0.222
+         ethyl propionate     508         0.125               0.877   196       0.048             0.224                0.000                0.006
+               2-butanone     436         0.107               0.894   206       0.051             0.218                0.009                0.049
+          isoamyl acetate     354         0.087               0.792   303       0.075             0.230                0.126                0.124
+        methyl salicylate     211         0.052               0.798   138       0.034             0.228                0.033                0.037
+               1-propanol      71         0.017               0.711   140       0.034             0.212                0.000                0.003
+          trans-2-hexenal     246         0.061               0.785   219       0.054             0.228                0.031                0.063
+          geranyl acetate     231         0.057               0.872   110       0.027             0.230                0.111                0.113
+                 linalool     234         0.058               0.814   252       0.062             0.231                0.625                0.553
+            ethyl acetate     617         0.152               0.894   195       0.048             0.238                0.035                0.019
+             1-octen-3-ol     373         0.092               0.817   305       0.075             0.225                0.275                0.255
+  3-methylthio-1-propanol     141         0.035               0.752   115       0.028             0.229                0.080                0.043
+           propionic acid     804         0.198               0.859   360       0.089             0.233                0.047                0.028
+          2,3-butanedione    1005         0.247               0.887   300       0.074             0.232                0.034                0.043
+                1-hexanol     327         0.081               0.745   299       0.074             0.225                0.213                0.227
+stage boundary wall 22.0s
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+
+== codes at Turner's dilution and a decade either side: called KCs, reliability, the odour's own weak responders, and each readout type's share with A over both cells in its outcome's compartments, {'MBON05': ('g4',), 'MBON11': ('g1', 'pedc')}:
+                      cue  called  called_share  called_reliability  weak  weak_share  weak_reliability  MBON05 share with A  MBON11 share with A
+                 4O:1M -1     264         0.065               0.782   289       0.071             0.214                0.790                0.836
+                    4O:1M     370         0.091               0.795   287       0.071             0.232                1.000                1.000
+                 4O:1M +1     497         0.122               0.823   304       0.075             0.224                0.622                0.601
+                 1O:4M -1     210         0.052               0.755   280       0.069             0.227                0.751                0.788
+                    1O:4M     351         0.086               0.802   293       0.072             0.228                0.755                0.787
+                 1O:4M +1     472         0.116               0.812   327       0.081             0.228                0.585                0.594
+        pentyl acetate -1     182         0.045               0.774   116       0.029             0.234                0.121                0.113
+           pentyl acetate     298         0.073               0.769   287       0.071             0.228                0.342                0.241
+        pentyl acetate +1     448         0.110               0.792   408       0.100             0.234                0.389                0.224
+           ethyl butyrate     492         0.121               0.825   285       0.070             0.233                0.000                0.030
+             benzaldehyde     242         0.060               0.773   215       0.053             0.231                0.067                0.079
+           butyl butyrate     217         0.053               0.835   210       0.052             0.225                0.136                0.192
+                  acetoin     195         0.048               0.775   161       0.040             0.238                0.076                0.176
+              2-heptanone     345         0.085               0.821   297       0.073             0.223                0.160                0.168
+         ethyl propionate     463         0.114               0.892   204       0.050             0.229                0.000                0.007
+               2-butanone     423         0.104               0.894   178       0.044             0.233                0.009                0.045
+          isoamyl acetate     350         0.086               0.785   282       0.069             0.232                0.115                0.116
+        methyl salicylate     185         0.046               0.787   151       0.037             0.238                0.038                0.044
+               1-propanol      54         0.013               0.762   103       0.025             0.220                0.000                0.018
+          trans-2-hexenal     222         0.055               0.772   231       0.057             0.222                0.032                0.065
+          geranyl acetate     230         0.057               0.904   111       0.027             0.240                0.067                0.095
+                 linalool     267         0.066               0.771   220       0.054             0.221                0.553                0.541
+            ethyl acetate     548         0.135               0.908   207       0.051             0.229                0.000                0.010
+             1-octen-3-ol     356         0.088               0.809   306       0.075             0.219                0.209                0.212
+  3-methylthio-1-propanol     123         0.030               0.795   120       0.030             0.225                0.074                0.043
+           propionic acid     714         0.176               0.837   357       0.088             0.229                0.026                0.015
+          2,3-butanedione     913         0.225               0.899   281       0.069             0.233                0.037                0.040
+                1-hexanol     285         0.070               0.785   292       0.072             0.228                0.252                0.259
+stage result wall 38.1s
+                cue phase           label  seed  value   learner stage
+              4O:1M  test         A naive     0   0.00 Shen 2023  pins
+              1O:4M  test      lure naive     0   0.00 Shen 2023  pins
+     pentyl acetate  test         B naive     0   0.00 Shen 2023  pins
+              4O:1M  pair        A reward     0   0.00 Shen 2023  pins
+              1O:4M  test    lure after A     0   5.38 Shen 2023  pins
+              4O:1M  test      A acquired     0   6.42 Shen 2023  pins
+           4O:1M -1 probe   concentration     0   4.62 Shen 2023  pins
+              4O:1M probe   concentration     0   6.42 Shen 2023  pins
+           4O:1M +1 probe   concentration     0   5.59 Shen 2023  pins
+           1O:4M -1 probe   concentration     0   3.58 Shen 2023  pins
+              1O:4M probe   concentration     0   5.38 Shen 2023  pins
+           1O:4M +1 probe   concentration     0   5.66 Shen 2023  pins
+              4O:1M probe          silent     0    NaN Shen 2023  pins
+              1O:4M probe          silent     0    NaN Shen 2023  pins
+              4O:1M probe         context     0    NaN Shen 2023  pins
+              1O:4M probe         context     0    NaN Shen 2023  pins
+     pentyl acetate  pair    B punishment     0   4.13 Shen 2023  pins
+     pentyl acetate  test      B acquired     0  -2.99 Shen 2023  pins
+              4O:1M  test       A after B     0   2.29 Shen 2023  pins
+              1O:4M  test    lure after B     0   1.61 Shen 2023  pins
+  pentyl acetate -1 probe B concentration     0  -1.04 Shen 2023  pins
+     pentyl acetate probe B concentration     0  -2.99 Shen 2023  pins
+  pentyl acetate +1 probe B concentration     0  -2.19 Shen 2023  pins
+     pentyl acetate probe        B silent     0    NaN Shen 2023  pins
+     pentyl acetate probe       B context     0    NaN Shen 2023  pins
+     pentyl acetate  pair      B reward 1     0  -2.99 Shen 2023  pins
+     pentyl acetate  test    B reversal 1     0   4.13 Shen 2023  pins
+     pentyl acetate  pair      B reward 2     0   4.13 Shen 2023  pins
+     pentyl acetate  test    B reversal 2     0  11.25 Shen 2023  pins
+     pentyl acetate  pair      B reward 3     0  11.25 Shen 2023  pins
+     pentyl acetate  test    B reversal 3     0  18.37 Shen 2023  pins
+     pentyl acetate  pair      B reward 4     0  18.37 Shen 2023  pins
+     pentyl acetate  test    B reversal 4     0  25.49 Shen 2023  pins
+              4O:1M  test        A return     0  18.81 Shen 2023  pins
+              4O:1M  test       A alone 1     0  18.81 Shen 2023  pins
+              4O:1M  test       A alone 2     0  18.81 Shen 2023  pins
+              4O:1M  test       A alone 3     0  18.81 Shen 2023  pins
+              4O:1M  test       A alone 4     0  18.81 Shen 2023  pins
+              4O:1M  test       A alone 5     0  18.81 Shen 2023  pins
+              4O:1M  test       A alone 6     0  18.81 Shen 2023  pins
+              4O:1M  test  A extinguished     0  18.81 Shen 2023  pins
+              4O:1M  test     A recovered     0  18.81 Shen 2023  pins
+     ethyl butyrate  pair          load 1     0  19.72 Shen 2023  pins
+     ethyl butyrate  test load 1 acquired     0  27.24 Shen 2023  pins
+     ethyl butyrate probe          load 1     0  27.24 Shen 2023  pins
+              4O:1M probe          load 1     0  22.51 Shen 2023  pins
+     pentyl acetate probe          load 1     0  30.83 Shen 2023  pins
+              1O:4M probe          load 1     0  20.03 Shen 2023  pins
+     propionic acid probe          load 1     0  12.67 Shen 2023  pins
+    2,3-butanedione probe          load 1     0  22.62 Shen 2023  pins
+          1-hexanol probe          load 1     0  23.76 Shen 2023  pins
+       benzaldehyde  pair          load 2     0  17.55 Shen 2023  pins
+       benzaldehyde  test load 2 acquired     0  23.36 Shen 2023  pins
+     ethyl butyrate probe          load 2     0  30.37 Shen 2023  pins
+       benzaldehyde probe          load 2     0  23.36 Shen 2023  pins
+              4O:1M probe          load 2     0  26.19 Shen 2023  pins
+     pentyl acetate probe          load 2     0  34.41 Shen 2023  pins
+              1O:4M probe          load 2     0  23.49 Shen 2023  pins
+     propionic acid probe          load 2     0  14.70 Shen 2023  pins
+    2,3-butanedione probe          load 2     0  25.56 Shen 2023  pins
+          1-hexanol probe          load 2     0  27.35 Shen 2023  pins
+     butyl butyrate  pair          load 3     0  11.93 Shen 2023  pins
+     butyl butyrate  test load 3 acquired     0  15.31 Shen 2023  pins
+            acetoin  pair          load 4     0  16.37 Shen 2023  pins
+            acetoin  test load 4 acquired     0  20.33 Shen 2023  pins
+     ethyl butyrate probe          load 4     0  35.18 Shen 2023  pins
+       benzaldehyde probe          load 4     0  26.60 Shen 2023  pins
+     butyl butyrate probe          load 4     0  17.75 Shen 2023  pins
+            acetoin probe          load 4     0  20.33 Shen 2023  pins
+              4O:1M probe          load 4     0  30.32 Shen 2023  pins
+     pentyl acetate probe          load 4     0  38.97 Shen 2023  pins
+              1O:4M probe          load 4     0  27.46 Shen 2023  pins
+     propionic acid probe          load 4     0  17.26 Shen 2023  pins
+    2,3-butanedione probe          load 4     0  29.64 Shen 2023  pins
+          1-hexanol probe          load 4     0  31.47 Shen 2023  pins
+        2-heptanone  pair          load 5     0  31.69 Shen 2023  pins
+        2-heptanone  test load 5 acquired     0  38.57 Shen 2023  pins
+   ethyl propionate  pair          load 6     0  25.64 Shen 2023  pins
+   ethyl propionate  test load 6 acquired     0  31.18 Shen 2023  pins
+         2-butanone  pair          load 7     0  22.41 Shen 2023  pins
+         2-butanone  test load 7 acquired     0  27.29 Shen 2023  pins
+    isoamyl acetate  pair          load 8     0  45.16 Shen 2023  pins
+    isoamyl acetate  test load 8 acquired     0  52.28 Shen 2023  pins
+     ethyl butyrate probe          load 8     0  52.24 Shen 2023  pins
+       benzaldehyde probe          load 8     0  38.57 Shen 2023  pins
+     butyl butyrate probe          load 8     0  24.43 Shen 2023  pins
+            acetoin probe          load 8     0  28.62 Shen 2023  pins
+        2-heptanone probe          load 8     0  48.25 Shen 2023  pins
+   ethyl propionate probe          load 8     0  37.65 Shen 2023  pins
+         2-butanone probe          load 8     0  29.73 Shen 2023  pins
+    isoamyl acetate probe          load 8     0  52.28 Shen 2023  pins
+              4O:1M probe          load 8     0  43.85 Shen 2023  pins
+     pentyl acetate probe          load 8     0  55.23 Shen 2023  pins
+              1O:4M probe          load 8     0  40.11 Shen 2023  pins
+     propionic acid probe          load 8     0  25.75 Shen 2023  pins
+    2,3-butanedione probe          load 8     0  45.87 Shen 2023  pins
+          1-hexanol probe          load 8     0  46.63 Shen 2023  pins
+  methyl salicylate  pair          load 9     0  11.20 Shen 2023  pins
+  methyl salicylate  test load 9 acquired     0  14.63 Shen 2023  pins
+         1-propanol  pair         load 10     0  27.99 Shen 2023  pins
+stages wall 140.47s
+
+Declared bounds:
+  holds: excitatory rest MBON11: 36.933 Hz against 37.166, within 5%
+  holds: excitatory rest MBON12: 21.3 Hz against 21.542, within 5%
+  holds: excitatory rest MBON13: 15.9 Hz against 16.452, within 5%
+  holds: excitatory rest MBON14: 15.767 Hz against 15.474, within 5%
+  MISS : excitatory rest MBON17: 12.55 Hz against 13.418, within 5%
+  holds: excitatory rest MBON18: 10.75 Hz against 10.859, within 5%
+  holds: excitatory rest PAM01: 0.87045 Hz against 0.88866, within 5%
+  MISS : excitatory rest PAM02: 0.83725 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM03: 0.88333 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM04: 0.88542 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM05: 0.89667 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM06: 0.92262 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM07: 0.87143 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM08: 0.872 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM09: 0.87407 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM10: 0.86 Hz against 0.88866, within 5%
+  MISS : excitatory rest PAM11: 0.94 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM12: 0.90758 Hz against 0.88866, within 5%
+  MISS : excitatory rest PAM13: 0.95 Hz against 0.88866, within 5%
+  holds: excitatory rest PAM14: 0.8963 Hz against 0.88866, within 5%
+  MISS : excitatory rest PAM15: 0.93333 Hz against 0.88866, within 5%
+  holds: excitatory rest PPL101: 19.583 Hz against 20.09, within 5%
+  holds: excitatory rest PPL102: 0.86667 Hz against 0.88866, within 5%
+  holds: excitatory rest PPL103: 12.283 Hz against 11.826, within 5%
+  holds: excitatory rest PPL104: 9.9667 Hz against 9.756, within 5%
+  holds: excitatory rest PPL105: 9.4167 Hz against 9.2613, within 5%
+  holds: excitatory rest PPL106: 15.4 Hz against 14.764, within 5%
+  holds: excitatory rest PPL107: 0.86667 Hz against 0.88866, within 5%
+  MISS : excitatory rest PPL108: 0.8 Hz against 0.88866, within 5%
+  MISS : excitatory rest PPL201: 0.76667 Hz against 0.88866, within 5%
+  holds: excitatory rest PPL202: 0.9 Hz against 0.88866, within 5%
+  MISS : excitatory rest PPL203: 0.78333 Hz against 0.88866, within 5%
+  MISS : excitatory rest PPL204: 0.76667 Hz against 0.88866, within 5%
+  holds: excitatory PAM01: light increases rate
+  holds: excitatory PAM01: inhibition decreases rate
+  holds: excitatory PAM01: MBON05 changes rate in the route's sign
+  holds: excitatory PAM02: light increases rate
+  holds: excitatory PAM02: inhibition decreases rate
+  holds: excitatory PAM02: MBON05 changes rate in the route's sign
+  holds: excitatory PAM03: light increases rate
+  holds: excitatory PAM03: inhibition decreases rate
+  holds: excitatory PAM04: light increases rate
+  holds: excitatory PAM04: inhibition decreases rate
+  MISS : excitatory PAM04: MBON05 changes rate in the route's sign
+  holds: excitatory PAM05: light increases rate
+  holds: excitatory PAM05: inhibition decreases rate
+  holds: excitatory PAM05: MBON05 changes rate in the route's sign
+  holds: excitatory PAM06: light increases rate
+  holds: excitatory PAM06: inhibition decreases rate
+  holds: excitatory PAM07: light increases rate
+  holds: excitatory PAM07: inhibition decreases rate
+  holds: excitatory PAM07: MBON05 changes rate in the route's sign
+  holds: excitatory PAM08: light increases rate
+  holds: excitatory PAM08: inhibition decreases rate
+  holds: excitatory PAM08: MBON05 changes rate in the route's sign
+  holds: excitatory PAM09: light increases rate
+  holds: excitatory PAM09: inhibition decreases rate
+  MISS : excitatory PAM09: MBON05 changes rate in the route's sign
+  holds: excitatory PAM10: light increases rate
+  holds: excitatory PAM10: inhibition decreases rate
+  holds: excitatory PAM11: light increases rate
+  holds: excitatory PAM11: inhibition decreases rate
+  holds: excitatory PAM12: light increases rate
+  holds: excitatory PAM12: inhibition decreases rate
+  holds: excitatory PAM12: MBON05 changes rate in the route's sign
+  holds: excitatory PAM13: light increases rate
+  holds: excitatory PAM13: inhibition decreases rate
+  holds: excitatory PAM13: MBON05 changes rate in the route's sign
+  holds: excitatory PAM14: light increases rate
+  holds: excitatory PAM14: inhibition decreases rate
+  holds: excitatory PAM15: light increases rate
+  holds: excitatory PAM15: inhibition decreases rate
+  holds: excitatory PAM15: MBON05 changes rate in the route's sign
+  holds: excitatory PPL101: light increases rate
+  holds: excitatory PPL101: inhibition decreases rate
+  MISS : excitatory PPL101: MBON05 changes rate in the route's sign
+  holds: excitatory PPL102: light increases rate
+  holds: excitatory PPL102: inhibition decreases rate
+  holds: excitatory PPL102: MBON05 changes rate in the route's sign
+  holds: excitatory PPL103: light increases rate
+  holds: excitatory PPL103: inhibition decreases rate
+  holds: excitatory PPL103: MBON05 changes rate in the route's sign
+  holds: excitatory PPL104: light increases rate
+  holds: excitatory PPL104: inhibition decreases rate
+  MISS : excitatory PPL104: MBON05 changes rate in the route's sign
+  holds: excitatory PPL105: light increases rate
+  holds: excitatory PPL105: inhibition decreases rate
+  holds: excitatory PPL106: light increases rate
+  holds: excitatory PPL106: inhibition decreases rate
+  holds: excitatory PPL107: light increases rate
+  holds: excitatory PPL107: inhibition decreases rate
+  MISS : excitatory PPL107: MBON05 changes rate in the route's sign
+  holds: excitatory PPL108: light increases rate
+  holds: excitatory PPL108: inhibition decreases rate
+  holds: excitatory PPL201: light increases rate
+  holds: excitatory PPL201: inhibition decreases rate
+  holds: excitatory PPL202: light increases rate
+  holds: excitatory PPL202: inhibition decreases rate
+  holds: excitatory PPL203: light increases rate
+  holds: excitatory PPL203: inhibition decreases rate
+  holds: excitatory PPL204: light increases rate
+  holds: excitatory PPL204: inhibition decreases rate
+  holds: inhibitory rest MBON11: 36.933 Hz against 37.166, within 5%
+  holds: inhibitory rest MBON12: 21.3 Hz against 21.542, within 5%
+  holds: inhibitory rest MBON13: 15.9 Hz against 16.452, within 5%
+  holds: inhibitory rest MBON14: 15.767 Hz against 15.474, within 5%
+  MISS : inhibitory rest MBON17: 12.55 Hz against 13.418, within 5%
+  holds: inhibitory rest MBON18: 10.75 Hz against 10.859, within 5%
+  holds: inhibitory rest PAM01: 0.86894 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PAM02: 0.83137 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM03: 0.88333 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM04: 0.88542 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM05: 0.89667 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM06: 0.92262 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PAM07: 0.82857 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM08: 0.85867 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM09: 0.87407 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM10: 0.86 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PAM11: 0.94 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM12: 0.90303 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PAM13: 0.93958 Hz against 0.88866, within 5%
+  holds: inhibitory rest PAM14: 0.8963 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PAM15: 0.93333 Hz against 0.88866, within 5%
+  holds: inhibitory rest PPL101: 19.567 Hz against 20.09, within 5%
+  holds: inhibitory rest PPL102: 0.86667 Hz against 0.88866, within 5%
+  holds: inhibitory rest PPL103: 12.283 Hz against 11.826, within 5%
+  holds: inhibitory rest PPL104: 9.9667 Hz against 9.756, within 5%
+  holds: inhibitory rest PPL105: 9.4167 Hz against 9.2613, within 5%
+  holds: inhibitory rest PPL106: 15.4 Hz against 14.764, within 5%
+  holds: inhibitory rest PPL107: 0.86667 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PPL108: 0.8 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PPL201: 0.76667 Hz against 0.88866, within 5%
+  holds: inhibitory rest PPL202: 0.9 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PPL203: 0.78333 Hz against 0.88866, within 5%
+  MISS : inhibitory rest PPL204: 0.76667 Hz against 0.88866, within 5%
+  holds: inhibitory PAM01: light increases rate
+  holds: inhibitory PAM01: inhibition decreases rate
+  holds: inhibitory PAM01: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM02: light increases rate
+  holds: inhibitory PAM02: inhibition decreases rate
+  MISS : inhibitory PAM02: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM03: light increases rate
+  holds: inhibitory PAM03: inhibition decreases rate
+  holds: inhibitory PAM04: light increases rate
+  holds: inhibitory PAM04: inhibition decreases rate
+  holds: inhibitory PAM04: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM05: light increases rate
+  holds: inhibitory PAM05: inhibition decreases rate
+  holds: inhibitory PAM05: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM06: light increases rate
+  holds: inhibitory PAM06: inhibition decreases rate
+  holds: inhibitory PAM07: light increases rate
+  holds: inhibitory PAM07: inhibition decreases rate
+  holds: inhibitory PAM07: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM08: light increases rate
+  holds: inhibitory PAM08: inhibition decreases rate
+  holds: inhibitory PAM08: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM09: light increases rate
+  holds: inhibitory PAM09: inhibition decreases rate
+  MISS : inhibitory PAM09: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM10: light increases rate
+  holds: inhibitory PAM10: inhibition decreases rate
+  holds: inhibitory PAM11: light increases rate
+  holds: inhibitory PAM11: inhibition decreases rate
+  holds: inhibitory PAM12: light increases rate
+  holds: inhibitory PAM12: inhibition decreases rate
+  holds: inhibitory PAM12: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM13: light increases rate
+  holds: inhibitory PAM13: inhibition decreases rate
+  holds: inhibitory PAM13: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM14: light increases rate
+  holds: inhibitory PAM14: inhibition decreases rate
+  holds: inhibitory PAM15: light increases rate
+  holds: inhibitory PAM15: inhibition decreases rate
+  MISS : inhibitory PAM15: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL101: light increases rate
+  holds: inhibitory PPL101: inhibition decreases rate
+  MISS : inhibitory PPL101: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL102: light increases rate
+  holds: inhibitory PPL102: inhibition decreases rate
+  MISS : inhibitory PPL102: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL103: light increases rate
+  holds: inhibitory PPL103: inhibition decreases rate
+  MISS : inhibitory PPL103: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL104: light increases rate
+  holds: inhibitory PPL104: inhibition decreases rate
+  holds: inhibitory PPL104: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL105: light increases rate
+  holds: inhibitory PPL105: inhibition decreases rate
+  holds: inhibitory PPL106: light increases rate
+  holds: inhibitory PPL106: inhibition decreases rate
+  holds: inhibitory PPL107: light increases rate
+  holds: inhibitory PPL107: inhibition decreases rate
+  holds: inhibitory PPL107: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL108: light increases rate
+  holds: inhibitory PPL108: inhibition decreases rate
+  holds: inhibitory PPL201: light increases rate
+  holds: inhibitory PPL201: inhibition decreases rate
+  holds: inhibitory PPL202: light increases rate
+  holds: inhibitory PPL202: inhibition decreases rate
+  holds: inhibitory PPL203: light increases rate
+  holds: inhibitory PPL203: inhibition decreases rate
+  holds: inhibitory PPL204: light increases rate
+  holds: inhibitory PPL204: inhibition decreases rate
+Windows peak job counter: 8.041 GiB (can include refused allocations).

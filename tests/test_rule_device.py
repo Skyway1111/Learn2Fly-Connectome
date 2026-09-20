@@ -77,6 +77,27 @@ def _toy(n: int, c: int) -> plasticity.Compartments:
     )  # fmt: skip
 
 
+def test_rule_cache_is_initialized_on_the_card(monkeypatch):
+    comp = _toy(2, 9)._replace(dans=np.array([2]), ptr=np.array([0, 2]),
+        target=np.array([0, 1]), label=np.zeros(2, np.int64), dose=np.ones(2),
+        kc_of=np.array([0, 1, -1]), dan_of=np.array([-1, -1, 0]))
+    rule = plasticity.Rule.new(comp, 2)
+    rule.ts[0, 0, 0], rule.ts[0, 1, 0] = 7., 11.
+    view, zeros = rule.device_view(), np.zeros
+
+    def bounded(shape, *args, **kwargs):
+        assert not isinstance(shape, tuple) or len(shape) != 4, "rule cache allocated on host"
+        return zeros(shape, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "zeros", bounded)
+        resident = gpu.prepare_rule(view, 2)
+    cache = next(t for t in resident.tensors if tuple(t.shape) == (*rule.ts.shape, gpu.PC_FIELDS))
+    assert cache.is_cuda
+    assert cache[0, :, 0, 0].tolist() == [-1., 0.]
+    assert torch.count_nonzero(cache[..., 1:]) == 0
+
+
 def by_device(given: dict, t: float, rule: dict, on: tuple[bool, bool]) -> dict:
     """The same through `rule::advance` on the card."""
     n, c = given["dop"].shape
@@ -137,8 +158,9 @@ def test_the_device_advance_holds_a_long_chain_of_doses() -> None:
 
 
 @pytest.mark.parametrize("seeds", [2, 33])
+@pytest.mark.parametrize("normalizer", [1., 3.25])
 def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
-    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int, normalizer: float
 ) -> None:
     """The same experience both ways at block resolution: one network, one set of strengths."""
     # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
@@ -156,10 +178,23 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
     comp = learning.comps(full, circ)
     head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
     block_ms = p.delay  # one kernel block
+    monkeypatch.setattr(session, "_DEVICE_WINDOW_MS", 17.3, raising=False)
+    launch = parallel.launch
+
+    def bounded(*args: object, **kwargs: object) -> object:
+        a, b = kwargs["window"]
+        assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+        return launch(*args, **kwargs)
+
+    monkeypatch.setattr(parallel, "launch", bounded)
 
     def run(*, on_device: bool) -> tuple[Rule, list]:
         monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
-        brain = session.Session(circ.sub, p, range(seeds), Rule.new(comp, seeds))
+        rule = Rule.new(comp, seeds)
+        rule.normalizer = normalizer
+        rule.w[:, comp.share > 0] = normalizer
+        rule.refresh()
+        brain = session.Session(circ.sub, p, range(seeds), rule)
         stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
         got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
         return brain.rule, got
@@ -170,7 +205,7 @@ def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
     # arm must stay the recorded rule on both paths, which the strength check below proves.
     assert not host.gated
     assert host.consts[13:] == (0.0, 0.0, 0.0)
-    assert (np.abs(host.w - 1.0) > 1e-6).any()  # the experience moved the strengths
+    assert (np.abs(host.w[:, comp.share > 0] - normalizer) > 1e-6).any()
     for a, b in zip(got_h, got_d, strict=True):
         assert np.array_equal(a.neuron, b.neuron)
         assert np.array_equal(a.t_ms, b.t_ms)

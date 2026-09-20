@@ -1,0 +1,130 @@
+offset-uniform passes 33 means_hold True eligible_MAE 0.010419665866879946
+                    observable kc_class  predicted
+     single_glomerulus_peak_mv      all  45.144289
+               summation_slope      all   0.593472
+               summation_slope    a'/b'   0.608703
+               summation_slope      a/b   0.614500
+               summation_slope        g   0.640679
+           offset_mv_per_spike    a'/b'   0.012632
+           offset_mv_per_spike      a/b   0.009604
+           offset_mv_per_spike        g   0.005137
+unconnected_inhibited_fraction      all   0.000000
+             apl_saturation_mv      all  -9.957867
+             apl_saturation_mv    a'/b'  -9.887054
+             apl_saturation_mv      a/b  -8.874045
+             apl_saturation_mv        g -11.112501
+                 apl_share_ptx      all   0.553401
+             apl_share_ptx_cgp      all   0.027115
+Bank recruitment 0.11075104654026102
+           arm  hub_mbon05_share  ten_or_more  dissimilar_population_r
+offset-uniform          0.004051     0.010835                 0.857749
+offset-class passes 33 means_hold True eligible_MAE 0.010345063538611926
+                    observable kc_class  predicted
+     single_glomerulus_peak_mv      all  46.608423
+               summation_slope      all   0.594416
+               summation_slope    a'/b'   0.609170
+               summation_slope      a/b   0.615134
+               summation_slope        g   0.641199
+           offset_mv_per_spike    a'/b'   0.012499
+           offset_mv_per_spike      a/b   0.009524
+           offset_mv_per_spike        g   0.005050
+unconnected_inhibited_fraction      all   0.000000
+             apl_saturation_mv      all  -9.917110
+             apl_saturation_mv    a'/b'  -9.850907
+             apl_saturation_mv      a/b  -8.848763
+             apl_saturation_mv        g -11.051659
+                 apl_share_ptx      all   0.553760
+             apl_share_ptx_cgp      all   0.027355
+Bank recruitment 0.08753508987934007
+         arm  hub_mbon05_share  ten_or_more  dissimilar_population_r
+offset-class          0.000193     0.015267                 0.775295
+scale-uniform passes 33 means_hold True eligible_MAE 0.00571769750288812
+                    observable kc_class  predicted
+     single_glomerulus_peak_mv      all  52.027745
+               summation_slope      all   0.551720
+               summation_slope    a'/b'   0.659532
+               summation_slope      a/b   0.616938
+               summation_slope        g   0.632981
+           offset_mv_per_spike    a'/b'   0.018576
+           offset_mv_per_spike      a/b   0.007409
+           offset_mv_per_spike        g   0.002364
+unconnected_inhibited_fraction      all   0.000000
+             apl_saturation_mv      all -11.202595
+             apl_saturation_mv    a'/b'  -7.769678
+             apl_saturation_mv      a/b  -9.160332
+             apl_saturation_mv        g -16.677775
+                 apl_share_ptx      all   0.497702
+             apl_share_ptx_cgp      all  -0.062778
+Bank recruitment 0.11158827874907658
+          arm  hub_mbon05_share  ten_or_more  dissimilar_population_r
+scale-uniform           0.00485     0.010342                 0.260661
+scale-class passes 33 means_hold True eligible_MAE 0.006048109393050741
+                    observable kc_class  predicted
+     single_glomerulus_peak_mv      all  52.024529
+               summation_slope      all   0.557713
+               summation_slope    a'/b'   0.657013
+               summation_slope      a/b   0.641360
+               summation_slope        g   0.604363
+           offset_mv_per_spike    a'/b'   0.018009
+           offset_mv_per_spike      a/b   0.008696
+           offset_mv_per_spike        g   0.002570
+unconnected_inhibited_fraction      all   0.000000
+             apl_saturation_mv      all -10.906837
+             apl_saturation_mv    a'/b'  -7.966776
+             apl_saturation_mv      a/b  -8.923674
+             apl_saturation_mv        g -15.830060
+                 apl_share_ptx      all   0.501636
+             apl_share_ptx_cgp      all  -0.060694
+Bank recruitment 0.0862644668800788
+        arm  hub_mbon05_share  ten_or_more  dissimilar_population_r
+scale-class          0.000028     0.011574                 0.569718
+
+Declared bounds:
+  holds: offset-uniform: class setpoints
+  MISS : offset-uniform: Fig 2C a/b: -23.02 mV, recorded -38.8 +/- 1 SEM
+  MISS : offset-uniform: Fig 2B a/b rate_hz_at_-30: 1.344, recorded 8
+  MISS : offset-uniform: Fig 2B a/b rate_hz_at_-20: 3.102, recorded 20
+  MISS : offset-uniform: Fig 2C a'/b': -20.5 mV, recorded -43.7 +/- 1.2 SEM
+  MISS : offset-uniform: Fig 2B a'/b' rate_hz_at_-30: 3.97, recorded 14
+  MISS : offset-uniform: Fig 2B a'/b' rate_hz_at_-20: 6.907, recorded 22
+  MISS : offset-uniform: Fig 2C g: -18.45 mV, recorded -35.9 +/- 2.5 SEM
+  holds: offset-uniform: Fig 2B g rate_hz_at_-30: 2.392, recorded 4
+  MISS : offset-uniform: Fig 2B g rate_hz_at_-20: 4.077, recorded 17
+  MISS : offset-uniform: S1G <=15mV
+  MISS : offset-uniform: bank recruitment 1 to 11%
+  holds: offset-class: class setpoints
+  MISS : offset-class: Fig 2C a/b: -21.98 mV, recorded -38.8 +/- 1 SEM
+  MISS : offset-class: Fig 2B a/b rate_hz_at_-30: 1.078, recorded 8
+  MISS : offset-class: Fig 2B a/b rate_hz_at_-20: 2.586, recorded 20
+  MISS : offset-class: Fig 2C a'/b': -22.07 mV, recorded -43.7 +/- 1.2 SEM
+  MISS : offset-class: Fig 2B a'/b' rate_hz_at_-30: 6.212, recorded 14
+  MISS : offset-class: Fig 2B a'/b' rate_hz_at_-20: 10.29, recorded 22
+  MISS : offset-class: Fig 2C g: -16.7 mV, recorded -35.9 +/- 2.5 SEM
+  MISS : offset-class: Fig 2B g rate_hz_at_-30: 0.1795, recorded 4
+  MISS : offset-class: Fig 2B g rate_hz_at_-20: 1.116, recorded 17
+  MISS : offset-class: S1G <=15mV
+  holds: offset-class: bank recruitment 1 to 11%
+  holds: scale-uniform: class setpoints
+  MISS : scale-uniform: Fig 2C a/b: -20 mV, recorded -38.8 +/- 1 SEM
+  MISS : scale-uniform: Fig 2B a/b rate_hz_at_-30: 0, recorded 8
+  MISS : scale-uniform: Fig 2B a/b rate_hz_at_-20: 0, recorded 20
+  MISS : scale-uniform: Fig 2C a'/b': -32 mV, recorded -43.7 +/- 1.2 SEM
+  MISS : scale-uniform: Fig 2B a'/b' rate_hz_at_-30: 4.253, recorded 14
+  holds: scale-uniform: Fig 2B a'/b' rate_hz_at_-20: 12.35, recorded 22
+  MISS : scale-uniform: Fig 2C g: -8 mV, recorded -35.9 +/- 2.5 SEM
+  MISS : scale-uniform: Fig 2B g rate_hz_at_-30: 0, recorded 4
+  MISS : scale-uniform: Fig 2B g rate_hz_at_-20: 0, recorded 17
+  MISS : scale-uniform: S1G <=15mV
+  MISS : scale-uniform: bank recruitment 1 to 11%
+  holds: scale-class: class setpoints
+  MISS : scale-class: Fig 2C a/b: -20 mV, recorded -38.8 +/- 1 SEM
+  MISS : scale-class: Fig 2B a/b rate_hz_at_-30: 0, recorded 8
+  MISS : scale-class: Fig 2B a/b rate_hz_at_-20: 0, recorded 20
+  MISS : scale-class: Fig 2C a'/b': -32 mV, recorded -43.7 +/- 1.2 SEM
+  MISS : scale-class: Fig 2B a'/b' rate_hz_at_-30: 4.253, recorded 14
+  holds: scale-class: Fig 2B a'/b' rate_hz_at_-20: 12.35, recorded 22
+  MISS : scale-class: Fig 2C g: -8 mV, recorded -35.9 +/- 2.5 SEM
+  MISS : scale-class: Fig 2B g rate_hz_at_-30: 0, recorded 4
+  MISS : scale-class: Fig 2B g rate_hz_at_-20: 0, recorded 17
+  MISS : scale-class: S1G <=15mV
+  holds: scale-class: bank recruitment 1 to 11%

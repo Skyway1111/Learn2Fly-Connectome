@@ -230,6 +230,8 @@ class Params:
 # and gain (`operating_name`), written by operating.fixed_point to OPERATING_DIR, loaded on use.
 OPERATING_DIR = f"{DATA}/operating/"
 OPERATING: dict[str, np.ndarray] = {}
+# Recording interventions by bodyId; thresholds and the other cells keep their native frame.
+HOLDS: dict[int, float] = {}
 
 
 @dataclass(frozen=True)
@@ -248,6 +250,7 @@ class Stimulus:
     # run keeps its raster: the background under a stimulus on the same cell (`background`).
     cut: tuple[tuple[np.ndarray, float, float], ...] = ()
     conductance_ns: float | None = None  # light at E_E; no forced spikes or terminal override
+    inhibitory: bool = False  # conductance at the cell's E_I instead of E_E
 
     def rate_per_step(self, dt: float) -> np.ndarray:
         """Rate at each step of [t0_ms, t1_ms), read from the per-ms array by integer ms."""
@@ -431,7 +434,8 @@ def r_x_n(c: Connectome) -> tuple[float, float, list[str]]:
 
 def operating_name(c: Connectome, p: Params) -> str:
     """The fixed point `p.operating` names on this wiring at this gain."""
-    return f"{p.operating}-{c.key}-g{p.gain:.4f}"
+    graph = c.reference if p.operating and p.operating.startswith("20-") else c
+    return f"{p.operating}-{graph.key}-g{p.gain:.4f}"
 
 
 def depolarisation(c: Connectome, p: Params) -> np.ndarray:
@@ -501,11 +505,6 @@ def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
     read = family_mask(c, {key for key, row in FAMILIES.items() if row[0] is not None})
     no_threshold = family_mask(c, {key for key, row in FAMILIES.items() if row[1] is None})
     v_th = np.where(read & no_threshold, rest + THRESHOLD_ABOVE_REST, v_th)
-    if p.operating is not None:  # the controller's distances replace every threshold
-        name = operating_name(c, p)
-        if name not in OPERATING:  # no file: no fixed point for this wiring at this gain
-            OPERATING[name] = np.load(f"{OPERATING_DIR}{name}.npy")
-        v_th = rest + OPERATING[name]
     return reference_leak(c, p), v_th, reset, tau_m
 
 
@@ -515,6 +514,24 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         return dict(zip(c.rule_names, c.rule_values.T, strict=True))
     release, tau_rec, release2, tau_rec2 = depression(c, p)
     rest, v_th, reset, tau_m = operating_point(c, p)
+    if p.operating is not None:
+        name = operating_name(c, p)
+        if name not in OPERATING:
+            OPERATING[name] = np.load(f"{OPERATING_DIR}{name}.npy")
+        distances = OPERATING[name]
+        reference = p.operating.startswith("20-")
+        if distances.shape != (c.reference.n if reference else c.n,):
+            raise ValueError(f"{name}: threshold table does not match the reference graph")
+        d = distances[c.reference_rows] if reference else distances
+        native_rest = by_family(c, {k: f[0] for k, f in FAMILIES.items() if f[0] is not None},
+                                p.v_rest)
+        v_th = np.where(np.isfinite(d), native_rest + d, v_th)
+    if HOLDS:
+        held = c.neurons.bodyId.map(HOLDS).to_numpy(float)
+        rest = np.where(np.isfinite(held), held, rest)
+    if "held_mv" in c.neurons:
+        held = c.neurons.held_mv.to_numpy(float)
+        rest = np.where(np.isfinite(held), held, rest)
     x0, x20 = steady_release(c, p)
     tau_s, tau_i = fast_decays(c, p)
     return {
@@ -579,6 +596,15 @@ def background(hz: np.ndarray, stimuli: Sequence[Stimulus], total: float) -> lis
     return [Stimulus(idx, 1.0, 0.0, total, hz[idx], cut=tuple(cut))]
 
 
+_HOST_INPUT_BYTES = 256 << 20  # return idle VRAM before host input arrays share Windows commit
+
+
+def input_bytes(stimuli: Sequence[Stimulus], steps: int, replicas: int = 1) -> int:
+    """Host CSR per replica and shared light traces, counting each driven cell once."""
+    driven = {int(i) for s in stimuli if s.conductance_ns is not None for i in s.neurons}
+    return 8 * ((steps + 1) * replicas + len(driven) * steps)
+
+
 def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarray, np.ndarray]:
     """Light conductance in nS, stored only for lit cells: (cells, cells x steps)."""
     lights = [s for s in stimuli if s.conductance_ns is not None]
@@ -596,11 +622,16 @@ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarra
         if not np.isfinite(scale).all() or (scale < 0).any():
             msg = "light scale must be finite and nonnegative"
             raise ValueError(msg)
-        g[np.searchsorted(idx, s.neurons), a:b] += s.conductance_ns * scale[:, None]
+        rows = np.searchsorted(idx, s.neurons)
+        sign = -1 if s.inhibitory else 1
+        if (g[rows, a:b] * sign < 0).any():
+            raise ValueError("opposite conductance drives overlap on the same cell")
+        g[rows, a:b] += sign * s.conductance_ns * scale[:, None]
     return idx, g
 
 
 SPARSE = 0.05  # a per-step probability under this draws counts then positions, else every step
+_RASTER_BYTES = 32 << 20  # random values, probabilities and mask per dense draw
 
 
 def _sparse(
@@ -628,6 +659,8 @@ def _raster(
         if s.conductance_ns is not None:
             continue
         neurons = np.asarray(s.neurons, np.int32)
+        if not neurons.size:
+            continue
         if not s.driven:
             stimulated[neurons] = True
         a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
@@ -636,11 +669,18 @@ def _raster(
         rate = s.rate_per_step(dt)[: b - a]
         scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
         constant = np.ptp(rate) == 0
-        prob = (rate[:1] if constant else rate)[:, None] * (dt / 1000) * scale[None, :]
+        prob = rate[:1, None] * (dt / 1000) * scale[None, :]
         if constant and prob.max() < SPARSE:
             hit_t, hit_k = _sparse(rng, prob[0], b - a)
         else:
-            hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)
+            hits = []
+            chunk = max(1, _RASTER_BYTES // (17 * neurons.size))
+            for start in range(0, b-a, chunk):
+                stop = min(start+chunk, b-a)
+                threshold = prob if constant else rate[start:stop, None] * (dt/1000) * scale[None, :]
+                times, cells = np.nonzero(rng.random((stop-start, neurons.size)) < threshold)
+                hits.append((times+start, cells))
+            hit_t, hit_k = (np.concatenate(items) for items in zip(*hits, strict=True))
         keep = np.ones(hit_t.size, bool)
         for cells, t0, t1 in s.cut:  # the draw is the same; the window's hits go
             inside = (hit_t + a >= round(t0 / dt)) & (hit_t + a < round(t1 / dt))
@@ -876,10 +916,11 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
                     gi[i] *= agi
                     continue
             r = table[i, 0]
-            ge_now = ge[i] + (drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0)
-            total = r * (ge_now + gi[i] + gb_now + gs_now)
+            light = drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0
+            ge_now, gi_now = ge[i] + max(light, 0.0), gi[i] + max(-light, 0.0)
+            total = r * (ge_now + gi_now + gb_now + gs_now)
             v_inf = (
-                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi[i] * table[i, 17] + gb_now * e_k)
+                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi_now * table[i, 17] + gb_now * e_k)
             ) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
             ge[i] *= ag

@@ -351,34 +351,45 @@ def print_null(
     name: str, within: str | None, c: connectome.Connectome, p: lif.Params, seeds: int
 ) -> None:
     """Provenance line, direct-path line per reflex, check table, one verdict per reflex."""
+    parallel.release_gpu_cache()
     t0 = time.perf_counter()
     labels = None if within is None else c.neurons[within]
-    if p.operating is None:
-        nulls = [c.rewired(seed, within=labels) for seed in range(seeds)]
-    else:  # one wiring per null under a controller, regulated to its own fixed point
+    shared = None
+    if p.operating is not None:  # one regulated wiring, measured on every seed
         from learn2fly.olfaction import (
             operating,  # noqa: PLC0415 - operating imports the gate's populations
         )
 
-        nulls = [operating.regulated_null(c, name, p, seeds)] * seeds
-    built = (time.perf_counter() - t0) / seeds
-    r = connectome.null_report(c, nulls[0])
+        shared = operating.regulated_null(c, name, p, seeds)
+    built = time.perf_counter() - t0
+    paths = [(path, c.select(path.stimulus), c.select(path.readout)) for path in PATHS]
+    real_exc = c.in_strength()[0]
+    counts = {path.label: [] for path, _, _ in paths}
+    drive = {path.label: [", ".join(f"{real_exc[i]:,.0f}" for i in dst)] for path, _, dst in paths}
+    ms = []
+    for seed in range(seeds):
+        t0 = time.perf_counter()
+        n = c.rewired(seed, within=labels) if shared is None else shared
+        built += time.perf_counter() - t0
+        if seed == 0:
+            r = connectome.null_report(c, n)
+        exc = n.in_strength()[0]
+        for path, src, dst in paths:
+            counts[path.label].append(f"{n.synapses(src, dst):,}")
+            drive[path.label].append(", ".join(f"{exc[i]:,.0f}" for i in dst))
+        ms.append(measure(n, p, seed))
+        model_identity.print_identity(n, p)
+        del n
+        parallel.release_gpu_cache()
     print(
         f"\n{name} null, seed 0: {r['overlap']:.2%} of its edges are real edges, in-strength "
         f"change p99 exc {r['exc_dev_p99']:.1%} inh {r['inh_dev_p99']:.1%}, "
         f"{r['duplicates']:,} duplicate edges, {r['self_loops']:,} self-loops, "
-        f"built in {built:.1f}s per seed"
+        f"built in {built / seeds:.1f}s per seed"
     )
-    exc = [n.in_strength()[0] for n in (c, *nulls)]
-    for path in PATHS:
-        src, dst = c.select(path.stimulus), c.select(path.readout)
-        counts = " / ".join(f"{n.synapses(src, dst):,}" for n in nulls)
-        print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {counts}")
-        drive = " / ".join(", ".join(f"{e[i]:,.0f}" for i in dst) for e in exc)
-        print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}")
-    ms = [measure(n, p, seed) for seed, n in enumerate(nulls)]
-    for n in nulls:
-        model_identity.print_identity(n, p)
+    for path, src, dst in paths:
+        print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {' / '.join(counts[path.label])}")
+        print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {' / '.join(drive[path.label])}")
     rows = [checks(m) for m in ms]
     print_table(f"{name} null", rows)
     keys = [key for key, _, _ in CHECKS]

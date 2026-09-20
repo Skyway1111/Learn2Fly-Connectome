@@ -49,6 +49,7 @@ recomputes every digest, and `--archive <label>` copies an older bundle's intact
 | [learn2fly/build/build_kazama.py](../../learn2fly/build/build_kazama.py) | Kazama synaptic, train and Fig 8 raster panels, and Gouwens resting-voltage and Fig 1C holding-current panels | [data/kazama-2008](../../data/kazama-2008) |
 | [learn2fly/build/build_handler.py](../../learn2fly/build/build_handler.py) | Handler timing, messenger, receptor and behaviour panels, and Fig S3A's explant traces from the supplement's rendered page | [data/handler-2019](../../data/handler-2019) |
 | [learn2fly/build/build_vrontou.py](../../learn2fly/build/build_vrontou.py) | Vrontou Figure 4 PPL1 rate traces and baselines | [data/vrontou-2021](../../data/vrontou-2021) |
+| [learn2fly/build/build_huang.py](../../learn2fly/build/build_huang.py) | [Huang 2024 Fig 1 author traces](https://zenodo.org/records/10998457), 1,520 trials across 11 neuron types | [data/huang-2024](../../data/huang-2024) |
 | [learn2fly/build/build_hige.py](../../learn2fly/build/build_hige.py) | Hige Fig S2 spikes per light pulse and the burst's extent, from the supplement PDF; Figs 4E and 4H paired spike and charge ratios, from the paper | [data/hige-2015](../../data/hige-2015) |
 | [learn2fly/build/build_hallem.py](../../learn2fly/build/build_hallem.py) | Hallem Table S2's dose series and Table S1's screen, tabulated from Cell's supplement PDF, with the dose model fitted on them and its overlay | [data/hallem-2006](../../data/hallem-2006) |
 

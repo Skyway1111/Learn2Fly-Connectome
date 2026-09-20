@@ -10,7 +10,7 @@ namespace rule {
 
 constexpr int NEWTON = 60;      // plasticity.NEWTON
 constexpr double FLUSH = 1e-10; // plasticity.FLUSH
-constexpr int NCONST = 13;
+constexpr int NCONST = RULE_CONSTS;
 
 // plasticity.Rule.consts in order, the two gains and the ceiling among them.
 enum Const {
@@ -287,6 +287,7 @@ __device__ inline Pairs at(const Pairs& p, int b) {
 __device__ inline void compose(const RuleIn& r, const Pairs& pb, int i, int b, int B, float* eff) {
     const int C = pb.C;
     const double w_max = r.consts[W_MAX];
+    const double normalizer = r.consts[r.causal ? C * CAUSAL_CONSTS : RULE_CONSTS];
     for (long long q = r.edge_ptr[i]; q < r.edge_ptr[i + 1]; q++) {
         const int e = r.edge_of[q];
         double* w = r.w + ((long long)b * r.E + e) * C;
@@ -298,7 +299,7 @@ __device__ inline void compose(const RuleIn& r, const Pairs& pb, int i, int b, i
                 const double v = pb.alpha[at_c] * w[c] + pb.beta[at_c];
                 w[c] = v < 0.0 ? 0.0 : (v > w_max ? w_max : v);
             }
-            f += sh[c] * (w[c] - 1.0);
+            f += sh[c] * (w[c] / normalizer - 1.0);
         }
         eff[(long long)e * B + b] = (float)f;
     }

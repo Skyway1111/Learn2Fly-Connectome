@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import atexit
+import os
 import sys
 import weakref
 from concurrent.futures import ProcessPoolExecutor
@@ -20,9 +21,8 @@ if TYPE_CHECKING:
     from learn2fly.core.connectome import Connectome
 
 
-# Delivery is serial and the integration pass barriers every step, so one run saturates at 6x
-# on 14 threads while seven 2-thread runs give 3.3x the throughput. benchmarks.md.
-WORKERS, THREADS = 7, 2
+# Bound concurrent raster draws and CPU simulations; larger pools are explicit opt-ins.
+WORKERS, THREADS = int(os.environ.get("L2F_WORKERS", "2")), 2
 # GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
 # spike-identical to lif.run and what the parity tests set. benchmarks.md.
 PRECISION = "f32"
@@ -138,6 +138,12 @@ def prepare(
 def max_runs(c: Connectome) -> int:
     """Runs one launch holds on `c`: the GPU's inbox budget, or every run on the CPU."""
     return gpu.max_runs(c.n) if gpu.available() else sys.maxsize
+
+
+def release_gpu_cache() -> None:
+    """Return idle GPU allocations before host draws compete for Windows job commit."""
+    if gpu.available():
+        gpu.torch.cuda.empty_cache()
 
 
 def tile(state: object, branches: int) -> object:

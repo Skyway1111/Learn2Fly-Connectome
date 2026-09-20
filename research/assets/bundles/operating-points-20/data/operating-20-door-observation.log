@@ -1,0 +1,16 @@
+Limits: 2 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+bank nonzero sum changes 3 mean delta 1.7804261435112902 max delta 30.62288890496052
+Empty DataFrame
+Columns: [cue, vc3_local_hz, vc3_imputed_first_hz]
+Index: []
+ensemble nonzero sum changes 24 mean delta 6.855608427410432 max delta 92.48495406013578
+                 cue  vc3_local_hz  vc3_imputed_first_hz
+methyldiethanolamine           0.0              1.938269
+             nonanal           0.0              1.938269
+  sodium perchlorate           0.0              1.938269
+               water           0.0              1.938269
+group                 cue  dilution                  donors  sum_24_hz  sum_whole_osn_hz  delta_sum_hz  delta_s  local_glomeruli_changed  vc3_local_hz  vc3_imputed_first_hz
+ bank gamma-valerolactone    -2.295 Or47a<-ab5B,Or85a<-ab2B 143.126483        144.226108      1.099624 0.061521                        0      1.938269              1.938269
+ bank               4O:1M    -2.295 Or47a<-ab5B,Or85a<-ab2B 547.935825        578.558713     30.622889 1.713270                        0      1.938269              1.938269
+ bank               1O:4M    -2.295 Or47a<-ab5B,Or85a<-ab2B 400.892797        413.680937     12.788140 0.715463                        0      1.938269              1.938269
+Windows peak job counter: 1.051 GiB (can include refused allocations).

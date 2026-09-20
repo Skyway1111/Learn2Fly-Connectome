@@ -41,6 +41,8 @@ or a specific open experiment. Record open experiments in their topic and execut
 - Sign by `neurons.nt`: MaleCNS `consensus_nt`, then FlyWire per-type `top_nt` through
   `flywireType` for 1,381 of 3,602 initially uncalled neurons. The remaining 2,221 retain an
   excitatory default, which is an assumption.
+- Sourced transmitter overrides apply last. DPM uses GABA from Haynes 2015, with serotonin
+  unmodelled. Explicit step-14 reference runs restore its original dopamine label.
 - Hex axes are 120 degrees: `x = hex1 - hex2 / 2`, `y = hex2 * sqrt(3) / 2`.
 - Derived interventions preserve reference intrinsic properties. A null's intended anatomical
   change and realized strength deviations must be reported.
@@ -55,6 +57,9 @@ model experience. Revisit it when embodied, persistent learning is introduced.
 - Keep the potential replacement of animal experiments part of the evaluation.
 
 ## Environment
+
+Run long jobs through `core.limited` with its memory limits enabled.
+The [verification commands](docs/simulation/verification.md) define the limits and invocation.
 
 Recorded development environment: Windows, 16 CPU cores, 32 GB RAM, RTX 5080 with 16 GB.
 Python 3.14: `C:/Users/skywa/AppData/Local/Python/pythoncore-3.14-64/python.exe`.

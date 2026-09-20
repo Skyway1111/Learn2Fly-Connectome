@@ -1,0 +1,48 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=268ba41bff051380 graph=3f10ed842eb28cd2 rules=b99f76b6f9ba41fc
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=268ba41bff051380 graph=3f10ed842eb28cd2 rules=295a685efade9aa9
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=268ba41bff051380 graph=394c8096fe9ad165 rules=64f0a62b0cc14def
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=268ba41bff051380 graph=394c8096fe9ad165 rules=58cac9ca8f7d6019
+boundary      True                 False           
+kc_tonic      False      True      False      True 
+type                                               
+KC a'/b'   0.203165   0.290935  0.204892   0.284892
+KC a/b     0.000000   0.104972  0.000000   0.104530
+KC g       0.000514   0.101028  0.000514   0.101028
+MBON11    19.600000  37.200000  0.000000   1.600000
+MBON12     9.300000  10.500000  9.700000  12.350000
+MBON13     6.600000  20.600000  6.200000  13.000000
+MBON14     0.000000  15.400000  0.000000   7.550000
+MBON17     3.500000  15.500000  3.100000  11.100000
+MBON18     7.800000  11.700000  0.000000   3.400000
+PAM01      0.781818   0.809091  0.000000   0.000000
+PAM02      0.705882   0.717647  0.000000   0.000000
+PAM03      1.016667   1.033333  0.000000   0.000000
+PAM04      0.768750   0.956250  0.000000   0.000000
+PAM05      1.000000   0.960000  0.000000   0.010000
+PAM06      0.907143   0.878571  0.000000   0.000000
+PAM07      0.885714   0.885714  0.000000   0.000000
+PAM08      0.856000   0.872000  0.000000   0.000000
+PAM09      0.955556   1.000000  0.000000   0.000000
+PAM10      0.813333   0.813333  0.000000   0.000000
+PAM11      1.000000   0.986667  0.000000   0.000000
+PAM12      0.763636   0.836364  0.000000   0.000000
+PAM13      1.012500   1.100000  0.050000   0.075000
+PAM14      0.900000   0.933333  0.000000   0.000000
+PAM15      0.950000   0.900000  0.000000   0.000000
+PPL101    20.200000  20.100000  0.000000   0.000000
+PPL102     1.100000   1.100000  0.000000   0.000000
+PPL103    13.700000  13.800000  0.000000   0.000000
+PPL104     2.900000   4.800000  0.500000   1.000000
+PPL105    10.100000  10.300000  0.000000   0.000000
+PPL106    13.200000  13.200000  0.000000   0.000000
+PPL107     0.700000   0.700000  0.000000   0.000000
+PPL108     1.100000   1.100000  0.000000   0.000000
+PPL201     1.000000   1.100000  0.000000   0.000000
+PPL202     0.800000   0.800000  0.000000   0.000000
+PPL203     1.100000   1.100000  0.000000   0.000000
+PPL204     0.400000   0.400000  0.000000   0.000000
+Unfitted single-seed transfer diagnostic, wall 34.176s
+Windows peak job counter: 5.124 GiB (can include refused allocations).

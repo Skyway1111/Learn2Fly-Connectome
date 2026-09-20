@@ -1,0 +1,30 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+observable     contrast     value        lo        hi  n
+raw MBON05   A acquired -0.750000 -1.416667 -0.166667 12
+raw MBON05 lure after A -2.000000 -2.833333 -1.166667 12
+raw MBON05 A minus lure  1.250000  0.083333  2.333333 12
+raw MBON11   A acquired  0.500000 -0.250000  1.500000 12
+raw MBON11 lure after A  0.583333 -0.166667  1.333333 12
+raw MBON11 A minus lure -0.083333 -1.250000  1.166667 12
+pre MBON05   A acquired -0.166667 -0.583333  0.166667 12
+pre MBON05 lure after A  0.083333 -0.166667  0.333333 12
+pre MBON05 A minus lure -0.250000 -0.750000  0.166667 12
+pre MBON11   A acquired -0.083333 -0.250000  0.000000 12
+pre MBON11 lure after A  0.166667 -0.166667  0.500000 12
+pre MBON11 A minus lure -0.250000 -0.583333  0.083333 12
+  y MBON05   A acquired -0.583333 -1.083333  0.000000 12
+  y MBON05 lure after A -2.083333 -2.916667 -1.250000 12
+  y MBON05 A minus lure  1.500000  0.500000  2.583333 12
+  y MBON11   A acquired  0.583333 -0.250000  1.666667 12
+  y MBON11 lure after A  0.416667 -0.500000  1.333333 12
+  y MBON11 A minus lure  0.166667 -1.250000  1.666667 12
+ pc MBON05   A acquired -5.347646 -6.388500 -4.401611 12
+ pc MBON05 lure after A -5.832124 -7.644971 -3.747941 12
+ pc MBON05 A minus lure  0.484479 -2.031839  2.811564 12
+ pc MBON11   A acquired  0.962348 -1.686407  4.189324 12
+ pc MBON11 lure after A  1.521221 -1.085030  4.039959 12
+ pc MBON11 A minus lure -0.558873 -4.117647  3.583044 12
+         d   A acquired  0.093104  0.024166  0.160543 12
+         d lure after A  0.253833  0.144432  0.362673 12
+         d A minus lure -0.160730 -0.274631 -0.038028 12
+Windows peak job counter: 0.104 GiB (can include refused allocations).

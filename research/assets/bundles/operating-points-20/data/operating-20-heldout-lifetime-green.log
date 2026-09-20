@@ -1,0 +1,3 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Three silenced graphs scored separately; all ratios preserved and graphs released.
+Windows peak job counter: 0.941 GiB (can include refused allocations).

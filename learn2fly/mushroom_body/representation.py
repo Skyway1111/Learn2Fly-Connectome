@@ -57,10 +57,7 @@ Dilution = float | dict[str, float] | None
 def rates(sub: connectome.Connectome, named: set[str], label: str,
           dilution: Dilution = None) -> np.ndarray:  # fmt: skip
     """Per uniglomerular PN of `sub`, its Olsen rate under `label` at `dilution`."""
-    idx = np.flatnonzero(kenyon.uniglomerular(sub, named))
-    hz = kenyon.odour_rates(label, dilution)
-    orn = np.array([hz.get(t.split("_")[0], 0.0) for t in sub.neurons.type.to_numpy()[idx]])
-    return kenyon.pn_rate(orn)
+    return kenyon.pn_rates(sub, named, label, dilution)
 
 
 def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int,  # noqa: PLR0913 - the graph, its glomeruli, the odour, its trial, the timing arm and the dilution
@@ -86,11 +83,12 @@ def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int, 
 
 
 def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...], seeds: int,  # noqa: PLR0913 - the graph, the rules, the bank, its trials, the timing and the dilution
-             timing: str, dilution: Dilution = None) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
+             timing: str, dilution: Dilution = None, *, seed_start: int = 0,
+             ) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
     """One run per (label, seed); the KC raster is the whole observable, so no probe."""
     named = kenyon.glomeruli(sub.reference)
     duration = kenyon.T0 + kenyon.RESPONSE_MS + 200
-    plan = [(label, seed) for label in labels for seed in range(seeds)]
+    plan = [(label, seed) for label in labels for seed in range(seed_start, seed_start + seeds)]
     jobs = [
         lif.Job(sub, p, duration, stimuli(sub, named, label, seed, timing, dilution), seed)
         for label, seed in plan
@@ -174,7 +172,9 @@ def turner_code(got: dict, kc: np.ndarray, labels: tuple[str, ...], seeds: int,
 
 def fisher(a: np.ndarray, b: np.ndarray) -> float:
     """The Fisher z of two response vectors' Pearson correlation; nan when either is flat."""
-    if a.std() == 0 or b.std() == 0:
+    keep = np.isfinite(a) & np.isfinite(b)
+    a, b = a[keep], b[keep]
+    if a.size < 2 or a.std() == 0 or b.std() == 0:
         return np.nan
     return float(np.arctanh(np.clip(np.corrcoef(a, b)[0, 1], -0.999999, 0.999999)))
 
@@ -316,7 +316,10 @@ def report(sub: connectome.Connectome, p: lif.Params, arm: str, labels: tuple[st
     )
     print("  " + pairs.round(3).to_string(index=False).replace("\n", "\n  "))
     return {"recruitment": rec, "reliability": rel, "reuse": use, "pairs": pairs,
-            "censored": censored}  # fmt: skip
+            "censored": censored, "called": called.reset_index(), "trials": trials.reset_index(),
+            "population": pd.DataFrame({label: np.mean([counts(got[label, seed], kc)
+                for seed in range(seeds)], axis=0) for label in labels}, index=pd.Index(kc, name="kc"))
+                .reset_index()}  # fmt: skip
 
 
 def pn_to_kc(sub: connectome.Connectome) -> np.ndarray:

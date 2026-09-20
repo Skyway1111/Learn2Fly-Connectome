@@ -23,7 +23,7 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 
 | Package | Holds | Modules |
 |---|---|---|
-| `core/` | The simulator and its identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, batch layout, the rule phase, its bulk replay and its two rules), `session`, `model_identity` |
+| `core/` | The simulator, resource limits, and identity | `connectome`, `lif`, `parallel`, `gpu` with `cuda/` (kernel, binding, batch layout, the rule phase, its bulk replay and its two rules), `session`, `limited`, `model_identity` |
 | `build/` | Source connectomes and recordings into `data/` | `build_graph` and one `build_<source>` per digitized paper or table |
 | `olfaction/` | ORN synapse, PN, antennal lobe, routes | `operating`, `kazama`, `synapse`, `census`, `pn`, `siz`, `lobe`, `traces`, `generator`, `routes` |
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
@@ -59,6 +59,7 @@ are outside the package.
 | The ORN synapse's trace forms on Fig 9B's currents; Fig 8C's step through the generators and persistent sodium's identification on the DC star | `traces.py`, `generator.py` | [Traces and generator](research/olfaction/traces-and-generator.md) |
 | Recurrent routes and receptor atlases | `routes.py`, `build_routes.py`, `build_receptors.py` | [Routes](research/olfaction/routes-and-atlases.md) |
 | KC physiology, APL, Inada's preparation and the KC frame, `kenyon.FRAMES` | `kenyon.py`, `build_mb_synapses.py` | [Mushroom body](research/mushroom-body/README.md), [KC frame](research/mushroom-body/kc-frame.md) |
+| Frozen per-KC excitability, olfactory observation masks, calyx APL contacts, membrane boundary inputs, effective KC-to-MBON strength and affine rest | `setpoint.py`, `baseline.py`, `build_huang.py` | [Operating points](research/mushroom-body/operating-points.md) |
 | Odour bank, observation models, reliability, reuse, the PN controls, step 5's odour read | `representation.py` | [Odour representation](research/mushroom-body/odour-representation.md) |
 | The odour pathway's audit: KC operating-point arms, recruitment per class and side, mapping, the readouts an odour reaches; `--entry`, the declared frame's entry at held-out concentrations with the outputs and DANs probed | `pathway.py` | [Odour pathway](research/mushroom-body/odour-pathway.md), [KC frame](research/mushroom-body/kc-frame.md) |
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |

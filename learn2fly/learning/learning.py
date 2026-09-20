@@ -273,7 +273,7 @@ class Runner:
                 (None if launch_ms == 0 else launch_ms)
                 if launch_ms is not None
                 else FINE_MS
-                if fine or self.tonic
+                if fine or self.tonic or BOUNDARY is not None
                 else None
             )
             if self.block == "launch" and probed:
@@ -299,7 +299,7 @@ class Runner:
                         )
                     )
             got = brain.run(ms, piece, probe=probed, key=raster,
-                            launch_ms=resolution if segment < 2 else None)  # fmt: skip
+                            launch_ms=resolution if segment < 2 or BOUNDARY is not None else None)  # fmt: skip
             records.append(got)
             if probed:
                 head_origin, head_record = origin, got
@@ -540,6 +540,16 @@ TONIC = {
     "dan_source": "Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py",
     "assumption": "gamma1pedc rate applied per cell to every tiling DAN, including PAM",
 }
+BOUNDARY: dict | None = None  # None keeps the forced reference; constants name the membrane drive
+NORMALIZE_REST = False
+REST_FILE = "data/learning-rest.json"
+REST_CONTEXT: dict | None = None
+
+
+def tonic_identity() -> dict:
+    return TONIC if BOUNDARY is None else {k: v for k, v in TONIC.items() if k.startswith("kc_")}
+
+
 SCAN = {"tau_d": (700.0, 1000.0, 1400.0, 1899.0), "tau_k": (1000.0, 1500.0, 2000.0, 3000.0, 5000.0)}
 # Step 4's audit (docs/plans/2026-09-16-step4-audit.md). Each item is one change from candidate
 # b, read at its frozen gains and after the two-gain refit; the record is transduction-audit.md.
@@ -858,31 +868,51 @@ def relaxation(t: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     return float(solved.x[0]), float(np.exp(solved.x[1]))
 
 
-def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+def compose_affine(old: tuple, step: tuple) -> tuple:
+    """Compose a later map after the accumulated map, without clipping."""
+    a, b = old
+    x, y = step
+    return x * a, x * b + y
+
+
+def affine_rest(alpha, beta):
+    """Fixed point of a contracting affine map; undosed edges have no identifiable rest."""
+    alpha, beta = np.broadcast_arrays(alpha, beta)
+    return np.divide(beta, 1-alpha, out=np.full(alpha.shape, np.nan), where=alpha < 1)
+
+
+def rest(c: connectome.Connectome, seeds: int = SEEDS, *, exact: bool = False,
+         raster: Sequence[Spikes] | None = None, circuit: conditioning.Circuit | None = None,
+         params: Params | None = None) -> dict:
     """Sixty minutes on full compartments, one Poisson draw shared by three initial strengths."""
     t0 = time.perf_counter()
-    replay = Replay(c, seeds)
-    comp, circ = replay.comp, replay.circ
-    drawn = rasters(circ, reflexes.PARAMS, RECORD, conditioning.FORWARD_MS, seeds, cue_cells(circ))
-    paired = Rule.new(comp, seeds)
-    paired.observe(drawn, FIT_WINDOW_MS[1])
-    paired.apply()
-    depressed = float(
-        np.average(paired.w[:, replay.read, replay.col], axis=1, weights=replay.weights).mean()
-    )
+    circ = conditioning.circuit(c) if circuit is None else circuit
+    comp = comps(c, circ)
+    p = reflexes.PARAMS if params is None else params
+    depressed = plasticity.W_MAX / 2
+    if not exact:
+        read, col = cued_edges(circ).to_numpy(), plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
+        drawn = rasters(circ, p, RECORD, conditioning.FORWARD_MS, seeds, cue_cells(circ))
+        paired = Rule.new(comp, seeds)
+        paired.observe(drawn, FIT_WINDOW_MS[1])
+        paired.apply()
+        depressed = float(np.average(paired.w[:, read, col], axis=1,
+                                      weights=circ.plastic.g4.to_numpy()[read]).mean())
     starts = np.array([1.0, depressed, plasticity.W_MAX])
     rule = Rule.new(comp, seeds)
     labelled = comp.share > 0
     # The map is independent of w: the same event loop advances all three initial states.
     strengths = np.where(labelled, starts[:, None, None, None], 1.0)
     strengths = np.broadcast_to(strengths, (3, *rule.w.shape)).copy()
-    ras = [
+    ras = raster if raster is not None else [
         poisson(comp, circ.sub.n, 3600, seed, TONIC["kc_hz"], TONIC["dan_hz"])
         for seed in range(seeds)
     ]
-    print(f"TONIC {TONIC}; Poisson events {[len(s.t_ms) for s in ras]}; starts {starts}")
-    identity(circ, reflexes.PARAMS, plasticity.RULE, instrument="rest", tonic=TONIC)
+    print(f"TONIC {tonic_identity()}; recorded events {[len(s.t_ms) for s in ras]}; starts {starts}")
+    identity(circ, p, plasticity.RULE, instrument="rest", tonic=tonic_identity(), boundary=BOUNDARY)
     history = [strengths[:, :, labelled].mean(axis=(1, 2))]
+    alpha, beta = np.ones_like(rule.alpha), np.zeros_like(rule.beta)
+    clipped = 0
     ts = np.arange(0, 3600 + 25, 25, dtype=float)
     for a, b in zip(ts[:-1], ts[1:], strict=True):
         pieces = []
@@ -890,15 +920,47 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
             lo, hi = np.searchsorted(r.t_ms, [a * 1000, b * 1000])
             pieces.append(replace(r, t_ms=r.t_ms[lo:hi], neuron=r.neuron[lo:hi]))
         rule.observe(pieces, b * 1000)
+        alpha, beta = compose_affine((alpha, beta), (rule.alpha, rule.beta))
         strengths = np.where(
             labelled, rule.alpha[:, comp.kc_row] * strengths + rule.beta[:, comp.kc_row], 1.0
         )
+        clipped += int(((strengths < 0) | (strengths > plasticity.W_MAX)).sum())
         np.clip(strengths, 0, plasticity.W_MAX, out=strengths)
         rule.apply()
         history.append(strengths[:, :, labelled].mean(axis=(1, 2)))
     y = np.array(history).T
-    fits = [relaxation(ts, curve) for curve in y]
-    w, tau = fits[0]  # anatomy-start mean, with every start reported separately
+    fits = [] if exact else [relaxation(ts, curve) for curve in y]
+    w, tau = fits[0] if fits else (np.nan, np.nan)
+    fixed = affine_rest(alpha[:, comp.kc_row], beta[:, comp.kc_row])
+    weight = circ.plastic[list(plasticity.COMPARTMENTS)].to_numpy(float)
+    valid = np.isfinite(fixed) & (weight > 0)
+    exact_w = float(np.sum(np.where(valid, fixed, 0) * weight) / np.sum(valid * weight))
+    by_compartment = {}
+    for column, name in enumerate(plasticity.COMPARTMENTS):
+        selected = valid[:, :, column]
+        if selected.any():
+            weights = np.broadcast_to(weight[:, column], selected.shape)[selected]
+            values = fixed[:, :, column][selected]
+            by_compartment[name] = {"mean": float(np.average(values, weights=weights)),
+                                    "min": float(values.min()), "max": float(values.max())}
+    predicted = alpha[:, comp.kc_row] * np.where(labelled, starts[:, None, None, None], 1.) \
+        + beta[:, comp.kc_row]
+    residual = float(np.max(np.abs(predicted[:, :, labelled] - strengths[:, :, labelled])))
+    print(f"exact affine rest {exact_w:.9f}; three-start map residual {residual:.3g}; "
+          f"clipped values {clipped}; undosed labelled pairs {int((~valid & (weight > 0)).sum())}")
+    print(f"fixed points by compartment: {by_compartment}")
+    if exact:
+        w = exact_w
+        a = alpha[:, comp.kc_row][valid]
+        # A full-hour product can underflow: its unresolved float64 clock is below five seconds.
+        with np.errstate(divide="ignore"):
+            tau = float(np.average(-3600 / np.log(a), weights=np.broadcast_to(weight, valid.shape)[valid]))
+        for start, final in zip(starts, strengths, strict=True):
+            inferred = affine_rest(alpha[:, comp.kc_row], final - alpha[:, comp.kc_row] * start)
+            sw = float(np.sum(np.where(valid, inferred, 0) * weight) / np.sum(valid * weight))
+            fits.append((sw, tau))
+        if not np.isfinite(w) or clipped or residual > 1e-6:
+            raise ValueError("the raster has no verified unclipped affine fixed point")
     closed_w, closed_tau = resting(plasticity.RULE, TONIC["dan_hz"], TONIC["kc_hz"])
     reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
     reached[comp.target, comp.label] = comp.dose > 0
@@ -912,7 +974,7 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
         f"steady-D post-KC approximation w* {closed_w:.6f}, tau {closed_tau:.3f} s"
     )
     for start, (sw, st) in zip(starts, fits, strict=True):
-        print(f"start {start:.6f}: fitted w* {sw:.6f}, tau {st:.3f} s")
+        print(f"start {start:.6f}: {'exact-map' if exact else 'fitted'} w* {sw:.6f}, tau {st:.3f} s")
     grid = []
     for dan in (0.1, 0.3, 1.0, 3.0):
         for kc in (0.01, 0.03, 0.1, 0.3):
@@ -942,8 +1004,13 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
     show(pd.DataFrame(contour), 6)
     out = {
         "rule_hash": plasticity.rule_hash(),
-        "tonic": TONIC,
+        "tonic": tonic_identity(),
         "w_star": w,
+        "exact_w_star": exact_w,
+        "by_compartment": by_compartment,
+        "map_residual": residual,
+        "start_fixed_point_gap": max(abs(sw-w) for sw, _ in fits),
+        "clipped": clipped,
         "tau_s": tau,
         "starts": starts.tolist(),
         "equilibria": [
@@ -956,10 +1023,14 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
     import json
     from pathlib import Path
 
-    Path("data/learning-rest.json").write_text(json.dumps(out, indent=2) + "\n")
+    if BOUNDARY is not None:
+        out["boundary"] = BOUNDARY
+    if REST_CONTEXT is not None:
+        out["context"] = REST_CONTEXT
+    Path(REST_FILE).write_text(json.dumps(out, indent=2) + "\n")
     pd.DataFrame(
         {"time_s": ts, **{f"start_{v:g}": curve for v, curve in zip(starts, y, strict=True)}}
-    ).to_parquet("data/learning-rest.parquet", index=False)
+    ).to_parquet(Path(REST_FILE).with_suffix(".parquet"), index=False)
     print(f"rest wall {time.perf_counter() - t0:.1f}s")
     return out
 
@@ -968,8 +1039,9 @@ def resting_measurement() -> dict:
     import json
     from pathlib import Path
 
-    result = json.loads(Path("data/learning-rest.json").read_text())
-    if result["rule_hash"] != plasticity.rule_hash() or result["tonic"] != TONIC:
+    result = json.loads(Path(REST_FILE).read_text())
+    if (result["rule_hash"] != plasticity.rule_hash() or result["tonic"] != tonic_identity()
+            or result.get("boundary") != BOUNDARY or result.get("context") != REST_CONTEXT):
         raise ValueError("rest measurement is stale; run learning.py --rest")
     return result
 
@@ -1489,7 +1561,7 @@ def tonic_stimuli(
 ) -> list[Stimulus]:
     rates = np.zeros(n)
     rates[comp.kcs] = TONIC["kc_hz"]
-    rates[comp.dans] = TONIC["dan_hz"]
+    rates[comp.dans] = TONIC["dan_hz"] if BOUNDARY is None else 0.
     return [replace(s, driven=True) for s in lif.background(rates, stims, ms)] + list(stims)
 
 
@@ -1836,7 +1908,12 @@ def at_rest(comp: plasticity.Compartments, seeds: int) -> Rule:
     rule = Rule.new(comp, seeds)
     reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
     reached[comp.target, comp.label] = comp.dose > 0
-    rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = resting_measurement()["w_star"]
+    w = resting_measurement()["w_star"]
+    if NORMALIZE_REST:
+        rule.normalizer = w
+        rule.w[:, comp.share > 0] = w
+    else:
+        rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = w
     rule.refresh()  # the strengths written directly: the kernel's factors follow
     return rule
 

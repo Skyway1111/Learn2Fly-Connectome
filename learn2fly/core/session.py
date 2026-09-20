@@ -11,6 +11,8 @@ import numpy as np
 
 from learn2fly.core import lif, parallel
 
+_DEVICE_WINDOW_MS = 10_000.0  # bounded input sorting and spike records, with state carried
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -81,11 +83,15 @@ class Session:
         per = [lif.forced(c, g, ms, baseline) for g in groups]
         total = per[0][1]
         steps, trial0 = p.steps(total), p.steps(baseline)
+        host_bytes = sum(lif.input_bytes(g, steps, len(self.seeds)) for g, _ in per)
+        large_input = host_bytes >= lif._HOST_INPUT_BYTES
+        if large_input:
+            parallel.release_gpu_cache()
         drives = [lif.drive(f, steps, p.dt) for f, _ in per]
         draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
         # one draw per run, each from its own seed, so a thread pool leaves every raster the
         # same and numpy's generator releases the lock over the bulk of it
-        with ThreadPoolExecutor() as pool:
+        with ThreadPoolExecutor(max_workers=parallel.WORKERS) as pool:
             rasters = list(pool.map(
                 lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
                                 experience_seed(gs[1], self.experiences, key)),
@@ -99,7 +105,10 @@ class Session:
         def run_of(r: int, a: int, b: int) -> lif.Run:
             ptr, nrn, stimulated = rasters[r]
             drive_idx, drive_g = drives[r // len(self.seeds)]
-            return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
+            window = ptr[a : b + 1]
+            if ptr[a]:
+                window = window - ptr[a]
+            return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), window,
                            nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
                            plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
 
@@ -121,11 +130,19 @@ class Session:
         on_device = parallel.carries_rule(context)
         if on_device:
             context.rule.t_ms, context.rule.trial0 = self.t_ms, trial0
-        if on_device or (rule is not None and rule.frozen):  # nothing moves between launches
-            chunk = steps
-        updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
-        for a in range(0, steps, chunk):
+        resident = on_device or (context is not None and rule is not None and rule.frozen)
+        if resident:
+            chunk = steps if bulk else min(steps, max(p.steps(_DEVICE_WINDOW_MS), p.steps(p.delay)))
+        updates = None if rule is None else [rule.updates(k) for k in range(self.runs)]
+        if context is not None:  # the GPU owns its inputs; release the uploaded host arrays
+            whole.clear()
+            rasters.clear()
+            drives.clear()
+        a = 0
+        while a < steps:
             b = min(a + chunk, steps)
+            if resident and b < steps:  # no extra partial delay block at an internal boundary
+                b -= (context.state.step + b - a) % p.steps(p.delay)
             # A launch on a context runs its window of the resident experience and reads nothing
             # off the runs; only this process's kernel needs one cut to the window.
             runs = whole if context is not None else [run_of(k, a, b) for k in range(len(rasters))]
@@ -149,7 +166,8 @@ class Session:
                 if not rule.frozen:  # a frozen rule's factor never moves
                     rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
                     rule.apply()
-                updates = [rule.updates(k) for k in range(len(rasters))]
+                updates = [rule.updates(k) for k in range(self.runs)]
+            a = b
         if on_device:  # the kernel's state back where the report reads it
             parallel.download_rule(context)
             rule.factors[:] = parallel.efficacy(context).T
@@ -161,16 +179,26 @@ class Session:
         if not censored:
             self.t_ms += ms
             self.experiences += 1
-        return [
-            replace(
-                first, t_ms=np.concatenate([s.t_ms for s in run]),
+        context = None
+        whole.clear()
+        rasters.clear()
+        drives.clear()
+        runs.clear()
+        if large_input:
+            parallel.release_gpu_cache()
+        if len(pieces) == 1:
+            return [replace(s, censored=censored) for s in pieces[0]]
+        out = []
+        for _ in range(self.runs):
+            run = [piece.pop() for piece in pieces]  # release each individual's input pieces
+            out.append(replace(
+                run[0], t_ms=np.concatenate([s.t_ms for s in run]),
                 neuron=np.concatenate([s.neuron for s in run]),
                 censored=censored,
                 v=np.concatenate([s.v for s in run], 1) if probe.size else None,
                 g=np.concatenate([s.g for s in run], 2) if probe.size else None,
-            )
-            for first, run in ((run[0], run) for run in zip(*pieces, strict=True))
-        ]  # fmt: skip
+            ))  # fmt: skip
+        return out[::-1]
 
     def snapshot(self) -> tuple[object, float, int, Rule | None]:
         """A copy of the session's state and its rule's, for a probe that could change memory."""

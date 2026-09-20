@@ -1,0 +1,856 @@
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=761ed9d2141f996b graph=b829cb67878afea3 rules=f28cc3f1144244d2
+
+== calibrate: the light per DAN type and route by bisection over (0.0, 16.0) nS, 24 halvings on one keyed raster, the first pulse at Hige S2D's 16.2 spikes per cell within 0.5; the frozen twin at the rest, level 32, TONIC, 6 individuals
+the light per route, outcome and type, and the delivered count per cell per pulse across the train at that light and under the cue alone:
+                                   ns  cells  pulse1 at ns  pulse2 at ns  pulse3 at ns  pulse4 at ns  pulse1 cue alone  pulse2 cue alone  pulse3 cue alone  pulse4 cue alone
+  route      outcome    type                                                                                                                                                
+  inhibitory reward     PAM08   0.240     50        16.200        16.527        16.443        16.420             0.173             0.277             0.227             0.217
+                        PAM07   0.282     14        16.202        17.119        17.286        17.333             0.071             0.226             0.333             0.167
+             punishment PPL101  3.433      2        16.167        15.917        15.750        16.750             5.000             4.667             4.083             5.250
+  excitatory reward     PAM08   0.236     50        16.200        16.193        16.110        16.057             0.207             0.290             0.227             0.217
+                        PAM07   0.252     14        16.202        15.286        15.298        15.226             0.381             0.226             0.345             0.190
+             punishment PPL101  3.433      2        16.167        15.917        15.750        16.750             5.000             4.667             4.083             5.250
+Hige S2A across the train, held out: (13.3, 11.2, 10.6, 9.9); a constant conductance is a declared reduction of ChR2's kinetics, so the train's decline is its limit
+
+== launch, autonomous, inhibitory: A's pairing and test at ['2 ms', '10 ms', 'stream path'] from one state, level 32, inhibitory route, TONIC, 6 individuals; the teacher {'PAM08': 0.23985576629638672, 'PAM07': 0.28196239471435547, 'PPL101': 3.4330835342407227}
+                                      spikes_evoked  charge_pc  per_pulse
+  arm         phase   output role                                        
+  10 ms       pairing MBON05 control        11.8333   212.7939    16.5286
+                             output          8.1667   185.5934    16.5286
+                      MBON11 control         7.6667   480.7417    16.5286
+                             output         19.6667   595.3528    16.5286
+              test    MBON05 control         9.6667   215.1838        NaN
+                             output         12.8333   196.6285        NaN
+                      MBON11 control         5.6667   472.7470        NaN
+                             output         15.5000   601.0784        NaN
+  2 ms        pairing MBON05 control        11.5000   213.9874    16.5241
+                             output          8.3333   187.7425    16.5241
+                      MBON11 control         9.8333   488.1317    16.5241
+                             output         19.6667   606.1047    16.5241
+              test    MBON05 control         9.8333   216.4975        NaN
+                             output         12.6667   196.1243        NaN
+                      MBON11 control         6.5000   473.1677        NaN
+                             output         16.8333   614.7754        NaN
+  stream path pairing MBON05 control        11.6667   214.4852    16.5189
+                             output          8.3333   188.4031    16.5189
+                      MBON11 control         8.3333   487.0394    16.5189
+                             output         18.3333   604.9293    16.5189
+              test    MBON05 control         9.0000   216.3084        NaN
+                             output         12.6667   196.6573        NaN
+                      MBON11 control         7.0000   474.6899        NaN
+                             output         16.8333   614.9822        NaN
+launch 10 ms: A's cued gamma-4 mean log strength 1.140824 against 1.140420 at 2 ms
+launch stream path: A's cued gamma-4 mean log strength 1.140743 against 1.140420 at 2 ms
+the pairing's read per launch length, inhibitory route: MBON05's charge and spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and the gamma-4 dose:
+                charge_pc     spikes  per_pulse  g4_strength   g4_dose
+  arm                                                                 
+  10 ms        185.593408  15.000000  16.528646     3.125567  8.262029
+  2 ms         187.742476  15.333333  16.524089     3.125054  8.259751
+  stream path  188.403150  15.333333  16.518880     3.124478  8.257148
+
+== launch, autonomous, excitatory: A's pairing and test at ['2 ms', '10 ms', 'stream path'] from one state, level 32, excitatory route, TONIC, 6 individuals; the teacher {'PAM08': 0.23552608489990234, 'PAM07': 0.25241851806640625, 'PPL101': 3.4330835342407227}
+                                      spikes_evoked  charge_pc  per_pulse
+  arm         phase   output role                                        
+  10 ms       pairing MBON05 control        11.6667   211.7474    15.9941
+                             output          8.5000   186.4428    15.9941
+                      MBON11 control         7.6667   481.7840    15.9941
+                             output         19.8333   597.3547    15.9941
+              test    MBON05 control         9.3333   216.5459        NaN
+                             output         12.5000   196.4751        NaN
+                      MBON11 control         5.1667   468.2486        NaN
+                             output         14.6667   600.5253        NaN
+  2 ms        pairing MBON05 control        11.5000   213.5966    16.0085
+                             output          8.3333   188.0053    16.0085
+                      MBON11 control        10.0000   488.6154    16.0085
+                             output         19.3333   603.8243    16.0085
+              test    MBON05 control         9.5000   215.7499        NaN
+                             output         12.6667   195.5926        NaN
+                      MBON11 control         6.0000   472.2610        NaN
+                             output         15.8333   610.2442        NaN
+  stream path pairing MBON05 control        11.6667   215.9621    16.0111
+                             output          8.3333   187.8378    16.0111
+                      MBON11 control         9.1667   488.4489    16.0111
+                             output         18.5000   606.9805    16.0111
+              test    MBON05 control         9.3333   215.8567        NaN
+                             output         12.6667   196.5506        NaN
+                      MBON11 control         7.1667   475.9928        NaN
+                             output         16.6667   615.1543        NaN
+launch 10 ms: A's cued gamma-4 mean log strength 1.143025 against 1.142643 at 2 ms
+launch stream path: A's cued gamma-4 mean log strength 1.142413 against 1.142643 at 2 ms
+the pairing's read per launch length, excitatory route: MBON05's charge and spikes, the teaching signal per cell per pulse, the cued gamma-4 strength and the gamma-4 dose:
+                charge_pc     spikes  per_pulse  g4_strength   g4_dose
+  arm                                                                 
+  10 ms        186.442764  15.333333  15.994141     3.132796  7.994851
+  2 ms         188.005348  15.333333  16.008464     3.130595  8.002010
+  stream path  187.837837  15.333333  16.011068     3.128886  8.003312
+
+the stream path converges under the light; the stream runs on the kernel
+
+Declared bounds:
+  holds: calibrate inhibitory, PAM08: the light 0.23986 nS delivers 16.200 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate inhibitory, PAM07: the light 0.28196 nS delivers 16.202 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate inhibitory, PPL101: the light 3.4331 nS delivers 16.167 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PAM08: the light 0.23553 nS delivers 16.200 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PAM07: the light 0.25242 nS delivers 16.202 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PPL101: the light 3.4331 nS delivers 16.167 spikes per cell on the first pulse, 16.2 within 0.5
+  n/a  : calibrate: Hige S2A's decline across the train, 13.3 to 9.9 spikes per pulse, needs ChR2's desensitization, an operation the constant conductance lacks
+  holds: inhibitory: launch: no run censored
+  holds: inhibitory: launch: every strength finite in [0, W_MAX]
+  MISS : inhibitory: launch: pairings deliver 16.52 of 16 spikes per cell per pulse, within 0.5
+  holds: inhibitory: launch 10 ms: A's cued mean log strength within 0.001 of 2 ms, gap 0.000404
+  holds: inhibitory: launch stream path: A's cued mean log strength within 0.001 of 2 ms, gap 0.000323
+  holds: inhibitory: launch 10 ms: MBON05 charge within the 2 ms trial CV 0.0507, relative gap 0.0114
+  holds: inhibitory: launch 10 ms: MBON05 spikes within one of 2 ms, gap 0.333
+  holds: inhibitory: launch 10 ms: the teaching signal within 0.001 of 2 ms, relative gap 0.000276
+  holds: inhibitory: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000276
+  holds: inhibitory: launch stream path: MBON05 charge within the 2 ms trial CV 0.0507, relative gap 0.00352
+  holds: inhibitory: launch stream path: MBON05 spikes within one of 2 ms, gap 0
+  holds: inhibitory: launch stream path: the teaching signal within 0.001 of 2 ms, relative gap 0.000315
+  holds: inhibitory: launch stream path: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000315
+  holds: excitatory: launch: no run censored
+  holds: excitatory: launch: every strength finite in [0, W_MAX]
+  holds: excitatory: launch: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: excitatory: launch 10 ms: A's cued mean log strength within 0.001 of 2 ms, gap 0.000383
+  holds: excitatory: launch stream path: A's cued mean log strength within 0.001 of 2 ms, gap 0.00023
+  holds: excitatory: launch 10 ms: MBON05 charge within the 2 ms trial CV 0.0514, relative gap 0.00831
+  holds: excitatory: launch 10 ms: MBON05 spikes within one of 2 ms, gap 0
+  holds: excitatory: launch 10 ms: the teaching signal within 0.001 of 2 ms, relative gap 0.000895
+  holds: excitatory: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000895
+  holds: excitatory: launch stream path: MBON05 charge within the 2 ms trial CV 0.0514, relative gap 0.000891
+  holds: excitatory: launch stream path: MBON05 spikes within one of 2 ms, gap 0
+  holds: excitatory: launch stream path: the teaching signal within 0.001 of 2 ms, relative gap 0.000163
+  holds: excitatory: launch stream path: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000163
+          arm   phase  seed  trial  block  isi_ms    pulse1    pulse2    pulse3    pulse4  per_pulse  dan_outside  dan_endogenous output    role  spikes  spikes_raw  charge_pc   clamp_pc     peak_pa    gi_ns    peak_mv  censored  spikes_evoked   factor  g4_strength  factor_min  factor_max  saturated  strength_min  strength_max  roi_before    kc_hz  bounded      route
+         2 ms pairing     0      0 launch   200.0 16.046875 16.562500 16.484375 16.718750  16.453125           33            2994 MBON05  output      14          14 189.676345 189.676345 1112.556038 0.709381 -31.673201     False              8 0.949713     3.120983    0.780785    1.255996          0           1.0      4.271702    3.307446 2.610169     True inhibitory
+         2 ms pairing     0      0 launch   200.0 16.046875 16.562500 16.484375 16.718750  16.453125           33            2994 MBON11  output      90          90 611.910611 611.910611 1715.447845 0.415769 -31.585922     False             30 0.964686     3.058969    0.780785    1.255996          0           1.0      4.271702    3.307461 2.610169     True inhibitory
+         2 ms pairing     0      0 launch   200.0 16.046875 16.562500 16.484375 16.718750  16.453125           33            2994 MBON05 control      19          19 212.908558 212.908558 1875.963478 0.793900 -31.462391     False             15 0.962953     3.164667    0.780785    1.255996          0           1.0      4.271702    3.307424 2.610169     True inhibitory
+         2 ms pairing     0      0 launch   200.0 16.046875 16.562500 16.484375 16.718750  16.453125           33            2994 MBON11 control      97          97 454.715170 454.715170 1610.917969 0.413843 -31.368416     False              3 1.011006     3.124900    0.780785    1.255996          0           1.0      4.271702    3.307429 2.610169     True inhibitory
+         2 ms pairing     1      0 launch   200.0 16.375000 16.734375 16.453125 16.546875  16.527344           38            3034 MBON05  output      13          13 183.913611 183.913611 1072.440720 0.655923 -31.772867     False              5 0.951237     3.132624    0.781612    1.198863          0           1.0      4.271702    3.307278 2.525424     True inhibitory
+         2 ms pairing     1      0 launch   200.0 16.375000 16.734375 16.453125 16.546875  16.527344           38            3034 MBON11  output      85          85 591.710361 591.710361 1768.007812 0.400246 -31.459171     False             16 0.949980     3.113394    0.781612    1.198863          0           1.0      4.271702    3.307245 2.525424     True inhibitory
+         2 ms pairing     1      0 launch   200.0 16.375000 16.734375 16.453125 16.546875  16.527344           38            3034 MBON05 control      14          14 205.511745 205.511745 1677.209358 0.727820 -31.761106     False             10 0.961077     3.159174    0.781612    1.198863          0           1.0      4.271702    3.307282 2.525424     True inhibitory
+         2 ms pairing     1      0 launch   200.0 16.375000 16.734375 16.453125 16.546875  16.527344           38            3034 MBON11 control     103         103 490.080031 490.080031 1519.388008 0.381440 -31.346626     False              9 1.002459     3.122208    0.781612    1.198863          0           1.0      4.271702    3.307372 2.525424     True inhibitory
+         2 ms pairing     2      0 launch   200.0 16.187500 16.796875 16.687500 16.750000  16.605469           38            3038 MBON05  output      17          17 195.839802 195.839802 1077.314644 0.669775 -31.610962     False              4 0.949594     3.115447    0.850145    1.202245          0           1.0      4.271702    3.307605 2.949153     True inhibitory
+         2 ms pairing     2      0 launch   200.0 16.187500 16.796875 16.687500 16.750000  16.605469           38            3038 MBON11  output      88          88 600.889311 600.889311 2176.870651 0.456036 -31.439281     False             15 0.983320     3.104674    0.850145    1.202245          0           1.0      4.271702    3.307108 2.949153     True inhibitory
+         2 ms pairing     2      0 launch   200.0 16.187500 16.796875 16.687500 16.750000  16.605469           38            3038 MBON05 control      13          13 222.172617 222.172617 1012.071762 0.832115 -31.851208     False             10 0.956308     3.139606    0.850145    1.202245          0           1.0      4.271702    3.307282 2.949153     True inhibitory
+         2 ms pairing     2      0 launch   200.0 16.187500 16.796875 16.687500 16.750000  16.605469           38            3038 MBON11 control     103         103 475.445213 475.445213 1326.334877 0.419524 -31.561962     False             11 1.007905     3.095789    0.850145    1.202245          0           1.0      4.271702    3.307541 2.949153     True inhibitory
+         2 ms pairing     3      0 launch   200.0 16.250000 16.546875 16.750000 16.578125  16.531250           46            3034 MBON05  output      18          18 199.651841 199.651841 1207.981224 0.612094 -31.759411     False             13 0.952309     3.127007    0.753901    1.110837          0           1.0      4.271702    3.307356 2.542373     True inhibitory
+         2 ms pairing     3      0 launch   200.0 16.250000 16.546875 16.750000 16.578125  16.531250           46            3034 MBON11  output      84          84 587.755899 587.755899 2031.019592 0.419781 -31.597754     False             20 0.980721     3.096612    0.753901    1.110837          0           1.0      4.271702    3.307650 2.542373     True inhibitory
+         2 ms pairing     3      0 launch   200.0 16.250000 16.546875 16.750000 16.578125  16.531250           46            3034 MBON05 control      16          16 209.926781 209.926781 1272.214508 0.718700 -31.797434     False             10 0.959725     3.153243    0.753901    1.110837          0           1.0      4.271702    3.307409 2.542373     True inhibitory
+         2 ms pairing     3      0 launch   200.0 16.250000 16.546875 16.750000 16.578125  16.531250           46            3034 MBON11 control     113         113 519.446011 519.446011 1915.305977 0.380912 -31.513319     False             20 1.006136     3.072394    0.753901    1.110837          0           1.0      4.271702    3.307123 2.542373     True inhibitory
+         2 ms pairing     4      0 launch   200.0 15.890625 16.578125 16.750000 16.531250  16.437500           41            3012 MBON05  output      16          16 184.311768 184.311768  942.698135 0.660298 -31.768076     False             11 0.958026     3.144527    0.843244    1.204973          0           1.0      4.271702    3.307228 2.531073     True inhibitory
+         2 ms pairing     4      0 launch   200.0 15.890625 16.578125 16.750000 16.531250  16.437500           41            3012 MBON11  output      89          89 596.762621 596.762621 1638.260078 0.407316 -31.492924     False             14 0.989822     3.090914    0.843244    1.204973          0           1.0      4.271702    3.307727 2.531073     True inhibitory
+         2 ms pairing     4      0 launch   200.0 15.890625 16.578125 16.750000 16.531250  16.437500           41            3012 MBON05 control      20          20 225.885455 225.885455 1134.724503 0.805130 -31.791298     False             15 0.959251     3.151410    0.843244    1.204973          0           1.0      4.271702    3.307418 2.531073     True inhibitory
+         2 ms pairing     4      0 launch   200.0 15.890625 16.578125 16.750000 16.531250  16.437500           41            3012 MBON11 control     106         106 500.440785 500.440785 1543.102913 0.395125 -31.391712     False             18 1.009497     3.084922    0.843244    1.204973          0           1.0      4.271702    3.307324 2.531073     True inhibitory
+         2 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.734375  16.589844           48            3040 MBON05  output      14          14 173.061487 173.061487 1199.519463 0.667566 -31.498596     False              9 0.947285     3.109738    0.774931    1.190380          0           1.0      4.271702    3.307353 2.937853     True inhibitory
+         2 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.734375  16.589844           48            3040 MBON11  output      95          95 647.599262 647.599262 2354.233704 0.444669 -31.497486     False             23 0.958537     3.129386    0.774931    1.190380          0           1.0      4.271702    3.307271 2.937853     True inhibitory
+         2 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.734375  16.589844           48            3040 MBON05 control      14          14 207.519425 207.519425 2606.365128 0.775091 -31.480667     False              9 0.951166     3.120831    0.774931    1.190380          0           1.0      4.271702    3.307350 2.937853     True inhibitory
+         2 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.734375  16.589844           48            3040 MBON11 control     103         103 488.662816 488.662816 1639.445457 0.419833 -31.451014     False             -2 1.003993     3.045936    0.774931    1.190380          0           1.0      4.271702    3.307503 2.937853     True inhibitory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05  output      19          19 200.218176 200.218176 1324.449921 0.635359 -31.733412     False             13 0.952505     3.124702    0.748917    1.282435          0           1.0      4.695389    3.124474 2.502825     True inhibitory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11  output      86          86 602.865649 602.865649 1856.422462 0.435785 -31.630569     False             21 0.986240     3.017351    0.748917    1.282435          0           1.0      4.695389    3.017037 2.502825     True inhibitory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05 control      15          15 214.136568 214.136568 1111.969185 0.814232 -31.773947     False              6 0.964212     3.168419    0.748917    1.282435          0           1.0      4.695389    3.167760 2.502825     True inhibitory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11 control      97          97 474.736327 474.736327 1581.308212 0.411580 -31.449511     False             -4 1.013866     3.162689    0.748917    1.282435          0           1.0      4.695389    3.161529 2.502825     True inhibitory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON05  output      15          15 183.203001 183.203001  833.707638 0.667730 -31.839256     False              8 0.955127     3.132530    0.738384    1.198096          0           1.0      4.695389    3.131849 2.553672     True inhibitory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON11  output      87          87 599.197356 599.197356 2112.113800 0.417611 -31.568884     False              6 0.996867     3.128845    0.738384    1.198096          0           1.0      4.695389    3.127846 2.553672     True inhibitory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON05 control      11          11 184.125243 184.125243 1063.218727 0.781092 -31.731060     False              4 0.962021     3.162064    0.738384    1.198096          0           1.0      4.695389    3.161291 2.553672     True inhibitory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON11 control      96          96 465.611151 465.611151 1482.262344 0.394753 -31.378685     False              5 1.001902     3.144580    0.738384    1.198096          0           1.0      4.695389    3.143600 2.553672     True inhibitory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON05  output      18          18 197.058021 197.058021 1251.334419 0.629046 -31.782578     False             12 0.943910     3.095176    0.449873    1.114153          0           1.0      4.695389    3.093834 2.598870     True inhibitory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON11  output      94          94 635.174975 635.174975 1943.536377 0.432352 -31.458191     False             18 0.986307     3.052315    0.449873    1.114153          0           1.0      4.695389    3.050909 2.598870     True inhibitory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON05 control      18          18 222.572214 222.572214 1028.385201 0.768745 -31.768314     False             14 0.957397     3.142343    0.449873    1.114153          0           1.0      4.695389    3.141109 2.598870     True inhibitory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON11 control     102         102 481.983538 481.983538 1417.803841 0.410621 -31.428066     False             15 1.015134     3.080562    0.449873    1.114153          0           1.0      4.695389    3.078759 2.598870     True inhibitory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON05  output      20          20 206.459644 206.459644 2146.536026 0.685872 -31.662846     False             19 0.954770     3.133946    0.805026    1.148638          0           1.0      4.695389    3.133428 2.892655     True inhibitory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON11  output      90          90 616.188931 616.188931 2775.966797 0.483227 -31.529329     False             19 0.995580     3.125239    0.805026    1.148638          0           1.0      4.695389    3.124773 2.892655     True inhibitory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON05 control      17          17 233.024052 233.024052 1821.774445 0.821517 -31.512531     False             11 0.958505     3.149137    0.805026    1.148638          0           1.0      4.695389    3.148677 2.892655     True inhibitory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON11 control     105         105 494.855174 494.855174 1954.414215 0.427528 -31.246979     False              9 1.001896     3.064976    0.805026    1.148638          0           1.0      4.695389    3.064163 2.892655     True inhibitory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON05  output      20          20 213.990563 213.990563 1263.706856 0.632539 -31.555660     False             14 0.957431     3.144790    0.560960    1.135613          0           1.0      4.695389    3.144147 2.796610     True inhibitory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON11  output      91          91 619.919104 619.919104 2823.782501 0.457158 -31.035122     False             24 0.989504     3.063408    0.560960    1.135613          0           1.0      4.695389    3.062415 2.796610     True inhibitory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON05 control      19          19 217.343137 217.343137 1293.896713 0.843693 -31.690744     False             15 0.963876     3.169338    0.560960    1.135613          0           1.0      4.695389    3.168020 2.796610     True inhibitory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON11 control      93          93 456.441664 456.441664 1811.270027 0.429560 -31.298843     False              5 1.004876     3.109284    0.560960    1.135613          0           1.0      4.695389    3.107812 2.796610     True inhibitory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON05  output      16          16 175.816251 175.816251  956.079941 0.640538 -31.789062     False             10 0.941935     3.087544    0.517910    1.213239          0           1.0      4.695389    3.086837 2.514124     True inhibitory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON11  output      88          88 615.306409 615.306409 1989.799805 0.417361 -31.627502     False             13 0.975698     3.116777    0.517910    1.213239          0           1.0      4.695389    3.116015 2.514124     True inhibitory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON05 control      15          15 227.783543 227.783543 1049.987183 0.829120 -31.841579     False              9 0.944532     3.093972    0.517910    1.213239          0           1.0      4.695389    3.093128 2.514124     True inhibitory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON11 control      99          99 465.378092 465.378092 1316.010017 0.411571 -31.561642     False              9 1.012041     3.022588    0.517910    1.213239          0           1.0      4.695389    3.021716 2.514124     True inhibitory
+        10 ms pairing     0      0 launch   200.0 16.031250 16.562500 16.453125 16.781250  16.457031           33            2991 MBON05  output      14          14 186.594475 186.594475 1109.692039 0.712735 -31.715092     False              8 0.951070     3.125616    0.782815    1.258009          0           1.0      4.286553    3.307446 2.627119     True inhibitory
+        10 ms pairing     0      0 launch   200.0 16.031250 16.562500 16.453125 16.781250  16.457031           33            2991 MBON11  output      89          89 610.236023 610.236023 1688.663635 0.438462 -31.577290     False             30 0.966714     3.060022    0.782815    1.258009          0           1.0      4.286553    3.307461 2.627119     True inhibitory
+        10 ms pairing     0      0 launch   200.0 16.031250 16.562500 16.453125 16.781250  16.457031           33            2991 MBON05 control      18          18 207.339946 207.339946 1865.249748 0.794256 -31.541645     False             15 0.962830     3.164305    0.782815    1.258009          0           1.0      4.286553    3.307424 2.627119     True inhibitory
+        10 ms pairing     0      0 launch   200.0 16.031250 16.562500 16.453125 16.781250  16.457031           33            2991 MBON11 control      93          93 446.101104 446.101104 1626.129112 0.420323 -31.605215     False             -2 1.010300     3.124398    0.782815    1.258009          0           1.0      4.286553    3.307429 2.627119     True inhibitory
+        10 ms pairing     1      0 launch   200.0 16.390625 16.734375 16.484375 16.625000  16.558594           38            3034 MBON05  output      13          13 181.686031 181.686031 1058.054810 0.652190 -31.624666     False              5 0.951240     3.132632    0.815232    1.198805          0           1.0      4.286553    3.307278 2.514124     True inhibitory
+        10 ms pairing     1      0 launch   200.0 16.390625 16.734375 16.484375 16.625000  16.558594           38            3034 MBON11  output      79          79 566.061550 566.061550 1860.378685 0.411681 -31.541756     False             15 0.949983     3.113419    0.815232    1.198805          0           1.0      4.286553    3.307245 2.514124     True inhibitory
+        10 ms pairing     1      0 launch   200.0 16.390625 16.734375 16.484375 16.625000  16.558594           38            3034 MBON05 control      15          15 206.175280 206.175280 1666.112366 0.732205 -31.779263     False             11 0.961058     3.158853    0.815232    1.198805          0           1.0      4.286553    3.307282 2.514124     True inhibitory
+        10 ms pairing     1      0 launch   200.0 16.390625 16.734375 16.484375 16.625000  16.558594           38            3034 MBON11 control     103         103 488.518928 488.518928 2302.372513 0.378213 -31.236507     False             10 1.003929     3.121861    0.815232    1.198805          0           1.0      4.286553    3.307372 2.514124     True inhibitory
+        10 ms pairing     2      0 launch   200.0 16.078125 16.796875 16.656250 16.765625  16.574219           36            3032 MBON05  output      17          17 195.098294 195.098294 1059.655266 0.667778 -31.695198     False              4 0.948190     3.110110    0.850702    1.200635          0           1.0      4.286553    3.307605 2.926554     True inhibitory
+        10 ms pairing     2      0 launch   200.0 16.078125 16.796875 16.656250 16.765625  16.574219           36            3032 MBON11  output      84          84 588.897175 588.897175 2046.198349 0.455098 -31.502033     False             17 0.982739     3.105784    0.850702    1.200635          0           1.0      4.286553    3.307108 2.926554     True inhibitory
+        10 ms pairing     2      0 launch   200.0 16.078125 16.796875 16.656250 16.765625  16.574219           36            3032 MBON05 control      15          15 224.752978 224.752978 1189.181786 0.801805 -31.765812     False             12 0.957433     3.143774    0.850702    1.200635          0           1.0      4.286553    3.307282 2.926554     True inhibitory
+        10 ms pairing     2      0 launch   200.0 16.078125 16.796875 16.656250 16.765625  16.574219           36            3032 MBON11 control     104         104 476.965235 476.965235 1326.707039 0.418580 -31.591969     False             13 1.008770     3.086500    0.850702    1.200635          0           1.0      4.286553    3.307541 2.926554     True inhibitory
+        10 ms pairing     3      0 launch   200.0 16.250000 16.562500 16.750000 16.640625  16.550781           48            3037 MBON05  output      18          18 198.430166 198.430166 1204.521675 0.612404 -31.585419     False             13 0.953464     3.131501    0.774460    1.111195          0           1.0      4.286553    3.307356 2.536723     True inhibitory
+        10 ms pairing     3      0 launch   200.0 16.250000 16.562500 16.750000 16.640625  16.550781           48            3037 MBON11  output      84          84 588.481421 588.481421 1898.520699 0.429242 -31.460468     False             19 0.980617     3.097645    0.774460    1.111195          0           1.0      4.286553    3.307650 2.536723     True inhibitory
+        10 ms pairing     3      0 launch   200.0 16.250000 16.562500 16.750000 16.640625  16.550781           48            3037 MBON05 control      15          15 206.650579 206.650579 1256.755714 0.745632 -31.722126     False              9 0.959958     3.154141    0.774460    1.111195          0           1.0      4.286553    3.307409 2.536723     True inhibitory
+        10 ms pairing     3      0 launch   200.0 16.250000 16.562500 16.750000 16.640625  16.550781           48            3037 MBON11 control     109         109 505.380312 505.380312 1906.488762 0.385257 -31.267776     False             16 1.006132     3.081330    0.774460    1.111195          0           1.0      4.286553    3.307123 2.536723     True inhibitory
+        10 ms pairing     4      0 launch   200.0 15.906250 16.578125 16.703125 16.531250  16.429688           41            3012 MBON05  output      14          14 180.188711 180.188711  813.333492 0.653169 -31.837635     False             10 0.957853     3.143804    0.840419    1.220612          0           1.0      4.286553    3.307228 2.536723     True inhibitory
+        10 ms pairing     4      0 launch   200.0 15.906250 16.578125 16.703125 16.531250  16.429688           41            3012 MBON11  output      89          89 592.473004 592.473004 1651.307373 0.395236 -31.643894     False             15 0.990080     3.080907    0.840419    1.220612          0           1.0      4.286553    3.307727 2.536723     True inhibitory
+        10 ms pairing     4      0 launch   200.0 15.906250 16.578125 16.703125 16.531250  16.429688           41            3012 MBON05 control      20          20 223.032338 223.032338 1086.931000 0.822738 -31.681896     False             15 0.959769     3.153411    0.840419    1.220612          0           1.0      4.286553    3.307418 2.536723     True inhibitory
+        10 ms pairing     4      0 launch   200.0 15.906250 16.578125 16.703125 16.531250  16.429688           41            3012 MBON11 control     104         104 492.870115 492.870115 1546.080208 0.399427 -31.286413     False             16 1.009396     3.096376    0.840419    1.220612          0           1.0      4.286553    3.307324 2.536723     True inhibitory
+        10 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.781250  16.601562           47            3039 MBON05  output      14          14 171.562772 171.562772 1217.869377 0.665869 -31.625809     False              9 0.947152     3.109737    0.774885    1.194175          0           1.0      4.286553    3.307353 2.909605     True inhibitory
+        10 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.781250  16.601562           47            3039 MBON11  output      92          92 625.967332 625.967332 2117.083740 0.435235 -31.517296     False             22 0.956223     3.129238    0.774885    1.194175          0           1.0      4.286553    3.307271 2.909605     True inhibitory
+        10 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.781250  16.601562           47            3039 MBON05 control      14          14 208.812464 208.812464 2576.171494 0.767980 -31.366425     False              9 0.951908     3.123901    0.774885    1.194175          0           1.0      4.286553    3.307350 2.909605     True inhibitory
+        10 ms pairing     5      0 launch   200.0 16.078125 16.718750 16.828125 16.781250  16.601562           47            3039 MBON11 control      97          97 474.614779 474.614779 1661.530380 0.434677 -31.353138     False             -7 1.002160     3.057200    0.774885    1.194175          0           1.0      4.286553    3.307503 2.909605     True inhibitory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05  output      20          20 201.023212 201.023212 1324.516754 0.631496 -31.644859     False             14 0.954102     3.130139    0.750589    1.282526          0           1.0      4.686692    3.129913 2.491525     True inhibitory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11  output      83          83 582.853711 582.853711 1695.289536 0.445513 -31.580433     False             19 0.987672     3.018522    0.750589    1.282526          0           1.0      4.686692    3.018227 2.491525     True inhibitory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05 control      16          16 213.264794 213.264794 1135.990791 0.809289 -31.733824     False              7 0.964092     3.168023    0.750589    1.282526          0           1.0      4.686692    3.167369 2.491525     True inhibitory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11 control      95          95 465.466810 465.466810 1581.070404 0.406210 -31.342518     False             -7 1.013404     3.162296    0.750589    1.282526          0           1.0      4.686692    3.161141 2.491525     True inhibitory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON05  output      16          16 184.482700 184.482700  907.169380 0.649220 -31.732658     False              9 0.955112     3.132455    0.731064    1.194943          0           1.0      4.686692    3.131779 2.559322     True inhibitory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON11  output      85          85 586.619016 586.619016 2338.245163 0.429448 -31.469765     False             11 0.996238     3.128820    0.731064    1.194943          0           1.0      4.686692    3.127834 2.559322     True inhibitory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON05 control      11          11 186.811676 186.811676 1066.550674 0.786484 -31.657513     False              4 0.962061     3.161652    0.731064    1.194943          0           1.0      4.686692    3.160854 2.559322     True inhibitory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON11 control      96          96 463.566433 463.566433 1489.371529 0.377183 -31.553938     False              6 1.005378     3.144206    0.731064    1.194943          0           1.0      4.686692    3.143150 2.559322     True inhibitory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON05  output      18          18 199.778763 199.778763 1264.443855 0.635540 -31.706036     False             12 0.942165     3.088501    0.450436    1.113443          0           1.0      4.686692    3.087224 2.576271     True inhibitory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON11  output      91          91 623.800316 623.800316 1850.977478 0.423310 -31.631424     False             16 0.985232     3.053711    0.450436    1.113443          0           1.0      4.686692    3.052347 2.576271     True inhibitory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON05 control      18          18 219.738528 219.738528 1047.378731 0.779886 -31.800854     False             14 0.958545     3.146702    0.450436    1.113443          0           1.0      4.686692    3.145557 2.576271     True inhibitory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           65              65 MBON11 control     101         101 479.960824 479.960824 1472.517014 0.416501 -31.358345     False             11 1.015583     3.069376    0.450436    1.113443          0           1.0      4.686692    3.067759 2.576271     True inhibitory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           92              92 MBON05  output      20          20 206.338795 206.338795 2104.125824 0.694264 -31.234993     False             19 0.956072     3.139024    0.805703    1.148353          0           1.0      4.686692    3.138550 2.881356     True inhibitory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           92              92 MBON11  output      85          85 605.916516 605.916516 3801.227417 0.490896 -30.656338     False             16 0.995349     3.126009    0.805703    1.148353          0           1.0      4.686692    3.125605 2.881356     True inhibitory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           92              92 MBON05 control      15          15 227.174428 227.174428 1824.878426 0.850573 -31.419479     False             10 0.958856     3.150375    0.805703    1.148353          0           1.0      4.686692    3.149909 2.881356     True inhibitory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           92              92 MBON11 control     106         106 493.561697 493.561697 1953.443985 0.410362 -31.391312     False              9 1.002999     3.075816    0.805703    1.148353          0           1.0      4.686692    3.074979 2.881356     True inhibitory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON05  output      19          19 213.198667 213.198667 1332.854919 0.630947 -31.633327     False             13 0.957286     3.144100    0.562059    1.133754          0           1.0      4.686692    3.143438 2.813559     True inhibitory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON11  output      88          88 613.374014 613.374014 2758.160477 0.449786 -31.544098     False             22 0.990021     3.051656    0.562059    1.133754          0           1.0      4.686692    3.050625 2.813559     True inhibitory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON05 control      17          17 217.121028 217.121028 1192.255554 0.874755 -31.822128     False             13 0.964464     3.171580    0.562059    1.133754          0           1.0      4.686692    3.170231 2.813559     True inhibitory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           72              72 MBON11 control      92          92 456.100620 456.100620 1649.744797 0.430716 -31.215645     False              3 1.004839     3.122587    0.562059    1.133754          0           1.0      4.686692    3.121044 2.813559     True inhibitory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON05  output      16          16 174.949116 174.949116  945.993519 0.636553 -31.843788     False             10 0.941785     3.087481    0.527712    1.224961          0           1.0      4.686692    3.086757 2.502825     True inhibitory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON11  output      83          83 593.906990 593.906990 2090.172272 0.403167 -31.396000     False              9 0.973592     3.116561    0.527712    1.224961          0           1.0      4.686692    3.115780 2.502825     True inhibitory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON05 control      16          16 226.992276 226.992276 1082.155266 0.837562 -31.814081     False             10 0.945363     3.097427    0.527712    1.224961          0           1.0      4.686692    3.096609 2.502825     True inhibitory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON11 control     101         101 477.825507 477.825507 1388.058701 0.409834 -31.470564     False             12 1.010197     3.035377    0.527712    1.224961          0           1.0      4.686692    3.034483 2.502825     True inhibitory
+  stream path pairing     0      0 launch   200.0 16.046875 16.531250 16.453125 16.734375  16.441406           35            2993 MBON05  output      14          14 187.747846 187.747846 1118.743858 0.709352 -31.743820     False              8 0.950913     3.125006    0.782146    1.234709          0           1.0      4.286538    3.307446 2.610169     True inhibitory
+  stream path pairing     0      0 launch   200.0 16.046875 16.531250 16.453125 16.734375  16.441406           35            2993 MBON11  output      90          90 615.460229 615.460229 1660.318336 0.426727 -31.534470     False             31 0.966720     3.059191    0.782146    1.234709          0           1.0      4.286538    3.307461 2.610169     True inhibitory
+  stream path pairing     0      0 launch   200.0 16.046875 16.531250 16.453125 16.734375  16.441406           35            2993 MBON05 control      18          18 209.682007 209.682007 1877.166710 0.804647 -31.736567     False             14 0.962912     3.164513    0.782146    1.234709          0           1.0      4.286538    3.307424 2.610169     True inhibitory
+  stream path pairing     0      0 launch   200.0 16.046875 16.531250 16.453125 16.734375  16.441406           35            2993 MBON11 control      92          92 441.066850 441.066850 1650.307045 0.431639 -31.567268     False             -4 1.011010     3.124658    0.782146    1.234709          0           1.0      4.286538    3.307429 2.610169     True inhibitory
+  stream path pairing     1      0 launch   200.0 16.390625 16.734375 16.468750 16.718750  16.578125           38            3035 MBON05  output      13          13 183.121169 183.121169 1193.083649 0.657051 -31.746948     False              5 0.951302     3.132877    0.781601    1.198863          0           1.0      4.286538    3.307278 2.525424     True inhibitory
+  stream path pairing     1      0 launch   200.0 16.390625 16.734375 16.468750 16.718750  16.578125           38            3035 MBON11  output      84          84 585.252996 585.252996 1767.930565 0.416218 -31.591049     False             15 0.949989     3.113390    0.781601    1.198863          0           1.0      4.286538    3.307245 2.525424     True inhibitory
+  stream path pairing     1      0 launch   200.0 16.390625 16.734375 16.468750 16.718750  16.578125           38            3035 MBON05 control      14          14 202.616490 202.616490 1662.936859 0.724164 -31.608059     False             10 0.961366     3.160127    0.781601    1.198863          0           1.0      4.286538    3.307282 2.525424     True inhibitory
+  stream path pairing     1      0 launch   200.0 16.390625 16.734375 16.468750 16.718750  16.578125           38            3035 MBON11 control     105         105 500.064203 500.064203 1532.414932 0.372300 -31.467796     False             11 1.003402     3.121762    0.781601    1.198863          0           1.0      4.286538    3.307372 2.525424     True inhibitory
+  stream path pairing     2      0 launch   200.0 16.093750 16.796875 16.671875 16.750000  16.578125           35            3027 MBON05  output      17          17 197.291259 197.291259 1135.410919 0.669548 -31.558430     False              4 0.948704     3.112879    0.849542    1.205757          0           1.0      4.286538    3.307605 2.943503     True inhibitory
+  stream path pairing     2      0 launch   200.0 16.093750 16.796875 16.671875 16.750000  16.578125           35            3027 MBON11  output      88          88 601.892184 601.892184 2226.148453 0.458038 -31.468954     False             13 0.980005     3.105661    0.849542    1.205757          0           1.0      4.286538    3.307108 2.943503     True inhibitory
+  stream path pairing     2      0 launch   200.0 16.093750 16.796875 16.671875 16.750000  16.578125           35            3027 MBON05 control      15          15 229.093918 229.093918 1185.450211 0.828084 -31.641628     False             12 0.957441     3.143797    0.849542    1.205757          0           1.0      4.286538    3.307282 2.943503     True inhibitory
+  stream path pairing     2      0 launch   200.0 16.093750 16.796875 16.671875 16.750000  16.578125           35            3027 MBON11 control     104         104 480.717622 480.717622 1329.254265 0.417789 -31.622818     False             11 1.008894     3.086540    0.849542    1.205757          0           1.0      4.286538    3.307541 2.943503     True inhibitory
+  stream path pairing     3      0 launch   200.0 16.171875 16.500000 16.750000 16.593750  16.503906           47            3027 MBON05  output      18          18 202.326953 202.326953 1207.824097 0.616173 -31.759954     False             13 0.951970     3.125616    0.753901    1.119763          0           1.0      4.286538    3.307356 2.531073     True inhibitory
+  stream path pairing     3      0 launch   200.0 16.171875 16.500000 16.750000 16.593750  16.503906           47            3027 MBON11  output      84          84 591.364654 591.364654 1991.718063 0.439331 -31.349174     False             20 0.980829     3.098154    0.753901    1.119763          0           1.0      4.286538    3.307650 2.531073     True inhibitory
+  stream path pairing     3      0 launch   200.0 16.171875 16.500000 16.750000 16.593750  16.503906           47            3027 MBON05 control      16          16 211.187524 211.187524 1253.816528 0.721966 -31.657177     False             10 0.960378     3.155724    0.753901    1.119763          0           1.0      4.286538    3.307409 2.531073     True inhibitory
+  stream path pairing     3      0 launch   200.0 16.171875 16.500000 16.750000 16.593750  16.503906           47            3027 MBON11 control     112         112 517.365966 517.365966 1911.812782 0.394867 -31.340677     False             19 1.006162     3.083675    0.753901    1.119763          0           1.0      4.286538    3.307123 2.531073     True inhibitory
+  stream path pairing     4      0 launch   200.0 15.875000 16.640625 16.718750 16.500000  16.433594           41            3014 MBON05  output      16          16 186.899110 186.899110  942.356815 0.666157 -31.780107     False             11 0.956615     3.139038    0.843244    1.205100          0           1.0      4.286538    3.307228 2.553672     True inhibitory
+  stream path pairing     4      0 launch   200.0 15.875000 16.640625 16.718750 16.500000  16.433594           41            3014 MBON11  output      89          89 599.704686 599.704686 1637.722092 0.409951 -31.568718     False             14 0.990157     3.081663    0.843244    1.205100          0           1.0      4.286538    3.307727 2.553672     True inhibitory
+  stream path pairing     4      0 launch   200.0 15.875000 16.640625 16.718750 16.500000  16.433594           41            3014 MBON05 control      20          20 226.795212 226.795212 1121.545715 0.795015 -31.632877     False             15 0.959123     3.150927    0.843244    1.205100          0           1.0      4.286538    3.307418 2.553672     True inhibitory
+  stream path pairing     4      0 launch   200.0 15.875000 16.640625 16.718750 16.500000  16.433594           41            3014 MBON11 control     104         104 496.688099 496.688099 1544.320908 0.412224 -31.302399     False             16 1.009499     3.084238    0.843244    1.205100          0           1.0      4.286538    3.307324 2.553672     True inhibitory
+  stream path pairing     5      0 launch   200.0 16.015625 16.734375 16.843750 16.718750  16.578125           49            3036 MBON05  output      14          14 173.032562 173.032562 1145.930557 0.656988 -31.827145     False              9 0.947653     3.111452    0.774885    1.194171          0           1.0      4.286538    3.307353 2.915254     True inhibitory
+  stream path pairing     5      0 launch   200.0 16.015625 16.734375 16.843750 16.718750  16.578125           49            3036 MBON11  output      93          93 635.901201 635.901201 2172.518463 0.440608 -31.320442     False             17 0.957495     3.129478    0.774885    1.194171          0           1.0      4.286538    3.307271 2.915254     True inhibitory
+  stream path pairing     5      0 launch   200.0 16.015625 16.734375 16.843750 16.718750  16.578125           49            3036 MBON05 control      14          14 207.536101 207.536101 2749.046402 0.746286 -31.364620     False              9 0.952608     3.126547    0.774885    1.194171          0           1.0      4.286538    3.307350 2.915254     True inhibitory
+  stream path pairing     5      0 launch   200.0 16.015625 16.734375 16.843750 16.718750  16.578125           49            3036 MBON11 control     101         101 486.333619 486.333619 1867.209435 0.443805 -31.411810     False             -3 1.002186     3.058442    0.774885    1.194171          0           1.0      4.286538    3.307503 2.915254     True inhibitory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05  output      21          21 204.105501 204.105501 1324.537125 0.629859 -31.601288     False             15 0.953771     3.129556    0.749875    1.284277          0           1.0      4.684822    3.129326 2.508475     True inhibitory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11  output      86          86 598.638686 598.638686 1795.600548 0.432757 -31.495605     False             21 0.986979     3.017655    0.749875    1.284277          0           1.0      4.684822    3.017342 2.508475     True inhibitory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05 control      16          16 215.394314 215.394314 1212.048454 0.792443 -31.588755     False              6 0.964161     3.168288    0.749875    1.284277          0           1.0      4.684822    3.167593 2.508475     True inhibitory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11 control      99          99 478.609687 478.609687 1581.102791 0.419536 -31.450886     False             -2 1.013503     3.162508    0.749875    1.284277          0           1.0      4.684822    3.161296 2.508475     True inhibitory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON05  output      15          15 184.334050 184.334050  847.721386 0.675551 -31.800993     False              8 0.955167     3.132675    0.746126    1.196042          0           1.0      4.684822    3.131999 2.536723     True inhibitory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON11  output      86          86 600.631064 600.631064 2595.505371 0.417582 -31.479935     False              7 0.996424     3.128778    0.746126    1.196042          0           1.0      4.684822    3.127792 2.536723     True inhibitory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON05 control       9           9 184.306742 184.306742 1072.815514 0.799467 -31.692574     False              1 0.962308     3.163035    0.746126    1.196042          0           1.0      4.684822    3.162285 2.536723     True inhibitory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON11 control      97          97 469.347378 469.347378 1481.439629 0.381375 -31.354675     False              7 1.002848     3.143875    0.746126    1.196042          0           1.0      4.684822    3.142927 2.536723     True inhibitory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           68              68 MBON05  output      16          16 198.580320 198.580320 1269.319382 0.639271 -31.744869     False             10 0.942897     3.091804    0.439723    1.113549          0           1.0      4.684822    3.090578 2.581921     True inhibitory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           68              68 MBON11  output      94          94 640.600531 640.600531 2072.154922 0.418364 -31.519732     False             18 0.984170     3.053544    0.439723    1.113549          0           1.0      4.684822    3.052233 2.581921     True inhibitory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           68              68 MBON05 control      18          18 219.848155 219.848155 1079.212875 0.760255 -31.635700     False             14 0.958549     3.146670    0.439723    1.113549          0           1.0      4.684822    3.145533 2.581921     True inhibitory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           68              68 MBON11 control     101         101 478.022244 478.022244 1388.754272 0.426791 -31.523685     False             14 1.016094     3.069310    0.439723    1.113549          0           1.0      4.684822    3.067702 2.581921     True inhibitory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON05  output      20          20 202.887391 202.887391 1888.938332 0.684283 -31.451086     False             19 0.954280     3.132113    0.806270    1.148173          0           1.0      4.684822    3.131594 2.887006     True inhibitory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON11  output      89          89 610.482373 610.482373 2795.560913 0.472880 -31.504818     False             18 0.995491     3.126597    0.806270    1.148173          0           1.0      4.684822    3.126134 2.887006     True inhibitory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON05 control      16          16 231.291775 231.291775 1821.868744 0.811135 -31.518906     False             10 0.959271     3.152024    0.806270    1.148173          0           1.0      4.684822    3.151583 2.887006     True inhibitory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           91              91 MBON11 control     105         105 494.599214 494.599214 1954.257660 0.426835 -31.451267     False              9 1.001977     3.078314    0.806270    1.148173          0           1.0      4.684822    3.077508 2.887006     True inhibitory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON05  output      20          20 213.258976 213.258976 1262.815361 0.635643 -31.658428     False             14 0.955736     3.138168    0.561348    1.134945          0           1.0      4.684822    3.137512 2.790960     True inhibitory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON11  output      91          91 623.334400 623.334400 2830.340652 0.454869 -31.191021     False             23 0.989583     3.052389    0.561348    1.134945          0           1.0      4.684822    3.051379 2.790960     True inhibitory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON05 control      18          18 218.171250 218.171250 1240.823936 0.864290 -31.704136     False             14 0.963769     3.168915    0.561348    1.134945          0           1.0      4.684822    3.167605 2.790960     True inhibitory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           73              73 MBON11 control      93          93 456.969875 456.969875 1798.374481 0.445555 -31.458735     False              4 1.004924     3.108668    0.561348    1.134945          0           1.0      4.684822    3.107196 2.790960     True inhibitory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           83              83 MBON05  output      16          16 176.777565 176.777565  943.408127 0.640152 -31.726337     False             10 0.942409     3.089545    0.535210    1.216368          0           1.0      4.684822    3.088820 2.548023     True inhibitory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           83              83 MBON11  output      88          88 616.206166 616.206166 2297.592773 0.407957 -31.434536     False             14 0.975451     3.116886    0.535210    1.216368          0           1.0      4.684822    3.116105 2.548023     True inhibitory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           83              83 MBON05 control      15          15 228.838057 228.838057 1041.755562 0.838168 -31.812199     False              9 0.946222     3.100604    0.535210    1.216368          0           1.0      4.684822    3.099725 2.548023     True inhibitory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           83              83 MBON11 control     100         100 470.590831 470.590831 1438.384323 0.395137 -31.361130     False             10 1.010780     3.036605    0.535210    1.216368          0           1.0      4.684822    3.035718 2.548023     True inhibitory
+         2 ms pairing     0      0 launch   200.0 16.187500 15.984375 15.828125 16.156250  16.039062           43            2939 MBON05  output      14          14 189.671252 189.671252 1112.441368 0.709381 -31.673140     False              8 0.950976     3.125933    0.786006    1.255992          0           1.0      4.298376    3.307407 2.610169     True excitatory
+         2 ms pairing     0      0 launch   200.0 16.187500 15.984375 15.828125 16.156250  16.039062           43            2939 MBON11  output      90          90 611.914912 611.914912 1715.332947 0.415635 -31.587225     False             30 0.964530     3.065840    0.786006    1.255992          0           1.0      4.298376    3.307430 2.610169     True excitatory
+         2 ms pairing     0      0 launch   200.0 16.187500 15.984375 15.828125 16.156250  16.039062           43            2939 MBON05 control      19          19 212.925020 212.925020 1876.171074 0.793900 -31.461376     False             15 0.963468     3.166616    0.786006    1.255992          0           1.0      4.298376    3.307457 2.610169     True excitatory
+         2 ms pairing     0      0 launch   200.0 16.187500 15.984375 15.828125 16.156250  16.039062           43            2939 MBON11 control      97          97 454.715217 454.715217 1610.920372 0.413844 -31.368397     False              3 1.011011     3.126814    0.786006    1.255992          0           1.0      4.298376    3.307480 2.610169     True excitatory
+         2 ms pairing     1      0 launch   200.0 16.250000 15.953125 15.671875 15.828125  15.925781           45            2942 MBON05  output      13          13 186.330329 186.330329 1292.632370 0.648295 -31.642830     False              5 0.953252     3.140386    0.782582    1.198937          0           1.0      4.298376    3.307274 2.519774     True excitatory
+         2 ms pairing     1      0 launch   200.0 16.250000 15.953125 15.671875 15.828125  15.925781           45            2942 MBON11  output      83          83 579.900641 579.900641 1769.280052 0.395651 -31.488914     False             14 0.950444     3.121120    0.782582    1.198937          0           1.0      4.298376    3.307199 2.519774     True excitatory
+         2 ms pairing     1      0 launch   200.0 16.250000 15.953125 15.671875 15.828125  15.925781           45            2942 MBON05 control      14          14 202.804096 202.804096 1648.324699 0.755772 -31.594740     False             10 0.963019     3.166528    0.782582    1.198937          0           1.0      4.298376    3.307297 2.519774     True excitatory
+         2 ms pairing     1      0 launch   200.0 16.250000 15.953125 15.671875 15.828125  15.925781           45            2942 MBON11 control     102         102 485.225984 485.225984 1517.312279 0.369408 -31.344137     False              8 1.002400     3.129825    0.782582    1.198937          0           1.0      4.298376    3.307346 2.519774     True excitatory
+         2 ms pairing     2      0 launch   200.0 16.250000 16.062500 15.890625 15.890625  16.023438           44            2956 MBON05  output      17          17 195.882660 195.882660 1077.847023 0.669773 -31.653711     False              4 0.950839     3.121454    0.852785    1.208110          0           1.0      4.298376    3.307613 2.949153     True excitatory
+         2 ms pairing     2      0 launch   200.0 16.250000 16.062500 15.890625 15.890625  16.023438           44            2956 MBON11  output      88          88 601.752592 601.752592 2183.354416 0.456381 -31.391251     False             15 0.979182     3.111373    0.852785    1.208110          0           1.0      4.298376    3.307236 2.949153     True excitatory
+         2 ms pairing     2      0 launch   200.0 16.250000 16.062500 15.890625 15.890625  16.023438           44            2956 MBON05 control      13          13 222.172361 222.172361 1012.039490 0.832115 -31.851269     False             10 0.957987     3.145971    0.852785    1.208110          0           1.0      4.298376    3.307259 2.949153     True excitatory
+         2 ms pairing     2      0 launch   200.0 16.250000 16.062500 15.890625 15.890625  16.023438           44            2956 MBON11 control     103         103 475.438739 475.438739 1326.297798 0.419521 -31.561718     False             11 1.007871     3.103418    0.852785    1.208110          0           1.0      4.298376    3.307512 2.949153     True excitatory
+         2 ms pairing     3      0 launch   200.0 16.296875 15.968750 16.031250 15.859375  16.039062           54            2972 MBON05  output      18          18 199.650893 199.650893 1207.979736 0.612094 -31.759933     False             13 0.953413     3.131303    0.753901    1.110836          0           1.0      4.298376    3.307329 2.542373     True excitatory
+         2 ms pairing     3      0 launch   200.0 16.296875 15.968750 16.031250 15.859375  16.039062           54            2972 MBON11  output      84          84 587.755863 587.755863 2031.018906 0.419781 -31.597754     False             20 0.980735     3.101148    0.753901    1.110836          0           1.0      4.298376    3.307592 2.542373     True excitatory
+         2 ms pairing     3      0 launch   200.0 16.296875 15.968750 16.031250 15.859375  16.039062           54            2972 MBON05 control      16          16 209.926960 209.926960 1272.271500 0.718700 -31.797138     False             10 0.961116     3.158485    0.753901    1.110836          0           1.0      4.298376    3.307432 2.542373     True excitatory
+         2 ms pairing     3      0 launch   200.0 16.296875 15.968750 16.031250 15.859375  16.039062           54            2972 MBON11 control     113         113 519.442809 519.442809 1915.195999 0.380912 -31.514011     False             20 1.006055     3.079457    0.753901    1.110836          0           1.0      4.298376    3.307024 2.542373     True excitatory
+         2 ms pairing     4      0 launch   200.0 15.875000 16.015625 16.093750 15.875000  15.964844           52            2950 MBON05  output      16          16 184.310835 184.310835  942.707348 0.660298 -31.767982     False             11 0.959106     3.148709    0.842916    1.205204          0           1.0      4.298376    3.307240 2.531073     True excitatory
+         2 ms pairing     4      0 launch   200.0 15.875000 16.015625 16.093750 15.875000  15.964844           52            2950 MBON11  output      89          89 596.674910 596.674910 1638.299103 0.407316 -31.495628     False             14 0.989757     3.096461    0.842916    1.205204          0           1.0      4.298376    3.307743 2.531073     True excitatory
+         2 ms pairing     4      0 launch   200.0 15.875000 16.015625 16.093750 15.875000  15.964844           52            2950 MBON05 control      20          20 225.885045 225.885045 1134.763527 0.805130 -31.791077     False             15 0.960468     3.156008    0.842916    1.205204          0           1.0      4.298376    3.307470 2.531073     True excitatory
+         2 ms pairing     4      0 launch   200.0 15.875000 16.015625 16.093750 15.875000  15.964844           52            2950 MBON11 control     106         106 500.432997 500.432997 1543.082199 0.395125 -31.392445     False             18 1.009503     3.091230    0.842916    1.205204          0           1.0      4.298376    3.307340 2.531073     True excitatory
+         2 ms pairing     5      0 launch   200.0 16.250000 16.000000 15.937500 16.046875  16.058594           58            2967 MBON05  output      14          14 172.186118 172.186118 1134.510040 0.661785 -31.593979     False              9 0.948650     3.115786    0.771152    1.197813          0           1.0      4.298376    3.307334 2.920904     True excitatory
+         2 ms pairing     5      0 launch   200.0 16.250000 16.000000 15.937500 16.046875  16.058594           58            2967 MBON11  output      94          94 644.946885 644.946885 2675.979767 0.446092 -31.219952     False             23 0.955409     3.134600    0.771152    1.197813          0           1.0      4.298376    3.307329 2.920904     True excitatory
+         2 ms pairing     5      0 launch   200.0 16.250000 16.000000 15.937500 16.046875  16.058594           58            2967 MBON05 control      14          14 207.866001 207.866001 2763.728714 0.768186 -31.535904     False              9 0.952577     3.126400    0.771152    1.197813          0           1.0      4.298376    3.307360 2.920904     True excitatory
+         2 ms pairing     5      0 launch   200.0 16.250000 16.000000 15.937500 16.046875  16.058594           58            2967 MBON11 control     104         104 496.436710 496.436710 1869.759521 0.417798 -31.275894     False              0 1.002163     3.052650    0.771152    1.197813          0           1.0      4.298376    3.307494 2.920904     True excitatory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON05  output      21          21 202.501781 202.501781 1373.420677 0.653566 -31.690632     False             15 0.954020     3.130095    0.756703    1.284028          0           1.0      4.585556    3.129921 2.519774     True excitatory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON11  output      87          87 599.848629 599.848629 1791.170883 0.434339 -31.503334     False             22 0.986655     3.026689    0.756703    1.284028          0           1.0      4.585556    3.026467 2.519774     True excitatory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON05 control      15          15 215.583052 215.583052 1214.540863 0.812780 -31.713272     False              6 0.964722     3.170375    0.756703    1.284028          0           1.0      4.585556    3.169792 2.519774     True excitatory
+         2 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON11 control      96          96 470.339984 470.339984 1582.005959 0.418028 -31.439484     False             -5 1.013991     3.162997    0.756703    1.284028          0           1.0      4.585556    3.161905 2.519774     True excitatory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05  output      15          15 183.172124 183.172124  874.912205 0.662481 -31.799248     False              8 0.957453     3.141525    0.737412    1.198519          0           1.0      4.585556    3.140949 2.542373     True excitatory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11  output      84          84 592.473327 592.473327 2557.665253 0.422874 -31.555546     False              3 0.996474     3.135795    0.737412    1.198519          0           1.0      4.585556    3.134982 2.542373     True excitatory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05 control      10          10 184.447128 184.447128 1091.299210 0.785924 -31.860975     False              2 0.964261     3.170563    0.737412    1.198519          0           1.0      4.585556    3.169868 2.542373     True excitatory
+         2 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11 control      97          97 468.697587 468.697587 1480.696220 0.393321 -31.363586     False              7 1.001808     3.152552    0.737412    1.198519          0           1.0      4.585556    3.151692 2.542373     True excitatory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON05  output      17          17 198.341702 198.341702 1269.055824 0.641324 -31.562052     False             11 0.945813     3.103422    0.459960    1.106533          0           1.0      4.585556    3.102200 2.587571     True excitatory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON11  output      92          92 624.986678 624.986678 1918.978500 0.425473 -31.473471     False             16 0.983586     3.063442    0.459960    1.106533          0           1.0      4.585556    3.062136 2.587571     True excitatory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON05 control      19          19 222.793779 222.793779 1091.613808 0.787535 -31.712851     False             15 0.959168     3.149102    0.459960    1.106533          0           1.0      4.585556    3.147947 2.587571     True excitatory
+         2 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           85              85 MBON11 control      99          99 472.827826 472.827826 1347.998428 0.418784 -31.476751     False             11 1.014564     3.090828    0.459960    1.106533          0           1.0      4.585556    3.089242 2.587571     True excitatory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          108             108 MBON05  output      19          19 197.866655 197.866655 1599.838600 0.683073 -31.475456     False             18 0.956173     3.139007    0.810561    1.144916          0           1.0      4.585556    3.138718 2.909605     True excitatory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          108             108 MBON11  output      88          88 610.576397 610.576397 2775.473099 0.487473 -31.405258     False             17 0.996793     3.129869    0.810561    1.144916          0           1.0      4.585556    3.129737 2.909605     True excitatory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          108             108 MBON05 control      15          15 228.788476 228.788476 1820.302963 0.840154 -31.448181     False              9 0.960277     3.155600    0.810561    1.144916          0           1.0      4.585556    3.155347 2.909605     True excitatory
+         2 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          108             108 MBON11 control     105         105 493.737439 493.737439 1954.358368 0.406468 -31.468969     False              9 1.003664     3.074122    0.810561    1.144916          0           1.0      4.585556    3.073478 2.909605     True excitatory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           89              89 MBON05  output      20          20 214.291989 214.291989 1252.152328 0.634819 -31.686375     False             14 0.958652     3.149610    0.560201    1.135903          0           1.0      4.585556    3.149206 2.762712     True excitatory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           89              89 MBON11  output      91          91 622.205401 622.205401 2820.158386 0.440636 -31.389132     False             24 0.989427     3.070097    0.560201    1.135903          0           1.0      4.585556    3.069445 2.762712     True excitatory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           89              89 MBON05 control      18          18 210.796444 210.796444 1255.024910 0.852517 -31.725929     False             14 0.964923     3.173261    0.560201    1.135903          0           1.0      4.585556    3.171861 2.762712     True excitatory
+         2 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           89              89 MBON11 control      91          91 453.587213 453.587213 1652.131691 0.461518 -31.464712     False              2 1.005059     3.114832    0.560201    1.135903          0           1.0      4.585556    3.113235 2.762712     True excitatory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON05  output      16          16 177.381219 177.381219  943.529491 0.634188 -31.839115     False             10 0.943844     3.096019    0.509157    1.223827          0           1.0      4.585556    3.095465 2.548023     True excitatory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON11  output      88          88 611.374560 611.374560 2252.163391 0.404188 -31.475830     False             13 0.971777     3.123660    0.509157    1.223827          0           1.0      4.585556    3.123109 2.548023     True excitatory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON05 control      17          17 232.090313 232.090313 1044.882545 0.816583 -31.798666     False             11 0.946831     3.102939    0.509157    1.223827          0           1.0      4.585556    3.102072 2.548023     True excitatory
+         2 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON11 control     101         101 474.375675 474.375675 1345.087967 0.412611 -31.473621     False             12 1.010294     3.031263    0.509157    1.223827          0           1.0      4.585556    3.030428 2.548023     True excitatory
+        10 ms pairing     0      0 launch   200.0 16.031250 15.953125 15.781250 16.171875  15.984375           43            2926 MBON05  output      14          14 186.590662 186.590662 1109.560661 0.712736 -31.714518     False              8 0.952357     3.130661    0.788205    1.259526          0           1.0      4.298384    3.307407 2.627119     True excitatory
+        10 ms pairing     0      0 launch   200.0 16.031250 15.953125 15.781250 16.171875  15.984375           43            2926 MBON11  output      89          89 610.170140 610.170140 1688.536835 0.438463 -31.578691     False             30 0.966561     3.067050    0.788205    1.259526          0           1.0      4.298384    3.307430 2.627119     True excitatory
+        10 ms pairing     0      0 launch   200.0 16.031250 15.953125 15.781250 16.171875  15.984375           43            2926 MBON05 control      18          18 207.338397 207.338397 1865.154991 0.794256 -31.542305     False             15 0.963944     3.168369    0.788205    1.259526          0           1.0      4.298384    3.307457 2.627119     True excitatory
+        10 ms pairing     0      0 launch   200.0 16.031250 15.953125 15.781250 16.171875  15.984375           43            2926 MBON11 control      93          93 446.153115 446.153115 1626.853409 0.420323 -31.604656     False             -2 1.011293     3.129068    0.788205    1.259526          0           1.0      4.298384    3.307480 2.627119     True excitatory
+        10 ms pairing     1      0 launch   200.0 16.312500 16.000000 15.671875 15.765625  15.937500           44            2947 MBON05  output      13          13 181.688621 181.688621 1058.198891 0.652187 -31.624432     False              5 0.953042     3.140109    0.812427    1.201253          0           1.0      4.298384    3.307274 2.514124     True excitatory
+        10 ms pairing     1      0 launch   200.0 16.312500 16.000000 15.671875 15.765625  15.937500           44            2947 MBON11  output      79          79 566.131251 566.131251 1859.748001 0.411698 -31.553064     False             15 0.948370     3.121130    0.812427    1.201253          0           1.0      4.298384    3.307199 2.514124     True excitatory
+        10 ms pairing     1      0 launch   200.0 16.312500 16.000000 15.671875 15.765625  15.937500           44            2947 MBON05 control      15          15 206.177746 206.177746 1666.135139 0.732199 -31.779282     False             11 0.962503     3.164318    0.812427    1.201253          0           1.0      4.298384    3.307297 2.514124     True excitatory
+        10 ms pairing     1      0 launch   200.0 16.312500 16.000000 15.671875 15.765625  15.937500           44            2947 MBON11 control     103         103 488.517560 488.517560 2302.659073 0.378270 -31.234612     False             10 1.003897     3.128658    0.812427    1.201253          0           1.0      4.298384    3.307346 2.514124     True excitatory
+        10 ms pairing     2      0 launch   200.0 16.328125 16.062500 15.875000 15.859375  16.031250           42            2959 MBON05  output      17          17 196.902756 196.902756 1486.293755 0.666467 -31.588863     False              4 0.952028     3.125742    0.853159    1.203021          0           1.0      4.298384    3.307613 2.920904     True excitatory
+        10 ms pairing     2      0 launch   200.0 16.328125 16.062500 15.875000 15.859375  16.031250           42            2959 MBON11  output      85          85 595.190456 595.190456 2087.915955 0.461819 -31.345343     False             18 0.981563     3.110419    0.853159    1.203021          0           1.0      4.298384    3.307236 2.920904     True excitatory
+        10 ms pairing     2      0 launch   200.0 16.328125 16.062500 15.875000 15.859375  16.031250           42            2959 MBON05 control      14          14 218.201200 218.201200 1056.441765 0.824016 -31.722382     False             11 0.958022     3.146095    0.853159    1.203021          0           1.0      4.298384    3.307259 2.920904     True excitatory
+        10 ms pairing     2      0 launch   200.0 16.328125 16.062500 15.875000 15.859375  16.031250           42            2959 MBON11 control     101         101 478.282787 478.282787 1217.848091 0.411478 -31.560734     False             10 1.007802     3.103622    0.853159    1.203021          0           1.0      4.298384    3.307512 2.920904     True excitatory
+        10 ms pairing     3      0 launch   200.0 16.203125 16.000000 16.062500 15.843750  16.027344           54            2970 MBON05  output      18          18 198.429439 198.429439 1204.517899 0.612404 -31.586466     False             13 0.954411     3.135186    0.774460    1.111190          0           1.0      4.298384    3.307329 2.536723     True excitatory
+        10 ms pairing     3      0 launch   200.0 16.203125 16.000000 16.062500 15.843750  16.027344           54            2970 MBON11  output      84          84 588.481415 588.481415 1898.519669 0.429242 -31.460468     False             19 0.980629     3.101444    0.774460    1.111190          0           1.0      4.298384    3.307592 2.536723     True excitatory
+        10 ms pairing     3      0 launch   200.0 16.203125 16.000000 16.062500 15.843750  16.027344           54            2970 MBON05 control      15          15 206.650756 206.650756 1256.784554 0.745631 -31.721992     False              9 0.961870     3.161350    0.774460    1.111190          0           1.0      4.298384    3.307432 2.536723     True excitatory
+        10 ms pairing     3      0 launch   200.0 16.203125 16.000000 16.062500 15.843750  16.027344           54            2970 MBON11 control     109         109 505.381060 505.381060 1906.378098 0.385257 -31.268501     False             16 1.006059     3.091124    0.774460    1.111190          0           1.0      4.298384    3.307024 2.536723     True excitatory
+        10 ms pairing     4      0 launch   200.0 15.890625 16.015625 16.078125 15.843750  15.957031           52            2948 MBON05  output      16          16 183.444280 183.444280  966.525192 0.652820 -31.782482     False             12 0.959199     3.149018    0.838059    1.235600          0           1.0      4.298384    3.307240 2.531073     True excitatory
+        10 ms pairing     4      0 launch   200.0 15.890625 16.015625 16.078125 15.843750  15.957031           52            2948 MBON11  output      89          89 597.011115 597.011115 1743.601685 0.407109 -31.669598     False             15 0.990039     3.088145    0.838059    1.235600          0           1.0      4.298384    3.307743 2.531073     True excitatory
+        10 ms pairing     4      0 launch   200.0 15.890625 16.015625 16.078125 15.843750  15.957031           52            2948 MBON05 control      21          21 227.947271 227.947271 1113.336067 0.806805 -31.695778     False             16 0.960166     3.154873    0.838059    1.235600          0           1.0      4.298384    3.307470 2.531073     True excitatory
+        10 ms pairing     4      0 launch   200.0 15.890625 16.015625 16.078125 15.843750  15.957031           52            2948 MBON11 control     102         102 486.567359 486.567359 1544.220543 0.419644 -31.285362     False             14 1.009426     3.089586    0.838059    1.235600          0           1.0      4.298384    3.307340 2.531073     True excitatory
+        10 ms pairing     5      0 launch   200.0 16.109375 16.046875 15.953125 16.000000  16.027344           58            2964 MBON05  output      14          14 171.600824 171.600824 1202.676430 0.662147 -31.587658     False              9 0.948720     3.116061    0.771152    1.197814          0           1.0      4.298384    3.307334 2.926554     True excitatory
+        10 ms pairing     5      0 launch   200.0 16.109375 16.046875 15.953125 16.000000  16.027344           58            2964 MBON11  output      92          92 627.143659 627.143659 2116.811829 0.438101 -31.652998     False             22 0.955264     3.134834    0.771152    1.197814          0           1.0      4.298384    3.307329 2.926554     True excitatory
+        10 ms pairing     5      0 launch   200.0 16.109375 16.046875 15.953125 16.000000  16.027344           58            2964 MBON05 control      13          13 204.169112 204.169112 2622.810974 0.775704 -31.422701     False              8 0.952088     3.124548    0.771152    1.197814          0           1.0      4.298384    3.307360 2.926554     True excitatory
+        10 ms pairing     5      0 launch   200.0 16.109375 16.046875 15.953125 16.000000  16.027344           58            2964 MBON11 control     101         101 485.802127 485.802127 1583.997345 0.446360 -31.453438     False             -2 1.001997     3.043644    0.771152    1.197814          0           1.0      4.298384    3.307494 2.926554     True excitatory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON05  output      20          20 202.957162 202.957162 1492.269859 0.654406 -31.445381     False             14 0.955510     3.135560    0.758470    1.281600          0           1.0      4.625980    3.135384 2.514124     True excitatory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON11  output      83          83 584.123223 584.123223 1694.187584 0.445212 -31.617596     False             19 0.988135     3.028026    0.758470    1.281600          0           1.0      4.625980    3.027806 2.514124     True excitatory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON05 control      15          15 213.329286 213.329286 1136.081657 0.806276 -31.684406     False              6 0.965185     3.172084    0.758470    1.281600          0           1.0      4.625980    3.171432 2.514124     True excitatory
+        10 ms    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON11 control      94          94 457.312532 457.312532 1581.749382 0.421240 -31.430933     False             -8 1.014125     3.164902    0.758470    1.281600          0           1.0      4.625980    3.163685 2.514124     True excitatory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05  output      15          15 183.375564 183.375564  866.469898 0.656544 -31.683064     False              8 0.957303     3.141199    0.725492    1.196140          0           1.0      4.625980    3.140595 2.548023     True excitatory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11  output      85          85 591.235237 591.235237 2309.498978 0.428555 -31.517017     False             11 0.995347     3.135825    0.725492    1.196140          0           1.0      4.625980    3.134974 2.548023     True excitatory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05 control       9           9 184.077201 184.077201 1071.182213 0.793971 -31.763309     False              1 0.963780     3.168284    0.725492    1.196140          0           1.0      4.625980    3.167587 2.548023     True excitatory
+        10 ms    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11 control      96          96 463.816623 463.816623 1489.026375 0.388263 -31.557953     False              5 1.004583     3.151622    0.725492    1.196140          0           1.0      4.625980    3.150766 2.548023     True excitatory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON05  output      17          17 198.465699 198.465699 1222.306824 0.623168 -31.610111     False             11 0.947326     3.108807    0.433367    1.109206          0           1.0      4.625980    3.107593 2.587571     True excitatory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON11  output      91          91 624.151032 624.151032 1758.061066 0.427492 -31.542942     False             14 0.985262     3.062355    0.433367    1.109206          0           1.0      4.625980    3.061048 2.587571     True excitatory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON05 control      18          18 222.327499 222.327499 1071.929512 0.789064 -31.750687     False             14 0.959199     3.149222    0.433367    1.109206          0           1.0      4.625980    3.148083 2.587571     True excitatory
+        10 ms    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           84              84 MBON11 control      99          99 468.172541 468.172541 1355.262337 0.409839 -31.453180     False             11 1.014461     3.091173    0.433367    1.109206          0           1.0      4.625980    3.089607 2.587571     True excitatory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          112             112 MBON05  output      20          20 204.401372 204.401372 2125.778732 0.673523 -31.577114     False             19 0.957203     3.143478    0.810100    1.144889          0           1.0      4.625980    3.143280 2.892655     True excitatory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          112             112 MBON11  output      84          84 603.519914 603.519914 3549.028931 0.487572 -31.104149     False             15 0.995399     3.129976    0.810100    1.144889          0           1.0      4.625980    3.129984 2.892655     True excitatory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          112             112 MBON05 control      16          16 234.822445 234.822445 1820.260162 0.815346 -31.418854     False             11 0.961191     3.158826    0.810100    1.144889          0           1.0      4.625980    3.158575 2.892655     True excitatory
+        10 ms    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          112             112 MBON11 control     106         106 495.691745 495.691745 1953.330688 0.401671 -31.394339     False              9 1.004829     3.087593    0.810100    1.144889          0           1.0      4.625980    3.086974 2.892655     True excitatory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           90              90 MBON05  output      19          19 213.237950 213.237950 1333.338547 0.633258 -31.618965     False             13 0.958746     3.149814    0.560785    1.134866          0           1.0      4.625980    3.149434 2.807910     True excitatory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           90              90 MBON11  output      88          88 614.148202 614.148202 2771.400146 0.456219 -31.576267     False             22 0.989968     3.060074    0.560785    1.134866          0           1.0      4.625980    3.059452 2.807910     True excitatory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           90              90 MBON05 control      18          18 215.943647 215.943647 1200.823059 0.859913 -31.670965     False             14 0.964677     3.172334    0.560785    1.134866          0           1.0      4.625980    3.170847 2.807910     True excitatory
+        10 ms    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           90              90 MBON11 control      93          93 458.254634 458.254634 1677.851486 0.434293 -31.233047     False              6 1.004927     3.113408    0.560785    1.134866          0           1.0      4.625980    3.111724 2.807910     True excitatory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON05  output      16          16 176.413020 176.413020  934.841080 0.631550 -31.716654     False             10 0.944001     3.096303    0.525544    1.226837          0           1.0      4.625980    3.095776 2.519774     True excitatory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON11  output      82          82 585.973968 585.973968 1725.891838 0.413836 -31.617359     False              7 0.973303     3.123882    0.525544    1.226837          0           1.0      4.625980    3.123365 2.519774     True excitatory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON05 control      16          16 228.775054 228.775054 1052.811584 0.833498 -31.714067     False             10 0.946305     3.100877    0.525544    1.226837          0           1.0      4.625980    3.099951 2.519774     True excitatory
+        10 ms    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           99              99 MBON11 control      99          99 466.243575 466.243575 1312.249489 0.405912 -31.439304     False              8 1.010529     3.021167    0.525544    1.226837          0           1.0      4.625980    3.020239 2.519774     True excitatory
+  stream path pairing     0      0 launch   200.0 16.156250 16.000000 15.843750 16.156250  16.039062           43            2937 MBON05  output      14          14 186.725176 186.725176 1118.629303 0.706419 -31.677963     False              8 0.952007     3.129301    0.786783    1.253487          0           1.0      4.298371    3.307407 2.610169     True excitatory
+  stream path pairing     0      0 launch   200.0 16.156250 16.000000 15.843750 16.156250  16.039062           43            2937 MBON11  output      89          89 611.677453 611.677453 1639.713249 0.416970 -31.505157     False             30 0.966554     3.065260    0.786783    1.253487          0           1.0      4.298371    3.307430 2.610169     True excitatory
+  stream path pairing     0      0 launch   200.0 16.156250 16.000000 15.843750 16.156250  16.039062           43            2937 MBON05 control      19          19 212.965020 212.965020 1876.279449 0.776308 -31.404444     False             15 0.963630     3.167225    0.786783    1.253487          0           1.0      4.298371    3.307457 2.610169     True excitatory
+  stream path pairing     0      0 launch   200.0 16.156250 16.000000 15.843750 16.156250  16.039062           43            2937 MBON11 control      94          94 445.751609 445.751609 1267.758751 0.436495 -31.528019     False             -2 1.011016     3.127627    0.786783    1.253487          0           1.0      4.298371    3.307480 2.610169     True excitatory
+  stream path pairing     1      0 launch   200.0 16.296875 15.984375 15.656250 15.843750  15.945312           46            2947 MBON05  output      13          13 184.761169 184.761169 1193.283691 0.656273 -31.741230     False              5 0.952997     3.139939    0.778545    1.201314          0           1.0      4.298371    3.307274 2.525424     True excitatory
+  stream path pairing     1      0 launch   200.0 16.296875 15.984375 15.656250 15.843750  15.945312           46            2947 MBON11  output      84          84 584.496134 584.496134 1769.219513 0.416842 -31.571522     False             15 0.948376     3.120625    0.778545    1.201314          0           1.0      4.298371    3.307199 2.525424     True excitatory
+  stream path pairing     1      0 launch   200.0 16.296875 15.984375 15.656250 15.843750  15.945312           46            2947 MBON05 control      15          15 206.371208 206.371208 1662.983551 0.729122 -31.608097     False             11 0.962881     3.165854    0.778545    1.201314          0           1.0      4.298371    3.307297 2.525424     True excitatory
+  stream path pairing     1      0 launch   200.0 16.296875 15.984375 15.656250 15.843750  15.945312           46            2947 MBON11 control     103         103 493.093518 493.093518 1518.516769 0.377152 -31.467815     False              9 1.003372     3.128996    0.778545    1.201314          0           1.0      4.298371    3.307346 2.525424     True excitatory
+  stream path pairing     2      0 launch   200.0 16.265625 16.062500 15.859375 15.875000  16.015625           42            2956 MBON05  output      17          17 196.205701 196.205701 1117.983398 0.659000 -31.644260     False              4 0.949172     3.114971    0.852728    1.208106          0           1.0      4.298371    3.307613 2.954802     True excitatory
+  stream path pairing     2      0 launch   200.0 16.265625 16.062500 15.859375 15.875000  16.015625           42            2956 MBON11  output      90          90 618.433844 618.433844 2241.922989 0.462357 -31.425823     False             15 0.979049     3.111353    0.852728    1.208106          0           1.0      4.298371    3.307236 2.954802     True excitatory
+  stream path pairing     2      0 launch   200.0 16.265625 16.062500 15.859375 15.875000  16.015625           42            2956 MBON05 control      13          13 224.950372 224.950372  996.595917 0.825509 -31.811161     False             10 0.957934     3.145667    0.852728    1.208106          0           1.0      4.298371    3.307259 2.954802     True excitatory
+  stream path pairing     2      0 launch   200.0 16.265625 16.062500 15.859375 15.875000  16.015625           42            2956 MBON11 control     104         104 479.997275 479.997275 1325.737152 0.431134 -31.617868     False             11 1.008849     3.093049    0.852728    1.208106          0           1.0      4.298371    3.307512 2.954802     True excitatory
+  stream path pairing     3      0 launch   200.0 16.312500 15.968750 16.062500 15.859375  16.050781           54            2974 MBON05  output      18          18 202.331804 202.331804 1207.820320 0.616173 -31.760475     False             13 0.952759     3.128687    0.753901    1.119757          0           1.0      4.298371    3.307329 2.531073     True excitatory
+  stream path pairing     3      0 launch   200.0 16.312500 15.968750 16.062500 15.859375  16.050781           54            2974 MBON11  output      84          84 591.364638 591.364638 1991.716690 0.439331 -31.349180     False             20 0.980839     3.101199    0.753901    1.119757          0           1.0      4.298371    3.307592 2.531073     True excitatory
+  stream path pairing     3      0 launch   200.0 16.312500 15.968750 16.062500 15.859375  16.050781           54            2974 MBON05 control      16          16 211.191171 211.191171 1253.873177 0.721966 -31.656731     False             10 0.961592     3.160294    0.753901    1.119757          0           1.0      4.298371    3.307432 2.531073     True excitatory
+  stream path pairing     3      0 launch   200.0 16.312500 15.968750 16.062500 15.859375  16.050781           54            2974 MBON11 control     112         112 517.367999 517.367999 1911.703262 0.394867 -31.341381     False             19 1.006078     3.089510    0.753901    1.119757          0           1.0      4.298371    3.307024 2.531073     True excitatory
+  stream path pairing     4      0 launch   200.0 15.859375 16.015625 16.109375 15.953125  15.984375           52            2950 MBON05  output      16          16 185.550061 185.550061  942.369232 0.669952 -31.779964     False             11 0.957724     3.143332    0.828704    1.205298          0           1.0      4.298371    3.307240 2.553672     True excitatory
+  stream path pairing     4      0 launch   200.0 15.859375 16.015625 16.109375 15.953125  15.984375           52            2950 MBON11  output      89          89 602.862437 602.862437 1779.973297 0.414863 -31.568531     False             14 0.990117     3.087383    0.828704    1.205298          0           1.0      4.298371    3.307743 2.553672     True excitatory
+  stream path pairing     4      0 launch   200.0 15.859375 16.015625 16.109375 15.953125  15.984375           52            2950 MBON05 control      20          20 226.709196 226.709196 1105.339165 0.819239 -31.685835     False             15 0.960447     3.155929    0.828704    1.205298          0           1.0      4.298371    3.307470 2.553672     True excitatory
+  stream path pairing     4      0 launch   200.0 15.859375 16.015625 16.109375 15.953125  15.984375           52            2950 MBON11 control     104         104 496.107022 496.107022 1576.760445 0.407758 -31.308321     False             16 1.009502     3.091122    0.828704    1.205298          0           1.0      4.298371    3.307340 2.553672     True excitatory
+  stream path pairing     5      0 launch   200.0 16.125000 16.015625 15.937500 16.046875  16.031250           58            2962 MBON05  output      14          14 171.453113 171.453113 1206.016045 0.664667 -31.555698     False              9 0.948984     3.117087    0.771152    1.197812          0           1.0      4.298371    3.307334 2.926554     True excitatory
+  stream path pairing     5      0 launch   200.0 16.125000 16.015625 15.937500 16.046875  16.031250           58            2962 MBON11  output      93          93 633.048342 633.048342 2358.802643 0.441511 -31.400150     False             17 0.955478     3.135740    0.771152    1.197812          0           1.0      4.298371    3.307329 2.926554     True excitatory
+  stream path pairing     5      0 launch   200.0 16.125000 16.015625 15.937500 16.046875  16.031250           58            2962 MBON05 control      14          14 213.585924 213.585924 2910.976868 0.749279 -31.151104     False              9 0.952918     3.127410    0.771152    1.197812          0           1.0      4.298371    3.307360 2.926554     True excitatory
+  stream path pairing     5      0 launch   200.0 16.125000 16.015625 15.937500 16.046875  16.031250           58            2962 MBON11 control     106         106 498.375727 498.375727 1867.005959 0.411794 -31.302305     False              2 1.004151     3.064099    0.771152    1.197812          0           1.0      4.298371    3.307494 2.926554     True excitatory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          102             102 MBON05  output      20          20 201.171093 201.171093 1326.836700 0.627976 -31.695494     False             14 0.954898     3.134200    0.756261    1.278713          0           1.0      4.483331    3.134055 2.508475     True excitatory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          102             102 MBON11  output      86          86 604.056589 604.056589 1851.445885 0.412673 -31.527901     False             21 0.985883     3.025875    0.756261    1.278713          0           1.0      4.483331    3.025727 2.508475     True excitatory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          102             102 MBON05 control      16          16 215.144804 215.144804 1104.230003 0.817319 -31.827267     False              7 0.964888     3.170995    0.756261    1.278713          0           1.0      4.483331    3.170357 2.508475     True excitatory
+  stream path    test     0      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          102             102 MBON11 control      97          97 474.141216 474.141216 1582.069244 0.418066 -31.439701     False             -4 1.014009     3.163758    0.756261    1.278713          0           1.0      4.483331    3.162584 2.508475     True excitatory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05  output      15          15 182.773010 182.773010  932.959099 0.673417 -31.778917     False              8 0.957269     3.141085    0.731537    1.198442          0           1.0      4.483331    3.140509 2.542373     True excitatory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11  output      87          87 603.539180 603.539180 2462.983017 0.410286 -31.220444     False              8 0.995970     3.135345    0.731537    1.198442          0           1.0      4.483331    3.134531 2.542373     True excitatory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05 control      10          10 183.174421 183.174421  914.253101 0.792125 -31.854443     False              3 0.964217     3.169852    0.731537    1.198442          0           1.0      4.483331    3.169174 2.542373     True excitatory
+  stream path    test     1      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11 control      99          99 478.172566 478.172566 1481.887665 0.387642 -31.319881     False              9 1.004602     3.151706    0.731537    1.198442          0           1.0      4.483331    3.150865 2.542373     True excitatory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05  output      17          17 199.314686 199.314686 1271.893044 0.629932 -31.702591     False             11 0.943818     3.095641    0.443264    1.109341          0           1.0      4.483331    3.094439 2.587571     True excitatory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11  output      94          94 641.275252 641.275252 2071.196365 0.418395 -31.496140     False             18 0.983333     3.063466    0.443264    1.109341          0           1.0      4.483331    3.062188 2.587571     True excitatory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON05 control      19          19 221.794313 221.794313 1081.033974 0.772548 -31.801014     False             15 0.959103     3.148693    0.443264    1.109341          0           1.0      4.483331    3.147555 2.587571     True excitatory
+  stream path    test     2      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           86              86 MBON11 control     101         101 479.238958 479.238958 1371.650162 0.427095 -31.516312     False             14 1.016145     3.078888    0.443264    1.109341          0           1.0      4.483331    3.077317 2.587571     True excitatory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          111             111 MBON05  output      20          20 205.933823 205.933823 2127.073975 0.691474 -31.596043     False             19 0.955252     3.135890    0.788150    1.145005          0           1.0      4.483331    3.135690 2.887006     True excitatory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          111             111 MBON11  output      88          88 606.930737 606.930737 2791.859436 0.488827 -31.465729     False             17 0.995570     3.129715    0.788150    1.145005          0           1.0      4.483331    3.129722 2.887006     True excitatory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          111             111 MBON05 control      16          16 230.752423 230.752423 1818.304253 0.815695 -31.499775     False             10 0.960782     3.157755    0.788150    1.145005          0           1.0      4.483331    3.157499 2.887006     True excitatory
+  stream path    test     3      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          111             111 MBON11 control     106         106 498.043616 498.043616 1958.302231 0.420193 -31.450111     False             10 1.001865     3.085957    0.788150    1.145005          0           1.0      4.483331    3.085319 2.887006     True excitatory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05  output      20          20 213.912403 213.912403 1276.075058 0.635156 -31.579330     False             14 0.956978     3.142992    0.591386    1.134876          0           1.0      4.483331    3.142572 2.790960     True excitatory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11  output      90          90 612.621593 612.621593 1915.890999 0.455778 -31.651489     False             22 0.989492     3.059197    0.591386    1.134876          0           1.0      4.483331    3.058526 2.790960     True excitatory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON05 control      17          17 217.161998 217.161998 1268.623695 0.867586 -31.736540     False             13 0.964930     3.173275    0.591386    1.134876          0           1.0      4.483331    3.171796 2.790960     True excitatory
+  stream path    test     4      1 launch     NaN       NaN       NaN       NaN       NaN        NaN           88              88 MBON11 control      92          92 458.314929 458.314929 1650.444717 0.435793 -31.311409     False              3 1.005040     3.114783    0.591386    1.134876          0           1.0      4.483331    3.113148 2.790960     True excitatory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON05  output      16          16 176.198360 176.198360  960.679321 0.638205 -31.858715     False             10 0.944269     3.097347    0.507010    1.226836          0           1.0      4.483331    3.096857 2.548023     True excitatory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON11  output      89          89 622.502284 622.502284 2200.548248 0.408046 -31.397411     False             14 0.972717     3.124756    0.507010    1.226836          0           1.0      4.483331    3.124261 2.548023     True excitatory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON05 control      14          14 227.112382 227.112382 1037.238579 0.829003 -31.798710     False              8 0.947182     3.104045    0.507010    1.226836          0           1.0      4.483331    3.103113 2.548023     True excitatory
+  stream path    test     5      1 launch     NaN       NaN       NaN       NaN       NaN        NaN          100             100 MBON11 control     100         100 468.045653 468.045653 1316.060257 0.410301 -31.443193     False             11 1.011977     3.044194    0.507010    1.226836          0           1.0      4.483331    3.043278 2.548023     True excitatory
+launch wall 140.74s
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=761ed9d2141f996b graph=b829cb67878afea3 rules=0cfdf9d37dbc407e
+    type    rate_hz     fano  cells    burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms      route        arm
+  MBON11  56.083333 0.401557      2 0.695833   0.497073    0.506378    0.613411     0.719763 inhibitory       rest
+  MBON12  57.416667 1.043347      4 0.724126   0.827759    0.985650    0.874352     0.958023 inhibitory       rest
+  MBON13  35.216667 1.509928      2 0.509984   0.774027    0.877236    0.835722     0.762674 inhibitory       rest
+  MBON14  41.200000 1.093626      4 0.552757   0.650417    0.688621    0.742631     0.865214 inhibitory       rest
+  MBON17  32.316667 1.652460      2 0.502564   0.880403    0.937111    0.921438     1.006747 inhibitory       rest
+  MBON18  19.216667 0.738876      2 0.488443   1.323706    1.562021    1.529204     1.671461 inhibitory       rest
+   PAM01   0.884091 0.866155     44 0.026919   1.002509    1.015917    1.021035     1.056392 inhibitory       rest
+   PAM02   1.262745 1.165549     17 0.018442   0.989256    0.981385    0.974127     1.014369 inhibitory       rest
+   PAM03   1.275000 0.847509     12 0.027631   0.997934    1.042451    1.054531     1.122426 inhibitory       rest
+   PAM04   1.103125 0.580728     32 0.055673   0.985248    1.044710    1.038558     1.015104 inhibitory       rest
+   PAM05   0.718333 0.696210     20 0.018574   0.990590    1.020372    1.040413     0.970337 inhibitory       rest
+   PAM06   0.741667 0.930334     28 0.022434   1.001007    1.038035    1.039808     1.003920 inhibitory       rest
+   PAM07   0.914286 0.842019     14 0.025476   1.010603    1.035632    1.004709     1.083724 inhibitory       rest
+   PAM08   0.905333 0.895153     50 0.032445   0.999061    1.019305    0.992419     0.966712 inhibitory       rest
+   PAM09   0.937037 1.410099      9 0.020970   0.994838    1.021140    1.002010     1.020579 inhibitory       rest
+   PAM10   0.871111 1.200046     15 0.033106   1.001988    1.021560    0.986316     0.988974 inhibitory       rest
+   PAM11   0.786667 0.519626     15 0.052562   1.009416    1.039282    1.089247     1.086770 inhibitory       rest
+   PAM12   0.963636 1.271589     22 0.032738   1.005907    1.054545    1.046798     1.085751 inhibitory       rest
+   PAM13   1.285417 0.655267     16 0.034100   0.996704    1.016623    1.010103     1.030231 inhibitory       rest
+   PAM14   1.031481 1.013273     18 0.029100   1.001466    1.026743    0.998433     1.037409 inhibitory       rest
+   PAM15   0.783333 1.355592      4 0.023671   1.016176    1.002362    1.044239     1.054977 inhibitory       rest
+  PPL101  20.100000 0.537332      2 0.311879   0.828679    0.889630    0.711195     0.694374 inhibitory       rest
+  PPL102   0.883333 0.816364      2 0.025000   0.986278    0.975826    1.109788     1.043899 inhibitory       rest
+  PPL103  11.266667 1.135228      2 0.207224   0.994661    0.947728    0.916080     0.997225 inhibitory       rest
+  PPL104  27.716667 0.632312      2 0.414299   0.743960    0.760608    0.818270     0.925781 inhibitory       rest
+  PPL105   9.750000 1.367965      2 0.236716   1.011562    1.084321    1.107911     1.184691 inhibitory       rest
+  PPL106  14.600000 1.408376      2 0.246574   0.914144    0.924668    1.065447     1.120098 inhibitory       rest
+  PPL107   0.916667 0.923529      2 0.013158   1.013498    1.026077    0.880071     0.714782 inhibitory       rest
+  PPL108   0.866667 1.350000      2 0.037500   1.000558    1.073696    0.975750     0.872272 inhibitory       rest
+  PPL201   0.933333 1.707280      2 0.034483   0.985274    0.940631    0.956229     1.071181 inhibitory       rest
+  PPL202   1.050000 0.507692      2 0.012821   0.982932    0.968537    0.808642     0.916667 inhibitory       rest
+  PPL203   0.700000 0.427002      2 0.000000   0.989960    1.019841    1.015432     0.913194 inhibitory       rest
+  PPL204   0.883333 0.823167      2 0.016129   0.984806    0.951134    1.236243     1.166270 inhibitory       rest
+  MBON11 111.483333 0.163256      2 0.993157   0.179261    0.146764    0.158040     0.160355 inhibitory      light
+  MBON12 207.700000 0.043636      4 0.999036   0.058000    0.038345    0.030778     0.027830 inhibitory      light
+  MBON13 203.750000 0.025481      2 0.999017   0.049320    0.022739    0.017609     0.013024 inhibitory      light
+  MBON14 235.750000 0.011689      4 0.999152   0.045587    0.014648    0.009382     0.009360 inhibitory      light
+  MBON17 324.216667 0.000257      2 0.999383   0.038667    0.007756    0.001902     0.001259 inhibitory      light
+  MBON18 164.983333 0.035980      2 0.998788   0.071052    0.048717    0.042934     0.041550 inhibitory      light
+   PAM01 382.087121 0.000035     44 0.999475   0.019722    0.004115    0.001011     0.000551 inhibitory      light
+   PAM02 391.284314 0.000038     17 0.999488   0.020064    0.003857    0.000863     0.000463 inhibitory      light
+   PAM03 433.600000 0.000000     12 0.999538   0.022506    0.005678    0.001207     0.000498 inhibitory      light
+   PAM04 384.175000 0.000067     32 0.999476   0.022407    0.004292    0.001166     0.000636 inhibitory      light
+   PAM05 388.238333 0.000020     20 0.999483   0.020727    0.003621    0.000972     0.000582 inhibitory      light
+   PAM06 400.985714 0.000010     28 0.999501   0.014645    0.003208    0.000719     0.000338 inhibitory      light
+   PAM07  76.895238 0.029319     14 0.978623   0.148224    0.063491    0.045478     0.045473 inhibitory      light
+   PAM08  70.702000 0.047610     50 0.736801   0.184186    0.074372    0.051542     0.047985 inhibitory      light
+   PAM09 380.322222 0.000085      9 0.999473   0.022118    0.003340    0.000979     0.000558 inhibitory      light
+   PAM10 316.606667 0.000143     15 0.999367   0.026510    0.006973    0.001560     0.000634 inhibitory      light
+   PAM11 380.386667 0.000000     15 0.999471   0.020685    0.004614    0.001141     0.000477 inhibitory      light
+   PAM12 394.560606 0.000025     22 0.999493   0.011606    0.002460    0.000563     0.000340 inhibitory      light
+   PAM13 413.233333 0.000022     16 0.999515   0.022635    0.004782    0.001150     0.000448 inhibitory      light
+   PAM14 421.800000 0.000000     18 0.999526   0.026193    0.005475    0.001265     0.000474 inhibitory      light
+   PAM15 392.358333 0.000022      4 0.999490   0.013847    0.003304    0.000657     0.000314 inhibitory      light
+  PPL101  94.083333 0.049399      2 0.997864   0.187193    0.141958    0.106945     0.077859 inhibitory      light
+  PPL102 142.766667 0.010428      2 0.998596   0.053897    0.022667    0.010017     0.007754 inhibitory      light
+  PPL103  98.100000 0.111638      2 0.997960   0.150495    0.102978    0.086591     0.102233 inhibitory      light
+  PPL104 269.966667 0.001584      2 0.999259   0.042858    0.009405    0.003035     0.002810 inhibitory      light
+  PPL105 158.883333 0.024178      2 0.998739   0.062002    0.035011    0.029516     0.031729 inhibitory      light
+  PPL106 163.133333 0.030345      2 0.998774   0.059900    0.033687    0.024897     0.018998 inhibitory      light
+  PPL107 191.616667 0.002395      2 0.998943   0.058023    0.010240    0.005571     0.004412 inhibitory      light
+  PPL108 212.816667 0.001692      2 0.999055   0.038879    0.009370    0.003265     0.001895 inhibitory      light
+  PPL201 172.766667 0.003395      2 0.998842   0.072028    0.012015    0.004649     0.003707 inhibitory      light
+  PPL202 282.083333 0.000202      2 0.999291   0.039907    0.006997    0.001063     0.000833 inhibitory      light
+  PPL203 282.333333 0.000401      2 0.999291   0.039608    0.007088    0.001432     0.001153 inhibitory      light
+  PPL204 370.966667 0.000075      2 0.999460   0.022701    0.006086    0.001291     0.000763 inhibitory      light
+  MBON11  26.583333 1.210254      2 0.386819   0.803082    0.855411    0.987039     0.960428 inhibitory inhibition
+  MBON12   8.991667 0.945187      4 0.245918   1.099860    1.149581    1.099426     1.122165 inhibitory inhibition
+  MBON13   0.783333 1.071429      2 0.071429   1.033924    1.127109    1.246312     1.103265 inhibitory inhibition
+  MBON14   0.000000      NaN      4      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  MBON17   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  MBON18   7.116667 0.417419      2 0.126498   0.998861    0.949280    0.832965     0.720383 inhibitory inhibition
+   PAM01   0.000000      NaN     44      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM02   0.000000      NaN     17      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM03   0.000000      NaN     12      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM04   0.000000      NaN     32      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM05   0.000000      NaN     20      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM06   0.000000      NaN     28      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM07   0.021429 0.557143     14 0.000000   0.998661    0.993197    0.962963     1.125000 inhibitory inhibition
+   PAM08   0.027333 0.482000     50 0.021739   1.043042    1.041260    1.031401     1.043478 inhibitory inhibition
+   PAM09   0.000000      NaN      9      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM10   0.000000      NaN     15      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM11   0.000000      NaN     15      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM12   0.000000      NaN     22      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM13   0.000000      NaN     16      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM14   0.000000      NaN     18      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+   PAM15   0.000000      NaN      4      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL101   3.350000 0.445926      2 0.039922   0.967534    0.959095    0.706119     0.719877 inhibitory inhibition
+  PPL102   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL103   1.783333 0.785175      2 0.093531   1.080778    1.108225    1.261163     1.220824 inhibitory inhibition
+  PPL104   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL105   0.300000 1.176623      2 0.000000   0.996084    1.031122    1.039815     1.047917 inhibitory inhibition
+  PPL106   0.216667 0.985714      2 0.000000   0.997490    0.987245    1.162037     1.312500 inhibitory inhibition
+  PPL107   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL108   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL201   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL202   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL203   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  PPL204   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN inhibitory inhibition
+  MBON11  55.666667 0.620154      2 0.693429   0.516099    0.517067    0.618817     0.682188 inhibitory     MBON05
+  MBON12  57.033333 0.906433      4 0.720660   0.834551    0.997880    0.939349     0.936587 inhibitory     MBON05
+  MBON13  35.016667 1.698945      2 0.515012   0.785239    0.862652    0.767742     0.674710 inhibitory     MBON05
+  MBON14  41.283333 0.956464      4 0.557003   0.649849    0.684000    0.737617     0.882096 inhibitory     MBON05
+  MBON17  31.933333 1.704159      2 0.486357   0.877982    0.928804    0.960723     1.074209 inhibitory     MBON05
+  MBON18  19.216667 0.744868      2 0.486803   1.328759    1.565181    1.492769     1.596977 inhibitory     MBON05
+   PAM01   0.881818 0.820638     44 0.028565   1.005674    1.019336    1.023045     1.057356 inhibitory     MBON05
+   PAM02   1.260784 0.957303     17 0.019082   0.989210    0.983470    0.969072     0.996322 inhibitory     MBON05
+   PAM03   1.275000 0.790711     12 0.027536   0.997627    1.028463    1.037189     1.104330 inhibitory     MBON05
+   PAM04   1.097917 0.601826     32 0.053799   0.985520    1.045204    1.040611     1.018584 inhibitory     MBON05
+   PAM05   0.720000 0.787640     20 0.022257   0.993827    1.024373    1.033932     0.942943 inhibitory     MBON05
+   PAM06   0.745238 0.967387     28 0.023107   1.002041    1.035265    1.046545     1.014701 inhibitory     MBON05
+   PAM07   0.795238 0.830704     14 0.026558   1.005923    1.020237    0.997050     1.080121 inhibitory     MBON05
+   PAM08   0.886667 0.891349     50 0.030171   0.998566    1.015521    0.989060     0.971846 inhibitory     MBON05
+   PAM09   0.940741 1.395672      9 0.022886   0.994764    1.016038    0.994808     1.004375 inhibitory     MBON05
+   PAM10   0.866667 1.207944     15 0.030950   1.002077    1.017154    0.984376     0.987089 inhibitory     MBON05
+   PAM11   0.782222 0.538198     15 0.053330   1.009539    1.028748    1.072687     1.077981 inhibitory     MBON05
+   PAM12   0.956061 1.217120     22 0.031973   1.005293    1.055212    1.064692     1.099592 inhibitory     MBON05
+   PAM13   1.210417 0.716636     16 0.032204   0.996862    1.002942    1.010648     1.064471 inhibitory     MBON05
+   PAM14   1.025926 1.006010     18 0.021617   0.997567    1.011168    0.982099     1.037519 inhibitory     MBON05
+   PAM15   0.766667 1.294872      4 0.025183   1.016510    1.004063    1.088220     1.094618 inhibitory     MBON05
+  PPL101  20.083333 0.527407      2 0.309967   0.827668    0.879239    0.697393     0.677501 inhibitory     MBON05
+  PPL102   0.883333 0.816364      2 0.025000   0.986278    0.975826    1.109788     1.043899 inhibitory     MBON05
+  PPL103  11.283333 1.187141      2 0.208427   0.999335    0.943459    0.901584     0.984342 inhibitory     MBON05
+  PPL104  27.116667 0.436405      2 0.399140   0.759421    0.752608    0.843470     0.869367 inhibitory     MBON05
+  PPL105   9.700000 1.208795      2 0.232875   1.000832    1.088818    1.133665     1.188744 inhibitory     MBON05
+  PPL106  14.583333 1.406356      2 0.245696   0.914670    0.923359    1.071183     1.126226 inhibitory     MBON05
+  PPL107   0.916667 0.767492      2 0.013158   1.013498    0.997732    0.868126     0.838880 inhibitory     MBON05
+  PPL108   0.866667 1.450000      2 0.025000   0.985810    1.049773    0.962787     0.853522 inhibitory     MBON05
+  PPL201   0.933333 1.707280      2 0.034483   0.985274    0.940631    0.956229     1.071181 inhibitory     MBON05
+  PPL202   1.033333 0.573684      2 0.013158   0.983266    0.936224    0.780864     0.864583 inhibitory     MBON05
+  PPL203   0.700000 0.427002      2 0.000000   0.989960    1.019841    1.015432     0.913194 inhibitory     MBON05
+  PPL204   0.883333 0.823167      2 0.016129   0.984806    0.951134    1.236243     1.166270 inhibitory     MBON05
+  MBON11  56.083333 0.401557      2 0.695833   0.497073    0.506378    0.613411     0.719763 excitatory       rest
+  MBON12  57.416667 1.043347      4 0.724126   0.827759    0.985650    0.874352     0.958023 excitatory       rest
+  MBON13  35.216667 1.509928      2 0.509984   0.774027    0.877236    0.835722     0.762674 excitatory       rest
+  MBON14  41.200000 1.093626      4 0.552757   0.650417    0.688621    0.742631     0.865214 excitatory       rest
+  MBON17  32.316667 1.652460      2 0.502564   0.880403    0.937111    0.921438     1.006747 excitatory       rest
+  MBON18  19.216667 0.738876      2 0.488443   1.323706    1.562021    1.529204     1.671461 excitatory       rest
+   PAM01   0.888636 0.861718     44 0.026990   1.002554    1.015364    1.018852     1.055510 excitatory       rest
+   PAM02   1.268627 1.149974     17 0.018400   0.989130    0.981483    0.970758     1.004425 excitatory       rest
+   PAM03   1.275000 0.847509     12 0.027631   0.997934    1.042451    1.054531     1.122426 excitatory       rest
+   PAM04   1.103125 0.580728     32 0.055673   0.985248    1.044710    1.038558     1.015104 excitatory       rest
+   PAM05   0.720000 0.712831     20 0.018574   0.990550    1.022173    1.040534     0.968976 excitatory       rest
+   PAM06   0.741667 0.930334     28 0.022434   1.001007    1.038035    1.039808     1.003920 excitatory       rest
+   PAM07   1.092857 0.816871     14 0.028783   1.000663    1.027587    0.989556     1.044609 excitatory       rest
+   PAM08   0.925333 0.873068     50 0.033690   1.000704    1.022305    0.995318     0.966019 excitatory       rest
+   PAM09   0.937037 1.410099      9 0.020970   0.994838    1.021140    1.002010     1.020579 excitatory       rest
+   PAM10   0.871111 1.200046     15 0.033106   1.001988    1.021560    0.986316     0.988974 excitatory       rest
+   PAM11   0.786667 0.519626     15 0.052562   1.009416    1.039282    1.089247     1.086770 excitatory       rest
+   PAM12   0.975758 1.285208     22 0.033361   1.005302    1.056866    1.046757     1.079874 excitatory       rest
+   PAM13   1.316667 0.646903     16 0.034949   0.995247    1.025159    1.022432     1.055792 excitatory       rest
+   PAM14   1.031481 1.013273     18 0.029100   1.001466    1.026743    0.998433     1.037409 excitatory       rest
+   PAM15   0.783333 1.355592      4 0.023671   1.016176    1.002362    1.044239     1.054977 excitatory       rest
+  PPL101  20.116667 0.515905      2 0.312537   0.828163    0.888297    0.709337     0.694985 excitatory       rest
+  PPL102   0.883333 0.816364      2 0.025000   0.986278    0.975826    1.109788     1.043899 excitatory       rest
+  PPL103  11.266667 1.135228      2 0.207224   0.994661    0.947728    0.916080     0.997225 excitatory       rest
+  PPL104  27.733333 0.617251      2 0.414749   0.743486    0.758921    0.815065     0.931636 excitatory       rest
+  PPL105   9.750000 1.367965      2 0.236716   1.011562    1.084321    1.107911     1.184691 excitatory       rest
+  PPL106  14.600000 1.408376      2 0.246574   0.914144    0.924668    1.065447     1.120098 excitatory       rest
+  PPL107   0.916667 0.923529      2 0.013158   1.013498    1.026077    0.880071     0.714782 excitatory       rest
+  PPL108   0.866667 1.350000      2 0.037500   1.000558    1.073696    0.975750     0.872272 excitatory       rest
+  PPL201   0.933333 1.707280      2 0.034483   0.985274    0.940631    0.956229     1.071181 excitatory       rest
+  PPL202   1.050000 0.507692      2 0.012821   0.982932    0.968537    0.808642     0.916667 excitatory       rest
+  PPL203   0.700000 0.427002      2 0.000000   0.989960    1.019841    1.015432     0.913194 excitatory       rest
+  PPL204   0.883333 0.823167      2 0.016129   0.984806    0.951134    1.236243     1.166270 excitatory       rest
+  MBON11 111.483333 0.163256      2 0.993157   0.179261    0.146764    0.158040     0.160355 excitatory      light
+  MBON12 207.700000 0.043636      4 0.999036   0.058000    0.038345    0.030778     0.027830 excitatory      light
+  MBON13 203.750000 0.025481      2 0.999017   0.049320    0.022739    0.017609     0.013024 excitatory      light
+  MBON14 235.750000 0.011689      4 0.999152   0.045587    0.014648    0.009382     0.009360 excitatory      light
+  MBON17 324.216667 0.000257      2 0.999383   0.038667    0.007756    0.001902     0.001259 excitatory      light
+  MBON18 164.983333 0.035980      2 0.998788   0.071052    0.048717    0.042934     0.041550 excitatory      light
+   PAM01 382.087121 0.000035     44 0.999475   0.019722    0.004115    0.001011     0.000551 excitatory      light
+   PAM02 391.284314 0.000038     17 0.999488   0.020064    0.003857    0.000863     0.000463 excitatory      light
+   PAM03 433.600000 0.000000     12 0.999538   0.022506    0.005678    0.001207     0.000498 excitatory      light
+   PAM04 384.175000 0.000067     32 0.999476   0.022407    0.004292    0.001166     0.000636 excitatory      light
+   PAM05 388.238333 0.000020     20 0.999483   0.020727    0.003621    0.000972     0.000582 excitatory      light
+   PAM06 400.985714 0.000010     28 0.999501   0.014645    0.003208    0.000719     0.000338 excitatory      light
+   PAM07  78.116667 0.037970     14 0.989649   0.146219    0.061121    0.046206     0.043465 excitatory      light
+   PAM08  70.913333 0.047117     50 0.737699   0.183151    0.074007    0.051925     0.049398 excitatory      light
+   PAM09 380.322222 0.000085      9 0.999473   0.022118    0.003340    0.000979     0.000558 excitatory      light
+   PAM10 316.606667 0.000143     15 0.999367   0.026510    0.006973    0.001560     0.000634 excitatory      light
+   PAM11 380.386667 0.000000     15 0.999471   0.020685    0.004614    0.001141     0.000477 excitatory      light
+   PAM12 394.560606 0.000025     22 0.999493   0.011606    0.002460    0.000563     0.000340 excitatory      light
+   PAM13 413.233333 0.000022     16 0.999515   0.022635    0.004782    0.001150     0.000448 excitatory      light
+   PAM14 421.800000 0.000000     18 0.999526   0.026193    0.005475    0.001265     0.000474 excitatory      light
+   PAM15 392.358333 0.000022      4 0.999490   0.013847    0.003304    0.000657     0.000314 excitatory      light
+  PPL101  94.066667 0.055791      2 0.997863   0.187013    0.141532    0.104851     0.079103 excitatory      light
+  PPL102 142.783333 0.010795      2 0.998596   0.053832    0.022637    0.010409     0.007875 excitatory      light
+  PPL103  98.100000 0.111638      2 0.997960   0.150147    0.101917    0.084666     0.099634 excitatory      light
+  PPL104 269.966667 0.001584      2 0.999259   0.042858    0.009405    0.003035     0.002810 excitatory      light
+  PPL105 158.883333 0.024178      2 0.998739   0.062002    0.035011    0.029516     0.031729 excitatory      light
+  PPL106 163.133333 0.030345      2 0.998774   0.059900    0.033687    0.024897     0.018998 excitatory      light
+  PPL107 191.616667 0.002395      2 0.998943   0.058023    0.010240    0.005571     0.004412 excitatory      light
+  PPL108 212.816667 0.001692      2 0.999055   0.038879    0.009370    0.003265     0.001895 excitatory      light
+  PPL201 172.766667 0.003395      2 0.998842   0.072028    0.012015    0.004649     0.003707 excitatory      light
+  PPL202 282.083333 0.000202      2 0.999291   0.039907    0.006997    0.001063     0.000833 excitatory      light
+  PPL203 282.333333 0.000401      2 0.999291   0.039608    0.007088    0.001432     0.001153 excitatory      light
+  PPL204 370.966667 0.000075      2 0.999460   0.022701    0.006086    0.001291     0.000763 excitatory      light
+  MBON11  26.583333 1.210254      2 0.386819   0.803082    0.855411    0.987039     0.960428 excitatory inhibition
+  MBON12   8.991667 0.945187      4 0.245918   1.099860    1.149581    1.099426     1.122165 excitatory inhibition
+  MBON13   0.783333 1.071429      2 0.071429   1.033924    1.127109    1.246312     1.103265 excitatory inhibition
+  MBON14   0.000000      NaN      4      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  MBON17   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  MBON18   7.116667 0.417419      2 0.126498   0.998861    0.949280    0.832965     0.720383 excitatory inhibition
+   PAM01   0.000000      NaN     44      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM02   0.000000      NaN     17      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM03   0.000000      NaN     12      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM04   0.000000      NaN     32      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM05   0.000000      NaN     20      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM06   0.000000      NaN     28      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM07   0.026190 0.614286     14 0.000000   0.998853    0.994169    0.968254     1.107143 excitatory inhibition
+   PAM08   0.028667 0.474000     50 0.021739   1.043042    1.041260    1.031401     1.043478 excitatory inhibition
+   PAM09   0.000000      NaN      9      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM10   0.000000      NaN     15      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM11   0.000000      NaN     15      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM12   0.000000      NaN     22      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM13   0.000000      NaN     16      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM14   0.000000      NaN     18      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+   PAM15   0.000000      NaN      4      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL101   3.350000 0.445926      2 0.039922   0.967534    0.959095    0.706119     0.719877 excitatory inhibition
+  PPL102   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL103   1.783333 0.785175      2 0.093531   1.080778    1.108225    1.261163     1.220824 excitatory inhibition
+  PPL104   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL105   0.300000 1.176623      2 0.000000   0.996084    1.031122    1.039815     1.047917 excitatory inhibition
+  PPL106   0.216667 0.985714      2 0.000000   0.997490    0.987245    1.162037     1.312500 excitatory inhibition
+  PPL107   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL108   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL201   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL202   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL203   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  PPL204   0.000000      NaN      2      NaN        NaN         NaN         NaN          NaN excitatory inhibition
+  MBON11  55.666667 0.620154      2 0.693429   0.516099    0.517067    0.618817     0.682188 excitatory     MBON05
+  MBON12  57.033333 0.906433      4 0.720660   0.834551    0.997880    0.939349     0.936587 excitatory     MBON05
+  MBON13  35.016667 1.698945      2 0.515012   0.785239    0.862652    0.767742     0.674710 excitatory     MBON05
+  MBON14  41.283333 0.956464      4 0.557003   0.649849    0.684000    0.737617     0.882096 excitatory     MBON05
+  MBON17  31.933333 1.704159      2 0.486357   0.877982    0.928804    0.960723     1.074209 excitatory     MBON05
+  MBON18  19.216667 0.744868      2 0.486803   1.328759    1.565181    1.492769     1.596977 excitatory     MBON05
+   PAM01   0.902273 0.823657     44 0.028254   1.003670    1.017848    1.023600     1.059808 excitatory     MBON05
+   PAM02   1.286275 0.973467     17 0.019458   0.988699    0.982363    0.970152     0.987205 excitatory     MBON05
+   PAM03   1.275000 0.790711     12 0.027536   0.997627    1.028463    1.037189     1.104330 excitatory     MBON05
+   PAM04   1.098958 0.597451     32 0.053799   0.985476    1.044977    1.047607     1.025066 excitatory     MBON05
+   PAM05   0.720000 0.787640     20 0.022257   0.993827    1.024373    1.033932     0.942943 excitatory     MBON05
+   PAM06   0.745238 0.967387     28 0.023107   1.002041    1.035265    1.046545     1.014701 excitatory     MBON05
+   PAM07   1.907143 0.784654     14 0.038616   0.992984    1.026018    0.961678     1.006882 excitatory     MBON05
+   PAM08   1.022667 0.884732     50 0.037503   0.996836    1.032678    1.013514     0.974805 excitatory     MBON05
+   PAM09   0.940741 1.395672      9 0.022886   0.994764    1.016038    0.994808     1.004375 excitatory     MBON05
+   PAM10   0.866667 1.207944     15 0.030950   1.002077    1.017154    0.984376     0.987089 excitatory     MBON05
+   PAM11   0.782222 0.538198     15 0.053330   1.009539    1.028748    1.072687     1.077981 excitatory     MBON05
+   PAM12   1.024242 1.245748     22 0.033166   1.004907    1.048534    1.057639     1.118135 excitatory     MBON05
+   PAM13   1.491667 0.716086     16 0.038515   0.992850    1.006569    1.016691     1.093922 excitatory     MBON05
+   PAM14   1.025926 1.006010     18 0.021617   0.997567    1.011168    0.982099     1.037519 excitatory     MBON05
+   PAM15   0.766667 1.294872      4 0.025183   1.016510    1.004063    1.088220     1.094618 excitatory     MBON05
+  PPL101  20.150000 0.527629      2 0.311695   0.827473    0.880965    0.694669     0.683914 excitatory     MBON05
+  PPL102   0.883333 0.816364      2 0.025000   0.986278    0.975826    1.109788     1.043899 excitatory     MBON05
+  PPL103  11.283333 1.187141      2 0.208427   0.999335    0.943459    0.901584     0.984342 excitatory     MBON05
+  PPL104  27.116667 0.438137      2 0.398418   0.762123    0.752503    0.848856     0.870740 excitatory     MBON05
+  PPL105   9.700000 1.208795      2 0.232875   1.000832    1.088818    1.133665     1.188744 excitatory     MBON05
+  PPL106  14.583333 1.406356      2 0.245696   0.914670    0.923359    1.071183     1.126226 excitatory     MBON05
+  PPL107   0.916667 0.767492      2 0.013158   1.013498    0.997732    0.868126     0.838880 excitatory     MBON05
+  PPL108   0.866667 1.450000      2 0.025000   0.985810    1.049773    0.962787     0.853522 excitatory     MBON05
+  PPL201   0.933333 1.707280      2 0.034483   0.985274    0.940631    0.956229     1.071181 excitatory     MBON05
+  PPL202   1.033333 0.573684      2 0.013158   0.983266    0.936224    0.780864     0.864583 excitatory     MBON05
+  PPL203   0.700000 0.427002      2 0.000000   0.989960    1.019841    1.015432     0.913194 excitatory     MBON05
+  PPL204   0.883333 0.823167      2 0.016129   0.984806    0.951134    1.236243     1.166270 excitatory     MBON05
+final-modulation wall 13.92s
+
+Declared bounds:
+  holds: calibrate inhibitory, PAM08: the light 0.23986 nS delivers 16.200 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate inhibitory, PAM07: the light 0.28196 nS delivers 16.202 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate inhibitory, PPL101: the light 3.4331 nS delivers 16.167 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PAM08: the light 0.23553 nS delivers 16.200 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PAM07: the light 0.25242 nS delivers 16.202 spikes per cell on the first pulse, 16.2 within 0.5
+  holds: calibrate excitatory, PPL101: the light 3.4331 nS delivers 16.167 spikes per cell on the first pulse, 16.2 within 0.5
+  n/a  : calibrate: Hige S2A's decline across the train, 13.3 to 9.9 spikes per pulse, needs ChR2's desensitization, an operation the constant conductance lacks
+  holds: inhibitory: launch: no run censored
+  holds: inhibitory: launch: every strength finite in [0, W_MAX]
+  MISS : inhibitory: launch: pairings deliver 16.52 of 16 spikes per cell per pulse, within 0.5
+  holds: inhibitory: launch 10 ms: A's cued mean log strength within 0.001 of 2 ms, gap 0.000404
+  holds: inhibitory: launch stream path: A's cued mean log strength within 0.001 of 2 ms, gap 0.000323
+  holds: inhibitory: launch 10 ms: MBON05 charge within the 2 ms trial CV 0.0507, relative gap 0.0114
+  holds: inhibitory: launch 10 ms: MBON05 spikes within one of 2 ms, gap 0.333
+  holds: inhibitory: launch 10 ms: the teaching signal within 0.001 of 2 ms, relative gap 0.000276
+  holds: inhibitory: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000276
+  holds: inhibitory: launch stream path: MBON05 charge within the 2 ms trial CV 0.0507, relative gap 0.00352
+  holds: inhibitory: launch stream path: MBON05 spikes within one of 2 ms, gap 0
+  holds: inhibitory: launch stream path: the teaching signal within 0.001 of 2 ms, relative gap 0.000315
+  holds: inhibitory: launch stream path: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000315
+  holds: excitatory: launch: no run censored
+  holds: excitatory: launch: every strength finite in [0, W_MAX]
+  holds: excitatory: launch: pairings deliver 16.00 of 16 spikes per cell per pulse, within 0.5
+  holds: excitatory: launch 10 ms: A's cued mean log strength within 0.001 of 2 ms, gap 0.000383
+  holds: excitatory: launch stream path: A's cued mean log strength within 0.001 of 2 ms, gap 0.00023
+  holds: excitatory: launch 10 ms: MBON05 charge within the 2 ms trial CV 0.0514, relative gap 0.00831
+  holds: excitatory: launch 10 ms: MBON05 spikes within one of 2 ms, gap 0
+  holds: excitatory: launch 10 ms: the teaching signal within 0.001 of 2 ms, relative gap 0.000895
+  holds: excitatory: launch 10 ms: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000895
+  holds: excitatory: launch stream path: MBON05 charge within the 2 ms trial CV 0.0514, relative gap 0.000891
+  holds: excitatory: launch stream path: MBON05 spikes within one of 2 ms, gap 0
+  holds: excitatory: launch stream path: the teaching signal within 0.001 of 2 ms, relative gap 0.000163
+  holds: excitatory: launch stream path: the gamma-4 dose within 0.001 of 2 ms, relative gap 0.000163
+  holds: excitatory PAM01: light increases rate
+  holds: excitatory PAM01: inhibition decreases rate
+  holds: excitatory PAM01: MBON05 changes rate in the route's sign
+  holds: excitatory PAM02: light increases rate
+  holds: excitatory PAM02: inhibition decreases rate
+  holds: excitatory PAM02: MBON05 changes rate in the route's sign
+  holds: excitatory PAM03: light increases rate
+  holds: excitatory PAM03: inhibition decreases rate
+  holds: excitatory PAM04: light increases rate
+  holds: excitatory PAM04: inhibition decreases rate
+  MISS : excitatory PAM04: MBON05 changes rate in the route's sign
+  holds: excitatory PAM05: light increases rate
+  holds: excitatory PAM05: inhibition decreases rate
+  MISS : excitatory PAM05: MBON05 changes rate in the route's sign
+  holds: excitatory PAM06: light increases rate
+  holds: excitatory PAM06: inhibition decreases rate
+  holds: excitatory PAM07: light increases rate
+  holds: excitatory PAM07: inhibition decreases rate
+  holds: excitatory PAM07: MBON05 changes rate in the route's sign
+  holds: excitatory PAM08: light increases rate
+  holds: excitatory PAM08: inhibition decreases rate
+  holds: excitatory PAM08: MBON05 changes rate in the route's sign
+  holds: excitatory PAM09: light increases rate
+  holds: excitatory PAM09: inhibition decreases rate
+  holds: excitatory PAM09: MBON05 changes rate in the route's sign
+  holds: excitatory PAM10: light increases rate
+  holds: excitatory PAM10: inhibition decreases rate
+  holds: excitatory PAM11: light increases rate
+  holds: excitatory PAM11: inhibition decreases rate
+  holds: excitatory PAM12: light increases rate
+  holds: excitatory PAM12: inhibition decreases rate
+  holds: excitatory PAM12: MBON05 changes rate in the route's sign
+  holds: excitatory PAM13: light increases rate
+  holds: excitatory PAM13: inhibition decreases rate
+  holds: excitatory PAM13: MBON05 changes rate in the route's sign
+  holds: excitatory PAM14: light increases rate
+  holds: excitatory PAM14: inhibition decreases rate
+  holds: excitatory PAM15: light increases rate
+  holds: excitatory PAM15: inhibition decreases rate
+  MISS : excitatory PAM15: MBON05 changes rate in the route's sign
+  holds: excitatory PPL101: light increases rate
+  holds: excitatory PPL101: inhibition decreases rate
+  holds: excitatory PPL101: MBON05 changes rate in the route's sign
+  holds: excitatory PPL102: light increases rate
+  holds: excitatory PPL102: inhibition decreases rate
+  MISS : excitatory PPL102: MBON05 changes rate in the route's sign
+  holds: excitatory PPL103: light increases rate
+  holds: excitatory PPL103: inhibition decreases rate
+  holds: excitatory PPL103: MBON05 changes rate in the route's sign
+  holds: excitatory PPL104: light increases rate
+  holds: excitatory PPL104: inhibition decreases rate
+  MISS : excitatory PPL104: MBON05 changes rate in the route's sign
+  holds: excitatory PPL105: light increases rate
+  holds: excitatory PPL105: inhibition decreases rate
+  holds: excitatory PPL106: light increases rate
+  holds: excitatory PPL106: inhibition decreases rate
+  holds: excitatory PPL107: light increases rate
+  holds: excitatory PPL107: inhibition decreases rate
+  MISS : excitatory PPL107: MBON05 changes rate in the route's sign
+  holds: excitatory PPL108: light increases rate
+  holds: excitatory PPL108: inhibition decreases rate
+  holds: excitatory PPL201: light increases rate
+  holds: excitatory PPL201: inhibition decreases rate
+  holds: excitatory PPL202: light increases rate
+  holds: excitatory PPL202: inhibition decreases rate
+  holds: excitatory PPL203: light increases rate
+  holds: excitatory PPL203: inhibition decreases rate
+  holds: excitatory PPL204: light increases rate
+  holds: excitatory PPL204: inhibition decreases rate
+  holds: inhibitory PAM01: light increases rate
+  holds: inhibitory PAM01: inhibition decreases rate
+  holds: inhibitory PAM01: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM02: light increases rate
+  holds: inhibitory PAM02: inhibition decreases rate
+  holds: inhibitory PAM02: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM03: light increases rate
+  holds: inhibitory PAM03: inhibition decreases rate
+  holds: inhibitory PAM04: light increases rate
+  holds: inhibitory PAM04: inhibition decreases rate
+  holds: inhibitory PAM04: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM05: light increases rate
+  holds: inhibitory PAM05: inhibition decreases rate
+  MISS : inhibitory PAM05: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM06: light increases rate
+  holds: inhibitory PAM06: inhibition decreases rate
+  holds: inhibitory PAM07: light increases rate
+  holds: inhibitory PAM07: inhibition decreases rate
+  holds: inhibitory PAM07: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM08: light increases rate
+  holds: inhibitory PAM08: inhibition decreases rate
+  holds: inhibitory PAM08: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM09: light increases rate
+  holds: inhibitory PAM09: inhibition decreases rate
+  MISS : inhibitory PAM09: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM10: light increases rate
+  holds: inhibitory PAM10: inhibition decreases rate
+  holds: inhibitory PAM11: light increases rate
+  holds: inhibitory PAM11: inhibition decreases rate
+  holds: inhibitory PAM12: light increases rate
+  holds: inhibitory PAM12: inhibition decreases rate
+  holds: inhibitory PAM12: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM13: light increases rate
+  holds: inhibitory PAM13: inhibition decreases rate
+  holds: inhibitory PAM13: MBON05 changes rate in the route's sign
+  holds: inhibitory PAM14: light increases rate
+  holds: inhibitory PAM14: inhibition decreases rate
+  holds: inhibitory PAM15: light increases rate
+  holds: inhibitory PAM15: inhibition decreases rate
+  holds: inhibitory PAM15: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL101: light increases rate
+  holds: inhibitory PPL101: inhibition decreases rate
+  holds: inhibitory PPL101: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL102: light increases rate
+  holds: inhibitory PPL102: inhibition decreases rate
+  MISS : inhibitory PPL102: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL103: light increases rate
+  holds: inhibitory PPL103: inhibition decreases rate
+  MISS : inhibitory PPL103: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL104: light increases rate
+  holds: inhibitory PPL104: inhibition decreases rate
+  holds: inhibitory PPL104: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL105: light increases rate
+  holds: inhibitory PPL105: inhibition decreases rate
+  holds: inhibitory PPL106: light increases rate
+  holds: inhibitory PPL106: inhibition decreases rate
+  holds: inhibitory PPL107: light increases rate
+  holds: inhibitory PPL107: inhibition decreases rate
+  MISS : inhibitory PPL107: MBON05 changes rate in the route's sign
+  holds: inhibitory PPL108: light increases rate
+  holds: inhibitory PPL108: inhibition decreases rate
+  holds: inhibitory PPL201: light increases rate
+  holds: inhibitory PPL201: inhibition decreases rate
+  holds: inhibitory PPL202: light increases rate
+  holds: inhibitory PPL202: inhibition decreases rate
+  holds: inhibitory PPL203: light increases rate
+  holds: inhibitory PPL203: inhibition decreases rate
+  holds: inhibitory PPL204: light increases rate
+  holds: inhibitory PPL204: inhibition decreases rate

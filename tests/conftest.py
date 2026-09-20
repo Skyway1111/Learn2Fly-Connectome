@@ -1,19 +1,29 @@
 from __future__ import annotations
 
+import gc
 from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from learn2fly.core import connectome, lif
+from learn2fly.core import connectome, gpu, lif
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
 TEST_R = 0.075  # GOhm, a test cell's resistance under the rule at the declared anatomy
 TEST_SYNAPSES = lif.R_X_N / TEST_R
+
+
+@pytest.fixture(scope="module", autouse=True)
+def release_idle_device_memory() -> Iterator[None]:
+    """Independent test modules must not retain each other's unused CUDA allocations."""
+    yield
+    gc.collect()
+    if gpu.torch.cuda.is_initialized():
+        gpu.torch.cuda.empty_cache()
 
 
 @pytest.fixture(scope="session")

@@ -1,0 +1,3 @@
+Limits: 2 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Six two-minute dense draws completed, spikes: 3363780 wall: 12.241213199999038
+Peak job commit: 0.751 GiB.

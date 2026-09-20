@@ -1,0 +1,13 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=c266b131bfce0797 graph=a6f2bab28e88f2dc rules=d2ac2be5eeb66fd2
+ seed     net_hz  censored
+    0 148.588462      True
+    1 148.531934      True
+    2 148.771914      True
+    3 148.835261      True
+    4 148.530287      True
+    5 148.696649      True
+    6 148.932668      True
+    7 148.810819      True
+Eight saturated trials reduced successfully in 92.247 s.
+Windows peak job counter: 7.341 GiB (can include refused allocations).

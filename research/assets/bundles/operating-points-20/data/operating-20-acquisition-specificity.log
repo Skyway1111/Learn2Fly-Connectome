@@ -1,0 +1,4 @@
+Limits: 2 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+                       metric    value        lo        hi  n  bootstrap_draws                                timing
+reward effect on A minus lure -0.16073 -0.274631 -0.038028 12            10000 original sequential lure then A reads
+Windows peak job counter: 0.098 GiB (can include refused allocations).

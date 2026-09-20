@@ -49,6 +49,7 @@ CALIBRATION = 1000  # the readout cohort's first seed, naive individuals apart f
 A, LURE, B = "4O:1M", "1O:4M", "pentyl acetate"
 COMPONENTS = ("3-octanol", "4-methylcyclohexanol")  # A's own components, never a load cue
 LOAD_N, NOVEL_N = 16, 3
+PROBE_BYTES = 256 << 20  # rule snapshots and trace buffers per probe batch, at least one cue
 LOADS = (1, 2, 4, 8, 16)  # the probed loads: an engineering scale the bank bounds, not a capacity
 EARLY = 4  # the load cues whose read at load EARLY the last load's read is set against
 DRAW_SEED = 20260918  # orders the other 20 bank odours into load cues, novel lures and a context
@@ -255,6 +256,11 @@ class Runner(retention.Runner):
     launch_ms: float | None = None  # the stream's launch length; None is `trial`'s fine default
     per_cell: bool = False  # the DAN reads per cell beside the per-type rows
 
+    @property
+    def background_resolution(self) -> float | None:
+        """Membrane-driven DAN feedback keeps learning online between presentations too."""
+        return (self.launch_ms or learning.FINE_MS) if learning.BOUNDARY is not None else None
+
     def __init__(self, *args: object, teacher: dict[str, float] | None = None,
                  **kw: object) -> None:  # fmt: skip
         super().__init__(*args, **kw)
@@ -378,6 +384,10 @@ def rule_at(comp: plasticity.Compartments, seeds: int, spec: dict, *, frozen: bo
                     {**spec, "eta_a": 0.0, "eta_e": 0.0} if frozen else spec)  # fmt: skip
     own = {k: v for k, v in causal.rests(spec).items() if k != "g4"} if "form" in spec else {}
     bank.start_at(rule, own, start_of(spec))
+    if learning.NORMALIZE_REST:
+        rule.normalizer = start_of(spec)
+        rule.w[:, comp.share > 0] = rule.normalizer
+        rule.refresh()
     rule.live[seeds:] = False
     return rule
 
@@ -415,7 +425,8 @@ def individuals(  # noqa: PLR0913 - the circuit, the rules, the rule, the cues a
     runner.launch_ms = LAUNCH_MS
     runner.brain = session.Session(circ.sub, p, list(range(first, first + seeds)) * copies, rule)
     ms = learning.RUN_IN_MS
-    if any(s.censored for s in runner.brain.run(ms, runner.background(rule.comp, circ.sub.n, ms))):
+    if any(s.censored for s in runner.brain.run(ms, runner.background(rule.comp, circ.sub.n, ms),
+                                               launch_ms=runner.background_resolution)):
         msg = f"{name}: the tonic run-in censored"
         raise ValueError(msg)
     return runner
@@ -427,10 +438,15 @@ def run(runner: Runner, steps: Sequence[Step], code: Codes, dans: dict[str, np.n
     comp, n = runner.brain.rule.comp, runner.circ.sub.n
     for step in steps:
         if step.kind == "rest":
-            runner.brain.run(REST_MS, runner.background(comp, n, REST_MS))
+            runner.brain.run(REST_MS, runner.background(comp, n, REST_MS),
+                            launch_ms=runner.background_resolution)
         elif step.kind == "probe":  # a snapshot branch: the fork's writes never reach the stream
             main, trials = runner.brain, runner.trials
-            per = max(parallel.max_runs(runner.circ.sub) // main.runs, 1)  # cues a launch holds
+            head = runner.p.steps(learning.head_ms(runner.geometry, None, runner.geometry.cue_ms))
+            # Fork and two read snapshots; device, download, converted and per-run traces.
+            scratch = 3 * main.rule.fork_nbytes + 4 * 5 * 8 * main.runs * head * len(conditioning.probe(runner.circ))
+            per = max(min(parallel.max_runs(runner.circ.sub) // main.runs,
+                          PROBE_BYTES // scratch), 1)
             for at in range(0, len(step.cues), per):  # one probe trial, in forks a launch holds
                 group = step.cues[at : at + per]
                 runner.fork(len(group))
@@ -639,8 +655,9 @@ def pn_code(named: set[str], code: Codes, context: str) -> tuple[int, Code]:
     glomeruli = sorted(named)
 
     def rates(label: str, at: float) -> np.ndarray:
-        hz = kenyon.odour_rates(label, at).reindex(glomeruli).fillna(0.0).to_numpy()
-        return kenyon.pn_rate(hz) / kenyon.OLSEN[0]
+        hz = kenyon.pn_glomeruli(label, at).reindex(glomeruli).fillna(
+            kenyon.PN_REST_HZ if kenyon.MISSING == "mask" else 0.0).to_numpy()
+        return hz / kenyon.OLSEN[0]
 
     around = rates(context, representation.protocol("turner") + CONTEXT_DECADES)
 
@@ -748,6 +765,7 @@ def metrics(wide: pd.DataFrame, load: Sequence[str], novel: Sequence[str]) -> di
 def summary(table: pd.DataFrame, load: Sequence[str], novel: Sequence[str]) -> pd.DataFrame:
     """Every metric with its 95% percentile bootstrap over individuals."""
     wide = table.pivot_table(index="seed", columns=["label", "cue"], values="value", dropna=False)
+    wide.columns = wide.columns.to_flat_index()
     point = metrics(wide, load, novel)
     rng = np.random.default_rng(DRAW_SEED)
     draws = [metrics(wide.iloc[rng.integers(0, len(wide), len(wide))], load, novel)
@@ -950,7 +968,7 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
     learning.identity(run_circ, p, arm.rule, block=f"stream {arm.name}", level=arm.level,
                       frame=kenyon.FRAME, start=start_of(arm.rule), jitter=arm.jitter,
                       sections=arm.sections, route=arm.route, teacher=arm.teacher,
-                      tonic_dan_hz=learning.TONIC["dan_hz"])  # fmt: skip
+                      tonic=learning.tonic_identity(), boundary=learning.BOUNDARY)  # fmt: skip
     rows: learning.Bounds = []
     with operating.routes(table):
         # The readout is the configuration's, calibrated on naive reads, which the teacher never
@@ -963,6 +981,7 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
             naive = responses(run(cohort, [Step("probe", tuple(representation.BANK), "naive")],
                                   code, dans, drive))  # fmt: skip
             readouts[key] = calibrate(naive), naive
+            del cohort
         readout, naive = readouts[key]
         # The live individuals and their frozen twins in one session, so every launch carries
         # both halves (part B's A3); a twin's rows come back under its own seed.

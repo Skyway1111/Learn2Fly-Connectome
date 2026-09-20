@@ -1,0 +1,31 @@
+Limits: 3.87538 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=a14a0d5f778cb93b graph=51d07c95b117b5e1 rules=d9a662f6cd2aca86
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\learning\baseline.py", line 346, in level
+    warm = brain.run(learning.RUN_IN_MS,
+        kc_background(comp, graph.n, learning.RUN_IN_MS))
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\session.py", line 132, in run
+    got, self.state = parallel.launch(
+                      ~~~~~~~~~~~~~~~^
+        c, runs, self.state, context=context, window=(a, b),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        eff_updates=None if a == 0 or on_device else updates,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )  # fmt: skip
+    ^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\parallel.py", line 174, in launch
+    return gpu.launch(c, runs, state=state, precision=PRECISION, context=context,
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      window=window, eff_updates=eff_updates)  # fmt: skip
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\gpu.py", line 819, in launch
+    force_ptr, force_lane, force_bit = bucketed(ctx, window, state.step)
+                                       ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\gpu.py", line 751, in bucketed
+    order = np.argsort(at // delay, kind="stable")
+                       ~~~^^~~~~~~
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 43.9 MiB for an array with shape (5758121,) and data type int64
+Windows peak job counter: 3.905 GiB (can include refused allocations).

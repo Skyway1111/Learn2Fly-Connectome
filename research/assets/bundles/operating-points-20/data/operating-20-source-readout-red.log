@@ -1,0 +1,11 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+ pre post  pulses  seed  spikes  net_hz  censored
+E-PG E-PG       1     0     0.0     2.0     False
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating_20_source_readout.py", line 19, in <module>
+    assert got.net_hz.eq(0).all(), "synthetic source spikes entered the biological readout"
+           ~~~~~~~~~~~~~~~~~~~~^^
+AssertionError: synthetic source spikes entered the biological readout
+Windows peak job counter: 1.014 GiB (can include refused allocations).

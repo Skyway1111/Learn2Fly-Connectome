@@ -113,6 +113,9 @@ def test_the_metrics_read_the_stream_by_label() -> None:
     })  # fmt: skip
     wide = table.pivot_table(index="seed", columns=["label", "cue"], values="value")
     got = benchmark.metrics(wide, load, novel)
+    flat = wide.copy()
+    flat.columns = flat.columns.to_flat_index()
+    np.testing.assert_equal(benchmark.metrics(flat, load, novel), got)
     assert got["acquisition"] == 2.0
     assert got["discrimination"] == 1.5
     assert got["lure"] == 0.25
@@ -222,6 +225,35 @@ def test_a_probe_ending_at_its_head_reads_what_the_whole_trial_reads(
         runner.trial("probe", "probe", stream="parity", whole=whole)
         rows.append(runner.frame())
     pd.testing.assert_frame_equal(rows[0], rows[1])
+
+
+def test_probe_memory_budget_changes_batching_without_changing_reads(full, monkeypatch):
+    circ = conditioning.circuit(full)
+    rule = plasticity.Rule.new(learning.comps(full, circ), 2)
+    cells = learning.cue_cells(circ)
+    runner = learning.Runner(circ, reflexes.PARAMS, 2, rule, cells, circ.dans, learning.RECORD, "probe")
+    runner.brain.run(1000.)
+    runner.mark()
+    code = benchmark.Codes({}, {}, {"a": cells[::2], "b": cells[1::2]}, {})
+    fork, widths, rows = runner.fork, [], []
+
+    def counted(branches):
+        widths.append(branches)
+        fork(branches)
+
+    monkeypatch.setattr(runner, "fork", counted)
+    for budget, expected in ((1 << 30, [2]), (2 * rule.fork_nbytes, [1, 1])):
+        monkeypatch.setattr(benchmark, "PROBE_BYTES", budget)
+        runner.brain.restore(runner.snapshot)
+        runner.rows, runner.trials = [], runner.pre_trials
+        widths.clear()
+        rows.append(benchmark.run(runner, [benchmark.Step("probe", ("a", "b"), "budget")], code, {}, None))
+        assert widths == expected
+    # These diagnostics summarize the whole batch, so compare their global extrema separately.
+    for end in ("min", "max"):
+        assert getattr(rows[0][f"strength_{end}"], end)() == getattr(rows[1][f"strength_{end}"], end)()
+    stats = list(runner.extremes(rule))
+    pd.testing.assert_frame_equal(rows[0].drop(columns=stats), rows[1].drop(columns=stats), check_exact=True)
 
 
 def test_a_share_counts_the_outcome_s_compartments_on_both_cells() -> None:

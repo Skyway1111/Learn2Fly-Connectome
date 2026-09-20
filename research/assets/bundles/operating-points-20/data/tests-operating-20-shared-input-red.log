@@ -1,0 +1,17 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_host_input_budget_counts_shared_light_once _______________
+
+    def test_host_input_budget_counts_shared_light_once():
+        light = lif.Stimulus(np.array([0, 1]), 0., 0., 10., conductance_ns=1.)
+        _, drive = lif.drive([light, light], 100, .1)
+>       assert lif.input_bytes([light, light], 100, replicas=3) == 3 * 101 * 8 + drive.nbytes
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: input_bytes() got an unexpected keyword argument 'replicas'
+
+tests\test_lif.py:215: TypeError
+=========================== short test summary info ===========================
+FAILED tests/test_lif.py::test_host_input_budget_counts_shared_light_once - T...
+1 failed, 40 deselected in 2.88s
+Windows peak job counter: 1.049 GiB (can include refused allocations).

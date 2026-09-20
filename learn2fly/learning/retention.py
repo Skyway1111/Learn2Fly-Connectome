@@ -75,7 +75,7 @@ class Runner(interference.Runner):
         """TONIC on every KC and DAN, `weak_hz` in place of TONIC's rate off the cued cells."""
         rates = np.zeros(n)
         rates[comp.kcs] = TONIC["kc_hz"]
-        rates[comp.dans] = TONIC["dan_hz"]
+        rates[comp.dans] = TONIC["dan_hz"] if learning.BOUNDARY is None else 0.
         if self.weak_hz:
             rates[self.weak_cells] = self.weak_hz
         return [replace(s, driven=True) for s in lif.background(rates, stims, ms)] + list(stims)

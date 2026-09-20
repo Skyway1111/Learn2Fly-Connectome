@@ -1,0 +1,30 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=268ba41bff051380 graph=80d3235f83c14b64 rules=d0f3982f50ca4cf7
+reward: original three post-snapshot trials complete
+zero light: original three post-snapshot trials complete
+        observable  reward_minus_zero        lo        hi  n
+A-cued logw MBON05          -0.051522 -0.054321 -0.048649 12
+A-cued logw MBON11          -0.000025 -0.000064  0.000005 12
+      d A acquired           0.093104  0.025660  0.159606 12
+    d lure after A           0.253833  0.144432  0.361174 12
+                         trial  seed   pc MBON05   pc MBON11   y MBON05   y MBON11         d
+branch     label                                                                            
+reward     A acquired      5.0   5.5  351.599714  815.077705  14.083333  21.583333 -0.599124
+           A reward        3.0   5.5  357.562698  825.497087  17.750000  25.666667 -0.818487
+           lure after A    4.0   5.5  346.126565  818.546476  15.250000  23.250000 -0.651576
+zero light A acquired      5.0   5.5  356.947359  814.115358  14.666667  21.000000 -0.692227
+           A reward        3.0   5.5  356.005483  825.071798  17.583333  25.666667 -0.799754
+           lure after A    4.0   5.5  351.958689  817.025255  17.333333  22.833333 -0.905409
+                         roi_before       roi  log_write    factor
+branch     label                                                  
+reward     A acquired      3.155930  3.156524   0.000188  0.959442
+           A reward        3.312044  3.156678  -0.048073  0.958920
+           lure after A    3.149614  3.150135   0.000166  0.958263
+zero light A acquired      3.312355  3.312773   0.000126  0.999374
+           A reward        3.312044  3.312320   0.000083  0.998661
+           lure after A    3.312224  3.312594   0.000112  0.999485
+Reward fork versus original stream prefix, largest absolute read gap 0
+Unfitted same-state control, no punishment, wall 152.743s
+Windows peak job counter: 6.481 GiB (can include refused allocations).

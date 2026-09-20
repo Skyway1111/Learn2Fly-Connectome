@@ -1,0 +1,4 @@
+Starting tests-operating-20-complete
+{'gate': 'tests-operating-20-complete', 'exit': 0, 'wall_s': 654.4090989000033}
+Starting conditioning-20
+{'gate': 'conditioning-20', 'exit': 0, 'wall_s': 37.845527099998435}

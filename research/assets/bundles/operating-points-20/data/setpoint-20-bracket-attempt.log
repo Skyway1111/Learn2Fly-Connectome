@@ -1,0 +1,66 @@
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+APL a/b: CA 5.25856, other 28.29779 contacts/cell
+APL a'/b': CA 5.46906, other 59.25180 contacts/cell
+APL g: CA 10.96594, other 47.11889 contacts/cell
+Native KC frame: Chen rest, reset and starting thresholds; 60 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=51d07c95b117b5e1 rules=a888180586e805b6
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=7cb2aea7cdadbfd7 rules=a888180586e805b6
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=84ea911ad62d9b64 rules=a888180586e805b6
+Native KC frame: Chen rest, reset and starting thresholds; 60 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=51d07c95b117b5e1 rules=7397c81c68ba03a4
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=7cb2aea7cdadbfd7 rules=7397c81c68ba03a4
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=84ea911ad62d9b64 rules=7397c81c68ba03a4
+Native KC frame: Chen rest, reset and starting thresholds; 60 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=51d07c95b117b5e1 rules=761633cc361d1f48
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=7cb2aea7cdadbfd7 rules=761633cc361d1f48
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=f030b8a3209eecfc graph=84ea911ad62d9b64 rules=761633cc361d1f48
+Fig 5D is outside the declared E_I bracket; closest end retained, miss named
+apl wall 9.11s; no punishment
+   e_i_mv    dip_mv
+    -72.7 -11.80730
+    -78.4 -15.27543
+   -109.3 -34.09570
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     1   a/b      0.03912    0.06       0.05946
+  offset-uniform     1 a'/b'      0.44996    0.06       0.39906
+  offset-uniform     1     g      0.00000    0.06       0.06000
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     2   a/b      0.05896    0.06       0.05036
+  offset-uniform     2 a'/b'      0.06027    0.06       0.06668
+  offset-uniform     2     g      0.00179    0.06       0.05884
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     3   a/b      0.03889    0.06       0.02843
+  offset-uniform     3 a'/b'      0.03556    0.06       0.04082
+  offset-uniform     3     g      0.00832    0.06       0.05432
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     4   a/b      0.04349    0.06       0.02123
+  offset-uniform     4 a'/b'      0.03815    0.06       0.03348
+  offset-uniform     4     g      0.01674    0.06       0.04652
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     5   a/b      0.04680    0.06       0.01739
+  offset-uniform     5 a'/b'      0.04200    0.06       0.02665
+  offset-uniform     5     g      0.02607    0.06       0.03790
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     6   a/b      0.04944    0.06       0.01514
+  offset-uniform     6 a'/b'      0.04685    0.06       0.02084
+  offset-uniform     6     g      0.03420    0.06       0.03105
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     7   a/b      0.05144    0.06       0.01330
+  offset-uniform     7 a'/b'      0.05377    0.06       0.01820
+  offset-uniform     7     g      0.03989    0.06       0.02586
+             arm  pass class  probability  target  per_cell_mae
+  offset-uniform     8   a/b      0.05379    0.06       0.01236
+  offset-uniform     8 a'/b'      0.05433    0.06       0.01452
+  offset-uniform     8     g      0.04405    0.06       0.02212
+offset-uniform a/b: value quantiles [ 2.2         3.65833333 16.78333333 22.84583333 29.90833333]; PN-synapse Spearman 0.72811; threshold mean -23.6797; Inada -39.0
+offset-uniform a'/b': value quantiles [ 2.1        15.49166667 24.575      30.6        40.        ]; PN-synapse Spearman 0.58612; threshold mean -20.6068; Inada -44.0
+offset-uniform g: value quantiles [11.2        11.2        16.2        21.825      29.74166667]; PN-synapse Spearman 0.72590; threshold mean -19.7195; Inada -36.0
+           arm  pass class  probability  target  per_cell_mae
+  offset-class     1   a/b      0.03912   0.041       0.04934
+  offset-class     1 a'/b'      0.44996   0.107       0.36487
+  offset-class     1     g      0.00000   0.023       0.02300
+           arm  pass class  probability  target  per_cell_mae
+  offset-class     2   a/b      0.04528   0.041       0.03949
+  offset-class     2 a'/b'      0.09418   0.107       0.10262
+  offset-class     2     g      0.00032   0.023       0.02280

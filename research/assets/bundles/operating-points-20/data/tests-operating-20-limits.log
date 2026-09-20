@@ -1,0 +1,7 @@
+Limits: 0.1 GiB job commit, 0 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Peak job commit: 0.136 GiB.
+Limits: 0.1 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Peak job commit: 0.136 GiB.
+Not started: keeping 1e+06 GiB of system RAM available.
+...
+3 passed in 0.30s

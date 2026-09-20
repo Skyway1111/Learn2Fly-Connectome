@@ -1,0 +1,82 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________ test_session_shares_whole_experience_raster _________________
+
+fan_in = <function _fan_in at 0x000001E44D8E21F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001E45A096520>
+
+    def test_session_shares_whole_experience_raster(
+        fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import weakref  # noqa: PLC0415 - verify uploaded inputs are released
+    
+        from learn2fly.core import parallel, session  # noqa: PLC0415 - the session's backend
+    
+        c = fan_in([10.0])
+        captured, released_cache = [], []
+        monkeypatch.setattr(session, "_HOST_RASTER_BYTES", 1, raising=False)
+        monkeypatch.setattr(parallel, "release_gpu_cache", lambda: released_cache.append(True), raising=False)
+    
+        def draw(*args: object) -> tuple:
+            assert released_cache == [True], "idle GPU cache retained before large CPU input draw"
+            ptr = np.zeros(P.steps(lif.baseline_ms(c, P) + 5.0) + 1, np.int64)
+            captured.append(weakref.ref(ptr))
+            return ptr, np.empty(0, np.int32), np.zeros(c.n, bool)
+    
+        monkeypatch.setattr(lif, "_raster", draw)
+        prepare, launch = parallel.prepare, parallel.launch
+    
+        def shared(c: connectome.Connectome, runs: list[lif.Run], *args: object, **kwargs: object) -> object:
+            assert np.shares_memory(runs[0].force_ptr, captured[0]())
+            return prepare(c, runs, *args, **kwargs)
+    
+        def released(*args: object, **kwargs: object) -> object:
+            assert captured[0]() is None, "uploaded host raster retained during device launch"
+            return launch(*args, **kwargs)
+    
+        monkeypatch.setattr(parallel, "prepare", shared)
+        monkeypatch.setattr(parallel, "launch", released)
+>       session.Session(c, P, [0]).run(5.0)
+
+tests\test_gpu.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+learn2fly\core\session.py:91: in run
+    rasters = list(pool.map(
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py:639: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py:311: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py:443: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py:395: in __get_result
+    raise self._exception
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\thread.py:86: in run
+    result = ctx.run(self.task)
+             ^^^^^^^^^^^^^^^^^^
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\thread.py:73: in run
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+learn2fly\core\session.py:92: in <lambda>
+    lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (2, [], 10050, 0.1, 0), @py_assert2 = [True], @py_assert1 = False
+@py_format4 = '[] == [True]\n~\n~Right contains one more item: True\n~Use -v to get more diff'
+
+    def draw(*args: object) -> tuple:
+>       assert released_cache == [True], "idle GPU cache retained before large CPU input draw"
+E       AssertionError: idle GPU cache retained before large CPU input draw
+E       assert [] == [True]
+E         
+E         Right contains one more item: True
+E         Use -v to get more diff
+
+tests\test_gpu.py:86: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_gpu.py::test_session_shares_whole_experience_raster - Asser...
+1 failed, 25 deselected in 1.90s
+Windows peak job counter: 1.320 GiB (can include refused allocations).

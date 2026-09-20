@@ -1,0 +1,59 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=ab8609dedc496dd0 graph=216ce13a27a6ae96 rules=d2ac2be5eeb66fd2
+PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+input resistance: 12 recorded families (lif.R_IN) read their recording; every other cell R_X_N / input synapses at the geometric mean R x N 4294.6348 GOhm.syn (4294.63 pinned), RMS log10 error 0.313
+  GF             75 MOhm at    18368 input synapses, R x N 1377.56 GOhm.syn
+  PN DM1        598 MOhm at    12876 input synapses, R x N 7699.55 GOhm.syn
+  KC          10000 MOhm at      514 input synapses, R x N 5140.00 GOhm.syn
+  APL           120 MOhm at   117013 input synapses, R x N 14041.56 GOhm.syn
+  T4           5280 MOhm at      246 input synapses, R x N 1298.88 GOhm.syn
+  HS            205 MOhm at    18242 input synapses, R x N 3739.61 GOhm.syn
+  E-PG         2300 MOhm at     4350 input synapses, R x N 10005.00 GOhm.syn
+  P-EN1        2520 MOhm at     2254 input synapses, R x N 5680.08 GOhm.syn
+  P-EN2        3300 MOhm at     1828 input synapses, R x N 6030.75 GOhm.syn
+  MBON-a3       926 MOhm at     6028 input synapses, R x N 5581.93 GOhm.syn
+  DNp03         281 MOhm at     9382 input synapses, R x N 2636.48 GOhm.syn
+  LN           2000 MOhm at     1050 input synapses, R x N 2099.00 GOhm.syn
+
+  gate on 6 seeds, held-out on 3, waveform on 24, propagation on 6
+
+                  gate checks failed           held-out BA          GF R2 r/v 40   LC4 decay ms r/v 20        propagation BA              Spearman           IS-P misses   picrotoxin censored          E-PG ignites         P-EN2 ignites  LC4 decay recorded
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\physiology.py", line 108, in <module>
+    sys.exit(main(args.seeds, candidate=args.candidate))
+             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\physiology.py", line 85, in main
+    return scorecard(c, seeds, t0)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\physiology.py", line 96, in scorecard
+    r = evaluate(c, reflexes.PARAMS, seeds)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\physiology.py", line 45, in evaluate
+    heldout.summary(heldout.score(c, p, seed))["mean"] for seed in range(HELDOUT_SEEDS)
+                    ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\heldout.py", line 54, in score
+    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
+                                                             ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\parallel.py", line 99, in run_many
+    return _run_gpu(jobs, batch)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\parallel.py", line 209, in _run_gpu
+    got = gpu.run_many(runs[0].c, runs, precision=PRECISION)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\gpu.py", line 435, in run_many
+    host_bytes = sum(lif.input_bytes(j.stimuli, j.p.steps(j.duration_ms + lif.baseline_ms(c, j.p)))
+                     for j in jobs)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\gpu.py", line 435, in <genexpr>
+    host_bytes = sum(lif.input_bytes(j.stimuli, j.p.steps(j.duration_ms + lif.baseline_ms(c, j.p)))
+                                                                          ~~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 566, in baseline_ms
+    inhibitory, excitatory = slow_routes(c)
+                             ~~~~~~~~~~~^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 724, in slow_routes
+    routed(c)
+    ~~~~~~^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 707, in routed
+    fast, slow = np.ones(c.post.size, np.float32), np.zeros(c.post.size, np.float32)
+                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\numpy\_core\numeric.py", line 232, in ones
+    a = empty(shape, dtype, order, device=device)
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 97.5 MiB for an array with shape (25563197,) and data type float32
+Windows peak job counter: 8.063 GiB (can include refused allocations).

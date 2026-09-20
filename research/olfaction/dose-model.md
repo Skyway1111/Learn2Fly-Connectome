@@ -7,6 +7,13 @@ Step 11's first paragraph, run for step 7's odour-driven rows. Instruments: `bui
 tenfold scaling step 6 carried in
 [the odour bank](../mushroom-body/odour-representation.md#the-odour-bank).
 
+Step 20's explicit front-end arm uses Olsen's Eq 2 with the same receptor dose curves.
+The lateral term sums Hallem's 24 receptors at `10.63 * sum(r) / 190`. Untested receptor
+pairs remain NaN for statistics and receive DoOR's SFR drive in simulations. A glomerulus
+without a recorded SFR retains the declared 4.6 Hz PN boundary. The reference arm keeps
+Eq 1 and zero imputation. [Operating points](../mushroom-body/operating-points.md) owns the
+measurements, mask counts, and limits of this comparison.
+
 ## The source
 
 Observation, Hallem and Carlson 2006 Table S2, Cell's supplement `mmc1.pdf` page 5. Twenty-four

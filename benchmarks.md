@@ -5,6 +5,125 @@ and kernel semantics they ran under are in the
 [simulation reference](docs/simulation/state-and-integration.md).
 Documentation changes do not constitute new performance measurements.
 
+Step 20 GPU instruments, 2026-09-19. Four KC arms over 96 odours and two trials take
+1,014.61 s for 32 passes. Their held-out banks take 114.09 s and Inada assays 154.12 s.
+The eligibility verification takes 38.14 s for one pass across four frozen arms, 105.45 s
+for the banks, and 146.66 s for Inada. Logs: `data/setpoint-20-converged.log` and
+`data/setpoint-20-eligible.log`. These are campaign budgets, not controlled speedup claims.
+
+On the saved step-20 reference stream, 1,000 bootstrap draws take 2.429 s with MultiIndex
+columns and 1.230 s with flat tuple keys, 1.975x faster in one process. All 19 summaries
+match exactly. The full 10,000-draw check takes 9.832 s and matches every saved value and
+interval exactly. Evidence: `data/operating-20-summary-parity.log` and
+`data/operating-20-summary-full-parity.log`.
+
+Dense input draws use 32 MiB slabs and at most two workers, preserving the NumPy random
+stream exactly. Six 120 s draws for 800 cells, one at 1,000 Hz and the others at 4.6 Hz,
+complete in 12.241 s with a Windows peak job counter of 0.751 GiB under a 2 GiB limit. The old dense
+temporary alone was 7.68 GB per draw. Evidence: `data/operating-20-raster-memory.log`.
+`tests/test_lif.py` proves bounded draws and exact parity for constant and varying rates.
+`tests/test_limited.py` proves the Windows cap includes descendants and reserve preflight
+blocks a job. `data/operating-20-vram-cap.log` verifies allocator rejection above its limit.
+
+`gpu.bucketed` uses sparse GPU time lookup and sorting. For six two-minute inputs with
+5,756,784 events, it takes 4.617 ms versus 224.681 ms for host sorting, with exact output
+parity. Two small inputs take 0.767 versus 0.227 ms, and a 24-run short window takes
+1.713 versus 0.292 ms. Only two offsets per run return to the host.
+Evidence: `data/operating-20-buckets-final.log`, its saved script, and the bounded-download test.
+The teaching census masks neuron types before indexing edges, avoiding a 3.05 GiB string
+array. Its 16 tests pass under the job limit in `data/tests-operating-20-census.log`.
+
+The rule normalizer shares the existing constants allocation. A separate pointer enlarged
+`RuleIn` and caused 8-byte f64 record spills despite leaving that function unchanged.
+Packing the scalar restores the zero-spill gate and CPU/device parity, 36 tests in 173.26 s.
+Evidence: `data/operating-20-register-isolation.log` and `data/tests-operating-20-registers-fixed.log`.
+Simultaneous illumination of 340 DAN cells also exposed a redundant 934 MiB host batch.
+`gpu.prepare` now assembles light conductances in VRAM and preserves CPU/device parity.
+The interrupted final-modulation assay completes in 22.65 s under the 8 GiB job cap.
+Evidence: `data/tests-operating-20-light-memory-green.log`, `data/baseline-20-final-continued.log`.
+Learning scratch caches also initialize on the GPU. Probe forks budget 256 MiB of actual copied
+rule arrays, in addition to the inbox's device limit. The real probe test preserves every
+individual read exactly across batch widths. Batch-wide diagnostics retain their global
+strength extrema. Evidence: `data/tests-operating-20-probe-memory-parity.log`.
+The byte account includes scratch arrays and leaves invariant maps shared. Its tests cover
+both rule families in `data/tests-operating-20-fork-bytes-green.log`.
+Session windows share zero-origin CSR pointers. `gpu._rasters` packs each run directly in
+VRAM and the context retains only parameters and probe metadata. Uploaded host inputs are
+released before launch. Sparse event lookup avoids a full-grid prefix sum. Five resource
+and split-session parity tests pass in 26.01 s, `data/tests-operating-20-lifetime-green.log`.
+Bulk replay processes independent individuals in turn, bounding repeated event arrays.
+Ten coarse-host parity and frozen-control tests pass in 65.35 s,
+`data/tests-operating-20-replay-memory.log`.
+The 24-individual reference-style ten-minute rest completes in 97.250 s, with 22,289,486
+recorded spikes, 3.588 GiB peak GPU allocation, and a 7.796 GiB Windows peak job counter.
+Evidence: `data/operating-20-rest-memory-setpoint-v4.log`. Its non-aversive preflight includes
+a wider discarded probe before the rest, reproducing allocator pressure from the stream.
+Online GPU windows are bounded to 10 s and aligned to delay blocks. Internal windows do
+not add a rule sweep. Ten parity and frozen-control cases pass with the window reduced to
+17.3 ms in the host-parity cases, `data/tests-operating-20-window-green.log`, 52.14 s.
+Releasing a cached 512 MiB GPU allocation lowers private commit from 1.713 to 1.400 GiB
+on this workstation. Both preparation paths release idle GPU cache before estimated host
+pointer and light arrays exceed 256 MiB. Evidence: `data/operating-20-cache-release.log`
+and `data/tests-operating-20-input-budget-green.log`.
+The corrected ten-second modulation assay completes in 34.69 s at 6.795 GiB peak job counter,
+`data/baseline-20-modulation-10s.log`. Online launch revalidation takes 466.64 s and retains
+the calibrated light strengths, `data/baseline-20-online-launch-modulation.log`.
+Finished GPU contexts are released before host output assembly. Multi-window output consumes
+one individual's pieces at a time, and a single window needs no concatenation. Eight CPU/GPU
+session tests pass in 30.84 s, `data/tests-operating-20-output-lifetime-green.log`.
+Independent GPU jobs also release uploaded host inputs. Three lifetime, light-buffer, and
+f64 CPU parity checks pass in 23.42 s, `data/tests-operating-20-batch-lifetime-green.log`.
+The native 24-individual ten-minute rest, with online feedback, returns 141,110,064 spikes
+in 306.111 s. Peak GPU allocation is 3.257 GiB and the Windows peak job counter is 7.442 GiB
+under the 8 GiB cap. Evidence: `data/operating-20-rest-memory-result-v3.log`.
+The complete native naive cohort, 25 odours at 12 individuals, exposes a separate trace peak.
+Budgeting the fork, before/after rule snapshots, and trace buffers brings all 1,200 uncensored
+read rows under the cap at 6.482 GiB, 111.992 s, `data/operating-20-probe-memory.log`.
+The batching regression preserves every individual read exactly. Per-run widening also removes
+the redundant full-batch float64 trace copy while retaining float64 outputs; float32 exactness,
+float64 CPU parity and batching parity pass, `data/tests-operating-20-probe-download-green.log`.
+The middle clamp/light streams take 535.421/508.504 s; the native streams with continuous
+feedback take 1,621.533/1,595.126 s, all at twelve individuals and their twins. Both native
+arms finish at 7.087 GiB peak job counter under the 8 GiB cap. Evidence:
+`data/baseline-20-stream-complete.log`, `data/baseline-20-stream-native.log`, and per-arm budgets.
+The same-state appetitive acquisition control takes 152.743 s at 6.481 GiB peak job counter;
+its rewarded prefix matches the original stream exactly. The four-condition whole-brain
+embedding screen takes 34.176 s at 5.124 GiB. Logs: `data/operating-20-acquisition.log`
+and `data/operating-20-embedding.log`.
+Constructing and measuring one rewired graph at a time, releasing each graph and idle GPU
+cache, completes the six-seed reflex gate and both nulls in 117 s at 6.776 GiB. Biological
+misses remain. Evidence: `data/reflexes-20.log`, `data/operating-20-null-construction-green.log`.
+The 2 GiB GPU inbox budget leaves room for graph, state, and output under the job cap;
+float32 batch-width parity passes in `data/tests-operating-20-inbox-budget.log`.
+Held-out silencing releases each graph before the next condition. Waveform and propagation
+retain reduced outputs rather than all raw runs. Actual-function weak-reference controls
+pass in `data/operating-20-heldout-lifetime-green.log` and `data/operating-20-reduction-green.log`.
+The drug stress test exposed a 1.024 GB host slab padded to the busiest trial's spike count.
+Per-run downloads eliminate that padding. Censoring, float32 exactness, and four bulk-rule
+parity cases pass in 40.13 s at 5.259 GiB, `data/tests-operating-20-record-download-green.log`.
+An isolated eight-trial drug batch passed at 7.341 GiB, but the combined scorecard still
+exceeded its cap. Propagation now reduces at most four trials and releases idle GPU cache.
+Eight saturated E-PG drug trials, after a full-width assay with its graph retained, complete
+in 110.431 s at 6.751 GiB, `data/operating-20-drug-memory.log`.
+The combined scorecard simulates only the seven types contributing its thirteen recorded
+drug pairs. The reference completes in 299 s at 7.021 GiB, `data/physiology-20.log`.
+The 13A scorecard takes 310 s at 7.340 GiB. The native scorecard, including its additional
+six-seed held-out evaluation, takes 1,292.46 s at 7.650 GiB. The standalone six-seed held-out
+run takes 150.50 s including startup, at 6.603 GiB. Logs: `data/physiology-20-candidate.log`,
+`data/baseline-20-scorecard.log`, and `data/heldout-20.log`. These distinct workloads are not speedups.
+Reference teaching launch validation takes 32 s at 4.219 GiB: 10 ms and device hold,
+while 50 ms misses dose and spike bounds, `data/teaching-20-launch.log`.
+The complete 476-test suite passes in 649.79 s at 7.001 GiB, with 28 Brian2 dependency
+deprecations, `data/tests-operating-20-complete.log`. The earlier aggregate attempt exhausted
+commit after GPU tests; its first failing CPU test passes alone at 3.159 GiB. Test-module
+teardown now collects released objects and returns unused CUDA allocations. No assertion changed.
+The frozen conditioning gate completes in 34 s at 5.909 GiB: its pins match, paired and
+unpaired reads agree, and no trial censors, `data/conditioning-20.log`.
+A one-brain 600 s learned-rest control takes 509.113 s at 2 ms host updates, 171.221 s at
+10 ms, 47.397 s online on device, and 30.522 s with coarse replay. These update schedules
+produce distinct trajectories, so their timing ratios are not equivalence speedups.
+Evidence: `data/operating-20-rest-feedback.log`, peak job counter 6.882 GiB.
+
 Machine: 16 cores, 32 GB RAM, Python 3.14, numba 0.64. Full traced MaleCNS graph, 165,122 neurons,
 25,563,197 edges, dt 0.1 ms.
 

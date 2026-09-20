@@ -1,0 +1,102 @@
+[
+  {
+    "gate": "baseline-20-summaries",
+    "exit": 0,
+    "wall_s": 52.619121200004884
+  },
+  {
+    "gate": "operating-20-acquisition",
+    "exit": 0,
+    "wall_s": 156.57224470000074
+  },
+  {
+    "gate": "operating-20-embedding",
+    "exit": 0,
+    "wall_s": 38.41206509999756
+  },
+  {
+    "gate": "reflexes-20",
+    "exit": 1,
+    "wall_s": 88.66022849999717
+  },
+  {
+    "gate": "reflexes-20",
+    "exit": 75,
+    "wall_s": 91.20916959999886
+  },
+  {
+    "gate": "reflexes-20",
+    "exit": 1,
+    "wall_s": 119.53620979999687
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 1,
+    "wall_s": 32.28110630000447
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 1,
+    "wall_s": 38.34764419999556
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 1,
+    "wall_s": 177.34921300000133
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 1,
+    "wall_s": 178.73548440000013
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 1,
+    "wall_s": 187.7209412999946
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 15,
+    "wall_s": 513.6749687999982
+  },
+  {
+    "gate": "physiology-20",
+    "exit": 0,
+    "wall_s": 302.60614959999657
+  },
+  {
+    "gate": "physiology-20-candidate",
+    "exit": 0,
+    "wall_s": 313.71248000000196
+  },
+  {
+    "gate": "heldout-20",
+    "exit": 0,
+    "wall_s": 150.49997049999365
+  },
+  {
+    "gate": "baseline-20-scorecard",
+    "exit": 0,
+    "wall_s": 1308.670044599996
+  },
+  {
+    "gate": "teaching-20-launch",
+    "exit": 1,
+    "wall_s": 35.12357990000601
+  },
+  {
+    "gate": "tests-operating-20-complete",
+    "exit": 1,
+    "wall_s": 528.161835299994
+  },
+  {
+    "gate": "tests-operating-20-complete",
+    "exit": 0,
+    "wall_s": 654.4090989000033
+  },
+  {
+    "gate": "conditioning-20",
+    "exit": 0,
+    "wall_s": 37.845527099998435
+  }
+]

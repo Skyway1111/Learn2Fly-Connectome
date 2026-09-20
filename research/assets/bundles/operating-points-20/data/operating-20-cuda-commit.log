@@ -1,0 +1,5 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+before RSS GiB 0.6682243347167969 private GiB 1.2691192626953125 job peak GiB 1.270355224609375 GPU allocated GiB 0.0
+first 512 MiB RSS GiB 0.6902999877929688 private GiB 1.9798240661621094 job peak GiB 1.9809989929199219 GPU allocated GiB 0.5
+second 512 MiB RSS GiB 0.6902999877929688 private GiB 2.4808006286621094 job peak GiB 2.481975555419922 GPU allocated GiB 1.0
+Windows peak job counter: 2.482 GiB (can include refused allocations).

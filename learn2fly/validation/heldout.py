@@ -37,6 +37,7 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
         return len(jobs) - 1
 
     control = {hz: job(c, 1000, Stimulus(sugar, hz, 200, 800)) for hz in (20, 100)}
+    quiet = {}
     plan = []  # (row, readout, run, control run or None, threshold on the ratio)
     for row in load().itertuples():
         types, readout = c.select(list(row.types)), c.select(list(row.readout))
@@ -44,14 +45,26 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
             k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600, driven=True))
             plan.append((row, readout, k, None, None))
         elif row.assay == "required":
-            k = job(c.silenced(types), 1000, Stimulus(sugar, 100, 200, 800))
+            k = job(c, 1000, Stimulus(sugar, 100, 200, 800))
+            quiet[k] = types
             plan.append((row, readout, k, control[100], REQUIRED_BELOW))
         else:  # ir94e: the types fire on top of sugar at the condition's rate
             hz = 20 if "20 Hz" in row.condition else 100
             drive = Stimulus(types, DRIVE_HZ["ir94e"], 200, 800, driven=True)
             k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
             plan.append((row, readout, k, control[hz], HALVED_BELOW))
-    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
+    spikes = [None] * len(jobs)
+    intact = [k for k in range(len(jobs)) if k not in quiet]
+    for start in range(0, len(intact), BATCH):
+        indices = intact[start:start+BATCH]
+        for k, result in zip(indices, parallel.run_many([jobs[k] for k in indices]), strict=True):
+            spikes[k] = result
+    parallel.release_gpu_cache()
+    for k, cells in quiet.items():
+        graph = c.silenced(cells)
+        spikes[k] = parallel.run_many([jobs[k]._replace(c=graph)])[0]
+        del graph
+        parallel.release_gpu_cache()
     if any(s.censored for s in spikes):
         msg = f"seed {seed}: a held-out run past a cap"
         raise OverflowError(msg)

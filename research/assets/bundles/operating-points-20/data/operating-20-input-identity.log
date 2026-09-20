@@ -1,0 +1,10 @@
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+20-front-offset-uniform-39ef608325be6bd0-g0.0565.json 4610c13728f276b8 -> 31a12e8e9f6fd7e3
+20-front-offset-class-39ef608325be6bd0-g0.0565.json 4610c13728f276b8 -> 31a12e8e9f6fd7e3
+20-front-scale-uniform-39ef608325be6bd0-g0.0565.json 4610c13728f276b8 -> 31a12e8e9f6fd7e3
+20-front-scale-class-39ef608325be6bd0-g0.0565.json 4610c13728f276b8 -> 31a12e8e9f6fd7e3
+20-boundary.json 2f65c1fbfb7379b1 -> f04936255cc1e389
+20-level.json 2f65c1fbfb7379b1 -> f04936255cc1e389
+20-rest.json 2f65c1fbfb7379b1 -> f04936255cc1e389
+20-ns.json 2f65c1fbfb7379b1 -> f04936255cc1e389
+All legacy signatures verified. Calibration values unchanged; input identity now covers source values and resolved routes.

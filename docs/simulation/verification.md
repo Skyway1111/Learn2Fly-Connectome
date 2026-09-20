@@ -4,6 +4,35 @@ Run commands from the repository root. `data/` is local and ignored by Git.
 Builders can download sources or overwrite derived targets. Inspect their inputs before a rebuild.
 Historical runtimes and completed checks are in [benchmarks](../../benchmarks.md).
 
+On this Windows workstation, run long jobs through `core.limited`, one heavy job at a time:
+`python -m learn2fly.core.limited -- -u -m pytest tests`.
+Replace `pytest tests` with the module and arguments from the tables below.
+The defaults cap the entire job's committed memory at 8 GiB, reduced to the available
+headroom before launch. They keep 8 GiB of system RAM available and permit up to 10 GiB
+in the GPU allocator, also leaving 2 GiB of currently free VRAM.
+Two workers prepare spike inputs or run CPU simulations, with two native compute threads each.
+Snapshot probes budget 256 MiB for the fork, read snapshots, and trace buffers, with at least
+one cue per batch. Large cue banks split into smaller forks. Neural, light, and learning scratch buffers stay in VRAM.
+The GPU inbox budget is 2 GiB. Validation reduces completed traces and spike batches before
+starting the next batch (at most four raw propagation trials); silenced and rewired graphs
+are constructed and measured one at a time. Spike downloads use each run's actual count.
+Four-run propagation batches permit the 20-million-spike per-run ceiling. Historical wider
+batches shared a smaller per-run recording budget. Changed censoring or partial responses
+under these ceilings cannot alone establish better biological stability.
+Online GPU experiences use windows of at most 10 s, aligned to delay blocks. They preserve
+one input draw and carry neural and learning state across windows without extra rule sweeps.
+`--ram-gb`, `--reserve-gb`,
+`--vram-gb`, and `--workers` precede `--`. Reserve exhaustion stops the job with exit 75.
+The Windows job includes child processes. GPU limits cover PyTorch allocations, not driver
+overhead. The runner uses the installed `pywin32` and `psutil` packages.
+Windows' peak job counter can include refused allocations. It is not peak resident RAM.
+On this WDDM machine, GPU allocations also charge private commit. The job cap can therefore
+reject a CUDA allocation despite free VRAM. Keep the cap and reduce batch size.
+Before estimated host spike-pointer and light arrays exceed 256 MiB, both preparation paths
+return idle GPU allocations. Session replicas share each light trace and have separate pointers.
+Independent test modules collect released objects and return unused CUDA allocations at
+teardown, so later CPU tests can reuse the job's memory budget.
+
 ## Required checks by change
 
 | Change | Check | Acceptance |

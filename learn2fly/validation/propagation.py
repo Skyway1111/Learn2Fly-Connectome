@@ -74,10 +74,8 @@ THRESHOLD = 0.4557
 SWEEP = (0.5, 1.0, 2.0, 4.0)
 SCORED = 20  # the pulse count the calls and the ranks are read at
 DOSE = (5, 10)  # pulse counts read against SCORED for the dose response
-# Runs per launch: an E-PG train ignites the network on some seeds, 500k spikes in a run, and
-# gpu.RECORD_BUDGET splits evenly over a launch, so 64 gives each run the 2M cap.
-BATCH = 64
-# network Hz over a run's last 500 ms above this: the brain did not come back
+# Retained runs before reduction; the device inbox may split these into smaller launches.
+BATCH = 4
 
 
 def design() -> pd.DataFrame:
@@ -131,6 +129,7 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
 ) -> pd.DataFrame:  # fmt: skip
     """Per run (pre type, pulse count, seed): every post type's spikes per cell, network Hz."""
     model_identity.print_identity(c, p)
+    parallel.release_gpu_cache()
     # A censored run's counts are read to its cap and flagged; its network rate is over the
     # 500 ms before the cap.
     idx = cells(c)
@@ -139,13 +138,16 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
         lif.Job(c, p, train_end(n) + AFTER_MS, train(idx[pre], n, spikes_per_pulse), seed)
         for pre, n, seed in plan
     ]
-    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
-    everyone = np.arange(c.n)
+    everyone = np.flatnonzero(~c.neurons["class"].eq("boundary"))
     rows = []
-    for (pre, n, seed), s in zip(plan, spikes, strict=True):
-        end = float(s.t_ms.max()) if s.censored and s.t_ms.size else train_end(n) + AFTER_MS
-        net = s.rate(everyone, end - 500, end)
-        rows += [(pre, post, n, seed, respond(s, idx[post], n), net, s.censored) for post in TYPES]
+    for k in range(0, len(jobs), BATCH):
+        spikes = parallel.run_many(jobs[k : k + BATCH])
+        for (pre, n, seed), s in zip(plan[k : k + BATCH], spikes, strict=True):
+            end = float(s.t_ms.max()) if s.censored and s.t_ms.size else train_end(n) + AFTER_MS
+            net = s.rate(everyone, end - 500, end)
+            rows += [(pre, post, n, seed, respond(s, idx[post], n), net, s.censored) for post in TYPES]
+        del spikes, s
+        parallel.release_gpu_cache()
     return pd.DataFrame(
         rows, columns=["pre", "post", "pulses", "seed", "spikes", "net_hz", "censored"]
     )
@@ -362,9 +364,9 @@ def evaluate(
     value = readout(mat.loc[keyed(w), ("mean", SCORED)].to_numpy())
     call, sig = value[keep] > THRESHOLD, truth.signif1.to_numpy()[keep]
     is_p = (w.pre == "IS-P").to_numpy()[keep]
-    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, pres, (DRUG_PULSES,),
-                           list(range(seeds))))  # fmt: skip
     drug_pairs = rec[rec.condition == "picrotoxin"]
+    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, sorted(set(drug_pairs.pre)), (DRUG_PULSES,),
+                           list(range(seeds))))  # fmt: skip
     censored = picro.loc[keyed(drug_pairs), ("censored", DRUG_PULSES)].to_numpy()
     return {
         "ba": balanced_accuracy(call, sig),

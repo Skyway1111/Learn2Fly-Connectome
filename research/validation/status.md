@@ -2,7 +2,14 @@
 
 ## Model configuration
 
-The current scientific baseline is the model recorded after PN step 3 on 2026-09-14.
+[Step 20](../mushroom-body/operating-points.md) implements KC homeostasis, calyx-only APL input,
+native membrane boundaries, and exact fixed-raster resting points. DPM's sourced GABA override
+is adopted. The other replacements remain explicit candidates: all four KC arms miss held-out
+Inada constraints, and both native stream arms miss acquisition and discrimination criteria.
+A same-state reward control establishes a real write and a positive A response, but a larger
+lure response. These results do not establish continual learning or a validated native model.
+
+The comparison baseline retains the operating parameters recorded after PN step 3.
 `reflexes.PARAMS` uses `lif.NETWORK_GAIN = 0.0565`. The ORN route has gain 0.07844,
 approximately 1.388 times the network gain. Its fast resource uses effective release
 0.2243 and recovery 3,507 ms, with the second excitatory component retained.
@@ -28,7 +35,7 @@ owns the bounded form; [tonic writing](../learning/tonic-writing.md) owns the tr
 and its candidates. Full PN cable, reduced alternatives, and graded optic-lobe models remain
 separate probes.
 
-The learning circuit is frozen at that same model: `conditioning.FROZEN` on
+The original learning-circuit record uses `conditioning.FROZEN` on
 `kenyon.mushroom_body`, code `4a0fc893834a3ea2`, graph `27e368cac915e7ba`, rules
 `be682e39761d9f37`. [Circuit baseline](../learning/circuit-baseline.md) records its census,
 range, and limits; step 2 reproduced the graph and rule hashes before its rule entered. The
@@ -37,35 +44,48 @@ step-2 fit, interval scans, receptor arms, and Hige transfers are the
 
 ## Latest combined physiology record
 
-Evidence: [physiology-step3.log](../../data/physiology-step3.log), 386 s wall time.
-The run records revision `0b6084e6ff0f329b49e5054b3c4e27ad88db896b+dirty`, code hash
-`e704177e76a8219b`, graph hash `58341e48b057d6d5`, and rule hash `24e4731c7d3c314e`.
-The log also prints identities for benchmark-specific derived configurations.
+All three step-20 scorecards run at source hash `dc17bc520625b062`.
+Evidence: [reference](../../data/physiology-20.log),
+[13A candidate](../../data/physiology-20-candidate.log),
+[native candidate](../../data/baseline-20-scorecard.log), and
+[six-seed held-out assays](../../data/heldout-20.log). Each log prints its graph and rule identities.
+The reference retains the default operating parameters with the sourced DPM correction.
+The 13A candidate changes KC-to-MBON level to 6.381 and APL-to-MBON strength to 0.5.
 
-| Measurement | Step 3 | Earlier 15a phase B |
-|---|---:|---:|
-| Failed gate checks, summed across six seeds | 17 | 6 |
-| Shiu held-out balanced accuracy | 0.516 | 0.551 |
-| GF waveform R2, r/v 40 | 0.52 | 0.51 |
-| LC4 decay, ms, recorded reference 9 | 10 | 9 |
-| Propagation balanced accuracy | 0.723 | 0.699 |
-| Propagation Spearman correlation | 0.529 | 0.475 |
-| IS-P misses | 3 | 3 |
-| Picrotoxin censored | 6 of 6 | 6 of 6 |
-| E-PG/P-EN2 train ignition | 0% / 0% | 0% / 0% |
+| Measurement | Historical step 14 | Current reference | 13A candidate | Native candidate |
+|---|---:|---:|---:|---:|
+| Failed gate checks, summed across six seeds | 17 | 17 | 17 | 14 |
+| Shiu held-out balanced accuracy, three seeds | 0.522 | 0.530 | 0.530 | 0.524 |
+| GF waveform R2, r/v 40 | 0.52 | 0.52 | 0.52 | 0.527 |
+| LC4 decay, ms, recorded reference 9 | 10 | 10 | 10 | 10 |
+| Propagation balanced accuracy | 0.723 | 0.723 | 0.723 | 0.699 |
+| Propagation Spearman correlation | 0.529 | 0.529 | 0.529 | 0.497 |
+| IS-P misses | 3 | 3 | 3 | 3 |
+| Picrotoxin recorded pairs censored | 6 | 6 | 6 | 13 |
+| E-PG/P-EN2 train ignition | 0% / 0% | 0% / 0% | 0% / 0% | 0% / 0% |
 
-The held-out set lost Fdg's contested required row on 2026-09-19 and holds 113 conditions. At
-the step-14 model it reads 0.530 on five of six seeds and 0.510 on one
-([held-out assays](heldout.md)).
+The current held-out set has 113 conditions after removing Fdg's contested required row.
+The reference reads 0.530 on five seeds and 0.510 on one, mean approximately 0.527.
+Historical comparisons include that mapping change; the higher three-seed mean does not
+isolate a DPM effect. Propagation's four-run batches allow 20 million spikes per run,
+above historical batch-dependent ceilings. Changed censored responses alone cannot establish
+improved stability. The thirteen recorded drug pairs retain their observations and seeds.
 
-The 17 failures are six weak-sugar failures, six odor-PN-peak failures, one network-return
+The native candidate uses E 27.5, the calyx APL split, the frozen offset-class thresholds,
+and signed membrane boundaries. Its six-seed held-out mean is 0.54781. Propagation accuracy
+and correlation fall, and every recorded drug pair censors. These regressions keep it an
+explicit candidate. The inhibitory residuals' GABA pharmacology is assumed, not identified.
+This transfers frozen parameters under historical whole-brain inputs, which omit the learning
+protocol's KC tonic. It does not validate the bounded circuit's native resting state globally;
+[the operating-point record](../mushroom-body/operating-points.md) holds the matched-context control.
+
+The reference's 17 failures are six weak-sugar failures, six odor-PN-peak failures, one network-return
 failure, and four MN9-return failures. Four distinct checks fail at least once, so 13 of
 17 checks pass on every seed. This is not 17 failures in a single trial.
 
-The graph supports low unstimulated network activity and strong-sugar MN9 activation.
+The reference graph supports low unstimulated network activity and strong-sugar MN9 activation.
 It does not yet reproduce the required resting physiology, weak-dose response, odor peaks,
-or reliable post-sugar recovery. Improvement in propagation accompanies a decline in the
-held-out mean. Historical scores cannot be combined into one model's validation claim.
+or reliable post-sugar recovery. Historical scores cannot be combined into one model's validation claim.
 
 ## Other established results
 
@@ -326,7 +346,7 @@ held-out mean. Historical scores cannot be combined into one model's validation 
 | The odour rows run at Inada's frame, `kenyon.FRAME`, which recruits 15.0% +- 4.3% of KCs against Turner's 6 +- 5%, a/b at five times his share with a'/b' on it and g at four times, an order no APL strength changes and a point APL cannot set, since each a/b KC takes 33.6 APL synapses against 64.7 and 58.1 and Fig 4C reads -0.009 mV per spike against Inada's -1.1; the similar-over-dissimilar ratio stays near 2 against Chen's 1.24; no DAN fires under a plain odour and no MBON fires at the frozen strengths, though MBON05 fires at 13A's candidate level, and MBON05's charge moves under 1 pC between the learned branches at the frozen level, so the frame delivers a written state without a read that separates it; tau_m stays Chen's. The mixed frame, the reference arm, recruits 0.9% and no gamma cell | [KC frame](../mushroom-body/kc-frame.md), [Odour pathway](../mushroom-body/odour-pathway.md) |
 | No write without a KC spike, so Handler's DopR1 forward potentiation is inexpressible; the model has no acetylcholine and no postsynaptic receptor operation, so Pribbenow's Fig 3h and his receptor knockdowns are unsupported comparisons rather than misses; no store a read does not erase, so Yang's reminder recovery is impossible under the affine update at 1 s or 1 min reminders, and no reproduction exists without a context input and the PPL1-alpha'2alpha2 route; a 1 min commanded cue with 12 pulses nets potentiation under this rule; the DopR1 arm's backward ratio sits above wild type at every gain, against Fig 6F; one shared read of `D` cannot carry Himmelreich's eleven-fold branch sensitivity, and the DopR2 arm's lifetime baseline collapses; Handler's Fig S3A explant recovery needs 4.02 times the assumed tonic rate; gamma1pedc and alpha2sc tile with one cell each, so no dose row separates them | [Induction](../learning/induction.md), [Persistence](../learning/persistence.md) |
 | The causal read spends its eligibility wherever a trace meets dopamine, so no M1 variant selects weak responders against lures on the network; no local state at the KC-to-MBON synapse spares A from B's punishment through their shared MBON11 input; the protection reverses extinction on the stream; the latent recovers without the reminder's dopamine or a context, against Yang's controls | [Causal induction](../learning/causal-induction.md), [Persistence candidates](../learning/persistence-candidates.md) |
-| The KC code has hub cells: 15.5% of KCs answer ten or more of the 25 bank odours, PN synapse count predicts a KC's odour count within every class at one gain per class, and global APL inhibition sparsens without decorrelating; the DANs' tonic spikes are forced and survive inhibition; `loop.level_table` runs the 93 non-plastic MBON cells at 31% of 13A's drive; DPM is typed dopaminergic against Haynes 2015's GABA and serotonin; the point KC takes its lobe APL contacts on its spiking compartment; three of 19A's four bursts land after the 500 ms odour; the rest is identified to about 10% over three starts; a recorded cell's hold stands for population rest and a chloride Nernst for a measured reversal | [Review at 805d24d](research-review-2026-09-19.md) |
+| Step 20 corrects DPM's sign and supplies explicit homeostasis, APL split, boundary and normalized-strength arms. The native candidate still misses Inada thresholds and single-glomerulus peaks, four burst intervals, and benchmark acquisition and discrimination. Fitted baselines depend on the circuit's KC tonic; parameter transfer to historical whole-brain inputs does not preserve that context. Conditional affine fixed points do not establish stationarity or retention | [Operating points](../mushroom-body/operating-points.md) |
 
 The 2026-09-14 review probes verified these specific defects and calculations, the
 2026-09-15 reviews' probes verified the rule findings on the loaded circuit, and the review

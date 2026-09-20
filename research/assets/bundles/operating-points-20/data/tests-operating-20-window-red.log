@@ -1,0 +1,358 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+_ test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[1.0-2] _
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000026974CA3BB0>
+seeds = 2, normalizer = 1.0
+
+    @pytest.mark.parametrize("seeds", [2, 33])
+    @pytest.mark.parametrize("normalizer", [1., 3.25])
+    def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
+        full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int, normalizer: float
+    ) -> None:
+        """The same experience both ways at block resolution: one network, one set of strengths."""
+        # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
+        # exactly. 33 runs cross the warp width the rule phase once gave one run a lane of.
+        from learn2fly.learning import conditioning  # noqa: PLC0415 - the circuit and its probe
+        from learn2fly.learning import learning  # noqa: PLC0415 - the tonic stimuli and the cue
+        from learn2fly.core import parallel  # noqa: PLC0415 - the switch under test
+        from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+        from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
+    
+        from learn2fly.learning.plasticity import Rule  # noqa: PLC0415 - the rule the session carries
+    
+        circ = conditioning.circuit(full)
+        p, ms = reflexes.PARAMS, 600.0
+        comp = learning.comps(full, circ)
+        head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+        block_ms = p.delay  # one kernel block
+        monkeypatch.setattr(session, "_DEVICE_WINDOW_MS", 17.3, raising=False)
+        launch = parallel.launch
+    
+        def bounded(*args: object, **kwargs: object) -> object:
+            a, b = kwargs["window"]
+            assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+            return launch(*args, **kwargs)
+    
+        monkeypatch.setattr(parallel, "launch", bounded)
+    
+        def run(*, on_device: bool) -> tuple[Rule, list]:
+            monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+            rule = Rule.new(comp, seeds)
+            rule.normalizer = normalizer
+            rule.w[:, comp.share > 0] = normalizer
+            rule.refresh()
+            brain = session.Session(circ.sub, p, range(seeds), rule)
+            stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+            got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+            return brain.rule, got
+    
+        host, got_h = run(on_device=False)
+>       dev, got_d = run(on_device=True)
+                     ^^^^^^^^^^^^^^^^^^^
+
+tests\test_rule_device.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_rule_device.py:199: in run
+    got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\core\session.py:139: in run
+    got, self.state = parallel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([...     NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns]), [], None)
+kwargs = {'context': Context(c=Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(1...count=tensor([0, 0, 0, 0], device='cuda:0', dtype=torch.int32), launches=0), 'eff_updates': None, 'window': (0, 16000)}
+a = 0, b = 16000, @py_assert2 = 16000
+@py_assert5 = <bound method Params.steps of Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)>
+@py_assert7 = 17.3, @py_assert9 = 173, @py_assert3 = False
+@py_format11 = "(16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_res....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+@py_format13 = "online GPU experience exceeded its window budget\n>assert (16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.05....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+
+    def bounded(*args: object, **kwargs: object) -> object:
+        a, b = kwargs["window"]
+>       assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+E       AssertionError: online GPU experience exceeded its window budget
+E       assert (16000 - 0) <= 173
+E        +  where 173 = steps(17.3)
+E        +    where steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps
+
+tests\test_rule_device.py:186: AssertionError
+_ test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[1.0-33] _
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000026974D6E8B0>
+seeds = 33, normalizer = 1.0
+
+    @pytest.mark.parametrize("seeds", [2, 33])
+    @pytest.mark.parametrize("normalizer", [1., 3.25])
+    def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
+        full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int, normalizer: float
+    ) -> None:
+        """The same experience both ways at block resolution: one network, one set of strengths."""
+        # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
+        # exactly. 33 runs cross the warp width the rule phase once gave one run a lane of.
+        from learn2fly.learning import conditioning  # noqa: PLC0415 - the circuit and its probe
+        from learn2fly.learning import learning  # noqa: PLC0415 - the tonic stimuli and the cue
+        from learn2fly.core import parallel  # noqa: PLC0415 - the switch under test
+        from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+        from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
+    
+        from learn2fly.learning.plasticity import Rule  # noqa: PLC0415 - the rule the session carries
+    
+        circ = conditioning.circuit(full)
+        p, ms = reflexes.PARAMS, 600.0
+        comp = learning.comps(full, circ)
+        head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+        block_ms = p.delay  # one kernel block
+        monkeypatch.setattr(session, "_DEVICE_WINDOW_MS", 17.3, raising=False)
+        launch = parallel.launch
+    
+        def bounded(*args: object, **kwargs: object) -> object:
+            a, b = kwargs["window"]
+            assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+            return launch(*args, **kwargs)
+    
+        monkeypatch.setattr(parallel, "launch", bounded)
+    
+        def run(*, on_device: bool) -> tuple[Rule, list]:
+            monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+            rule = Rule.new(comp, seeds)
+            rule.normalizer = normalizer
+            rule.w[:, comp.share > 0] = normalizer
+            rule.refresh()
+            brain = session.Session(circ.sub, p, range(seeds), rule)
+            stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+            got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+            return brain.rule, got
+    
+        host, got_h = run(on_device=False)
+>       dev, got_d = run(on_device=True)
+                     ^^^^^^^^^^^^^^^^^^^
+
+tests\test_rule_device.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_rule_device.py:199: in run
+    got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\core\session.py:139: in run
+    got, self.state = parallel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([...     NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns]), [], None)
+kwargs = {'context': Context(c=Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(1...count=tensor([0, 0, 0, 0], device='cuda:0', dtype=torch.int32), launches=0), 'eff_updates': None, 'window': (0, 16000)}
+a = 0, b = 16000, @py_assert2 = 16000
+@py_assert5 = <bound method Params.steps of Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)>
+@py_assert7 = 17.3, @py_assert9 = 173, @py_assert3 = False
+@py_format11 = "(16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_res....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+@py_format13 = "online GPU experience exceeded its window budget\n>assert (16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.05....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+
+    def bounded(*args: object, **kwargs: object) -> object:
+        a, b = kwargs["window"]
+>       assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+E       AssertionError: online GPU experience exceeded its window budget
+E       assert (16000 - 0) <= 173
+E        +  where 173 = steps(17.3)
+E        +    where steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps
+
+tests\test_rule_device.py:186: AssertionError
+_ test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[3.25-2] _
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000026972524950>
+seeds = 2, normalizer = 3.25
+
+    @pytest.mark.parametrize("seeds", [2, 33])
+    @pytest.mark.parametrize("normalizer", [1., 3.25])
+    def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
+        full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int, normalizer: float
+    ) -> None:
+        """The same experience both ways at block resolution: one network, one set of strengths."""
+        # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
+        # exactly. 33 runs cross the warp width the rule phase once gave one run a lane of.
+        from learn2fly.learning import conditioning  # noqa: PLC0415 - the circuit and its probe
+        from learn2fly.learning import learning  # noqa: PLC0415 - the tonic stimuli and the cue
+        from learn2fly.core import parallel  # noqa: PLC0415 - the switch under test
+        from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+        from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
+    
+        from learn2fly.learning.plasticity import Rule  # noqa: PLC0415 - the rule the session carries
+    
+        circ = conditioning.circuit(full)
+        p, ms = reflexes.PARAMS, 600.0
+        comp = learning.comps(full, circ)
+        head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+        block_ms = p.delay  # one kernel block
+        monkeypatch.setattr(session, "_DEVICE_WINDOW_MS", 17.3, raising=False)
+        launch = parallel.launch
+    
+        def bounded(*args: object, **kwargs: object) -> object:
+            a, b = kwargs["window"]
+            assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+            return launch(*args, **kwargs)
+    
+        monkeypatch.setattr(parallel, "launch", bounded)
+    
+        def run(*, on_device: bool) -> tuple[Rule, list]:
+            monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+            rule = Rule.new(comp, seeds)
+            rule.normalizer = normalizer
+            rule.w[:, comp.share > 0] = normalizer
+            rule.refresh()
+            brain = session.Session(circ.sub, p, range(seeds), rule)
+            stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+            got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+            return brain.rule, got
+    
+        host, got_h = run(on_device=False)
+>       dev, got_d = run(on_device=True)
+                     ^^^^^^^^^^^^^^^^^^^
+
+tests\test_rule_device.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_rule_device.py:199: in run
+    got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\core\session.py:139: in run
+    got, self.state = parallel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([...     NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns]), [], None)
+kwargs = {'context': Context(c=Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(1...count=tensor([0, 0, 0, 0], device='cuda:0', dtype=torch.int32), launches=0), 'eff_updates': None, 'window': (0, 16000)}
+a = 0, b = 16000, @py_assert2 = 16000
+@py_assert5 = <bound method Params.steps of Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)>
+@py_assert7 = 17.3, @py_assert9 = 173, @py_assert3 = False
+@py_format11 = "(16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_res....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+@py_format13 = "online GPU experience exceeded its window budget\n>assert (16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.05....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+
+    def bounded(*args: object, **kwargs: object) -> object:
+        a, b = kwargs["window"]
+>       assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+E       AssertionError: online GPU experience exceeded its window budget
+E       assert (16000 - 0) <= 173
+E        +  where 173 = steps(17.3)
+E        +    where steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps
+
+tests\test_rule_device.py:186: AssertionError
+_ test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[3.25-33] _
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000026970B13240>
+seeds = 33, normalizer = 3.25
+
+    @pytest.mark.parametrize("seeds", [2, 33])
+    @pytest.mark.parametrize("normalizer", [1., 3.25])
+    def test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule(
+        full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch, seeds: int, normalizer: float
+    ) -> None:
+        """The same experience both ways at block resolution: one network, one set of strengths."""
+        # At `launch_ms` of one block the host and kernel schedules line up, so the records agree
+        # exactly. 33 runs cross the warp width the rule phase once gave one run a lane of.
+        from learn2fly.learning import conditioning  # noqa: PLC0415 - the circuit and its probe
+        from learn2fly.learning import learning  # noqa: PLC0415 - the tonic stimuli and the cue
+        from learn2fly.core import parallel  # noqa: PLC0415 - the switch under test
+        from learn2fly.validation import reflexes  # noqa: PLC0415 - PARAMS
+        from learn2fly.core import session  # noqa: PLC0415 - the session is the thing under test
+    
+        from learn2fly.learning.plasticity import Rule  # noqa: PLC0415 - the rule the session carries
+    
+        circ = conditioning.circuit(full)
+        p, ms = reflexes.PARAMS, 600.0
+        comp = learning.comps(full, circ)
+        head = learning.stimuli(learning.cue_cells(circ), circ.dans, learning.RECORD, 300.0, None, p)
+        block_ms = p.delay  # one kernel block
+        monkeypatch.setattr(session, "_DEVICE_WINDOW_MS", 17.3, raising=False)
+        launch = parallel.launch
+    
+        def bounded(*args: object, **kwargs: object) -> object:
+            a, b = kwargs["window"]
+            assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+            return launch(*args, **kwargs)
+    
+        monkeypatch.setattr(parallel, "launch", bounded)
+    
+        def run(*, on_device: bool) -> tuple[Rule, list]:
+            monkeypatch.setattr(parallel, "RULE_ON_DEVICE", on_device)
+            rule = Rule.new(comp, seeds)
+            rule.normalizer = normalizer
+            rule.w[:, comp.share > 0] = normalizer
+            rule.refresh()
+            brain = session.Session(circ.sub, p, range(seeds), rule)
+            stims = learning.tonic_stimuli(comp, circ.sub.n, ms, head)
+            got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+            return brain.rule, got
+    
+        host, got_h = run(on_device=False)
+>       dev, got_d = run(on_device=True)
+                     ^^^^^^^^^^^^^^^^^^^
+
+tests\test_rule_device.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_rule_device.py:199: in run
+    got = brain.run(ms, stims, probe=conditioning.probe(circ), launch_ms=block_ms)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\core\session.py:139: in run
+    got, self.state = parallel.launch(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([...     NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns]), [], None)
+kwargs = {'context': Context(c=Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(1...count=tensor([0, 0, 0, 0], device='cuda:0', dtype=torch.int32), launches=0), 'eff_updates': None, 'window': (0, 16000)}
+a = 0, b = 16000, @py_assert2 = 16000
+@py_assert5 = <bound method Params.steps of Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)>
+@py_assert7 = 17.3, @py_assert9 = 173, @py_assert3 = False
+@py_format11 = "(16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_res....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+@py_format13 = "online GPU experience exceeded its window budget\n>assert (16000 - 0) <= 173\n{173 = steps\n{steps = Params(gain=0.05....0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps\n}(17.3)\n}"
+
+    def bounded(*args: object, **kwargs: object) -> object:
+        a, b = kwargs["window"]
+>       assert b - a <= p.steps(17.3), "online GPU experience exceeded its window budget"
+E       AssertionError: online GPU experience exceeded its window budget
+E       assert (16000 - 0) <= 173
+E        +  where 173 = steps(17.3)
+E        +    where steps = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None).steps
+
+tests\test_rule_device.py:186: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_rule_device.py::test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[1.0-2]
+FAILED tests/test_rule_device.py::test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[1.0-33]
+FAILED tests/test_rule_device.py::test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[3.25-2]
+FAILED tests/test_rule_device.py::test_a_session_advancing_the_rule_in_the_kernel_matches_the_host_rule[3.25-33]
+4 failed, 32 deselected in 40.11s
+Windows peak job counter: 5.259 GiB (can include refused allocations).

@@ -1,0 +1,57 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+F                                                                        [100%]
+================================== FAILURES ===================================
+________ test_a_run_past_a_cap_is_censored_alone_with_its_records_kept ________
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001DAAEB12520>
+
+    def test_a_run_past_a_cap_is_censored_alone_with_its_records_kept(
+        full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        sweet = Stimulus(full.select(reflexes.SUGAR), 100, 200, 800)
+        hot = lif.Params(gain=0.97, inh_ratio=0.27, tau_m=14.5, tau_s=12.0, refractory=1.0)
+        jobs = [lif.Job(full, FULL, 1000, [sweet], 0), lif.Job(full, hot, 1000, [sweet], 0)]
+        download = gpu.torch.Tensor.cpu
+    
+        def bounded(tensor, *args, **kwargs):
+            assert tensor.ndim <= 2, "one busy run must not pad every run's host records"
+            return download(tensor, *args, **kwargs)
+    
+        monkeypatch.setattr(gpu.torch.Tensor, "cpu", bounded)
+>       out = gpu.run_many(full, jobs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_gpu.py:367: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+learn2fly\core\gpu.py:442: in run_many
+    return launch(c, (), precision=precision, context=context, window=(0, context.t_max))[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\core\gpu.py:891: in launch
+    rec = ctx.out_rec[:, :, : int(kept.max())].cpu().numpy() if kept.max() > 0 else None
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+tensor = tensor([[[    14,     12,     15,  ...,      0,      0,      0],
+         [    14,     12,     15,  ...,   1775,   176...      0],
+         [157189, 117302, 122102,  ..., 106030,  50558,  92028]]],
+       device='cuda:0', dtype=torch.int32)
+args = (), kwargs = {}, @py_assert1 = 3, @py_assert4 = 2, @py_assert3 = False
+@py_format6 = "3\n{3 = tensor([[[    14,     12,     15,  ...,      0,      0,      0],\\n         [    14,     12,     15,  ...,   ...   [157189, 117302, 122102,  ..., 106030,  50558,  92028]]],\\n       device='cuda:0', dtype=torch.int32).ndim\n} <= 2"
+@py_format8 = "one busy run must not pad every run's host records\n>assert 3\n{3 = tensor([[[    14,     12,     15,  ...,      0,  ...   [157189, 117302, 122102,  ..., 106030,  50558,  92028]]],\\n       device='cuda:0', dtype=torch.int32).ndim\n} <= 2"
+
+    def bounded(tensor, *args, **kwargs):
+>       assert tensor.ndim <= 2, "one busy run must not pad every run's host records"
+E       AssertionError: one busy run must not pad every run's host records
+E       assert 3 <= 2
+E        +  where 3 = tensor([[[    14,     12,     15,  ...,      0,      0,      0],\n         [    14,     12,     15,  ...,   1775,   176...      0],\n         [157189, 117302, 122102,  ..., 106030,  50558,  92028]]],\n       device='cuda:0', dtype=torch.int32).ndim
+
+tests\test_gpu.py:363: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_gpu.py::test_a_run_past_a_cap_is_censored_alone_with_its_records_kept
+1 failed in 21.94s
+Windows peak job counter: 3.934 GiB (can include refused allocations).

@@ -1,0 +1,63 @@
+...........F.                                                            [100%]
+================================== FAILURES ===================================
+______ test_a_probe_ending_at_its_head_reads_what_the_whole_trial_reads _______
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+
+    def test_a_probe_ending_at_its_head_reads_what_the_whole_trial_reads(
+        full: connectome.Connectome,
+    ) -> None:
+        """The read window lies inside the head, so the discarded remainder changes no row."""
+        circ = conditioning.circuit(full)
+        rule = plasticity.Rule.new(learning.comps(full, circ), 1)
+        runner = learning.Runner(circ, reflexes.PARAMS, 1, rule, learning.cue_cells(circ), circ.dans,
+                                 learning.RECORD, "probe")  # fmt: skip
+>       runner.brain.run(1000.0)  # a state to snapshot
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_benchmark.py:219: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+learn2fly\core\session.py:132: in run
+    got, self.state = parallel.launch(
+learn2fly\core\parallel.py:174: in launch
+    return gpu.launch(c, runs, state=state, precision=PRECISION, context=context,
+learn2fly\core\gpu.py:807: in launch
+    ctx.packed[shape] = _consts(
+learn2fly\core\gpu.py:303: in _consts
+    size = ext().consts_bytes(f64)
+           ^^^^^
+learn2fly\core\gpu.py:118: in ext
+    _ext = build("l2f_gpu", ("kernel.cu", "binding.cpp"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\core\gpu.py:108: in build
+    return cpp_extension.load(
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\torch\utils\cpp_extension.py:1818: in load
+    return _jit_compile(
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\torch\utils\cpp_extension.py:2235: in _jit_compile
+    if baton.try_acquire():
+       ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.utils.file_baton.FileBaton object at 0x00000185BA5E78C0>
+
+    def try_acquire(self) -> bool | None:
+        """
+        Try to atomically create a file under exclusive access.
+    
+        Returns:
+            True if the file could be created, else False.
+        """
+        try:
+            # pyrefly: ignore [bad-assignment]
+>           self.fd = os.open(self.lock_file_path, os.O_CREAT | os.O_EXCL)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           PermissionError: [Errno 13] Permission denied: 'C:\\Users\\skywa\\AppData\\Local\\torch_extensions\\torch_extensions\\Cache\\py314_cu128\\l2f_gpu\\lock'
+
+..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\torch\utils\file_baton.py:35: PermissionError
+=========================== short test summary info ===========================
+FAILED tests/test_benchmark.py::test_a_probe_ending_at_its_head_reads_what_the_whole_trial_reads
+1 failed, 12 passed in 42.70s

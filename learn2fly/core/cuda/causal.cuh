@@ -10,7 +10,7 @@
 
 namespace causal {
 
-constexpr int NKEYS = 28;  // causal.KEYS, in order
+constexpr int NKEYS = CAUSAL_CONSTS;  // causal.KEYS, in order
 enum Key {
     TAU_K, TAU_D, TAU_I, TAU_A, TAU_E, BETA, ETA_A, ETA_E, W_MAX, KM, VMAX, SCALE, EC50_1S,
     EC50_2S, EC50_2Q, DAMB_GS, ON_1, ON_2, ON_Q, ELIG_M, ELIG_K, LEVEL, LAM, TAU_P, RHO, K_R,

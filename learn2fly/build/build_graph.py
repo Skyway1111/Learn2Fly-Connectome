@@ -11,6 +11,8 @@ from learn2fly import DATA
 
 D = f"{DATA}/malecns-v1.0/"
 FLYWIRE = f"{DATA}/flywire-v783/"
+# Haynes 2015, eLife 4:e03868: DPM releases GABA and serotonin. Serotonin is unmodelled.
+NT_OVERRIDE = {"DPM": "gaba"}
 
 
 def flywire_nt(flywire_type: pd.Series) -> pd.Series:
@@ -53,6 +55,8 @@ def main() -> None:
     # per-type majority through flywireType. Why: research/validation/taste-path.md.
     no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
     neurons["nt"] = neurons.consensus_nt.where(~no_call, flywire_nt(neurons.flywireType))
+    neurons["nt"] = neurons.type.map(NT_OVERRIDE).fillna(neurons.nt)
+    print(f"transmitter overrides: {NT_OVERRIDE}; DPM serotonin is unmodelled")
     keep = set(neurons.bodyId)
     print(f"traced neurons: {len(neurons):,}  ({time.time() - t0:.0f}s)")
     print(

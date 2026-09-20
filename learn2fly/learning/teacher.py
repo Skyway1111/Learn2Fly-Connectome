@@ -255,8 +255,10 @@ def solve_ns(count: Callable[[np.ndarray], np.ndarray], k: int, target: float = 
 
 def save_ns(ns: dict[str, dict[str, float]], *, host: bool | None = None) -> None:
     """The solved light per route and type beside its level and rule; `host` the launch verdict."""
-    kept = load_ns(missing_ok=True) or {}
-    kept |= {"level": REST_LEVEL, "rule": plasticity.rule_hash(), "ns": ns}
+    path = Path(NS_FILE)
+    kept = json.loads(path.read_text()) if host is not None and path.exists() else {}
+    kept |= {"level": REST_LEVEL, "rule": plasticity.rule_hash(), "ns": ns,
+             "boundary": learning.BOUNDARY, "rest_context": learning.REST_CONTEXT}
     if host is not None:
         kept["host"] = host
     Path(NS_FILE).write_bytes(json.dumps(kept, indent=1).encode())
@@ -271,7 +273,9 @@ def load_ns(*, missing_ok: bool = False) -> dict | None:
         msg = f"{NS_FILE} is missing: run --blocks calibrate first"
         raise ValueError(msg)
     got = json.loads(path.read_text())
-    if got.get("level") != REST_LEVEL or got.get("rule") != plasticity.rule_hash():
+    if (got.get("level") != REST_LEVEL or got.get("rule") != plasticity.rule_hash()
+            or got.get("boundary") != learning.BOUNDARY
+            or got.get("rest_context") != learning.REST_CONTEXT):
         msg = f"{NS_FILE} is stale: run --blocks calibrate again"
         raise ValueError(msg)
     return got
@@ -443,7 +447,7 @@ def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
         ok for name, ok in rows if f"launch {stream}" in name and ok != learning.UNSUPPORTED
     )
     print(f"\nthe stream path {'does not converge' if host else 'converges'} under the light; "
-          f"the stream runs on {'the host at 10 ms' if host else 'the kernel'}")  # fmt: skip
+          f"the stream runs on {f'the host at {ref}' if host else 'the kernel'}")  # fmt: skip
     save_ns(load_ns()["ns"], host=host)
     return rows, pd.concat(frames, ignore_index=True)
 
@@ -733,9 +737,10 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
     # budgets.
     host = bool(load_ns().get("host", False))
     print(f"\n== stream: the eight arms on 19A's schedule, {seeds} individuals and their twins, on "
-          + ("the host at 10 ms, since the launches did not converge" if host
+          + (f"the host at {benchmark.LAUNCH[0][0]}, since the launches did not converge" if host
              else "the kernel"))  # fmt: skip
-    was, benchmark.LAUNCH_MS = parallel.RULE_ON_DEVICE, 10.0 if host else None
+    was = parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS
+    benchmark.LAUNCH_MS = benchmark.LAUNCH[0][1] if host else None
     if host:
         parallel.RULE_ON_DEVICE = False
     rows: learning.Bounds = []
@@ -750,7 +755,7 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
             summaries.append(summary)
             budget.append(cost)
     finally:
-        parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = was, None
+        parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = was
     reads, dans = pd.concat(reads, ignore_index=True), pd.concat(dans, ignore_index=True)
     table, budget = pd.concat(summaries, ignore_index=True), pd.DataFrame(budget)
     print("\nevery arm on one definition: the value, then its 95% interval over individuals:")
@@ -921,8 +926,9 @@ def diagnose_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the br
 def identity_of(circ: conditioning.Circuit, p: Params, name: str, ns: dict | None) -> None:
     learning.identity(circ, p, plasticity.RULE, block=name, level=REST_LEVEL, frame=kenyon.FRAME,
                       teacher="light on every cell of the outcome's types over each pulse's "
-                              f"{benchmark.GEOMETRY.burst_ms:g} ms; the tonic rate commanded",
-                      ns=ns, routes=list(loop.RECEPTORS), tonic_dan_hz=learning.TONIC["dan_hz"],
+                              f"{benchmark.GEOMETRY.burst_ms:g} ms",
+                      ns=ns, routes=list(loop.RECEPTORS), tonic=learning.tonic_identity(),
+                      boundary=learning.BOUNDARY,
                       m2_both=M2_HASH, m2_level=M2_LEVEL, bracket_level=BRACKET_LEVEL,
                       gustatory=f"unsupported: no GRN route above {ROUTE_SHARE:.0%} within "
                                 f"{HOPS} synapses")  # fmt: skip

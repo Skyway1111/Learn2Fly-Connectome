@@ -1,0 +1,3207 @@
+diff --git a/learn2fly/build/build_graph.py b/learn2fly/build/build_graph.py
+index e43df49..3f35927 100644
+--- a/learn2fly/build/build_graph.py
++++ b/learn2fly/build/build_graph.py
+@@ -11,6 +11,8 @@ from learn2fly import DATA
+ 
+ D = f"{DATA}/malecns-v1.0/"
+ FLYWIRE = f"{DATA}/flywire-v783/"
++# Haynes 2015, eLife 4:e03868: DPM releases GABA and serotonin. Serotonin is unmodelled.
++NT_OVERRIDE = {"DPM": "gaba"}
+ 
+ 
+ def flywire_nt(flywire_type: pd.Series) -> pd.Series:
+@@ -53,6 +55,8 @@ def main() -> None:
+     # per-type majority through flywireType. Why: research/validation/taste-path.md.
+     no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
+     neurons["nt"] = neurons.consensus_nt.where(~no_call, flywire_nt(neurons.flywireType))
++    neurons["nt"] = neurons.type.map(NT_OVERRIDE).fillna(neurons.nt)
++    print(f"transmitter overrides: {NT_OVERRIDE}; DPM serotonin is unmodelled")
+     keep = set(neurons.bodyId)
+     print(f"traced neurons: {len(neurons):,}  ({time.time() - t0:.0f}s)")
+     print(
+diff --git a/learn2fly/build/build_hige.py b/learn2fly/build/build_hige.py
+index 0064fed..0984c33 100644
+--- a/learn2fly/build/build_hige.py
++++ b/learn2fly/build/build_hige.py
+@@ -28,6 +28,8 @@ OUT = D + "hige-2015/hige.parquet"
+ OVERLAY = D + "hige-2015/overlay-fig-s2.png"
+ OVERLAY4 = D + "hige-2015/overlay-fig-4.png"
+ OVERLAY3 = D + "hige-2015/overlay-fig-3.png"
++FIGURE1 = D + "hige-2015/figure-1-source.png"
++BASELINE_OUT = D + "hige-2015/baseline.parquet"
+ # S2D: the spike count one 1 ms pulse evokes per cell, one column per driver, by cell type.
+ S2D_BOX = (1780, 60, 2140, 580)  # x0, y0, x1, y1 on the figure
+ S2D_TICKS = (0.0, 5.0, 10.0, 15.0, 20.0)
+@@ -236,9 +238,35 @@ def overlay(source: str, out: str, rows: list[dict], ticks: list, lines: list =
+     im.save(out)
+ 
+ 
++def baseline_rasters(supplement: np.ndarray, main: np.ndarray) -> pd.DataFrame:
++    """Pre-stimulus raster windows, visually checked against S2A and Fig 1D/H."""
++    # Bounds stop at the first light or valve onset. Trial strips include their full raster
++    # height; no dark pixel or tick is present before these stimuli in the source exemplars.
++    boxes = [("S2A", "PPL101", supplement, (40, 380, 63, 530), 10),
++             ("1D OCT", "MBON11", main, (930, 352, 983, 421), 5),
++             ("1D MCH", "MBON11", main, (1211, 352, 1264, 421), 5),
++             ("1H OCT", "MBON11", main, (930, 880, 978, 949), 5),
++             ("1H MCH", "MBON11", main, (1211, 880, 1263, 949), 5)]
++    rows = []
++    for panel, cell, image, (x0, y0, x1, y1), trials in boxes:
++        dark = (image[y0:y1, x0:x1] < TICK).all(2)
++        ticks = sum(TICK_ROWS[0] <= r.stop-r.start <= TICK_ROWS[1]
++                    and c.stop-c.start <= TICK_WIDE
++                    for r, c in ndimage.find_objects(ndimage.label(dark)[0]))
++        rows.append({"panel": panel, "type": cell, "trials": trials, "spikes": ticks,
++                     "dark_pixels": int(dark.sum()), "box": f"{x0},{y0},{x1},{y1}",
++                     "fano": np.nan, "scored": False})
++    return pd.DataFrame(rows)
++
++
+ def main() -> int:
+     """Nonzero unless MB320C shows nine markers, four of them g1pedc, and the scale bar agrees."""
+     im = figure(PDF, PAGE, FIGURE)
++    baseline = baseline_rasters(im, figure(MAIN_PDF, 3, FIGURE1))
++    baseline.to_parquet(BASELINE_OUT, index=False)
++    print(baseline.to_string(index=False))
++    print("Pre-stimulus counts are exemplars under a hold. Zero events identify no Fano factor "
++          "and no positive population resting rate.")
+     points, ticks = s2d(im)
+     bursts, lines, bar_ms = s2a(im)
+     main_im = figure(MAIN_PDF, MAIN_PAGE, FIGURE4)
+diff --git a/learn2fly/build/build_huang.py b/learn2fly/build/build_huang.py
+new file mode 100644
+index 0000000..9a84f22
+--- /dev/null
++++ b/learn2fly/build/build_huang.py
+@@ -0,0 +1,99 @@
++"""Huang 2024 Fig 1: author-detected native spikes, repeated trials within individual flies."""
++
++# ruff: noqa: T201 - source measurements are the build report
++from __future__ import annotations
++
++import hashlib
++import re
++from io import BytesIO
++from pathlib import Path
++from zipfile import ZipFile
++
++import numpy as np
++import pandas as pd
++from scipy.io import loadmat
++
++from learn2fly import DATA
++
++SOURCE = Path(DATA) / "papers/huang-2024/Figure1.zip"
++OUT = Path(DATA) / "huang-2024"
++MD5 = "63b517a2516f65722029cbb6ba3e7fd7"
++# MaleCNS instance names; PPL106's alpha3 identity is in build_mb_synapses.COMPARTMENT_DANS.
++TYPES = {"PPL1-v1": "PPL101", "PPL1-v2": "PPL103", "PPL1-a`3": "PPL104",
++         "PPL1-a2": "PPL105", "PPL1-a3": "PPL106", "MBON-v1": "MBON11",
++         "MBON-v2": "MBON12", "MBON-a`2": "MBON13", "MBON-a3": "MBON14",
++         "MBON-a`3m": "MBON17", "MBON-a2sc": "MBON18"}
++SECONDS = 5.
++
++
++def spike_statistics(times_ms, seconds=SECONDS):
++    """Within-trial counts and variability, defaulting to the source's five-second window."""
++    rows = {"count": len(times_ms), "bursts": int(np.count_nonzero(np.diff(times_ms) < 20)),
++            "first_second": int(np.count_nonzero(times_ms < 1000)),
++            "last_second": int(np.count_nonzero(times_ms >= (seconds-1)*1000))}
++    for width in (20, 100, 500, 1000):
++        counts = np.bincount((times_ms/width).astype(int), minlength=int(seconds*1000/width))
++        rows[f"fano_{width}ms"] = counts.var(ddof=1)/counts.mean() if counts.sum() else np.nan
++    return rows
++
++
++def by_fly(trials):
++    grouped = trials.groupby(["type", "fly"])
++    got = grouped.agg(count=("count", "sum"), seconds=("seconds", "sum"),
++                      bursts=("bursts", "sum"), trials=("count", "size"))
++    got["rate_hz"] = got["count"] / got.seconds
++    got["fano"] = grouped["count"].var(ddof=1) / grouped["count"].mean()
++    got["burst"] = got.bursts / got["count"]
++    return got.reset_index()
++
++
++def build():
++    with SOURCE.open("rb") as stream:
++        assert hashlib.file_digest(stream, "md5").hexdigest() == MD5, "source archive changed"
++    rows = []
++    with ZipFile(SOURCE) as archive:
++        for name in sorted(archive.namelist()):
++            if not name.startswith("Figure1/") or not name.endswith(".mat"):
++                continue
++            cell = name.split("/")[1]
++            fly, trial = map(int, re.search(r"_Fly(\d+)_Trial(\d+)\.mat$", name).groups())
++            m = loadmat(BytesIO(archive.read(name)), simplify_cells=True)
++            trace = m["HighpassedTrace"]
++            indices = np.atleast_1d(m["DetectedSpikes"]).astype(int) - 1
++            assert m["imagingRate"] == 1000 and len(trace) == 5000
++            assert np.all((indices > 0) & (indices < len(trace)-1))
++            assert np.all((trace[indices] >= trace[indices-1]) &
++                          (trace[indices] >= trace[indices+1])), "MATLAB spike index mismatch"
++            rows.append({"type": TYPES[cell], "source_type": cell, "fly": fly, "trial": trial,
++                         "seconds": SECONDS, **spike_statistics(indices)})
++    trials = pd.DataFrame(rows)
++    assert len(trials) == 1520 and not trials.duplicated(["type", "fly", "trial"]).any()
++    flies = by_fly(trials)
++    assert flies.groupby("type").size().eq(20).all()
++    rows, rng = [], np.random.default_rng(7)
++    for name, cells in flies.groupby("type"):
++        row = {"type": name, "flies": len(cells), "window_s": SECONDS}
++        for measure in ("rate_hz", "fano", "burst"):
++            values = cells[measure].to_numpy()
++            lo, hi = np.quantile(rng.choice(values, (10000, len(values))).mean(axis=1), [.025, .975])
++            row.update({measure: values.mean(), f"{measure}_lo": lo, f"{measure}_hi": hi})
++        rows.append(row)
++    summary = pd.DataFrame(rows)
++    measures = [f"fano_{width}ms" for width in (20, 100, 500, 1000)]
++    variability = trials.groupby(["type", "fly"])[measures + ["first_second", "last_second"]].mean()
++    per_fly = flies.set_index(["type", "fly"])
++    variability["relative_change"] = (variability.last_second-variability.first_second)/per_fly.rate_hz
++    variability["poisson_burst"] = 1-np.exp(-.020*per_fly.rate_hz)
++    variability["burst_excess"] = per_fly.burst-variability.poisson_burst
++    OUT.mkdir(exist_ok=True)
++    for name, table in (("trials", trials), ("flies", flies), ("baseline", summary),
++                         ("variability", variability.reset_index())):
++        table.to_parquet(OUT / f"{name}.parquet", index=False)
++    print(summary.to_string(index=False, float_format=lambda x: f"{x:.6f}"))
++    print("Within-trial variability, equal weight per fly:")
++    print(variability.groupby("type").mean().to_string(float_format=lambda x: f"{x:.6f}"))
++    return summary
++
++
++if __name__ == "__main__":
++    build()
+diff --git a/learn2fly/core/cuda/batch.h b/learn2fly/core/cuda/batch.h
+index 6a23364..8027184 100644
+--- a/learn2fly/core/cuda/batch.h
++++ b/learn2fly/core/cuda/batch.h
+@@ -5,6 +5,7 @@
+ 
+ constexpr int MAX_B = 512;  // runs per batch; the per-run constants live in shared memory
+ constexpr int KMAX = 32;    // the rule's records per block at most
++constexpr int RULE_CONSTS = 13, CAUSAL_CONSTS = 28;
+ // A lane's mask word, carried in the state: a block's e, i and forced steps at fixed offsets
+ // (KBITS steps a block at most), the two pending routes, the awake bit the lane's last
+ // integration left for the block that integrates next, and the static bits gpu.prepare sets
+@@ -93,7 +94,7 @@ struct RuleIn {
+     const double* share;      // [E][C]
+     double* w;                // [B][E][C]
+     int E;
+-    // [13] plasticity.Rule.consts, or under the causal rule [C][28] causal.KEYS by column,
++    // [13] plasticity.Rule.consts, or flattened [C][28] causal.KEYS, then the fixed normalizer,
+     // with its collocation table [3][5][5] and each pair's first labelled edge [N][C] or -1
+     int causal;
+     const double* consts;
+diff --git a/learn2fly/core/cuda/binding.cpp b/learn2fly/core/cuda/binding.cpp
+index 5c86940..c5a92ee 100644
+--- a/learn2fly/core/cuda/binding.cpp
++++ b/learn2fly/core/cuda/binding.cpp
+@@ -45,7 +45,7 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
+     out.pairs.beta = r[R_BETA].data_ptr<double>();
+     out.pairs.ts = r[R_TS].data_ptr<double>();
+     out.pairs.coin = r[R_COIN].data_ptr<double>();
+-    out.causal = r[R_CONSTS].dim() == 2 ? 1 : 0;
++    out.causal = r[R_COLLOCATION].numel() > 0 ? 1 : 0;
+     out.pairs.prot = out.causal ? r[R_PROT].data_ptr<double>() : nullptr;
+     out.pairs.tag = out.causal ? r[R_TAG].data_ptr<double>() : nullptr;
+     out.pairs.latent = out.causal ? r[R_LATENT].data_ptr<double>() : nullptr;
+@@ -113,13 +113,13 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
+                     && r[R_LIVE].numel() == B
+                     && r[R_K].size(1) == out.pairs.N && r[R_SHARE].size(0) == out.E
+                     && r[R_SHARE].size(1) == out.pairs.C
+-                    && (out.causal ? r[R_CONSTS].size(0) == out.pairs.C && r[R_CONSTS].size(1) == 28
++                    && (out.causal ? r[R_CONSTS].numel() == out.pairs.C * CAUSAL_CONSTS + 1
+                                          && r[R_COLLOCATION].numel() == 75
+                                          && r[R_FIRST].numel() == (int64_t)out.pairs.N * out.pairs.C
+                                          && r[R_PROT].numel() == r[R_DOP].numel()
+                                          && r[R_TAG].numel() == r[R_DOP].numel()
+                                          && r[R_LATENT].numel() == r[R_DOP].numel()
+-                                   : r[R_CONSTS].numel() == 13)
++                                   : r[R_CONSTS].numel() == RULE_CONSTS + 1)
+                     && r[R_DOSE_PTR].numel() == out.pairs.N + 1
+                     && r[R_EDGE_PTR].numel() == out.pairs.N + 1,
+                 "rule layout");
+diff --git a/learn2fly/core/cuda/causal.cuh b/learn2fly/core/cuda/causal.cuh
+index 069220f..635756c 100644
+--- a/learn2fly/core/cuda/causal.cuh
++++ b/learn2fly/core/cuda/causal.cuh
+@@ -10,7 +10,7 @@
+ 
+ namespace causal {
+ 
+-constexpr int NKEYS = 28;  // causal.KEYS, in order
++constexpr int NKEYS = CAUSAL_CONSTS;  // causal.KEYS, in order
+ enum Key {
+     TAU_K, TAU_D, TAU_I, TAU_A, TAU_E, BETA, ETA_A, ETA_E, W_MAX, KM, VMAX, SCALE, EC50_1S,
+     EC50_2S, EC50_2Q, DAMB_GS, ON_1, ON_2, ON_Q, ELIG_M, ELIG_K, LEVEL, LAM, TAU_P, RHO, K_R,
+diff --git a/learn2fly/core/cuda/kernel.cu b/learn2fly/core/cuda/kernel.cu
+index dfd83ea..2761961 100644
+--- a/learn2fly/core/cuda/kernel.cu
++++ b/learn2fly/core/cuda/kernel.cu
+@@ -457,12 +457,16 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
+         }
+         rf = rf > 0 ? rf - 1 : rf;
+         const bool held = rf > 0;  // refractory: v held, the conductances decay
+-        T ge_now = ge;
+-        if (FULL && drive_at != nullptr) ge_now = ge + drive_at[k * B];
++        T ge_now = ge, gi_now = gi;
++        if (FULL && drive_at != nullptr) {
++            const T light = drive_at[k * B];
++            ge_now = ge + (light > (T)0 ? light : (T)0);
++            gi_now = gi - (light < (T)0 ? light : (T)0);
++        }
+         T total, v_inf;
+         if (FULL) {
+-            total = rin * (ge_now + gi + gb_now + gs_now);
+-            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi * e_i + gb_now * e_k))
++            total = rin * (ge_now + gi_now + gb_now + gs_now);
++            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi_now * e_i + gb_now * e_k))
+                     / ((T)1 + total);
+         } else {
+             total = rin * (ge_now + gi);
+diff --git a/learn2fly/core/cuda/rule.cuh b/learn2fly/core/cuda/rule.cuh
+index d3f5830..9f889ad 100644
+--- a/learn2fly/core/cuda/rule.cuh
++++ b/learn2fly/core/cuda/rule.cuh
+@@ -10,7 +10,7 @@ namespace rule {
+ 
+ constexpr int NEWTON = 60;      // plasticity.NEWTON
+ constexpr double FLUSH = 1e-10; // plasticity.FLUSH
+-constexpr int NCONST = 13;
++constexpr int NCONST = RULE_CONSTS;
+ 
+ // plasticity.Rule.consts in order, the two gains and the ceiling among them.
+ enum Const {
+@@ -287,6 +287,7 @@ __device__ inline Pairs at(const Pairs& p, int b) {
+ __device__ inline void compose(const RuleIn& r, const Pairs& pb, int i, int b, int B, float* eff) {
+     const int C = pb.C;
+     const double w_max = r.consts[W_MAX];
++    const double normalizer = r.consts[r.causal ? C * CAUSAL_CONSTS : RULE_CONSTS];
+     for (long long q = r.edge_ptr[i]; q < r.edge_ptr[i + 1]; q++) {
+         const int e = r.edge_of[q];
+         double* w = r.w + ((long long)b * r.E + e) * C;
+@@ -298,7 +299,7 @@ __device__ inline void compose(const RuleIn& r, const Pairs& pb, int i, int b, i
+                 const double v = pb.alpha[at_c] * w[c] + pb.beta[at_c];
+                 w[c] = v < 0.0 ? 0.0 : (v > w_max ? w_max : v);
+             }
+-            f += sh[c] * (w[c] - 1.0);
++            f += sh[c] * (w[c] / normalizer - 1.0);
+         }
+         eff[(long long)e * B + b] = (float)f;
+     }
+diff --git a/learn2fly/core/gpu.py b/learn2fly/core/gpu.py
+index deb7396..e82b3c5 100644
+--- a/learn2fly/core/gpu.py
++++ b/learn2fly/core/gpu.py
+@@ -62,9 +62,8 @@ M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL = (1 << b for b in (56, 57, 58, 59))
+ M_STATIC = M_ALWAYS | M_GTARGET | M_FULL
+ SLOTS, LINE = 6, 8  # batch.h: keys a lane's inbox line holds, and the line's words, 64 B
+ # The inbox is 720 B per (cell, run) at delay 18: two parities of a 64 B line, 2 x 18 int64
+-# dense entries and a mask. A launch stays under this, so `max_runs` is 36 whole brains or 360
+-# circuit brains.
+-INBOX_BUDGET = 4 << 30
++# dense entries and a mask. `max_runs` bounds each launch by this footprint.
++INBOX_BUDGET = 2 << 30  # leave room for graph, state and outputs under the 8 GiB job cap
+ # batch.h's family and per-cell fields, in lif.rules' names
+ # batch.h's Clock: what a launch's CTA 0 times, in nanoseconds summed per block
+ CLOCKS = ("scan", "gather", "lanes", "scatter", "barrier", "rule", "blocks", "prologue", "active")
+@@ -82,7 +81,14 @@ CAP_OUT = (
+ @functools.cache
+ def available() -> bool:
+     """Whether this machine can launch the kernel; asked once per launch, so answered once."""
+-    return torch.cuda.is_available() and (Path(CUDA) / "bin" / "nvcc.exe").exists()
++    ready = torch.cuda.is_available() and (Path(CUDA) / "bin" / "nvcc.exe").exists()
++    if ready and "L2F_VRAM_GB" in os.environ:
++        free, total = torch.cuda.mem_get_info()
++        limit = min(float(os.environ["L2F_VRAM_GB"]) * (1 << 30), free - (2 << 30))
++        if limit <= 0:
++            raise MemoryError("less than 2 GiB of GPU memory is available")
++        torch.cuda.set_per_process_memory_fraction(limit / total)
++    return ready
+ 
+ 
+ _ext = None
+@@ -296,15 +302,14 @@ def _plastic(
+ 
+ 
+ def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the window's steps
+-    runs: Sequence[Run], table_col: Sequence[int], *, f64: bool, steps: np.ndarray,
++    params: Sequence[lif.Params], table_col: Sequence[int], *, f64: bool, steps: np.ndarray,
+     trial0: np.ndarray,
+ ) -> torch.Tensor:  # fmt: skip
+     """The per-run Consts struct, packed exactly as the kernel lays it out, for one launch."""
+     size = ext().consts_bytes(f64)
+     fmt = "<4dfiiiii" if f64 else "<4ffiiiii"
+     rows = []
+-    for k, r in enumerate(runs):
+-        p = r.p
++    for k, p in enumerate(params):
+         exc = float(np.float32(p.gain * lif.G_SYN))  # lif.launch's float32 weight factor
+         row = struct.pack(
+             fmt, lif.E_E, p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
+@@ -339,16 +344,20 @@ def _rasters(
+     """Forced-spike CSR per run over t_max steps, and the terminal mask (n, B)."""
+     # The offsets are global into one concatenated `force_nrn`, so a window of the (B,
+     # t_max + 1) table is the window's own CSR once made contiguous.
+-    ptrs, nrns, stim = [], [], np.zeros((n, len(runs)), bool)
++    total = sum(r.force_nrn.size for r in runs)
++    if total > np.iinfo(np.int32).max:
++        msg = "forced-spike batch exceeds the device's int32 CSR offsets"
++        raise ValueError(msg)
++    force_ptr = torch.empty((len(runs), t_max + 1), dtype=torch.int32, device="cuda")
++    force_nrn = torch.empty(total, dtype=torch.int32, device="cuda")
++    stim = np.zeros((n, len(runs)), bool)
+     offset = 0
+     for k, r in enumerate(runs):
+-        ptr = np.concatenate((r.force_ptr, np.full(t_max + 1 - r.force_ptr.size, r.force_ptr[-1])))
+-        ptrs.append(ptr + offset)
+-        nrns.append(r.force_nrn)
++        force_ptr[k, :r.force_ptr.size] = torch.from_numpy(r.force_ptr).cuda().to(torch.int32) + offset
++        force_ptr[k, r.force_ptr.size:].fill_(offset + r.force_nrn.size)
++        force_nrn[offset:offset + r.force_nrn.size] = torch.from_numpy(r.force_nrn).cuda()
+         stim[:, k] = r.stimulated | terminal
+         offset += r.force_nrn.size
+-    force_ptr = torch.from_numpy(np.stack(ptrs).astype(np.int32)).cuda()
+-    force_nrn = torch.from_numpy(np.concatenate(nrns).astype(np.int32)).cuda()
+     return force_ptr, force_nrn, stim
+ 
+ 
+@@ -422,8 +431,14 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
+     if any(j.c is not c for j in jobs):
+         msg = "every job in a batch shares the graph"
+         raise ValueError(msg)
++    host_bytes = sum(lif.input_bytes(j.stimuli, j.p.steps(j.duration_ms + lif.baseline_ms(c, j.p)))
++                     for j in jobs)
++    if host_bytes >= lif._HOST_INPUT_BYTES:
++        torch.cuda.empty_cache()
+     runs = [lif.prepare(c, j.p, j.stimuli, j.duration_ms, j.seed, j.probe) for j in jobs]
+-    return launch(c, runs, precision=precision)[0]
++    context = prepare(c, runs, precision=precision)
++    runs.clear()
++    return launch(c, (), precision=precision, context=context, window=(0, context.t_max))[0]
+ 
+ 
+ @dataclass
+@@ -435,6 +450,7 @@ class RuleState:
+     # written back by `download_rule`. The host rule sees no launch's spikes.
+     view: object  # plasticity.DeviceView, kept so the download lands in the same arrays
+     tensors: list  # binding.cpp's RuleArg order
++    live: torch.Tensor
+     dan_any: torch.Tensor  # the runs' dose steps by block parity, cleared at a launch's start
+     member_steps: torch.Tensor  # each group's member KC spikes by block parity, cleared likewise
+     bulk: bool = False  # the network runs each launch frozen and the rule replays it after
+@@ -464,31 +480,28 @@ def prepare_rule(view: object, b: int, *, bulk: bool = False) -> RuleState:
+             _upload(view.dose_col), _upload(view.dose_amt), _upload(view.edge_ptr),
+             _upload(view.edge_of), _upload(view.share)]  # fmt: skip
+     tables = [torch.from_numpy(np.ascontiguousarray(x)).cuda()
+-              for x in (view.consts, view.collocation, view.first, *view.groups)]  # fmt: skip
++              for x in (np.append(view.consts, view.normalizer), view.collocation,
++                        view.first, *view.groups)]  # fmt: skip
+     ngroups = view.groups[4].size
+     member_steps = torch.zeros((2, b, ngroups), dtype=torch.int32, device="cuda")
+-    start = group_state(view, ngroups)
+-    cache = np.zeros((*view.state["ts"].shape, PC_FIELDS))
++    start = torch.from_numpy(group_state(view, ngroups)).cuda()
++    cache = torch.zeros((*view.state["ts"].shape, PC_FIELDS) if ngroups else (0,),
++                        dtype=torch.float64, device="cuda")
+     if ngroups:  # a pair at its group's latest stamp holds its epoch, 0; the rest advance alone
+-        at = view.groups[0][None].repeat(b, 0)
+-        cache[..., 0] = np.where(
+-            np.take_along_axis(start[..., 3], at.reshape(b, -1), 1).reshape(at.shape)
+-            == view.state["ts"],
+-            0.0,
+-            -1.0,
+-        )
+-    groups = [torch.from_numpy(start).cuda(),
++        stale = start[:, tables[3].long(), 3] != state[plasticity.DEVICE_STATE.index("ts")]
++        cache[..., 0].masked_fill_(stale, -1.)
++    groups = [start,
+               torch.zeros((b, ngroups, KMAX + 1, EV_FIELDS), dtype=torch.float64, device="cuda"),
+               torch.zeros((b, ngroups), dtype=torch.int64, device="cuda"),
+               torch.zeros((b, ngroups), dtype=torch.int32, device="cuda"), member_steps,
+-              torch.from_numpy(cache if ngroups else np.empty(0)).cuda(),
++              cache,
+               torch.empty(0, device="cuda"), torch.empty(0, device="cuda")]  # fmt: skip
+     dan_groups = None
+     if bulk:  # each DAN row's (group, position) entries, so a DAN spike finds its groups
+         q = np.argsort(view.groups[2], kind="stable")
+         ptr = np.searchsorted(view.groups[2][q], np.arange(view.rows + 1))
+         dan_groups = (ptr.astype(np.int64), q.astype(np.int64))
+-    return RuleState(view, [*state, live, *maps, *tables, *groups], dan_any, member_steps, bulk,
++    return RuleState(view, [*state, live, *maps, *tables, *groups], live, dan_any, member_steps, bulk,
+                      dan_groups, sweep_ms=plasticity.SWEEP_MS, camp_on=view.camp_on,
+                      ip3_on=view.ip3_on)  # fmt: skip
+ 
+@@ -509,23 +522,41 @@ def group_state(view: object, ngroups: int) -> np.ndarray:
+     return out
+ 
+ 
+-def _replay(ctx: Context, window: tuple[int, int], rec: np.ndarray | None,
+-            kept: np.ndarray) -> None:  # fmt: skip
++def _replay(ctx: Context, window: tuple[int, int], kept: np.ndarray) -> None:
++    """Replay independent individuals in turn, bounding repeated event lists to one run."""
++    rs, b = ctx.rule, len(ctx.params)
++    sweeps = int((window[1] - window[0]) * ctx.params[0].dt / rs.sweep_ms) + 2 if rs.sweep_ms > 0 else 1
++    ngroups = rs.view.groups[4].size
++    rs.tensors[-2:] = [torch.zeros((b, ngroups, sweeps, EP_FIELDS), dtype=torch.float64, device="cuda"),
++                       torch.zeros(b * ngroups, dtype=torch.float64, device="cuda")]  # fmt: skip
++    live = rs.live.clone()
++    try:
++        rs.live.zero_()
++        for k in np.flatnonzero(rs.view.live):
++            rs.live[k] = 1
++            _replay_run(ctx, window, kept, k)
++            rs.live[k] = 0
++    finally:
++        rs.live.copy_(live)
++
++
++def _replay_run(ctx: Context, window: tuple[int, int], kept: np.ndarray, k: int) -> None:
+     """The bulk pass: the launch's rule events as lists per (run, group) and (run, KC row)."""
+     # A KC spike is a member event of each of its groups, a DAN spike a dose on each group its
+     # doses belong to, in ascending position so the kernel adds amounts in the walk's order.
+     # The events sort by (run, group, step); a dose list per event and the dosed subset per
+     # (run, group) are CSRs over them. Then the group and row kernels, and `finish` composes.
+-    rs, b, (a, b_end) = ctx.rule, len(ctx.runs), window
+-    view, p0 = rs.view, ctx.runs[0].p
++    rs, b, (a, b_end) = ctx.rule, len(ctx.params), window
++    view, p0 = rs.view, ctx.params[0]
+     group_of, gdose_ptr, _, gdose_amt, group_col = view.groups
+     n_rows, ngroups, ncomp, steps = group_of.shape[0], group_col.size, group_of.shape[1], b_end - a
+-    if rec is None:
++    if not kept[k]:
+         run, step, nrn = (np.empty(0, np.int64),) * 3
+     else:
+-        run = np.repeat(np.arange(b), kept)
+-        step = np.concatenate([rec[0, k, : kept[k]] for k in range(b)]).astype(np.int64)
+-        nrn = np.concatenate([rec[1, k, : kept[k]] for k in range(b)])
++        rec = ctx.out_rec[:, k, : kept[k]].cpu().numpy()
++        run = np.full(kept[k], k, np.int64)
++        step = rec[0].astype(np.int64)
++        nrn = rec[1]
+     row = view.rule_row[nrn]
+     keep = (row >= 0) & view.live[run]  # a frozen twin's runs replay nothing
+     run, step, row = run[keep], step[keep], row[keep]
+@@ -549,9 +580,6 @@ def _replay(ctx: Context, window: tuple[int, int], rec: np.ndarray | None,
+     gev_dose_ptr = np.r_[0, np.cumsum(np.bincount(np.searchsorted(ev_key, d_key), minlength=ev_key.size))]
+     dosed = np.flatnonzero(np.diff(gev_dose_ptr) > 0)
+     gdose_ev_ptr = np.r_[0, np.cumsum(np.bincount(bg[dosed], minlength=b * ngroups))]
+-    sweeps = int(steps * p0.dt / rs.sweep_ms) + 2 if rs.sweep_ms > 0 else 1
+-    rs.tensors[-2:] = [torch.zeros((b, ngroups, sweeps, EP_FIELDS), dtype=torch.float64, device="cuda"),
+-                       torch.zeros(b * ngroups, dtype=torch.float64, device="cuda")]  # fmt: skip
+     dev = lambda x, dt: torch.from_numpy(np.ascontiguousarray(x, dt)).cuda()  # noqa: E731 - a local alias
+     lists = [dev(gev_ptr, np.int64), dev(ev_key % steps, np.int32), dev(gev_dose_ptr, np.int64),
+              dev(amt, np.float64), dev(gdose_ev_ptr, np.int64), dev(dosed, np.int32),
+@@ -578,7 +606,8 @@ class Context:
+     # A session runs an experience as many short launches (gpu-design.md, milestone 1): the
+     # raster, drive, masks, table, efficacy and pools land once, and a launch slices its window.
+     c: Connectome
+-    runs: list  # the experience's runs in state-row order
++    params: list[lif.Params]  # state-row order; uploaded host rasters are not retained
++    run_probes: list[np.ndarray]
+     order: np.ndarray  # caller's run index per state row
+     precision: str
+     state: State
+@@ -664,10 +693,10 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
+     driven = sorted({int(i) for r in runs if r.drive_idx is not None for i in r.drive_idx})
+     drive_col = np.full(n, -1, np.int32)
+     drive_col[driven] = np.arange(len(driven))
+-    drive_g = np.zeros((len(driven), t_max, b))
++    drive_g = torch.zeros((len(driven), t_max, b), dtype=dtype, device="cuda")
+     for k, r in enumerate(runs):
+-        if r.drive_idx is not None:
+-            drive_g[drive_col[r.drive_idx], : r.steps, k] = r.drive_g
++        if r.drive_idx is not None and r.drive_idx.size:
++            drive_g[drive_col[r.drive_idx], : r.steps, k] = torch.from_numpy(r.drive_g).cuda().to(dtype)
+     ref_steps = np.array([r.p.steps(r.p.refractory) for r in runs], np.int16)
+     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
+     probes = sorted({int(i) for r in runs for i in r.probe})
+@@ -701,10 +730,11 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
+     state.mask |= static[None]
+     delay = runs[0].p.steps(runs[0].p.delay)
+     return Context(
+-        c, runs, order, precision, state, lengths, trial0, t_max, list(table_col), cell, fam_id,
++        c, [r.p for r in runs], [r.probe for r in runs], order, precision, state, lengths,
++        trial0, t_max, list(table_col), cell, fam_id,
+         fam, kind, torch.from_numpy(live).cuda(), force_ptr, force_nrn, frozen, probes, probe_col,
+         torch.from_numpy(probe_col).cuda(), torch.from_numpy(drive_col).cuda(),
+-        torch.from_numpy(drive_g).to(dtype).cuda(), _upload(grad_col), _upload(grad_ptr),
++        drive_g, _upload(grad_col), _upload(grad_ptr),
+         _upload(grad_pre), _upload(grad_w), _upload(grad_ws), grad_pc, rule, plastic_col, eff,
+         pushed_of_eff, cap_out, {},
+         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
+@@ -732,19 +762,23 @@ def bucketed(ctx: Context, window: tuple[int, int], step0: int) -> tuple[torch.T
+     # The kernel ORs a block's bits in one pass during the block before, so the raster comes
+     # sorted by the kernel-time block, a bit per absolute step offset (batch.h's BIT_FORCED).
+     a, b_end = window
+-    b, delay = len(ctx.runs), ctx.runs[0].p.steps(ctx.runs[0].p.delay)
+-    ptr = ctx.force_ptr[:, a : b_end + 1].cpu().numpy()
+-    nrn = ctx.force_nrn.cpu().numpy()
+-    run = np.repeat(np.arange(b), ptr[:, -1] - ptr[:, 0])
+-    t = np.concatenate([np.repeat(np.arange(b_end - a), np.diff(ptr[k])) for k in range(b)])
+-    cell = np.concatenate([nrn[ptr[k, 0] : ptr[k, -1]] for k in range(b)])
+-    at = step0 + t
++    b, delay = len(ctx.params), ctx.params[0].steps(ctx.params[0].delay)
++    ptr = ctx.force_ptr[:, a : b_end + 1]
++    bounds = ptr[:, [0, -1]].cpu().tolist()
++    index = torch.cat([
++        torch.searchsorted(ptr[k], torch.arange(start, end, dtype=ptr.dtype, device="cuda"),
++                           right=True) - 1 + k * (b_end - a)
++        for k, (start, end) in enumerate(bounds)
++    ])
++    run = index // (b_end - a)
++    at = index % (b_end - a) + step0
++    cell = torch.cat([ctx.force_nrn[start:end] for start, end in bounds])
+     blocks = (step0 % delay + b_end - a + delay - 1) // delay
+-    order = np.argsort(at // delay, kind="stable")
+-    fptr = np.r_[0, np.cumsum(np.bincount(at // delay - step0 // delay, minlength=blocks))]
+-    dev = lambda x, dt: torch.from_numpy(np.ascontiguousarray(x, dt)).cuda()  # noqa: E731 - a local alias
+-    return (dev(fptr, np.int32), dev(cell[order] * b + run[order], np.int32),
+-            dev(np.int64(1) << (36 + at[order] % delay), np.int64))  # fmt: skip
++    block = at // delay
++    order = torch.argsort(block, stable=True)
++    counts = torch.bincount(block - step0 // delay, minlength=blocks)
++    fptr = torch.cat([counts.new_zeros(1), counts.cumsum(0)]).to(torch.int32)
++    return fptr, (cell[order] * b + run[order]).to(torch.int32), 1 << (36 + at[order] % delay)
+ 
+ 
+ def scatter(ctx: Context, updates: Sequence[tuple[np.ndarray, np.ndarray] | None]) -> int:
+@@ -753,7 +787,7 @@ def scatter(ctx: Context, updates: Sequence[tuple[np.ndarray, np.ndarray] | None
+     # instead of an upload of every edge's factor for every run.
+     if not ctx.eff.numel():
+         return 0
+-    b = len(ctx.runs)
++    b = len(ctx.params)
+     idx, val = [], []
+     for row, k in enumerate(ctx.order):
+         got = updates[k]
+@@ -796,7 +830,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
+     if not 0 <= a < b_end <= ctx.t_max:
+         msg = f"window {window} is not inside the context's {ctx.t_max} steps"
+         raise ValueError(msg)
+-    runs, b, p0 = ctx.runs, len(ctx.runs), ctx.runs[0].p
++    b, p0 = len(ctx.params), ctx.params[0]
+     n = c.n
+     dtype = state.v.dtype
+     steps = np.clip(ctx.lengths - a, 0, b_end - a)
+@@ -805,7 +839,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
+     shape = (steps.tobytes(), trial0.tobytes())
+     if shape not in ctx.packed:
+         ctx.packed[shape] = _consts(
+-            runs, ctx.table_col, f64=precision == "f64", steps=steps, trial0=trial0
++            ctx.params, ctx.table_col, f64=precision == "f64", steps=steps, trial0=trial0
+         )
+     consts = ctx.packed[shape]
+     force_ptr, force_lane, force_bit = bucketed(ctx, window, state.step)
+@@ -843,8 +877,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
+     )  # fmt: skip
+     torch.cuda.synchronize()
+     ctx.launches += 1
+-    # Three copies back per launch: the counts and flags, then the records they size, and the
+-    # probes; each run's slice is cut on the host.
++    # Download actual records per run: one busy run must not pad the whole host batch.
+     counts, flags = ctx.meta.cpu().numpy()
+     if flags.any():  # a dead run's lanes stopped mid-launch with their inbox entries unread
+         ctx.acc.zero_()
+@@ -852,29 +885,30 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
+         ctx.bitmap.zero_()
+         state.mask &= M_STATIC
+     kept = np.minimum(counts, ctx.cap_out)
+-    rec = ctx.out_rec[:, :, : int(kept.max())].cpu().numpy() if kept.max() > 0 else None
+     if ctx.rule is not None:  # the launch's rule events, then every pair swept to its end
+         if ctx.rule.bulk:
+-            _replay(ctx, window, rec, kept)
+-        ext().rule_finish(
+-            ctx.rule.tensors, ctx.eff, b, (b_end - ctx.rule.trial0) * p0.dt + ctx.rule.t_ms,
+-            ctx.rule.sweep_ms, 1 if ctx.rule.camp_on else 0, 1 if ctx.rule.ip3_on else 0,
+-            ctx.rule.bulk,
+-        )  # fmt: skip
+-    probed = probe_buf.cpu().numpy().astype(np.float64) if probes else None
++            _replay(ctx, window, kept)
++        if ctx.rule.bulk or b_end == ctx.t_max:  # internal online windows add no rule sweep
++            ext().rule_finish(
++                ctx.rule.tensors, ctx.eff, b, (b_end - ctx.rule.trial0) * p0.dt + ctx.rule.t_ms,
++                ctx.rule.sweep_ms, 1 if ctx.rule.camp_on else 0, 1 if ctx.rule.ip3_on else 0,
++                ctx.rule.bulk,
++            )  # fmt: skip
++    probed = probe_buf.cpu().numpy() if probes else None
+     # one state object for the batch: a censored row or uneven lengths leave it uncontinuable
+     state.step = state.step + t_max if (steps == t_max).all() and not flags.any() else -1
+     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
+-    for k, r in enumerate(runs):
++    for k, probe in enumerate(ctx.run_probes):
+         m = int(kept[k])  # a censored run stopped at its cap; the rest is ours
+-        step, nrn = (rec[0, k, :m], rec[1, k, :m]) if m else (np.empty(0, np.int32),) * 2
++        step, nrn = ctx.out_rec[:, k, :m].cpu().numpy() if m else (np.empty(0, np.int32),) * 2
+         at = np.lexsort((nrn, step))  # the kernel records in scatter order
+         v = g = None
+-        if r.probe.size:
+-            rows = probe_col[r.probe]
+-            v = probed[:n_v].reshape(len(probes), t_out, b)[rows, : steps[k] - trial0[k], k]
+-            g = probed[n_v:].reshape(len(probes), 4, t_out, b)[rows, :, : steps[k] - trial0[k], k]
++        if probe.size:
++            rows = probe_col[probe]
++            v = probed[:n_v].reshape(len(probes), t_out, b)[rows, : steps[k] - trial0[k], k].astype(np.float64, copy=False)
++            g = probed[n_v:].reshape(len(probes), 4, t_out, b)[rows, :, : steps[k] - trial0[k], k].astype(np.float64, copy=False)
+         out[ctx.order[k]] = lif.Spikes(
+             (step[at] - trial0[k]) * p0.dt, nrn[at], n, bool(flags[k]), v, g
+         )
++        del step, nrn, at
+     return out, state
+diff --git a/learn2fly/core/lif.py b/learn2fly/core/lif.py
+index 63c246d..fd092d7 100644
+--- a/learn2fly/core/lif.py
++++ b/learn2fly/core/lif.py
+@@ -230,6 +230,8 @@ class Params:
+ # and gain (`operating_name`), written by operating.fixed_point to OPERATING_DIR, loaded on use.
+ OPERATING_DIR = f"{DATA}/operating/"
+ OPERATING: dict[str, np.ndarray] = {}
++# Recording interventions by bodyId; thresholds and the other cells keep their native frame.
++HOLDS: dict[int, float] = {}
+ 
+ 
+ @dataclass(frozen=True)
+@@ -248,6 +250,7 @@ class Stimulus:
+     # run keeps its raster: the background under a stimulus on the same cell (`background`).
+     cut: tuple[tuple[np.ndarray, float, float], ...] = ()
+     conductance_ns: float | None = None  # light at E_E; no forced spikes or terminal override
++    inhibitory: bool = False  # conductance at the cell's E_I instead of E_E
+ 
+     def rate_per_step(self, dt: float) -> np.ndarray:
+         """Rate at each step of [t0_ms, t1_ms), read from the per-ms array by integer ms."""
+@@ -431,7 +434,8 @@ def r_x_n(c: Connectome) -> tuple[float, float, list[str]]:
+ 
+ def operating_name(c: Connectome, p: Params) -> str:
+     """The fixed point `p.operating` names on this wiring at this gain."""
+-    return f"{p.operating}-{c.key}-g{p.gain:.4f}"
++    graph = c.reference if p.operating and p.operating.startswith("20-") else c
++    return f"{p.operating}-{graph.key}-g{p.gain:.4f}"
+ 
+ 
+ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
+@@ -501,11 +505,6 @@ def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
+     read = family_mask(c, {key for key, row in FAMILIES.items() if row[0] is not None})
+     no_threshold = family_mask(c, {key for key, row in FAMILIES.items() if row[1] is None})
+     v_th = np.where(read & no_threshold, rest + THRESHOLD_ABOVE_REST, v_th)
+-    if p.operating is not None:  # the controller's distances replace every threshold
+-        name = operating_name(c, p)
+-        if name not in OPERATING:  # no file: no fixed point for this wiring at this gain
+-            OPERATING[name] = np.load(f"{OPERATING_DIR}{name}.npy")
+-        v_th = rest + OPERATING[name]
+     return reference_leak(c, p), v_th, reset, tau_m
+ 
+ 
+@@ -515,6 +514,24 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
+         return dict(zip(c.rule_names, c.rule_values.T, strict=True))
+     release, tau_rec, release2, tau_rec2 = depression(c, p)
+     rest, v_th, reset, tau_m = operating_point(c, p)
++    if p.operating is not None:
++        name = operating_name(c, p)
++        if name not in OPERATING:
++            OPERATING[name] = np.load(f"{OPERATING_DIR}{name}.npy")
++        distances = OPERATING[name]
++        reference = p.operating.startswith("20-")
++        if distances.shape != (c.reference.n if reference else c.n,):
++            raise ValueError(f"{name}: threshold table does not match the reference graph")
++        d = distances[c.reference_rows] if reference else distances
++        native_rest = by_family(c, {k: f[0] for k, f in FAMILIES.items() if f[0] is not None},
++                                p.v_rest)
++        v_th = np.where(np.isfinite(d), native_rest + d, v_th)
++    if HOLDS:
++        held = c.neurons.bodyId.map(HOLDS).to_numpy(float)
++        rest = np.where(np.isfinite(held), held, rest)
++    if "held_mv" in c.neurons:
++        held = c.neurons.held_mv.to_numpy(float)
++        rest = np.where(np.isfinite(held), held, rest)
+     x0, x20 = steady_release(c, p)
+     tau_s, tau_i = fast_decays(c, p)
+     return {
+@@ -579,6 +596,15 @@ def background(hz: np.ndarray, stimuli: Sequence[Stimulus], total: float) -> lis
+     return [Stimulus(idx, 1.0, 0.0, total, hz[idx], cut=tuple(cut))]
+ 
+ 
++_HOST_INPUT_BYTES = 256 << 20  # return idle VRAM before host input arrays share Windows commit
++
++
++def input_bytes(stimuli: Sequence[Stimulus], steps: int, replicas: int = 1) -> int:
++    """Host CSR per replica and shared light traces, counting each driven cell once."""
++    driven = {int(i) for s in stimuli if s.conductance_ns is not None for i in s.neurons}
++    return 8 * ((steps + 1) * replicas + len(driven) * steps)
++
++
+ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarray, np.ndarray]:
+     """Light conductance in nS, stored only for lit cells: (cells, cells x steps)."""
+     lights = [s for s in stimuli if s.conductance_ns is not None]
+@@ -596,11 +622,16 @@ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarra
+         if not np.isfinite(scale).all() or (scale < 0).any():
+             msg = "light scale must be finite and nonnegative"
+             raise ValueError(msg)
+-        g[np.searchsorted(idx, s.neurons), a:b] += s.conductance_ns * scale[:, None]
++        rows = np.searchsorted(idx, s.neurons)
++        sign = -1 if s.inhibitory else 1
++        if (g[rows, a:b] * sign < 0).any():
++            raise ValueError("opposite conductance drives overlap on the same cell")
++        g[rows, a:b] += sign * s.conductance_ns * scale[:, None]
+     return idx, g
+ 
+ 
+ SPARSE = 0.05  # a per-step probability under this draws counts then positions, else every step
++_RASTER_BYTES = 32 << 20  # random values, probabilities and mask per dense draw
+ 
+ 
+ def _sparse(
+@@ -628,6 +659,8 @@ def _raster(
+         if s.conductance_ns is not None:
+             continue
+         neurons = np.asarray(s.neurons, np.int32)
++        if not neurons.size:
++            continue
+         if not s.driven:
+             stimulated[neurons] = True
+         a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
+@@ -636,11 +669,18 @@ def _raster(
+         rate = s.rate_per_step(dt)[: b - a]
+         scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
+         constant = np.ptp(rate) == 0
+-        prob = (rate[:1] if constant else rate)[:, None] * (dt / 1000) * scale[None, :]
++        prob = rate[:1, None] * (dt / 1000) * scale[None, :]
+         if constant and prob.max() < SPARSE:
+             hit_t, hit_k = _sparse(rng, prob[0], b - a)
+         else:
+-            hit_t, hit_k = np.nonzero(rng.random((b - a, neurons.size)) < prob)
++            hits = []
++            chunk = max(1, _RASTER_BYTES // (17 * neurons.size))
++            for start in range(0, b-a, chunk):
++                stop = min(start+chunk, b-a)
++                threshold = prob if constant else rate[start:stop, None] * (dt/1000) * scale[None, :]
++                times, cells = np.nonzero(rng.random((stop-start, neurons.size)) < threshold)
++                hits.append((times+start, cells))
++            hit_t, hit_k = (np.concatenate(items) for items in zip(*hits, strict=True))
+         keep = np.ones(hit_t.size, bool)
+         for cells, t0, t1 in s.cut:  # the draw is the same; the window's hits go
+             inside = (hit_t + a >= round(t0 / dt)) & (hit_t + a < round(t1 / dt))
+@@ -876,10 +916,11 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
+                     gi[i] *= agi
+                     continue
+             r = table[i, 0]
+-            ge_now = ge[i] + (drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0)
+-            total = r * (ge_now + gi[i] + gb_now + gs_now)
++            light = drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0
++            ge_now, gi_now = ge[i] + max(light, 0.0), gi[i] + max(-light, 0.0)
++            total = r * (ge_now + gi_now + gb_now + gs_now)
+             v_inf = (
+-                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi[i] * table[i, 17] + gb_now * e_k)
++                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi_now * table[i, 17] + gb_now * e_k)
+             ) / (1.0 + total)
+             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
+             ge[i] *= ag
+diff --git a/learn2fly/core/limited.py b/learn2fly/core/limited.py
+new file mode 100644
+index 0000000..ae3a816
+--- /dev/null
++++ b/learn2fly/core/limited.py
+@@ -0,0 +1,77 @@
++"""Run a Python command inside Windows memory limits, with a system-RAM reserve."""
++
++from __future__ import annotations
++
++import argparse
++import math
++import os
++import subprocess
++import sys
++
++
++def run(args, *, ram_gb=8., reserve_gb=8., vram_gb=10., workers=2):
++    import psutil
++    import win32api
++    import win32con
++    import win32event
++    import win32job
++    import win32process
++
++    if (not all(math.isfinite(v) for v in (ram_gb, reserve_gb, vram_gb))
++            or ram_gb <= 0 or reserve_gb < 0 or vram_gb <= 0 or workers < 1 or not args):
++        raise ValueError("positive RAM/VRAM limits, workers, and a Python command are required")
++    limit = int(min(ram_gb * (1 << 30),
++                    psutil.virtual_memory().available - reserve_gb * (1 << 30)))
++    if limit <= 0:
++        print(f"Not started: keeping {reserve_gb:g} GiB of system RAM available.", file=sys.stderr)
++        return 75
++    job = win32job.CreateJobObject(None, "")
++    limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
++    limits["BasicLimitInformation"]["LimitFlags"] = (
++        win32job.JOB_OBJECT_LIMIT_JOB_MEMORY | win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
++    limits["JobMemoryLimit"] = limit
++    win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
++    env = os.environ | {"L2F_WORKERS": str(workers), "L2F_VRAM_GB": str(vram_gb),
++                        "OMP_NUM_THREADS": "2", "MKL_NUM_THREADS": "2"}
++    startup = win32process.STARTUPINFO()
++    startup.dwFlags = win32con.STARTF_USESTDHANDLES
++    startup.hStdInput = win32api.GetStdHandle(win32api.STD_INPUT_HANDLE)
++    startup.hStdOutput = win32api.GetStdHandle(win32api.STD_OUTPUT_HANDLE)
++    startup.hStdError = win32api.GetStdHandle(win32api.STD_ERROR_HANDLE)
++    process, thread, _, _ = win32process.CreateProcess(
++        sys.executable, subprocess.list2cmdline([sys.executable, *args]), None, None, True,
++        win32con.CREATE_SUSPENDED | win32con.CREATE_NO_WINDOW, env, None, startup)
++    try:
++        win32job.AssignProcessToJobObject(job, process)
++        print(f"Limits: {limit/(1 << 30):g} GiB job commit, {reserve_gb:g} GiB RAM reserve, "
++              f"{vram_gb:g} GiB GPU allocator, {workers} CPU workers.", file=sys.stderr, flush=True)
++        win32process.ResumeThread(thread)
++        while win32event.WaitForSingleObject(process, 500) == win32event.WAIT_TIMEOUT:
++            if psutil.virtual_memory().available < reserve_gb * (1 << 30):
++                print("Stopped: system RAM reserve reached.", file=sys.stderr, flush=True)
++                win32job.TerminateJobObject(job, 75)
++                win32event.WaitForSingleObject(process, 5000)
++                break
++        peak = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
++        print(f"Windows peak job counter: {peak['PeakJobMemoryUsed'] / (1 << 30):.3f} GiB "
++              "(can include refused allocations).", file=sys.stderr)
++        return win32process.GetExitCodeProcess(process)
++    finally:
++        if win32process.GetExitCodeProcess(process) == win32con.STILL_ACTIVE:
++            win32api.TerminateProcess(process, 75)
++        job.Close()
++        thread.Close()
++        process.Close()
++
++
++if __name__ == "__main__":
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--ram-gb", type=float, default=8.)
++    ap.add_argument("--reserve-gb", type=float, default=8.)
++    ap.add_argument("--vram-gb", type=float, default=10.)
++    ap.add_argument("--workers", type=int, default=2)
++    ap.add_argument("python_args", nargs=argparse.REMAINDER)
++    a = ap.parse_args()
++    command = a.python_args[1:] if a.python_args[:1] == ["--"] else a.python_args
++    raise SystemExit(run(command, ram_gb=a.ram_gb, reserve_gb=a.reserve_gb,
++                         vram_gb=a.vram_gb, workers=a.workers))
+diff --git a/learn2fly/core/parallel.py b/learn2fly/core/parallel.py
+index 035f828..2c3dc32 100644
+--- a/learn2fly/core/parallel.py
++++ b/learn2fly/core/parallel.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import atexit
++import os
+ import sys
+ import weakref
+ from concurrent.futures import ProcessPoolExecutor
+@@ -20,9 +21,8 @@ if TYPE_CHECKING:
+     from learn2fly.core.connectome import Connectome
+ 
+ 
+-# Delivery is serial and the integration pass barriers every step, so one run saturates at 6x
+-# on 14 threads while seven 2-thread runs give 3.3x the throughput. benchmarks.md.
+-WORKERS, THREADS = 7, 2
++# Bound concurrent raster draws and CPU simulations; larger pools are explicit opt-ins.
++WORKERS, THREADS = int(os.environ.get("L2F_WORKERS", "2")), 2
+ # GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
+ # spike-identical to lif.run and what the parity tests set. benchmarks.md.
+ PRECISION = "f32"
+@@ -140,6 +140,12 @@ def max_runs(c: Connectome) -> int:
+     return gpu.max_runs(c.n) if gpu.available() else sys.maxsize
+ 
+ 
++def release_gpu_cache() -> None:
++    """Return idle GPU allocations before host draws compete for Windows job commit."""
++    if gpu.available():
++        gpu.torch.cuda.empty_cache()
++
++
+ def tile(state: object, branches: int) -> object:
+     """`branches` copies of a session's state side by side, branch-major (`Session.fork`)."""
+     if state is None:
+diff --git a/learn2fly/core/session.py b/learn2fly/core/session.py
+index 223e074..0b531e5 100644
+--- a/learn2fly/core/session.py
++++ b/learn2fly/core/session.py
+@@ -11,6 +11,8 @@ import numpy as np
+ 
+ from learn2fly.core import lif, parallel
+ 
++_DEVICE_WINDOW_MS = 10_000.0  # bounded input sorting and spike records, with state carried
++
+ if TYPE_CHECKING:
+     from collections.abc import Sequence
+ 
+@@ -81,11 +83,15 @@ class Session:
+         per = [lif.forced(c, g, ms, baseline) for g in groups]
+         total = per[0][1]
+         steps, trial0 = p.steps(total), p.steps(baseline)
++        host_bytes = sum(lif.input_bytes(g, steps, len(self.seeds)) for g, _ in per)
++        large_input = host_bytes >= lif._HOST_INPUT_BYTES
++        if large_input:
++            parallel.release_gpu_cache()
+         drives = [lif.drive(f, steps, p.dt) for f, _ in per]
+         draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
+         # one draw per run, each from its own seed, so a thread pool leaves every raster the
+         # same and numpy's generator releases the lock over the bulk of it
+-        with ThreadPoolExecutor() as pool:
++        with ThreadPoolExecutor(max_workers=parallel.WORKERS) as pool:
+             rasters = list(pool.map(
+                 lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
+                                 experience_seed(gs[1], self.experiences, key)),
+@@ -99,7 +105,10 @@ class Session:
+         def run_of(r: int, a: int, b: int) -> lif.Run:
+             ptr, nrn, stimulated = rasters[r]
+             drive_idx, drive_g = drives[r // len(self.seeds)]
+-            return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), ptr[a : b + 1] - ptr[a],
++            window = ptr[a : b + 1]
++            if ptr[a]:
++                window = window - ptr[a]
++            return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), window,
+                            nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
+                            plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
+ 
+@@ -121,11 +130,19 @@ class Session:
+         on_device = parallel.carries_rule(context)
+         if on_device:
+             context.rule.t_ms, context.rule.trial0 = self.t_ms, trial0
+-        if on_device or (rule is not None and rule.frozen):  # nothing moves between launches
+-            chunk = steps
+-        updates = None if rule is None else [rule.updates(k) for k in range(len(rasters))]
+-        for a in range(0, steps, chunk):
++        resident = on_device or (context is not None and rule is not None and rule.frozen)
++        if resident:
++            chunk = steps if bulk else min(steps, max(p.steps(_DEVICE_WINDOW_MS), p.steps(p.delay)))
++        updates = None if rule is None else [rule.updates(k) for k in range(self.runs)]
++        if context is not None:  # the GPU owns its inputs; release the uploaded host arrays
++            whole.clear()
++            rasters.clear()
++            drives.clear()
++        a = 0
++        while a < steps:
+             b = min(a + chunk, steps)
++            if resident and b < steps:  # no extra partial delay block at an internal boundary
++                b -= (context.state.step + b - a) % p.steps(p.delay)
+             # A launch on a context runs its window of the resident experience and reads nothing
+             # off the runs; only this process's kernel needs one cut to the window.
+             runs = whole if context is not None else [run_of(k, a, b) for k in range(len(rasters))]
+@@ -149,7 +166,8 @@ class Session:
+                 if not rule.frozen:  # a frozen rule's factor never moves
+                     rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
+                     rule.apply()
+-                updates = [rule.updates(k) for k in range(len(rasters))]
++                updates = [rule.updates(k) for k in range(self.runs)]
++            a = b
+         if on_device:  # the kernel's state back where the report reads it
+             parallel.download_rule(context)
+             rule.factors[:] = parallel.efficacy(context).T
+@@ -161,16 +179,26 @@ class Session:
+         if not censored:
+             self.t_ms += ms
+             self.experiences += 1
+-        return [
+-            replace(
+-                first, t_ms=np.concatenate([s.t_ms for s in run]),
++        context = None
++        whole.clear()
++        rasters.clear()
++        drives.clear()
++        runs.clear()
++        if large_input:
++            parallel.release_gpu_cache()
++        if len(pieces) == 1:
++            return [replace(s, censored=censored) for s in pieces[0]]
++        out = []
++        for _ in range(self.runs):
++            run = [piece.pop() for piece in pieces]  # release each individual's input pieces
++            out.append(replace(
++                run[0], t_ms=np.concatenate([s.t_ms for s in run]),
+                 neuron=np.concatenate([s.neuron for s in run]),
+                 censored=censored,
+                 v=np.concatenate([s.v for s in run], 1) if probe.size else None,
+                 g=np.concatenate([s.g for s in run], 2) if probe.size else None,
+-            )
+-            for first, run in ((run[0], run) for run in zip(*pieces, strict=True))
+-        ]  # fmt: skip
++            ))  # fmt: skip
++        return out[::-1]
+ 
+     def snapshot(self) -> tuple[object, float, int, Rule | None]:
+         """A copy of the session's state and its rule's, for a probe that could change memory."""
+diff --git a/learn2fly/learning/baseline.py b/learn2fly/learning/baseline.py
+new file mode 100644
+index 0000000..03ec636
+--- /dev/null
++++ b/learn2fly/learning/baseline.py
+@@ -0,0 +1,692 @@
++"""Step 20: membrane-generated resting activity and effective KC-to-MBON strength."""
++
++# ruff: noqa: T201 - experimental tables are the report
++from __future__ import annotations
++
++import argparse
++import contextlib
++import json
++import time
++from dataclasses import replace
++from pathlib import Path
++
++import numpy as np
++import pandas as pd
++
++from learn2fly import DATA
++from learn2fly.build.build_huang import spike_statistics
++from learn2fly.core import connectome, lif, model_identity, parallel, session
++from learn2fly.learning import benchmark, conditioning, learning, loop, plasticity, teacher, teaching
++from learn2fly.mushroom_body import kenyon, representation, setpoint
++from learn2fly.olfaction import operating
++from learn2fly.validation import heldout, physiology, reflexes
++
++DIRECTORY = setpoint.DIRECTORY
++BOUNDARY_FILE = DIRECTORY / "20-boundary.json"
++INITIAL_BOUNDARY_FILE = DIRECTORY / "20-boundary-before-level.json"
++LEVEL_FILE = DIRECTORY / "20-level.json"
++REST_FILE = str(DIRECTORY / "20-rest.json")
++STAGES = ("pins", "front", "split", "setpoint", "boundary", "result")
++BLOCKS = ("boundary", "modulation", "level", "joint", "rest", "launch", "stages", "stream", "scorecard")
++SECONDS, SEEDS = 5., 6
++MODULATION_SECONDS = 10.
++RATE_MULTIPLIERS = (.1, .3, 1., 3., 10., 100.)
++CALIBRATION_SEEDS = 24
++VALIDATION_SEEDS = 96
++VALIDATION_SEED = 1000
++
++
++def boundary(sub, table: pd.DataFrame):
++    """One independent source per rated cell, with its intrinsic anatomy kept."""
++    table = table.assign(sign=table.get("sign", 1))
++    if table.type.duplicated().any() or not np.isfinite(table[["lambda_hz", "weight"]]).all().all():
++        raise ValueError("boundary constants must be unique by type and finite")
++    if (table[["lambda_hz", "weight"]] < 0).any().any():
++        raise ValueError("boundary rates and weights must be nonnegative")
++    if not table.sign.isin((-1, 1)).all():
++        raise ValueError("boundary signs must be -1 or 1")
++    at = table.set_index("type")
++    cells = np.flatnonzero(sub.neurons.type.isin(at.index))
++    own = at.reindex(sub.neurons.type.iloc[cells])
++    k = len(cells)
++    rows = sub.neurons.iloc[cells].copy()
++    rows["bodyId"] = -np.arange(1, k+1) + min(0, int(sub.neurons.bodyId.min()))
++    rows["type"] = "boundary_" + rows.type.astype(str)
++    rows["nt"] = np.where(own.sign < 0, "gaba", "acetylcholine")
++    rows["class"], rows["superclass"] = "boundary", "sensory"
++    rows["spontaneous_hz"] = own.lambda_hz.to_numpy()
++    rows["held_mv"] = np.nan
++    neurons = pd.concat([sub.neurons, rows], ignore_index=True)
++    ptr = np.r_[sub.ptr, sub.ptr[-1] + np.arange(1, k+1)].astype(np.int64)
++    return connectome.Connectome(ptr, np.r_[sub.post, cells].astype(np.int32),
++        np.r_[sub.weight, own.weight * own.sign].astype(np.float32), neurons,
++        np.r_[sub.in_synapses, np.ones(k)], np.r_[sub.modulatory, np.zeros(k, bool)],
++        sub.reference, np.r_[sub.reference_rows, sub.reference_rows[cells]])
++
++
++def targets(sub, source="native"):
++    names = sorted(sub.neurons.loc[sub.neurons["class"].eq("DAN"), "type"].dropna().unique())
++    fallback = pd.DataFrame({"type": names, "target_hz": learning.TONIC["dan_hz"],
++                             "source": "Vrontou PPL101 transferred, assumption"})
++    if source == "patch":
++        return pd.concat([fallback, pd.DataFrame({"type": ["MBON14"], "target_hz": [12.1],
++                         "source": ["Hafez ex vivo"]})], ignore_index=True).assign(
++                         fano=np.nan, fano_lo=np.nan, fano_hi=np.nan,
++                         burst=np.nan, burst_lo=np.nan, burst_hi=np.nan)
++    recorded = pd.read_parquet(f"{DATA}/huang-2024/baseline.parquet").rename(
++        columns={"rate_hz": "target_hz"}).assign(source="Huang 2024 Fig 1")
++    return pd.concat([recorded, fallback[~fallback.type.isin(recorded.type)]],
++                     ignore_index=True).sort_values("type").reset_index(drop=True)
++
++
++def kc_background(comp, n, ms, stims=()):
++    rates = np.zeros(n)
++    rates[comp.kcs] = learning.TONIC["kc_hz"]
++    return [replace(s, driven=True) for s in lif.background(rates, stims, ms)] + list(stims)
++
++
++def circuit(c, sub):
++    return conditioning.circuit(c, sub=sub, outputs=tuple(benchmark.READOUT), dans=teacher.TEACHERS)
++
++
++def measured(graph, p, names, comp, stims=(), seeds=SEEDS, *, burst=True, seed_start=0, seconds=SECONDS):
++    stims = kc_background(comp, graph.n, seconds*1000, stims)
++    jobs = [lif.Job(graph, p, seconds*1000, stims, seed)
++            for seed in range(seed_start, seed_start+seeds)]
++    got = parallel.run_many(jobs)
++    if any(s.censored for s in got):
++        raise ValueError("boundary trial censored")
++    all_counts = np.array([np.bincount(s.neuron[(s.t_ms >= 0) & (s.t_ms < seconds*1000)],
++                                      minlength=graph.n) for s in got])
++    rows = []
++    for name in names:
++        cells = graph.select([name])
++        counts = all_counts[:, cells]
++        mean = counts.mean()
++        fano = np.mean(counts.var(axis=0, ddof=1) / np.maximum(counts.mean(axis=0), 1e-15))
++        bursts = np.zeros(len(cells))
++        within = []
++        for s in got if burst else ():
++            trial = []
++            for i, cell in enumerate(cells):
++                times = s.t_ms[(s.neuron == cell) & (s.t_ms >= 0) & (s.t_ms < seconds*1000)]
++                stats = spike_statistics(times, seconds=seconds)
++                bursts[i] += stats["bursts"]
++                trial.append([stats[f"fano_{w}ms"] for w in (20, 100, 500, 1000)])
++            within.append(trial)
++        totals = counts.sum(axis=0)
++        ratio = np.mean(bursts[totals > 0]/totals[totals > 0]) if totals.any() else np.nan
++        rows.append({"type": name, "rate_hz": mean / seconds, "seconds": seconds,
++                     "fano": float(fano) if mean else np.nan, "cells": len(cells),
++                     "burst": ratio if burst else np.nan})
++        if burst and totals.any():
++            values = np.asarray(within)
++            n = np.isfinite(values).sum(axis=0)
++            per_cell = np.divide(np.nansum(values, axis=0), n,
++                                 out=np.full(n.shape, np.nan), where=n > 0)
++            rows[-1].update(zip((f"fano_{w}ms" for w in (20, 100, 500, 1000)),
++                                np.nanmean(per_cell, axis=0), strict=True))
++    return pd.DataFrame(rows)
++
++
++def solve_weights(count, target, *, groups=None, initial=None, bracket=(0., 32768.), steps=18):
++    """Correct a parallel initial estimate with fixed-neighbour coordinate brackets."""
++    evaluate, cache = count, {}
++
++    def count(weights):
++        key = weights.tobytes()
++        if key not in cache:
++            cache[key] = evaluate(weights)
++        return cache[key]
++
++    groups = [np.array([k]) for k in range(len(target))] if groups is None else groups
++    weights = teacher.solve_ns(count, len(target), target, bracket, steps)[0] \
++        if initial is None else np.array(initial, copy=True)
++    for _ in range(4):
++        for group in groups:
++            if np.all(abs(count(weights)[group]/target[group]-1) <= .02):
++                continue
++
++            def read(values):
++                trial = weights.copy()
++                trial[group] = values
++                return count(trial)[group]
++
++            weights[group] = teacher.solve_ns(read, len(group), target[group], bracket, steps)[0]
++        if np.all(abs(count(weights)/target-1) <= .02):
++            break
++    return weights
++
++
++def solve_boundary(sub, p, source="native", measure="burst"):
++    target, all_rows = targets(sub, source), []
++    target = target.rename(columns={"fano": "target_fano", "burst": "target_burst"})
++    comp = learning.comps(sub.reference, circuit(sub.reference, sub))
++    # DAN fast output is zero in both kernels; those coordinates are independent at fixed MBONs.
++    is_dan = target.type.str.startswith(("PAM", "PPL")).to_numpy()
++    groups = [np.array([k]) for k in np.flatnonzero(~is_dan)] + [np.flatnonzero(is_dan)]
++    print(f"Boundary source {source}; independent Poisson quanta. "
++          f"{CALIBRATION_SEEDS} trials of {SECONDS:g}s; calibration statistic {measure}.")
++    for multiplier in RATE_MULTIPLIERS:
++        table = target.assign(lambda_hz=target.target_hz * multiplier, weight=0.)
++
++        def count(weight):
++            return measured(boundary(sub, table.assign(weight=weight)), p, table.type,
++                            comp, seeds=CALIBRATION_SEEDS, burst=False).rate_hz.to_numpy()
++
++        table["weight"] = solve_weights(count, target.target_hz.to_numpy(), groups=groups)
++        got = measured(boundary(sub, table), p, table.type, comp, seeds=CALIBRATION_SEEDS)
++        table = table.merge(got, on="type").assign(multiplier=multiplier)
++        table["rate_holds"] = abs(table.rate_hz/table.target_hz - 1) <= .05
++        table["fano_holds"] = table.fano.between(table.fano_lo, table.fano_hi)
++        all_rows.append(table)
++        learning.show(table, 5)
++    result = pd.concat(all_rows, ignore_index=True)
++    return select_boundary(sub, p, result, source, measure)
++
++
++def select_boundary(sub, p, result, source="native", measure="burst", initial=None,
++                    *, context=None, inputs=None):
++    target = targets(sub, source).rename(columns={"fano": "target_fano", "burst": "target_burst"})
++    comp = learning.comps(sub.reference, circuit(sub.reference, sub))
++    is_dan = target.type.str.startswith(("PAM", "PPL")).to_numpy()
++    groups = [np.array([k]) for k in np.flatnonzero(~is_dan)] + [np.flatnonzero(is_dan)]
++    result = result[~result.selected].copy() if "selected" in result else result.copy()
++    # A conditional grid fit, not identification of a unique input mechanism.
++    result["distance"] = np.where(result[f"target_{measure}"].notna(),
++        abs(np.log(result[measure].clip(lower=1e-12)/result[f"target_{measure}"])),
++        abs(np.log(result.multiplier/10.))) + 100 * ~result.rate_holds
++    chosen = result.loc[result.groupby("type").distance.idxmin()].copy()
++    chosen = chosen.set_index("type").loc[target.type].reset_index()
++    if measure == "burst":
++        for i, row in chosen[chosen.target_burst.notna()].iterrows():
++            curve = result[(result.type == row.type) & result.rate_holds].sort_values("burst")
++            if len(curve) > 1:
++                chosen.loc[i, "lambda_hz"] = np.exp(np.interp(row.target_burst, curve.burst,
++                                                              np.log(curve.lambda_hz)))
++                chosen.loc[i, "weight"] = np.exp(np.interp(row.target_burst, curve.burst,
++                                                           np.log(curve.weight)))
++    if initial is not None:
++        saved = pd.DataFrame(initial["constants"]).set_index("type").loc[chosen.type]
++        chosen[["lambda_hz", "weight"]] = saved[["lambda_hz", "weight"]].to_numpy()
++    chosen["sign"] = saved.sign.to_numpy() if initial is not None and "sign" in saved else 1
++
++    def combined(weight):
++        constants = chosen.assign(weight=np.abs(weight), sign=np.where(weight < 0, -1, 1))
++        return measured(boundary(sub, constants), p, chosen.type, comp,
++                        seeds=CALIBRATION_SEEDS, burst=False).rate_hz.to_numpy()
++
++    for iteration in range(4 if measure == "burst" else 1):
++        weights = solve_weights(combined, chosen.target_hz.to_numpy(), groups=groups,
++            initial=(chosen.weight*chosen.sign).to_numpy(), bracket=(-32768., 32768.), steps=19)
++        chosen["weight"], chosen["sign"] = np.abs(weights), np.where(weights < 0, -1, 1)
++        read = measured(boundary(sub, chosen), p, chosen.type, comp, seeds=CALIBRATION_SEEDS)
++        known = chosen.target_burst.notna()
++        holds = read.burst.between(chosen.burst_lo, chosen.burst_hi) | ~known
++        print(f"{measure} refinement {iteration+1}: burst intervals {int(holds[known].sum())}/{int(known.sum())}", flush=True)
++        if measure != "burst" or holds.all() or iteration == 3:
++            break
++        update = np.where(known & ~holds, np.exp((read.burst-chosen.target_burst)/.5), 1.)
++        chosen["lambda_hz"] = np.clip(chosen.lambda_hz * update,
++                                       .1*chosen.target_hz, 100*chosen.target_hz)
++    for group in groups:
++        weights = (chosen.weight*chosen.sign).to_numpy()
++        weights[group] = 0.
++        chosen.loc[group, "zero_source_hz"] = combined(weights)[group]
++    # Mixed choices interact through feedback. Report a disjoint-seed validation after refitting.
++    seed_start = initial["validation_seed"] + 1000 if initial is not None \
++        else VALIDATION_SEED + (1000 if measure == "burst" else 0)
++    check = measured(boundary(sub, chosen), p, chosen.type, comp, seeds=VALIDATION_SEEDS,
++                     seed_start=seed_start)
++    chosen = chosen.drop(columns=list(set(check.columns)-{"type"}), errors="ignore").merge(check, on="type")
++    chosen["multiplier"] = chosen.lambda_hz/chosen.target_hz
++    chosen["rate_holds"] = abs(chosen.rate_hz/chosen.target_hz - 1) <= .05
++    chosen["fano_holds"] = chosen.fano.between(chosen.fano_lo, chosen.fano_hi)
++    chosen["burst_holds"] = chosen.burst.between(chosen.burst_lo, chosen.burst_hi)
++    learning.show(chosen, 5)
++    spec = {"constants": chosen[["type", "lambda_hz", "weight", "sign"]].to_dict("records"),
++            "source": source,
++            "calibration_measure": measure,
++            "validation_seed": seed_start,
++            "assumption": "Unrecorded DAN types retain Vrontou's rate; prefer the nearest rate-matching multiplier to 10x",
++            "sign_assumption": "Signed coordinate brackets close the residual rate. Upstream state is unidentified.",
++            "targets": target.replace({np.nan: None}).to_dict("records"),
++            "inputs": setpoint.fingerprint(sub, p) if inputs is None else inputs,
++            "calibration_context": {"kc_hz": learning.TONIC["kc_hz"], **(context or {})},
++            "target_hash": model_identity.digest(targets(sub, source).to_dict("records")),
++            "rate_holds": bool(chosen.rate_holds.all()),
++            "burst_holds": bool(chosen.loc[chosen.target_burst.notna(), "burst_holds"].all()),
++            "fano_holds": bool(chosen.loc[chosen.target_fano.notna(), "fano_holds"].all())}
++    DIRECTORY.mkdir(exist_ok=True)
++    BOUNDARY_FILE.write_text(json.dumps(spec, indent=2) + "\n")
++    return pd.concat([result.assign(selected=False), chosen.assign(selected=True)], ignore_index=True)
++
++
++def load_boundary(sub=None, p=None, *, initial=False):
++    path = INITIAL_BOUNDARY_FILE if initial and INITIAL_BOUNDARY_FILE.exists() else BOUNDARY_FILE
++    spec = json.loads(path.read_text())
++    if sub is not None and spec["inputs"] != setpoint.fingerprint(sub, p):
++        raise ValueError("boundary calibration is stale; rerun baseline --blocks boundary")
++    if sub is not None and spec.get("target_hash") != model_identity.digest(
++            targets(sub, spec["source"]).to_dict("records")):
++        raise ValueError("boundary source measurements changed; rerun baseline --blocks boundary")
++    if spec.get("calibration_context", {}).get("kc_hz") != learning.TONIC["kc_hz"]:
++        raise ValueError("boundary tonic input changed; rerun baseline --blocks boundary")
++    return spec
++
++
++def resting_checks(measured, spec):
++    target = pd.DataFrame(spec["targets"]).set_index("type").target_hz
++    rate = measured.set_index("type").rate_hz.reindex(target.index)
++    return [(f"rest {name}: {rate[name]:.5g} Hz against {value:.5g}, within 5%",
++             bool(abs(rate[name]/value-1) <= .05)) for name, value in target.items()]
++
++
++def load_light(path, level):
++    kept = teacher.NS_FILE, teacher.REST_LEVEL
++    teacher.NS_FILE, teacher.REST_LEVEL = str(path), level
++    try:
++        return teacher.load_ns()
++    finally:
++        teacher.NS_FILE, teacher.REST_LEVEL = kept
++
++
++def modulation(sub, p, *, prepared=False):
++    spec = learning.BOUNDARY if prepared else load_boundary(sub, p)
++    graph = loop.apl_graph(sub, loop.APL_AT) if prepared else boundary(sub, pd.DataFrame(spec["constants"]))
++    names = [row["type"] for row in spec["constants"]]
++    comp = learning.comps(sub.reference, circuit(sub.reference, graph))
++    nsfile = DIRECTORY / "20-ns.json" if prepared else Path("data/teacher-14-ns.json")
++    if prepared:
++        ns = load_light(nsfile, load_level()["level"])["ns"]["inhibitory"]
++    else:
++        ns = json.loads(nsfile.read_text())["ns"]["inhibitory"]
++    rows = []
++    for route, sign in loop.RECEPTORS.items():
++        g = loop.receptor_graph(graph, sign)
++        for arm in ("rest", "light", "inhibition", "MBON05"):
++            stims = []
++            if arm in ("light", "inhibition"):
++                # PPL101's solved light is the declared common amplitude for uncalibrated types.
++                stims = [lif.Stimulus(g.select([t]), 0., 0., MODULATION_SECONDS*1000,
++                         conductance_ns=ns.get(t, ns["PPL101"]), inhibitory=arm == "inhibition")
++                         for t in names if t.startswith(("PAM", "PPL"))]
++            elif arm == "MBON05":
++                stims = [lif.Stimulus(g.select(["MBON05"]), 20., 0., MODULATION_SECONDS*1000, driven=True)]
++            rows.append(measured(g, p, names, comp, stims, seconds=MODULATION_SECONDS).assign(
++                route=route, arm=arm, light_source=str(nsfile)))
++    result = pd.concat(rows, ignore_index=True)
++    checks = []
++    for route, cells in result.groupby("route"):
++        checks += [(f"{route} {label}", holds) for label, holds in
++                   resting_checks(cells[cells.arm == "rest"], spec)]
++        wide = cells.pivot(index="type", columns="arm", values="rate_hz")
++        for name, rates in wide.iterrows():
++            if name.startswith(("PAM", "PPL")):
++                checks += [(f"{route} {name}: light increases rate", bool(rates.light > rates.rest)),
++                           (f"{route} {name}: inhibition decreases rate", bool(rates.inhibition < rates.rest))]
++                if graph.synapses(graph.select(["MBON05"]), graph.select([name])):
++                    delta = (rates.MBON05-rates.rest) * (-1 if route == "inhibitory" else 1)
++                    checks.append((f"{route} {name}: MBON05 changes rate in the route's sign", bool(delta > 0)))
++    result.attrs["checks"] = checks
++    return result
++
++
++def level(c, sub, p, *, start=None):
++    spec = load_boundary(sub, p)
++    graph = boundary(sub, pd.DataFrame(spec["constants"]))
++    circ = circuit(c, loop.apl_graph(graph, loop.APL_AT))
++    comp = learning.comps(c, circ)
++    target = float(loop.targets().loc[loop.DEVELOPMENT, "value"])
++    column = f"{loop.PIPETTE['4H']} at {loop.HOLDS[0]:g}"
++    lo, hi, rows = 0., 64., []
++    for iteration in range(16):
++        mid = start if iteration == 0 and start is not None else (lo+hi)/2
++        measured_rows = []
++        with operating.routes(loop.level_table(mid)), learning.no_threshold(loop.HIGE_OUTPUT):
++            brain = session.Session(circ.sub, p, range(SEEDS))
++            warm = brain.run(learning.RUN_IN_MS,
++                kc_background(comp, graph.n, learning.RUN_IN_MS))
++            if any(s.censored for s in warm):
++                raise ValueError("effective level run-in censored")
++            for cue in loop.HIGE_CUES:
++                ms = conditioning.duration()
++                stims = kc_background(comp, graph.n, ms, loop.hige_cue(graph, kenyon.glomeruli(c), cue))
++                for seed, s in enumerate(brain.run(ms, stims, probe=[circ.outputs[loop.HIGE_OUTPUT]],
++                                                  key=f"hige {cue}")):
++                    measured_rows.append({"level": mid, "cue": cue, "seed": seed,
++                                          "censored": s.censored, **loop.charges(s.g[0], p)})
++        got = pd.DataFrame(measured_rows)
++        if got.censored.any():
++            raise ValueError("effective level calibration censored")
++        charge = float(got[got.cue == "cs+"][column].mean())
++        rows.append(got)
++        if abs(charge/target-1) <= benchmark.LEVEL_TOL:
++            break
++        lo, hi = (mid, hi) if charge < target else (lo, mid)
++    print(f"effective E {mid:.9g}; Hige 4H CS+ {charge:.6g} / {target:.6g} pC; "
++          "13A 6.381; 19A 2.002 * 3.26766693083649")
++    LEVEL_FILE.write_text(json.dumps({"level": mid, "charge_pc": charge, "target_pc": target,
++        "matched": bool(abs(charge/target-1) <= benchmark.LEVEL_TOL),
++        "inputs": spec["inputs"], "boundary": spec}) + "\n")
++    return pd.concat(rows, ignore_index=True)
++
++
++def load_level(*, final=False):
++    value = json.loads(LEVEL_FILE.read_text())
++    if value["boundary"] != load_boundary():
++        raise ValueError("effective level is stale; rerun baseline --blocks level")
++    context = value["boundary"].get("calibration_context", {})
++    if final and (context.get("level") != value["level"] or context.get("apl_weight") != loop.APL_AT):
++        raise ValueError("boundary is not calibrated at the final strength; rerun baseline --blocks joint")
++    return value
++
++
++def joint(c, sub, p):
++    """Close the boundary/efficacy coupling before recording the plastic rest."""
++    if not INITIAL_BOUNDARY_FILE.exists():
++        INITIAL_BOUNDARY_FILE.write_text(BOUNDARY_FILE.read_text())
++    grid = pd.read_parquet(f"{DATA}/baseline-20-boundary.parquet")
++    rows = []
++    inputs = setpoint.fingerprint(sub, p)
++    for iteration in range(4):
++        effective, spec = load_level()["level"], load_boundary(sub, p)
++        context = {"level": effective, "apl_weight": loop.APL_AT}
++        with operating.routes(loop.level_table(effective)):
++            table = select_boundary(loop.apl_graph(sub, loop.APL_AT), p, grid,
++                spec["source"], spec["calibration_measure"], spec, context=context, inputs=inputs)
++        rows.append(table[table.selected].assign(joint_iteration=iteration+1, level=effective))
++        level(c, sub, p, start=effective)
++        if load_level()["level"] == effective:
++            return pd.concat(rows, ignore_index=True)
++    raise ValueError("boundary and effective level did not stabilize in four iterations")
++
++
++def rest(c, sub, p):
++    spec = load_boundary(sub, p)
++    graph = boundary(sub, pd.DataFrame(spec["constants"]))
++    circ = conditioning.circuit(c, sub=loop.apl_graph(graph, loop.APL_AT),
++                                outputs=tuple(benchmark.READOUT), dans=teacher.TEACHERS)
++    comp = learning.comps(c, circ)
++    brain = session.Session(circ.sub, p, range(SEEDS))
++    pieces = [[] for _ in range(SEEDS)]
++    effective = load_level(final=True)["level"]
++    kept = learning.BOUNDARY, learning.REST_FILE, learning.REST_CONTEXT
++    learning.BOUNDARY, learning.REST_FILE, learning.REST_CONTEXT = spec, REST_FILE, {"level": effective}
++    try:
++        with operating.routes(loop.level_table(effective)):
++            for minute in range(60):
++                got = brain.run(60000., learning.tonic_stimuli(comp, graph.n, 60000.))
++                if any(s.censored for s in got):
++                    raise ValueError("rest raster censored")
++                for saved, s in zip(pieces, got, strict=True):
++                    keep = np.isin(s.neuron, np.r_[comp.kcs, comp.dans]) & (s.t_ms >= 0)
++                    saved.append(replace(s, neuron=s.neuron[keep], t_ms=s.t_ms[keep]))
++                print(f"rest raster minute {minute+1}/60", flush=True)
++            raster = [lif.Spikes(np.concatenate([s.t_ms for s in chunk]),
++                        np.concatenate([s.neuron for s in chunk]), graph.n) for chunk in pieces]
++            result = learning.rest(c, SEEDS, exact=True, raster=raster, circuit=circ, params=p)
++    finally:
++        learning.BOUNDARY, learning.REST_FILE, learning.REST_CONTEXT = kept
++    return pd.DataFrame([result]).drop(columns=["tonic", "boundary", "equilibria"])
++
++
++def dpm_reference(c):
++    """The explicit step-14 transmitter arm, with its original signs and modulatory mask."""
++    src = c.select(["DPM"])
++    neurons = c.neurons.copy()
++    neurons.loc[src, "nt"] = "dopamine"
++    weight = c.weight.copy()
++    weight[np.isin(c.pre, src)] = np.abs(weight[np.isin(c.pre, src)])
++    return connectome.Connectome(c.ptr, c.post, weight, neurons, c.in_synapses)
++
++
++@contextlib.contextmanager
++def stage(c, name, arm="offset-class", *, middle=False):
++    index = STAGES.index(name)
++    full = dpm_reference(c) if index == 0 or middle else c
++    sub, _, _ = kenyon.mushroom_body(full)
++    p = reflexes.PARAMS
++    kept = learning.BOUNDARY, learning.NORMALIZE_REST, learning.REST_FILE, learning.REST_CONTEXT
++    with setpoint.frontend(index > 0 and not middle), contextlib.ExitStack() as stack:
++        for attr, value in zip(("BOUNDARY", "NORMALIZE_REST", "REST_FILE", "REST_CONTEXT"),
++                               kept, strict=True):
++            stack.callback(setattr, learning, attr, value)
++        frame = "native" if index >= 3 and not middle else "inada"
++        kenyon.FRAME = frame
++        stack.enter_context(kenyon.preparation(frame=frame))
++        stack.enter_context(conditioning.apl_resistance(conditioning.APL_LOADED_MOHM))
++        if index >= 2 and not middle:
++            sub = kenyon.apl_split(sub)
++            ei = json.loads((DIRECTORY / "20-apl.json").read_text())["e_i_mv"]
++            stack.enter_context(kenyon.preparation(ei, frame=frame))
++        if middle:
++            values = pd.read_parquet(DIRECTORY / "20-reviewer.parquet").set_index("bodyId").offset_mv
++            kc = np.concatenate(list(kenyon.kcs(sub).values()))
++            offset = values.reindex(sub.neurons.bodyId.iloc[kc]).to_numpy()
++            if not np.isfinite(offset).all():
++                raise ValueError("reviewer offset table does not cover the reference KCs")
++            rules = lif.rules(sub, p)
++            distances = np.full(full.n, np.nan)
++            distances[sub.reference_rows[kc]] = rules["v_th"][kc] + offset + 60.
++            p = replace(p, operating="20-reviewer")
++            lif.OPERATING[lif.operating_name(sub, p)] = distances
++        elif index >= 3:
++            sub, p = setpoint.frozen(sub, p, arm, not middle)
++        if index >= 4:
++            spec = load_boundary(sub, p, initial=index == 4)
++            sub = boundary(sub, pd.DataFrame(spec["constants"]))
++            learning.BOUNDARY = spec
++        if index >= 5:
++            learning.NORMALIZE_REST, learning.REST_FILE = True, REST_FILE
++            learning.REST_CONTEXT = {"level": load_level(final=True)["level"]}
++            stack.enter_context(operating.routes(loop.level_table(learning.REST_CONTEXT["level"])))
++        yield full, sub, p
++
++
++def stages(c, arm):
++    tables = []
++    for name in STAGES:
++        started = time.perf_counter()
++        with stage(c, name, arm) as (full, sub, p):
++            circ = conditioning.circuit(full, sub=sub, outputs=tuple(benchmark.READOUT),
++                                        dans=teacher.TEACHERS)
++            code = benchmark.codes(loop.apl_graph(sub, loop.APL_AT) if name == "result" else sub, p)
++            _, counts = benchmark.codes_block(circ, code)
++            comparison, budget = benchmark.comparators(full, circ, code, kenyon.glomeruli(full), 12)
++            counts.to_parquet(f"{DATA}/baseline-20-{name}-codes.parquet", index=False)
++            budget.to_parquet(f"{DATA}/baseline-20-{name}-comparator-budget.parquet", index=False)
++            tables.append(comparison.assign(stage=name))
++        print(f"stage {name} wall {time.perf_counter()-started:.1f}s", flush=True)
++    return pd.concat(tables, ignore_index=True)
++
++
++def stream(c, arm, seeds, selected=("pins", "setpoint", "result")):
++    summaries, all_checks = [], []
++    for name, middle in (("pins", False), ("setpoint", True), ("result", False)):
++        if name not in selected:
++            continue
++        with stage(c, name, arm, middle=middle) as (full, sub, p):
++            circ = conditioning.circuit(full, sub=sub, outputs=tuple(benchmark.READOUT),
++                                        dans=teacher.TEACHERS)
++            code = benchmark.codes(loop.apl_graph(sub, loop.APL_AT) if name == "result" else sub, p)
++            readouts = {}
++            effective = load_level()["level"] if name == "result" else benchmark.REST_LEVEL
++            if middle:
++                hige = conditioning.circuit(full, sub=sub, **learning.HIGE)
++                hige = hige._replace(sub=loop.apl_graph(hige.sub, loop.APL_AT))
++                grid = pd.concat([benchmark.hige_at_rest(full, hige, p, SEEDS,
++                                      kenyon.glomeruli(full), level) for level in benchmark.LEVEL_GRID])
++                column = f"{loop.PIPETTE[loop.DEVELOPMENT[0]]} at {loop.HOLDS[0]:g}"
++                effective = loop.solve(grid[grid.cue == loop.DEVELOPMENT[1]],
++                                        float(loop.targets().loc[loop.DEVELOPMENT, "value"]), column)
++                grid.to_parquet(f"{DATA}/baseline-20-reviewer-level.parquet", index=False)
++                print(f"reviewer reproduction: re-solved level {effective:.9g}, recorded 4.819")
++            nsfile = DIRECTORY / "20-ns.json" if name == "result" else Path(teacher.NS_FILE)
++            saved = load_light(nsfile, effective if name == "result" else benchmark.REST_LEVEL)
++            ns = saved["ns"]["inhibitory"]
++            for kind in ("clamp", "light"):
++                label = f"{name}{'-old-front' if middle else ''}-{kind}"
++                spec = benchmark.Arm(label, effective, plasticity.RULE, benchmark.BOTH,
++                                     teacher=ns if kind == "light" else None)
++                old_launch = parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS
++                if saved.get("host", False):
++                    parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = False, benchmark.LAUNCH[0][1]
++                try:
++                    checks, reads, dans, summary, budget = teacher.stream_arm(
++                        full, circ, p, seeds, code, kenyon.glomeruli(full), spec, readouts)
++                finally:
++                    parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = old_launch
++                learning.verdict(checks)
++                if name == "pins" and kind == "clamp":
++                    reference = pd.read_parquet("research/assets/bundles/teacher-14/data/teacher-14-summary.parquet")
++                    reference = reference[reference.learner == "clamped, inhibitory"].set_index("metric")
++                    actual = summary.set_index("metric").value.reindex(reference.index)
++                    gap = float(abs(actual-reference.value).max())
++                    checks.append((f"pins clamp reproduces teacher-14 to three decimals, max gap {gap:g}",
++                                   bool(np.isfinite(actual).all()) and gap <= teacher.ENGINE_TOL))
++                if middle and kind == "clamp":
++                    values = summary.set_index("metric").value
++                    print(f"reviewer middle-stage targets: sparing .853, novel lures .139; measured {values.to_dict()}")
++                all_checks.extend(checks)
++                for suffix, table in (("reads", reads), ("dans", dans), ("summary", summary),
++                                      ("budget", pd.DataFrame([budget]))):
++                    table.to_parquet(f"{DATA}/baseline-20-{label}-{suffix}.parquet", index=False)
++                summaries.append(summary.assign(stage=name))
++                print(f"welfare: {label} {2*seeds} punishment episodes including twins", flush=True)
++    result = pd.concat(summaries, ignore_index=True)
++    result.attrs["checks"] = all_checks
++    return result
++
++
++def launch(c, sub, p):
++    circ = conditioning.circuit(c, sub=sub, outputs=tuple(benchmark.READOUT), dans=teacher.TEACHERS)
++    code, named = benchmark.codes(loop.apl_graph(sub, loop.APL_AT), p), kenyon.glomeruli(c)
++    kept = teacher.REST_LEVEL, teacher.NS_FILE
++    teacher.REST_LEVEL = load_level()["level"]
++    teacher.NS_FILE = str(DIRECTORY / "20-ns.json")
++    try:
++        checks, _ = teacher.calibrate_block(c, circ, p, SEEDS, code, named)
++        checks2, table = teacher.launch_block(c, circ, p, SEEDS, code, named, teacher.load_ns()["ns"])
++        learning.verdict(checks + checks2)
++        table.attrs["checks"] = checks + checks2
++        return table
++    finally:
++        teacher.REST_LEVEL, teacher.NS_FILE = kept
++
++
++def scorecard(c, arm, seeds):
++    with stage(c, "result", arm) as (full, _, p):
++        if arm.startswith("scale"):
++            table = pd.read_parquet(str(setpoint.path(full, p, arm, True)) + ".parquet").set_index("bodyId")
++            kc = np.concatenate(list(kenyon.kcs(full).values()))
++            values = table.value.reindex(full.neurons.bodyId.iloc[kc]).to_numpy()
++            full, p = setpoint.apply(full, p, arm, values, True)
++        graph = boundary(kenyon.apl_split(full), pd.DataFrame(load_boundary()["constants"]))
++        graph = loop.apl_graph(graph, loop.APL_AT)
++        model_identity.print_identity(graph, p, settings={"stage": "result", "arm": arm})
++        got = physiology.evaluate(graph, p, seeds)
++        got["heldout_ba_6"] = float(np.mean([heldout.summary(heldout.score(graph, p, s))["mean"]
++                                           for s in range(6)]))
++        return pd.DataFrame([got])
++
++
++def sensitivity(c, arm, seeds):
++    """Every MBON's bank response at E, with the declared leak and chloride brackets."""
++    rows = []
++    with stage(c, "result", arm) as (full, sub, p):
++        graph = loop.apl_graph(sub, loop.APL_AT)
++        comp = learning.comps(full, circuit(full, graph))
++        cells = np.flatnonzero(graph.neurons["class"].eq("MBON"))
++        names = graph.neurons.iloc[cells]
++        conditions = [("declared", None, None), ("KC leak -58", -58., None)] \
++            + [(f"MBON05 E_I {v:g}", None, v) for v in (-150.7, -109.35, -47.74)]
++        for label, hold, reversal in conditions:
++            kept = dict(lif.HOLDS)
++            try:
++                if hold is not None:
++                    kc = np.concatenate(list(kenyon.kcs(graph).values()))
++                    lif.HOLDS.update(dict.fromkeys(graph.neurons.bodyId.iloc[kc], hold))
++                with teaching.reversal(reversal):
++                    model_identity.print_identity(graph, p, settings={"sensitivity": label})
++                    brain = session.Session(graph, p, range(seeds))
++                    warm = brain.run(learning.RUN_IN_MS, kc_background(comp, graph.n, learning.RUN_IN_MS))
++                    if any(s.censored for s in warm):
++                        raise ValueError(f"{label}: run-in censored")
++                    for cue in representation.BANK:
++                        at, ms = brain.t_ms + conditioning.CUE_AT_MS, conditioning.duration()
++                        stim = kenyon.odour_stimulus(graph, kenyon.glomeruli(full), cue,
++                                                     conditioning.CUE_AT_MS, representation.protocol("turner"))
++                        got = brain.run(ms, kc_background(comp, graph.n, ms, [stim]), key=cue)
++                        for seed, s in enumerate(got):
++                            if s.censored:
++                                raise ValueError(f"{label} {cue}: censored")
++                            window = conditioning.WINDOW_MS
++                            pre = np.bincount(s.neuron[(s.t_ms >= at-window) & (s.t_ms < at)], minlength=graph.n)[cells]
++                            post = np.bincount(s.neuron[(s.t_ms >= at) & (s.t_ms < at+window)], minlength=graph.n)[cells]
++                            rows.append(pd.DataFrame({"arm": label, "cue": cue, "seed": seed,
++                                "bodyId": names.bodyId.to_numpy(), "type": names.type.to_numpy(),
++                                "evoked_spikes": post-pre, "baseline_hz": pre*1000/window}))
++            finally:
++                lif.HOLDS.clear()
++                lif.HOLDS.update(kept)
++    return pd.concat(rows, ignore_index=True)
++
++
++def main(blocks=BLOCKS, arm="offset-class", seeds=12, source="native", measure="burst",
++         stream_stages=("pins", "setpoint", "result")):
++    c = connectome.load()
++    checks = []
++    for block in blocks:
++        started = time.perf_counter()
++        if block == "scorecard":
++            table = scorecard(c, arm, seeds)
++        elif block == "sensitivity":
++            table = sensitivity(c, arm, seeds)
++        elif block in ("stages", "stream"):
++            table = stages(c, arm) if block == "stages" else stream(c, arm, seeds, stream_stages)
++        else:
++            with stage(c, "result" if block in ("launch", "final-modulation") else "setpoint", arm) as (full, sub, p):
++                model_identity.print_identity(sub, p, settings={"block": block, "arm": arm})
++                if block == "boundary":
++                    table = solve_boundary(sub, p, source, measure)
++                elif block == "select":
++                    spec = load_boundary(sub, p)
++                    table = select_boundary(sub, p, pd.read_parquet(f"{DATA}/baseline-20-boundary.parquet"),
++                                             spec["source"], measure,
++                                             spec if spec.get("calibration_measure") == measure else None)
++                elif block in ("modulation", "final-modulation"):
++                    table = modulation(sub, p, prepared=block == "final-modulation")
++                else:
++                    table = {"level": level, "joint": joint, "rest": rest, "launch": launch}[block](full, sub, p)
++        learning.show(table.head(100), 6)
++        checks.extend(table.attrs.pop("checks", []))
++        if block in ("boundary", "select", "joint"):
++            spec = load_boundary()
++            checks += [("boundary: every independent validation rate within 5%", spec["rate_holds"]),
++                       ("boundary: recorded Fano intervals hold on independent seeds", spec["fano_holds"]),
++                       ("boundary: recorded burst intervals hold on independent seeds", spec["burst_holds"])]
++            if block == "joint":
++                checks.append(("joint effective level matches Hige 4H CS+", load_level()["matched"]))
++        elif block == "level":
++            checks.append(("effective level matches Hige 4H CS+", load_level()["matched"]))
++        elif block == "rest":
++            r = json.loads(Path(REST_FILE).read_text())
++            checks.append(("exact rest: all three initial states infer the same fixed point",
++                           r["start_fixed_point_gap"] <= 1e-6 and r["clipped"] == 0))
++        table.to_parquet(f"{DATA}/baseline-20-{block}.parquet", index=False)
++        print(f"{block} wall {time.perf_counter()-started:.2f}s", flush=True)
++    return learning.verdict(checks) if checks else 0
++
++
++if __name__ == "__main__":
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--blocks", nargs="+", choices=(*BLOCKS, "select", "sensitivity", "final-modulation"), default=BLOCKS)
++    ap.add_argument("--arm", choices=setpoint.ARMS, default="offset-class")
++    ap.add_argument("--seeds", type=int, default=12)
++    ap.add_argument("--source", choices=("native", "patch"), default="native")
++    ap.add_argument("--measure", choices=("burst", "fano"), default="burst")
++    ap.add_argument("--stream-stages", nargs="+", choices=("pins", "setpoint", "result"),
++                    default=("pins", "setpoint", "result"))
++    args = ap.parse_args()
++    raise SystemExit(main(args.blocks, args.arm, args.seeds, args.source, args.measure, args.stream_stages))
+diff --git a/learn2fly/learning/benchmark.py b/learn2fly/learning/benchmark.py
+index 557cf47..672ec8a 100644
+--- a/learn2fly/learning/benchmark.py
++++ b/learn2fly/learning/benchmark.py
+@@ -49,6 +49,7 @@ CALIBRATION = 1000  # the readout cohort's first seed, naive individuals apart f
+ A, LURE, B = "4O:1M", "1O:4M", "pentyl acetate"
+ COMPONENTS = ("3-octanol", "4-methylcyclohexanol")  # A's own components, never a load cue
+ LOAD_N, NOVEL_N = 16, 3
++PROBE_BYTES = 256 << 20  # rule snapshots and trace buffers per probe batch, at least one cue
+ LOADS = (1, 2, 4, 8, 16)  # the probed loads: an engineering scale the bank bounds, not a capacity
+ EARLY = 4  # the load cues whose read at load EARLY the last load's read is set against
+ DRAW_SEED = 20260918  # orders the other 20 bank odours into load cues, novel lures and a context
+@@ -255,6 +256,11 @@ class Runner(retention.Runner):
+     launch_ms: float | None = None  # the stream's launch length; None is `trial`'s fine default
+     per_cell: bool = False  # the DAN reads per cell beside the per-type rows
+ 
++    @property
++    def background_resolution(self) -> float | None:
++        """Membrane-driven DAN feedback keeps learning online between presentations too."""
++        return (self.launch_ms or learning.FINE_MS) if learning.BOUNDARY is not None else None
++
+     def __init__(self, *args: object, teacher: dict[str, float] | None = None,
+                  **kw: object) -> None:  # fmt: skip
+         super().__init__(*args, **kw)
+@@ -378,6 +384,10 @@ def rule_at(comp: plasticity.Compartments, seeds: int, spec: dict, *, frozen: bo
+                     {**spec, "eta_a": 0.0, "eta_e": 0.0} if frozen else spec)  # fmt: skip
+     own = {k: v for k, v in causal.rests(spec).items() if k != "g4"} if "form" in spec else {}
+     bank.start_at(rule, own, start_of(spec))
++    if learning.NORMALIZE_REST:
++        rule.normalizer = start_of(spec)
++        rule.w[:, comp.share > 0] = rule.normalizer
++        rule.refresh()
+     rule.live[seeds:] = False
+     return rule
+ 
+@@ -415,7 +425,8 @@ def individuals(  # noqa: PLR0913 - the circuit, the rules, the rule, the cues a
+     runner.launch_ms = LAUNCH_MS
+     runner.brain = session.Session(circ.sub, p, list(range(first, first + seeds)) * copies, rule)
+     ms = learning.RUN_IN_MS
+-    if any(s.censored for s in runner.brain.run(ms, runner.background(rule.comp, circ.sub.n, ms))):
++    if any(s.censored for s in runner.brain.run(ms, runner.background(rule.comp, circ.sub.n, ms),
++                                               launch_ms=runner.background_resolution)):
+         msg = f"{name}: the tonic run-in censored"
+         raise ValueError(msg)
+     return runner
+@@ -427,10 +438,15 @@ def run(runner: Runner, steps: Sequence[Step], code: Codes, dans: dict[str, np.n
+     comp, n = runner.brain.rule.comp, runner.circ.sub.n
+     for step in steps:
+         if step.kind == "rest":
+-            runner.brain.run(REST_MS, runner.background(comp, n, REST_MS))
++            runner.brain.run(REST_MS, runner.background(comp, n, REST_MS),
++                            launch_ms=runner.background_resolution)
+         elif step.kind == "probe":  # a snapshot branch: the fork's writes never reach the stream
+             main, trials = runner.brain, runner.trials
+-            per = max(parallel.max_runs(runner.circ.sub) // main.runs, 1)  # cues a launch holds
++            head = runner.p.steps(learning.head_ms(runner.geometry, None, runner.geometry.cue_ms))
++            # Fork and two read snapshots; device, download, converted and per-run traces.
++            scratch = 3 * main.rule.fork_nbytes + 4 * 5 * 8 * main.runs * head * len(conditioning.probe(runner.circ))
++            per = max(min(parallel.max_runs(runner.circ.sub) // main.runs,
++                          PROBE_BYTES // scratch), 1)
+             for at in range(0, len(step.cues), per):  # one probe trial, in forks a launch holds
+                 group = step.cues[at : at + per]
+                 runner.fork(len(group))
+@@ -639,8 +655,9 @@ def pn_code(named: set[str], code: Codes, context: str) -> tuple[int, Code]:
+     glomeruli = sorted(named)
+ 
+     def rates(label: str, at: float) -> np.ndarray:
+-        hz = kenyon.odour_rates(label, at).reindex(glomeruli).fillna(0.0).to_numpy()
+-        return kenyon.pn_rate(hz) / kenyon.OLSEN[0]
++        hz = kenyon.pn_glomeruli(label, at).reindex(glomeruli).fillna(
++            kenyon.PN_REST_HZ if kenyon.MISSING == "mask" else 0.0).to_numpy()
++        return hz / kenyon.OLSEN[0]
+ 
+     around = rates(context, representation.protocol("turner") + CONTEXT_DECADES)
+ 
+@@ -748,6 +765,7 @@ def metrics(wide: pd.DataFrame, load: Sequence[str], novel: Sequence[str]) -> di
+ def summary(table: pd.DataFrame, load: Sequence[str], novel: Sequence[str]) -> pd.DataFrame:
+     """Every metric with its 95% percentile bootstrap over individuals."""
+     wide = table.pivot_table(index="seed", columns=["label", "cue"], values="value", dropna=False)
++    wide.columns = wide.columns.to_flat_index()
+     point = metrics(wide, load, novel)
+     rng = np.random.default_rng(DRAW_SEED)
+     draws = [metrics(wide.iloc[rng.integers(0, len(wide), len(wide))], load, novel)
+@@ -950,7 +968,7 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
+     learning.identity(run_circ, p, arm.rule, block=f"stream {arm.name}", level=arm.level,
+                       frame=kenyon.FRAME, start=start_of(arm.rule), jitter=arm.jitter,
+                       sections=arm.sections, route=arm.route, teacher=arm.teacher,
+-                      tonic_dan_hz=learning.TONIC["dan_hz"])  # fmt: skip
++                      tonic=learning.tonic_identity(), boundary=learning.BOUNDARY)  # fmt: skip
+     rows: learning.Bounds = []
+     with operating.routes(table):
+         # The readout is the configuration's, calibrated on naive reads, which the teacher never
+@@ -963,6 +981,7 @@ def network(  # noqa: PLR0913 - the graph, the circuit, the rules, the brains, t
+             naive = responses(run(cohort, [Step("probe", tuple(representation.BANK), "naive")],
+                                   code, dans, drive))  # fmt: skip
+             readouts[key] = calibrate(naive), naive
++            del cohort
+         readout, naive = readouts[key]
+         # The live individuals and their frozen twins in one session, so every launch carries
+         # both halves (part B's A3); a twin's rows come back under its own seed.
+diff --git a/learn2fly/learning/causal.py b/learn2fly/learning/causal.py
+index b0b97e8..291d5f1 100644
+--- a/learn2fly/learning/causal.py
++++ b/learn2fly/learning/causal.py
+@@ -401,10 +401,8 @@ class CausalRule(Rule):
+         got = self.w[:, np.maximum(first, 0), np.arange(first.shape[1])]
+         return np.where(first >= 0, got, np.nan)
+ 
+-    def tile(self, branches: int) -> CausalRule:
+-        got = super().tile(branches)
+-        got._first = self._first  # per KC row, not per replicate
+-        return got
++    def _fork_arrays(self) -> dict[str, np.ndarray]:
++        return {k: v for k, v in super()._fork_arrays().items() if k != "_first"}
+ 
+     def observe(self, spikes: list, t1: float, *, sweep: bool = True, reads: bool = False) -> None:
+         if self.m2[1]:  # the latent's strengths, read only where a column retrieves
+diff --git a/learn2fly/learning/learning.py b/learn2fly/learning/learning.py
+index fe7135a..bbddec2 100644
+--- a/learn2fly/learning/learning.py
++++ b/learn2fly/learning/learning.py
+@@ -273,7 +273,7 @@ class Runner:
+                 (None if launch_ms == 0 else launch_ms)
+                 if launch_ms is not None
+                 else FINE_MS
+-                if fine or self.tonic
++                if fine or self.tonic or BOUNDARY is not None
+                 else None
+             )
+             if self.block == "launch" and probed:
+@@ -299,7 +299,7 @@ class Runner:
+                         )
+                     )
+             got = brain.run(ms, piece, probe=probed, key=raster,
+-                            launch_ms=resolution if segment < 2 else None)  # fmt: skip
++                            launch_ms=resolution if segment < 2 or BOUNDARY is not None else None)  # fmt: skip
+             records.append(got)
+             if probed:
+                 head_origin, head_record = origin, got
+@@ -540,6 +540,16 @@ TONIC = {
+     "dan_source": "Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py",
+     "assumption": "gamma1pedc rate applied per cell to every tiling DAN, including PAM",
+ }
++BOUNDARY: dict | None = None  # None keeps the forced reference; constants name the membrane drive
++NORMALIZE_REST = False
++REST_FILE = "data/learning-rest.json"
++REST_CONTEXT: dict | None = None
++
++
++def tonic_identity() -> dict:
++    return TONIC if BOUNDARY is None else {k: v for k, v in TONIC.items() if k.startswith("kc_")}
++
++
+ SCAN = {"tau_d": (700.0, 1000.0, 1400.0, 1899.0), "tau_k": (1000.0, 1500.0, 2000.0, 3000.0, 5000.0)}
+ # Step 4's audit (docs/plans/2026-09-16-step4-audit.md). Each item is one change from candidate
+ # b, read at its frozen gains and after the two-gain refit; the record is transduction-audit.md.
+@@ -858,31 +868,51 @@ def relaxation(t: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+     return float(solved.x[0]), float(np.exp(solved.x[1]))
+ 
+ 
+-def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
++def compose_affine(old: tuple, step: tuple) -> tuple:
++    """Compose a later map after the accumulated map, without clipping."""
++    a, b = old
++    x, y = step
++    return x * a, x * b + y
++
++
++def affine_rest(alpha, beta):
++    """Fixed point of a contracting affine map; undosed edges have no identifiable rest."""
++    alpha, beta = np.broadcast_arrays(alpha, beta)
++    return np.divide(beta, 1-alpha, out=np.full(alpha.shape, np.nan), where=alpha < 1)
++
++
++def rest(c: connectome.Connectome, seeds: int = SEEDS, *, exact: bool = False,
++         raster: Sequence[Spikes] | None = None, circuit: conditioning.Circuit | None = None,
++         params: Params | None = None) -> dict:
+     """Sixty minutes on full compartments, one Poisson draw shared by three initial strengths."""
+     t0 = time.perf_counter()
+-    replay = Replay(c, seeds)
+-    comp, circ = replay.comp, replay.circ
+-    drawn = rasters(circ, reflexes.PARAMS, RECORD, conditioning.FORWARD_MS, seeds, cue_cells(circ))
+-    paired = Rule.new(comp, seeds)
+-    paired.observe(drawn, FIT_WINDOW_MS[1])
+-    paired.apply()
+-    depressed = float(
+-        np.average(paired.w[:, replay.read, replay.col], axis=1, weights=replay.weights).mean()
+-    )
++    circ = conditioning.circuit(c) if circuit is None else circuit
++    comp = comps(c, circ)
++    p = reflexes.PARAMS if params is None else params
++    depressed = plasticity.W_MAX / 2
++    if not exact:
++        read, col = cued_edges(circ).to_numpy(), plasticity.COMPARTMENTS.index(conditioning.GAMMA4)
++        drawn = rasters(circ, p, RECORD, conditioning.FORWARD_MS, seeds, cue_cells(circ))
++        paired = Rule.new(comp, seeds)
++        paired.observe(drawn, FIT_WINDOW_MS[1])
++        paired.apply()
++        depressed = float(np.average(paired.w[:, read, col], axis=1,
++                                      weights=circ.plastic.g4.to_numpy()[read]).mean())
+     starts = np.array([1.0, depressed, plasticity.W_MAX])
+     rule = Rule.new(comp, seeds)
+     labelled = comp.share > 0
+     # The map is independent of w: the same event loop advances all three initial states.
+     strengths = np.where(labelled, starts[:, None, None, None], 1.0)
+     strengths = np.broadcast_to(strengths, (3, *rule.w.shape)).copy()
+-    ras = [
++    ras = raster if raster is not None else [
+         poisson(comp, circ.sub.n, 3600, seed, TONIC["kc_hz"], TONIC["dan_hz"])
+         for seed in range(seeds)
+     ]
+-    print(f"TONIC {TONIC}; Poisson events {[len(s.t_ms) for s in ras]}; starts {starts}")
+-    identity(circ, reflexes.PARAMS, plasticity.RULE, instrument="rest", tonic=TONIC)
++    print(f"TONIC {tonic_identity()}; recorded events {[len(s.t_ms) for s in ras]}; starts {starts}")
++    identity(circ, p, plasticity.RULE, instrument="rest", tonic=tonic_identity(), boundary=BOUNDARY)
+     history = [strengths[:, :, labelled].mean(axis=(1, 2))]
++    alpha, beta = np.ones_like(rule.alpha), np.zeros_like(rule.beta)
++    clipped = 0
+     ts = np.arange(0, 3600 + 25, 25, dtype=float)
+     for a, b in zip(ts[:-1], ts[1:], strict=True):
+         pieces = []
+@@ -890,15 +920,47 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+             lo, hi = np.searchsorted(r.t_ms, [a * 1000, b * 1000])
+             pieces.append(replace(r, t_ms=r.t_ms[lo:hi], neuron=r.neuron[lo:hi]))
+         rule.observe(pieces, b * 1000)
++        alpha, beta = compose_affine((alpha, beta), (rule.alpha, rule.beta))
+         strengths = np.where(
+             labelled, rule.alpha[:, comp.kc_row] * strengths + rule.beta[:, comp.kc_row], 1.0
+         )
++        clipped += int(((strengths < 0) | (strengths > plasticity.W_MAX)).sum())
+         np.clip(strengths, 0, plasticity.W_MAX, out=strengths)
+         rule.apply()
+         history.append(strengths[:, :, labelled].mean(axis=(1, 2)))
+     y = np.array(history).T
+-    fits = [relaxation(ts, curve) for curve in y]
+-    w, tau = fits[0]  # anatomy-start mean, with every start reported separately
++    fits = [] if exact else [relaxation(ts, curve) for curve in y]
++    w, tau = fits[0] if fits else (np.nan, np.nan)
++    fixed = affine_rest(alpha[:, comp.kc_row], beta[:, comp.kc_row])
++    weight = circ.plastic[list(plasticity.COMPARTMENTS)].to_numpy(float)
++    valid = np.isfinite(fixed) & (weight > 0)
++    exact_w = float(np.sum(np.where(valid, fixed, 0) * weight) / np.sum(valid * weight))
++    by_compartment = {}
++    for column, name in enumerate(plasticity.COMPARTMENTS):
++        selected = valid[:, :, column]
++        if selected.any():
++            weights = np.broadcast_to(weight[:, column], selected.shape)[selected]
++            values = fixed[:, :, column][selected]
++            by_compartment[name] = {"mean": float(np.average(values, weights=weights)),
++                                    "min": float(values.min()), "max": float(values.max())}
++    predicted = alpha[:, comp.kc_row] * np.where(labelled, starts[:, None, None, None], 1.) \
++        + beta[:, comp.kc_row]
++    residual = float(np.max(np.abs(predicted[:, :, labelled] - strengths[:, :, labelled])))
++    print(f"exact affine rest {exact_w:.9f}; three-start map residual {residual:.3g}; "
++          f"clipped values {clipped}; undosed labelled pairs {int((~valid & (weight > 0)).sum())}")
++    print(f"fixed points by compartment: {by_compartment}")
++    if exact:
++        w = exact_w
++        a = alpha[:, comp.kc_row][valid]
++        # A full-hour product can underflow: its unresolved float64 clock is below five seconds.
++        with np.errstate(divide="ignore"):
++            tau = float(np.average(-3600 / np.log(a), weights=np.broadcast_to(weight, valid.shape)[valid]))
++        for start, final in zip(starts, strengths, strict=True):
++            inferred = affine_rest(alpha[:, comp.kc_row], final - alpha[:, comp.kc_row] * start)
++            sw = float(np.sum(np.where(valid, inferred, 0) * weight) / np.sum(valid * weight))
++            fits.append((sw, tau))
++        if not np.isfinite(w) or clipped or residual > 1e-6:
++            raise ValueError("the raster has no verified unclipped affine fixed point")
+     closed_w, closed_tau = resting(plasticity.RULE, TONIC["dan_hz"], TONIC["kc_hz"])
+     reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
+     reached[comp.target, comp.label] = comp.dose > 0
+@@ -912,7 +974,7 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+         f"steady-D post-KC approximation w* {closed_w:.6f}, tau {closed_tau:.3f} s"
+     )
+     for start, (sw, st) in zip(starts, fits, strict=True):
+-        print(f"start {start:.6f}: fitted w* {sw:.6f}, tau {st:.3f} s")
++        print(f"start {start:.6f}: {'exact-map' if exact else 'fitted'} w* {sw:.6f}, tau {st:.3f} s")
+     grid = []
+     for dan in (0.1, 0.3, 1.0, 3.0):
+         for kc in (0.01, 0.03, 0.1, 0.3):
+@@ -942,8 +1004,13 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+     show(pd.DataFrame(contour), 6)
+     out = {
+         "rule_hash": plasticity.rule_hash(),
+-        "tonic": TONIC,
++        "tonic": tonic_identity(),
+         "w_star": w,
++        "exact_w_star": exact_w,
++        "by_compartment": by_compartment,
++        "map_residual": residual,
++        "start_fixed_point_gap": max(abs(sw-w) for sw, _ in fits),
++        "clipped": clipped,
+         "tau_s": tau,
+         "starts": starts.tolist(),
+         "equilibria": [
+@@ -956,10 +1023,14 @@ def rest(c: connectome.Connectome, seeds: int = SEEDS) -> dict:
+     import json
+     from pathlib import Path
+ 
+-    Path("data/learning-rest.json").write_text(json.dumps(out, indent=2) + "\n")
++    if BOUNDARY is not None:
++        out["boundary"] = BOUNDARY
++    if REST_CONTEXT is not None:
++        out["context"] = REST_CONTEXT
++    Path(REST_FILE).write_text(json.dumps(out, indent=2) + "\n")
+     pd.DataFrame(
+         {"time_s": ts, **{f"start_{v:g}": curve for v, curve in zip(starts, y, strict=True)}}
+-    ).to_parquet("data/learning-rest.parquet", index=False)
++    ).to_parquet(Path(REST_FILE).with_suffix(".parquet"), index=False)
+     print(f"rest wall {time.perf_counter() - t0:.1f}s")
+     return out
+ 
+@@ -968,8 +1039,9 @@ def resting_measurement() -> dict:
+     import json
+     from pathlib import Path
+ 
+-    result = json.loads(Path("data/learning-rest.json").read_text())
+-    if result["rule_hash"] != plasticity.rule_hash() or result["tonic"] != TONIC:
++    result = json.loads(Path(REST_FILE).read_text())
++    if (result["rule_hash"] != plasticity.rule_hash() or result["tonic"] != tonic_identity()
++            or result.get("boundary") != BOUNDARY or result.get("context") != REST_CONTEXT):
+         raise ValueError("rest measurement is stale; run learning.py --rest")
+     return result
+ 
+@@ -1489,7 +1561,7 @@ def tonic_stimuli(
+ ) -> list[Stimulus]:
+     rates = np.zeros(n)
+     rates[comp.kcs] = TONIC["kc_hz"]
+-    rates[comp.dans] = TONIC["dan_hz"]
++    rates[comp.dans] = TONIC["dan_hz"] if BOUNDARY is None else 0.
+     return [replace(s, driven=True) for s in lif.background(rates, stims, ms)] + list(stims)
+ 
+ 
+@@ -1836,7 +1908,12 @@ def at_rest(comp: plasticity.Compartments, seeds: int) -> Rule:
+     rule = Rule.new(comp, seeds)
+     reached = np.zeros((len(comp.kcs), len(plasticity.COMPARTMENTS)), bool)
+     reached[comp.target, comp.label] = comp.dose > 0
+-    rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = resting_measurement()["w_star"]
++    w = resting_measurement()["w_star"]
++    if NORMALIZE_REST:
++        rule.normalizer = w
++        rule.w[:, comp.share > 0] = w
++    else:
++        rule.w[:, (comp.share > 0) & reached[comp.kc_row]] = w
+     rule.refresh()  # the strengths written directly: the kernel's factors follow
+     return rule
+ 
+diff --git a/learn2fly/learning/plasticity.py b/learn2fly/learning/plasticity.py
+index b78476b..e9ba9a0 100644
+--- a/learn2fly/learning/plasticity.py
++++ b/learn2fly/learning/plasticity.py
+@@ -114,6 +114,7 @@ class DeviceView(NamedTuple):
+     first: np.ndarray  # (N, C) int32 its pairs' first labelled edge or -1, empty here
+     groups: tuple  # `dose_groups`, or five empty arrays where the rule is not factored
+     live: np.ndarray  # (B,) bool, the replicates the rule writes; a frozen twin is False
++    normalizer: float = 1.0  # fixed operating strength, not learned state
+ 
+ 
+ class Compartments(NamedTuple):
+@@ -581,6 +582,7 @@ class Rule:
+     _by_col: np.ndarray | None = field(default=None, repr=False, compare=False)
+     _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
+     _view: DeviceView | None = field(default=None, repr=False, compare=False)
++    normalizer: float = 1.0
+ 
+     @classmethod
+     def new(
+@@ -642,7 +644,7 @@ class Rule:
+ 
+     def refresh(self) -> None:
+         """Every replicate's efficacy from `w` in full, after a direct write to the strengths."""
+-        self.factors[:] = (1 + (self.comp.share * (self.w - 1)).sum(-1)).astype(np.float32)
++        self.factors[:] = (1 + (self.comp.share * (self.w / self.normalizer - 1)).sum(-1)).astype(np.float32)
+         self.dirty[:] = True
+ 
+     def updates(self, b: int) -> tuple[np.ndarray, np.ndarray]:
+@@ -790,7 +792,7 @@ class Rule:
+         self.touched[b, i, c] = False
+         pair = np.unique(bb * n_edges + e)
+         bb, e = pair // n_edges, pair % n_edges
+-        self.factors[bb, e] = (1 + (share[e] * (self.w[bb, e] - 1)).sum(-1)).astype(np.float32)
++        self.factors[bb, e] = (1 + (share[e] * (self.w[bb, e] / self.normalizer - 1)).sum(-1)).astype(np.float32)
+         self.dirty[bb, e] = True
+ 
+     def saturated(self) -> int:
+@@ -838,13 +840,20 @@ class Rule:
+             comp.label[at].astype(np.int32), comp.dose[at], edge_ptr.astype(np.int64),
+             edge_of.astype(np.int32), comp.share, n + comp.dans.size,
+             self.arm != "dopr1", self.arm not in ("dopr2", "gq"), collocation, first,
+-            dose_groups(comp) if factored else NO_GROUPS, self.live,
++            dose_groups(comp) if factored else NO_GROUPS, self.live, self.normalizer,
+         )  # fmt: skip
+ 
++    def _fork_arrays(self) -> dict[str, np.ndarray]:
++        return {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray) and k != "_by_col"}
++
++    @property
++    def fork_nbytes(self) -> int:
++        """Array bytes copied for one branch, including scratch state for every replicate."""
++        return sum(v.nbytes for v in self._fork_arrays().values())
++
+     def tile(self, branches: int) -> Rule:
+         """`branches` copies of every replicate's state, branch-major, for a forked session."""
+-        arrays = {k: np.concatenate([v] * branches) for k, v in vars(self).items()
+-                  if isinstance(v, np.ndarray) and k != "_by_col"}  # fmt: skip
++        arrays = {k: np.concatenate([v] * branches) for k, v in self._fork_arrays().items()}
+         return replace(self, samples=[], reads=[], _view=None, **arrays)
+ 
+     def copy(self) -> Rule:
+diff --git a/learn2fly/learning/retention.py b/learn2fly/learning/retention.py
+index e253b89..8007e38 100644
+--- a/learn2fly/learning/retention.py
++++ b/learn2fly/learning/retention.py
+@@ -75,7 +75,7 @@ class Runner(interference.Runner):
+         """TONIC on every KC and DAN, `weak_hz` in place of TONIC's rate off the cued cells."""
+         rates = np.zeros(n)
+         rates[comp.kcs] = TONIC["kc_hz"]
+-        rates[comp.dans] = TONIC["dan_hz"]
++        rates[comp.dans] = TONIC["dan_hz"] if learning.BOUNDARY is None else 0.
+         if self.weak_hz:
+             rates[self.weak_cells] = self.weak_hz
+         return [replace(s, driven=True) for s in lif.background(rates, stims, ms)] + list(stims)
+diff --git a/learn2fly/learning/teacher.py b/learn2fly/learning/teacher.py
+index 5fdece3..9e9fa7c 100644
+--- a/learn2fly/learning/teacher.py
++++ b/learn2fly/learning/teacher.py
+@@ -255,8 +255,10 @@ def solve_ns(count: Callable[[np.ndarray], np.ndarray], k: int, target: float =
+ 
+ def save_ns(ns: dict[str, dict[str, float]], *, host: bool | None = None) -> None:
+     """The solved light per route and type beside its level and rule; `host` the launch verdict."""
+-    kept = load_ns(missing_ok=True) or {}
+-    kept |= {"level": REST_LEVEL, "rule": plasticity.rule_hash(), "ns": ns}
++    path = Path(NS_FILE)
++    kept = json.loads(path.read_text()) if host is not None and path.exists() else {}
++    kept |= {"level": REST_LEVEL, "rule": plasticity.rule_hash(), "ns": ns,
++             "boundary": learning.BOUNDARY, "rest_context": learning.REST_CONTEXT}
+     if host is not None:
+         kept["host"] = host
+     Path(NS_FILE).write_bytes(json.dumps(kept, indent=1).encode())
+@@ -271,7 +273,9 @@ def load_ns(*, missing_ok: bool = False) -> dict | None:
+         msg = f"{NS_FILE} is missing: run --blocks calibrate first"
+         raise ValueError(msg)
+     got = json.loads(path.read_text())
+-    if got.get("level") != REST_LEVEL or got.get("rule") != plasticity.rule_hash():
++    if (got.get("level") != REST_LEVEL or got.get("rule") != plasticity.rule_hash()
++            or got.get("boundary") != learning.BOUNDARY
++            or got.get("rest_context") != learning.REST_CONTEXT):
+         msg = f"{NS_FILE} is stale: run --blocks calibrate again"
+         raise ValueError(msg)
+     return got
+@@ -443,7 +447,7 @@ def launch_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
+         ok for name, ok in rows if f"launch {stream}" in name and ok != learning.UNSUPPORTED
+     )
+     print(f"\nthe stream path {'does not converge' if host else 'converges'} under the light; "
+-          f"the stream runs on {'the host at 10 ms' if host else 'the kernel'}")  # fmt: skip
++          f"the stream runs on {f'the host at {ref}' if host else 'the kernel'}")  # fmt: skip
+     save_ns(load_ns()["ns"], host=host)
+     return rows, pd.concat(frames, ignore_index=True)
+ 
+@@ -733,9 +737,10 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
+     # budgets.
+     host = bool(load_ns().get("host", False))
+     print(f"\n== stream: the eight arms on 19A's schedule, {seeds} individuals and their twins, on "
+-          + ("the host at 10 ms, since the launches did not converge" if host
++          + (f"the host at {benchmark.LAUNCH[0][0]}, since the launches did not converge" if host
+              else "the kernel"))  # fmt: skip
+-    was, benchmark.LAUNCH_MS = parallel.RULE_ON_DEVICE, 10.0 if host else None
++    was = parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS
++    benchmark.LAUNCH_MS = benchmark.LAUNCH[0][1] if host else None
+     if host:
+         parallel.RULE_ON_DEVICE = False
+     rows: learning.Bounds = []
+@@ -750,7 +755,7 @@ def stream_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the brai
+             summaries.append(summary)
+             budget.append(cost)
+     finally:
+-        parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = was, None
++        parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = was
+     reads, dans = pd.concat(reads, ignore_index=True), pd.concat(dans, ignore_index=True)
+     table, budget = pd.concat(summaries, ignore_index=True), pd.DataFrame(budget)
+     print("\nevery arm on one definition: the value, then its 95% interval over individuals:")
+@@ -921,8 +926,9 @@ def diagnose_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the br
+ def identity_of(circ: conditioning.Circuit, p: Params, name: str, ns: dict | None) -> None:
+     learning.identity(circ, p, plasticity.RULE, block=name, level=REST_LEVEL, frame=kenyon.FRAME,
+                       teacher="light on every cell of the outcome's types over each pulse's "
+-                              f"{benchmark.GEOMETRY.burst_ms:g} ms; the tonic rate commanded",
+-                      ns=ns, routes=list(loop.RECEPTORS), tonic_dan_hz=learning.TONIC["dan_hz"],
++                              f"{benchmark.GEOMETRY.burst_ms:g} ms",
++                      ns=ns, routes=list(loop.RECEPTORS), tonic=learning.tonic_identity(),
++                      boundary=learning.BOUNDARY,
+                       m2_both=M2_HASH, m2_level=M2_LEVEL, bracket_level=BRACKET_LEVEL,
+                       gustatory=f"unsupported: no GRN route above {ROUTE_SHARE:.0%} within "
+                                 f"{HOPS} synapses")  # fmt: skip
+diff --git a/learn2fly/learning/teaching.py b/learn2fly/learning/teaching.py
+index 51ebd35..418691d 100644
+--- a/learn2fly/learning/teaching.py
++++ b/learn2fly/learning/teaching.py
+@@ -320,7 +320,7 @@ def loops(c: connectome.Connectome) -> pd.DataFrame:
+     side = n.somaSide.to_numpy().astype(str)
+     dans = sorted({d for by in build_mb_synapses.COMPARTMENT_DANS.values() for d in by})
+     pre = c.pre
+-    hit = pd.Series(types).str.startswith("MBON").to_numpy()[pre] & np.isin(types[c.post], dans)
++    hit = pd.Series(types).str.startswith("MBON").to_numpy()[pre] & np.isin(types, dans)[c.post]
+     df = pd.DataFrame({"mbon": types[pre[hit]], "nt": n.nt.to_numpy()[pre[hit]],
+                        "dan": types[c.post[hit]], "sign": np.sign(c.weight[hit]),
+                        "ipsi": side[pre[hit]] == side[c.post[hit]],
+diff --git a/learn2fly/mushroom_body/kenyon.py b/learn2fly/mushroom_body/kenyon.py
+index 0b61a8d..746abcd 100644
+--- a/learn2fly/mushroom_body/kenyon.py
++++ b/learn2fly/mushroom_body/kenyon.py
+@@ -31,6 +31,14 @@ TARGETS = f"{DATA}/inada-2017/kenyon.parquet"
+ # Olsen 2010 Eq 1 under an odour, Rmax, sigma and the exponent (kenyon-cell-benchmark.md "10a").
+ PN_REST_HZ = 4.6
+ OLSEN = (165.0, 12.0, 1.5)
++# Olsen 2010 Eq 2 and 6, population model; zero retains step 14's Eq 1.
++PN_LATERAL = 0.0
++OLSEN_RECEPTORS = (
++    "Or2a", "Or7a", "Or9a", "Or10a", "Or19a", "Or22a", "Or23a", "Or33b",
++    "Or35a", "Or43a", "Or43b", "Or47a", "Or47b", "Or49b", "Or59b", "Or65a",
++    "Or67a", "Or67c", "Or82a", "Or85a", "Or85b", "Or85f", "Or88a", "Or98a",
++)
++MISSING = "zero"  # reference; "mask" preserves unmeasured pairs in every observation
+ # Turner 2008's and Chen 2026's odours under DoOR's names, their ORN rates from DoOR's merged
+ # matrix on Hallem 2006's scale (`door_rates`); a mixture the weighted sum, clipped at the top.
+ ODOURS = {"OCT": "3-octanol", "MCH": "4-methylcyclohexanol", "PA": "pentyl acetate"}
+@@ -104,17 +112,22 @@ KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-
+ INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
+ # A KC frame is one study's hold under its thresholds (kc-frame.md): `inada` the declared
+ # candidate, `mixed` the reference arm, his hold at Chen 2026's `lif._KC` thresholds.
+-FRAMES: dict[str, Mapping[str, float] | None] = {"inada": INADA_TH, "mixed": None}
++FRAMES: dict[str, Mapping[str, float] | None] = {
++    "inada": INADA_TH, "mixed": None, "native": None,
++}
+ FRAME = "inada"
+ 
+ 
+ @contextlib.contextmanager
+ def preparation(e_i_mv: float | None = None,
+-                frame: str | Mapping[str, float] | None = FRAME) -> Iterator[None]:  # fmt: skip
++                frame: str | Mapping[str, float] | None = None, *,
++                cells: list[int] | np.ndarray | None = None) -> Iterator[None]:  # fmt: skip
+     """Inada's hold for the block at a FRAMES name or a threshold mapping; `e_i_mv` the KCs' E_I."""
+     # A constant injected current is a leak shift, so the hold is the KC families' rest; a frame's
+     # threshold and reset are its own, since Chen's a'/b' reset sits above Inada's threshold.
+     kept_families, kept_e_i = dict(lif.FAMILIES), dict(lif.E_I_FAMILY)
++    kept_holds = dict(lif.HOLDS)
++    frame = FRAME if frame is None else frame
+     thresholds = FRAMES[frame] if isinstance(frame, str) else frame
+     gohm = lif.R_IN["KC"][1] / 1000
+     pa = ", ".join(
+@@ -123,10 +136,17 @@ def preparation(e_i_mv: float | None = None,
+     )
+     for name, types in CLASSES.items():
+         for t in types:
+-            _, v_th, reset, tau = kept_families["type", t]
++            rest, v_th, reset, tau = kept_families["type", t]
++            if frame == "native":
++                rest, v_th, reset, tau = lif._KC[name]
+             if thresholds is not None:
+-                v_th, reset = thresholds[name], INADA_HOLD_MV
+-            lif.FAMILIES["type", t] = (INADA_HOLD_MV, v_th, reset, tau)
++                v_th = thresholds[name]
++                if frame != "native":
++                    reset = INADA_HOLD_MV
++            lif.FAMILIES["type", t] = (
++                rest if frame == "native" else INADA_HOLD_MV, v_th, reset, tau)
++    if cells is not None:
++        lif.HOLDS.update(dict.fromkeys(map(int, cells), INADA_HOLD_MV))
+     if e_i_mv is not None:
+         lif.E_I_FAMILY[KC_FAMILY] = e_i_mv
+     held = lif.E_I_FAMILY.get(KC_FAMILY, lif.E_I)
+@@ -138,8 +158,12 @@ def preparation(e_i_mv: float | None = None,
+         + " mV, the reset at the hold"
+     )
+     name = frame if isinstance(frame, str) else "offset"
+-    print(f"Inada's preparation, frame {name}: KCs held at {INADA_HOLD_MV:g} mV ({pa}), {at}, "
+-          f"KC reversal {held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
++    if frame == "native":
++        print(f"Native KC frame: Chen rest, reset and starting thresholds; "
++              f"{0 if cells is None else len(cells)} probed cells held at {INADA_HOLD_MV:g} mV")
++    else:
++        print(f"Inada's preparation, frame {name}: KCs held at {INADA_HOLD_MV:g} mV ({pa}), {at}, "
++              f"KC reversal {held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
+     try:
+         yield
+     finally:
+@@ -147,6 +171,8 @@ def preparation(e_i_mv: float | None = None,
+         lif.FAMILIES.update(kept_families)
+         lif.E_I_FAMILY.clear()
+         lif.E_I_FAMILY.update(kept_e_i)
++        lif.HOLDS.clear()
++        lif.HOLDS.update(kept_holds)
+ 
+ 
+ def kcs(c: connectome.Connectome) -> dict[str, np.ndarray]:
+@@ -225,8 +251,16 @@ def _receptor_rates(name: str) -> pd.Series:
+     """Per receptor, an odour's Hz at DoOR's 1:100, the merged matrix on Hallem's scale."""
+     keys, matrix, _ = _door()
+     lo, hi = DOOR_SCALE
+-    key = keys[DOOR_CAS.get(name.lower(), name.lower())]
+-    return (matrix.loc[key] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
++    lookup = DOOR_CAS.get(name.lower(), name.lower())
++    key = keys.get(lookup, name)
++    hz = (matrix.loc[key] * (hi - lo) + lo).clip(lower=0)
++    return hz.fillna(0.0) if MISSING == "zero" else hz
++
++
++def receptor_rest() -> pd.Series:
++    """DoOR's SFR row on the same scale as its odour matrix; absent SFR stays absent."""
++    lo, hi = DOOR_SCALE
++    return (_door()[1].loc["SFR"] * (hi - lo) + lo).clip(lower=0)
+ 
+ 
+ def _by_glomerulus(hz: pd.Series) -> pd.Series:
+@@ -253,6 +287,16 @@ def door_rates(name: str) -> pd.Series:
+ 
+ def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
+     """Per glomerulus, `label`'s ORN rate at log10 liquid `dilution`, one number or one per odour."""
++    return _by_glomerulus(odour_receptors(label, dilution))
++
++
++def odour_receptors(label: str,
++                    dilution: float | Mapping[str, float] | None = None) -> pd.Series:
++    """An odour or blend's receptor rates, with unknown components kept unknown."""
++    if dilution is None:
++        return sum(share * _receptor_rates(ODOURS.get(part, part))
++                   for part, share in MIXTURES.get(label, {label: 1.0}).items()).clip(
++                       upper=DOOR_SCALE[1])
+     # Nothing per pair is fitted. A blend adds its components' doses at one receptor, MIXTURES'
+     # shares on the dilution; Hallem ran no mixture series, so that rule is an assumption.
+     ceiling = _ceilings()
+@@ -262,7 +306,7 @@ def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
+         y = (hz / ceiling.reindex(hz.index)).clip(0.0, 1 - DOSE_EPS)
+         at = _dilution_of(dilution, part) + np.log10(share) - DOSE_PIN
+         dose = dose + (y / (1 - y)) ** (1 / DOSE_HILL) * 10.0**at
+-    return _by_glomerulus(ceiling.reindex(dose.index) / (1 + dose**-DOSE_HILL))
++    return ceiling.reindex(dose.index) / (1 + dose**-DOSE_HILL)
+ 
+ 
+ def _dilution_of(dilution: float | Mapping[str, float], label: str) -> float:
+@@ -276,27 +320,47 @@ def odour_rates(label: str, dilution: float | Mapping[str, float] | None = None)
+     # step 6's convention; a dilution goes through `dose_rates`.
+     if dilution is not None:
+         return dose_rates(label, dilution)
++    if MISSING == "mask":
++        return _by_glomerulus(odour_receptors(label))
+     if label not in MIXTURES:
+         return door_rates(ODOURS.get(label, label))
+     total = sum(share * door_rates(ODOURS[part]) for part, share in MIXTURES[label].items())
+     return total.clip(upper=DOOR_SCALE[1])
+ 
+ 
+-def pn_rate(orn_hz: np.ndarray) -> np.ndarray:
+-    """Olsen 2010 Eq 1, the PN's rate under its ORNs' without lateral input."""
++def pn_rate(orn_hz: np.ndarray, receptors: pd.Series | None = None) -> np.ndarray:
++    """Olsen's Eq 2; the reference Eq 1 when lateral input is absent."""
+     r_max, sigma, k = OLSEN
+     x = np.asarray(orn_hz, float) ** k
+-    return r_max * x / (x + sigma**k)
++    s = 0.0 if receptors is None else PN_LATERAL * receptors.reindex(
++        OLSEN_RECEPTORS).fillna(receptor_rest()).sum() / 190
++    return r_max * x / (x + s**k + sigma**k)
++
++
++def pn_glomeruli(label: str, dilution: float | Mapping[str, float] | None = None) -> pd.Series:
++    """PN drive per glomerulus, shared by the membrane model and its comparators."""
++    hz = odour_rates(label, dilution)
++    if MISSING == "mask":
++        hz = hz.fillna(_by_glomerulus(receptor_rest()))
++    rates = pn_rate(hz.to_numpy(), odour_receptors(label, dilution) if PN_LATERAL else None)
++    return pd.Series(rates, index=hz.index).fillna(PN_REST_HZ)
++
++
++def pn_rates(sub: connectome.Connectome, named: set[str], label: str,
++             dilution: float | Mapping[str, float] | None = None) -> np.ndarray:
++    """PN drive; unmeasured glomeruli take SFR, with PN_REST_HZ when SFR is absent too."""
++    idx = np.flatnonzero(uniglomerular(sub, named))
++    hz = pn_glomeruli(label, dilution)
++    return np.array([hz.get(t.split("_")[0], PN_REST_HZ if MISSING == "mask" else 0.0)
++                     for t in sub.neurons.type.to_numpy()[idx]])
+ 
+ 
+ def odour_stimulus(sub: connectome.Connectome, named: set[str], label: str, t0: float,
+                    dilution: float | Mapping[str, float] | None = None) -> Stimulus:  # fmt: skip
+     """The circuit's uniglomerular PNs at Olsen's rate for `label`'s ORN rates, ODOUR_MS from t0."""
+     idx = np.flatnonzero(uniglomerular(sub, named))
+-    hz = odour_rates(label, dilution)
+-    orn = sub.neurons.type.to_numpy()[idx]
+-    orn = np.array([hz.get(t.split("_")[0], 0.0) for t in orn])
+-    return Stimulus(idx.astype(np.int32), 1.0, t0, t0 + ODOUR_MS, pn_rate(orn))
++    return Stimulus(idx.astype(np.int32), 1.0, t0, t0 + ODOUR_MS,
++                    pn_rates(sub, named, label, dilution))
+ 
+ 
+ def population(
+@@ -333,6 +397,24 @@ def overlap(counts: dict[str, np.ndarray], pair: tuple[str, str]) -> float:
+     return float(np.arctanh(np.clip(r, -0.999999, 0.999999)))
+ 
+ 
++def apl_split(sub: connectome.Connectome) -> connectome.Connectome:
++    """Only calyx APL-to-KC contacts inhibit the point KC; axonal inhibition is unmodelled."""
++    syn = pd.read_parquet(build_mb_synapses.OUT, columns=["pre", "post", "neuropil"])
++    ref = sub.reference
++    apl, kc = ref.select(["APL"]), np.concatenate(list(kcs(ref).values()))
++    syn = syn[syn.pre.isin(apl) & syn.post.isin(kc)]
++    keys = syn.pre.to_numpy(np.int64) * ref.n + syn.post.to_numpy()
++    ca = pd.Series(syn.neuropil.eq("CA").to_numpy(), index=keys).groupby(level=0).mean()
++    pre, post = sub.reference_rows[sub.pre], sub.reference_rows[sub.post]
++    edge = np.isin(pre, apl) & np.isin(post, kc)
++    fraction = ca.reindex(pre[edge].astype(np.int64) * ref.n + post[edge])
++    if fraction.isna().any():
++        raise ValueError("APL-to-KC edge missing from mb-synapses.parquet")
++    weight = sub.weight.copy()
++    weight[edge] *= fraction.to_numpy(np.float32)
++    return replace(sub, weight=weight)
++
++
+ def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> connectome.Connectome:
+     """`sub` with each APL as one graded node per MB_NEUROPILS holding that neuropil's contacts."""
+     # Independent nodes (Amin 2020), each of type APL so it reads R_IN and GRADED, the contacts
+@@ -394,6 +476,8 @@ def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> co
+ 
+ def rate_held(p: lif.Params, v_held: float, v_th: float, v_reset: float, tau_m: float) -> float:
+     """A LIF's rate in Hz held at `v_held` by current: the time from reset to threshold."""
++    if v_reset >= v_th:
++        return np.nan  # no subthreshold reset trajectory in this combination of recordings
+     if v_held <= v_th:
+         return 0.0
+     return 1000.0 / (p.refractory + tau_m * np.log((v_held - v_reset) / (v_held - v_th)))
+@@ -405,14 +489,16 @@ def calibration_table(c: connectome.Connectome, p: lif.Params) -> pd.DataFrame:
+     rows = []
+     for name, idx in kcs(c).items():
+         v_th, v_reset, tau_m = (
+-            float(np.median(rules["v_th"][idx])),
+-            float(np.median(rules["v_reset"][idx])),
+-            float(np.median(p.dt / rules["dt_tau"][idx])),
++            rules["v_th"][idx], rules["v_reset"][idx], p.dt / rules["dt_tau"][idx],
+         )
+         rows.append((name, "r_in_gohm", float(np.median(rules["r"][idx]))))
+-        rows.append((name, "v_th_mv", v_th))
++        rows.append((name, "v_th_mv", float(v_th.mean())))
+         for held in HELD:
+-            rows.append((name, f"rate_hz_at_{held:.0f}", rate_held(p, held, v_th, v_reset, tau_m)))
++            rates = np.array([rate_held(p, held, th, reset, tau)
++                              for th, reset, tau in zip(v_th, v_reset, tau_m, strict=True)])
++            rows.append((name, f"rate_hz_at_{held:.0f}", float(rates.mean())))
++        if (v_reset >= v_th).any():
++            print(f"{name}: {(v_reset >= v_th).sum()} cells lack a subthreshold reset; rates unscored")
+     return pd.DataFrame(rows, columns=["kc_class", "observable", "predicted"])
+ 
+ 
+@@ -422,16 +508,30 @@ def depolarisation(s: lif.Spikes, t0: float, t1: float, rest: np.ndarray) -> np.
+     return s.v[:, a:b].mean(1) - rest
+ 
+ 
++def held_cells(c: connectome.Connectome, cells: np.ndarray) -> connectome.Connectome:
++    """A recording's own probed cells at Inada's hold; carried with each batch job."""
++    held = np.full(c.n, np.nan)
++    held[cells] = INADA_HOLD_MV
++    return replace(c, neurons=c.neurons.assign(held_mv=held))
++
++
+ def responses(
+-    c: connectome.Connectome, p: lif.Params, seed: int, *, single: bool = False
++    c: connectome.Connectome, p: lif.Params, seed: int, *, single: bool = False,
++    held: bool = False,
+ ) -> dict[str, pd.DataFrame]:
+     """Every run the benchmark reads, in one batch; the tables per observable."""
+     # `single`: Fig 4C forces one KC per run, as the recording did (10a, the circuit).
+     classes = kcs(c)
+     duration = T0 + STEP_MS + OFFSET_MS + 200
+     jobs, plan, probes = [], [], []
++    held_graphs = {}
+ 
+     def job(graph: connectome.Connectome, stimuli: list, probe: np.ndarray, key: tuple) -> None:
++        if held:
++            key_graph = id(graph), probe.tobytes()
++            if key_graph not in held_graphs:
++                held_graphs[key_graph] = held_cells(graph, probe)
++            graph = held_graphs[key_graph]
+         jobs.append(lif.Job(graph, p, duration, stimuli, seed, probe))
+         plan.append(key)
+         probes.append(probe)
+@@ -476,7 +576,7 @@ def responses(
+                 cells,
+                 ("offset", k, *(cells.tolist() if single else ())),
+             )
+-    apl = apl_responses(c, p, seed)
++    apl = apl_responses(c, p, seed, held=held)
+     spikes = [
+         s for k in range(0, len(jobs), propagation.BATCH)
+         for s in parallel.run_many(jobs[k : k + propagation.BATCH])
+@@ -486,15 +586,17 @@ def responses(
+         "censored": pd.concat(
+             [pd.Series({k: s.censored for k, s in got.items()}), apl["censored"]]
+         ),
+-        **tables(c, p, got, dict(zip(plan, probes, strict=True))),
++        **tables(c, p, got, dict(zip(plan, probes, strict=True)), held=held),
+         "apl": apl["apl"],
+     }
+ 
+ 
+-def apl_responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict:
++def apl_responses(c: connectome.Connectome, p: lif.Params, seed: int, *, held: bool = False) -> dict:
+     """Fig 5C/D: graded APL light, each KC relative to its own pre-light voltage."""
+     classes = kcs(c)
+     probe = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
++    if held:
++        c = held_cells(c, probe)
+     label = {int(i): name for name, idx in classes.items() for i in idx}
+     jobs, plan = [], []
+     for condition, graph, levels in (
+@@ -524,13 +626,14 @@ def tables(  # noqa: C901 - one block per figure
+     p: lif.Params,
+     got: dict[tuple, lif.Spikes],
+     which: dict[tuple, np.ndarray],
++    *, held: bool = False,
+ ) -> dict[str, pd.DataFrame]:
+     """Per figure, the observables from the probed voltages against each cell's own rest."""
+     classes = kcs(c)
+     label = np.empty(c.n, object)
+     for name, idx in classes.items():
+         label[idx] = name
+-    rest = lif.operating_point(c, p)[0]
++    rest = np.full(c.n, INADA_HOLD_MV) if held else lif.rules(c, p)["v_rest"]
+     out = {}
+     rows = []
+     for g in GLOMERULI:
+diff --git a/learn2fly/mushroom_body/representation.py b/learn2fly/mushroom_body/representation.py
+index 5c81216..22cc236 100644
+--- a/learn2fly/mushroom_body/representation.py
++++ b/learn2fly/mushroom_body/representation.py
+@@ -57,10 +57,7 @@ Dilution = float | dict[str, float] | None
+ def rates(sub: connectome.Connectome, named: set[str], label: str,
+           dilution: Dilution = None) -> np.ndarray:  # fmt: skip
+     """Per uniglomerular PN of `sub`, its Olsen rate under `label` at `dilution`."""
+-    idx = np.flatnonzero(kenyon.uniglomerular(sub, named))
+-    hz = kenyon.odour_rates(label, dilution)
+-    orn = np.array([hz.get(t.split("_")[0], 0.0) for t in sub.neurons.type.to_numpy()[idx]])
+-    return kenyon.pn_rate(orn)
++    return kenyon.pn_rates(sub, named, label, dilution)
+ 
+ 
+ def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int,  # noqa: PLR0913 - the graph, its glomeruli, the odour, its trial, the timing arm and the dilution
+@@ -86,11 +83,12 @@ def stimuli(sub: connectome.Connectome, named: set[str], label: str, seed: int,
+ 
+ 
+ def run_bank(sub: connectome.Connectome, p: lif.Params, labels: tuple[str, ...], seeds: int,  # noqa: PLR0913 - the graph, the rules, the bank, its trials, the timing and the dilution
+-             timing: str, dilution: Dilution = None) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
++             timing: str, dilution: Dilution = None, *, seed_start: int = 0,
++             ) -> dict[tuple[str, int], lif.Spikes]:  # fmt: skip
+     """One run per (label, seed); the KC raster is the whole observable, so no probe."""
+     named = kenyon.glomeruli(sub.reference)
+     duration = kenyon.T0 + kenyon.RESPONSE_MS + 200
+-    plan = [(label, seed) for label in labels for seed in range(seeds)]
++    plan = [(label, seed) for label in labels for seed in range(seed_start, seed_start + seeds)]
+     jobs = [
+         lif.Job(sub, p, duration, stimuli(sub, named, label, seed, timing, dilution), seed)
+         for label, seed in plan
+@@ -174,7 +172,9 @@ def turner_code(got: dict, kc: np.ndarray, labels: tuple[str, ...], seeds: int,
+ 
+ def fisher(a: np.ndarray, b: np.ndarray) -> float:
+     """The Fisher z of two response vectors' Pearson correlation; nan when either is flat."""
+-    if a.std() == 0 or b.std() == 0:
++    keep = np.isfinite(a) & np.isfinite(b)
++    a, b = a[keep], b[keep]
++    if a.size < 2 or a.std() == 0 or b.std() == 0:
+         return np.nan
+     return float(np.arctanh(np.clip(np.corrcoef(a, b)[0, 1], -0.999999, 0.999999)))
+ 
+@@ -316,7 +316,10 @@ def report(sub: connectome.Connectome, p: lif.Params, arm: str, labels: tuple[st
+     )
+     print("  " + pairs.round(3).to_string(index=False).replace("\n", "\n  "))
+     return {"recruitment": rec, "reliability": rel, "reuse": use, "pairs": pairs,
+-            "censored": censored}  # fmt: skip
++            "censored": censored, "called": called.reset_index(), "trials": trials.reset_index(),
++            "population": pd.DataFrame({label: np.mean([counts(got[label, seed], kc)
++                for seed in range(seeds)], axis=0) for label in labels}, index=pd.Index(kc, name="kc"))
++                .reset_index()}  # fmt: skip
+ 
+ 
+ def pn_to_kc(sub: connectome.Connectome) -> np.ndarray:
+diff --git a/learn2fly/mushroom_body/setpoint.py b/learn2fly/mushroom_body/setpoint.py
+new file mode 100644
+index 0000000..9ebdf0c
+--- /dev/null
++++ b/learn2fly/mushroom_body/setpoint.py
+@@ -0,0 +1,394 @@
++"""Step 20: frozen KC operating points on an ensemble disjoint from the odour bank."""
++
++# ruff: noqa: T201 - the tables are the experimental record
++from __future__ import annotations
++
++import argparse
++import contextlib
++import json
++import time
++from dataclasses import replace
++from pathlib import Path
++
++import numpy as np
++import pandas as pd
++from scipy.stats import spearmanr
++
++from learn2fly import DATA
++from learn2fly.core import connectome, lif, model_identity
++from learn2fly.learning import conditioning, learning
++from learn2fly.mushroom_body import kenyon, representation
++from learn2fly.validation import reflexes
++
++DIRECTORY = Path(DATA) / "operating"
++ARMS = ("offset-uniform", "offset-class", "scale-uniform", "scale-class")
++CLASS_TARGET = {"a/b": .041, "a'/b'": .107, "g": .023}
++PASSES, ENSEMBLE_N, TRIALS, SEED = 8, 96, 2, 7
++TARGET, TOLERANCE = .06, .01
++OFFSET_BOUNDS, SCALE_BOUNDS = (-15., 40.), (.001, 20.)
++E_I_BRACKET = (-72.7, -78.4, -109.3)
++BLOCKS = ("ensemble", "apl", "solve", "bank", "inada")
++
++
++def excluded_keys() -> set[str]:
++    keys, _, _ = kenyon._door()
++    names = set(representation.BANK) | set(kenyon.ODOURS.values())
++    return {keys[kenyon.DOOR_CAS.get(n.lower(), n.lower())]
++            for n in names if n not in kenyon.MIXTURES} | {"SFR"}
++
++
++def ensemble() -> pd.DataFrame:
++    keys, matrix, _ = kenyon._door()
++    eligible = matrix.index[(matrix.notna().sum(axis=1) >= 20) & ~matrix.index.isin(excluded_keys())]
++    selected = np.random.default_rng(SEED).choice(np.sort(eligible), ENSEMBLE_N, replace=False)
++    names = {v: k for k, v in reversed(list(keys.items())) if isinstance(k, str)}
++    return pd.DataFrame({"key": selected, "name": [names.get(k, k) for k in selected],
++                         "measured": matrix.loc[selected].notna().sum(axis=1).to_numpy()})
++
++
++@contextlib.contextmanager
++def frontend(enabled: bool = True):
++    kept = kenyon.PN_LATERAL, kenyon.MISSING, kenyon.FRAME
++    kenyon.PN_LATERAL, kenyon.MISSING = (10.63, "mask") if enabled else (0., "zero")
++    kenyon.FRAME = "native"
++    try:
++        yield
++    finally:
++        kenyon.PN_LATERAL, kenyon.MISSING, kenyon.FRAME = kept
++
++
++def tag(arm: str, front: bool) -> str:
++    return f"20-{'front' if front else 'old'}-{arm}"
++
++
++def path(c, p, arm, front) -> Path:
++    return DIRECTORY / lif.operating_name(c, replace(p, operating=tag(arm, front)))
++
++
++def fingerprint(sub, p):
++    keys, matrix, mapping = kenyon._door()
++    sources = (keys, pd.util.hash_pandas_object(matrix, index=True).to_numpy(),
++               pd.util.hash_pandas_object(mapping, index=True).to_numpy())
++    protocol = [{k: v for k, v in vars(module).items() if k.isupper() and not k.startswith("_")}
++                for module in (kenyon, representation)]
++    return model_identity.digest(("operating-inputs-v4", sub.key, sub.in_synapses,
++        model_identity.identity(sub, p)["rules"], lif.routed(sub), sources, protocol,
++        CLASS_TARGET, TARGET, PASSES, TRIALS, SEED,
++        OFFSET_BOUNDS, SCALE_BOUNDS, ensemble().key.tolist()))
++
++
++def advance(value: np.ndarray, probability: np.ndarray, target: np.ndarray,
++            kind: str) -> np.ndarray:
++    if kind == "offset":
++        return np.clip(value + 40 * (probability - target), *OFFSET_BOUNDS)
++    return np.clip(value * np.exp(2 * (target - probability)), *SCALE_BOUNDS)
++
++
++def olfactory_contacts(sub):
++    pn = np.flatnonzero(kenyon.uniglomerular(sub, kenyon.glomeruli(sub.reference)))
++    return kenyon.inputs_from(sub, pn)
++
++
++def apply(sub, p, arm, value, front):
++    kc = np.concatenate(list(kenyon.kcs(sub).values()))
++    if arm.startswith("scale"):
++        edge = representation.pn_to_kc(sub)
++        scale = np.ones(sub.n)
++        scale[kc] = value
++        weight = sub.weight.copy()
++        weight[edge] *= scale[sub.post[edge]]
++        return replace(sub, weight=weight), p
++    p = replace(p, operating=tag(arm, front))
++    distances = np.full(sub.reference.n, np.nan)
++    start = np.concatenate([np.full(len(ids), kenyon.INADA_TH[name])
++                            for name, ids in kenyon.kcs(sub).items()])
++    rest = lif.by_family(sub, {k: row[0] for k, row in lif.FAMILIES.items()
++                              if row[0] is not None}, p.v_rest)
++    eligible = olfactory_contacts(sub)[kc] > 0
++    distances[sub.reference_rows[kc[eligible]]] = (start + value - rest[kc])[eligible]
++    lif.OPERATING[lif.operating_name(sub, p)] = distances
++    return sub, p
++
++
++def frozen(sub, p, arm, front=True):
++    file = path(sub, p, arm, front)
++    meta = json.loads(Path(str(file) + ".json").read_text())
++    if meta.get("inputs") != fingerprint(sub, p) or meta["front"] != front:
++        raise ValueError("KC operating point is stale; rerun setpoint --blocks solve")
++    if meta.get("scope") != "olfactory-input":
++        raise ValueError("KC table predates input eligibility; revalidate with solve --resume --passes 1")
++    values = pd.read_parquet(str(file) + ".parquet")
++    kc = np.concatenate(list(kenyon.kcs(sub).values()))
++    value = values.set_index("bodyId").value.reindex(sub.neurons.bodyId.iloc[kc])
++    if value.isna().any():
++        raise ValueError("KC operating point lacks cells in this circuit")
++    return apply(sub, p, arm, value.to_numpy(), front)
++
++
++def solve(sub, p, arm, front=True, passes=PASSES, resume=False):
++    kc = np.concatenate(list(kenyon.kcs(sub).values()))
++    cls = np.concatenate([np.full(len(v), k, object) for k, v in kenyon.kcs(sub).items()])
++    target = np.array([CLASS_TARGET[k] if arm.endswith("class") else TARGET for k in cls])
++    inada = np.array([kenyon.INADA_TH[k] for k in cls])
++    rules = lif.rules(sub, p)
++    value = rules["v_th"][kc] - inada if arm.startswith("offset") else np.ones(len(kc))
++    native, warm_passes = value.copy(), 0
++    file = path(sub, p, arm, front)
++    if resume:
++        meta = json.loads(Path(str(file) + ".json").read_text())
++        if meta["inputs"] != fingerprint(sub, p):
++            raise ValueError("cannot resume a KC table with different calibration inputs")
++        previous = pd.read_parquet(str(file) + ".parquet").set_index("bodyId")
++        value = previous.value.reindex(sub.neurons.bodyId.iloc[kc]).to_numpy(copy=True)
++        if not np.isfinite(value).all():
++            raise ValueError("resume table lacks finite values for every KC")
++        warm_passes = meta["passes"]
++    pn = olfactory_contacts(sub)[kc]
++    eligible = pn > 0
++    value[~eligible] = native[~eligible]
++    # The one 0.1 mV resolution margin keeps the reset below threshold in both precisions.
++    lower = np.maximum(OFFSET_BOUNDS[0], rules["v_reset"][kc] + .1 - inada)
++    labels, history = tuple(ensemble().key), []
++    for iteration in range(passes):
++        graph, params = apply(sub, p, arm, value, front)
++        got = representation.run_bank(graph, params, labels, TRIALS, "independent",
++                                      representation.protocol("turner"), seed_start=SEED)
++        if any(s.censored for s in got.values()):
++            raise ValueError(f"{arm} pass {iteration + 1} censored")
++        probability = np.mean([representation.responded(s, kc, lif.baseline_ms(graph, params))
++                               for s in got.values()], axis=0)
++        rows = [{"arm": arm, "pass": warm_passes + iteration + 1, "class": name,
++                 "probability": probability[(cls == name) & eligible].mean(),
++                 "population_probability": probability[cls == name].mean(),
++                 "target": target[cls == name][0],
++                 "per_cell_mae": np.abs(probability[(cls == name) & eligible]
++                                        - target[(cls == name) & eligible]).mean()}
++                for name in kenyon.CLASSES]
++        history.extend(rows)
++        learning.show(pd.DataFrame(rows), 5)
++        if iteration + 1 < passes:
++            value = advance(value, probability, target, arm.split("-")[0])
++            if arm.startswith("offset"):
++                value = np.maximum(value, lower)
++            value[~eligible] = native[~eligible]
++    graph, params = apply(sub, p, arm, value, front)
++    table = pd.DataFrame({"bodyId": sub.neurons.bodyId.iloc[kc].to_numpy(), "class": cls,
++                          "value": value, "probability": probability, "target": target,
++                          "eligible": eligible, "pn_contacts": pn,
++                          "threshold_mv": lif.rules(graph, params)["v_th"][kc]})
++    for name in kenyon.CLASSES:
++        take = cls == name
++        print(f"{arm} {name}: value quantiles {np.quantile(value[take], [0,.1,.5,.9,1])}; "
++              f"PN-synapse Spearman {spearmanr(value[take], pn[take]).statistic:.5f}; "
++              f"threshold mean {table.threshold_mv[take].mean():.4f}; Inada {kenyon.INADA_TH[name]}")
++    DIRECTORY.mkdir(exist_ok=True)
++    table.to_parquet(str(file) + ".parquet", index=False)
++    if params.operating:
++        np.save(str(file) + ".npy", lif.OPERATING[lif.operating_name(sub, params)])
++    Path(str(file) + ".json").write_text(json.dumps({
++        "arm": arm, "front": front, "ensemble": list(labels),
++        "passes": warm_passes + iteration + 1, "scope": "olfactory-input",
++        "unidentifiable_cells": int((~eligible).sum()),
++        "criterion": "per-trial Turner response, 2 trials each; bank uses 3 of 6",
++        "class_means_hold": all(abs(r["probability"] - r["target"]) <= TOLERANCE for r in rows),
++        "per_cell_mae": float(np.abs(probability[eligible]-target[eligible]).mean()),
++        "identity": model_identity.identity(graph, params),
++        "inputs": fingerprint(sub, p),
++    }, indent=2) + "\n")
++    return pd.DataFrame(history)
++
++
++def bank(sub, p, arm, front=True):
++    graph, params = frozen(sub, p, arm, front)
++    got = representation.report(graph, params, arm, tuple(representation.BANK), 6,
++                                "independent", representation.protocol("turner"))
++    if got["censored"]:
++        raise ValueError(f"{arm}: bank censored")
++    called = got["called"].set_index("kc")
++    counts = got["population"].set_index("kc")
++    kc, hubs = called.index.to_numpy(), called.index[called.sum(axis=1) >= 10].to_numpy()
++    mbon = graph.select(["MBON05"])
++    share = graph.synapses(hubs, mbon) / graph.synapses(kc, mbon)
++    rows = [{"class": name, "recruitment": called.loc[ids].to_numpy().mean(),
++             "silent_fraction": (called.loc[ids].sum(axis=1) == 0).mean(),
++             "ten_or_more": (called.loc[ids].sum(axis=1) >= 10).mean()}
++            for name, ids in kenyon.kcs(graph).items()]
++    got["classes"] = pd.DataFrame(rows)
++    a, b = (counts[kenyon.ODOURS.get(k, k)].to_numpy() for k in kenyon.DISSIMILAR)
++    got["code_summary"] = pd.DataFrame([{"arm": arm, "hub_mbon05_share": share,
++        "ten_or_more": len(hubs)/len(kc), "dissimilar_population_r": np.tanh(representation.fisher(a,b))}])
++    learning.show(got["classes"], 6)
++    learning.show(got["code_summary"], 6)
++    return got
++
++
++def front_rows(sub):
++    labels, rows = tuple(representation.BANK), []
++    named = kenyon.glomeruli(sub.reference)
++    for mode in (False, True):
++        with frontend(mode):
++            receptor = {k: kenyon.odour_receptors(k, representation.protocol("turner"))
++                        for k in labels}
++            pn = pd.DataFrame({k: kenyon.pn_glomeruli(k, representation.protocol("turner"))
++                               .reindex(sorted(named)).fillna(kenyon.PN_REST_HZ if mode else 0.)
++                               for k in labels})
++            unit = pn.to_numpy() / np.linalg.norm(pn.to_numpy(), axis=0)
++            cosine = (unit.T @ unit)[np.triu_indices(len(labels), 1)].mean()
++            print(f"front={mode}: glomerular PN cosine {cosine:.6f}; glomeruli saturated for half the bank "
++                  f"{((pn > kenyon.OLSEN[0]/2).mean(axis=1) >= .5).sum()}")
++            rows += [{"front": mode, "odour": k, "masked": int(v.isna().sum())}
++                     for k, v in receptor.items()]
++            for a, b in (kenyon.SIMILAR, kenyon.DISSIMILAR):
++                x, y = (receptor[kenyon.ODOURS.get(k, k)] for k in (a, b))
++                print(f"{a}/{b}: shared masked {x.index[x.isna() & y.isna()].tolist()}; "
++                      f"measured receptor r {np.tanh(representation.fisher(x.to_numpy(), y.to_numpy())):.6f}")
++                aa, bb = (kenyon.ODOURS.get(k, k) for k in (a, b))
++                with frontend(True):
++                    observed = [kenyon.odour_rates(k, representation.protocol("turner"))
++                                .reindex(pn.index).notna() for k in (aa, bb)]
++                valid = observed[0] & observed[1]
++                for mask, take in (("imputed", np.ones(len(pn), bool)), ("measured", valid)):
++                    r = np.tanh(representation.fisher(pn.loc[take, aa].to_numpy(),
++                                                      pn.loc[take, bb].to_numpy()))
++                    print(f"{a}/{b}: {mask} PN r {r:.6f}, {int(np.sum(take))} glomeruli")
++    print("Olsen Fig 1: DM4 (170,16.3), DL5 (167,11.8), VM7 (163,12.4), DM1 (144,44.8); no fit")
++    return pd.DataFrame(rows)
++
++
++def recording_bounds(prediction):
++    rows = []
++    for r in prediction.merge(kenyon.targets(), on=["observable", "kc_class"],
++                               validate="one_to_one").itertuples():
++        if r.observable.startswith("rate_hz"):
++            rows.append((f"Fig 2B {r.kc_class} {r.observable}: {r.predicted:.4g}, recorded {r.value:g}",
++                         bool(.5*r.value <= r.predicted <= 2*r.value)))
++        elif r.observable == "v_th_mv":
++            rows.append((f"Fig 2C {r.kc_class}: {r.predicted:.4g} mV, recorded {r.value:g} +/- {r.sem:g} SEM",
++                         bool(abs(r.predicted-r.value) <= 2*r.sem)))
++    return rows
++
++
++def apl(sub, p):
++    graph = kenyon.apl_split(sub)
++    src = sub.select(["APL"])
++    for name, cells in kenyon.kcs(sub).items():
++        total, ca = sub.synapses(src, cells), graph.synapses(src, cells)
++        print(f"APL {name}: CA {ca/len(cells):.5f}, other {(total-ca)/len(cells):.5f} contacts/cell")
++    probes = np.concatenate([kenyon.sample(ids, kenyon.PROBES, 0)
++                             for ids in kenyon.kcs(graph).values()])
++    rows = []
++    for reversal in E_I_BRACKET:
++        with kenyon.preparation(reversal, frame="native", cells=graph.neurons.bodyId.iloc[probes]):
++            got = kenyon.apl_responses(graph, p, 0)
++        if got["censored"].any():
++            raise ValueError("APL reversal bracket censored")
++        dip = got["apl"].query("condition == 'intact' and apl_ns == 64").dip_mv.mean()
++        rows.append({"e_i_mv": reversal, "dip_mv": dip})
++    # The three values are sensitivity arms, not admissibility limits on the fitted reversal.
++    with kenyon.preparation(kenyon.INADA_HOLD_MV, frame="native",
++                            cells=graph.neurons.bodyId.iloc[probes]):
++        got = kenyon.apl_responses(graph, p, 0)
++    if got["censored"].any():
++        raise ValueError("APL zero-driving-force endpoint censored")
++    rows.append({"e_i_mv": kenyon.INADA_HOLD_MV,
++                 "dip_mv": got["apl"].query("condition == 'intact' and apl_ns == 64").dip_mv.mean()})
++    a, b = rows[-1], rows[2]
++    for _ in range(8):
++        if (a["dip_mv"] + 10) * (b["dip_mv"] + 10) > 0:
++            print("Fig 5D is outside the solved E_I interval; closest measured value retained")
++            break
++        solved = (a["e_i_mv"] + b["e_i_mv"]) / 2
++        with kenyon.preparation(solved, frame="native", cells=graph.neurons.bodyId.iloc[probes]):
++            got = kenyon.apl_responses(graph, p, 0)
++        if got["censored"].any():
++            raise ValueError("APL reversal solve censored")
++        dip = got["apl"].query("condition == 'intact' and apl_ns == 64").dip_mv.mean()
++        row = {"e_i_mv": solved, "dip_mv": dip}
++        rows.append(row)
++        if abs(dip + 10) <= .25:
++            break
++        if (a["dip_mv"] + 10) * (dip + 10) > 0:
++            a = row
++        else:
++            b = row
++    best = min(rows, key=lambda r: abs(r["dip_mv"] + 10))
++    solved, dip = best["e_i_mv"], best["dip_mv"]
++    DIRECTORY.mkdir(exist_ok=True)
++    (DIRECTORY / "20-apl.json").write_text(json.dumps({"e_i_mv": solved, "dip_mv": dip,
++        "bracket": E_I_BRACKET, "matched": bool(abs(dip + 10) <= .25)}) + "\n")
++    return pd.DataFrame(rows)
++
++
++def main(blocks=BLOCKS, arms=ARMS, front=True, passes=PASSES, resume=False):
++    c, p = connectome.load(), reflexes.PARAMS
++    if not front:
++        from learn2fly.learning.baseline import dpm_reference
++
++        c = dpm_reference(c)
++    sub, _, _ = kenyon.mushroom_body(c)
++    DIRECTORY.mkdir(exist_ok=True)
++    tables, checks = {}, []
++    with frontend(front), kenyon.preparation(frame="native"), conditioning.apl_resistance(
++            conditioning.APL_LOADED_MOHM):
++        for block in blocks:
++            started = time.perf_counter()
++            if block == "ensemble":
++                tables[block] = ensemble()
++                tables["front"] = front_rows(sub)
++            elif block == "apl":
++                tables[block] = apl(sub, p)
++                checks.append(("APL dip matches Fig 5D within 2.5%",
++                               json.loads((DIRECTORY / "20-apl.json").read_text())["matched"]))
++            else:
++                graph = kenyon.apl_split(sub) if front else sub
++                reversal = DIRECTORY / "20-apl.json"
++                if front and not reversal.exists():
++                    raise ValueError("run setpoint --blocks apl before solving")
++                ei = json.loads(reversal.read_text())["e_i_mv"] if front else -78.4
++                with kenyon.preparation(ei, frame="native"):
++                    for arm in arms:
++                        if block == "solve":
++                            tables[f"solve-{arm}"] = solve(graph, p, arm, front, passes, resume)
++                            last = tables[f"solve-{arm}"].tail(len(kenyon.CLASSES))
++                            checks.append((f"{arm}: each identified class reaches its target +/- .01",
++                                           bool((abs(last.probability-last.target) <= TOLERANCE).all())))
++                        elif block == "bank":
++                            tables |= {f"bank-{arm}-{k}": v for k, v in bank(graph, p, arm, front).items()
++                                       if isinstance(v, pd.DataFrame)}
++                        else:
++                            g, params = frozen(graph, p, arm, front)
++                            probes = np.concatenate([kenyon.sample(v, kenyon.PROBES)
++                                                     for v in kenyon.kcs(g).values()])
++                            with kenyon.preparation(frame="native", cells=g.neurons.bodyId.iloc[probes]):
++                                tables[f"inada-{arm}"] = kenyon.calibration_table(g, params)
++                                kenyon.print_table(f"{arm}: Fig 2", tables[f"inada-{arm}"], kenyon.targets())
++                                checks += [(f"{arm}: {name}", ok)
++                                           for name, ok in recording_bounds(tables[f"inada-{arm}"])]
++                            responses = kenyon.responses(g, params, 0, single=True, held=True)
++                            if responses["censored"].any():
++                                raise ValueError(f"{arm}: Inada recording censored")
++                            kenyon.print_table(f"{arm}: Inada held-out", kenyon.predictions(responses),
++                                                kenyon.targets())
++                            checks.append((f"{arm}: Fig S1G single-glomerulus peak <= 15 mV",
++                                           bool(responses["single"].peak_mv.max() <= 15.)))
++                            tables |= {f"inada-{arm}-{k}": v for k, v in responses.items()
++                                       if isinstance(v, pd.DataFrame)}
++            print(f"{block} wall {time.perf_counter()-started:.2f}s; no punishment", flush=True)
++            for name, table in tables.items():
++                table.to_parquet(f"{DATA}/setpoint-20-{'front' if front else 'old'}-{name}.parquet",
++                                 index=False)
++                learning.show(table.head(100), 5)
++    return learning.verdict(checks) if checks else 0
++
++
++if __name__ == "__main__":
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--blocks", nargs="+", choices=BLOCKS, default=BLOCKS)
++    ap.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
++    ap.add_argument("--old-front", action="store_true")
++    ap.add_argument("--passes", type=int, default=PASSES, help="ensemble passes; 8 is the plan's checkpoint")
++    ap.add_argument("--resume", action="store_true", help="continue from a frozen table on the same inputs")
++    args = ap.parse_args()
++    if args.passes < 1:
++        ap.error("--passes must be positive")
++    raise SystemExit(main(args.blocks, args.arms, not args.old_front, args.passes, args.resume))
+diff --git a/learn2fly/validation/heldout.py b/learn2fly/validation/heldout.py
+index 5dea97a..c80d726 100644
+--- a/learn2fly/validation/heldout.py
++++ b/learn2fly/validation/heldout.py
+@@ -37,6 +37,7 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
+         return len(jobs) - 1
+ 
+     control = {hz: job(c, 1000, Stimulus(sugar, hz, 200, 800)) for hz in (20, 100)}
++    quiet = {}
+     plan = []  # (row, readout, run, control run or None, threshold on the ratio)
+     for row in load().itertuples():
+         types, readout = c.select(list(row.types)), c.select(list(row.readout))
+@@ -44,14 +45,26 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
+             k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600, driven=True))
+             plan.append((row, readout, k, None, None))
+         elif row.assay == "required":
+-            k = job(c.silenced(types), 1000, Stimulus(sugar, 100, 200, 800))
++            k = job(c, 1000, Stimulus(sugar, 100, 200, 800))
++            quiet[k] = types
+             plan.append((row, readout, k, control[100], REQUIRED_BELOW))
+         else:  # ir94e: the types fire on top of sugar at the condition's rate
+             hz = 20 if "20 Hz" in row.condition else 100
+             drive = Stimulus(types, DRIVE_HZ["ir94e"], 200, 800, driven=True)
+             k = job(c, 1000, Stimulus(sugar, hz, 200, 800), drive)
+             plan.append((row, readout, k, control[hz], HALVED_BELOW))
+-    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
++    spikes = [None] * len(jobs)
++    intact = [k for k in range(len(jobs)) if k not in quiet]
++    for start in range(0, len(intact), BATCH):
++        indices = intact[start:start+BATCH]
++        for k, result in zip(indices, parallel.run_many([jobs[k] for k in indices]), strict=True):
++            spikes[k] = result
++    parallel.release_gpu_cache()
++    for k, cells in quiet.items():
++        graph = c.silenced(cells)
++        spikes[k] = parallel.run_many([jobs[k]._replace(c=graph)])[0]
++        del graph
++        parallel.release_gpu_cache()
+     if any(s.censored for s in spikes):
+         msg = f"seed {seed}: a held-out run past a cap"
+         raise OverflowError(msg)
+diff --git a/learn2fly/validation/propagation.py b/learn2fly/validation/propagation.py
+index ead8308..454c11f 100644
+--- a/learn2fly/validation/propagation.py
++++ b/learn2fly/validation/propagation.py
+@@ -74,10 +74,8 @@ THRESHOLD = 0.4557
+ SWEEP = (0.5, 1.0, 2.0, 4.0)
+ SCORED = 20  # the pulse count the calls and the ranks are read at
+ DOSE = (5, 10)  # pulse counts read against SCORED for the dose response
+-# Runs per launch: an E-PG train ignites the network on some seeds, 500k spikes in a run, and
+-# gpu.RECORD_BUDGET splits evenly over a launch, so 64 gives each run the 2M cap.
+-BATCH = 64
+-# network Hz over a run's last 500 ms above this: the brain did not come back
++# Retained runs before reduction; the device inbox may split these into smaller launches.
++BATCH = 4
+ 
+ 
+ def design() -> pd.DataFrame:
+@@ -131,6 +129,7 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
+ ) -> pd.DataFrame:  # fmt: skip
+     """Per run (pre type, pulse count, seed): every post type's spikes per cell, network Hz."""
+     model_identity.print_identity(c, p)
++    parallel.release_gpu_cache()
+     # A censored run's counts are read to its cap and flagged; its network rate is over the
+     # 500 ms before the cap.
+     idx = cells(c)
+@@ -139,13 +138,16 @@ def predict(  # noqa: PLR0913 - the graph, its params and the design's three axe
+         lif.Job(c, p, train_end(n) + AFTER_MS, train(idx[pre], n, spikes_per_pulse), seed)
+         for pre, n, seed in plan
+     ]
+-    spikes = [s for k in range(0, len(jobs), BATCH) for s in parallel.run_many(jobs[k : k + BATCH])]
+-    everyone = np.arange(c.n)
++    everyone = np.flatnonzero(~c.neurons["class"].eq("boundary"))
+     rows = []
+-    for (pre, n, seed), s in zip(plan, spikes, strict=True):
+-        end = float(s.t_ms.max()) if s.censored and s.t_ms.size else train_end(n) + AFTER_MS
+-        net = s.rate(everyone, end - 500, end)
+-        rows += [(pre, post, n, seed, respond(s, idx[post], n), net, s.censored) for post in TYPES]
++    for k in range(0, len(jobs), BATCH):
++        spikes = parallel.run_many(jobs[k : k + BATCH])
++        for (pre, n, seed), s in zip(plan[k : k + BATCH], spikes, strict=True):
++            end = float(s.t_ms.max()) if s.censored and s.t_ms.size else train_end(n) + AFTER_MS
++            net = s.rate(everyone, end - 500, end)
++            rows += [(pre, post, n, seed, respond(s, idx[post], n), net, s.censored) for post in TYPES]
++        del spikes, s
++        parallel.release_gpu_cache()
+     return pd.DataFrame(
+         rows, columns=["pre", "post", "pulses", "seed", "spikes", "net_hz", "censored"]
+     )
+@@ -362,9 +364,9 @@ def evaluate(
+     value = readout(mat.loc[keyed(w), ("mean", SCORED)].to_numpy())
+     call, sig = value[keep] > THRESHOLD, truth.signif1.to_numpy()[keep]
+     is_p = (w.pre == "IS-P").to_numpy()[keep]
+-    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, pres, (DRUG_PULSES,),
+-                           list(range(seeds))))  # fmt: skip
+     drug_pairs = rec[rec.condition == "picrotoxin"]
++    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, sorted(set(drug_pairs.pre)), (DRUG_PULSES,),
++                           list(range(seeds))))  # fmt: skip
+     censored = picro.loc[keyed(drug_pairs), ("censored", DRUG_PULSES)].to_numpy()
+     return {
+         "ba": balanced_accuracy(call, sig),
+diff --git a/learn2fly/validation/reflexes.py b/learn2fly/validation/reflexes.py
+index 1610900..6684d5d 100644
+--- a/learn2fly/validation/reflexes.py
++++ b/learn2fly/validation/reflexes.py
+@@ -351,34 +351,45 @@ def print_null(
+     name: str, within: str | None, c: connectome.Connectome, p: lif.Params, seeds: int
+ ) -> None:
+     """Provenance line, direct-path line per reflex, check table, one verdict per reflex."""
++    parallel.release_gpu_cache()
+     t0 = time.perf_counter()
+     labels = None if within is None else c.neurons[within]
+-    if p.operating is None:
+-        nulls = [c.rewired(seed, within=labels) for seed in range(seeds)]
+-    else:  # one wiring per null under a controller, regulated to its own fixed point
++    shared = None
++    if p.operating is not None:  # one regulated wiring, measured on every seed
+         from learn2fly.olfaction import (
+             operating,  # noqa: PLC0415 - operating imports the gate's populations
+         )
+ 
+-        nulls = [operating.regulated_null(c, name, p, seeds)] * seeds
+-    built = (time.perf_counter() - t0) / seeds
+-    r = connectome.null_report(c, nulls[0])
++        shared = operating.regulated_null(c, name, p, seeds)
++    built = time.perf_counter() - t0
++    paths = [(path, c.select(path.stimulus), c.select(path.readout)) for path in PATHS]
++    real_exc = c.in_strength()[0]
++    counts = {path.label: [] for path, _, _ in paths}
++    drive = {path.label: [", ".join(f"{real_exc[i]:,.0f}" for i in dst)] for path, _, dst in paths}
++    ms = []
++    for seed in range(seeds):
++        t0 = time.perf_counter()
++        n = c.rewired(seed, within=labels) if shared is None else shared
++        built += time.perf_counter() - t0
++        if seed == 0:
++            r = connectome.null_report(c, n)
++        exc = n.in_strength()[0]
++        for path, src, dst in paths:
++            counts[path.label].append(f"{n.synapses(src, dst):,}")
++            drive[path.label].append(", ".join(f"{exc[i]:,.0f}" for i in dst))
++        ms.append(measure(n, p, seed))
++        model_identity.print_identity(n, p)
++        del n
++        parallel.release_gpu_cache()
+     print(
+         f"\n{name} null, seed 0: {r['overlap']:.2%} of its edges are real edges, in-strength "
+         f"change p99 exc {r['exc_dev_p99']:.1%} inh {r['inh_dev_p99']:.1%}, "
+         f"{r['duplicates']:,} duplicate edges, {r['self_loops']:,} self-loops, "
+-        f"built in {built:.1f}s per seed"
++        f"built in {built / seeds:.1f}s per seed"
+     )
+-    exc = [n.in_strength()[0] for n in (c, *nulls)]
+-    for path in PATHS:
+-        src, dst = c.select(path.stimulus), c.select(path.readout)
+-        counts = " / ".join(f"{n.synapses(src, dst):,}" for n in nulls)
+-        print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {counts}")
+-        drive = " / ".join(", ".join(f"{e[i]:,.0f}" for i in dst) for e in exc)
+-        print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {drive}")
+-    ms = [measure(n, p, seed) for seed, n in enumerate(nulls)]
+-    for n in nulls:
+-        model_identity.print_identity(n, p)
++    for path, src, dst in paths:
++        print(f"  {path.label} direct synapses: real {c.synapses(src, dst):,}, null {' / '.join(counts[path.label])}")
++        print(f"  {path.readout[0]} excitatory in-synapses per cell, real / null: {' / '.join(drive[path.label])}")
+     rows = [checks(m) for m in ms]
+     print_table(f"{name} null", rows)
+     keys = [key for key, _, _ in CHECKS]
+diff --git a/learn2fly/vision/waveform.py b/learn2fly/vision/waveform.py
+index 51493f4..0ef5c2c 100644
+--- a/learn2fly/vision/waveform.py
++++ b/learn2fly/vision/waveform.py
+@@ -63,21 +63,22 @@ def predict(
+             chosen = [stimuli[t] for t in types]
+             plan.append((name, r_v, lo, chosen, duration, len(jobs)))
+             jobs += [lif.Job(c, p, duration, chosen, seed, probe=[gf]) for seed in range(seeds)]
+-    spikes = parallel.run_many(jobs)
+     out = {}
+     for name, r_v, lo, chosen, duration, k in plan:
++        spikes = parallel.run_many(jobs[k : k + seeds])
+         ms = np.arange(int(duration))
+         drive = np.zeros(ms.size)  # the drive ends 20 time constants after the stimuli
+         linear = encoders.direct_drive_mv(c, p, chosen, gf)[: ms.size]
+         drive[: linear.size] = linear
+         sim = np.empty((seeds, ms.size))
+         for s in range(seeds):
+-            if spikes[k + s].censored:
++            if spikes[s].censored:
+                 msg = f"{name} r/v {r_v} seed {s}: a run past a cap"
+                 raise OverflowError(msg)
+-            v = spikes[k + s].v[0] - p.v_rest
++            v = spikes[s].v[0] - p.v_rest
+             sim[s] = np.convolve(v, np.ones(SMOOTH_MS * 10) / (SMOOTH_MS * 10), "same")[::10]
+         out[name, r_v] = Trace(ms - lo.contact, drive, sim)
++        del spikes
+     return out
+ 
+ 

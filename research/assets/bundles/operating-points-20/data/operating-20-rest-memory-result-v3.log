@@ -1,0 +1,6 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+result: 24 brains and probe complete; ten-minute rest starts
+result: rest passed, 306.111s; 141110064 recorded spikes; GPU peak allocated 3.257 GiB
+Windows peak job counter: 7.442 GiB (can include refused allocations).

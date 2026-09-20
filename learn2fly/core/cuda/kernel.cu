@@ -457,12 +457,16 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         }
         rf = rf > 0 ? rf - 1 : rf;
         const bool held = rf > 0;  // refractory: v held, the conductances decay
-        T ge_now = ge;
-        if (FULL && drive_at != nullptr) ge_now = ge + drive_at[k * B];
+        T ge_now = ge, gi_now = gi;
+        if (FULL && drive_at != nullptr) {
+            const T light = drive_at[k * B];
+            ge_now = ge + (light > (T)0 ? light : (T)0);
+            gi_now = gi - (light < (T)0 ? light : (T)0);
+        }
         T total, v_inf;
         if (FULL) {
-            total = rin * (ge_now + gi + gb_now + gs_now);
-            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi * e_i + gb_now * e_k))
+            total = rin * (ge_now + gi_now + gb_now + gs_now);
+            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi_now * e_i + gb_now * e_k))
                     / ((T)1 + total);
         } else {
             total = rin * (ge_now + gi);

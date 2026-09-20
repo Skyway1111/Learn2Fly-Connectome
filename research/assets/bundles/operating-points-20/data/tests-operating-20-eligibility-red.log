@@ -1,0 +1,32 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____ test_odor_homeostasis_does_not_change_cells_without_olfactory_input _____
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+
+    def test_odor_homeostasis_does_not_change_cells_without_olfactory_input(full):
+        from learn2fly.mushroom_body import setpoint
+        from learn2fly.validation import reflexes
+    
+        sub, _, _ = kenyon.mushroom_body(full)
+        kc = np.concatenate(list(kenyon.kcs(sub).values()))
+        pn = np.flatnonzero(kenyon.uniglomerular(sub, kenyon.glomeruli(full)))
+        absent = kc[kenyon.inputs_from(sub, pn)[kc] == 0]
+        with setpoint.frontend(), kenyon.preparation(frame="native"):
+            native = lif.rules(sub, reflexes.PARAMS)["v_th"][absent]
+            graph, p = setpoint.apply(sub, reflexes.PARAMS, "offset-class", np.zeros(len(kc)), True)
+>           assert np.array_equal(lif.rules(graph, p)["v_th"][absent], native)
+E           assert False
+E            +  where False = <function array_equal at 0x000001A778330530>(array([-39., -39., -39., -39., -39., -39., -39., -39., -39., -39., -39.,\n       -39., -39., -39., -39., -39., -39., -3...., -36., -36., -36., -36.,\n       -36., -36., -36., -36., -36., -36., -36., -36., -36., -36., -36.,\n       -36., -36.]), array([-20., -20., -20., -20., -20., -20., -20., -20., -20., -20., -20.,\n       -20., -20., -20., -20., -20., -20., -2....,  -8.,  -8.,  -8.,  -8.,\n        -8.,  -8.,  -8.,  -8.,  -8.,  -8.,  -8.,  -8.,  -8.,  -8.,  -8.,\n        -8.,  -8.]))
+E            +    where <function array_equal at 0x000001A778330530> = np.array_equal
+
+tests\test_setpoint.py:64: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+=========================== short test summary info ===========================
+FAILED tests/test_setpoint.py::test_odor_homeostasis_does_not_change_cells_without_olfactory_input
+1 failed, 9 deselected in 20.32s

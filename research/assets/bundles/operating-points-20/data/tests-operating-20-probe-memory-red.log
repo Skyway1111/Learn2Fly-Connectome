@@ -1,0 +1,45 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+.F                                                                       [100%]
+================================== FAILURES ===================================
+______ test_probe_memory_budget_changes_batching_without_changing_reads _______
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000120D7B9C3B0>
+
+    def test_probe_memory_budget_changes_batching_without_changing_reads(full, monkeypatch):
+        circ = conditioning.circuit(full)
+        rule = plasticity.Rule.new(learning.comps(full, circ), 2)
+        cells = learning.cue_cells(circ)
+        runner = learning.Runner(circ, reflexes.PARAMS, 2, rule, cells, circ.dans, learning.RECORD, "probe")
+        runner.brain.run(1000.)
+        runner.mark()
+        code = benchmark.Codes({}, {}, {"a": cells[::2], "b": cells[1::2]}, {})
+        fork, widths, rows = runner.fork, [], []
+    
+        def counted(branches):
+            widths.append(branches)
+            fork(branches)
+    
+        monkeypatch.setattr(runner, "fork", counted)
+        for copies, expected in ((2, [2]), (1, [1, 1])):
+            monkeypatch.setattr(benchmark, "PROBE_BYTES", copies * 2 * rule.nbytes, raising=False)
+            runner.brain.restore(runner.snapshot)
+            runner.rows, runner.trials = [], runner.pre_trials
+            widths.clear()
+            rows.append(benchmark.run(runner, [benchmark.Step("probe", ("a", "b"), "budget")], code, {}, None))
+>           assert widths == expected
+E           assert [2] == [1, 1]
+E             
+E             At index 0 diff: 2 != 1
+E             Right contains one more item: 1
+E             Use -v to get more diff
+
+tests\test_benchmark.py:251: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_benchmark.py::test_probe_memory_budget_changes_batching_without_changing_reads
+1 failed, 1 passed in 24.47s
+Windows peak job counter: 3.987 GiB (can include refused allocations).

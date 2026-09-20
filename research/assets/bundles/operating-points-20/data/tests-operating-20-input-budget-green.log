@@ -1,0 +1,4 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+.....                                                                    [100%]
+5 passed, 63 deselected in 8.51s
+Windows peak job counter: 2.678 GiB (can include refused allocations).

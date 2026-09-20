@@ -1,0 +1,13 @@
+Starting physiology-20
+{'gate': 'physiology-20', 'exit': 0, 'wall_s': 302.60614959999657}
+Starting physiology-20-candidate
+{'gate': 'physiology-20-candidate', 'exit': 0, 'wall_s': 313.71248000000196}
+Starting heldout-20
+{'gate': 'heldout-20', 'exit': 0, 'wall_s': 150.49997049999365}
+Starting baseline-20-scorecard
+{'gate': 'baseline-20-scorecard', 'exit': 0, 'wall_s': 1308.670044599996}
+Starting teaching-20-launch
+{'gate': 'teaching-20-launch', 'exit': 1, 'wall_s': 35.12357990000601}
+Starting tests-operating-20-complete
+{'gate': 'tests-operating-20-complete', 'exit': 1, 'wall_s': 528.161835299994}
+Execution failure in data\tests-operating-20-complete.log; subsequent gates were not started.

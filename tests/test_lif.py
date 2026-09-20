@@ -188,6 +188,33 @@ def test_per_ms_rate_array_forces_the_named_milliseconds_only(fan_in: Callable) 
     assert steps_of(s, 0).tolist() == [*range(40, 50), *range(60, 70)]
 
 
+@pytest.mark.parametrize("varying", [False, True])
+def test_dense_raster_draws_are_bounded_and_preserve_the_random_stream(monkeypatch, varying):
+    steps, cells, seed = 1000, 16, 91
+    rates = np.linspace(70., 90., steps) if varying else 70.
+    stimulus = lif.Stimulus(np.arange(cells), rates, 0., float(steps))
+    probability = np.broadcast_to(np.asarray(rates), (steps,))[:, None] / 1000
+    expected = np.nonzero(np.random.default_rng(seed).random((steps, cells)) < probability)
+    rng = np.random.default_rng(seed)
+
+    class BoundedDraw:
+        def random(self, shape):
+            assert np.prod(shape) * 17 <= 4096
+            return rng.random(shape)
+
+    monkeypatch.setattr(lif, "_RASTER_BYTES", 4096)
+    monkeypatch.setattr(np.random, "default_rng", lambda _: BoundedDraw())
+    ptr, neurons, _ = lif._raster(cells, [stimulus], steps, 1., seed)
+    np.testing.assert_array_equal(np.repeat(np.arange(steps), np.diff(ptr)), expected[0])
+    np.testing.assert_array_equal(neurons, expected[1])
+
+
+def test_host_input_budget_counts_shared_light_once():
+    light = lif.Stimulus(np.array([0, 1]), 0., 0., 10., conductance_ns=1.)
+    _, drive = lif.drive([light, light], 100, .1)
+    assert lif.input_bytes([light, light], 100, replicas=3) == 3 * 101 * 8 + drive.nbytes
+
+
 def test_raster_scales_each_neurons_rate_by_its_scale_and_drops_duplicates() -> None:
     """Scale 1 forces every step, 0 none, 0.5 about half; two stimuli force once per step."""
     s = lif.Stimulus(np.array([0, 1, 2]), FORCE_EVERY_STEP, 0.0, 100.0, np.array([1.0, 0.5, 0.0]))

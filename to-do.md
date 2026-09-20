@@ -69,14 +69,14 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A, 9R and 14 are in [history.md](history.md).
+Steps 1 to 12, the contract repair, step 0, 12R, 13A, 19A, 9R, 14 and 20 are in [history.md](history.md).
 14 took its third branch: MBON05's feedback moves the next write by under 0.3% at the rest level
 and no omission signal exists there. The DANs' tonic spikes were forced, so no DAN could dip, and
 the four diagnostics are four quantities that rank nothing, so feedback is untested as the
 mechanism of prediction on this circuit rather than ruled out
 ([the teacher](research/learning/teacher.md)). 9R left `plasticity.RULE` in place: no M1 variant
 improved on it, and each of its local persistence candidates holds one constraint the others miss
-([persistence candidates](research/learning/persistence-candidates.md)). The odour-driven rows
+([persistence candidates](research/learning/persistence-candidates.md)). The reference odour-driven rows
 run at `kenyon.FRAME`, Inada's frame ([KC frame](research/mushroom-body/kc-frame.md)), whose code
 has hub cells: 15.5% of KCs answer ten or more of the 25 bank odours, every write lands on them
 and every odour reads them, no APL strength changes that, and a per-cell set point removes it
@@ -90,29 +90,17 @@ the host path's history. The GPU work runs beside the numbered steps under
 its rows in [benchmarks](benchmarks.md). "Re-evaluate" means the roadmap changes before the next
 step starts, with the reason recorded in the step's topic document.
 
-### 20. Operating points set by homeostasis, not by pins. Both tracks
-
-Every step since 10 met an operating-point failure and pinned it to one figure. This step
-replaces the pins with set points solved on stimuli the benchmark never uses and frozen during
-experiments. The KC half: each KC's excitability at a lifetime-sparseness set point on an
-ensemble disjoint from every benchmark odour, with class set points and PN-to-KC synaptic scaling
-as the arms that decide between threshold offsets and scaling, and APL-to-KC input split between
-calyx and lobe. The DAN half: membrane-generated tonic activity from a calibrated conductance in
-place of the forced raster (`retention.Runner.background`), an assumed boundary input until its
-source is identified, matched on rate and variability and shown to move both up and down; MBONs
-at their recorded spontaneous rates; one effective level for every KC-to-MBON edge, since
-`loop.level_table` runs the 93 non-plastic MBON cells at 31% of 13A's drive; the rest and
-`REST_LEVEL` re-solved on the result, with the three starts reported. The front end: Olsen's Eq 2,
-DoOR's untested pairs masked instead of 0 Hz, and DPM signed GABA with serotonin unmodelled
-(Haynes 2015) through a sourced override in `build_graph`, then the whole-brain scorecard, since
-every graph key changes. Inada's hold stays the recorded cell's intervention and not the
-population's rest, and the KC and MBON inhibitory reversals carry their brackets. **Complete
-when** Turner's recruitment rows and Campbell's dissimilar r hold out of sample, a DAN dips under
-inhibition and rises under light from its own baseline, 19A's stream and the physiology
-scorecard are rerun on the result with Shiu's own screen as the floor, and each replaced pin is
-named with what moved.
+[Step 20](research/mushroom-body/operating-points.md) completed the operating-point investigation.
+DPM's GABA override is adopted. The other replacements remain candidates: the KC arms miss
+Inada, and the native stream fails acquisition and discrimination despite a reward-specific write.
+The bounded circuit's resting context does not transfer unchanged to the whole brain.
 
 ### 14R. The teacher's and the observation's contracts, on step 20's DANs. Learning track
+
+Use step 20's bounded-circuit candidate with its declared KC tonic; its frozen parameters
+do not preserve those baselines under historical whole-brain inputs. Keep the two contexts
+explicit. The device launch passes, but the excitatory 10 ms host arm misses its teaching
+and dose tolerance; the fallback is the 2 ms reference.
 
 Acute feedback forks: acquire with the intact circuit, clone the whole acquired state, block
 MBON05's release in one clone, reuse the raster, and read membrane input, DAN spikes, dopamine
@@ -126,6 +114,11 @@ configurations, and where no configuration meets the data the conflicting measur
 before any learning constant moves.
 
 ### 16A. Information against expression, the 19A revision. Learning track
+
+Step 20's same-state reward-minus-zero-light control writes MBON05 and raises A's readout,
+but raises the lure more. Preserve that causal contrast beside live-minus-frozen drift.
+Near-zero acquisition makes the native sparing ratios unsuitable retention evidence.
+The excess lure suppression is already visible in raw MBON05 spike counts; its charge contrast is unresolved.
 
 Repeated independent trials before and after A and B, read at the PNs, the KCs, the terminals and
 every MBON, with a supervised decoder outside the model that locates where cue information is
@@ -179,7 +172,11 @@ intervention, and MBON-alpha2sc is behaviourally neutral, so it joins no valence
 when** gains survive new physiology and task conditions within a declared budget, each claimed
 advance has its own comparator, and limits are recorded rather than a numerical optimum called a fly.
 
-### 13B. Reconstruction returns, explicit. Reconstruction track, in parallel with 20
+### 13B. Reconstruction returns, explicit. Reconstruction track
+
+Step 20's native candidate loses propagation accuracy and correlation and censors every
+recorded drug pair. Keep its boundary and pharmacology assumptions explicit beside the reference;
+the [combined scorecard](research/validation/status.md#latest-combined-physiology-record) owns the return columns.
 
 Central-complex resting activity, then LgAG1, WG4, FR1 and the other unresolved loops, on receptor
 atlases as priors with uncertain routes kept explicit; a stated zero is an exclusion assumption.

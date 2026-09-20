@@ -1,0 +1,5 @@
+Limits: 4 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+live 512 MiB commit GiB 1.7134590148925781 reserved GiB 0.5
+cached commit GiB 1.7134590148925781 reserved GiB 0.5
+released commit GiB 1.4003524780273438 reserved GiB 0.0
+Windows peak job counter: 1.715 GiB (can include refused allocations).

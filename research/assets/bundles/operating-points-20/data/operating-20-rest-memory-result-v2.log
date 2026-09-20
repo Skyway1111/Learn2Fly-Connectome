@@ -1,0 +1,16 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+result: 24 brains and probe complete; ten-minute rest starts
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating_20_rest_memory.py", line 28, in <module>
+    got = runner.brain.run(benchmark.REST_MS,
+                          runner.background(comp, circ.sub.n, benchmark.REST_MS),
+                          launch_ms=runner.background_resolution)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\session.py", line 183, in run
+    first, t_ms=np.concatenate([s.t_ms for s in run]),
+                ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 44.9 MiB for an array with shape (5883298,) and data type float64
+Windows peak job counter: 8.012 GiB (can include refused allocations).

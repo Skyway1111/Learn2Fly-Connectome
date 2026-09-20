@@ -125,6 +125,23 @@ reward's write most, 4% at Hafez's resistance, and 13A's level on the excitatory
 arm with an omission signal, where the lure reads as A. M2-both under the light keeps 9R's
 discrimination gain, 0.128 against 0.085, and the teacher adds no state.
 
+## Step 20. Operating points. Investigation complete, 2026-09-20
+
+Recorded in [operating points](research/mushroom-body/operating-points.md), plan
+[2026-09-19-operating-points](docs/plans/2026-09-19-operating-points.md). DPM's sourced GABA
+override is adopted; the other repairs remain explicit candidates. The source-led calibration
+separates native activity from recording holds, fits the boundary and effective strength jointly,
+and solves the conditional affine rest exactly. Four KC arms miss held-out Inada constraints.
+The six stream arms reproduce the reference and the reviewer's middle stage. Native acquisition
+and discrimination fail despite a reward-specific MBON05 write; excess lure suppression is
+present in raw spike counts, while its charge contrast is unresolved. Near-zero acquisition
+invalidates the apparent sparing gains. The native whole-brain scorecard loses propagation
+accuracy and increases picrotoxin censoring from six to all thirteen recorded pairs. These are completed negative results, not physiological validation
+or a solution to continual learning. The next steps retain the circuit-context limits, test the
+teacher from matched states, and separate sensory information, writing, and expression.
+Resource limits and bounded GPU/host allocations let the six streams and scorecards complete
+under an 8 GiB Windows job cap; [verification](docs/simulation/verification.md) owns the defaults.
+
 ## Step 0. Repair the experimental contracts. Complete, 2026-09-17
 
 Recorded in the [review record](research/validation/research-review-2026-09-17.md) and

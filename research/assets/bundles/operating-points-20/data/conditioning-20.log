@@ -1,0 +1,259 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+the pattern: 764 R gamma KCs of 1556 in PATTERN_SEED 0 order; a fraction is a prefix
+  MBON05: output cell 14675 (soma L) with 16,448 synapses from the pattern side against 0 onto the control (soma R); R 0.21 GOhm
+  MBON21: output cell 15091 (soma R) with 4,328 synapses from the pattern side against 24 onto the control (soma L); R 0.66 GOhm
+  MBON29: output cell 15115 (soma R) with 1,833 synapses from the pattern side against 501 onto the control (soma L); R 0.92 GOhm
+  DANs: {'PAM08': np.int64(25), 'PAM07': np.int64(6)} with more synapses onto the pattern side than the other, somas {'R': np.int64(31)}
+  plastic set: 5662 KC-to-output edges, 49,708 synapses, weight equal to the synapse count on 100.0% of edges
+    control MBON05 cell 146: 853 edges, 19,140 synapses, 18,753 in gL (98.0%), 17,108 in g4 (91.2% of the gL ones), 795 edges with a g4 synapse
+    control MBON21 cell 257: 836 edges, 3,980 synapses, 3,824 in gL (96.1%), 2,912 in g4 (76.2% of the gL ones), 755 edges with a g4 synapse
+    control MBON29 cell 14700: 984 edges, 2,452 synapses, 2,250 in gL (91.8%), 1,224 in g4 (54.4% of the gL ones), 663 edges with a g4 synapse
+    output MBON05 cell 14675: 1146 edges, 17,180 synapses, 13,961 in gL (81.3%), 14,996 in g4 (107.4% of the gL ones), 1057 edges with a g4 synapse
+    output MBON21 cell 15091: 810 edges, 4,403 synapses, 3,290 in gL (74.7%), 3,300 in g4 (100.3% of the gL ones), 727 edges with a g4 synapse
+    output MBON29 cell 15115: 1033 edges, 2,553 synapses, 2,042 in gL (80.0%), 1,472 in g4 (72.1% of the gL ones), 771 edges with a g4 synapse
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=e9285d98d1bf1688
+
+DAN modality calibration on the frozen cue: spikes per DAN per pulse (5 ms windows), the set's other spikes in the cue window, seed mean
+                  pulse1  pulse2  pulse3  pulse4  dan_outside  censored
+  modality  ns                                                         
+  commanded NaN    1.000   1.000   1.000   1.000          0.0       0.0
+  optical   1.0    0.000   0.000   0.000   0.000          0.0       0.0
+            2.0    0.495   0.511   0.452   0.452          0.0       0.0
+            4.0    1.000   1.000   1.000   1.000          0.0       0.0
+            8.0    1.000   1.000   1.000   1.000          0.0       0.0
+            16.0   1.000   1.000   1.000   1.000          0.0       0.0
+
+range scan, 1400 ms window from cue onset, 6 seeds:
+                                 spikes        charge_pc         peak_pa         censored
+                                   mean    std      mean    std     mean     std        n
+  fraction hz    role    output                                                          
+  0.02     20.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON29   0.000  0.000     0.246  0.027    1.494   0.247        0
+                 output  MBON05   0.000  0.000    12.366  0.969   73.529   6.768        0
+                         MBON21   0.000  0.000     2.716  0.171   14.479   2.012        0
+                         MBON29   0.000  0.000     0.845  0.064    4.006   0.867        0
+           50.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON29   0.000  0.000     0.561  0.026    2.125   0.233        0
+                 output  MBON05   0.000  0.000    30.793  0.873   97.500   5.766        0
+                         MBON21   0.000  0.000     6.813  0.196   21.211   2.225        0
+                         MBON29   0.000  0.000     2.051  0.072    5.948   0.255        0
+           100.0 control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON29   0.000  0.000     1.167  0.044    3.533   0.242        0
+                 output  MBON05   0.000  0.000    62.394  2.702  162.075  11.289        0
+                         MBON21   0.000  0.000    13.821  0.411   35.201   3.228        0
+                         MBON29   0.000  0.000     4.204  0.150   10.759   0.890        0
+  0.05     20.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.033  0.012    0.590   0.189        0
+                         MBON29   0.000  0.000     0.934  0.052    3.466   0.287        0
+                 output  MBON05   0.000  0.000    29.387  1.422   91.419   9.731        0
+                         MBON21   0.000  0.000     7.130  0.185   20.142   2.064        0
+                         MBON29   0.000  0.000     3.495  0.207   11.607   1.138        0
+           50.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.080  0.010    0.822   0.064        0
+                         MBON29   0.000  0.000     2.255  0.037    5.818   0.402        0
+                 output  MBON05   0.000  0.000    72.789  0.783  156.250  10.603        0
+                         MBON21   0.000  0.000    17.743  0.271   36.945   1.558        0
+                         MBON29   0.000  0.000     8.573  0.083   20.695   1.192        0
+           100.0 control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.161  0.019    1.014   0.169        0
+                         MBON29   0.000  0.000     4.511  0.100    9.815   0.746        0
+                 output  MBON05   0.000  0.000   147.396  1.405  261.405  19.424        0
+                         MBON21   0.000  0.000    35.871  0.367   64.949   3.626        0
+                         MBON29   0.000  0.000    17.702  0.399   34.096   1.208        0
+  0.10     20.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.033  0.012    0.568   0.078        0
+                         MBON29   0.000  0.000     2.038  0.099    6.008   0.463        0
+                 output  MBON05   0.000  0.000    56.205  2.115  125.422  10.146        0
+                         MBON21   0.000  0.000    13.506  0.458   30.018   2.138        0
+                         MBON29   0.000  0.000     6.126  0.312   16.212   1.137        0
+           50.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.080  0.010    0.690   0.060        0
+                         MBON29   0.000  0.000     4.987  0.127   10.351   0.987        0
+                 output  MBON05   0.000  0.000   140.696  2.297  246.259   8.006        0
+                         MBON21   0.000  0.000    33.835  0.418   59.433   3.092        0
+                         MBON29   0.000  0.000    15.488  0.171   29.565   1.069        0
+           100.0 control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.179  0.023    2.880   0.941        0
+                         MBON29   0.000  0.000    10.050  0.212   18.336   0.798        0
+                 output  MBON05   0.000  0.000   282.698  2.904  408.423  18.131        0
+                         MBON21   1.167  0.753    67.391  0.457  100.776   3.465        0
+                         MBON29   0.000  0.000    31.601  0.448   50.610   2.018        0
+  0.20     20.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.137  0.017    1.055   0.132        0
+                         MBON29   0.000  0.000     3.627  0.146    8.410   0.550        0
+                 output  MBON05   0.000  0.000   116.194  3.831  215.589  16.809        0
+                         MBON21   0.000  0.000    28.997  0.935   51.771   1.962        0
+                         MBON29   0.000  0.000    12.802  0.410   26.025   1.987        0
+           50.0  control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     0.435  0.026    3.776   0.233        0
+                         MBON29   0.000  0.000     8.888  0.108   15.621   0.551        0
+                 output  MBON05   0.000  0.000   286.842  3.807  414.237  15.410        0
+                         MBON21   6.333  1.633    70.536  0.648  104.604   2.013        0
+                         MBON29   0.000  0.000    31.767  0.444   49.381   2.132        0
+           100.0 control MBON05   0.000  0.000     0.000  0.000    0.000   0.000        0
+                         MBON21   0.000  0.000     1.746  0.045    5.026   0.167        0
+                         MBON29   0.000  0.000    19.086  0.318   31.258   0.697        0
+                 output  MBON05   0.000  0.000   577.949  5.836  759.944  17.644        0
+                         MBON21  65.833  1.169   123.119  0.567  175.977   7.508        0
+                         MBON29  31.500  1.378    60.389  0.574   87.586   3.023        0
+  delivered Hz per pattern cell and DAN spikes in the window, seed mean:
+                  delivered_hz  dan_outside
+  fraction hz                              
+  0.02     20.0         19.544        0.000
+           50.0         49.467        0.000
+           100.0       100.611        0.000
+  0.05     20.0         19.899        0.000
+           50.0         49.737        0.000
+           100.0       100.864       10.167
+  0.10     20.0         19.809        0.000
+           50.0         49.697        5.667
+           100.0       100.228      282.000
+  0.20     20.0         19.995        0.333
+           50.0         49.688      268.833
+           100.0       100.231     1471.500
+
+the chosen pattern: 5% at 20 Hz with charge_pc primary; FROZEN (0.05, 20.0, 'charge_pc'): pins match
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=8cd3c7ea14de9203
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=d524e518e4ea6ae6
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=e065f7671a275a4e
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=887263473bc05075
+
+efficacy scan at the frozen pattern, ROUTES rows on every KC-to-output edge:
+                          spikes      charge_pc        peak_pa        censored
+                            mean  std      mean    std    mean    std        n
+  efficacy role    output                                                     
+  0.1      control MBON05    0.0  0.0     0.000  0.000   0.000  0.000        0
+                   MBON21    0.0  0.0     0.003  0.001   0.059  0.019        0
+                   MBON29    0.0  0.0     0.093  0.005   0.347  0.029        0
+           output  MBON05    0.0  0.0     2.939  0.142   9.142  0.973        0
+                   MBON21    0.0  0.0     0.713  0.018   2.014  0.206        0
+                   MBON29    0.0  0.0     0.349  0.021   1.161  0.114        0
+  0.2      control MBON05    0.0  0.0     0.000  0.000   0.000  0.000        0
+                   MBON21    0.0  0.0     0.007  0.002   0.118  0.038        0
+                   MBON29    0.0  0.0     0.187  0.010   0.693  0.057        0
+           output  MBON05    0.0  0.0     5.877  0.284  18.284  1.946        0
+                   MBON21    0.0  0.0     1.426  0.037   4.028  0.413        0
+                   MBON29    0.0  0.0     0.699  0.041   2.321  0.228        0
+  0.5      control MBON05    0.0  0.0     0.000  0.000   0.000  0.000        0
+                   MBON21    0.0  0.0     0.016  0.006   0.295  0.095        0
+                   MBON29    0.0  0.0     0.467  0.026   1.733  0.143        0
+           output  MBON05    0.0  0.0    14.693  0.711  45.710  4.866        0
+                   MBON21    0.0  0.0     3.565  0.092  10.071  1.032        0
+                   MBON29    0.0  0.0     1.747  0.104   5.803  0.569        0
+  1.0      control MBON05    0.0  0.0     0.000  0.000   0.000  0.000        0
+                   MBON21    0.0  0.0     0.033  0.012   0.590  0.189        0
+                   MBON29    0.0  0.0     0.934  0.052   3.466  0.287        0
+           output  MBON05    0.0  0.0    29.387  1.422  91.419  9.731        0
+                   MBON21    0.0  0.0     7.130  0.185  20.142  2.064        0
+                   MBON29    0.0  0.0     3.495  0.207  11.607  1.138        0
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=e81466d925327992
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=18d4f685d258d4e2 rules=c9b9d294bf841071
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=dc17bc520625b062 graph=8ef4f5e4e09b6d2e rules=47d86cb8a328abd2
+
+APL rows at the frozen pattern and at 20% of the KCs at 100 Hz, where the outputs reach threshold:
+                                           spikes        charge_pc        peak_mv          gi_ns        censored
+                                             mean    std      mean    std    mean    std    mean    std        n
+  fraction hz    apl       role    output                                                                       
+  0.05     20.0  15 MOhm   control MBON05   0.000  0.000     0.000  0.000 -52.193  0.018   0.226  0.013        0
+                                   MBON21   0.000  0.000     0.033  0.012 -51.921  0.015   0.000  0.000        0
+                                   MBON29   0.000  0.000     0.934  0.052 -50.687  0.050   0.005  0.000        0
+                           output  MBON05   0.000  0.000    29.387  1.422 -47.286  0.701   0.946  0.027        0
+                                   MBON21   0.000  0.000     7.130  0.185 -46.409  0.423   0.014  0.000        0
+                                   MBON29   0.000  0.000     3.495  0.207 -47.904  0.339   0.011  0.000        0
+                 reference control MBON05   0.000  0.000     0.000  0.000 -53.227  0.099   1.721  0.097        0
+                                   MBON21   0.000  0.000     0.033  0.012 -51.936  0.017   0.003  0.000        0
+                                   MBON29   0.000  0.000     0.934  0.052 -50.971  0.067   0.033  0.001        0
+                           output  MBON05   0.000  0.000    29.387  1.422 -52.156  0.458   6.222  0.150        0
+                                   MBON21   0.000  0.000     7.130  0.185 -47.187  0.362   0.094  0.002        0
+                                   MBON29   0.000  0.000     3.495  0.207 -48.685  0.269   0.075  0.002        0
+                 silenced  control MBON05   0.000  0.000     0.011  0.006 -51.979  0.008   0.000  0.000        0
+                                   MBON21   0.000  0.000     0.033  0.012 -51.918  0.015   0.000  0.000        0
+                                   MBON29   0.000  0.000     0.935  0.053 -50.636  0.047   0.000  0.000        0
+                           output  MBON05   0.000  0.000    29.422  1.409 -44.549  0.801   0.000  0.000        0
+                                   MBON21   0.000  0.000     7.130  0.185 -46.258  0.439   0.000  0.000        0
+                                   MBON29   0.000  0.000     3.495  0.207 -47.745  0.349   0.000  0.000        0
+  0.20     100.0 15 MOhm   control MBON05   0.000  0.000     0.000  0.000 -52.159  0.013   0.203  0.013        0
+                                   MBON21   0.000  0.000     1.849  0.027 -51.668  0.097   0.222  0.002        0
+                                   MBON29   0.000  0.000    19.303  0.325 -40.486  0.174   0.204  0.011        0
+                           output  MBON05   1.000  0.000   576.735  5.860 -31.917  0.043  10.235  0.049        0
+                                   MBON21  71.833  0.753   121.163  0.497 -31.870  0.011   0.466  0.025        0
+                                   MBON29  35.167  1.602    60.922  0.390 -31.945  0.009   0.293  0.008        0
+                 reference control MBON05   0.000  0.000     0.000  0.000 -53.097  0.065   1.607  0.095        0
+                                   MBON21   0.000  0.000     1.746  0.045 -51.667  0.098   0.201  0.003        0
+                                   MBON29   0.000  0.000    19.086  0.318 -40.012  0.260   0.105  0.001        0
+                           output  MBON05   0.000  0.000   577.949  5.836 -38.526  1.321  26.588  0.056        0
+                                   MBON21  65.833  1.169   123.119  0.567 -31.870  0.020   0.638  0.025        0
+                                   MBON29  31.500  1.378    60.389  0.574 -31.961  0.009   0.264  0.002        0
+                 silenced  control MBON05   0.000  0.000     0.011  0.006 -51.995  0.005   0.036  0.000        0
+                                   MBON21   0.000  0.000     1.805  0.037 -51.664  0.102   0.220  0.002        0
+                                   MBON29   0.000  0.000    19.070  0.300 -43.177  0.312   0.360  0.004        0
+                           output  MBON05  97.667  0.516   454.145  2.916 -31.782  0.023   0.752  0.018        0
+                                   MBON21  71.500  0.837   121.254  0.601 -31.863  0.017   0.465  0.018        0
+                                   MBON29  23.500  1.049    63.144  0.599 -31.935  0.010   0.353  0.013        0
+
+the frozen protocol: 6 brains in lockstep, 25 s trials
+  paired: 31 DANs forced once at steps 2000, 7000, 12000, 17000 after cue onset
+  unpaired: 31 DANs forced once at steps 110000, 115000, 120000, 125000 after cue onset
+                                spikes      charge_pc         peak_pa         censored
+                                  mean  std      mean    std     mean     std        n
+  arm      trial role    output                                                       
+  cue      0     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.033  0.012    0.590   0.189        0
+                         MBON29    0.0  0.0     0.934  0.052    3.466   0.287        0
+                 output  MBON05    0.0  0.0    29.387  1.422   91.419   9.731        0
+                         MBON21    0.0  0.0     7.130  0.185   20.142   2.064        0
+                         MBON29    0.0  0.0     3.495  0.207   11.607   1.138        0
+           1     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.037  0.005    0.534   0.111        0
+                         MBON29    0.0  0.0     0.867  0.019    3.407   0.281        0
+                 output  MBON05    0.0  0.0    29.582  1.239  102.850  12.605        0
+                         MBON21    0.0  0.0     7.111  0.211   21.174   1.827        0
+                         MBON29    0.0  0.0     3.471  0.134   11.642   1.547        0
+           2     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.040  0.006    0.615   0.107        0
+                         MBON29    0.0  0.0     0.914  0.048    3.533   0.392        0
+                 output  MBON05    0.0  0.0    29.631  0.620   93.158  11.160        0
+                         MBON21    0.0  0.0     7.193  0.192   20.903   2.172        0
+                         MBON29    0.0  0.0     3.523  0.197   11.849   1.054        0
+           3     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.036  0.005    0.583   0.062        0
+                         MBON29    0.0  0.0     0.904  0.040    3.482   0.363        0
+                 output  MBON05    0.0  0.0    28.905  1.197   89.941  15.671        0
+                         MBON21    0.0  0.0     7.006  0.343   20.936   3.358        0
+                         MBON29    0.0  0.0     3.433  0.198   12.472   1.195        0
+           4     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.035  0.003    0.609   0.100        0
+                         MBON29    0.0  0.0     0.927  0.033    3.467   0.322        0
+                 output  MBON05    0.0  0.0    29.679  0.911   89.566  10.015        0
+                         MBON21    0.0  0.0     7.278  0.269   20.905   2.377        0
+                         MBON29    0.0  0.0     3.527  0.167   13.129   0.549        0
+  paired   5     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.032  0.008    0.518   0.137        0
+                         MBON29    0.0  0.0     0.897  0.066    3.825   0.716        0
+                 output  MBON05    0.0  0.0    29.066  1.336   86.739  11.711        0
+                         MBON21    0.0  0.0     7.078  0.234   20.722   2.091        0
+                         MBON29    0.0  0.0     3.510  0.146   11.540   1.428        0
+  unpaired 5     control MBON05    0.0  0.0     0.000  0.000    0.000   0.000        0
+                         MBON21    0.0  0.0     0.032  0.008    0.518   0.137        0
+                         MBON29    0.0  0.0     0.897  0.066    3.825   0.716        0
+                 output  MBON05    0.0  0.0    29.066  1.336   86.739  11.711        0
+                         MBON21    0.0  0.0     7.078  0.234   20.722   2.091        0
+                         MBON29    0.0  0.0     3.510  0.146   11.540   1.428        0
+  DAN spikes per pulse and outside the pulses, the delivered cue, seed mean:
+                  pulse1  pulse2  pulse3  pulse4  dan_outside  delivered_hz
+  arm      trial                                                           
+  cue      0         NaN     NaN     NaN     NaN          0.0        19.899
+           1         NaN     NaN     NaN     NaN          0.0        19.811
+           2         NaN     NaN     NaN     NaN          0.0        20.211
+           3         NaN     NaN     NaN     NaN          0.0        19.702
+           4         NaN     NaN     NaN     NaN          0.0        20.368
+  paired   5         1.0     1.0     1.0     1.0          0.0        19.965
+  unpaired 5         1.0     1.0     1.0     1.0          0.0        19.965
+
+MBON05 charge_pc over the 5 cue-only trials: trial CV of the seed mean 0.011, trend -0.000 per trial, per-seed CV 0.037; paired equal to unpaired on spikes and charge: True; the untrained side's spikes 0 and charge 1.01 pC at most; efficacy 0.2 against 1: 5.88 against 29.4 +- 1.42, separated: True; censored 0
+
+34s
+Windows peak job counter: 5.909 GiB (can include refused allocations).

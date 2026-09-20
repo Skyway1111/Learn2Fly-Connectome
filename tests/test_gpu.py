@@ -52,6 +52,89 @@ def cpu(job: lif.Job) -> lif.Spikes:
     )
 
 
+def test_rasters_pack_on_device_without_host_batch_copies(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c = fan_in([10.0])
+    kick = Stimulus(np.array([0]), FORCE_EVERY_STEP, 1.0, 2.0)
+    run = lif.prepare(c, P, [kick], 5.0, 0)
+
+    def no_copy(*args: object, **kwargs: object) -> None:
+        pytest.fail("forced-spike CSR must be packed on the device")
+
+    monkeypatch.setattr(np, "concatenate", no_copy)
+    ptr, nrn, _ = gpu._rasters([run, run], c.n, run.steps + 3, np.zeros(c.n, bool))
+    for k in range(2):
+        assert ptr[k, :run.force_ptr.size].tolist() == (run.force_ptr + k * run.force_nrn.size).tolist()
+        assert ptr[k, -3:].tolist() == [(k + 1) * run.force_nrn.size] * 3
+    assert nrn.tolist() == run.force_nrn.tolist() * 2
+
+
+def test_run_many_releases_uploaded_host_inputs(fan_in, monkeypatch):
+    import weakref  # noqa: PLC0415 - the owned input's lifetime
+
+    c, refs, cache = fan_in([10.]), [], []
+    prepare, launch = lif.prepare, gpu.launch
+    monkeypatch.setattr(lif, "_HOST_INPUT_BYTES", 1, raising=False)
+    monkeypatch.setattr(gpu.torch.cuda, "empty_cache", lambda: cache.append(True))
+
+    def tracked(*args, **kwargs):
+        assert cache == [True], "idle GPU cache retained before large batch inputs"
+        run = prepare(*args, **kwargs)
+        refs.append(weakref.ref(run.force_ptr))
+        return run
+
+    def released(*args, **kwargs):
+        assert all(ref() is None for ref in refs), "uploaded host inputs retained during launch"
+        return launch(*args, **kwargs)
+
+    monkeypatch.setattr(lif, "prepare", tracked)
+    monkeypatch.setattr(gpu, "launch", released)
+    gpu.run_many(c, [lif.Job(c, P, 5., [], 0)])
+
+
+def test_session_shares_whole_experience_raster(
+    fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import weakref  # noqa: PLC0415 - verify uploaded inputs are released
+
+    from learn2fly.core import parallel, session  # noqa: PLC0415 - the session's backend
+
+    c = fan_in([10.0])
+    captured, contexts, released_cache = [], [], []
+
+    def release_cache():
+        assert not contexts or contexts[0]() is None, "finished context still holds device buffers"
+        released_cache.append(True)
+
+    monkeypatch.setattr(lif, "_HOST_INPUT_BYTES", 1, raising=False)
+    monkeypatch.setattr(parallel, "release_gpu_cache", release_cache, raising=False)
+
+    def draw(*args: object) -> tuple:
+        assert released_cache == [True], "idle GPU cache retained before large CPU input draw"
+        ptr = np.zeros(P.steps(lif.baseline_ms(c, P) + 5.0) + 1, np.int64)
+        captured.append(weakref.ref(ptr))
+        return ptr, np.empty(0, np.int32), np.zeros(c.n, bool)
+
+    monkeypatch.setattr(lif, "_raster", draw)
+    prepare, launch = parallel.prepare, parallel.launch
+
+    def shared(c: connectome.Connectome, runs: list[lif.Run], *args: object, **kwargs: object) -> object:
+        assert np.shares_memory(runs[0].force_ptr, captured[0]())
+        ctx = prepare(c, runs, *args, **kwargs)
+        contexts.append(weakref.ref(ctx))
+        return ctx
+
+    def released(*args: object, **kwargs: object) -> object:
+        assert captured[0]() is None, "uploaded host raster retained during device launch"
+        return launch(*args, **kwargs)
+
+    monkeypatch.setattr(parallel, "prepare", shared)
+    monkeypatch.setattr(parallel, "launch", released)
+    session.Session(c, P, [0]).run(5.0)
+    assert released_cache == [True, True], "finished GPU buffers retained during host output assembly"
+
+
 def test_edge_caches_follow_the_graded_table(fan_in: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
     c = fan_in([10.0])
     c.neurons.loc[0, "type"] = "APL"
@@ -269,11 +352,18 @@ def test_the_baseline_precedes_every_run_on_both_kernels(
 
 
 def test_a_run_past_a_cap_is_censored_alone_with_its_records_kept(
-    full: connectome.Connectome,
+    full: connectome.Connectome, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sweet = Stimulus(full.select(reflexes.SUGAR), 100, 200, 800)
     hot = lif.Params(gain=0.97, inh_ratio=0.27, tau_m=14.5, tau_s=12.0, refractory=1.0)
     jobs = [lif.Job(full, FULL, 1000, [sweet], 0), lif.Job(full, hot, 1000, [sweet], 0)]
+    download = gpu.torch.Tensor.cpu
+
+    def bounded(tensor, *args, **kwargs):
+        assert tensor.ndim <= 2, "one busy run must not pad every run's host records"
+        return download(tensor, *args, **kwargs)
+
+    monkeypatch.setattr(gpu.torch.Tensor, "cpu", bounded)
     out = gpu.run_many(full, jobs)
     assert not out[0].censored
     assert out[1].censored
@@ -384,6 +474,45 @@ def test_graded_conductance_matches_cpu_in_a_mixed_batch_and_split_session(
     assert len(table_calls) == 1  # intrinsic tables are invariant within one experience
     brain.run(1.0)
     assert len(table_calls) == 2  # the next experience resolves any intervening rule changes
+
+
+def test_light_batch_is_assembled_on_the_card(fan_in, monkeypatch):
+    c = fan_in([10.])
+    run = lif.prepare(c, P, [Stimulus(np.array([0]), 0., 0., 20., conductance_ns=3.)], 20., 0, [])
+    zeros = np.zeros
+
+    def bounded(shape, *args, **kwargs):
+        assert not isinstance(shape, tuple) or len(shape) != 3, "light batch allocated on host"
+        return zeros(shape, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "zeros", bounded)
+        ctx = gpu.prepare(c, [run, run], precision="f64")
+    assert ctx.drive_g.is_cuda
+    np.testing.assert_array_equal(ctx.drive_g[:, :, 0].cpu().numpy(), run.drive_g)
+    assert gpu.torch.equal(ctx.drive_g[:, :, 0], ctx.drive_g[:, :, 1])
+
+
+def test_forced_spike_buckets_stay_on_the_card(fan_in, monkeypatch):
+    c = fan_in([10.])
+    run = lif.prepare(c, P, [Stimulus(np.array([0]), FORCE_EVERY_STEP, 0., 20.)], 20., 0, [])
+    ctx = gpu.prepare(c, [run, run])
+    download = gpu.torch.Tensor.cpu
+
+    def bounded(tensor, *args, **kwargs):
+        assert tensor.numel() <= 2 * len(ctx.params), "raster copied to host"
+        return download(tensor, *args, **kwargs)
+
+    def no_scan(*args, **kwargs):
+        pytest.fail("event lookup must not scan and prefix-sum the full timestep grid")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(gpu.torch.Tensor, "cpu", bounded)
+        patch.setattr(gpu.torch, "repeat_interleave", no_scan)
+        offsets, lanes, bits = gpu.bucketed(ctx, (run.trial0, run.trial0 + 4), 17)
+    assert offsets.tolist() == [0, 2, 8]
+    assert lanes.tolist() == [0, 1, 0, 0, 0, 1, 1, 1]
+    assert bits.tolist() == [1 << k for k in (53, 53, 36, 37, 38, 36, 37, 38)]
 
 
 def test_a_context_launched_in_windows_matches_one_launch_and_scatters_efficacy(
@@ -601,4 +730,3 @@ def test_the_kernel_keeps_its_registers_and_its_lanes_spill_nothing() -> None:
         if "rule_block" not in name and "step_loop" not in name and "lane" not in name \
                 and "send_alone" not in name and "group_block" not in name:  # fmt: skip
             assert at == (0, 0), (name, at)
-

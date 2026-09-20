@@ -1,0 +1,189 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+FFF                                                                      [100%]
+================================== FAILURES ===================================
+_ test_final_codes_use_the_same_apl_strength_as_the_learning_circuit[stages] __
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000011FD2F39810>
+block = 'stages'
+
+    @pytest.mark.parametrize("block", ["stages", "stream", "launch"])
+    def test_final_codes_use_the_same_apl_strength_as_the_learning_circuit(full, monkeypatch, block):
+        from learn2fly.learning import baseline, benchmark, loop
+        from learn2fly.mushroom_body import kenyon
+    
+        sub, _, _ = kenyon.mushroom_body(full)
+        p = baseline.reflexes.PARAMS
+        expected = sub.synapses(sub.select(["APL"]), loop.mbons(sub)) / 2
+    
+        def checked(graph, params):
+            assert graph.synapses(graph.select(["APL"]), loop.mbons(graph)) == expected
+            raise RuntimeError("code graph checked")
+    
+        monkeypatch.setattr(benchmark, "codes", checked)
+        monkeypatch.setattr(baseline, "stage", lambda *a, **kw: nullcontext((full, sub, p)))
+        monkeypatch.setattr(baseline, "STAGES", ("result",))
+        calls = {"stages": lambda: baseline.stages(full, "offset-class"),
+                 "stream": lambda: baseline.stream(full, "offset-class", 1, ("result",)),
+                 "launch": lambda: baseline.launch(full, sub, p)}
+        with pytest.raises(RuntimeError, match="code graph checked"):
+>           calls[block]()
+
+tests\test_baseline.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_baseline.py:70: in <lambda>
+    calls = {"stages": lambda: baseline.stages(full, "offset-class"),
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\learning\baseline.py:492: in stages
+    code = benchmark.codes(sub, p)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+graph = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([ ...067  ...        NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns])
+params = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+
+    def checked(graph, params):
+>       assert graph.synapses(graph.select(["APL"]), loop.mbons(graph)) == expected
+E       AssertionError: assert 4466 == 2233.0
+E        +  where 4466 = synapses(array([162, 294], dtype=int32), array([    2,    20,    81,   146,   182,   220,   251,   254,   257,\n         349,   361,   436,   456,   554,   557,...15010, 15026, 15066, 15070, 15091, 15115, 15164, 15174, 15217,\n       15407, 15450, 15705, 15917, 15940, 15974, 16039]))
+E        +    where synapses = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]).synapses
+E        +    and   array([162, 294], dtype=int32) = select(['APL'])
+E        +      where select = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]).select
+E        +    and   array([    2,    20,    81,   146,   182,   220,   251,   254,   257,\n         349,   361,   436,   456,   554,   557,...15010, 15026, 15066, 15070, 15091, 15115, 15164, 15174, 15217,\n       15407, 15450, 15705, 15917, 15940, 15974, 16039]) = <function mbons at 0x0000011FD4D57950>(Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]))
+E        +      where <function mbons at 0x0000011FD4D57950> = <module 'learn2fly.learning.loop' from 'C:\\Users\\skywa\\Desktop\\claude-code\\Learn2Fly\\learn2fly\\learning\\loop.py'>.mbons
+
+tests\test_baseline.py:64: AssertionError
+_ test_final_codes_use_the_same_apl_strength_as_the_learning_circuit[stream] __
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000011FD4F53A80>
+block = 'stream'
+
+    @pytest.mark.parametrize("block", ["stages", "stream", "launch"])
+    def test_final_codes_use_the_same_apl_strength_as_the_learning_circuit(full, monkeypatch, block):
+        from learn2fly.learning import baseline, benchmark, loop
+        from learn2fly.mushroom_body import kenyon
+    
+        sub, _, _ = kenyon.mushroom_body(full)
+        p = baseline.reflexes.PARAMS
+        expected = sub.synapses(sub.select(["APL"]), loop.mbons(sub)) / 2
+    
+        def checked(graph, params):
+            assert graph.synapses(graph.select(["APL"]), loop.mbons(graph)) == expected
+            raise RuntimeError("code graph checked")
+    
+        monkeypatch.setattr(benchmark, "codes", checked)
+        monkeypatch.setattr(baseline, "stage", lambda *a, **kw: nullcontext((full, sub, p)))
+        monkeypatch.setattr(baseline, "STAGES", ("result",))
+        calls = {"stages": lambda: baseline.stages(full, "offset-class"),
+                 "stream": lambda: baseline.stream(full, "offset-class", 1, ("result",)),
+                 "launch": lambda: baseline.launch(full, sub, p)}
+        with pytest.raises(RuntimeError, match="code graph checked"):
+>           calls[block]()
+
+tests\test_baseline.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_baseline.py:71: in <lambda>
+    "stream": lambda: baseline.stream(full, "offset-class", 1, ("result",)),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\learning\baseline.py:510: in stream
+    code, readouts = benchmark.codes(sub, p), {}
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+graph = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([ ...067  ...        NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns])
+params = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+
+    def checked(graph, params):
+>       assert graph.synapses(graph.select(["APL"]), loop.mbons(graph)) == expected
+E       AssertionError: assert 4466 == 2233.0
+E        +  where 4466 = synapses(array([162, 294], dtype=int32), array([    2,    20,    81,   146,   182,   220,   251,   254,   257,\n         349,   361,   436,   456,   554,   557,...15010, 15026, 15066, 15070, 15091, 15115, 15164, 15174, 15217,\n       15407, 15450, 15705, 15917, 15940, 15974, 16039]))
+E        +    where synapses = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]).synapses
+E        +    and   array([162, 294], dtype=int32) = select(['APL'])
+E        +      where select = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]).select
+E        +    and   array([    2,    20,    81,   146,   182,   220,   251,   254,   257,\n         349,   361,   436,   456,   554,   557,...15010, 15026, 15066, 15070, 15091, 15115, 15164, 15174, 15217,\n       15407, 15450, 15705, 15917, 15940, 15974, 16039]) = <function mbons at 0x0000011FD4D57950>(Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]))
+E        +      where <function mbons at 0x0000011FD4D57950> = <module 'learn2fly.learning.loop' from 'C:\\Users\\skywa\\Desktop\\claude-code\\Learn2Fly\\learn2fly\\learning\\loop.py'>.mbons
+
+tests\test_baseline.py:64: AssertionError
+_ test_final_codes_use_the_same_apl_strength_as_the_learning_circuit[launch] __
+
+full = Connectome(ptr=array([       0,      313,      452, ..., 25563107, 25563145, 25563197],
+      shape=(165123,)), post=a...NaN       NaN
+165121  1471062202   SNpp45          NaN  ...       NaN        NaN       NaN
+
+[165122 rows x 16 columns])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000011F81CA0950>
+block = 'launch'
+
+    @pytest.mark.parametrize("block", ["stages", "stream", "launch"])
+    def test_final_codes_use_the_same_apl_strength_as_the_learning_circuit(full, monkeypatch, block):
+        from learn2fly.learning import baseline, benchmark, loop
+        from learn2fly.mushroom_body import kenyon
+    
+        sub, _, _ = kenyon.mushroom_body(full)
+        p = baseline.reflexes.PARAMS
+        expected = sub.synapses(sub.select(["APL"]), loop.mbons(sub)) / 2
+    
+        def checked(graph, params):
+            assert graph.synapses(graph.select(["APL"]), loop.mbons(graph)) == expected
+            raise RuntimeError("code graph checked")
+    
+        monkeypatch.setattr(benchmark, "codes", checked)
+        monkeypatch.setattr(baseline, "stage", lambda *a, **kw: nullcontext((full, sub, p)))
+        monkeypatch.setattr(baseline, "STAGES", ("result",))
+        calls = {"stages": lambda: baseline.stages(full, "offset-class"),
+                 "stream": lambda: baseline.stream(full, "offset-class", 1, ("result",)),
+                 "launch": lambda: baseline.launch(full, sub, p)}
+        with pytest.raises(RuntimeError, match="code graph checked"):
+>           calls[block]()
+
+tests\test_baseline.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_baseline.py:72: in <lambda>
+    "launch": lambda: baseline.launch(full, sub, p)}
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+learn2fly\learning\baseline.py:561: in launch
+    code, named = benchmark.codes(sub, p), kenyon.glomeruli(c)
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+graph = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],
+      shape=(16158,)), post=array([ ...067  ...        NaN            0.0
+16156  908270912   CB0993  ...        NaN            0.0
+
+[16157 rows x 17 columns])
+params = Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
+
+    def checked(graph, params):
+>       assert graph.synapses(graph.select(["APL"]), loop.mbons(graph)) == expected
+E       AssertionError: assert 4466 == 2233.0
+E        +  where 4466 = synapses(array([162, 294], dtype=int32), array([    2,    20,    81,   146,   182,   220,   251,   254,   257,\n         349,   361,   436,   456,   554,   557,...15010, 15026, 15066, 15070, 15091, 15115, 15164, 15174, 15217,\n       15407, 15450, 15705, 15917, 15940, 15974, 16039]))
+E        +    where synapses = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]).synapses
+E        +    and   array([162, 294], dtype=int32) = select(['APL'])
+E        +      where select = Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]).select
+E        +    and   array([    2,    20,    81,   146,   182,   220,   251,   254,   257,\n         349,   361,   436,   456,   554,   557,...15010, 15026, 15066, 15070, 15091, 15115, 15164, 15174, 15217,\n       15407, 15450, 15705, 15917, 15940, 15974, 16039]) = <function mbons at 0x0000011FD4D57950>(Connectome(ptr=array([      0,     225,     257, ..., 3120183, 3120301, 3120441],\n      shape=(16158,)), post=array([ ...067  ...        NaN            0.0\n16156  908270912   CB0993  ...        NaN            0.0\n\n[16157 rows x 17 columns]))
+E        +      where <function mbons at 0x0000011FD4D57950> = <module 'learn2fly.learning.loop' from 'C:\\Users\\skywa\\Desktop\\claude-code\\Learn2Fly\\learn2fly\\learning\\loop.py'>.mbons
+
+tests\test_baseline.py:64: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_baseline.py::test_final_codes_use_the_same_apl_strength_as_the_learning_circuit[stages]
+FAILED tests/test_baseline.py::test_final_codes_use_the_same_apl_strength_as_the_learning_circuit[stream]
+FAILED tests/test_baseline.py::test_final_codes_use_the_same_apl_strength_as_the_learning_circuit[launch]
+3 failed in 19.49s
+Windows peak job counter: 3.148 GiB (can include refused allocations).

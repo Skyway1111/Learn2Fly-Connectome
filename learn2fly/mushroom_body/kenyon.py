@@ -31,6 +31,14 @@ TARGETS = f"{DATA}/inada-2017/kenyon.parquet"
 # Olsen 2010 Eq 1 under an odour, Rmax, sigma and the exponent (kenyon-cell-benchmark.md "10a").
 PN_REST_HZ = 4.6
 OLSEN = (165.0, 12.0, 1.5)
+# Olsen 2010 Eq 2 and 6, population model; zero retains step 14's Eq 1.
+PN_LATERAL = 0.0
+OLSEN_RECEPTORS = (
+    "Or2a", "Or7a", "Or9a", "Or10a", "Or19a", "Or22a", "Or23a", "Or33b",
+    "Or35a", "Or43a", "Or43b", "Or47a", "Or47b", "Or49b", "Or59b", "Or65a",
+    "Or67a", "Or67c", "Or82a", "Or85a", "Or85b", "Or85f", "Or88a", "Or98a",
+)
+MISSING = "zero"  # reference; "mask" preserves unmeasured pairs in every observation
 # Turner 2008's and Chen 2026's odours under DoOR's names, their ORN rates from DoOR's merged
 # matrix on Hallem 2006's scale (`door_rates`); a mixture the weighted sum, clipped at the top.
 ODOURS = {"OCT": "3-octanol", "MCH": "4-methylcyclohexanol", "PA": "pentyl acetate"}
@@ -104,17 +112,22 @@ KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-
 INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
 # A KC frame is one study's hold under its thresholds (kc-frame.md): `inada` the declared
 # candidate, `mixed` the reference arm, his hold at Chen 2026's `lif._KC` thresholds.
-FRAMES: dict[str, Mapping[str, float] | None] = {"inada": INADA_TH, "mixed": None}
+FRAMES: dict[str, Mapping[str, float] | None] = {
+    "inada": INADA_TH, "mixed": None, "native": None,
+}
 FRAME = "inada"
 
 
 @contextlib.contextmanager
 def preparation(e_i_mv: float | None = None,
-                frame: str | Mapping[str, float] | None = FRAME) -> Iterator[None]:  # fmt: skip
+                frame: str | Mapping[str, float] | None = None, *,
+                cells: list[int] | np.ndarray | None = None) -> Iterator[None]:  # fmt: skip
     """Inada's hold for the block at a FRAMES name or a threshold mapping; `e_i_mv` the KCs' E_I."""
     # A constant injected current is a leak shift, so the hold is the KC families' rest; a frame's
     # threshold and reset are its own, since Chen's a'/b' reset sits above Inada's threshold.
     kept_families, kept_e_i = dict(lif.FAMILIES), dict(lif.E_I_FAMILY)
+    kept_holds = dict(lif.HOLDS)
+    frame = FRAME if frame is None else frame
     thresholds = FRAMES[frame] if isinstance(frame, str) else frame
     gohm = lif.R_IN["KC"][1] / 1000
     pa = ", ".join(
@@ -123,10 +136,17 @@ def preparation(e_i_mv: float | None = None,
     )
     for name, types in CLASSES.items():
         for t in types:
-            _, v_th, reset, tau = kept_families["type", t]
+            rest, v_th, reset, tau = kept_families["type", t]
+            if frame == "native":
+                rest, v_th, reset, tau = lif._KC[name]
             if thresholds is not None:
-                v_th, reset = thresholds[name], INADA_HOLD_MV
-            lif.FAMILIES["type", t] = (INADA_HOLD_MV, v_th, reset, tau)
+                v_th = thresholds[name]
+                if frame != "native":
+                    reset = INADA_HOLD_MV
+            lif.FAMILIES["type", t] = (
+                rest if frame == "native" else INADA_HOLD_MV, v_th, reset, tau)
+    if cells is not None:
+        lif.HOLDS.update(dict.fromkeys(map(int, cells), INADA_HOLD_MV))
     if e_i_mv is not None:
         lif.E_I_FAMILY[KC_FAMILY] = e_i_mv
     held = lif.E_I_FAMILY.get(KC_FAMILY, lif.E_I)
@@ -138,8 +158,12 @@ def preparation(e_i_mv: float | None = None,
         + " mV, the reset at the hold"
     )
     name = frame if isinstance(frame, str) else "offset"
-    print(f"Inada's preparation, frame {name}: KCs held at {INADA_HOLD_MV:g} mV ({pa}), {at}, "
-          f"KC reversal {held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
+    if frame == "native":
+        print(f"Native KC frame: Chen rest, reset and starting thresholds; "
+              f"{0 if cells is None else len(cells)} probed cells held at {INADA_HOLD_MV:g} mV")
+    else:
+        print(f"Inada's preparation, frame {name}: KCs held at {INADA_HOLD_MV:g} mV ({pa}), {at}, "
+              f"KC reversal {held:g} mV against the network's {lif.E_I:g}")  # fmt: skip
     try:
         yield
     finally:
@@ -147,6 +171,8 @@ def preparation(e_i_mv: float | None = None,
         lif.FAMILIES.update(kept_families)
         lif.E_I_FAMILY.clear()
         lif.E_I_FAMILY.update(kept_e_i)
+        lif.HOLDS.clear()
+        lif.HOLDS.update(kept_holds)
 
 
 def kcs(c: connectome.Connectome) -> dict[str, np.ndarray]:
@@ -225,8 +251,16 @@ def _receptor_rates(name: str) -> pd.Series:
     """Per receptor, an odour's Hz at DoOR's 1:100, the merged matrix on Hallem's scale."""
     keys, matrix, _ = _door()
     lo, hi = DOOR_SCALE
-    key = keys[DOOR_CAS.get(name.lower(), name.lower())]
-    return (matrix.loc[key] * (hi - lo) + lo).clip(lower=0).fillna(0.0)
+    lookup = DOOR_CAS.get(name.lower(), name.lower())
+    key = keys.get(lookup, name)
+    hz = (matrix.loc[key] * (hi - lo) + lo).clip(lower=0)
+    return hz.fillna(0.0) if MISSING == "zero" else hz
+
+
+def receptor_rest() -> pd.Series:
+    """DoOR's SFR row on the same scale as its odour matrix; absent SFR stays absent."""
+    lo, hi = DOOR_SCALE
+    return (_door()[1].loc["SFR"] * (hi - lo) + lo).clip(lower=0)
 
 
 def _by_glomerulus(hz: pd.Series) -> pd.Series:
@@ -253,6 +287,16 @@ def door_rates(name: str) -> pd.Series:
 
 def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
     """Per glomerulus, `label`'s ORN rate at log10 liquid `dilution`, one number or one per odour."""
+    return _by_glomerulus(odour_receptors(label, dilution))
+
+
+def odour_receptors(label: str,
+                    dilution: float | Mapping[str, float] | None = None) -> pd.Series:
+    """An odour or blend's receptor rates, with unknown components kept unknown."""
+    if dilution is None:
+        return sum(share * _receptor_rates(ODOURS.get(part, part))
+                   for part, share in MIXTURES.get(label, {label: 1.0}).items()).clip(
+                       upper=DOOR_SCALE[1])
     # Nothing per pair is fitted. A blend adds its components' doses at one receptor, MIXTURES'
     # shares on the dilution; Hallem ran no mixture series, so that rule is an assumption.
     ceiling = _ceilings()
@@ -262,7 +306,7 @@ def dose_rates(label: str, dilution: float | Mapping[str, float]) -> pd.Series:
         y = (hz / ceiling.reindex(hz.index)).clip(0.0, 1 - DOSE_EPS)
         at = _dilution_of(dilution, part) + np.log10(share) - DOSE_PIN
         dose = dose + (y / (1 - y)) ** (1 / DOSE_HILL) * 10.0**at
-    return _by_glomerulus(ceiling.reindex(dose.index) / (1 + dose**-DOSE_HILL))
+    return ceiling.reindex(dose.index) / (1 + dose**-DOSE_HILL)
 
 
 def _dilution_of(dilution: float | Mapping[str, float], label: str) -> float:
@@ -276,27 +320,47 @@ def odour_rates(label: str, dilution: float | Mapping[str, float] | None = None)
     # step 6's convention; a dilution goes through `dose_rates`.
     if dilution is not None:
         return dose_rates(label, dilution)
+    if MISSING == "mask":
+        return _by_glomerulus(odour_receptors(label))
     if label not in MIXTURES:
         return door_rates(ODOURS.get(label, label))
     total = sum(share * door_rates(ODOURS[part]) for part, share in MIXTURES[label].items())
     return total.clip(upper=DOOR_SCALE[1])
 
 
-def pn_rate(orn_hz: np.ndarray) -> np.ndarray:
-    """Olsen 2010 Eq 1, the PN's rate under its ORNs' without lateral input."""
+def pn_rate(orn_hz: np.ndarray, receptors: pd.Series | None = None) -> np.ndarray:
+    """Olsen's Eq 2; the reference Eq 1 when lateral input is absent."""
     r_max, sigma, k = OLSEN
     x = np.asarray(orn_hz, float) ** k
-    return r_max * x / (x + sigma**k)
+    s = 0.0 if receptors is None else PN_LATERAL * receptors.reindex(
+        OLSEN_RECEPTORS).fillna(receptor_rest()).sum() / 190
+    return r_max * x / (x + s**k + sigma**k)
+
+
+def pn_glomeruli(label: str, dilution: float | Mapping[str, float] | None = None) -> pd.Series:
+    """PN drive per glomerulus, shared by the membrane model and its comparators."""
+    hz = odour_rates(label, dilution)
+    if MISSING == "mask":
+        hz = hz.fillna(_by_glomerulus(receptor_rest()))
+    rates = pn_rate(hz.to_numpy(), odour_receptors(label, dilution) if PN_LATERAL else None)
+    return pd.Series(rates, index=hz.index).fillna(PN_REST_HZ)
+
+
+def pn_rates(sub: connectome.Connectome, named: set[str], label: str,
+             dilution: float | Mapping[str, float] | None = None) -> np.ndarray:
+    """PN drive; unmeasured glomeruli take SFR, with PN_REST_HZ when SFR is absent too."""
+    idx = np.flatnonzero(uniglomerular(sub, named))
+    hz = pn_glomeruli(label, dilution)
+    return np.array([hz.get(t.split("_")[0], PN_REST_HZ if MISSING == "mask" else 0.0)
+                     for t in sub.neurons.type.to_numpy()[idx]])
 
 
 def odour_stimulus(sub: connectome.Connectome, named: set[str], label: str, t0: float,
                    dilution: float | Mapping[str, float] | None = None) -> Stimulus:  # fmt: skip
     """The circuit's uniglomerular PNs at Olsen's rate for `label`'s ORN rates, ODOUR_MS from t0."""
     idx = np.flatnonzero(uniglomerular(sub, named))
-    hz = odour_rates(label, dilution)
-    orn = sub.neurons.type.to_numpy()[idx]
-    orn = np.array([hz.get(t.split("_")[0], 0.0) for t in orn])
-    return Stimulus(idx.astype(np.int32), 1.0, t0, t0 + ODOUR_MS, pn_rate(orn))
+    return Stimulus(idx.astype(np.int32), 1.0, t0, t0 + ODOUR_MS,
+                    pn_rates(sub, named, label, dilution))
 
 
 def population(
@@ -331,6 +395,24 @@ def overlap(counts: dict[str, np.ndarray], pair: tuple[str, str]) -> float:
         return np.nan
     r = float(np.corrcoef(a, b)[0, 1])
     return float(np.arctanh(np.clip(r, -0.999999, 0.999999)))
+
+
+def apl_split(sub: connectome.Connectome) -> connectome.Connectome:
+    """Only calyx APL-to-KC contacts inhibit the point KC; axonal inhibition is unmodelled."""
+    syn = pd.read_parquet(build_mb_synapses.OUT, columns=["pre", "post", "neuropil"])
+    ref = sub.reference
+    apl, kc = ref.select(["APL"]), np.concatenate(list(kcs(ref).values()))
+    syn = syn[syn.pre.isin(apl) & syn.post.isin(kc)]
+    keys = syn.pre.to_numpy(np.int64) * ref.n + syn.post.to_numpy()
+    ca = pd.Series(syn.neuropil.eq("CA").to_numpy(), index=keys).groupby(level=0).mean()
+    pre, post = sub.reference_rows[sub.pre], sub.reference_rows[sub.post]
+    edge = np.isin(pre, apl) & np.isin(post, kc)
+    fraction = ca.reindex(pre[edge].astype(np.int64) * ref.n + post[edge])
+    if fraction.isna().any():
+        raise ValueError("APL-to-KC edge missing from mb-synapses.parquet")
+    weight = sub.weight.copy()
+    weight[edge] *= fraction.to_numpy(np.float32)
+    return replace(sub, weight=weight)
 
 
 def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> connectome.Connectome:
@@ -394,6 +476,8 @@ def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> co
 
 def rate_held(p: lif.Params, v_held: float, v_th: float, v_reset: float, tau_m: float) -> float:
     """A LIF's rate in Hz held at `v_held` by current: the time from reset to threshold."""
+    if v_reset >= v_th:
+        return np.nan  # no subthreshold reset trajectory in this combination of recordings
     if v_held <= v_th:
         return 0.0
     return 1000.0 / (p.refractory + tau_m * np.log((v_held - v_reset) / (v_held - v_th)))
@@ -405,14 +489,16 @@ def calibration_table(c: connectome.Connectome, p: lif.Params) -> pd.DataFrame:
     rows = []
     for name, idx in kcs(c).items():
         v_th, v_reset, tau_m = (
-            float(np.median(rules["v_th"][idx])),
-            float(np.median(rules["v_reset"][idx])),
-            float(np.median(p.dt / rules["dt_tau"][idx])),
+            rules["v_th"][idx], rules["v_reset"][idx], p.dt / rules["dt_tau"][idx],
         )
         rows.append((name, "r_in_gohm", float(np.median(rules["r"][idx]))))
-        rows.append((name, "v_th_mv", v_th))
+        rows.append((name, "v_th_mv", float(v_th.mean())))
         for held in HELD:
-            rows.append((name, f"rate_hz_at_{held:.0f}", rate_held(p, held, v_th, v_reset, tau_m)))
+            rates = np.array([rate_held(p, held, th, reset, tau)
+                              for th, reset, tau in zip(v_th, v_reset, tau_m, strict=True)])
+            rows.append((name, f"rate_hz_at_{held:.0f}", float(rates.mean())))
+        if (v_reset >= v_th).any():
+            print(f"{name}: {(v_reset >= v_th).sum()} cells lack a subthreshold reset; rates unscored")
     return pd.DataFrame(rows, columns=["kc_class", "observable", "predicted"])
 
 
@@ -422,16 +508,30 @@ def depolarisation(s: lif.Spikes, t0: float, t1: float, rest: np.ndarray) -> np.
     return s.v[:, a:b].mean(1) - rest
 
 
+def held_cells(c: connectome.Connectome, cells: np.ndarray) -> connectome.Connectome:
+    """A recording's own probed cells at Inada's hold; carried with each batch job."""
+    held = np.full(c.n, np.nan)
+    held[cells] = INADA_HOLD_MV
+    return replace(c, neurons=c.neurons.assign(held_mv=held))
+
+
 def responses(
-    c: connectome.Connectome, p: lif.Params, seed: int, *, single: bool = False
+    c: connectome.Connectome, p: lif.Params, seed: int, *, single: bool = False,
+    held: bool = False,
 ) -> dict[str, pd.DataFrame]:
     """Every run the benchmark reads, in one batch; the tables per observable."""
     # `single`: Fig 4C forces one KC per run, as the recording did (10a, the circuit).
     classes = kcs(c)
     duration = T0 + STEP_MS + OFFSET_MS + 200
     jobs, plan, probes = [], [], []
+    held_graphs = {}
 
     def job(graph: connectome.Connectome, stimuli: list, probe: np.ndarray, key: tuple) -> None:
+        if held:
+            key_graph = id(graph), probe.tobytes()
+            if key_graph not in held_graphs:
+                held_graphs[key_graph] = held_cells(graph, probe)
+            graph = held_graphs[key_graph]
         jobs.append(lif.Job(graph, p, duration, stimuli, seed, probe))
         plan.append(key)
         probes.append(probe)
@@ -476,7 +576,7 @@ def responses(
                 cells,
                 ("offset", k, *(cells.tolist() if single else ())),
             )
-    apl = apl_responses(c, p, seed)
+    apl = apl_responses(c, p, seed, held=held)
     spikes = [
         s for k in range(0, len(jobs), propagation.BATCH)
         for s in parallel.run_many(jobs[k : k + propagation.BATCH])
@@ -486,15 +586,17 @@ def responses(
         "censored": pd.concat(
             [pd.Series({k: s.censored for k, s in got.items()}), apl["censored"]]
         ),
-        **tables(c, p, got, dict(zip(plan, probes, strict=True))),
+        **tables(c, p, got, dict(zip(plan, probes, strict=True)), held=held),
         "apl": apl["apl"],
     }
 
 
-def apl_responses(c: connectome.Connectome, p: lif.Params, seed: int) -> dict:
+def apl_responses(c: connectome.Connectome, p: lif.Params, seed: int, *, held: bool = False) -> dict:
     """Fig 5C/D: graded APL light, each KC relative to its own pre-light voltage."""
     classes = kcs(c)
     probe = np.concatenate([sample(idx, PROBES, seed) for idx in classes.values()])
+    if held:
+        c = held_cells(c, probe)
     label = {int(i): name for name, idx in classes.items() for i in idx}
     jobs, plan = [], []
     for condition, graph, levels in (
@@ -524,13 +626,14 @@ def tables(  # noqa: C901 - one block per figure
     p: lif.Params,
     got: dict[tuple, lif.Spikes],
     which: dict[tuple, np.ndarray],
+    *, held: bool = False,
 ) -> dict[str, pd.DataFrame]:
     """Per figure, the observables from the probed voltages against each cell's own rest."""
     classes = kcs(c)
     label = np.empty(c.n, object)
     for name, idx in classes.items():
         label[idx] = name
-    rest = lif.operating_point(c, p)[0]
+    rest = np.full(c.n, INADA_HOLD_MV) if held else lif.rules(c, p)["v_rest"]
     out = {}
     rows = []
     for g in GLOMERULI:

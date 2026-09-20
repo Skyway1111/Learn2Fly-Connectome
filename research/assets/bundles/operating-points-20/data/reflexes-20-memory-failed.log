@@ -1,0 +1,109 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+graph: 165,122 neurons, 25,563,197 edges, loaded in 21s
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=268ba41bff051380 graph=216ce13a27a6ae96 rules=d2ac2be5eeb66fd2
+PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None), seeds from 0, baseline 1000 ms
+sign from nt: consensus_nt, else FlyWire's per-type call, a classical transmitter for 996 of the 3,602 neurons without one; transmitter outside ['acetylcholine', 'gaba', 'glutamate', 'histamine'] (treated as +) on 3.4% of edges, 1.9% of synapses
+
+LB type -> second-order taste neurons (synapses); selectors are SUGAR and BITTER above
+  type      n  to sugar 2nd-order  to Scapula
+  LB1a     11                   3         123
+  LB1b      6                   5         351
+  LB1c     16                  66       1,738
+  LB1d      5                   1          90
+  LB1e     19                 143          23
+  LB2a      4                   8           3
+  LB2b      3                  12           1
+  LB2c      6                  98           4
+  LB2d      5                  75           0
+  LB3a     17               1,685           3
+  LB3b     11                 595           6
+  LB3c     23               2,771           3
+  LB3d     26               1,934           3
+  LB4a      4                  11           0
+  LB4b      8                 255           1
+
+real wiring
+  check                                                   seed 0    seed 1    seed 2    seed 3    seed 4    seed 5   result
+  no stimulus: unforced network Hz                         0.007     0.006     0.008     0.002     0.005     0.004   pass
+  sugar 100 Hz: MN9 Hz 250-800                            84.545    84.545    87.273    91.818    69.091    81.818   pass
+  sugar 100 Hz: unforced network Hz                        0.837     0.297     0.305     0.313     0.622     0.797   pass
+  sugar 100 Hz: GF Hz                                      0.000     0.000     0.000     0.000     0.000     0.000   pass
+  sugar + bitter: 0.5 x sugar-alone MN9 - MN9, Hz          5.000    16.818    17.273     6.818    10.000     0.909   pass
+  bitter 100 Hz: MN9 Hz                                    0.000     0.000     0.000     0.000     0.000     0.000   pass
+  sugar 20 Hz: MN9 Hz 250-800                              0.000     0.000     0.000     0.000     0.000     0.000   FAIL
+  sugar 20 Hz: 0.9 x 100 Hz MN9 - 20 Hz MN9, Hz           76.091    76.091    78.545    82.636    62.182    73.636   pass
+  loom: encoder drive into GF, peak mV (fly: 3.3-4.9)      2.581     2.581     2.581     2.581     2.581     2.581   pass
+  loom: GF spikes over the trial (fly: 0-1)                0.000     0.000     0.000     0.000     0.000     0.000   pass
+  loom: GF spikes outside 30 deg to end + 30 ms            0.000     0.000     0.000     0.000     0.000     0.000   pass
+  loom: unforced network Hz                                0.007     0.004     0.007     0.010     0.006     0.005   pass
+  loom: MN9 Hz                                             0.000     0.000     0.000     0.000     0.000     0.000   pass
+  sugar 200-700 then nothing: unforced Hz 1700-2000 minus rest     2.039     0.318     0.237     0.244     0.317     0.313   FAIL
+  sugar 200-700 then nothing: MN9 Hz 1700-2000            21.667    38.333     0.000     0.000    36.667    33.333   FAIL
+  odour: Bhandawat PN peaks inside the points' spread, of 5     1.000     0.000     1.000     0.000     1.000     1.000   FAIL
+  odour: unforced network Hz during and 300 ms after       0.025     0.027     0.027     0.029     0.023     0.028   pass
+
+measured, not gated
+  measure wall s per simulated s per candidate             1.891     0.157     0.150     0.160     0.157     0.154
+  unforced neurons, every rate's denominator              149210    149210    149210    149210    149210    149210
+  baseline: unforced Hz over -400 to -200 ms               0.005     0.003     0.008     0.015     0.005     0.005
+  baseline: unforced Hz over -200 to 0 ms (stationary?)     0.004     0.011     0.005     0.002     0.002     0.011
+  no stimulus: cholinergic PN Hz (fly 1-5)                 0.691     0.580     0.780     0.235     0.465     0.473
+  no stimulus: GABAergic PN Hz                             0.019     0.000     0.000     0.000     0.000     0.000
+  no stimulus: cholinergic LN Hz                           0.160     0.147     0.200     0.067     0.107     0.107
+  no stimulus: GABAergic LN Hz (fly 2.3-4.6)               0.754     0.667     1.159     0.304     0.609     0.522
+  no stimulus: glutamatergic LN Hz                         0.190     0.175     0.190     0.048     0.095     0.095
+  sugar 100 Hz: Clavicle, G2N-1, Zorro mean Hz           133.939   130.000   129.394   133.333   125.455   137.273
+  sugar 100 Hz: Usnea, Phantom mean Hz                   218.636   219.545   223.636   221.364   220.455   224.091
+  loom: contralateral GF spikes over the trial             0.000     0.000     0.000     0.000     0.000     0.000
+  odour: RMS distance of the PN peaks from their curves, Hz   117.641   121.921   121.203   120.428   119.583   117.889
+
+rewired null, seed 0: 1.63% of its edges are real edges, in-strength change p99 exc 0.7% inh 1.7%, 92,959 duplicate edges, 388 self-loops, built in 3.5s per seed
+  sugar -> MN9 direct synapses: real 0, null 0 / 0 / 0 / 33 / 0 / 0
+  MN9 excitatory in-synapses per cell, real / null: 3,089, 288 / 3,120, 288 / 3,091, 288 / 3,098, 288 / 3,130, 288 / 3,101, 288 / 3,112, 288
+  loom -> GF direct synapses: real 11,224, null 84 / 426 / 93 / 206 / 195 / 193
+  DNp01 excitatory in-synapses per cell, real / null: 10,184, 13,427 / 10,190, 13,276 / 10,188, 13,425 / 10,210, 13,332 / 10,168, 13,330 / 10,175, 13,290 / 10,169, 13,290
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\reflexes.py", line 427, in <module>
+    sys.exit(main(a.seeds, null=not a.no_null, gain=a.gain, first_seed=a.first_seed))
+             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\reflexes.py", line 413, in main
+    print_null(name, within, c, p, seeds)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\reflexes.py", line 379, in print_null
+    ms = [measure(n, p, seed) for seed, n in enumerate(nulls)]
+          ~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\reflexes.py", line 274, in measure
+    m = measure_many(c, [p], seed)[0]
+        ~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\validation\reflexes.py", line 261, in measure_many
+    out = parallel.run_many(jobs)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\parallel.py", line 99, in run_many
+    return _run_gpu(jobs, batch)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\parallel.py", line 209, in _run_gpu
+    got = gpu.run_many(runs[0].c, runs, precision=PRECISION)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\gpu.py", line 435, in run_many
+    host_bytes = sum(lif.input_bytes(j.stimuli, j.p.steps(j.duration_ms + lif.baseline_ms(c, j.p)))
+                     for j in jobs)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\gpu.py", line 435, in <genexpr>
+    host_bytes = sum(lif.input_bytes(j.stimuli, j.p.steps(j.duration_ms + lif.baseline_ms(c, j.p)))
+                                                                          ~~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 566, in baseline_ms
+    inhibitory, excitatory = slow_routes(c)
+                             ~~~~~~~~~~~^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 724, in slow_routes
+    routed(c)
+    ~~~~~~^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 708, in routed
+    pre = c.pre
+          ^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\connectome.py", line 69, in pre
+    return np.repeat(np.arange(self.n, dtype=np.int32), np.diff(self.ptr))
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\numpy\_core\fromnumeric.py", line 481, in repeat
+    return _wrapfunc(a, 'repeat', repeats, axis=axis)
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\numpy\_core\fromnumeric.py", line 54, in _wrapfunc
+    return bound(*args, **kwds)
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 97.5 MiB for an array with shape (25563197,) and data type int32
+Windows peak job counter: 8.092 GiB (can include refused allocations).

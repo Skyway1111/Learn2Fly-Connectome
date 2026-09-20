@@ -24,7 +24,9 @@ out-weights of `idx` and shares `ptr` and `post`, which is what Shiu's `silence(
 
 The sign of every edge is its presynaptic neuron's `nt`: `consensus_nt` where MaleCNS has a
 call, else FlyWire's per-type call through `flywireType`, which `build_graph.py` fills for 1,381
-of the 3,602 neurons without one. The rest are excitatory, Shiu's convention. Two per-neuron
+of the 3,602 neurons without one. `build_graph.NT_OVERRIDE` then assigns DPM GABA from
+Haynes 2015. Its serotonin remains unmodelled. `baseline.dpm_reference` restores the original
+dopamine label for explicit reference runs. The rest are excitatory, Shiu's convention. Two per-neuron
 arrays are derived once per graph and read by both kernels. `in_synapses` is the sum of
 |weight| onto each neuron. `modulatory` marks the neurons whose `nt` is in `MODULATORY`, the
 transmitter set beside `SIGN`. `in_synapses` is anatomy, so `silenced` and `subgraph` keep

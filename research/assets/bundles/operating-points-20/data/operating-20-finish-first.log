@@ -1,0 +1,9 @@
+Starting baseline-20-summaries
+{'gate': 'baseline-20-summaries', 'exit': 0, 'wall_s': 52.619121200004884}
+Starting operating-20-acquisition
+{'gate': 'operating-20-acquisition', 'exit': 0, 'wall_s': 156.57224470000074}
+Starting operating-20-embedding
+{'gate': 'operating-20-embedding', 'exit': 0, 'wall_s': 38.41206509999756}
+Starting reflexes-20
+{'gate': 'reflexes-20', 'exit': 1, 'wall_s': 88.66022849999717}
+Execution failure in data\reflexes-20.log; subsequent gates were not started.

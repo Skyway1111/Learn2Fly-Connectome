@@ -320,7 +320,7 @@ def loops(c: connectome.Connectome) -> pd.DataFrame:
     side = n.somaSide.to_numpy().astype(str)
     dans = sorted({d for by in build_mb_synapses.COMPARTMENT_DANS.values() for d in by})
     pre = c.pre
-    hit = pd.Series(types).str.startswith("MBON").to_numpy()[pre] & np.isin(types[c.post], dans)
+    hit = pd.Series(types).str.startswith("MBON").to_numpy()[pre] & np.isin(types, dans)[c.post]
     df = pd.DataFrame({"mbon": types[pre[hit]], "nt": n.nt.to_numpy()[pre[hit]],
                        "dan": types[c.post[hit]], "sign": np.sign(c.weight[hit]),
                        "ipsi": side[pre[hit]] == side[c.post[hit]],

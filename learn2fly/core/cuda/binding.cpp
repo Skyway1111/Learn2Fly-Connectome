@@ -45,7 +45,7 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
     out.pairs.beta = r[R_BETA].data_ptr<double>();
     out.pairs.ts = r[R_TS].data_ptr<double>();
     out.pairs.coin = r[R_COIN].data_ptr<double>();
-    out.causal = r[R_CONSTS].dim() == 2 ? 1 : 0;
+    out.causal = r[R_COLLOCATION].numel() > 0 ? 1 : 0;
     out.pairs.prot = out.causal ? r[R_PROT].data_ptr<double>() : nullptr;
     out.pairs.tag = out.causal ? r[R_TAG].data_ptr<double>() : nullptr;
     out.pairs.latent = out.causal ? r[R_LATENT].data_ptr<double>() : nullptr;
@@ -113,13 +113,13 @@ static RuleIn rule_in(const std::vector<torch::Tensor>& r, int B, double t_ms, i
                     && r[R_LIVE].numel() == B
                     && r[R_K].size(1) == out.pairs.N && r[R_SHARE].size(0) == out.E
                     && r[R_SHARE].size(1) == out.pairs.C
-                    && (out.causal ? r[R_CONSTS].size(0) == out.pairs.C && r[R_CONSTS].size(1) == 28
+                    && (out.causal ? r[R_CONSTS].numel() == out.pairs.C * CAUSAL_CONSTS + 1
                                          && r[R_COLLOCATION].numel() == 75
                                          && r[R_FIRST].numel() == (int64_t)out.pairs.N * out.pairs.C
                                          && r[R_PROT].numel() == r[R_DOP].numel()
                                          && r[R_TAG].numel() == r[R_DOP].numel()
                                          && r[R_LATENT].numel() == r[R_DOP].numel()
-                                   : r[R_CONSTS].numel() == 13)
+                                   : r[R_CONSTS].numel() == RULE_CONSTS + 1)
                     && r[R_DOSE_PTR].numel() == out.pairs.N + 1
                     && r[R_EDGE_PTR].numel() == out.pairs.N + 1,
                 "rule layout");

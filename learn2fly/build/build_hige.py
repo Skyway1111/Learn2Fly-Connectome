@@ -28,6 +28,8 @@ OUT = D + "hige-2015/hige.parquet"
 OVERLAY = D + "hige-2015/overlay-fig-s2.png"
 OVERLAY4 = D + "hige-2015/overlay-fig-4.png"
 OVERLAY3 = D + "hige-2015/overlay-fig-3.png"
+FIGURE1 = D + "hige-2015/figure-1-source.png"
+BASELINE_OUT = D + "hige-2015/baseline.parquet"
 # S2D: the spike count one 1 ms pulse evokes per cell, one column per driver, by cell type.
 S2D_BOX = (1780, 60, 2140, 580)  # x0, y0, x1, y1 on the figure
 S2D_TICKS = (0.0, 5.0, 10.0, 15.0, 20.0)
@@ -236,9 +238,35 @@ def overlay(source: str, out: str, rows: list[dict], ticks: list, lines: list = 
     im.save(out)
 
 
+def baseline_rasters(supplement: np.ndarray, main: np.ndarray) -> pd.DataFrame:
+    """Pre-stimulus raster windows, visually checked against S2A and Fig 1D/H."""
+    # Bounds stop at the first light or valve onset. Trial strips include their full raster
+    # height; no dark pixel or tick is present before these stimuli in the source exemplars.
+    boxes = [("S2A", "PPL101", supplement, (40, 380, 63, 530), 10),
+             ("1D OCT", "MBON11", main, (930, 352, 983, 421), 5),
+             ("1D MCH", "MBON11", main, (1211, 352, 1264, 421), 5),
+             ("1H OCT", "MBON11", main, (930, 880, 978, 949), 5),
+             ("1H MCH", "MBON11", main, (1211, 880, 1263, 949), 5)]
+    rows = []
+    for panel, cell, image, (x0, y0, x1, y1), trials in boxes:
+        dark = (image[y0:y1, x0:x1] < TICK).all(2)
+        ticks = sum(TICK_ROWS[0] <= r.stop-r.start <= TICK_ROWS[1]
+                    and c.stop-c.start <= TICK_WIDE
+                    for r, c in ndimage.find_objects(ndimage.label(dark)[0]))
+        rows.append({"panel": panel, "type": cell, "trials": trials, "spikes": ticks,
+                     "dark_pixels": int(dark.sum()), "box": f"{x0},{y0},{x1},{y1}",
+                     "fano": np.nan, "scored": False})
+    return pd.DataFrame(rows)
+
+
 def main() -> int:
     """Nonzero unless MB320C shows nine markers, four of them g1pedc, and the scale bar agrees."""
     im = figure(PDF, PAGE, FIGURE)
+    baseline = baseline_rasters(im, figure(MAIN_PDF, 3, FIGURE1))
+    baseline.to_parquet(BASELINE_OUT, index=False)
+    print(baseline.to_string(index=False))
+    print("Pre-stimulus counts are exemplars under a hold. Zero events identify no Fano factor "
+          "and no positive population resting rate.")
     points, ticks = s2d(im)
     bursts, lines, bar_ms = s2a(im)
     main_im = figure(MAIN_PDF, MAIN_PAGE, FIGURE4)

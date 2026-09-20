@@ -1,0 +1,150 @@
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=fcccdc9432e1acc6 graph=51d07c95b117b5e1 rules=82162d6bf315cb8f
+Boundary sign from the zero-source residual:
+    type  zero_source_hz  target_hz  sign
+  MBON11          3.5167    37.1663     1
+  MBON12         29.9854    21.5420    -1
+  MBON13         10.5750    16.4520     1
+  MBON14         10.0417    15.4738     1
+  MBON17         11.7375    13.4180     1
+  MBON18          5.6875    10.8588     1
+   PAM01          0.0000     0.8887     1
+   PAM02          0.0000     0.8887     1
+   PAM03          0.0000     0.8887     1
+   PAM04          0.0000     0.8887     1
+   PAM05          0.0004     0.8887     1
+   PAM06          0.0000     0.8887     1
+   PAM07          0.0000     0.8887     1
+   PAM08          0.0000     0.8887     1
+   PAM09          0.0000     0.8887     1
+   PAM10          0.0000     0.8887     1
+   PAM11          0.0000     0.8887     1
+   PAM12          0.0000     0.8887     1
+   PAM13          0.0016     0.8887     1
+   PAM14          0.0000     0.8887     1
+   PAM15          0.0000     0.8887     1
+  PPL101          0.0000    20.0900     1
+  PPL102          0.0000     0.8887     1
+  PPL103          0.0000    11.8262     1
+  PPL104          5.1708     9.7560     1
+  PPL105          0.0000     9.2612     1
+  PPL106          0.0000    14.7637     1
+  PPL107          0.0000     0.8887     1
+  PPL108          0.0000     0.8887     1
+  PPL201          0.0000     0.8887     1
+  PPL202          0.0000     0.8887     1
+  PPL203          0.0000     0.8887     1
+  PPL204          0.0000     0.8887     1
+burst refinement 1: burst intervals 7/11
+burst refinement 2: burst intervals 8/11
+burst refinement 3: burst intervals 7/11
+burst refinement 4: burst intervals 8/11
+    type  flies  window_s  target_hz  rate_hz_lo  rate_hz_hi  target_fano  fano_lo  fano_hi  target_burst  burst_lo  burst_hi                                 source  lambda_hz   weight  multiplier  rate_holds  fano_holds  distance  selected  sign  zero_source_hz  rate_hz    fano  cells   burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms  burst_holds
+  MBON11   20.0       5.0   37.16625    33.35866    41.08256      3.93545  2.75098  5.23008       0.48382   0.41881   0.54748                       Huang 2024 Fig 1  112.13827  830.000     3.01721        True       False   0.00854     False     1         3.51667 37.21563 0.41630      2 0.44381    0.53756     0.46988     0.47003      0.45798         True
+  MBON12   20.0       5.0   21.54200    20.35000    22.85810      1.15966  0.69584  1.72363       0.37407   0.34144   0.40534                       Huang 2024 Fig 1   79.18969  338.000     3.67606        True        True   0.02625     False    -1        29.98542 21.28854 1.42672      4 0.43752    1.04716     1.29012     1.31746      1.34017        False
+  MBON13   20.0       5.0   16.45200    14.49400    18.39205      2.10706  1.42449  2.89004       0.25694   0.21479   0.30248                       Huang 2024 Fig 1  115.50754   70.000     7.02088        True       False   0.00462     False     1        10.57500 16.50312 1.07192      2 0.33275    0.98175     1.13077     1.20054      1.23544        False
+  MBON14   20.0       5.0   15.47375    14.05241    17.01750      2.34819  1.70804  3.08741       0.22152   0.20674   0.23577                       Huang 2024 Fig 1   94.49995   57.375     6.10711        True       False   0.18297     False     1        10.04167 15.71354 0.99984      4 0.23210    0.86353     0.86537     0.89857      0.92418         True
+  MBON17   20.0       5.0   13.41800    12.32395    14.53000      4.05688  2.24770  6.19048       0.19895   0.17760   0.22091                       Huang 2024 Fig 1  409.16952    2.125    30.49408        True       False   0.11235     False     1        11.73750 13.19062 1.61450      2 0.36506    1.20375     1.47468     1.65208      1.65547        False
+  MBON18   20.0       5.0   10.85875     9.04494    12.80378      8.54774  4.94028 13.11581       0.40728   0.35042   0.46246                       Huang 2024 Fig 1    2.03776 4084.750     0.18766        True       False   0.60101     False     1         5.68750 11.30000 2.04387      2 0.38539    1.41258     1.66879     1.69865      1.71204         True
+   PAM01    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   69.250    10.00000        True       False   0.00000     False     1         0.00000  0.89806 1.00796     44 0.02933    1.00494     1.02487     1.03468      1.04879        False
+   PAM02    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   57.125    10.00000        True       False   0.00000     False     1         0.00000  0.85257 1.04764     17 0.02369    0.99963     1.01914     1.02447      1.02394        False
+   PAM03    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   21.125    10.00000        True       False   0.00000     False     1         0.00000  0.91250 0.98208     12 0.02503    0.99949     1.02521     1.04066      1.04361        False
+   PAM04    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   46.625    10.00000        True       False   0.00000     False     1         0.00000  0.88216 0.76671     32 0.03926    1.00481     1.03738     1.04810      1.05194        False
+   PAM05    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   58.500    10.00000        True       False   0.00000     False     1         0.00042  0.88146 0.93536     20 0.02892    1.00383     1.03054     1.04246      1.03151        False
+   PAM06    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   60.375    10.00000        True       False   0.00000     False     1         0.00000  0.88557 1.07519     28 0.03557    1.01006     1.03310     1.04656      1.05333        False
+   PAM07    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   86.500    10.00000        True       False   0.00000     False     1         0.00000  0.87708 1.03129     14 0.02335    1.00346     1.01278     1.01705      1.01719        False
+   PAM08    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   73.125    10.00000        True       False   0.00000     False     1         0.00000  0.87725 0.97259     50 0.03436    1.00879     1.03487     1.04279      1.04155        False
+   PAM09    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   79.375    10.00000        True       False   0.00000     False     1         0.00000  0.87824 1.01949      9 0.02327    0.99770     1.00975     1.00468      0.99762        False
+   PAM10    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  165.250    10.00000        True       False   0.00000     False     1         0.00000  0.88736 1.05946     15 0.02533    0.99917     1.02131     1.02403      1.01787        False
+   PAM11    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   55.000    10.00000        True       False   0.00000     False     1         0.00000  0.91319 0.79677     15 0.03512    1.00342     1.03772     1.05633      1.04037        False
+   PAM12    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   64.125    10.00000        True       False   0.00000     False     1         0.00000  0.89545 1.02616     22 0.02785    1.00217     1.02062     1.01421      1.01842        False
+   PAM13    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   37.375    10.00000        True       False   0.00000     False     1         0.00156  0.86003 1.03854     16 0.02683    0.99968     1.01507     1.02079      1.02116        False
+   PAM14    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   35.125    10.00000        True       False   0.00000     False     1         0.00000  0.88391 0.99483     18 0.02234    1.00098     1.01284     1.00785      1.01255        False
+   PAM15    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   64.250    10.00000        True       False   0.00000     False     1         0.00000  0.89062 1.06642      4 0.02162    0.99608     1.00380     1.00743      1.01272        False
+  PPL101   20.0       5.0   20.09000    18.21744    21.87500      2.79072  1.58442  4.41626       0.29828   0.25129   0.34803                       Huang 2024 Fig 1   65.04021 1305.500     3.23744        True       False   0.02635     False     1         0.00000 19.85521 0.87817      2 0.28971    0.81680     0.84237     0.84632      0.84371         True
+  PPL102    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  706.125    10.00000       False       False   0.00000     False     1         0.00000  0.76979 0.98276      2 0.01521    0.99534     0.99624     0.99689      1.00219        False
+  PPL103   20.0       5.0   11.82625    10.67625    13.08500      4.41678  3.35782  5.52685       0.21450   0.19167   0.23317                       Huang 2024 Fig 1   12.21018 3071.125     1.03246        True       False   0.00345     False     1         0.00000 12.07083 1.09653      2 0.21091    0.97718     0.98486     0.95789      0.97978         True
+  PPL104   20.0       5.0    9.75600     7.57195    12.38410      1.73183  1.11211  2.43360       0.15735   0.13463   0.18391                       Huang 2024 Fig 1   32.42026   94.250     3.32311        True       False   0.13010     False     1         5.17083  9.71354 1.00288      2 0.15732    0.88148     0.97404     0.98949      1.04969         True
+  PPL105   20.0       5.0    9.26125     8.50250    10.11875      1.42591  0.90239  2.14626       0.20577   0.16178   0.25648                       Huang 2024 Fig 1   26.11713  826.500     2.82004        True        True   0.03846     False     1         0.00000  9.17188 1.07215      2 0.21653    1.00778     1.08602     1.15620      1.13070         True
+  PPL106   20.0       5.0   14.76375    13.07622    16.57003      3.80463  2.40741  5.47630       0.25170   0.22570   0.27895                       Huang 2024 Fig 1   41.25751  721.500     2.79451        True       False   0.02779     False     1         0.00000 14.89062 1.06937      2 0.25001    0.90801     0.96140     0.96680      0.95158         True
+  PPL107    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  509.375    10.00000        True       False   0.00000     False     1         0.00000  0.92292 1.07479      2 0.03654    1.00092     1.01562     1.03070      1.07100        False
+  PPL108    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  427.000    10.00000       False       False   0.00000     False     1         0.00000  0.95729 1.11287      2 0.04850    1.02211     1.05413     1.09799      1.10136        False
+  PPL201    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  566.250    10.00000        True       False   0.00000     False     1         0.00000  0.89479 0.85176      2 0.01741    0.99977     1.01740     0.98578      0.97299        False
+  PPL202    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  227.875    10.00000       False       False   0.00000     False     1         0.00000  0.82708 1.04006      2 0.01923    0.99125     0.99963     1.03664      1.05466        False
+  PPL203    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  222.375    10.00000        True       False   0.00000     False     1         0.00000  0.89271 0.96298      2 0.01794    0.99767     0.99455     0.99788      1.00400        False
+  PPL204    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   92.000    10.00000       False       False   0.00000     False     1         0.00000  0.84167 1.09788      2 0.03058    0.99660     1.01615     1.03856      1.07337        False
+effective E 27.5; Hige 4H CS+ 242.752 / 244.808 pC; 13A 6.381; 19A 2.002 * 3.26766693083649
+Boundary sign from the zero-source residual:
+    type  zero_source_hz  target_hz  sign
+  MBON11          1.3875    37.1663     1
+  MBON12         24.8354    21.5420    -1
+  MBON13          8.4333    16.4520     1
+  MBON14          6.8625    15.4738     1
+  MBON17         10.0000    13.4180     1
+  MBON18          3.3333    10.8588     1
+   PAM01          0.0000     0.8887     1
+   PAM02          0.0000     0.8887     1
+   PAM03          0.0000     0.8887     1
+   PAM04          0.0000     0.8887     1
+   PAM05          0.0004     0.8887     1
+   PAM06          0.0000     0.8887     1
+   PAM07          0.0000     0.8887     1
+   PAM08          0.0000     0.8887     1
+   PAM09          0.0000     0.8887     1
+   PAM10          0.0000     0.8887     1
+   PAM11          0.0000     0.8887     1
+   PAM12          0.0000     0.8887     1
+   PAM13          0.0005     0.8887     1
+   PAM14          0.0000     0.8887     1
+   PAM15          0.0000     0.8887     1
+  PPL101          0.0000    20.0900     1
+  PPL102          0.0000     0.8887     1
+  PPL103          0.0000    11.8262     1
+  PPL104          3.2917     9.7560     1
+  PPL105          0.0000     9.2612     1
+  PPL106          0.0000    14.7637     1
+  PPL107          0.0000     0.8887     1
+  PPL108          0.0000     0.8887     1
+  PPL201          0.0000     0.8887     1
+  PPL202          0.0000     0.8887     1
+  PPL203          0.0000     0.8887     1
+  PPL204          0.0000     0.8887     1
+burst refinement 1: burst intervals 7/11
+burst refinement 2: burst intervals 7/11
+burst refinement 3: burst intervals 9/11
+burst refinement 4: burst intervals 9/11
+    type  flies  window_s  target_hz  rate_hz_lo  rate_hz_hi  target_fano  fano_lo  fano_hi  target_burst  burst_lo  burst_hi                                 source  lambda_hz   weight  multiplier  rate_holds  fano_holds  distance  selected  sign  zero_source_hz  rate_hz    fano  cells   burst  fano_20ms  fano_100ms  fano_500ms  fano_1000ms  burst_holds
+  MBON11   20.0       5.0   37.16625    33.35866    41.08256      3.93545  2.75098  5.23008       0.48382   0.41881   0.54748                       Huang 2024 Fig 1  112.13827  906.375     3.01721        True       False   0.00854     False     1         1.38750 37.13438 0.52287      2 0.44328    0.54770     0.48010     0.45052      0.48681         True
+  MBON12   20.0       5.0   21.54200    20.35000    22.85810      1.15966  0.69584  1.72363       0.37407   0.34144   0.40534                       Huang 2024 Fig 1  104.45056   98.250     4.84869        True        True   0.02625     False    -1        24.83542 21.03490 1.17511      4 0.41168    0.98278     1.21652     1.24995      1.34984        False
+  MBON13   20.0       5.0   16.45200    14.49400    18.39205      2.10706  1.42449  2.89004       0.25694   0.21479   0.30248                       Huang 2024 Fig 1  146.35264   77.375     8.89574        True       False   0.00462     False     1         8.43333 16.53646 1.07006      2 0.31044    0.93686     1.04601     1.02561      1.07234        False
+  MBON14   20.0       5.0   15.47375    14.05241    17.01750      2.34819  1.70804  3.08741       0.22152   0.20674   0.23577                       Huang 2024 Fig 1   94.49995   87.625     6.10711        True       False   0.18297     False     1         6.86250 15.27135 0.74836      4 0.21545    0.84558     0.85139     0.87025      0.92486         True
+  MBON17   20.0       5.0   13.41800    12.32395    14.53000      4.05688  2.24770  6.19048       0.19895   0.17760   0.22091                       Huang 2024 Fig 1  959.11010    2.375    71.47936        True       False   0.11235     False     1        10.00000 13.59375 1.26154      2 0.34601    1.14543     1.41862     1.51588      1.59509        False
+  MBON18   20.0       5.0   10.85875     9.04494    12.80378      8.54774  4.94028 13.11581       0.40728   0.35042   0.46246                       Huang 2024 Fig 1    3.42608 3469.375     0.31551        True       False   0.60101     False     1         3.33333 11.15208 2.01229      2 0.45974    1.50505     1.78656     1.79855      1.92943         True
+   PAM01    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   68.625    10.00000        True       False   0.00000     False     1         0.00000  0.87680 1.02498     44 0.03109    1.00426     1.02805     1.03830      1.03273        False
+   PAM02    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   57.250    10.00000        True       False   0.00000     False     1         0.00000  0.87549 0.98724     17 0.02275    1.00005     1.01964     1.01922      1.01232        False
+   PAM03    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   21.375    10.00000        True       False   0.00000     False     1         0.00000  0.88333 1.13515     12 0.02229    1.00051     1.02761     1.02130      0.99149        False
+   PAM04    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   46.250    10.00000        True       False   0.00000     False     1         0.00000  0.87214 0.65931     32 0.03969    1.00566     1.03658     1.05010      1.05025        False
+   PAM05    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   57.625    10.00000        True       False   0.00000     False     1         0.00042  0.87823 1.00989     20 0.02434    1.00244     1.02020     1.03270      1.02737        False
+   PAM06    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   59.875    10.00000        True       False   0.00000     False     1         0.00000  0.88162 1.06452     28 0.03586    1.01009     1.03532     1.03769      1.04310        False
+   PAM07    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   86.125    10.00000        True       False   0.00000     False     1         0.00000  0.86964 1.05628     14 0.02614    1.00680     1.02126     1.03585      1.02624        False
+   PAM08    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   73.750    10.00000        True       False   0.00000     False     1         0.00000  0.91238 1.06156     50 0.03886    1.01267     1.04276     1.05661      1.05682        False
+   PAM09    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   78.000    10.00000       False       False   0.00000     False     1         0.00000  0.83380 1.08084      9 0.02950    1.00494     1.02391     1.03785      1.03431        False
+   PAM10    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  166.750    10.00000        True       False   0.00000     False     1         0.00000  0.89056 1.06759     15 0.02433    1.00233     1.01632     1.01867      1.00738        False
+   PAM11    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   54.500    10.00000       False       False   0.00000     False     1         0.00000  0.95361 0.82807     15 0.04399    1.00760     1.03661     1.05586      1.03657        False
+   PAM12    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   64.000    10.00000        True       False   0.00000     False     1         0.00000  0.89375 1.04292     22 0.02866    1.00528     1.01817     1.02489      1.04052        False
+   PAM13    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   37.125    10.00000        True       False   0.00000     False     1         0.00052  0.84518 0.98227     16 0.02209    0.99761     1.00925     1.01152      1.00527        False
+   PAM14    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   34.750    10.00000        True       False   0.00000     False     1         0.00000  0.88588 1.03855     18 0.02261    0.99940     1.00375     0.98856      0.98513        False
+   PAM15    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   63.750    10.00000        True       False   0.00000     False     1         0.00000  0.91406 0.93813      4 0.02383    1.00272     1.01693     1.08121      1.07845        False
+  PPL101   20.0       5.0   20.09000    18.21744    21.87500      2.79072  1.58442  4.41626       0.29828   0.25129   0.34803                       Huang 2024 Fig 1   65.04021 1302.625     3.23744        True       False   0.02635     False     1         0.00000 19.64688 0.80556      2 0.28578    0.81890     0.85857     0.88931      0.89348         True
+  PPL102    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  739.375    10.00000        True       False   0.00000     False     1         0.00000  0.89583 0.99508      2 0.01083    0.98867     0.99532     1.02117      1.00935        False
+  PPL103   20.0       5.0   11.82625    10.67625    13.08500      4.41678  3.35782  5.52685       0.21450   0.19167   0.23317                       Huang 2024 Fig 1   12.21018 2198.750     1.03246        True       False   0.00345     False     1         0.00000 11.41875 0.83373      2 0.16681    0.91481     0.89904     0.84903      0.80979        False
+  PPL104   20.0       5.0    9.75600     7.57195    12.38410      1.73183  1.11211  2.43360       0.15735   0.13463   0.18391                       Huang 2024 Fig 1   32.42026  118.500     3.32311        True       False   0.13010     False     1         3.29167  9.91042 0.96084      2 0.14582    0.88127     0.94455     0.97129      1.06246         True
+  PPL105   20.0       5.0    9.26125     8.50250    10.11875      1.42591  0.90239  2.14626       0.20577   0.16178   0.25648                       Huang 2024 Fig 1   26.11713  832.875     2.82004        True        True   0.03846     False     1         0.00000  9.29062 1.26793      2 0.22267    1.00438     1.10726     1.14154      1.15315         True
+  PPL106   20.0       5.0   14.76375    13.07622    16.57003      3.80463  2.40741  5.47630       0.25170   0.22570   0.27895                       Huang 2024 Fig 1   41.25751  716.125     2.79451        True       False   0.02779     False     1         0.00000 14.94583 0.95906      2 0.25185    0.90891     0.96523     0.97073      0.94471         True
+  PPL107    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  528.375    10.00000       False       False   0.00000     False     1         0.00000  0.99062 1.03346      2 0.03786    1.01546     1.03186     1.01342      1.01206        False
+  PPL108    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  408.125    10.00000       False       False   0.00000     False     1         0.00000  0.81875 1.11814      2 0.03272    1.00074     1.00587     0.98577      1.01805        False
+  PPL201    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  545.750    10.00000        True       False   0.00000     False     1         0.00000  0.84583 1.05926      2 0.01601    0.99746     1.01803     1.01721      1.00141        False
+  PPL202    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  223.250    10.00000       False       False   0.00000     False     1         0.00000  0.80104 1.03582      2 0.00839    0.99480     0.99851     0.99964      0.97137        False
+  PPL203    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657  224.375    10.00000        True       False   0.00000     False     1         0.00000  0.88438 0.98049      2 0.01511    0.99662     1.00632     1.07746      1.09569        False
+  PPL204    NaN       NaN    0.88866         NaN         NaN          NaN      NaN      NaN           NaN       NaN       NaN Vrontou PPL101 transferred, assumption    8.88657   92.625    10.00000        True       False   0.00000     False     1         0.00000  0.88438 1.08779      2 0.02691    1.00141     1.01491     1.01585      1.03854        False

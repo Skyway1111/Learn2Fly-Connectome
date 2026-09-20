@@ -401,10 +401,8 @@ class CausalRule(Rule):
         got = self.w[:, np.maximum(first, 0), np.arange(first.shape[1])]
         return np.where(first >= 0, got, np.nan)
 
-    def tile(self, branches: int) -> CausalRule:
-        got = super().tile(branches)
-        got._first = self._first  # per KC row, not per replicate
-        return got
+    def _fork_arrays(self) -> dict[str, np.ndarray]:
+        return {k: v for k, v in super()._fork_arrays().items() if k != "_first"}
 
     def observe(self, spikes: list, t1: float, *, sweep: bool = True, reads: bool = False) -> None:
         if self.m2[1]:  # the latent's strengths, read only where a column retrieves

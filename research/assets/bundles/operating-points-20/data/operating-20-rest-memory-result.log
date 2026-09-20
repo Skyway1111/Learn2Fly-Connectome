@@ -1,0 +1,48 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+result: 24 brains and probe complete; ten-minute rest starts
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\data\operating_20_rest_memory.py", line 28, in <module>
+    got = runner.brain.run(benchmark.REST_MS,
+                          runner.background(comp, circ.sub.n, benchmark.REST_MS),
+                          launch_ms=runner.background_resolution)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\session.py", line 91, in run
+    rasters = list(pool.map(
+        lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
+                        experience_seed(gs[1], self.experiences, key)),
+        [(g, seed) for g in range(self.branches) for seed in self.seeds],
+    ))  # fmt: skip
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 639, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 311, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 443, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\_base.py", line 395, in __get_result
+    raise self._exception
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\session.py", line 92, in <lambda>
+    lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
+               ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    experience_seed(gs[1], self.experiences, key)),
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\skywa\Desktop\claude-code\Learn2Fly\learn2fly\core\lif.py", line 681, in _raster
+    key = np.unique(np.concatenate(step) * n + np.concatenate(nrn))
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\numpy\lib\_arraysetops_impl.py", line 296, in unique
+    ret = _unique1d(ar, return_index, return_inverse, return_counts,
+                    equal_nan=equal_nan, inverse_shape=ar.shape, axis=None,
+                    sorted=sorted)
+  File "C:\Users\skywa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\numpy\lib\_arraysetops_impl.py", line 373, in _unique1d
+    if (hash_unique := _unique_hash(ar_, equal_nan=equal_nan)) \
+                       ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+MemoryError
+Windows peak job counter: 8.052 GiB (can include refused allocations).

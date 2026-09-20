@@ -1,0 +1,165 @@
+Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
+front=False: glomerular PN cosine 0.528278; glomeruli saturated for half the bank 14
+4O:1M/1O:4M: shared masked []; measured receptor r 0.958394
+4O:1M/1O:4M: imputed PN r 0.979720, 53 glomeruli
+4O:1M/1O:4M: measured PN r 0.983545, 22 glomeruli
+4O:1M/PA: shared masked []; measured receptor r 0.551867
+4O:1M/PA: imputed PN r 0.521402, 53 glomeruli
+4O:1M/PA: measured PN r 0.798756, 20 glomeruli
+front=True: glomerular PN cosine 0.503206; glomeruli saturated for half the bank 1
+4O:1M/1O:4M: shared masked ['ac1A', 'ac1B', 'ac2A', 'ac2B', 'ac3A', 'ac3B', 'Or1a', 'Or2a', 'Or9a', 'Or22b', 'Or22c', 'Or23a', 'Or24a', 'Or30a', 'Or33a', 'Or33b', 'Or33c', 'Or35a', 'Or43a', 'Or43b', 'Or45a', 'Or45b', 'Or46a', 'Or47a', 'Or49a', 'Or59a', 'Or59c', 'Or65a', 'Or67a', 'Or67d', 'Or74a', 'Or85a', 'Or85c', 'Or85d', 'Or85e', 'Or85f', 'Or88a', 'Or94a', 'Or94b', 'Gr21a.Gr63a', 'pb2A', 'Ir31a', 'Ir41a', 'Ir75a', 'Ir75d', 'Ir76a', 'Ir84a', 'Ir92a', 'Ir64a.DC4', 'Ir64a.DP1m', 'ac1BC', 'ac2BC']; measured receptor r 0.947141
+4O:1M/1O:4M: imputed PN r 0.980776, 53 glomeruli
+4O:1M/1O:4M: measured PN r 0.972534, 22 glomeruli
+4O:1M/PA: shared masked ['Or22c', 'Or24a', 'Or33c', 'Or46a', 'Or59c', 'Or67d', 'Or85d', 'Or85e', 'pb2A', 'ac1BC', 'ac2BC']; measured receptor r 0.568155
+4O:1M/PA: imputed PN r 0.581104, 53 glomeruli
+4O:1M/PA: measured PN r 0.835241, 20 glomeruli
+Olsen Fig 1: DM4 (170,16.3), DL5 (167,11.8), VM7 (163,12.4), DM1 (144,44.8); no fit
+ensemble wall 0.60s; no punishment
+                          key                              name  measured
+  HRHOWZHRCRZVCU-WAYWQWQTSA-N                e2-hexenyl acetate        34
+  YIWUKEYIRIRTPP-UHFFFAOYSA-N                 2-ethyl-1-hexanol        28
+  OWBTYPJTUOEWEK-UHFFFAOYSA-N                    2,3-butanediol        47
+  MTZQAGJQAFMTAQ-UHFFFAOYSA-N                    ethyl benzoate        35
+  WGSVFWFSJDAYBM-BQYQJAHWSA-N           1-phenyl-2-nitropropene        25
+  CRVGTESFCCXCTH-UHFFFAOYSA-N              methyldiethanolamine        27
+  YKYONYBAUNKHLG-UHFFFAOYSA-N                    propyl acetate        47
+  NUKZAGXMHTUAFE-UHFFFAOYSA-N                  methyl hexanoate        30
+  CURLTUGMZLYLDI-UHFFFAOYSA-N                    carbon dioxide        50
+  FUZZWVXGSFPDMH-UHFFFAOYSA-N                     hexanoic acid        41
+  SNIOPGDIGTZGOP-UHFFFAOYSA-N                     nitroglycerin        24
+  ASUAYTHWZCLXAN-UHFFFAOYSA-N             3-methyl-2-buten-1-ol        24
+  KXKVLQRXCPHEJC-UHFFFAOYSA-N                    methyl acetate        32
+  HMWPNDNFTFSCEB-UHFFFAOYSA-N hexamethylene triperoxide-diamine        25
+  BQOFWKZOCNGFEC-UHFFFAOYSA-N                          3-carene        28
+  MNWFXJYAOYHMED-UHFFFAOYSA-N                    heptanoic acid        34
+  WBJINCZRORDGAQ-UHFFFAOYSA-N                  ethyl methanoate        24
+  FBUKVWPVBMHYJY-UHFFFAOYSA-N                     nonanoic acid        35
+  DWCLXOREGBLXTD-UHFFFAOYSA-N    2,3-dimethyl-2,3-dinitrobutane        25
+  UAHWPYUMFXYFJY-UHFFFAOYSA-N                      beta-myrcene        29
+  AKNUHUCEWALCOI-UHFFFAOYSA-O               ethyldiethanolamine        24
+  FHIVAFMUCKRCQO-UHFFFAOYSA-N                          diazinon        24
+  NCDCLPBOMHPFCV-UHFFFAOYSA-N                   hexyl hexanoate        29
+  GWYFCOCPABKNJV-UHFFFAOYSA-N                 isopentanoic acid        38
+  GJRQTCIYDGXPES-UHFFFAOYSA-N                  isobutyl acetate        29
+  HCRBXQFHJMCTLF-UHFFFAOYSA-N           ethyl 2-methylbutanoate        21
+  ZYEMGPIYFIJGTP-UHFFFAOYSA-N      4-allyl-1,2-dimethoxybenzene        42
+  JHIVVAPYMSGYDF-UHFFFAOYSA-N                     cyclohexanone        59
+  YLYBTZIQSIBWLI-UHFFFAOYSA-N                     octyl acetate        29
+  SHZIWNPUGXLXDT-UHFFFAOYSA-N                   ethyl hexanoate        30
+  UUIQMZJEGPQKFD-UHFFFAOYSA-N                   methyl butyrate        29
+  ZTQSAGDEMFDKMZ-UHFFFAOYSA-N                           butanal        50
+  WRMNZCZEMHIOCP-UHFFFAOYSA-N                 phenethyl alcohol        48
+  YEJRWHAVMIAJKC-UHFFFAOYSA-N               gamma-butyrolactone        28
+  QTBSBXVTEAMEQO-UHFFFAOYSA-N                       acetic acid        47
+  QWVGKYWNOKOFNN-UHFFFAOYSA-N                    2-methylphenol        57
+  QCCDLTOVEPVEJK-UHFFFAOYSA-N                     phenylacetone        28
+  XAPCMTMQBXLDBB-UHFFFAOYSA-N                    hexyl butyrate        36
+  LRHPLDYGYMQRHN-UHFFFAOYSA-N                         1-butanol        55
+  NBBJYMSMWIIQGU-UHFFFAOYSA-N                          propanal        48
+  WTARULDDTDQWMU-UHFFFAOYSA-N                       beta-pinene        24
+  AMQJEAYHLZJPGS-UHFFFAOYSA-N                        1-pentanol        35
+  ZCHHRLHTBGRGOT-SNAWJCMRSA-N                        e2-hexenol        33
+  ZMQAAUBTXCXRIC-UHFFFAOYSA-N                           safrole        25
+  LYGJENNIWJXYER-UHFFFAOYSA-N                      nitromethane        25
+  GYHFUZHODSMOHU-UHFFFAOYSA-N                           nonanal        29
+  RDOXTESZEPMUJZ-UHFFFAOYSA-N                  4-methoxybenzene        34
+  VHUUQVKOLVNVRT-UHFFFAOYSA-N                ammonium hydroxide        52
+  GRYLNZFGIOXLOG-UHFFFAOYSA-N                       nitric acid        27
+  UFLHIIWVXFIJGU-ONEGZZNKSA-N                        e3-hexenol        25
+  QGZKDVFQNNGYKY-UHFFFAOYSA-N                           ammonia        24
+  JVTAAEKCZFNVCJ-UHFFFAOYSA-N                       lactic acid        28
+  KSMVZQYAVGTKIV-UHFFFAOYSA-N                           decanal        20
+  KIDHWZJUCRJVML-UHFFFAOYSA-N                        putrescine        55
+  SIKJAQJRHWYJAI-UHFFFAOYSA-N                            indole        24
+  KWOLFJPFCHCOCG-UHFFFAOYSA-N                      acetophenone        49
+  ZFDIRQKJPRINOQ-HWKANZROSA-N           ethyl trans-2-butenoate        28
+  BAZAXWOYCMUHIX-UHFFFAOYSA-M                sodium perchlorate        24
+  FERIUCNNQQJTOY-UHFFFAOYSA-N                      butyric acid        54
+  KQNPFQTWMSNSAP-UHFFFAOYSA-N                   isobutyric acid        34
+  MHAJPDPJQMAIIY-UHFFFAOYSA-N                 hydrogen peroxide        27
+  GHBSPIPJMLAMEP-UHFFFAOYSA-N                 delta-decalactone        24
+  HGBOYTHUEUWSSQ-UHFFFAOYSA-N                          pentanal        41
+  QMMFVYPAHWMCMS-UHFFFAOYSA-N                  dimethyl sulfide        28
+  ZHNUHDYFZUAESO-UHFFFAOYSA-N                         formamide        27
+  UHEPJGULSIKKTP-UHFFFAOYSA-N           6-methyl-5-hepten-2-one        44
+  LFQSCWFLJHTTHZ-UHFFFAOYSA-N                           ethanol        30
+  QPJVMBTYPHYUOC-UHFFFAOYSA-N                   methyl benzoate        30
+  PEDCQBHIVMGVHV-UHFFFAOYSA-N                          glycerol        28
+  WWZKQHOCKIZLMA-UHFFFAOYSA-N                     octanoic acid        34
+  OSPSWZSRKYCQPF-UHFFFAOYSA-N                 diethyl phosphite        24
+  XTFIVUDBNACUBN-UHFFFAOYSA-N     cyclotrimethylenetrinitramine        24
+  XMGQYMWWDOXHJM-UHFFFAOYSA-N                          limonene        27
+  XNLICIUVMPYHGG-UHFFFAOYSA-N                       2-pentanone        35
+  XLYOFNOQVPJJNP-UHFFFAOYSA-N                             water        50
+  DKPFZGUDAPQIHT-UHFFFAOYSA-N                     butyl acetate        41
+  IFYYFLINQYPWGJ-UHFFFAOYSA-N                 gamma-decalactone        24
+  JBFHTYHTHYHCDJ-UHFFFAOYSA-N                 gamma-hexalactone        34
+  WFDIJRYMOXRFFG-UHFFFAOYSA-N                  acetic anhydride        25
+  OYHQOLUKZRVURQ-HZJYTTRNSA-N                     linoleic acid        24
+  LCTONWCANYUPML-UHFFFAOYSA-N                      pyruvic acid        28
+  MWKFXSUHUHTGQN-UHFFFAOYSA-N                           decanol        20
+  OKKJLVBELUTLKV-UHFFFAOYSA-N                          methanol        30
+  DKMROQRQHGEIOW-UHFFFAOYSA-N                 diethyl succinate        29
+  BBMCTIGTTCKYKF-UHFFFAOYSA-N                        1-heptanol        28
+  QQZOPKMRPOGIEB-UHFFFAOYSA-N                        2-hexanone        22
+  IWDCLRJOBJJRNH-UHFFFAOYSA-N                    4-methylphenol        47
+  FAMPSKZZVDUYOS-HRGUGZIWSA-N                    alpha-humulene        25
+  UFLHIIWVXFIJGU-ARJAWSKDSA-N                        z3-hexenol        40
+  ZWRUINPWMLAQRD-UHFFFAOYSA-N                         1-nonanol        34
+  IPBFYZQJXZJBFQ-UHFFFAOYSA-N                 gamma-octalactone        24
+  GRWFGVWFFZKLTI-UHFFFAOYSA-N                      alpha-pinene        28
+  HGINCPLSRVDWNT-UHFFFAOYSA-N                        2-propenal        24
+  VHRGRCVQAFMJIZ-UHFFFAOYSA-N                        cadaverine        40
+  JARKCYVAAOWBJS-UHFFFAOYSA-N                           hexanal        41
+  WUOACPNHFRMFPN-SECBINFHSA-N                   alpha-terpineol        31
+   front                   odour  masked
+   False                 acetoin       0
+   False            benzaldehyde       0
+   False              2-butanone       0
+   False         2,3-butanedione       0
+   False          butyl butyrate       0
+   False           ethyl acetate       0
+   False          ethyl butyrate       0
+   False        ethyl propionate       0
+   False         geranyl acetate       0
+   False             2-heptanone       0
+   False               1-hexanol       0
+   False         trans-2-hexenal       0
+   False         isoamyl acetate       0
+   False                linalool       0
+   False    4-methylcyclohexanol       0
+   False       methyl salicylate       0
+   False 3-methylthio-1-propanol       0
+   False               3-octanol       0
+   False            1-octen-3-ol       0
+   False          pentyl acetate       0
+   False          propionic acid       0
+   False              1-propanol       0
+   False     gamma-valerolactone       0
+   False                   4O:1M       0
+   False                   1O:4M       0
+    True                 acetoin      66
+    True            benzaldehyde      14
+    True              2-butanone      29
+    True         2,3-butanedione      16
+    True          butyl butyrate      67
+    True           ethyl acetate       7
+    True          ethyl butyrate      19
+    True        ethyl propionate      43
+    True         geranyl acetate      18
+    True             2-heptanone      15
+    True               1-hexanol      21
+    True         trans-2-hexenal      15
+    True         isoamyl acetate      23
+    True                linalool      41
+    True    4-methylcyclohexanol      52
+    True       methyl salicylate      25
+    True 3-methylthio-1-propanol      43
+    True               3-octanol      30
+    True            1-octen-3-ol      17
+    True          pentyl acetate      13
+    True          propionic acid      15
+    True              1-propanol      49
+    True     gamma-valerolactone      52
+    True                   4O:1M      52
+    True                   1O:4M      52

@@ -63,21 +63,22 @@ def predict(
             chosen = [stimuli[t] for t in types]
             plan.append((name, r_v, lo, chosen, duration, len(jobs)))
             jobs += [lif.Job(c, p, duration, chosen, seed, probe=[gf]) for seed in range(seeds)]
-    spikes = parallel.run_many(jobs)
     out = {}
     for name, r_v, lo, chosen, duration, k in plan:
+        spikes = parallel.run_many(jobs[k : k + seeds])
         ms = np.arange(int(duration))
         drive = np.zeros(ms.size)  # the drive ends 20 time constants after the stimuli
         linear = encoders.direct_drive_mv(c, p, chosen, gf)[: ms.size]
         drive[: linear.size] = linear
         sim = np.empty((seeds, ms.size))
         for s in range(seeds):
-            if spikes[k + s].censored:
+            if spikes[s].censored:
                 msg = f"{name} r/v {r_v} seed {s}: a run past a cap"
                 raise OverflowError(msg)
-            v = spikes[k + s].v[0] - p.v_rest
+            v = spikes[s].v[0] - p.v_rest
             sim[s] = np.convolve(v, np.ones(SMOOTH_MS * 10) / (SMOOTH_MS * 10), "same")[::10]
         out[name, r_v] = Trace(ms - lo.contact, drive, sim)
+        del spikes
     return out
 
 

@@ -1,0 +1,90 @@
+Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+FF                                                                       [100%]
+================================== FAILURES ===================================
+____________ test_rasters_pack_on_device_without_host_batch_copies ____________
+
+fan_in = <function _fan_in at 0x0000029BC33E21F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000029BCFBAE190>
+
+    def test_rasters_pack_on_device_without_host_batch_copies(
+        fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        c = fan_in([10.0])
+        kick = Stimulus(np.array([0]), FORCE_EVERY_STEP, 1.0, 2.0)
+        run = lif.prepare(c, P, [kick], 5.0, 0)
+    
+        def no_copy(*args: object, **kwargs: object) -> None:
+            pytest.fail("forced-spike CSR must be packed on the device")
+    
+        monkeypatch.setattr(np, "concatenate", no_copy)
+>       ptr, nrn, _ = gpu._rasters([run, run], c.n, run.steps + 3, np.zeros(c.n, bool))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_gpu.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+learn2fly\core\gpu.py:352: in _rasters
+    ptr = np.concatenate((r.force_ptr, np.full(t_max + 1 - r.force_ptr.size, r.force_ptr[-1])))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ((array([ 0,  0,  0, ..., 10, 10, 10], shape=(10051,)), array([10, 10, 10])),)
+kwargs = {}
+
+    def no_copy(*args: object, **kwargs: object) -> None:
+>       pytest.fail("forced-spike CSR must be packed on the device")
+E       Failed: forced-spike CSR must be packed on the device
+
+tests\test_gpu.py:63: Failed
+_________________ test_session_shares_whole_experience_raster _________________
+
+fan_in = <function _fan_in at 0x0000029BC33E21F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000029BCFBAE650>
+
+    def test_session_shares_whole_experience_raster(
+        fan_in: Callable, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from learn2fly.core import parallel, session  # noqa: PLC0415 - the session's backend
+    
+        c = fan_in([10.0])
+        ptr = np.zeros(P.steps(lif.baseline_ms(c, P) + 5.0) + 1, np.int64)
+        monkeypatch.setattr(lif, "_raster", lambda *args: (ptr, np.empty(0, np.int32), np.zeros(c.n, bool)))
+        prepare = parallel.prepare
+    
+        def shared(c: connectome.Connectome, runs: list[lif.Run], *args: object, **kwargs: object) -> object:
+            assert np.shares_memory(runs[0].force_ptr, ptr)
+            return prepare(c, runs, *args, **kwargs)
+    
+        monkeypatch.setattr(parallel, "prepare", shared)
+>       session.Session(c, P, [0]).run(5.0)
+
+tests\test_gpu.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+learn2fly\core\session.py:120: in run
+    context = parallel.prepare(c, whole, self.state, view, bulk=bulk)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+c = Connectome(ptr=array([0, 1, 1]), post=array([1], dtype=int32), weight=array([10.], dtype=float32), neurons=   bodyId type             nt
+0       0    a  acetylcholine
+1       1    b  acetylcholine)
+runs = [Run(p=Params(gain=0.01, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refrac...([], dtype=int32), drive_idx=array([], dtype=int32), drive_g=array([], shape=(0, 10050), dtype=float64), plastic=None)]
+args = (None, None), kwargs = {'bulk': False}
+@py_assert1 = <function shares_memory at 0x0000029BBFC819F0>
+@py_assert3 = Run(p=Params(gain=0.01, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refract...y([], dtype=int32), drive_idx=array([], dtype=int32), drive_g=array([], shape=(0, 10050), dtype=float64), plastic=None)
+@py_assert5 = array([0, 0, 0, ..., 0, 0, 0], shape=(10051,))
+@py_assert8 = False
+@py_format10 = 'assert False\n{False = <function shares_memory at 0x0000029BBFC819F0>\n{<function shares_memory at 0x0000029BBFC819F0...y([], shape=(0, 10050), dtype=float64), plastic=None).force_ptr\n}, array([0, 0, 0, ..., 0, 0, 0], shape=(10051,)))\n}'
+
+    def shared(c: connectome.Connectome, runs: list[lif.Run], *args: object, **kwargs: object) -> object:
+>       assert np.shares_memory(runs[0].force_ptr, ptr)
+E       assert False
+E        +  where False = <function shares_memory at 0x0000029BBFC819F0>(array([0, 0, 0, ..., 0, 0, 0], shape=(10051,)), array([0, 0, 0, ..., 0, 0, 0], shape=(10051,)))
+E        +    where <function shares_memory at 0x0000029BBFC819F0> = np.shares_memory
+E        +    and   array([0, 0, 0, ..., 0, 0, 0], shape=(10051,)) = Run(p=Params(gain=0.01, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refract...y([], dtype=int32), drive_idx=array([], dtype=int32), drive_g=array([], shape=(0, 10050), dtype=float64), plastic=None).force_ptr
+
+tests\test_gpu.py:84: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_gpu.py::test_rasters_pack_on_device_without_host_batch_copies
+FAILED tests/test_gpu.py::test_session_shares_whole_experience_raster - asser...
+2 failed, 24 deselected in 1.93s
+Windows peak job counter: 1.323 GiB (can include refused allocations).
