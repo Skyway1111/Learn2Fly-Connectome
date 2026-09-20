@@ -112,7 +112,7 @@ Three axes, reported side by side and never mixed.
 Observation, Turner 2008. "KC firing rates were measured in successive 200-ms bins and averaged
 across all trials. To qualify as a response, a KC's firing rate had to exceed 3.5 SD of baseline
 firing rate in a window 0-2 s after odor onset on at least half of the trials (typically 3 of
-6)." His 6 +- 5% is a mean and SD across odours; each of 71 KCs met about 10 of the 25 odours.
+6)." His 6 +- 5% is a mean and SD across odours; each of 71 KCs was tested with about 10 of them, range 6 to 14, and answered 6 +- 12%, his tuning width (Fig. 2B).
 The recruitment reported since step 1 counted any spike on one trial, not his observable;
 `representation.responded` applies the criterion and the across-trial rule.
 
