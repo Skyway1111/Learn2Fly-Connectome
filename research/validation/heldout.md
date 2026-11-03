@@ -42,6 +42,9 @@ Table 8, 150 Hz JO-CE in Shiu's model: aBN1 50.8 Hz, aDN1 13.4, aDN2 19.0; 150 H
 Shiu's rules, reused: extension predicted when MN9 fires at all; required when silencing a
 type's outputs leaves MN9 at or under 80% of control. Shiu's own model scored 101 of 106 on the
 screen at 50 Hz, 6 of 10 on required, 4 of 4 on aversion, 7 of 7 on grooming.
+Supp Table 3's 50 Hz MN9 columns, scored here on the 99 mapped types (either MN9 fires),
+read 9 of 13 positives and 83 of 86 negatives, balanced 0.829; the step-20 reference reads
+0.538 with MN9 at 0 Hz under 12 of 13 positives (`data/heldout-20.log`). Checked 2026-11-02.
 
 ## Traps found
 
