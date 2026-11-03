@@ -63,6 +63,19 @@ miss them. On MaleCNS under his protocol, his model keeps the 9 positives and ad
 positives: seagull, kitty and puddle fire MN9 at 4 to 44 Hz, and 14 more fire below 1 Hz.
 Graph and mapping cost 0.082 on the screen and nothing in positives.
 
+**The four unreachable positives point at a missing state, not the graph (observation and
+hypothesis).** All four are inhibitory. Three inhibit MN9's own inhibitors:
+- tentacular: 118 x 20 synapses through GNG088, and 24 x 355 through GNG095;
+- phantom: 58 x 5 through GNG017;
+- marge: 7 x 20 through GNG088.
+
+Usnea's disinhibitory route is 19 synapses wide, which fits Shiu's neuropeptide account of it
+apart from his basal-inhibition account of phantom and tentacular. Disinhibition releases MN9 only
+if those inhibitors fire at rest. At the reference's rest they fire 0 Hz, and 0.23% of unforced
+cells fire at all, so no parameter of either model reaches these rows. The hypothesis is tonic
+SEZ inhibition onto MN9. It predicts that GNG095, GNG088 and GNG017 are active in the screen's
+flies and that silencing them extends the proboscis.
+
 **Protocol (model result).** The contract reads one 0.5 s trial per seed, and his read pools 30
 1 s trials. Pooling turns 0.03 Hz MN9 rates into calls. Under the contract's read, his model on
 MaleCNS reaches 0.818 (seeds 0.790 to 0.835), so the protocol returns 0.071 of the graph's loss.
@@ -216,4 +229,7 @@ Between Shiu's published 0.829 and the reference's 0.538:
   reference to beat his own model on this graph. His model on MaleCNS reads 0.818 on the
   screen against 0.829 and 0.417 on required against 0.583. The matched comparison is his model
   on MaleCNS under the contract's protocol.
+- **The missing tonic state.** The disinhibition rows above need a resting SEZ that fires. A
+  joint solve should carry per-class resting drive, or it fits the other rows around a silence
+  the data contradicts.
 - **The reference on his graph** (v783 with mapped families) is not run.
