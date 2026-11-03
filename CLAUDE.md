@@ -4,14 +4,6 @@ Connectome-constrained fly brain modeling with two goals: reconstruct causal neu
 function at explicit physiological resolution, and identify mechanisms of rapid learning
 that retain information during subsequent experience.
 
-## Provenance
-
-Split from github.com/Skyway1111/Learn2Fly on 2026-11-02 at 9804dd95, the last commit before
-3bbae983 parked whole-brain reconstruction for a continual-learning track. Branch
-`learning-track` carries the later fly work to 6277f7a7. Learn2Fly continues as a separate
-symbolic-learner project. This repository has no remote. An empty `data/` is restored as
-[verification](docs/simulation/verification.md#restoring-data) describes.
-
 ## Read by task
 
 - Execution order and acceptance: [to-do.md](to-do.md).
