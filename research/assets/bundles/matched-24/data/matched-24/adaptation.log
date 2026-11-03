@@ -1,0 +1,30 @@
+ref@th=13@adapt=0.01           278s rules=8a0f3bebfd0e3c40 graph=86ae8b0a9fb4fb04 screen nan required nan grooming nan ir94e nan mean nan
+    seed 0 wrong: censored (ignites)
+    seed 1 wrong: censored (ignites)
+    seed 2 wrong: censored (ignites)
+Windows peak job counter: 7.117 GiB (can include refused allocations).
+ref@th=13@adapt=0.03           282s rules=8a0f3bebfd0e3c40 graph=86ae8b0a9fb4fb04 screen nan required nan grooming nan ir94e nan mean nan
+    seed 0 wrong: censored (ignites)
+    seed 1 wrong: censored (ignites)
+    seed 2 wrong: censored (ignites)
+Windows peak job counter: 7.144 GiB (can include refused allocations).
+ref@th=10@adapt=0.03           270s rules=d4318a69198e1bed graph=86ae8b0a9fb4fb04 screen nan required nan grooming nan ir94e nan mean nan
+    seed 0 wrong: censored (ignites)
+    seed 1 wrong: censored (ignites)
+    seed 2 wrong: censored (ignites)
+Windows peak job counter: 7.107 GiB (can include refused allocations).
+ref@th=10@adapt=0.1            259s rules=d4318a69198e1bed graph=86ae8b0a9fb4fb04 screen nan required nan grooming nan ir94e nan mean nan
+    seed 0 wrong: censored (ignites)
+    seed 1 wrong: censored (ignites)
+    seed 2 wrong: censored (ignites)
+Windows peak job counter: 7.128 GiB (can include refused allocations).
+ref@th=7@adapt=0.1             268s rules=566ddc94ff3f840a graph=86ae8b0a9fb4fb04 screen nan required nan grooming nan ir94e nan mean nan
+    seed 0 wrong: censored (ignites)
+    seed 1 wrong: censored (ignites)
+    seed 2 wrong: censored (ignites)
+Windows peak job counter: 7.102 GiB (can include refused allocations).
+ref@th=7@adapt=0.3             270s rules=566ddc94ff3f840a graph=86ae8b0a9fb4fb04 screen nan required nan grooming nan ir94e nan mean nan
+    seed 0 wrong: censored (ignites)
+    seed 1 wrong: censored (ignites)
+    seed 2 wrong: censored (ignites)
+Windows peak job counter: 7.120 GiB (can include refused allocations).

@@ -1,0 +1,40 @@
+ref@th=18 rest: censored False, unforced spikes 1020, MN9 Hz [0.0, 0.0]
+  per 100 ms: {-1000: 125, -900: 18, -800: 75, -700: 7, -600: 64, -500: 26, -400: 68, -300: 24, -200: 87, -100: 47, 0: 99, 100: 27, 200: 5, 300: 56, 400: 45, 500: 3, 600: 6, 700: 116, 800: 6, 900: 116}
+  first spikers: {'cb_intrinsic': 218, 'vnc_intrinsic': 25, 'ascending_neuron': 6, 'visual_projection': 1}
+  all spikes: {'cb_intrinsic': 926, 'vnc_intrinsic': 73, 'ascending_neuron': 15, 'visual_projection': 3}
+ref@th=18 sugar: censored False, unforced spikes 1084397, MN9 Hz [125.45454545454544, 138.18181818181816]
+  per 100 ms: {-1000: 125, -900: 18, -800: 75, -700: 7, -600: 64, -500: 26, -400: 68, -300: 24, -200: 87, -100: 47, 0: 99, 100: 27, 200: 7296, 300: 37489, 400: 85544, 500: 147192, 600: 179512, 700: 211012, 800: 202166, 900: 213519}
+  first spikers: {'cb_intrinsic': 672, 'vnc_intrinsic': 152, 'descending_neuron': 64, 'vnc_motor': 36, 'ascending_neuron': 30, 'cb_motor': 18}
+  all spikes: {'cb_intrinsic': 470151, 'vnc_intrinsic': 262031, 'ol_intrinsic': 218117, 'ascending_neuron': 29524, 'visual_projection': 27108, 'vnc_motor': 25437}
+21 s
+Windows peak job counter: 3.655 GiB (can include refused allocations).
+ref@th=16 rest: censored False, unforced spikes 1617, MN9 Hz [0.0, 0.0]
+  per 100 ms: {-1000: 160, -900: 41, -800: 118, -700: 13, -600: 101, -500: 38, -400: 79, -300: 40, -200: 122, -100: 77, 0: 116, 100: 60, 200: 18, 300: 72, 400: 178, 500: 25, 600: 22, 700: 167, 800: 13, 900: 157}
+  first spikers: {'cb_intrinsic': 381, 'vnc_intrinsic': 31, 'ascending_neuron': 12, 'cb_endocrine': 3, 'descending_neuron': 2, 'visual_projection': 1}
+  all spikes: {'cb_intrinsic': 1453, 'vnc_intrinsic': 120, 'ascending_neuron': 32, 'visual_projection': 3, 'cb_endocrine': 3, 'descending_neuron': 2}
+ref@th=16 sugar: censored False, unforced spikes 3249225, MN9 Hz [140.0, 158.18181818181816]
+  per 100 ms: {-1000: 160, -900: 41, -800: 118, -700: 13, -600: 101, -500: 38, -400: 79, -300: 40, -200: 122, -100: 77, 0: 116, 100: 60, 200: 42536, 300: 331989, 400: 414035, 500: 463352, 600: 494980, 700: 502507, 800: 495383, 900: 503478}
+  first spikers: {'cb_intrinsic': 769, 'vnc_intrinsic': 86, 'descending_neuron': 68, 'ascending_neuron': 28, 'cb_motor': 15, 'vnc_endocrine': 12}
+  all spikes: {'ol_intrinsic': 1185820, 'cb_intrinsic': 1167558, 'vnc_intrinsic': 534240, 'visual_projection': 110106, 'ascending_neuron': 63313, 'descending_neuron': 63065}
+22 s
+Windows peak job counter: 4.037 GiB (can include refused allocations).
+ref@th=10@adapt=0.1 rest: censored False, unforced spikes 5328600, MN9 Hz [0.0, 0.0]
+  per 100 ms: {-2900: 6, -2800: 650706, -2700: 965167, -2600: 268927, -2500: 163920, -2400: 84784, -2300: 42030, -2200: 4205, -2100: 1030, -2000: 63, -1900: 96, -1800: 25, -1700: 9, -1600: 236, -1500: 150, -1400: 374, -1300: 57, -1200: 34, -1100: 7, -1000: 653312, -900: 883048, -800: 131131, -700: 109169, -600: 113957, -500: 63061, -400: 27489, -300: 11973, -200: 222, -100: 24970, 0: 817, 100: 107, 200: 26, 300: 94, 400: 133, 500: 109, 600: 22, 700: 39, 800: 4081, 900: 1123014}
+  first spikers: {'cb_intrinsic': 856, 'descending_neuron': 59, 'vnc_intrinsic': 26, 'cb_endocrine': 20, 'ascending_neuron': 17, 'cb_motor': 14}
+  all spikes: {'ol_intrinsic': 2426893, 'cb_intrinsic': 1536647, 'vnc_intrinsic': 659930, 'visual_projection': 404612, 'descending_neuron': 89591, 'ascending_neuron': 81041}
+ref@th=10@adapt=0.1 sugar: censored False, unforced spikes 5776748, MN9 Hz [34.54545454545454, 36.36363636363636]
+  per 100 ms: {-2900: 6, -2800: 650706, -2700: 965167, -2600: 268927, -2500: 163920, -2400: 84784, -2300: 42030, -2200: 4205, -2100: 1030, -2000: 63, -1900: 96, -1800: 25, -1700: 9, -1600: 236, -1500: 150, -1400: 374, -1300: 57, -1200: 34, -1100: 7, -1000: 653312, -900: 883048, -800: 131131, -700: 109169, -600: 113957, -500: 63061, -400: 27489, -300: 11973, -200: 222, -100: 24970, 0: 817, 100: 107, 200: 44534, 300: 1154374, 400: 234675, 500: 70735, 600: 28780, 700: 17419, 800: 14701, 900: 10448}
+  first spikers: {'cb_intrinsic': 856, 'descending_neuron': 59, 'vnc_intrinsic': 26, 'cb_endocrine': 20, 'ascending_neuron': 17, 'cb_motor': 14}
+  all spikes: {'ol_intrinsic': 2682863, 'cb_intrinsic': 1639929, 'vnc_intrinsic': 690365, 'visual_projection': 444347, 'descending_neuron': 94633, 'ascending_neuron': 85832}
+26 s
+Windows peak job counter: 4.883 GiB (can include refused allocations).
+ref@th=13@inh=6.5 rest: censored False, unforced spikes 22146, MN9 Hz [0.0, 0.0]
+  per 100 ms: {-1000: 97, -900: 494, -800: 362, -700: 29, -600: 952, -500: 69, -400: 123, -300: 1286, -200: 1420, -100: 1432, 0: 1386, 100: 1373, 200: 1390, 300: 1519, 400: 2037, 500: 1701, 600: 1531, 700: 1699, 800: 1402, 900: 1844}
+  first spikers: {'cb_intrinsic': 913, 'vnc_intrinsic': 39, 'ascending_neuron': 17, 'cb_endocrine': 11, 'descending_neuron': 9, 'visual_projection': 6}
+  all spikes: {'cb_intrinsic': 19135, 'visual_projection': 1068, 'vnc_endocrine': 853, 'ascending_neuron': 637, 'vnc_intrinsic': 201, 'visual_centrifugal': 101}
+ref@th=13@inh=6.5 sugar: censored False, unforced spikes 44631, MN9 Hz [18.18181818181818, 18.18181818181818]
+  per 100 ms: {-1000: 97, -900: 494, -800: 362, -700: 29, -600: 952, -500: 69, -400: 123, -300: 1286, -200: 1420, -100: 1432, 0: 1386, 100: 1373, 200: 2283, 300: 3426, 400: 3253, 500: 4132, 600: 4772, 700: 6352, 800: 5933, 900: 5457}
+  first spikers: {'cb_intrinsic': 913, 'vnc_intrinsic': 39, 'ascending_neuron': 17, 'cb_endocrine': 11, 'descending_neuron': 9, 'visual_projection': 6}
+  all spikes: {'cb_intrinsic': 24472, 'vnc_intrinsic': 11332, 'ascending_neuron': 2812, 'vnc_motor': 2144, 'descending_neuron': 1125, 'visual_projection': 992}
+21 s
+Windows peak job counter: 3.577 GiB (can include refused allocations).

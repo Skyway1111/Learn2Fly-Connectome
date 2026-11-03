@@ -1,0 +1,90 @@
+Limits: 6 GiB job commit, 4 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
+his protocol, sugar side L: 934s {'screen': 0.747, 'required': 0.583, 'grooming': 0.5, 'ir94e': 0.5, 'mean': 0.583}
+        assay             condition  expected  predicted      v0     v1
+10     screen               seagull     False       True   4.233  0.000
+12     screen                 kitty     False       True  13.133  0.000
+19     screen                basket     False       True   0.033  0.000
+21     screen                bobber     False       True   0.100  0.000
+24     screen          brontosaraus     False       True   0.100  0.000
+28     screen                  crab     False       True   0.733  0.000
+33     screen                eiffel     False       True   0.133  0.000
+36     screen                gazebo     False       True   0.233  0.000
+47     screen                 hound     False       True   0.067  0.000
+49     screen               justice     False       True   0.233  0.000
+56     screen                 marge      True      False   0.000  0.000
+60     screen                  mute     False       True   0.100  0.000
+61     screen                nagini     False       True   0.433  0.000
+67     screen               peacock     False       True   0.200  0.000
+69     screen                peahen     False       True   0.500  0.000
+70     screen               phantom      True      False   0.000  0.000
+74     screen                puddle     False       True  43.533  0.000
+84     screen            tentacular      True      False   0.000  0.000
+87     screen                  TPN4     False       True   0.100  0.000
+89     screen                trogon     False       True   0.067  0.000
+95     screen                 usnea      True      False   0.000  0.000
+101  required                  FMIn      True      False   0.787  0.944
+104  required                Rattle      True      False   0.876  0.806
+105  required               Roundup     False       True   0.142  0.000
+106  required                 Usnea      True      False   1.111  1.139
+110  grooming          JO-F -> aBN1     False       True   0.700  0.000
+112     ir94e  Ir94e + 100 Hz sugar     False       True   0.143  0.048
+        assay             condition  expected  predicted       v0       v1
+99   required                 Bract     False      False    0.839    0.806
+100  required              Clavicle      True       True    0.518    0.417
+101  required                  FMIn      True      False    0.787    0.944
+102  required                 G2N-1      True       True    0.605    0.583
+103  required               Phantom     False      False    1.097    1.056
+104  required                Rattle      True      False    0.876    0.806
+105  required               Roundup     False       True    0.142    0.000
+106  required                 Usnea      True      False    1.111    1.139
+107  required                 Zorro      True       True    0.750    0.500
+108  grooming         JO-CE -> aBN1      True       True  129.800  176.533
+109  grooming         JO-CE -> aDN1      True       True  130.667  140.533
+110  grooming          JO-F -> aBN1     False       True    0.700    0.000
+111     ir94e   Ir94e + 20 Hz sugar      True       True    0.000    0.000
+112     ir94e  Ir94e + 100 Hz sugar     False       True    0.143    0.048
+his protocol, sugar side None: 925s {'screen': 0.747, 'required': 0.5, 'grooming': 0.5, 'ir94e': 1.0, 'mean': 0.687}
+        assay     condition  expected  predicted      v0     v1
+10     screen       seagull     False       True   4.333  0.000
+12     screen         kitty     False       True  13.200  0.000
+19     screen        basket     False       True   0.033  0.000
+21     screen        bobber     False       True   0.100  0.000
+24     screen  brontosaraus     False       True   0.100  0.000
+28     screen          crab     False       True   0.733  0.000
+33     screen        eiffel     False       True   0.133  0.000
+36     screen        gazebo     False       True   0.233  0.000
+47     screen         hound     False       True   0.067  0.000
+49     screen       justice     False       True   0.233  0.000
+56     screen         marge      True      False   0.000  0.000
+60     screen          mute     False       True   0.100  0.000
+61     screen        nagini     False       True   0.433  0.000
+67     screen       peacock     False       True   0.200  0.000
+69     screen        peahen     False       True   0.500  0.000
+70     screen       phantom      True      False   0.000  0.000
+74     screen        puddle     False       True  42.900  0.000
+84     screen    tentacular      True      False   0.000  0.000
+87     screen          TPN4     False       True   0.100  0.000
+89     screen        trogon     False       True   0.067  0.000
+95     screen         usnea      True      False   0.000  0.000
+100  required      Clavicle      True      False   1.138  0.923
+101  required          FMIn      True      False   1.259  0.923
+104  required        Rattle      True      False   0.913  1.615
+105  required       Roundup     False       True   0.157  0.000
+106  required         Usnea      True      False   1.417  2.385
+110  grooming  JO-F -> aBN1     False       True   0.700  0.000
+        assay             condition  expected  predicted       v0       v1
+99   required                 Bract     False      False    0.884    1.462
+100  required              Clavicle      True      False    1.138    0.923
+101  required                  FMIn      True      False    1.259    0.923
+102  required                 G2N-1      True       True    0.562    0.231
+103  required               Phantom     False      False    1.024    0.846
+104  required                Rattle      True      False    0.913    1.615
+105  required               Roundup     False       True    0.157    0.000
+106  required                 Usnea      True      False    1.417    2.385
+107  required                 Zorro      True       True    0.758    1.385
+108  grooming         JO-CE -> aBN1      True       True  129.300  175.833
+109  grooming         JO-CE -> aDN1      True       True  130.067  140.567
+110  grooming          JO-F -> aBN1     False       True    0.700    0.000
+111     ir94e   Ir94e + 20 Hz sugar      True       True    0.194    0.000
+112     ir94e  Ir94e + 100 Hz sugar     False      False    0.701    0.223
+Windows peak job counter: 4.536 GiB (can include refused allocations).
