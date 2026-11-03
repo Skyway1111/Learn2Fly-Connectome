@@ -61,6 +61,7 @@ class Model(NamedTuple):
     level: float
     light: str  # the solved light per DAN type, the outcome's declared entry
     preparation: Callable[[], contextlib.AbstractContextManager]  # the learning rows'
+    inputs: tuple[str, ...]  # the solved files it reads, bundled beside the run
 
 
 def declared() -> pd.DataFrame:
@@ -101,14 +102,16 @@ def configured(c: connectome.Connectome, model: str) -> Iterator[Model]:
     if model == "reference":
         sub, _, _ = kenyon.mushroom_body(c)
         yield Model(c, reflexes.PARAMS, c, sub, sub, benchmark.REST_LEVEL, teacher.NS_FILE,
-                    loop.hige_preparation)  # fmt: skip
+                    loop.hige_preparation, (teacher.NS_FILE,))  # fmt: skip
         return
     with baseline.stage(c, "result", NATIVE_ARM) as (full, sub, p):
         constants = pd.DataFrame(baseline.load_boundary()["constants"])
         brain = loop.apl_graph(baseline.boundary(kenyon.apl_split(full), constants), loop.APL_AT)
         yield Model(brain, p, full, sub, loop.apl_graph(sub, loop.APL_AT),
                     baseline.load_level()["level"], str(baseline.DIRECTORY / "20-ns.json"),
-                    contextlib.nullcontext)  # fmt: skip
+                    contextlib.nullcontext,
+                    tuple(str(f) for f in sorted(baseline.DIRECTORY.glob("20-*.json"))
+                          + sorted(baseline.DIRECTORY.glob(f"20-front-{NATIVE_ARM}-*.parquet"))))  # fmt: skip
 
 
 def gate(m: Model, seeds: int) -> dict[str, Row]:
@@ -299,6 +302,7 @@ def main(model: str, seeds: int, individuals: int, label: str | None) -> int:  #
                                                                  "rule": plasticity.rule_hash()})
         got, integrity = learned(m, individuals)
         rows |= got
+        inputs = m.inputs
     one = model_identity.digest({k: v for k, v in (brain | {"circuit": circuit}).items()
                                  if k != "revision"})  # fmt: skip
     print(f"\nmodel: scorecard={model} identity={one} brain graph={brain['graph']} "
@@ -321,7 +325,7 @@ def main(model: str, seeds: int, individuals: int, label: str | None) -> int:  #
     if log:
         sys.stdout = sys.__stdout__
         log.close()
-        files = [model_identity.archived_name(f) for f in (log.name, parquet)]
+        files = [model_identity.archived_name(f) for f in (log.name, parquet, *inputs)]
         print(model_identity.bundle(label, files, seeds).relative_to(model_identity.ROOT))
     return 0 if integrity_ok and (scored.verdict == "holds").all() else 1
 
