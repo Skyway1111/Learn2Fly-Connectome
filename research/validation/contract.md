@@ -68,6 +68,11 @@ Its learning rows run in Hige's preparation (`loop.hige_preparation`) at
 result stage, the offset-class arm. Its whole brain is the APL split, the membrane boundaries
 and APL-to-MBON 0.5 at the solved level, under `data/operating/20-ns.json`'s light. The run
 prints one `identity` digest over the brain's and the circuit's graph and rule hashes and the code.
+Identities hash paths under the repository root repo-relative. Before 2026-11-02 they held
+the `Learn2Fly/` checkout's absolute path: physiology-20's rules `d2ac2be5eeb66fd2` reproduces
+with that prefix and differs without it. Step 20's stored fingerprints were re-stamped
+(`93149c8b48e19292` to `eaada98ed37c087b` for the KC tables, `89ab6e772953fe14` to
+`670a88c85a4b543f` for the boundary) after `baseline.stage` verified each at the old path.
 
 The native whole-brain rows run inside step 20's stage, as `baseline --blocks scorecard` ran
 them. The KC native frame and the APL at the 15 MOhm loading control then hold for the whole

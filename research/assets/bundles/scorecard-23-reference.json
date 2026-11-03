@@ -1,0 +1,30 @@
+{
+ "label": "scorecard-23-reference",
+ "written": "2026-11-03T04:30:15+00:00",
+ "seeds": 6,
+ "files": {
+  "data/scorecard-23-reference.log": "26ca9224f8d2057ac551897a02da144511e06fb2d7dc4b846b29940a60d51ff1",
+  "data/scorecard-reference.parquet": "a8afb594feb1256395dcdc806703d321b04243cafd902b38dc0a297c8e991c11"
+ },
+ "identity": [
+  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=1eff67870f9a4fc1 rules=4d3fa5ae33b76ba4",
+  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=216ce13a27a6ae96 rules=9d4278ee70647105",
+  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=216ce13a27a6ae96 rules=f96a48bf98abbb5d",
+  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=a6f2bab28e88f2dc rules=f96a48bf98abbb5d",
+  "model: scorecard=reference identity=96a9532aa1f5475c brain graph=216ce13a27a6ae96 rules=9d4278ee70647105 circuit graph=8ef4f5e4e09b6d2e rules=87858305cbcc4a42",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/scorecard-23-reference.log": "data/scorecard-23-reference.log",
+  "data/scorecard-reference.parquet": "data/scorecard-reference.parquet"
+ }
+}

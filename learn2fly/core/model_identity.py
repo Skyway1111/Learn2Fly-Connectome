@@ -27,11 +27,14 @@ if TYPE_CHECKING:
     from learn2fly.core.connectome import Connectome
 
 ROOT = Path(__file__).resolve().parents[2]
+ROOT_POSIX = ROOT.as_posix() + "/"
 SOURCE = ROOT / "learn2fly"
 SUFFIXES = {".py", ".cu", ".cuh", ".h", ".cpp"}
 
 
 def _canonical(value: object) -> object:
+    if isinstance(value, str) and value.startswith(ROOT_POSIX):  # a checkout moves no identity
+        return value[len(ROOT_POSIX):]
     if isinstance(value, dict):
         return sorted((repr(k), _canonical(v)) for k, v in value.items())
     if isinstance(value, set):
