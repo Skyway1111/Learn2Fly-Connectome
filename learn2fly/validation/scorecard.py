@@ -123,14 +123,19 @@ def gate(m: Model, seeds: int) -> dict[str, Row]:
             measured.append(reflexes.measure(m.brain, m.p, seed))
         except OverflowError:  # a saturated run fails every check
             measured.append({})
+    # Shiu's model on MaleCNS holds or misses each row (contract.md, matched-arms.md): a row
+    # stands at or above it wherever he misses or the model holds.
+    shiu = declared().Comparison.str.extract(r"Shiu 2024 on MaleCNS, (holds|misses)")[0]
     out, failed = {}, 0
     for key, _, (low, high) in reflexes.CHECKS:
         values = np.array([got.get(key, np.nan) for got in measured], float)
         inside = int(((values >= low) & (values <= high)).sum())
         failed += seeds - inside
         median = float(np.nanmedian(values)) if np.isfinite(values).any() else np.nan
+        his = shiu.get(f"gate.{key}")
         out[f"gate.{key}"] = Row(median, f"median {median:.3g}, {inside}/{seeds} seeds in "
-                                 f"[{low:g}, {high:g}]", inside == seeds)  # fmt: skip
+                                 f"[{low:g}, {high:g}]", inside == seeds,
+                                 vs=None if pd.isna(his) else inside == seeds or his == "misses")  # fmt: skip
     print(f"gate: {failed} check failures summed over {seeds} seeds")
     return out
 

@@ -24,5 +24,6 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The completion contract](contract.md): grain, boundary, states, timescales, interventions, every scorecard row and the frozen [withheld set](withheld.json).
 - [Historical fits with structural rules](structural-fit.md).
 - [Taste propagation, ignition and transmitter correction](taste-path.md).
+- [Matched arms](matched-arms.md): Shiu's model against the reference on the held-out assays, step 24.
 
 [Research index](../README.md) · [Assets](../assets/README.md)

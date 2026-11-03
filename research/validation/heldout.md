@@ -93,6 +93,7 @@ identify the original training and initially unseen seeds.
 Shiu distinguishes Phantom and Tentacular's basal-inhibition problem from a neuropeptide
 explanation for Usnea. A generic background increase does not explain all three.
 If central baseline activity changes, any-spike activation needs comparison with its control.
+Shiu's model on this mapping, arm by arm against the reference, is in [matched arms](matched-arms.md).
 A forced output baseline cannot demonstrate suppression by network inputs.
 
 Water and sugar are unresolved in this afferent mapping. Do not fabricate a water subtype

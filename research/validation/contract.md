@@ -84,33 +84,34 @@ difference sits beside the candidate's declared changes, and 13B owns it.
 A row holds when its value meets its bound and stands at or above its comparison. For a score
 (balanced accuracy, Spearman, R2), at or above means at least the comparison's score. A bounded
 row stands at or above wherever the comparison model misses the same bound or the model holds
-it. A comparison not yet scored at the row's protocol reads pending, and step 24's matched arms
-score Shiu's model on the gate. Shiu's held-out column applies `heldout.score`'s rules to his
-published predictions (`heldout.shiu`). The screen's 0.829 counts either MN9 at 50 Hz, the
-required assay counts Supp Table 2's silencing ratios, grooming counts Supp Table 8's rates,
-whose JO-F to aBN1 1.23 Hz the any-spike rule calls a response against the paper's own call,
-and Ir94e keeps the paper's call because no tabulated rate sits at this set's sugar doses. An
-unsupported row is tallied apart and never passed. Exit 1 carries the scientific misses.
+it. A comparison not yet scored at the row's protocol reads pending. The gate's Shiu column is
+his model on MaleCNS at the gate's stimuli over six seeds ([matched arms](matched-arms.md)).
+Shiu's held-out column applies `heldout.score`'s rules to his published predictions
+(`heldout.shiu`). The screen's 0.829 counts either MN9 at 50 Hz, the required assay counts Supp
+Table 2's silencing ratios, grooming counts Supp Table 8's rates, whose JO-F to aBN1 1.23 Hz the
+any-spike rule calls a response against the paper's own call, and Ir94e keeps the paper's call
+because no tabulated rate sits at this set's sugar doses. An unsupported row is tallied apart and
+never passed. Exit 1 carries the scientific misses.
 
 ## Scored rows
 
 | ID | Modality | Boundary | State | Observable | Bound | Comparison | Source |
 |---|---|---|---|---|---|---|---|
-| `gate.rest_net_hz` | rest | no input | M | unforced network Hz | `reflexes.CHECKS`, every seed | Shiu 2024, pending | stability bound |
-| `gate.sugar_mn9` | taste | LB3 at 100 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024, pending | Shiu 2024 Fig 1 |
-| `gate.sugar_net_hz` | taste | LB3 at 100 Hz | M | unforced network Hz | `reflexes.CHECKS`, every seed | Shiu 2024, pending | stability bound |
-| `gate.sugar_gf` | taste | LB3 at 100 Hz | M | GF Hz | `reflexes.CHECKS`, every seed | Shiu 2024, pending | specificity bound |
-| `gate.bitter_margin` | taste | LB3 and LB1 at 100 Hz | M | MN9 under half its sugar-alone rate | `reflexes.CHECKS`, every seed | Shiu 2024, pending | Shiu 2024 Fig 3 |
-| `gate.bitter_mn9` | taste | LB1 at 100 Hz | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024, pending | Shiu 2024 Fig 3 |
-| `gate.weak_mn9` | taste | LB3 at 20 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024, pending | dose bound |
-| `gate.dose_margin` | taste | LB3 at 20 and 100 Hz | M | MN9 at 20 Hz under 0.9 of 100 Hz | `reflexes.CHECKS`, every seed | Shiu 2024, pending | dose bound |
+| `gate.rest_net_hz` | rest | no input | M | unforced network Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | stability bound |
+| `gate.sugar_mn9` | taste | LB3 at 100 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | Shiu 2024 Fig 1 |
+| `gate.sugar_net_hz` | taste | LB3 at 100 Hz | M | unforced network Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | stability bound |
+| `gate.sugar_gf` | taste | LB3 at 100 Hz | M | GF Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | specificity bound |
+| `gate.bitter_margin` | taste | LB3 and LB1 at 100 Hz | M | MN9 under half its sugar-alone rate | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | Shiu 2024 Fig 3 |
+| `gate.bitter_mn9` | taste | LB1 at 100 Hz | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | Shiu 2024 Fig 3 |
+| `gate.weak_mn9` | taste | LB3 at 20 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | dose bound |
+| `gate.dose_margin` | taste | LB3 at 20 and 100 Hz | M | MN9 at 20 Hz under 0.9 of 100 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | dose bound |
 | `gate.loom_gf_drive_mv` | vision | LC4 and LPLC2 encoder rates | P6 | encoder drive into GF, peak mV | `reflexes.CHECKS`, every seed | none named | Ache 2019 |
 | `gate.loom_gf_spikes` | vision | LC4 and LPLC2 encoder rates | P6 | GF spikes over the trial | `reflexes.CHECKS`, every seed | none named | Ache 2019 |
 | `gate.loom_gf_stray` | vision | LC4 and LPLC2 encoder rates | P6 | GF spikes outside `GF_WINDOW` | `reflexes.CHECKS`, every seed | none named | Ache 2019 |
 | `gate.loom_net_hz` | vision | LC4 and LPLC2 encoder rates | M | unforced network Hz | `reflexes.CHECKS`, every seed | none named | stability bound |
-| `gate.loom_mn9` | vision | LC4 and LPLC2 encoder rates | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024, pending | specificity bound |
-| `gate.quiet_return_hz` | taste | LB3 200 to 700 ms, then none | M | unforced Hz at 1.7 to 2 s less rest | `reflexes.CHECKS`, every seed | Shiu 2024, pending | return bound |
-| `gate.quiet_mn9` | taste | LB3 200 to 700 ms, then none | M | MN9 Hz at 1.7 to 2 s | `reflexes.CHECKS`, every seed | Shiu 2024, pending | return bound |
+| `gate.loom_mn9` | vision | LC4 and LPLC2 encoder rates | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | specificity bound |
+| `gate.quiet_return_hz` | taste | LB3 200 to 700 ms, then none | M | unforced Hz at 1.7 to 2 s less rest | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 0/6 | return bound |
+| `gate.quiet_mn9` | taste | LB3 200 to 700 ms, then none | M | MN9 Hz at 1.7 to 2 s | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | return bound |
 | `gate.odour_pn_inside` | olfaction | ethyl butyrate ORN rates | P7 | Bhandawat PN peaks inside the points' spread | `reflexes.CHECKS`, every seed | none named | Bhandawat 2007, Hallem 2006 |
 | `gate.odour_net_hz` | olfaction | ethyl butyrate ORN rates | M | unforced network Hz | `reflexes.CHECKS`, every seed | none named | stability bound |
 | `heldout.screen` | taste, behaviour | 99 SEZ types at 50 Hz, `driven` | P1 | any MN9 spike, balanced accuracy | none | Shiu 2024, 0.829 | Shiu 2024 Supp Table 3 |
@@ -179,7 +180,6 @@ scores them, and any earlier evaluation is recorded here with its identity.
 
 ## Open
 
-- Shiu's gate column is pending until step 24's arm runs his model at the gate's protocols.
 - The preparation states marked "not stated here" each wait on their source's methods.
 - The native and reference whole brains differ in the APL's resistance and the KC frame, beyond
   the candidate's declared changes (Identities).

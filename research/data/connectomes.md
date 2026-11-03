@@ -118,11 +118,17 @@ Activation and silencing assay sources. Protocol and mapping are in [held-out as
 |---|---|---|---|
 | supp_tables.xlsx | https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-024-07763-9/MediaObjects/41586_2024_7763_MOESM2_ESM.xlsx | 2,539,037 | Supplementary Tables 1-12, one sheet each. 1B sugar MN9 activation, 1C sugar silencing, 2 sugar-circuit predictions, 3 split-GAL4 screen with PER fraction, 7-8 grooming, 9A aversion PER counts, 10 the 164-prediction tally |
 | sez_neurons.pickle | https://github.com/philshiu/Drosophila_brain_model (git clone) | 5,114 | dict of 106 split-GAL4 type names to FlyWire v630 root ID lists |
+| 2023_03_23_connectivity_630_final.parquet | same clone, commit 91bdd1e | 86,630,944 | his v630 edge list, the columns of Connectivity_783.parquet; `matched.flywire("630")` |
+| 2023_03_23_completeness_630_final.csv | same clone | 3,057,611 | v630 root IDs in index order |
+| Completeness_783.csv | same clone | 3,327,347 | v783 root IDs in index order |
+| model.py, figures.ipynb | same clone | 11,900; 33,229 | his simulator and the populations `matched.protocol` reads from the notebook |
 
 ```sh
 mkdir -p data/shiu-2024 && cd data/shiu-2024
 curl -L -A "Mozilla/5.0" -o supp_tables.xlsx "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-024-07763-9/MediaObjects/41586_2024_7763_MOESM2_ESM.xlsx"
 git clone --depth 1 https://github.com/philshiu/Drosophila_brain_model && cp Drosophila_brain_model/sez_neurons.pickle . && rm -rf Drosophila_brain_model
+git clone https://github.com/philshiu/Drosophila_brain_model && git -C Drosophila_brain_model checkout 91bdd1e
+cp Drosophila_brain_model/{2023_03_23_*,Completeness_783.csv,model.py,figures.ipynb} . && rm -rf Drosophila_brain_model
 ```
 Reading the xlsx needs `openpyxl` (installed).
 

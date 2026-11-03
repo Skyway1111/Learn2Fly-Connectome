@@ -143,6 +143,16 @@ other assays without losing a gate, propagation or pharmacology row the referenc
 every `heldout.*` at or above Shiu's column, every `gate.*`, `loom.*`, `prop.*` and
 `pharm.picrotoxin` row the reference holds kept, and the gate's Shiu column scored by the arms.
 
+State, 2026-11-03 ([matched arms](research/validation/matched-arms.md)). The attribution is complete:
+graph and mapping cost 0.082, the protocol returns 0.071, the kernel against his code costs 0.12,
+and the 20 mV threshold the reference needs against ignition silences the relays. The gate's Shiu
+column is scored. No repair identity exists yet. Threshold, size power, inhibitory strength and
+adaptation each fail to open a window between silence and ignition, alone and crossed, and
+ignition under sugar starts in the SEZ premotor network the positives need. Shiu's own model on
+MaleCNS reads 0.818 on the screen and 0.417 on required, under his published column. Before the
+repair, decide whether that matched arm, rather than v630's published calls, is the criterion.
+The reference on his graph is not run.
+
 ### After 24, concurrently
 
 Steps 25 to 27 and the mushroom-body track run beside one another. Each keeps its own gate, and

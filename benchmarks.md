@@ -5,6 +5,13 @@ and kernel semantics they ran under are in the
 [simulation reference](docs/simulation/state-and-integration.md).
 Documentation changes do not constitute new performance measurements.
 
+Step 24, 2026-11-03. `matched.simulate`, Shiu's model in PyTorch at 32 trials a launch, runs
+Supp Table 3 on v630 (3,180 trial-seconds a frequency) in 797 s with the eager step. With the
+compiled step it runs his protocol on MaleCNS (3,480 trial-seconds) in 934 s, and the contract's
+six seeds (445 trial-seconds) in 74 s. An arm in `lif`'s kernel scores three held-out seeds in 72
+to 388 s, the current-limit arms in f64. These are campaign budgets beside another session's jobs,
+not controlled measurements. Logs: `data/matched-24/`.
+
 Step 14R, 2026-09-20. `feedback --blocks forks` runs ten configurations of five forks, two
 reads, two states and the light range, 24 reads of six individuals each with 66 teacher DAN
 cells probed over a 4,040 ms head, at 128 to 142 s per configuration on the kernel, 1,337 s

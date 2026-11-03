@@ -95,6 +95,21 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/shiu-2024/heldout.parquet](../../data/shiu-2024/heldout.parquet) | source/derived dataset | 5,653 |
 | [data/shiu-2024/sez_neurons.pickle](../../data/shiu-2024/sez_neurons.pickle) | saved study/model state | 5,114 |
 | [data/shiu-2024/supp_tables.xlsx](../../data/shiu-2024/supp_tables.xlsx) | source/derived dataset | 2,539,037 |
+| [data/matched-24\adaptation.log](../../data/matched-24\adaptation.log) | historical run record, step 24: adaptation against threshold | 1,920 |
+| [data/matched-24\contract.log](../../data/matched-24\contract.log) | historical run record, step 24: his model on MaleCNS, contract protocol, six seeds | 2,148 |
+| [data/matched-24\gate-shiu.parquet](../../data/matched-24\gate-shiu.parquet) | derived table, step 24: the gate's Shiu column per seed | 8,387 |
+| [data/matched-24\gate.log](../../data/matched-24\gate.log) | historical run record, step 24: the gate's Shiu column, six seeds | 1,912 |
+| [data/matched-24\his-contract.parquet](../../data/matched-24\his-contract.parquet) | derived table, step 24: his model, contract protocol, per condition and seed | 8,348 |
+| [data/matched-24\his.log](../../data/matched-24\his.log) | historical run record, step 24: his model on MaleCNS, his protocol | 6,534 |
+| [data/matched-24\inhibition.log](../../data/matched-24\inhibition.log) | historical run record, step 24: inhibitory strength against threshold | 13,991 |
+| [data/matched-24\ladder-singles.log](../../data/matched-24\ladder-singles.log) | historical run record, step 24: his recipe and the reference, one feature at a time | 44,040 |
+| [data/matched-24\mapping.parquet](../../data/matched-24\mapping.parquet) | derived table, step 24: two-hop drive onto MN9 per screen type, v630 and MaleCNS | 9,332 |
+| [data/matched-24\onset.log](../../data/matched-24\onset.log) | historical run record, step 24: where activity lives at four arms | 5,777 |
+| [data/matched-24\pathway-10.parquet](../../data/matched-24\pathway-10.parquet) | derived table, step 24: relay probes at the reference | 9,911 |
+| [data/matched-24\pathway-threshold-alpha.log](../../data/matched-24\pathway-threshold-alpha.log) | historical run record, step 24: relay probes, the threshold sweep and the size power | 15,198 |
+| [data/matched-24\table3.log](../../data/matched-24\table3.log) | historical run record, step 24: Supp Table 3 and 1A reproduced on v630 | 1,946 |
+| `data/matched-24/ladder-*.parquet`, 36 files | derived tables, step 24: one arm's mean held-out scores each | 180,269 |
+| `data/matched-24/`, the other 6 tables | derived tables, step 24: his protocol, no-reset and eager runs, his recipe's probes | 43,070 |
 | [learn2fly/build/build_heldout.py](../../learn2fly/build/build_heldout.py) | maintained builder/digitizer | 5,208 |
 | [learn2fly/build/build_propagation.py](../../learn2fly/build/build_propagation.py) | maintained builder/digitizer | 4,522 |
 | [research/assets/bundles/scorecard-23-reference.json](../../research/assets/bundles/scorecard-23-reference.json) | result bundle, step 23's scorecard log and table with the solved files it read | 1,790 |
