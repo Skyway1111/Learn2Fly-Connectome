@@ -91,7 +91,7 @@ neuron_df, conn_df = fetch_adjacencies(NC(status="Traced"), NC(status="Traced"),
 | proofread_connections_783.feather | https://zenodo.org/api/records/10676866/files/proofread_connections_783.feather/content | 852,022,274 | pre_pt_root_id, post_pt_root_id, neuropil, syn_count, gaba_avg, ach_avg, glut_avg, oct_avg, ser_avg, da_avg. No threshold |
 | flywire_synapses_783.feather | https://zenodo.org/api/records/10676866/files/flywire_synapses_783.feather/content | 9,492,998,242 | all synapses |
 | proofread_root_ids_783.npy | https://zenodo.org/api/records/10676866/files/proofread_root_ids_783.npy/content | 1,114,168 | proofread root IDs |
-| Supplemental_file1_neuron_annotations.tsv | https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv | 31,718,505 | root_id, flow, super_class, cell_class, cell_type, hemibrain_type, hemilineage, top_nt, side, nerve, more |
+| Supplemental_file1_neuron_annotations.tsv | https://raw.githubusercontent.com/flyconnectome/flywire_annotations/17fc57722002e1a7d38cdd0c89ac382bf92718da/supplemental_files/Supplemental_file1_neuron_annotations.tsv | 31,718,505 | root_id, flow, super_class, cell_class, cell_type, hemibrain_type, hemilineage, top_nt, side, nerve, more. Pinned at the 2026-05-04 commit the graph invariants use; `main` from 2026-09-29 signs 1,374 neurons, not 1,381, and 9 differently |
 | Connectivity_783.parquet | https://github.com/philshiu/Drosophila_brain_model (git clone, 100,804,642 bytes, commit 91bdd1e) | 100,804,642 | Presynaptic_ID, Postsynaptic_ID, Presynaptic_Index, Postsynaptic_Index, Connectivity, Excitatory, Excitatory x Connectivity. Shiu 2024 v783 edge list, 15,091,983 edges down to 1 synapse, 54.5M synapses. `fit.py` reads it from data/flywire-v783/ for the anatomical gain |
 
 Minimal download, about 55 MB. Add connections_no_threshold.csv.gz (212 MB) for the unthresholded list.
@@ -99,7 +99,7 @@ Minimal download, about 55 MB. Add connections_no_threshold.csv.gz (212 MB) for 
 B=https://storage.googleapis.com/flywire-data/codex/data/fafb/783
 mkdir -p data/flywire-v783 && cd data/flywire-v783
 curl -LO $B/neurons.csv.gz -LO $B/classification.csv.gz -LO $B/connections.csv.gz
-curl -LO https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv
+curl -LO https://raw.githubusercontent.com/flyconnectome/flywire_annotations/17fc57722002e1a7d38cdd0c89ac382bf92718da/supplemental_files/Supplemental_file1_neuron_annotations.tsv
 git clone --depth 1 https://github.com/philshiu/Drosophila_brain_model && cp Drosophila_brain_model/Connectivity_783.parquet . && rm -rf Drosophila_brain_model
 ```
 ```python
@@ -194,7 +194,7 @@ manuscripts, whose PMC page text is the fallback. eLife serves `https://elifesci
 
 ```sh
 mkdir -p data/hallem-2006 && cd data/hallem-2006
-for f in $(curl -s https://api.github.com/repos/ropensci/DoOR.data/git/trees/master?recursive=1 | python -c "import json,sys; print(' '.join(x['path'].split('/')[-1] for x in json.load(sys.stdin)['tree'] if x['path'].startswith('data/Or')))"); do curl -sLO https://raw.githubusercontent.com/ropensci/DoOR.data/master/data/$f; done
+for f in $(curl -s https://api.github.com/repos/ropensci/DoOR.data/git/trees/master?recursive=1 | python -c "import json,sys; print(' '.join(x['path'].split('/')[-1] for x in json.load(sys.stdin)['tree'] if x['path'].startswith('data/Or')))") door_response_matrix.csv door_mappings.csv; do curl -sLO https://raw.githubusercontent.com/ropensci/DoOR.data/master/data/$f; done  # kenyon.py reads the two door_ files
 curl -s https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4766438/fullTextXML -o munch-2016.xml
 ```
 

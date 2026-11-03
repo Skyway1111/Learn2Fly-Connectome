@@ -107,6 +107,22 @@ The [asset catalog](../../research/assets/README.md) connects each builder to it
 figures, local paper files, derived tables, and overlays. Source figures are observations;
 digitized approximations and model-generated plots have different evidence roles.
 
+### Restoring data
+
+An empty `data/` comes back in this order. `data/papers/` has no single download: copy a saved
+one (on 2026-11-02 it came from Learn2Fly's own `data/papers/`). Fetch the sources in
+[connectome sources](../../research/data/connectomes.md). Run `build_graph` without
+`core.limited`, since its edge feather peaks above the 8 GiB job cap, and check its counts against
+the graph invariants. Run the builders above with `build_odour` before `build_spontaneous`, which
+reads `odour.parquet`, and with `data/bhandawat-2007/` created first; OSF answers
+`build_propagation` with 502 at times, so retry. Then copy every bundle's small files from
+`research/assets/bundles/<label>/data/` back under `data/`, newest bundle last, each checked
+against its manifest's digest: step 20's `data/operating/`, the reports' tables and their logs.
+`mb-synapses.parquet` needs the 2.97 GB traced-only synapse-partner feather and
+`build_mb_synapses`, and `build_polarity` Currier's 3.5 GB responses. Files no bundle copied,
+such as `learning-rest.json`, tables and arrays over 256 KB and `fit.db`, return only by rerunning
+what wrote them; `setpoint.frozen` rebuilds a KC threshold table from its bundled parquet.
+
 ## Benchmark reports
 
 | Command | Report |
