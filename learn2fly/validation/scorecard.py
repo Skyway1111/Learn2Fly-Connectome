@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import gc
 import hashlib
 import json
 import re
@@ -106,8 +107,8 @@ def configured(c: connectome.Connectome, model: str) -> Iterator[Model]:
         return
     with baseline.stage(c, "result", NATIVE_ARM) as (full, sub, p):
         constants = pd.DataFrame(baseline.load_boundary()["constants"])
-        brain = loop.apl_graph(baseline.boundary(kenyon.apl_split(full), constants), loop.APL_AT)
-        yield Model(brain, p, full, sub, loop.apl_graph(sub, loop.APL_AT),
+        yield Model(loop.apl_graph(baseline.boundary(kenyon.apl_split(full), constants), loop.APL_AT),
+                    p, full, sub, loop.apl_graph(sub, loop.APL_AT),
                     baseline.load_level()["level"], str(baseline.DIRECTORY / "20-ns.json"),
                     contextlib.nullcontext,
                     tuple(str(f) for f in sorted(baseline.DIRECTORY.glob("20-*.json"))
@@ -298,6 +299,9 @@ def main(model: str, seeds: int, individuals: int, label: str | None) -> int:  #
                       lambda: causal(m, seeds)):  # fmt: skip
             rows |= block()
             parallel.release_gpu_cache()
+        m = m._replace(brain=None)  # the stream's rasters need the whole brain's memory
+        gc.collect()
+        parallel.release_gpu_cache()
         circuit = model_identity.identity(m.sub, m.p, settings={"level": m.level,
                                                                  "rule": plasticity.rule_hash()})
         got, integrity = learned(m, individuals)

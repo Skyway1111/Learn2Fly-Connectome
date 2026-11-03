@@ -1,17 +1,18 @@
 {
  "label": "scorecard-23-reference",
- "written": "2026-11-03T04:30:15+00:00",
+ "written": "2026-11-03T05:32:44+00:00",
  "seeds": 6,
  "files": {
-  "data/scorecard-23-reference.log": "26ca9224f8d2057ac551897a02da144511e06fb2d7dc4b846b29940a60d51ff1",
-  "data/scorecard-reference.parquet": "a8afb594feb1256395dcdc806703d321b04243cafd902b38dc0a297c8e991c11"
+  "data/scorecard-23-reference.log": "60ebf7a58ebbccc7c15f55bdac0d7554d355525c33a34a181c905b3dafee04f3",
+  "data/scorecard-reference.parquet": "74edf261ab04781488f4e7123cfff900101791d00918f589d3d91ce0b65175dc",
+  "data/teacher-14-ns.json": "f49bc9933116b917ded3df8aff060fc0299ed7dd43811a54da42f40d96f89923"
  },
  "identity": [
-  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=1eff67870f9a4fc1 rules=4d3fa5ae33b76ba4",
-  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=216ce13a27a6ae96 rules=9d4278ee70647105",
-  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=216ce13a27a6ae96 rules=f96a48bf98abbb5d",
-  "model: revision=11264697ba6aed097404705de2e472fb83070b8d code=079b2e92bda733d1 graph=a6f2bab28e88f2dc rules=f96a48bf98abbb5d",
-  "model: scorecard=reference identity=96a9532aa1f5475c brain graph=216ce13a27a6ae96 rules=9d4278ee70647105 circuit graph=8ef4f5e4e09b6d2e rules=87858305cbcc4a42",
+  "model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=1eff67870f9a4fc1 rules=3dff136ffc6d39c6",
+  "model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=216ce13a27a6ae96 rules=2a558dc44155d927",
+  "model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=216ce13a27a6ae96 rules=dadeeeaf51299a0e",
+  "model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=a6f2bab28e88f2dc rules=dadeeeaf51299a0e",
+  "model: scorecard=reference identity=f3a8063f58c8dba7 brain graph=216ce13a27a6ae96 rules=2a558dc44155d927 circuit graph=8ef4f5e4e09b6d2e rules=e2130c4c45589e9f",
   "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
  ],
  "environment": {
@@ -25,6 +26,7 @@
  },
  "archived": {
   "data/scorecard-23-reference.log": "data/scorecard-23-reference.log",
-  "data/scorecard-reference.parquet": "data/scorecard-reference.parquet"
+  "data/scorecard-reference.parquet": "data/scorecard-reference.parquet",
+  "data/teacher-14-ns.json": "data/teacher-14-ns.json"
  }
 }
