@@ -1,5 +1,5 @@
 contract: 60 rows declared; withheld set 0de8d1ba1c104edb, intact
-model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=216ce13a27a6ae96 rules=2a558dc44155d927
+model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=216ce13a27a6ae96 rules=2a558dc44155d927
 PARAMS: Params(gain=0.0565, inh_ratio=1.0, dt=0.1, v_rest=-52.0, v_th=-32.0, v_reset=-52.0, tau_m=20.0, tau_s=5.0, refractory=2.2, delay=1.8, refractory_input='drop', release=0.0, tau_rec=1000.0, operating=None)
 input resistance: 12 recorded families (lif.R_IN) read their recording; every other cell R_X_N / input synapses at the geometric mean R x N 4294.6348 GOhm.syn (4294.63 pinned), RMS log10 error 0.313
   GF             75 MOhm at    18368 input synapses, R x N 1377.56 GOhm.syn
@@ -23,10 +23,10 @@ gate: 17 check failures summed over 6 seeds
   held-out seed 3 wrong: diatom (0.00), sink_sync (0.00), G2N_1 (0.00), clavicle (0.00), Fdg (0.00), bract (0.00), rattle (0.00), FMIn (0.00), marge (0.00), phantom (0.00), tentacular (0.00), usnea (0.00), Rattle (0.94), Roundup (0.51), Usnea (0.99), Zorro (0.97), JO-F -> aBN1 (12.00), Ir94e + 20 Hz sugar (nan)
   held-out seed 4 wrong: diatom (0.00), sink_sync (0.00), G2N_1 (0.00), clavicle (0.00), Fdg (0.00), bract (0.00), rattle (0.00), FMIn (0.00), marge (0.00), phantom (0.00), tentacular (0.00), usnea (0.00), FMIn (0.87), Rattle (1.05), Roundup (0.62), Usnea (1.05), Zorro (1.07), JO-F -> aBN1 (28.00), Ir94e + 20 Hz sugar (nan)
   held-out seed 5 wrong: diatom (0.00), sink_sync (0.00), G2N_1 (0.00), clavicle (0.00), Fdg (0.00), bract (0.00), rattle (0.00), FMIn (0.00), marge (0.00), phantom (0.00), tentacular (0.00), usnea (0.00), Rattle (0.97), Roundup (0.63), Usnea (1.17), Zorro (1.00), JO-F -> aBN1 (48.00), Ir94e + 20 Hz sugar (nan)
-model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=216ce13a27a6ae96 rules=dadeeeaf51299a0e
-model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=a6f2bab28e88f2dc rules=dadeeeaf51299a0e
+model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=216ce13a27a6ae96 rules=dadeeeaf51299a0e
+model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=a6f2bab28e88f2dc rules=dadeeeaf51299a0e
 Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
-model: revision=5a1561d2d54fab8359821f55a917a29eca5ccb48 code=42cce517d5a64c5d graph=1eff67870f9a4fc1 rules=3dff136ffc6d39c6
+model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=1eff67870f9a4fc1 rules=3dff136ffc6d39c6
 rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
 
 the readout, light: naive mean and SD of each type's evoked spikes over 25 odours and 12 individuals, {'MBON05': 4.13, 'MBON11': 17.623333333333335} and {'MBON05': 2.331929024775117, 'MBON11': 9.197287055766834}; d's centre -0.000, scale 1.266
@@ -271,10 +271,10 @@ live minus twin on the tests, light: the reward's window under the cue alone:
   load 15 acquired    0.0    0.0    0.0    0.0     0.0     0.0
   load 16 acquired    0.0    0.0    0.0    0.0     0.0     0.0
   final               0.0    0.0    0.0    0.0     0.0     0.0
-light: wall 540s
+light: wall 541s
 the light as delivered on the reward's pairings, live individuals, spikes per cell: PAM07 first pulse 15.32, per pulse 15.47, PAM08 first pulse 15.16, per pulse 15.04; calibrated to 16.2 on the first pulse
 
-model: scorecard=reference identity=f3a8063f58c8dba7 brain graph=216ce13a27a6ae96 rules=2a558dc44155d927 circuit graph=8ef4f5e4e09b6d2e rules=e2130c4c45589e9f
+model: scorecard=reference identity=173dcd194c7fa7e3 brain graph=216ce13a27a6ae96 rules=2a558dc44155d927 circuit graph=8ef4f5e4e09b6d2e rules=e2130c4c45589e9f
 
   row                        verdict  value                                         comparison  at or above
   gate.rest_net_hz             holds  median 0.0056, 6/6 seeds in [-inf, 10]                               
@@ -351,5 +351,5 @@ model: scorecard=reference identity=f3a8063f58c8dba7 brain graph=216ce13a27a6ae9
   MISS : light: output, every stream odour's naive MBON05 evoked spikes at least 1, the least 0.25
   holds: light: output, every stream odour's naive MBON11 evoked spikes at least 1, the least 4.17
 
-reference: 27/44 scored rows hold, 16 unsupported; at or above the comparison on 15/22; identity f3a8063f58c8dba7
-935s
+reference: 27/44 scored rows hold, 16 unsupported; at or above the comparison on 15/22; identity 173dcd194c7fa7e3
+930s

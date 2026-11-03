@@ -1,0 +1,58 @@
+{
+ "label": "scorecard-23-native",
+ "written": "2026-11-03T06:47:25+00:00",
+ "seeds": 6,
+ "files": {
+  "data/scorecard-23-native.log": "9deb08784052db168b4c8ea2f1ed1fd17f3be30587384306fea2c8b8454d9fba",
+  "data/scorecard-native.parquet": "81fc533ee73eafe394d2bb78af27fce96cdc539da20dfc76463a4db704ab06b4",
+  "data/operating/20-apl.json": "b383164aa72ac91ad5eede62bf3d29f55c10808ded2c03f3507a01fdeaa6218d",
+  "data/operating/20-boundary-before-level.json": "9190d88f537aaedca28df7cbc9f06f0bda6ad42c935917aef29428d95ec5da80",
+  "data/operating/20-boundary.json": "d05334fe0cbc4107ca91003b79cd50837f29c90775a418ee7a71fc525a666bc2",
+  "data/operating/20-burst-first.json": "503dc107e46c99d46c9f5b729aef5123fa358e3b4482c22d8e0ec15dea495865",
+  "data/operating/20-front-offset-class-39ef608325be6bd0-g0.0565.json": "f3942c88e04634da8e742d53504b74d3da5ca704226dda36dc9a35d2dddc9a80",
+  "data/operating/20-front-offset-uniform-39ef608325be6bd0-g0.0565.json": "c9af8728033add840eae5279ecefa3730ca3f8bd4976405662b12a85cb6b425f",
+  "data/operating/20-front-scale-class-39ef608325be6bd0-g0.0565.json": "23cd8aa1ea7fe6aac8699a99cc33be848f6878303c74694b321c1d44b603a991",
+  "data/operating/20-front-scale-uniform-39ef608325be6bd0-g0.0565.json": "f4993da8a22ec1b62d3f52ff49d57667bf1bdc2ca062fc083a4bd82125edfb5d",
+  "data/operating/20-level.json": "2d59f42f6477b718413ced12c8d0f171e98683d090c04b76b5706a296f94cce5",
+  "data/operating/20-ns-pre-online.json": "71411964be8f1af5fee0765aecfef256aab1e6e04d65f63ad1a8432009b0f9d0",
+  "data/operating/20-ns.json": "71411964be8f1af5fee0765aecfef256aab1e6e04d65f63ad1a8432009b0f9d0",
+  "data/operating/20-rest.json": "8eaba6b6ccd58c9d3a87357bf72b82f4166c750ba92e556bdfda014b1a6038a0",
+  "data/operating/20-reviewer-ensemble.json": "a86cbafe034421b2a1ca0ac150f625643bda38e71685178c8f38e324fb514af7",
+  "data/operating/20-front-offset-class-39ef608325be6bd0-g0.0565.parquet": "bda3d015c5ba6db75fabcecef329b40fd4b43e3ddc478ec23cfa8595dfd7e27a"
+ },
+ "identity": [
+  "model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=3f10ed842eb28cd2 rules=0b1d101510b1321e",
+  "model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=3f10ed842eb28cd2 rules=e84230339fb91b09",
+  "model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=73e317dae24623d8 rules=0b1d101510b1321e",
+  "model: revision=074e008d27d788a0608cf473292ef85c101d0f9e code=82e682ec28e0b4c7 graph=80d3235f83c14b64 rules=bb13df58dea921e9",
+  "model: scorecard=native identity=d5b7c2971eb1750a brain graph=3f10ed842eb28cd2 rules=e84230339fb91b09 circuit graph=5deffaac3caf0a64 rules=8e4214708c8dcdf3",
+  "rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}"
+ ],
+ "environment": {
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "numpy": "2.4.3",
+  "numba": "0.64.0",
+  "pandas": "3.0.1",
+  "torch": "2.11.0+cu128",
+  "brian2": "2.10.1"
+ },
+ "archived": {
+  "data/scorecard-23-native.log": "data/scorecard-23-native.log",
+  "data/scorecard-native.parquet": "data/scorecard-native.parquet",
+  "data/operating/20-apl.json": "data/operating/20-apl.json",
+  "data/operating/20-boundary-before-level.json": "data/operating/20-boundary-before-level.json",
+  "data/operating/20-boundary.json": "data/operating/20-boundary.json",
+  "data/operating/20-burst-first.json": "data/operating/20-burst-first.json",
+  "data/operating/20-front-offset-class-39ef608325be6bd0-g0.0565.json": "data/operating/20-front-offset-class-39ef608325be6bd0-g0.0565.json",
+  "data/operating/20-front-offset-uniform-39ef608325be6bd0-g0.0565.json": "data/operating/20-front-offset-uniform-39ef608325be6bd0-g0.0565.json",
+  "data/operating/20-front-scale-class-39ef608325be6bd0-g0.0565.json": "data/operating/20-front-scale-class-39ef608325be6bd0-g0.0565.json",
+  "data/operating/20-front-scale-uniform-39ef608325be6bd0-g0.0565.json": "data/operating/20-front-scale-uniform-39ef608325be6bd0-g0.0565.json",
+  "data/operating/20-level.json": "data/operating/20-level.json",
+  "data/operating/20-ns-pre-online.json": "data/operating/20-ns-pre-online.json",
+  "data/operating/20-ns.json": "data/operating/20-ns.json",
+  "data/operating/20-rest.json": "data/operating/20-rest.json",
+  "data/operating/20-reviewer-ensemble.json": "data/operating/20-reviewer-ensemble.json",
+  "data/operating/20-front-offset-class-39ef608325be6bd0-g0.0565.parquet": "data/operating/20-front-offset-class-39ef608325be6bd0-g0.0565.parquet"
+ }
+}

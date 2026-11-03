@@ -183,3 +183,8 @@ scores them, and any earlier evaluation is recorded here with its identity.
 - The preparation states marked "not stated here" each wait on their source's methods.
 - The native and reference whole brains differ in the APL's resistance and the KC frame, beyond
   the candidate's declared changes (Identities).
+- A ratio row of A reads over acquisition, so it holds vacuously where acquisition's interval
+  contains zero: the native candidate's `learn.sparing`, `learn.reversed` and `learn.return`.
+  16A owns the learning rows' evidence; the verdict rule is unchanged after seeing it.
+- The reference's light was solved before DPM's GABA override and delivers about one spike
+  under its first-pulse calibration; the native light delivers 16.61 per pulse, outside 0.5.

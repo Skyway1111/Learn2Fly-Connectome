@@ -97,3 +97,7 @@ The maintained builders and scientific interpretation are linked from the [catal
 | [data/shiu-2024/supp_tables.xlsx](../../data/shiu-2024/supp_tables.xlsx) | source/derived dataset | 2,539,037 |
 | [learn2fly/build/build_heldout.py](../../learn2fly/build/build_heldout.py) | maintained builder/digitizer | 5,208 |
 | [learn2fly/build/build_propagation.py](../../learn2fly/build/build_propagation.py) | maintained builder/digitizer | 4,522 |
+| [research/assets/bundles/scorecard-23-reference.json](../../research/assets/bundles/scorecard-23-reference.json) | result bundle, step 23's scorecard log and table with the solved files it read | 1,790 |
+| [research/assets/bundles/scorecard-23-native.json](../../research/assets/bundles/scorecard-23-native.json) | result bundle, step 23's scorecard log and table with the solved files it read | 4,667 |
+| [research/validation/contract.md](../../research/validation/contract.md) | the completion contract's declared rows, read by `scorecard.py` | 17,185 |
+| [research/validation/withheld.json](../../research/validation/withheld.json) | the frozen withheld set, its digest declared in the contract | 2,716 |

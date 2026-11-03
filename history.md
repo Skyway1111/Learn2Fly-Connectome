@@ -177,3 +177,26 @@ rule, -0.629 of the resting strength, and the 1 min reminders contract the contr
 to 0.00021 on every draw. Every unchanged block reproduces the archived log to the digit. The
 cascade is sized on three accounts and holds one variable per unit at the rule's independent
 adaptive state. Every bundle's small files are archived beside its manifest.
+
+## Step 23. The completion contract and the scorecard. Complete, 2026-11-03
+
+Recorded in [the contract](research/validation/contract.md) and
+[status](research/validation/status.md#latest-scorecard), bundles `scorecard-23-reference` and
+`scorecard-23-native`. The contract declares the grain, the sensory and motor boundary, nine
+preparation states, the timescales and the intervention set, with 44 scored rows and 16
+unsupported, each naming its missing operation and step. `python -m learn2fly.validation.scorecard`
+reads the rows from the record and runs every scored one at one identity, and each later step's
+acceptance names its rows. Shiu's published predictions, scored by `heldout.score`'s rules, are
+the held-out column: screen 0.829, required 0.583, grooming 0.500 and Ir94e the paper's own call.
+The synapse-count model is propagation's comparison. The withheld set is frozen by canonical
+hash. It holds five sugar responses no fit or report read and a salted-hash rule that withholds
+a quarter of every later source.
+
+The reference holds 27 of 44 rows and stands at or above its comparison on 15 of 22. The native
+candidate holds 25 and 12. Both identities reproduce step 20's whole-brain logs, and the native
+stream reproduces its record to the digit. New beside them: the reference's first stream under
+DPM's GABA acquires but neither discriminates nor spares, six seeds put the required assay under
+Shiu's 0.583, and the native candidate's ratio rows hold over an acquisition that does not.
+Moving the repository from `Learn2Fly/` had staled step 20's frozen tables, since every rules
+hash digested the checkout's absolute path. Identities now hash repo-relative paths, and step
+20's fingerprints were re-stamped after each verified at the old path ([traps](TRAPS.md)).

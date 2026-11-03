@@ -57,8 +57,8 @@ The [evidence conventions](research/methods/evidence.md) hold each in full. A ro
 meet one says so in its verdict.
 
 - Every step reruns the scorecard at its model identity,
-  `python -m learn2fly.validation.scorecard --model <identity> --bundle <label>`, about 25 minutes
-  at the reference. A step that lowers a row names the row and the reason. No step reads the
+  `python -m learn2fly.validation.scorecard --model <identity> --bundle <label>`, 16 minutes at
+  the reference and 46 at the native candidate. A step that lowers a row names the row and the reason. No step reads the
   withheld set.
 - Interventions are operations on mechanisms. A comparison whose operation the model lacks is
   `learning.UNSUPPORTED`, tallied apart and never a number a wrong mechanism can pass.
@@ -331,7 +331,7 @@ evidence, not a substitute for a circuit's physiological tests.
 - 13B, reconstruction returns. Step 20's native candidate loses propagation accuracy and
   correlation and censors every recorded drug pair. Keep its boundary and pharmacology
   assumptions explicit beside the reference; the
-  [combined scorecard](research/validation/status.md#latest-combined-physiology-record) owns the
+  [combined scorecard](research/validation/status.md#latest-scorecard) owns the
   return columns. Work through central-complex resting activity, then LgAG1, WG4, FR1 and the
   other unresolved loops, on receptor atlases as priors with uncertain routes kept explicit. A
   stated zero is an exclusion assumption. PN measurement, glomerulus-specific ORN transmission,

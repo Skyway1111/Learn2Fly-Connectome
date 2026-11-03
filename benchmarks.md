@@ -121,6 +121,12 @@ The 13A scorecard takes 310 s at 7.340 GiB. The native scorecard, including its 
 six-seed held-out evaluation, takes 1,292.46 s at 7.650 GiB. The standalone six-seed held-out
 run takes 150.50 s including startup, at 6.603 GiB. Logs: `data/physiology-20-candidate.log`,
 `data/baseline-20-scorecard.log`, and `data/heldout-20.log`. These distinct workloads are not speedups.
+Step 23's scorecard runs every contract row in one process: the reference in 930 s at
+7.363 GiB, its stream 541 s of that, and the native candidate in 2,758 s at 7.878 GiB, its
+stream 1,589 s (`data/scorecard-23-*.log`). Its six-seed held-out and stream are additions, not
+regressions. The native stream exceeded the 8 GiB job until the whole brain was released before
+it. Another session's four 8 GiB Lean REPLs exhausted system commit during two earlier attempts,
+a refusal outside the job cap.
 Reference teaching launch validation takes 32 s at 4.219 GiB: 10 ms and device hold,
 while 50 ms misses dose and spike bounds, `data/teaching-20-launch.log`.
 The complete 476-test suite passes in 649.79 s at 7.001 GiB, with 28 Brian2 dependency

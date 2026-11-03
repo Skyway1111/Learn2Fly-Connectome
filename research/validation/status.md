@@ -44,52 +44,59 @@ range, and limits; step 2 reproduced the graph and rule hashes before its rule e
 step-2 fit, interval scans, receptor arms, and Hige transfers are the
 [timing rule](../learning/timing-rule.md), `data/learning-step2.log`.
 
-## Latest combined physiology record
+## Latest scorecard
 
-All three step-20 scorecards run at source hash `dc17bc520625b062`.
-Evidence: [reference](../../data/physiology-20.log),
-[13A candidate](../../data/physiology-20-candidate.log),
-[native candidate](../../data/baseline-20-scorecard.log), and
-[six-seed held-out assays](../../data/heldout-20.log). Each log prints its graph and rule identities.
-The reference retains the default operating parameters with the sourced DPM correction.
-The 13A candidate changes KC-to-MBON level to 6.381 and APL-to-MBON strength to 0.5.
+Step 23's scorecard runs every row of [the contract](contract.md) at one identity:
+`python -m learn2fly.validation.scorecard --model reference|native --bundle <label>`, bundles
+`scorecard-23-reference` (identity `173dcd194c7fa7e3`) and `scorecard-23-native` (identity `d5b7c2971eb1750a`),
+code `82e682ec28e0b4c7`. The gate, held-out assays and propagation run on six seeds, the waveform on 24,
+and 19A's stream under the light on twelve individuals. Each verdict reads the row's bound and
+its comparison ([verdicts](contract.md#verdicts)).
 
-| Measurement | Historical step 14 | Current reference | 13A candidate | Native candidate |
-|---|---:|---:|---:|---:|
-| Failed gate checks, summed across six seeds | 17 | 17 | 17 | 14 |
-| Shiu held-out balanced accuracy, three seeds | 0.522 | 0.530 | 0.530 | 0.524 |
-| GF waveform R2, r/v 40 | 0.52 | 0.52 | 0.52 | 0.527 |
-| LC4 decay, ms, recorded reference 9 | 10 | 10 | 10 | 10 |
-| Propagation balanced accuracy | 0.723 | 0.723 | 0.723 | 0.699 |
-| Propagation Spearman correlation | 0.529 | 0.529 | 0.529 | 0.497 |
-| IS-P misses | 3 | 3 | 3 | 3 |
-| Picrotoxin recorded pairs censored | 6 | 6 | 6 | 13 |
-| E-PG/P-EN2 train ignition | 0% / 0% | 0% / 0% | 0% / 0% | 0% / 0% |
+| Row | Reference | Native candidate | Comparison |
+|---|---:|---:|---:|
+| Scored rows holding, of 44; 16 unsupported | 27 | 25 | |
+| At or above the comparison, of 22 | 15 | 12 | |
+| `gate.*` failures summed over six seeds | 17 | 14 | |
+| `heldout.screen` | 0.538 | 0.538 | Shiu 0.829 |
+| `heldout.required` | 0.569 | 0.569 | 0.583 |
+| `heldout.grooming` | 0.500 | 0.583 | 0.500 |
+| `heldout.ir94e` | 0.500 | 0.500 | 1.000, the paper's call |
+| `heldout.mean` | 0.527 | 0.548 | 0.728 |
+| `loom.gf_r2`, r/v 40 | 0.519 | 0.527 | Ache's components 0.83 |
+| `loom.lc4_decay`, ms against 9 recorded | 10, z +0.6 | 10, z +1.1 | |
+| `prop.ba` | 0.723 | 0.699 | synapse count 0.589 |
+| `prop.rho` | 0.529 | 0.497 | 0.496 |
+| `prop.is_p` misses | 3 | 3 | |
+| `pharm.picrotoxin`, censored of 13 recorded pairs | 6 | 13 | |
+| `prop.ignite_epg`, `prop.ignite_pen2` | 0%, 0% | 0%, 0% | |
+| `learn.acquisition` | +0.614 [+0.381, +0.875] | +0.060 [-0.040, +0.164] | Springer 0.076, 0.058 |
+| `learn.discrimination` | +0.085 [-0.190, +0.367] | -0.196 [-0.351, -0.054] | |
+| `learn.*` rows holding, of 14 | 8 | 5 | |
 
-The current held-out set has 113 conditions after removing Fdg's contested required row.
-The reference reads 0.530 on five seeds and 0.510 on one, mean approximately 0.527.
-On the screen alone it reads 0.538, MN9 silent under 12 of 13 positives, where Shiu's
-published predictions read 0.829 ([held-out](heldout.md)); step 24 owns the regression.
-Historical comparisons include that mapping change; the higher three-seed mean does not
-isolate a DPM effect. Propagation's four-run batches allow 20 million spikes per run,
-above historical batch-dependent ceilings. Changed censored responses alone cannot establish
-improved stability. The thirteen recorded drug pairs retain their observations and seeds.
+Every whole-brain value reproduces step 20's logs at both identities (`data/physiology-20.log`,
+`data/baseline-20-scorecard.log`, `data/heldout-20.log`), and the native stream reproduces
+`baseline-20-result-light` to the digit. The 13A candidate's whole-brain columns equalled the
+reference's there, and the historical step-14 reference read 17 gate failures, 0.522 held-out on
+three seeds and propagation 0.723 and 0.529. Those logs remain the historical record.
 
-The native candidate uses E 27.5, the calyx APL split, the frozen offset-class thresholds,
-and signed membrane boundaries. Its six-seed held-out mean is 0.54781. Propagation accuracy
-and correlation fall, and every recorded drug pair censors. These regressions keep it an
-explicit candidate. The inhibitory residuals' GABA pharmacology is assumed, not identified.
-This transfers frozen parameters under historical whole-brain inputs, which omit the learning
-protocol's KC tonic. It does not validate the bounded circuit's native resting state globally;
-[the operating-point record](../mushroom-body/operating-points.md) holds the matched-context control.
+The reference's 17 gate failures are six weak-sugar, six odour-PN-peak, one network-return and
+four MN9-return failures; 13 of 17 checks hold on every seed. The native candidate holds the
+network return and fails MN9's return on two seeds. Six seeds of the required assay read 0.569,
+under Shiu's 0.583 on the same rule, where three read 0.583: one seed misses FMIn.
 
-The reference's 17 failures are six weak-sugar failures, six odor-PN-peak failures, one network-return
-failure, and four MN9-return failures. Four distinct checks fail at least once, so 13 of
-17 checks pass on every seed. This is not 17 failures in a single trial.
+The reference's stream is its first under DPM's GABA. It acquires, +0.614, and neither
+discriminates nor spares. The light, solved before the override, delivers 15.2 to 15.3 spikes on
+the reward types' first pulse against the 16.2 it was solved to, and 15.84 per pulse over the
+stream, within its bound. The native light delivers 16.61, outside it. The native candidate's
+sparing, reversal and return hold over an acquisition whose interval contains zero, so they are
+not retention evidence ([contract](contract.md#open)).
 
-The reference graph supports low unstimulated network activity and strong-sugar MN9 activation.
-It does not yet reproduce the required resting physiology, weak-dose response, odor peaks,
-or reliable post-sugar recovery. Historical scores cannot be combined into one model's validation claim.
+The native candidate keeps E 27.5, the calyx APL split, the frozen offset-class thresholds and
+signed membrane boundaries. Its whole brain also runs at the APL's 15 MOhm loading control and
+the KC native frame, a difference beyond those changes. Propagation accuracy and correlation
+fall and every recorded drug pair censors, so it stays an explicit candidate. The inhibitory
+residuals' GABA pharmacology is assumed, not identified.
 
 ## Other established results
 
