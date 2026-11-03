@@ -68,6 +68,8 @@ The 13A candidate changes KC-to-MBON level to 6.381 and APL-to-MBON strength to 
 
 The current held-out set has 113 conditions after removing Fdg's contested required row.
 The reference reads 0.530 on five seeds and 0.510 on one, mean approximately 0.527.
+On the screen alone it reads 0.538, MN9 silent under 12 of 13 positives, where Shiu's
+published predictions read 0.829 ([held-out](heldout.md)); step 24 owns the regression.
 Historical comparisons include that mapping change; the higher three-seed mean does not
 isolate a DPM effect. Propagation's four-run batches allow 20 million spikes per run,
 above historical batch-dependent ceilings. Changed censored responses alone cannot establish

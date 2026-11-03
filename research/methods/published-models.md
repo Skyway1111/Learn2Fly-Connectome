@@ -7,6 +7,8 @@ statements describe the cited survey conditions, not universal bounds.
 
 ### Shiu et al. 2024, Nature 634:210, "A Drosophila computational brain model reveals sensorimotor processing"
 - Paper: https://www.nature.com/articles/s41586-024-07763-9 (open text: https://pmc.ncbi.nlm.nih.gov/articles/PMC10187186/)
+- On this repository's mapped feeding screen its published predictions are the comparison column, 0.829
+  ([held-out](../validation/heldout.md)).
 - Code: https://github.com/philshiu/Drosophila_brain_model (MIT, Brian2, runs on Windows, Mac, Linux)
 - Data: `Connectivity_783.parquet` + `Completeness_783.csv` (or the v630 files used in the paper): a FlyWire
   connections table with per-connection synapse count and predicted neurotransmitter, which signs the edges
@@ -60,7 +62,8 @@ statements describe the cited survey conditions, not universal bounds.
   `flyvis download-pretrained`.
 - Result: single-neuron tuning (T4/T5 direction selectivity and more) matched 26 experimental studies without
   fitting to any recording. Three precedents for this plan: the task is the objective, ensembles expose degenerate
-  solutions, per-type parameters keep the search space to hundreds of numbers rather than millions.
+  solutions, per-type parameters keep the search space to hundreds of numbers rather than millions: 734 free parameters
+  for 45,669 neurons under type sharing and spatial homogeneity (read on the Europe PMC text, 2026-11-02).
 - Whole-brain extension: none released. The separate flybody project models embodiment. Kim & Kim 2026
   (https://www.biorxiv.org/content/10.64898/2026.02.02.700492v1) analyse whole-brain visual feature routing from
   wiring alone, no trained model.

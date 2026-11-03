@@ -18,6 +18,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Research review after steps 7 and 8](research-review-2026-09-16.md).
 - [Research review after steps 9 to 12](research-review-2026-09-17.md), with the reviewer's [full text](research-review-2026-09-17-source.md) and [proposed order](research-review-2026-09-17-roadmap.md).
 - [Research review after step 14](research-review-2026-09-19.md), combining the reviewers' [mechanistic](research-review-2026-09-19-mechanistic-source.md) and [homeostasis](research-review-2026-09-19-homeostasis-source.md) texts, the source of the roadmap's order after step 14.
+- [Research review at 906953b5](research-review-2026-11-02.md), whether the roadmap reaches a functionally complete fly, the source of the roadmap's order after step 14R.
 - [The roadmap at 85ce80c, steps 1 to 12 as written](roadmap-2026-09-17-steps-1-12.md).
 - [Current model and evidence](status.md).
 - [Historical fits with structural rules](structural-fit.md).
