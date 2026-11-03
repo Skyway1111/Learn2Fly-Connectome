@@ -87,6 +87,29 @@ evaluated last as one continuous individual.
 | DNs to VNC to MNs to NeuroMechFly is an interface | It is the destination. Motor recruitment, actuator mechanics, sensory encoding and delays each need validation, or a controller hides the mismatch |
 | Finish the mushroom body before breadth | The learning track runs beside the floor; its milestone becomes a module of the contract |
 
+## An external review of the reorder
+
+A third review read the reordered roadmap the same day, through biological, neuroscience and
+systems lenses. Its citations of 0.825 and 0.614 shared synapses, the native light arm's -0.196,
+the 2 ms launch's timing and Shiu's peptide reading of Usnea hold on the records.
+
+| Point | Check | Disposition |
+|---|---|---|
+| Internal state needs endogenous routes, or step 29 keeps an external switch | Step 13A: a modulatory spike reaches no membrane. Step 28 named no route | Adopted: 28's state acts through named modulatory routes and moves by the loop's own ingestion; 29's transitions come from the model's inputs |
+| The kernel has no intrinsic adaptation; the resistance rule starves high-in-degree cells | `lif.py` has no adaptation term. `R_i = R_X_N / in_synapses_i` for every family `R_IN` does not record | Adopted into 24, narrowed: Shiu reaches 0.829 with neither, so the rule is the first suspect and adaptation or brain-wide set points are window-wideners on their own gates |
+| Position actuation hides an inverse-dynamics controller | NeuroMechFly v2 drives its leg joints by position ([embodiment](../methods/embodiment.md)) | Adopted: 27 maps motor neurons to force through a muscle model in Azevedo 2020's size order, and a position servo is external |
+| Surrogate-gradient fits collapse under the hard threshold | The production kernel batches runs per launch | Adopted in a stronger form: 25 fits gradient-free on the production kernel, and a twin only seeds it |
+| Closed-loop runs are host-bound | [Benchmarks](../../benchmarks.md): a 2 ms probed launch, 0.102 ms in the kernel and 0.601 ms on the host | Adopted: 27 measures the tolerated sync interval, and a resident streaming session follows if the tolerance is under a launch |
+
+| Interpretation | Why it does not follow |
+|---|---|
+| E-PG/P-EN2 train ignition at 0% means no central-complex attractor activity | The row counts runaway runs under intact trains ([propagation results](propagation-results.md)), a pass. Whether a heading bump holds is untested, step 15's question |
+| Graded transmission breaks the 1.8 ms delay block | A graded chemical synapse keeps its synaptic delay, so a block that carries voltage traces in place of spike events keeps the invariant. Only electrical coupling has no delay, and 26 adds it on small supported routes |
+| The 89,390 optic-lobe intrinsic cells run on sub-millisecond graded release | Which types are graded is a per-type finding; many visual neurons spike |
+| MaleCNS's glutamate call is the root of the gamma-4 sign conflict | 13A ran the excitatory receptor route by flipping MBON05's DAN edges (`loop.py`), and neither route reproduces Cohn Fig 3D's four compartments. The conflict is between measurements. A general receptor-signed table is absent; 13B's receptor atlases own it |
+| Dendritic saturation is a step-24 repair | Conductance synapses already saturate toward `E_E` at the point, and the PN cable remains step 10's probe |
+| Nitric oxide from DANs and serotonin from DPM | Candidates for step 21 when a scored row needs them, under the roadmap's rule for added routes |
+
 ## Verification this session
 
 | Check | Result |
@@ -95,4 +118,5 @@ evaluated last as one continuous individual.
 | `data/heldout-20.log` | Screen 0.538, required 0.583, grooming 0.500, Ir94e 0.500 |
 | `neurons.parquet` superclass counts | As above |
 | `benchmark.learned`, `encoders.rates`, Shiu's preprint methods | Read |
+| The external review's citations | `lif.R_X_N`, `lif.GRADED`, `connectome.MODULATORY`, `loop.py`'s route flip, [benchmark](../learning/benchmark.md), [operating points](../mushroom-body/operating-points.md), [benchmarks](../../benchmarks.md), [propagation results](propagation-results.md) read |
 | Simulations, tests | Not run |

@@ -72,8 +72,9 @@ meet one says so in its verdict.
   is its uncertainty, and optimizer restarts are not.
 - A commanded input names what it cannot express. A forced tonic raster cannot dip, so an absent
   negative response under it is unsupported, not absent.
-- A readout or controller outside the model, such as a decoder, `benchmark.learned`'s normal-CDF
-  choice or a hand-written motor map, is declared external and passes no behavioural row.
+- A readout, controller or state switch outside the model, such as a decoder,
+  `benchmark.learned`'s normal-CDF choice, a hand-written motor map, a position servo or a toggled
+  state preset, is declared external and passes no behavioural row.
 - Each transmission or unit class enters on its own discriminating experiment and adoption gate.
 - The closed loop converges as a loop: `python -m learn2fly.learning.teaching --blocks launch` after any change inside it,
   every launch quantity at one bound against the host at one delay block, `learning.FINE_MS`.
@@ -137,9 +138,17 @@ matched arms rather than bisect:
 Match activated populations, laterality, duration, signs and boundary, and tune no arm until it
 scores. Read conductances and voltages along each silent positive's pathway to MN9, since twelve
 silent outputs may share one bottleneck. Add the reference's features to the Shiu arm one at a
-time, then in the combinations the single steps implicate. Score the 86 negatives, spontaneous
-activity and post-stimulus return beside the positives, so excitability cannot pass by making
-everything fire. Declare each assay's preparation from Shiu's methods. The screen's flies sat
+time, then in the combinations the single steps implicate.
+
+The first suspect is the resistance rule, `R = R_X_N / in_synapses` for every family without a
+recording ([state and integration](docs/simulation/state-and-integration.md)). Under it one
+activated type barely moves a cell with thousands of inputs. A size rule at power 0.4 ended the
+taste path's sugar signal at hop 2, downstream of the relays, and Shiu's model has no such rule.
+The kernel has no spike-frequency adaptation, and neither has Shiu's. Adaptation and per-cell
+set points brain-wide, step 20's KC method, are repair candidates that may widen the window
+between silence and ignition once the cause is attributed. They do not explain the regression,
+and each enters on its own gate. Score the 86 negatives, spontaneous activity and post-stimulus
+return beside the positives, so excitability cannot pass by making everything fire. Declare each assay's preparation from Shiu's methods. The screen's flies sat
 48 h on retinal food with no stated deprivation, and the Ir94e rows are water-satiated.
 **Complete when** the regression is attributed to graph, mapping, boundary or named dynamics
 features, and one model identity reads at or above Shiu's predictions on the screen and its
@@ -165,9 +174,11 @@ joint inference under measurement uncertainty on one bounded circuit before scal
 
 The pilot circuit is step 24's feeding pathway, under Shiu 2024's and Shiu, Sterne 2022's imaging
 and silencing. Steps 1 to 14R's mushroom-body pins are its recovery check: inference that misses
-a pin its data identify, or narrows one they do not, fails. A differentiable twin enters only if
-a fit made on it transfers to the production kernel within the pilot's bounds
-([inference](research/methods/inference.md)). **Complete when** the pilot's ensemble predicts
+a pin its data identify, or narrows one they do not, fails. Fit gradient-free on the production
+kernel's batched runs, by ensemble Kalman inversion or CMA-ES, so no fit has to transfer. A
+differentiable twin may supply starting points. Its surrogate gradient smooths the hard threshold
+and leaks through silent relays, so a fit made on it counts only once it holds in the production
+kernel within the pilot's bounds ([inference](research/methods/inference.md)). **Complete when** the pilot's ensemble predicts
 withheld perturbations in the production kernel, its parameter uncertainty is reported, and the
 contract names the next circuit to scale to.
 
@@ -191,15 +202,19 @@ neurons can therefore reach motor neurons without a hand-written VNC. That chain
 destination, not yet an interface. Specify and validate four things, each with its source
 ([embodiment](research/methods/embodiment.md)):
 - motor-neuron recruitment;
-- the map onto actuators, where NeuroMechFly v2 drives 42 leg joints by position;
+- the map onto actuators: motor-neuron activity sets force through a muscle model, recruited
+  in Azevedo 2020's size order. NeuroMechFly v2 drives 42 leg joints by position, and a
+  position servo is an external controller;
 - sensory encoding back into the VNC;
-- delays.
+- delays, and the brain-body sync interval behaviour tolerates. A 2 ms launch spends 0.10 ms in
+  the kernel and 0.60 ms on the host ([benchmarks](benchmarks.md)). If the tolerance is shorter
+  than a launch, a resident session that streams body input and output joins the GPU work.
 
 Start with replay. Dallmann 2025's proprioceptor activity across movement states constrains
 input and presynaptic inhibition, and the model predicts a withheld state. The proboscis's
 actuation and contact feedback, which step 28 needs, enter as a minimal environment. Review the
 welfare policy before the first embodied run. **Complete when** each transmitted variable is
-declared with its source and delay, the replay predicts a withheld movement state, delay
+declared with its source and delay, motor neurons drive force rather than position, the replay predicts a withheld movement state, delay
 sensitivity is measured, and controller-only and neural-ablation controls are defined.
 
 #### The mushroom-body track: 16A, 22, then 21. Learning track
@@ -282,10 +297,15 @@ the array.
 
 Feeding needs one motor programme and no locomotion. Sugar at the labellum drives the GRNs, and
 step 24's pathway drives MN9 and the proboscis. Contact and ingestion return sensory input, and
-ingestion moves a declared satiety state that gates the next response. Starved and fed states
-are declared from the sources' methods before any dynamic satiety model, which enters only when
-a row needs it. No hand-authored controller identifies the stimulus. **Complete when**:
+ingestion moves a satiety state that gates the next response. The state acts on neurons through
+named modulatory routes: source cells, transmitter or peptide, receptor-bearing targets and the
+parameter each moves. A modulatory spike reaches no membrane today (step 13A), and peptide release
+is not in the connectome, so the routes take receptor atlases as priors with their uncertainty
+explicit. Starved and fed states are declared from the sources' methods as starting conditions;
+the loop's own ingestion moves the state between them, and a preset switched from outside passes
+no row. No hand-authored controller identifies the stimulus. **Complete when**:
 - the loop runs with step 25's transferred parameters in the production kernel;
+- the state changes through the loop's own ingestion and acts through its named routes;
 - the same cue gives state-dependent responses that match the sources;
 - the behaviour depends on the modelled pathways under ablation;
 - it survives timing and controller-only controls.
@@ -348,7 +368,8 @@ evidence, not a substitute for a circuit's physiological tests.
 ### 29. One continuous individual. Both tracks
 
 The contract's evaluation. One model identity runs as one individual through step 23's withheld
-set: tasks in sequence, transitions between declared states, learning carried across tasks, and
+set: tasks in sequence, transitions between declared states that the model's own inputs produce,
+never a switched preset, learning carried across tasks, and
 withheld interventions, with no reset between them. **Complete when** every withheld row is
 passed, failed with its cause named, or unsupported with the missing operation named, and the
 result is archived beside its manifest.
