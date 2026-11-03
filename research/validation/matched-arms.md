@@ -11,6 +11,7 @@ regression is attributed. No repair identity exists yet, so step 24 stays open.
 | His model on MaleCNS, his protocol | `his` | 31 min | `his.log`, `his-his-*.parquet` |
 | His model on MaleCNS, contract protocol | `contract --seeds 6` | 74 s | `contract.log`, `his-contract.parquet` |
 | The gate under his model | `gate --seeds 6` | 2 min | `gate.log`, `gate-shiu.parquet` |
+| A candidate screened, staged | `screen <spec> [<spec> ...]` | 2 to 16 s each, 46 s in f64 |
 | An arm in `lif`'s kernel | `arm <spec> --seeds 3` | 1 to 7 min | `ladder-singles.log`, `inhibition.log`, `adaptation.log`, `ladder-*.parquet` |
 | Relay voltages to MN9 | `pathway <spec> --seeds 3` | minutes | `pathway-threshold-alpha.log` |
 | Where activity lives | `onset <spec>` | 1 min | `onset.log` |
@@ -20,6 +21,16 @@ scratch harness `matched` now holds wrote every log except `onset.log`, which is
 An arm spec is `ref` or `his` with `+feature` or `-feature` tokens, then `@th=` (mV over rest),
 `@inh=` (`inh_ratio`), `@alpha=` (the size rule's power) or `@adapt=` (see below).
 An arm's runs cap at 2M records each. A censored seed is an ignited brain, about 12 Hz per cell.
+
+`screen` is the fast read. Each seed settles one baseline, and every condition is forked from it
+(`Session.fork`), so a 0.6 s trial no longer carries its own 1 s baseline. Up to 18 brains run per
+launch. It stops at the first failed stage:
+- **A:** rest and sugar at 100 and 20 Hz. It fails on ignition (the record cap or the gate's
+  10 Hz) or on MN9 under 5 Hz on any seed.
+- **B:** every screen, grooming and Ir94e condition.
+
+It reads the reference's screen at 0.538 with the same single hit as the contract. The required
+assay needs a silenced graph per type, so it stays with `arm`.
 
 ## Shiu's model, reimplemented
 
