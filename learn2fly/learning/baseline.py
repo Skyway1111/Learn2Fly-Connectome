@@ -19,7 +19,7 @@ from learn2fly.core import connectome, lif, model_identity, parallel, session
 from learn2fly.learning import benchmark, conditioning, learning, loop, plasticity, teacher, teaching
 from learn2fly.mushroom_body import kenyon, representation, setpoint
 from learn2fly.olfaction import operating
-from learn2fly.validation import heldout, physiology, reflexes
+from learn2fly.validation import reflexes
 
 DIRECTORY = setpoint.DIRECTORY
 BOUNDARY_FILE = DIRECTORY / "20-boundary.json"
@@ -27,7 +27,7 @@ INITIAL_BOUNDARY_FILE = DIRECTORY / "20-boundary-before-level.json"
 LEVEL_FILE = DIRECTORY / "20-level.json"
 REST_FILE = str(DIRECTORY / "20-rest.json")
 STAGES = ("pins", "front", "split", "setpoint", "boundary", "result")
-BLOCKS = ("boundary", "modulation", "level", "joint", "rest", "launch", "stages", "stream", "scorecard")
+BLOCKS = ("boundary", "modulation", "level", "joint", "rest", "launch", "stages", "stream")
 SECONDS, SEEDS = 5., 6
 MODULATION_SECONDS = 10.
 RATE_MULTIPLIERS = (.1, .3, 1., 3., 10., 100.)
@@ -577,22 +577,6 @@ def launch(c, sub, p):
         return table
 
 
-def scorecard(c, arm, seeds):
-    with stage(c, "result", arm) as (full, _, p):
-        if arm.startswith("scale"):
-            table = pd.read_parquet(str(setpoint.path(full, p, arm, True)) + ".parquet").set_index("bodyId")
-            kc = np.concatenate(list(kenyon.kcs(full).values()))
-            values = table.value.reindex(full.neurons.bodyId.iloc[kc]).to_numpy()
-            full, p = setpoint.apply(full, p, arm, values, True)
-        graph = boundary(kenyon.apl_split(full), pd.DataFrame(load_boundary()["constants"]))
-        graph = loop.apl_graph(graph, loop.APL_AT)
-        model_identity.print_identity(graph, p, settings={"stage": "result", "arm": arm})
-        got = physiology.evaluate(graph, p, seeds)
-        got["heldout_ba_6"] = float(np.mean([heldout.summary(heldout.score(graph, p, s))["mean"]
-                                           for s in range(6)]))
-        return pd.DataFrame([got])
-
-
 def sensitivity(c, arm, seeds):
     """Every MBON's bank response at E, with the declared leak and chloride brackets."""
     rows = []
@@ -641,9 +625,7 @@ def main(blocks=BLOCKS, arm="offset-class", seeds=12, source="native", measure="
     checks = []
     for block in blocks:
         started = time.perf_counter()
-        if block == "scorecard":
-            table = scorecard(c, arm, seeds)
-        elif block == "sensitivity":
+        if block == "sensitivity":
             table = sensitivity(c, arm, seeds)
         elif block in ("stages", "stream"):
             table = stages(c, arm) if block == "stages" else stream(c, arm, seeds, stream_stages)

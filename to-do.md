@@ -22,7 +22,7 @@ are its two tracks. Each keeps its own gate, and neither borrows the other's suc
 records what each completed step established, and [research](research/README.md) holds the
 observations and sources. The order below is the
 [review at 906953b5](research/validation/research-review-2026-11-02.md)'s, adopted on 2026-11-02.
-First declare what complete means, then restore the whole brain's functional floor. After that,
+Step 23 declared what complete means. Next, restore the whole brain's functional floor. After that,
 run identification, transmission classes, the mushroom-body repairs and the body interface
 concurrently. Close the first loop under a declared state, expand, and evaluate one continuous
 individual.
@@ -32,9 +32,10 @@ individual.
 **One model identity, run as one continuous individual with no reset, passes a withheld
 scorecard across its declared modalities, internal states and behaviours, transitions between
 tasks included. Each row stands at or above its named comparison model, and every behaviour is
-selected and executed by modelled neurons through a validated body interface.** Step 23 declares
-the grain, the sensory and motor boundary, the preparation states, the timescales and the
-intervention set. Step 29 evaluates the contract. A row the model cannot express is unsupported,
+selected and executed by modelled neurons through a validated body interface.** The
+[contract record](research/validation/contract.md) declares the grain, the sensory and motor
+boundary, the preparation states, the timescales, the intervention set, every row and the frozen
+withheld set. Step 29 evaluates the contract. A row the model cannot express is unsupported,
 tallied apart and never passed.
 
 ## The learning milestone
@@ -55,8 +56,10 @@ readout stays declared external until step 18 makes the choice in neurons downst
 The [evidence conventions](research/methods/evidence.md) hold each in full. A row that cannot
 meet one says so in its verdict.
 
-- Every step reruns step 23's scorecard at its model identity. A step that lowers a row names
-  the row and the reason.
+- Every step reruns the scorecard at its model identity,
+  `python -m learn2fly.validation.scorecard --model <identity> --bundle <label>`, about 25 minutes
+  at the reference. A step that lowers a row names the row and the reason. No step reads the
+  withheld set.
 - Interventions are operations on mechanisms. A comparison whose operation the model lacks is
   `learning.UNSUPPORTED`, tallied apart and never a number a wrong mechanism can pass.
 - Protocols declare their geometries and print what they delivered (`persistence.delivered`). A
@@ -94,7 +97,7 @@ meet one says so in its verdict.
 
 ## Numbered work
 
-Steps 1 to 12, step 0, 12R, 13A, 19A, 9R, 14, 20 and 14R are in [history.md](history.md), and
+Steps 1 to 12, step 0, 12R, 13A, 19A, 9R, 14, 20, 14R and 23 are in [history.md](history.md), and
 [status](research/validation/status.md) holds the model they leave. Step 20 adopted DPM's GABA
 override and left the other replacements as candidates, and the bounded circuit's resting context
 does not transfer unchanged to the whole brain ([operating points](research/mushroom-body/operating-points.md)).
@@ -102,22 +105,6 @@ The GPU work runs beside the numbered steps under [the resident plan](docs/plans
 and [part B](docs/plans/2026-09-18-part-b.md), its rows in [benchmarks](benchmarks.md). "Re-evaluate"
 means the roadmap changes before the next step starts, with the reason recorded in the step's
 topic document.
-
-### 23. The completion contract and the scorecard. Both tracks
-
-The gate, the held-out assays, propagation, pharmacology and the learning benchmark run as
-separate commands under separate identities, so no acceptance below has one home. Declare the
-contract in `research/validation/contract.md`: its grain, boundary, preparation states,
-timescales and intervention set. Give each row its modality, boundary, state, observable,
-comparison model and source. The grain is cell-type activity and behaviour, with cell level
-where recordings exist. Run the existing rows as one command at one model identity, archived as
-a bundle. Shiu's published predictions are the held-out assays' comparison column, 0.829 on the
-screen ([held-out](research/validation/heldout.md)). Freeze a withheld evaluation set by hash:
-conditions no fit or selection may read. Rows the contract needs and the model cannot yet run,
-such as a closed loop, a state transition or vision computed forward, enter as unsupported.
-**Complete when** the record exists, the scorecard runs as one command at the reference and at
-the step-20 native candidate, the withheld set is frozen, and every later step's acceptance
-names its rows.
 
 ### 24. The functional floor. Reconstruction track
 
@@ -152,7 +139,9 @@ return beside the positives, so excitability cannot pass by making everything fi
 48 h on retinal food with no stated deprivation, and the Ir94e rows are water-satiated.
 **Complete when** the regression is attributed to graph, mapping, boundary or named dynamics
 features, and one model identity reads at or above Shiu's predictions on the screen and its
-other assays without losing a gate, propagation or pharmacology row the reference held.
+other assays without losing a gate, propagation or pharmacology row the reference held. Rows:
+every `heldout.*` at or above Shiu's column, every `gate.*`, `loom.*`, `prop.*` and
+`pharm.picrotoxin` row the reference holds kept, and the gate's Shiu column scored by the arms.
 
 ### After 24, concurrently
 
@@ -180,7 +169,8 @@ differentiable twin may supply starting points. Its surrogate gradient smooths t
 and leaks through silent relays, so a fit made on it counts only once it holds in the production
 kernel within the pilot's bounds ([inference](research/methods/inference.md)). **Complete when** the pilot's ensemble predicts
 withheld perturbations in the production kernel, its parameter uncertainty is reported, and the
-contract names the next circuit to scale to.
+contract names the next circuit to scale to. Rows: the pilot's withheld-perturbation rows enter
+the contract, and none of 24's is lowered.
 
 #### 26. Transmission classes, each on its own experiment. Reconstruction track
 
@@ -193,7 +183,8 @@ on the optic-lobe motion pathway, against flyvis's ensemble, the recordings it m
 Currier and Clandinin 2025's 91 types. Add electrical coupling on supported routes only, the
 giant fibre's first, with uncertain strengths and an intervention that separates it from
 chemical transmission. **Complete when** each class is adopted or rejected on its own
-discriminating experiment and the scorecard is rerun.
+discriminating experiment and the scorecard is rerun. Rows: `vision.motion` and
+`escape.electrical` scored, every `loom.*` kept.
 
 #### 27. The brain-body interface. Both tracks
 
@@ -215,7 +206,8 @@ input and presynaptic inhibition, and the model predicts a withheld state. The p
 actuation and contact feedback, which step 28 needs, enter as a minimal environment. Review the
 welfare policy before the first embodied run. **Complete when** each transmitted variable is
 declared with its source and delay, motor neurons drive force rather than position, the replay predicts a withheld movement state, delay
-sensitivity is measured, and controller-only and neural-ablation controls are defined.
+sensitivity is measured, and controller-only and neural-ablation controls are defined. Rows:
+`motor.force` and `motor.replay` scored.
 
 #### The mushroom-body track: 16A, 22, then 21. Learning track
 
@@ -250,7 +242,8 @@ bounds, since flies generalise by similarity and choose by what is offered. **Co
 the next limitation is named as sensory evidence, writing or expression, biological
 generalisation and engineering specificity have separate bounds, and a frozen evaluation set
 exists before any candidate is selected. A sensory limitation goes to its pathway's repair
-before more memory machinery is added.
+before more memory machinery is added. Rows: `learn.discrimination`, `learn.lure` and
+`learn.novel_lures`, with the decoder's rows beside them off the card.
 
 ##### 22. The one-shot write and its causal induction
 
@@ -267,7 +260,8 @@ Reserve one intervention or timing regime before fitting. Pribbenow's nicotinic 
 in their measured circuit. **Complete when** one pairing writes gamma1pedc within Hige's range,
 with each acquisition reported beside its write. Baseline, first acquisition, read stability and
 the reserved intervention must coexist. A candidate that predicts only the already selected
-timing curves is retained as a failed result without its states.
+timing curves is retained as a failed result without its states. Rows: Hige's one-pairing
+gamma1pedc write enters as `learn.gamma1pedc`, reported beside `learn.acquisition`.
 
 ##### 21. The compartment array and its identified update pathways
 
@@ -291,7 +285,8 @@ read resolves. **Complete when** Aso and Rubin 2016's retention and capacity, Fe
 two traces and Ichinose 2015's window hold as development and held-out rows, and outcome,
 learned-cue and omission responses predict the next write. A pathway perturbation must change
 the measured behaviour as predicted, and 19A's sparing, reversal and extinction are reported on
-the array.
+the array. Rows: `learn.compartments` and `learn.outcome_route` scored, `learn.sparing`,
+`learn.reversed` and `learn.extinction` read on the array.
 
 ### 28. The first closed loop, state-dependent feeding. Both tracks
 
@@ -310,6 +305,8 @@ no row. No hand-authored controller identifies the stimulus. **Complete when**:
 - the behaviour depends on the modelled pathways under ablation;
 - it survives timing and controller-only controls.
 
+Rows: `feed.loop` and `state.satiety` scored, every `heldout.*` row 24 restored kept.
+
 ### 19B. Budgeted selection, then the recovery branch. Learning track
 
 Select mechanisms at the three budgets, with equal-budget null fits and retained ensembles that
@@ -323,7 +320,8 @@ budgets: no added store, local protection, local content, and a justified circui
 Recovery needs the relevant context and the reminder-stage intervention. MBON-alpha2sc is
 behaviourally neutral, so it joins no valence sum. **Complete when** gains survive new physiology
 and task conditions within a declared budget, each claimed advance has its own comparator, and
-limits are recorded rather than a numerical optimum called a fly.
+limits are recorded rather than a numerical optimum called a fly. Rows: every `learn.*` at
+the three budgets.
 
 ### Expansion: 13B and 15 to 19C
 
@@ -341,26 +339,28 @@ evidence, not a substitute for a circuit's physiological tests.
   from steps 10 to 12R. MBON-alpha2sc's routes beyond two synapses belong here, as does MBON05's
   input resistance. **Complete when** one model identity accompanies the complete physiology
   scorecard, including required-silencing failures, picrotoxin, nulls and the circuits used for
-  learning, with step 24's floor held.
+  learning, with step 24's floor held. Rows: the native identity's `gate.*`, `prop.*` and
+  `pharm.picrotoxin`, and the circuit physiology rows each return gate adds.
 - 15, the central complex: resting ring-neuron drive and heading dynamics, then ring-to-E-PG
   mapping plasticity in a minimal closed loop against Fisher's and Kim's protocols and Plitt
   2025's octopaminergic pairing. The acceptance criteria separate map plasticity, heading
   dynamics and seconds-scale working memory. One rule class across circuits is a hypothesis, and
-  a constrained difference is a finding.
+  a constrained difference is a finding. Rows: `cx.heading`.
 - 16, sensory encoding beyond 16A: odour history, and a context input that reaches
   PPL1-alpha'2alpha2, which Yang's recovery needs and the reduced context odour does not supply.
   Then vision computed forward through step 26's graded optic lobe, replacing
   `encoders.rates`' deconvolved loom. **Complete when** new stimulus conditions predict
-  intermediate neural activity without output-specific encoder refitting.
+  intermediate neural activity without output-specific encoder refitting. Rows:
+  `learn.yang` and `vision.forward`.
 - 17, locomotion: walking and steering through step 27's interface, with the descending outputs
   identified by perturbation rather than hand-picked. FlyGym or flybody enter with stated timing.
   **Complete when** the selected behaviour depends on the modelled pathways and survives timing
-  and controller-only controls.
+  and controller-only controls. Rows: `walk.steer`.
 - 18, the task suite. First, one odour-guided action with old/new/lure discrimination and causal
   ablations, the choice made by neurons downstream of the MBONs. Then escape, walking,
   phototaxis, odour approach and grooming as distinct transfer tests, never pooled into one
   score. **Complete when** each task has explicit inputs, outputs, acceptance bounds, model
-  identity and causal controls.
+  identity and causal controls. Rows: `learn.choice` and `behaviour.tasks`.
 - 19C, breadth: learning under changing sensory representations and relevant contexts, apart
   from fixed-code storage, and transfer to another circuit under its own physiological
   constraints. No universal rule is required.
@@ -372,7 +372,8 @@ set: tasks in sequence, transitions between declared states that the model's own
 never a switched preset, learning carried across tasks, and
 withheld interventions, with no reset between them. **Complete when** every withheld row is
 passed, failed with its cause named, or unsupported with the missing operation named, and the
-result is archived beside its manifest.
+result is archived beside its manifest. Rows: every row, `state.transition` and the
+withheld set's members.
 
 ## What is not added yet
 

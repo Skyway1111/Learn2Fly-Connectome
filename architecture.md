@@ -29,7 +29,7 @@ its outputs to `data/` there. `learn2fly.DATA` is the one home of the data path.
 | `mushroom_body/` | KCs, APL, odour code | `kenyon`, `representation`, `pathway` |
 | `learning/` | The circuit, the rule, its experiments | `conditioning`, `plasticity`, `causal`, `learning`, `interference`, `retention`, `persistence`, `induction`, `teaching`, `loop`, `bank`, `benchmark`, `selection`, `teacher`, `baseline`, `feedback` |
 | `vision/` | Looming and the optic lobe | `encoders`, `waveform`, `graded`, `polarity` |
-| `validation/` | Reflexes, fits, held-out sets, propagation, the GPU probe and its byte matrix | `reflexes`, `fit`, `heldout`, `propagation`, `physiology`, `gpu_probe`, `gpu_matrix` |
+| `validation/` | Reflexes, fits, held-out sets, propagation, the contract's scorecard, the GPU probe and its byte matrix | `reflexes`, `fit`, `heldout`, `propagation`, `scorecard`, `gpu_probe`, `gpu_matrix` |
 
 `tests/` is flat, one file per module under test. Throwaway scripts live under `data/` and
 are outside the package.
@@ -65,7 +65,8 @@ are outside the package.
 | Learning circuit, MBON readouts, conditioning protocol | `conditioning.py` | [Circuit baseline](research/learning/circuit-baseline.md) |
 | Gain refit, kinetics scan, resting point, the one-KC candidate screen, and network report | `learning.py`, `build_handler.py`, `build_vrontou.py`, `build_hige.py` | [Bounded rule](research/learning/bounded-rule.md), [Tonic writing](research/learning/tonic-writing.md) |
 | Looming and optic-lobe physiology | `encoders.py`, `waveform.py`, `graded.py`, `polarity.py` | [Vision](research/vision/README.md) |
-| Causal propagation and pharmacology | `propagation.py`, `physiology.py` | [Propagation](research/validation/propagation-protocol.md) |
+| Causal propagation and pharmacology | `propagation.py` | [Propagation](research/validation/propagation-protocol.md) |
+| The completion contract's rows at one identity, Shiu's comparison column, the withheld set's digest | `scorecard.py`, `heldout.shiu` | [Contract](research/validation/contract.md) |
 | Learning mechanisms and experiments | `conditioning.py`, `plasticity.py`, `learning.py` | [Learning](research/learning/README.md) |
 | Interference, selective writing, the mAChR-B gate at experiment level, the sparse comparator | `interference.py`, `plasticity.py` | [Interference](research/learning/interference.md) |
 | A candidate rule form screened by refit: `interference.gate_forms` over `learning.candidate_rows`, beside the one-KC off-target write | `interference.py`, `learning.py` | [The gate as a rule form](research/learning/gate.md) |

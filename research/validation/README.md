@@ -21,6 +21,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Research review at 906953b5](research-review-2026-11-02.md), whether the roadmap reaches a functionally complete fly, the source of the roadmap's order after step 14R.
 - [The roadmap at 85ce80c, steps 1 to 12 as written](roadmap-2026-09-17-steps-1-12.md).
 - [Current model and evidence](status.md).
+- [The completion contract](contract.md): grain, boundary, states, timescales, interventions, every scorecard row and the frozen [withheld set](withheld.json).
 - [Historical fits with structural rules](structural-fit.md).
 - [Taste propagation, ignition and transmitter correction](taste-path.md).
 

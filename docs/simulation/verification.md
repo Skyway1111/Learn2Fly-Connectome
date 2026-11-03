@@ -42,7 +42,7 @@ teardown, so later CPU tests can reuse the job's memory budget.
 | Held-out assay mapping | `python -m learn2fly.build.build_heldout` | Mapping and inclusion counts match the protocol |
 | Dynamics, connectivity, encoder, GPU, parallel execution | `python -m pytest tests` | Numerical and protocol tests pass |
 | Model, parameters, anatomical null | `python -m learn2fly.validation.reflexes` | Six-seed gate and both nulls reported |
-| A candidate that changes the whole brain | `python -m learn2fly.validation.physiology`, then the same with `--candidate` | Both scorecards print at one code hash, and each moved column is reported |
+| Every step, any model change, the contract or the withheld set | `python -m learn2fly.validation.scorecard --rows`, seconds; then `--model reference --bundle <label>` and `--model native --bundle <label>`; `--seeds 1 --individuals 2` is the smoke | The withheld set's digest matches [the contract](../../research/validation/contract.md), or the run exits 2; every declared row is computed or listed unsupported; each moved row is named with its reason; scientific misses retain exit 1 |
 | Learning circuit, MBON readouts, session branches | `python -m learn2fly.learning.conditioning` | The frozen identity reproduces, no run censored, paired equals unpaired |
 | Bounded timing rule and its instruments | `python -m learn2fly.learning.learning --candidates`, `--audit`, `--fit`, `--scan`, `--rest`, then `python -m learn2fly.learning.learning`; `--blocks handler,hige` runs a subset while developing | Every candidate's rows print; the audit prints each item's variants beside candidate b and its refit control on every declared row; fit constants equal `RULE`; every declared bound appears in the verdict; scientific misses retain exit 1; no run censors |
 | Interference, the mAChR-B gate, the comparator | `python -m learn2fly.learning.interference --match`, `--comparator`, then `python -m learn2fly.learning.interference` | The constant arm's scalar equals `1 / (1 - gate_a)`; every declared bound in the verdict, the matched constant arm reproducing the absent one within 1e-12; no run censors |
@@ -155,7 +155,7 @@ what wrote them; `setpoint.frozen` rebuilds a KC threshold table from its bundle
 | `python -m learn2fly.validation.heldout` | Shiu activation and silencing assays |
 | `python -m learn2fly.vision.waveform` | GF voltage shape across speeds and conditions |
 | `python -m learn2fly.validation.propagation` | Causal response matrix, drugs, and deletion stress test |
-| `python -m learn2fly.validation.physiology` | Combined frozen-model scorecard with model identity |
+| `python -m learn2fly.validation.scorecard` | The contract's rows at one identity: the gate per check, the held-out assays against Shiu's predictions, the GF waveform, propagation against the synapse-count model, picrotoxin, ignition, 19A's stream under the light against Springer and Nawrot, the unsupported rows; `--bundle` logs and bundles the run |
 | `python -m learn2fly.mushroom_body.kenyon` | KC input summation, excitability, and APL feedback |
 | `python -m learn2fly.mushroom_body.kenyon --circuit --odours` | Bounded mushroom-body odor representation |
 | `python -m learn2fly.mushroom_body.kenyon --compartments --odours` | APL-node representation comparison |

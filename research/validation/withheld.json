@@ -1,0 +1,62 @@
+{
+ "frozen": "2026-11-02",
+ "access": "The routine scorecard checks this file's digest against contract.md and runs no member. Members are scored at step 29, or at an evaluation event recorded in contract.md with its model identity. No fit, selection or development report reads a member's model output or truth.",
+ "members": [
+  {
+   "key": "shiu-sterne-2022/responds/Bract",
+   "types": ["DNge173", "DNge174"],
+   "expected": true,
+   "truth": "Shiu 2024 Supp Table 2 col 1, Responds to sugar?: Yes (Shiu, Sterne et al., 2022; Bract1 and Bract2 assumed identical)",
+   "protocol": "sugar GRNs LB3a-d at 100 Hz from 200 to 800 ms, as the gate's sugar trial",
+   "observable": "the type's spike rate over 250 to 800 ms above its own 0 to 200 ms; responds when higher",
+   "operation": "prescribed afferent spikes; a calcium response read as a rate increase, an assumption"
+  },
+  {
+   "key": "shiu-sterne-2022/responds/Fdg",
+   "types": ["GNG588"],
+   "expected": true,
+   "truth": "Shiu 2024 Supp Table 2 col 1: Yes (Flood et al., 2013; Shiu, Sterne et al., 2022)",
+   "protocol": "as Bract",
+   "observable": "as Bract",
+   "operation": "as Bract"
+  },
+  {
+   "key": "shiu-sterne-2022/responds/FMIn",
+   "types": ["GNG197"],
+   "expected": true,
+   "truth": "Shiu 2024 Supp Table 2 col 1: Yes (Shiu, Sterne et al., 2022)",
+   "protocol": "as Bract",
+   "observable": "as Bract",
+   "operation": "as Bract"
+  },
+  {
+   "key": "shiu-sterne-2022/responds/Rattle",
+   "types": ["GNG132"],
+   "expected": true,
+   "truth": "Shiu 2024 Supp Table 2 col 1: Yes (Shiu, Sterne et al., 2022)",
+   "protocol": "as Bract",
+   "observable": "as Bract",
+   "operation": "as Bract"
+  },
+  {
+   "key": "shiu-sterne-2022/responds/Roundup",
+   "types": ["GNG108"],
+   "expected": true,
+   "truth": "Shiu 2024 Supp Table 2 col 1: Yes (Shiu, Sterne et al., 2022)",
+   "protocol": "as Bract",
+   "observable": "as Bract",
+   "operation": "as Bract"
+  }
+ ],
+ "truth_files": {
+  "data/shiu-2024/supp_tables.xlsx": "6922e16825aa0c92a28e2a634b073dcad7641e9c9283c4b9d8ee1e34e6d9b8d9"
+ },
+ "rule": {
+  "applies": "Every condition that enters the repository after the freeze, in the builder that digitizes it, before any model output on it is read.",
+  "key": "<source>/<condition>: the source's data directory name and the condition as its figure or table labels it.",
+  "withhold": "Rank one source's keys by the sha256 hex digest of '<salt>/<key>', ascending. The first floor(n / share) are members. A source with fewer than share conditions contributes none.",
+  "salt": "learn2fly-step-23",
+  "share": 4,
+  "marking": "The builder writes a boolean withheld column, and every fit, selection and development report drops those rows."
+ }
+}

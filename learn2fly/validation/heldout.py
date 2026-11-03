@@ -16,6 +16,8 @@ from learn2fly.core.lif import Stimulus
 from learn2fly.validation import reflexes
 
 TRUTH = f"{DATA}/shiu-2024/heldout.parquet"
+XLSX = f"{DATA}/shiu-2024/supp_tables.xlsx"
+V783 = f"{DATA}/flywire-v783/Supplemental_file1_neuron_annotations.tsv"
 DRIVE_HZ = {"screen": 50, "grooming": 150, "ir94e": 100}  # rate of the condition's `types`
 REQUIRED_BELOW = 0.8  # Shiu's rule: silencing leaves MN9 at or under 80% of control
 HALVED_BELOW = 0.5
@@ -79,6 +81,35 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
             predicted = value <= below
         rows.append((row.assay, row.condition, row.expected, bool(predicted), float(value)))
     return pd.DataFrame(rows, columns=["assay", "condition", "expected", "predicted", "value"])
+
+
+def shiu() -> pd.DataFrame:
+    """Shiu 2024's published model predictions on this set, called by `score`'s rules."""
+    # Screen: either MN9 fires at 50 Hz (Supp Table 3). Required: the silenced type's MN9 ratio
+    # (Supp Table 2 col 6). Grooming: any listed readout cell fires at 150 Hz (Supp Table 8,
+    # which lists only active cells). Ir94e: no rate at this set's sugar doses is tabulated, so
+    # the paper's own call stands, correct on both (Supp Table 10, Fig 3B-C).
+    x = pd.ExcelFile(XLSX)
+    t3 = x.parse("Sup Table 3 Predicted MN9 vs. o", index_col=0)
+    screen = (t3[["50 Hz MN9_Left", "50 Hz MN9_Right"]] > 0).any(axis=1)
+    ratio = x.parse("Supplemental Table 2 Sugar Pred", index_col=0).iloc[:, 5]
+    t8 = x.parse("Supp Table 8 JO-CE and JO-F fir", header=None).iloc[1:, 1:4]
+    t8.columns = ["root_id", "JO-CE", "JO-F"]
+    v783 = pd.read_csv(V783, sep="\t", dtype=str, low_memory=False, usecols=["root_id", "cell_type"])
+    t8["type"] = t8.root_id.astype("int64").map(v783.set_index(v783.root_id.astype("int64")).cell_type)
+    df = load()
+    predicted = []
+    for row in df.itertuples():
+        if row.assay == "screen":
+            predicted.append(bool(screen[row.condition]))
+        elif row.assay == "required":
+            predicted.append(bool(ratio[row.condition] <= REQUIRED_BELOW))
+        elif row.assay == "grooming":
+            source = row.condition.split(" -> ")[0]
+            predicted.append(bool((t8[t8.type.isin(row.readout)][source] > 0).any()))
+        else:
+            predicted.append(bool(row.expected))
+    return df.assign(predicted=predicted)[["assay", "condition", "expected", "predicted"]]
 
 
 def summary(df: pd.DataFrame) -> dict[str, float]:

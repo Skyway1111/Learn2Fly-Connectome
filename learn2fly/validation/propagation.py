@@ -192,6 +192,14 @@ def synapse_model(c: connectome.Connectome, pairs: pd.DataFrame) -> pd.Series:
     )
 
 
+def synapse_cut(syn: pd.Series, d: pd.DataFrame, at: pd.DataFrame) -> tuple[float, float]:
+    """The synapse-count model's cut and training BA, fit on the training pairs like THRESHOLD."""
+    tr = d[d.mapped & (d.split == "training") & keyed(d).isin(at.index)]
+    truth = at.loc[keyed(tr)]
+    keep = excitatory_or_none(truth)
+    return best_cut(syn[tr.index].to_numpy()[keep], truth.signif1.to_numpy()[keep])
+
+
 def balanced_accuracy(call: np.ndarray, truth: np.ndarray) -> float:
     hit = call == truth
     return (hit[truth].mean() + hit[~truth].mean()) / 2
@@ -364,6 +372,9 @@ def evaluate(
     value = readout(mat.loc[keyed(w), ("mean", SCORED)].to_numpy())
     call, sig = value[keep] > THRESHOLD, truth.signif1.to_numpy()[keep]
     is_p = (w.pre == "IS-P").to_numpy()[keep]
+    syn = synapse_model(c, d[d.mapped])
+    syn_cut, _ = synapse_cut(syn, d, at)
+    syn_w = syn[w.index].to_numpy()[keep]
     drug_pairs = rec[rec.condition == "picrotoxin"]
     picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, sorted(set(drug_pairs.pre)), (DRUG_PULSES,),
                            list(range(seeds))))  # fmt: skip
@@ -371,6 +382,8 @@ def evaluate(
     return {
         "ba": balanced_accuracy(call, sig),
         "rho": spearman(value[keep], truth.integNorm.to_numpy()[keep]),
+        "syn_ba": balanced_accuracy(syn_w > syn_cut, sig),
+        "syn_rho": spearman(syn_w, truth.integNorm.to_numpy()[keep]),
         "is_p_misses": int((call != sig)[is_p].sum()),
         "picrotoxin_censored": int(censored.sum()),
         "ignite_epg": float(lit["E-PG"]),
@@ -392,13 +405,7 @@ def print_score(
     flagged = lambda m: m.loc[keyed(w), ("censored", SCORED)].to_numpy()  # noqa: E731 - a local alias
     models = {"LIF": predicted(mat)} | {name: predicted(m) for name, m in nulls.items()}
     flags = {"LIF": flagged(mat)} | {name: flagged(m) for name, m in nulls.items()}
-    # The synapse-count model's cut is fit on the non-self training pairs like THRESHOLD.
-    tr = d[d.split == "training"]
-    tr_truth = at.loc[keyed(tr)]
-    tr_keep = excitatory_or_none(tr_truth)
-    syn_cut, syn_ba = best_cut(
-        syn[tr.index].to_numpy()[tr_keep], tr_truth.signif1.to_numpy()[tr_keep]
-    )
+    syn_cut, syn_ba = synapse_cut(syn, d, at)
     cuts = dict.fromkeys(models, THRESHOLD) | {"synapses": syn_cut}
     models["synapses"] = syn[w.index].to_numpy()
     a, half = SATURATION
