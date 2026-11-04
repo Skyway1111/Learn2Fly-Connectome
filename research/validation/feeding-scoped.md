@@ -1,0 +1,30 @@
+# The scoped baseline
+
+The redundancy branch's development baseline, after [the fly's redundancy against the model's](feeding-redundancy.md).
+It is not a more faithful model: its interventions and their consequences are localized, and its
+offsets remain fitted choices. The comparator stays `feeding-pair` and its failed confirmation
+([contract](contract.md#verdicts)). Logs are in `data/solver/`; every seed here is a development
+seed.
+
+**The identity** (`solver.feeding_scoped`, frozen 2026-11-04). The arm is the frozen `feeding-pair`'s;
+x is the frozen identity's with these changes:
+
+| Knob | feeding-pair | feeding-scoped | Why |
+|---|---:|---:|---|
+| MN9 excitatory premotor drive | +8.4375 | 0 | removed: the compensation factorial |
+| MN9 excitatory premotor threshold | −4.0 | 0 | removed |
+| SEZ cholinergic depression | 0.3875 | 0 | removed |
+| MN9 descending premotor threshold (5 cells: DNge062 ×2, DNge080 ×2, DNge059) | none | −5.11 mV | the descending threshold is +11.11 elsewhere and 6 on these: the scope factorial |
+
+The five cells are declared anatomically: descending superclass, 20 or more net synapses onto MN9.
+
+```sh
+python -m learn2fly.validation.solver --model feeding-scoped \
+  --base 'ref@excite=GNG642+GNG643@damp=.*\d+m:0.5@relay=40@scalei=GNG592|GNG147>.*:2@scale=AN08B113>AN08B113:0.75' \
+  --x 11.11328125,5.15625,-0.040625,0,10.5,1.640625,17.25,0,345.3125,0,0.46875,-1.5,1.0,0.125,-5.11328125
+```
+
+**Its baseline results** (seeds 87 to 104; [redundancy](feeding-redundancy.md), the projecting-only
+arm): control MN9 75.5 at 50 Hz commanded sugar; Roundup's ratio 0.36, leaving more than Clavicle
+on 16 of 18 seeds and less than G2N-1 and FMIn; DNge080 individually necessary (0.64); weak sugar
+0; bitter violations 10; MN9 9.4 spikes at 2 to 3 s; no runaway population.

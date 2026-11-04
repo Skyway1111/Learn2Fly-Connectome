@@ -178,7 +178,20 @@ def feeding_out(bench: Bench) -> Model:
         *m.knobs, Knob(f"MN9 output recovery ({core.size})", "recovery2", ids, 75.0, (10.0, 1000.0))))
 
 
-BUILT = {"feeding": feeding, "feeding-pair": feeding_pair, "feeding-out": feeding_out}  # models whose cell groups need the bench's graph
+def feeding_scoped(bench: Bench) -> Model:
+    """`feeding-pair` with a threshold knob on MN9's descending premotors alone (descending
+    superclass, 20 or more net synapses onto MN9): the redundancy branch's baseline, run with the
+    premotor offsets and the SEZ depression at 0 ([redundancy](research/validation/feeding-redundancy.md)).
+    Unsourced."""
+    m = feeding_pair(bench)
+    onto = np.asarray(anatomy(bench)[:, bench.g.select(reflexes.MN9)].sum(1)).ravel()
+    cells = np.flatnonzero((bench.g.neurons.superclass.astype(str).to_numpy() == "descending_neuron") & (onto >= 20))
+    ids = ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[cells]))
+    return dataclasses.replace(m, name="feeding-scoped", knobs=(
+        *m.knobs, Knob(f"MN9 descending premotor threshold ({cells.size})", "threshold", ids, 0.0, (-15.0, 5.0))))
+
+
+BUILT = {"feeding": feeding, "feeding-pair": feeding_pair, "feeding-out": feeding_out, "feeding-scoped": feeding_scoped}  # models whose cell groups need the bench's graph
 
 
 def cells(c: connectome.Connectome, select: tuple) -> np.ndarray:
