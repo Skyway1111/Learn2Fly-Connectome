@@ -188,3 +188,10 @@ at 10.5; MN9 intact 19.7).
 - Its suppression is inhibitory: cutting it onto GNG041 alone (403 synapses) gives +1.9 ± 0.4.
 
 The premotor asymmetry and the output stage continue in [the SEZ depression's side effect](feeding-depression.md).
+
+**Where the G2N-1 rescue stands** (with [the SEZ depression's side effect](feeding-depression.md)).
+In the tested identities, G2N-1's effect is attenuated at its own output and at the premotor → MN9
+stage. Removing those attenuations reveals excitation, but no tested intervention has produced a
+reliable required call while keeping the other constraints. The recovery scan did not rescue the
+missing calls with presynaptic histories fixed. Rattle, Zorro and Roundup remain separate open
+discrepancies; a candidate meeting the aggregate required criterion would not resolve them.
