@@ -185,22 +185,29 @@ sugar trial. The effect is MN9 spikes with the type minus without it; negative i
 GNG130 is part of the net-suppressive effect, through its other outputs too, and other inhibitory
 paths carry the rest. It does not establish that the inhibition is too strong relative to the fly.
 
-**Delivered input, reconstructed per sender** (`rattle-recon.log`; the candidate, seeds 87 to 104,
-Rattle intact minus silenced, integrated over 250 to 800 ms).
+**Delivered input, reconstructed per sender** (`rattle-recon.log`, `rattle-recon-2.log`; the
+candidate, seeds 87 to 104, Rattle intact minus silenced, integrated over 250 to 800 ms).
 - **The reconstruction:** routed nS per edge (`lif.conductances`), each sender's resource at its
-  spikes with transmission before depletion, the 1.8 ms delay, and each target's decay.
-  Refractory drops are ignored.
-- **Validation:** the per-sender sums match the probed ge and gi within 1 to 16% on MN9 and the
-  premotor cells checked. They read about 10% high, as dropping refractory input predicts.
-- **What Rattle changes:**
+  spikes with transmission before depletion, the 1.8 ms delay, each target's decay, and the
+  target's refractory drop (input landing within 2.2 ms after its spike).
+- **Validation, as a paired difference against the probed ge and gi:**
+  - totals agree within 1 to 8%;
+  - the intact-minus-silenced differences agree within about 3%: MN9 ge −16.3 probed against
+    −16.8 reconstructed, gi +10.7 and +10.7; GNG117 ge −9.3 and −9.6.
+  - The first pass, without refractory dropping, read about 10% high and overstated the pair's
+    loss.
+- **What Rattle changes onto MN9's main cell:**
+  - excitation −16.8 nS ms: the GNG117 pair −5.1 and −2.5, GNG234 −3.5 and −1.8;
+  - inhibition +10.7: GNG130 +8.8.
+- **Reading:** both disfacilitation and inhibition are substantial. Conductances with different
+  driving forces give no causal share by ratio. The GNG117 pair loses excitation with no added
+  inhibition onto it. That loss is partly circular: each cell receives less of its partner's input
+  because each fires less.
 
-  | Target | Δ ge, nS ms | Δ gi, nS ms | Largest terms |
-  |---|---:|---:|---|
-  | MN9#306 | −21.1 | +7.3 | ge: GNG234 −4.8, −3.0; GNG117 −4.5, −3.6. gi: GNG130 +7.0 |
-  | GNG117#787 | −22.2 | −0.5 | its partner GNG117#1638 −21.7 |
-  | GNG117#1638 | −17.7 | −0.7 | its partner GNG117#787 −17.0 |
-
-- **Reading:** Rattle's net suppression of MN9 is mostly disfacilitation. With Rattle present the
-  GNG117 pair reverberates less, with no added inhibition onto it, and loses about three times
-  more of MN9's excitation than GNG130 adds inhibition. What weakens the pair's sustain when Rattle
-  is present is open: its onset recruitment, timing, or its own depression state.
+**The GNG117 pair as the object.** The pair's fragile sustain sits behind Clavicle's tails and part
+of Rattle's net suppression. The investigation, agreed with Astra:
+1. Locate the first divergence at full temporal resolution on several strong-effect and
+   weak-effect seeds: voltage, the resource before each spike, accepted external and reciprocal
+   arrivals, refractory intervals, MN9 feedback.
+2. A pair replay from recorded external arrival streams, crossing onset and later histories.
+3. If onset history controls sustain, a resource-state swap as an artificial intervention.
