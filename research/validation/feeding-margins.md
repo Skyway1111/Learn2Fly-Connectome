@@ -336,11 +336,16 @@ Failures rarely share a seed, and Clavicle dominates in every candidate. This is
 evidence on candidates chosen with these seeds. The joint fit below adds Clavicle to the
 objective and rotates blocks.
 
-**The joint fit fits noise** (`feeding-joint-fit-1.log`, seeds 87 to 104, from α 0.5, with the
-Clavicle surrogate and development margins).
+**The joint fit selects reshuffles** (`feeding-joint-fit-1.log`, `ln-audit.log`; seeds 87 to 104,
+from α 0.5, with the Clavicle surrogate and development margins).
 - **Its only accepted move:** LN drive, the antennal lobe's local neurons, from 0.47 to 0. The
   loss fell from 0.269 to 0.132.
-- **Why it is noise:** that knob has no route to the feeding rows it improved. On knife-edge rows,
-  any knob change reshuffles every seed's spike timing. A compass search keeps whichever reshuffle
-  rescues a seed, which selects noise.
-- **The consequence:** earlier fits' trades between seed blocks are at least partly this.
+- **The audit:**
+  - a repeated read is identical, spike for spike;
+  - the knob moves only the 420 LNs' rest, and no rule value elsewhere;
+  - the perturbation reaches the SEZ through the network, first diverging there at about 200 to
+    260 ms, and moves MN9 by ±1 to 2 spikes per seed.
+- **So:** the improvement was a trajectory reshuffle that favoured these seeds, finite-seed
+  selection rather than a feeding mechanism. Earlier fits' trades between blocks are at least
+  partly this. α 0.5's six passing blocks are partly selection too: α was chosen on 87 to 122, and
+  123 to 140 checked it once.
