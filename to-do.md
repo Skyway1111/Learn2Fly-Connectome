@@ -154,10 +154,12 @@ arm is the criterion (decided 2026-11-04, [contract](research/validation/contrac
 The reference on his graph is not run. The repair proceeds through [the solver](research/validation/solver.md) and the
 ranked [candidate mechanisms](research/validation/mechanisms.md), tonic gating first.
 
-State, 2026-11-04 ([feeding fit](research/validation/feeding.md)). The best identity is
-the damped male-specific core with lowered SEZ cholinergic thresholds and their depression. It
-reads 0.821 on its fit seeds and 0.808 on fresh ones under paired calls, with every gate row held.
-Marge, phantom, tentacular and usnea stay silent, and kitty, puddle and trumpet fire.
+State, 2026-11-04 ([feeding fit](research/validation/feeding.md)). The best identity adds slower
+equal-area excitation at the first gustatory relays (`@relay=20`) to the damped male-specific core,
+lowered SEZ cholinergic thresholds and their depression. On new seeds 60 to 77 it holds every gate,
+rest and aggregate row the solver reads: screen and Ir94e at or above Shiu's MaleCNS model, no
+receptor-driven MN9 volleys. Still unread: required, propagation and pharmacology through the
+scorecard, which needs a bridge from a solver identity.
 
 ### After 24, concurrently
 

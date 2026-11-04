@@ -182,3 +182,44 @@ four coincident receptor spikes from sustained drive. An internal premotor thres
 
   This is a hypothesis with a capability result. A gustatory relay's receptor decay has no
   recording here.
+
+**The relay refit** (`feeding-relay20-fit.log`, `feeding-relay20-fresh-36.log`, `-48.log`,
+`relay20-perseed.log`). With `@relay=20`, fitted on seeds 12 to 23: descending threshold 10.25,
+MN9 drive 16.25, depression 0.35, inhibition +0.06.
+
+| Seeds | Screen | Blanks firing MN9 | Misses |
+|---|---|---:|---|
+| 12 to 23 (fit) | holds | 0 of 12 | the calls only, 118 of 126 holding |
+| 36 to 47 (fresh) | 0.830 | 0 of 12 | `bitter_margin` on seed 43, Ir94e + 20 Hz on 37 and 47 |
+| 48 to 59 (fresh) | 0.829 | 0 of 12 | `bitter_margin` on 48 and 54, Ir94e + 20 Hz on 50 |
+
+The receptor-driven volleys are gone on fresh seeds, and the screen meets the published 0.829 as
+well as the MaleCNS criterion. The two remaining misses are one-spike margins:
+- **`bitter_margin`:** bitter cuts MN9 by 40 to 60%, so it falls 0.45 to 0.91 Hz short on 3 of 24
+  seeds.
+- **Ir94e + 20 Hz:** the ratio rests on about four weak-sugar spikes.
+
+Only one of the four six-seed blocks would pass the contract's gate.
+
+**Fitted on the failing seeds, confirmed on new ones** (`feeding-relay20-fit42.log`,
+`feeding-relay20-confirm-60.log`, `-12.log`). Refitted on seeds 42 to 59, which include the
+failures: descending threshold 9.72, central drive 5.31, inhibition +0.02, depression 0.375 at
+345 ms. The rest are unchanged.
+
+| Seeds | Gate | Rest | Screen | Ir94e | Blanks firing MN9 |
+|---|---|---|---|---|---:|
+| 42 to 59 (fit) | every row | holds | holds | holds | 0 of 18 |
+| 60 to 77 (new) | every row | holds, 0.17 Hz pooled | holds (any-spike 0.81) | holds | 1 of 18 |
+| 12 to 29 (earlier) | every row | holds | holds (any-spike 0.828) | 0.972, one call on one seed | 0 of 18 |
+
+On seeds no fit or check had seen, this is the first identity to hold every gate, rest and
+aggregate row the solver reads. The calls it still gets wrong:
+- silent tentacular (Shiu's model misses it too);
+- kitty (his too), puddle and trumpet firing.
+
+Not read here: the required assay, propagation and pharmacology rows, and the lobe, which stays
+open.
+
+The identity is the arm `ref@excite=GNG642+GNG643@damp=.*\d+m:0.5@relay=20` with `feeding` at
+x = 9.71875, 5.3125, 0.0203, 8.4375, 10.5, 2.34375, 16.25, 0.375, 345.3125, −4, 0.46875, −1.5.
+

@@ -13,6 +13,11 @@ result.
 | 2 | Fast activity-dependent depression of recurrent excitation | The stability window: positives silent at 20 mV, ignition below about 18 mV under sugar | Ignition is stimulus-driven, sustained and recurrent, in the SEZ premotor network. Slow per-cell adaptation oscillates, and stronger inhibition stabilizes without separating positives from negatives. Kazama and Wilson 2008 show depression amplifying weak over strong input at ORN to PN | Precedent only, at another synapse. Step 8's blanket depression was a partial rescue with excess antennal-lobe activity and no clean return. It also weakens the forced positives' own output |
 | 3 | Receptor-specific serotonergic and peptidergic signalling | diatom (serotonergic, its spikes reach no membrane here) and usnea | Shiu 2024: knocking down Amontillado, the prohormone convertase, phenocopies Usnea silencing | "Neuromodulation" explains anything unless source, target, sign and timescale are stated. A global serotonin sign would be another unsupported rule |
 
+**Added after the ranking:** slower equal-area excitation at the first gustatory relays. It
+separates two to four coincident receptor spikes from sustained sugar where gain alone cannot. It
+is a hypothesis with a capability result and no receptor recording
+([feeding fit](feeding.md), "Necessity, assumptions and the relay's integration").
+
 Ranked lower, with reasons:
 - **Glutamate's sign:** it excites at some fly synapses. Read as excitatory, marge would have
   4,167 two-hop excitatory synapse products onto MN9, near clavicle's 3,913, but that is one row.
