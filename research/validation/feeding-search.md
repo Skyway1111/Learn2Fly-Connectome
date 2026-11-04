@@ -210,3 +210,21 @@ for the check.
   - GNG117's under-recruitment is a candidate explanation, not yet a cause.
 - **Damping that pair** (`@loop=GNG117:F`) at 0.75 or 0.5 gives 5 and 7 failing seed-rows. That
   rearranges the tails rather than removing them.
+
+**Why the GNG117 pair varies** (`gng117-localize.log`, `gng117-undepressed.log`, `gng117-retune.log`;
+the latch-free candidate, seeds 87 to 140).
+- **Its rate:** in the sugar control GNG117 runs 21 to 36 Hz on most seeds, with a tail of five at
+  12.7 to 16.4 Hz (92, 94, 114, 132, 134).
+- **Not from settling:** the pair is silent before sugar on every seed.
+- **Same onset:** both groups burst identically at 225 to 275 ms, with the same external drive
+  (GNG218 about 40 Hz).
+- **The difference is sustain.** After about 300 ms the high seeds keep firing and the low ones
+  stop. What differs is the pair's input from itself (973 and 914 synapses); inhibition is if
+  anything lower on the low seeds.
+- **Depression holds it at the edge.** With GNG117's outputs undepressed (static release 1), the
+  pair runs away: MN9 saturates near 99 Hz under sugar, bitter cannot suppress it, and `quiet_mn9`
+  fails. Whether it keeps reverberating at that edge varies by seed: a weaker version of the
+  AN08B113 latch.
+- **Damping it and re-tuning** (`@loop=GNG117:0.5`, MN9 drive 17.75 to 18.75) leaves 6 or more
+  failing seed-rows in 54, mostly Clavicle, against the latch-free candidate's 2. Clavicle fails in
+  every configuration tried, by 0.2 to 1.8 Hz.
