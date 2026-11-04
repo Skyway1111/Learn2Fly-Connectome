@@ -132,7 +132,8 @@ offsets 0, descending threshold 11.11 and depression off).
 (`offsets-off-sentinel.log`; knobs 3, 9 and 7 at 0, every other knob frozen, the descending
 threshold still fitted; seeds 87 to 104; sugar rates are commanded receptor rates, not sucrose
 concentrations).
-- **Contract rows, against the frozen identity:**
+- **Contract rows, against the frozen identity** (the screen under the current 50 Hz prescribed-spike
+  activation, whose relation to Chrimson-driven rates is uncalibrated):
   - sugar MN9 101 against 19.5 Hz;
   - weak sugar 0 (fails), bitter's margin fails on some seeds;
   - the screen 0.610 against 0.829: single-type activations of FMIn, G2N-1, rattle, Bract,
@@ -155,7 +156,8 @@ concentrations).
 - **Silencing single premotors at 50 Hz:** GNG108 (Roundup) 0.11 on every seed; every other type
   0.90 to 1.02. Thirteen premotors fire, yet the response passes through one.
 - **Reading:** GNG108 is the gateway in every arm read here (frozen 0.50 to 0.63, this arm 0.11),
-  where the fly does not require Roundup. Shiu's own FlyWire model also calls it required (0.67), so
-  the dominance is not this model's knobs. In MaleCNS GNG108 takes the most second-order input
+  where the fly does not require Roundup. Shiu's own FlyWire model also calls it required (0.67): a
+  shared failure argues against one uniquely responsible knob, though dynamics set its magnitude
+  (0.67 against 0.11), and mapping, stimulation and readout remain shared candidates. In MaleCNS GNG108 takes the most second-order input
   (+291 and +261, relays +106). GNG120, DNge059 and DNge080 also take substantial second-order input
   but do not carry the response without it.
