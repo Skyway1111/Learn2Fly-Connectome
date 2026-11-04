@@ -223,6 +223,7 @@ Between Shiu's published 0.829 and the reference's 0.538:
   reference to beat his own model on this graph. His model on MaleCNS reads 0.818 on the
   screen against 0.829 and 0.417 on required against 0.583. The matched comparison is his model
   on MaleCNS under the contract's protocol.
+- **The missing mechanisms**, ranked with their tests: [mechanisms](mechanisms.md).
 - **The missing tonic state.** The disinhibition rows above need a resting SEZ that fires. A
   joint solve should carry per-class resting drive, or it fits the other rows around a silence
   the data contradicts.

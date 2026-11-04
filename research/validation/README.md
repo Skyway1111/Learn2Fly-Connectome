@@ -26,5 +26,6 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Taste propagation, ignition and transmitter correction](taste-path.md).
 - [Matched arms](matched-arms.md): Shiu's model against the reference on the held-out assays, step 24.
 - [The constraint solver](solver.md): a model against every fast measurement, each problem named, and its knobs fitted.
+- [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 
 [Research index](../README.md) · [Assets](../assets/README.md)

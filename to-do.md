@@ -151,7 +151,8 @@ adaptation each fail to open a window between silence and ignition, alone and cr
 ignition under sugar starts in the SEZ premotor network the positives need. Shiu's own model on
 MaleCNS reads 0.818 on the screen and 0.417 on required, under his published column. Before the
 repair, decide whether that matched arm, rather than v630's published calls, is the criterion.
-The reference on his graph is not run.
+The reference on his graph is not run. The repair proceeds through [the solver](research/validation/solver.md) and the
+ranked [candidate mechanisms](research/validation/mechanisms.md), tonic gating first.
 
 ### After 24, concurrently
 
