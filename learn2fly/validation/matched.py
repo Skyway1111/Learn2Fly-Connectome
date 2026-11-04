@@ -444,7 +444,7 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: (v if k in ("excite", "axon") else float(v)) for k, v in (o.split("=") for o in opts)}
+    opt = {k: (v if k in ("excite", "axon", "damp") else float(v)) for k, v in (o.split("=") for o in opts)}
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
     parallel.PRECISION = "f32" if "conductance" in feats else "f64"
@@ -464,6 +464,12 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 g = connectome.Connectome(g.ptr, g.post, g.weight, g.neurons, g.in_synapses, fast)
             if "axon" in opt:
                 g = axonal(g, opt["axon"])
+            if "damp" in opt:  # REGEX:FACTOR, the excitatory edges among the matching types scaled
+                pattern, factor = opt["damp"].rsplit(":", 1)
+                core = np.flatnonzero(g.neurons.type.fillna("").astype(str).str.fullmatch(pattern).to_numpy())
+                inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
+                weight = np.where(inner, g.weight * float(factor), g.weight).astype(np.float32)
+                g = connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             yield g, p
