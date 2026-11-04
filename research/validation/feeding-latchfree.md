@@ -211,3 +211,27 @@ of Rattle's net suppression. The investigation, agreed with Astra:
    arrivals, refractory intervals, MN9 feedback.
 2. A pair replay from recorded external arrival streams, crossing onset and later histories.
 3. If onset history controls sustain, a resource-state swap as an artificial intervention.
+
+**Where Rattle first touches the pair** (`pair-divergence.log`; the three strongest and three
+weakest Rattle seeds of 87 to 104).
+- **When:** the first GNG117 spike that differs between Rattle intact and silenced comes 37 to
+  62 ms after sugar onset (236.6 to 262.1 ms) on every seed.
+- **What precedes it:** in the 30 ms before, the external arrivals onto the pair differ by
+  scattered single spikes from many senders (GNG173, MN2Da, GNG002, GNG585, occasionally one GNG218
+  spike), each worth a few hundredths to 0.7 nS. No single input carries it.
+- **How it ends:** the sustained outcome differs in either direction.
+
+  | Seed | Rattle's effect on MN9, spikes | GNG117 spikes 200 to 800 ms, intact | silenced |
+  |---:|---:|---:|---:|
+  | 92 | −7 | 17 | 37 |
+  | 102 | −6 | 34 | 42 |
+  | 94 | −5 | 25 | 33 |
+  | 99 | −1 | 39 | 38 |
+  | 101 | −1 | 36 | 26 |
+  | 88 | +2 | 35 | 41 |
+
+- **Hypothesis:** the GNG117 pair is a fragile amplifier. Whether it sustains depends on fine
+  spike timing at onset, so any upstream perturbation becomes a large, seed-dependent change in
+  its output. Rattle's mean suppression through the pair, and Clavicle's tails, would be that
+  amplification averaged over seeds. GNG130's added inhibition is the systematic part. The replay
+  test is next.
