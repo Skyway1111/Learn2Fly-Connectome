@@ -36,8 +36,8 @@ class Connectome:
     # Intrinsic properties belong to the reference cell; interventions keep these row indices.
     reference: Connectome | None = field(default=None, repr=False, compare=False)
     reference_rows: np.ndarray | None = field(default=None, repr=False, compare=False)
-    # float32 [m] or None: a fast edge's fixed release factor in place of its sender's resource,
-    # negative where the resource applies. A declared intervention; GPU only.
+    # float32 [m] or None: a fast edge's release factor, fixed where >= 0, the sender's second
+    # resource (x2) at -2, its own (x) at -1. A declared intervention; GPU only.
     edge_x: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:

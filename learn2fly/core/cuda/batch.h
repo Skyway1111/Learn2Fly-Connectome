@@ -250,8 +250,8 @@ struct Batch {
     const int* plastic_col;
     float* eff;  // the rule phase rewrites a composed row's edges here
     const int* pushed_of_eff;
-    // edge_x [pushed edge]: a fast edge's fixed release factor in place of its sender's, or
-    // negative for the sender's own; null when the graph sets none (Connectome.edge_x)
+    // edge_x [pushed edge]: a fast edge's release factor, fixed where >= 0, the sender's second
+    // resource x2 at -2, its own x at -1; null when the graph sets none (Connectome.edge_x)
     const float* edge_x;
     // CTA 0's nanoseconds per phase over the launch, summed per block (gpu_probe --split):
     // the scan, the first barrier, the lanes, the scatter, the second barrier, the rule, then

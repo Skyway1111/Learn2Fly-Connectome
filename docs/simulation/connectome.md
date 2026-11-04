@@ -21,8 +21,9 @@ for the mixed null only. `null_report(c, null)` measures what a null changed: ed
 with the real graph, weighted in-strength deviation per sign, duplicate edges, self-loops.
 `subgraph(idx)` is the induced graph on `idx`, reindexed, for tests. `silenced(idx)` zeroes the
 out-weights of `idx` and shares `ptr` and `post`, which is what Shiu's `silence()` does.
-`edge_x`, float32 per edge or None, fixes a fast edge's release factor in place of its sender's
-resource where non-negative. The sender's resource still depletes and serves its other edges. It is
+`edge_x`, float32 per edge or None, sets a fast edge's release factor: fixed where non-negative,
+the sender's second resource `x2` at −2, its own `x` at −1. Both resources deplete with every spike
+and serve the sender's other edges. It is
 a declared intervention, GPU only, refused with plastic edges or on graded senders, and part of
 `key` when set. An all-negative array reproduces the unset kernel spike for spike; inside the MN9
 replay it equals a per-sender static resource exactly ([the SEZ depression](../../research/validation/feeding-depression.md)).

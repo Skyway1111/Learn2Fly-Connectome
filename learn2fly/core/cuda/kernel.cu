@@ -206,7 +206,8 @@ __device__ __noinline__ void deliver(const Batch<T>& p, const Run<T>& r, int64_t
     if (w32 != 0.f) {
         T w = (T)(w32 * r.exc);
         if (w32 < 0) w *= r.inh;
-        w *= p.edge_x != nullptr && p.edge_x[e] >= 0.f ? (T)p.edge_x[e] : x;
+        const float ex = p.edge_x == nullptr ? -1.f : p.edge_x[e];
+        w *= ex >= 0.f ? (T)ex : ex == -2.f ? x2 : x;
         const int route = w32 < 0 ? 1 : 0;
         land(p, par, idx, 2 * ka + route + 1, route ? -fixed(w) : fixed(w));
     }

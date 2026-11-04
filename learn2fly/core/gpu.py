@@ -718,7 +718,10 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         if eff.numel():
             msg = "edge_x and plastic edges in one batch"
             raise ValueError(msg)
-        if (c.edge_x[graded_gather(c)[6]] >= 0).any():
+        if not ((c.edge_x >= 0) | (c.edge_x == -1) | (c.edge_x == -2)).all():
+            msg = "edge_x holds a fixed factor (>= 0), -1 (x) or -2 (x2)"
+            raise ValueError(msg)
+        if (c.edge_x[graded_gather(c)[6]] != -1).any():
             msg = "edge_x on a graded sender's edge"
             raise ValueError(msg)
         edge_x = torch.from_numpy(np.ascontiguousarray(c.edge_x[pushed(c)[4]], np.float32)).cuda()
