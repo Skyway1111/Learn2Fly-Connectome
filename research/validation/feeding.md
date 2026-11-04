@@ -243,3 +243,13 @@ At 40 ms the identity meets step 24's rows on the contract's seeds. On new seeds
   a spike or less;
 - only one of three six-seed blocks would pass the gate;
 - 40 ms raises `weak_mn9` to 10 to 18 Hz, which compresses `dose_margin`.
+
+**Refitting on new failures trades margins** (`feeding-relay40-fit78.log`,
+`feeding-relay40-confirm-96.log`, `identity-scorecard-40b.log`). Refitted at 40 ms on seeds 78 to
+95 (central drive 5.0, inhibition −0.02), it holds every row but the calls there. On new seeds 96
+to 113 it misses Ir94e (0.861). Through the scorecard it loses `bitter_margin` on one seed, Ir94e
+(0.917) and `prop.rho` (0.485 against 0.496), and fails `prop.is_p` on 4 pairs.
+
+The step-24 identity remains the 42-to-59 fit at 40 ms. `bitter_margin`, `dose_margin` and Ir94e
++ 20 Hz rest on margins of about one spike, because bitter and Ir94e cut sugar's MN9 response by
+only about half. Widening those margins needs a mechanism, not another fit.
