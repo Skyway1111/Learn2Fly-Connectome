@@ -231,3 +231,5 @@ rows on 87 to 176).
   0.25, the mean 0.407). The row has no slack until the model calls some of the five missed
   required types right.
 - Under the contract, work returns to development. The failure does not choose the next set.
+
+The required circuit's investigation continues in [the required circuit](feeding-required.md).
