@@ -105,3 +105,29 @@ bitter's inhibition reaches MN9 before its residual spikes, and which cells driv
   - Without it, the core's drive falls to 0.42 of sugar's, but MN9 holds 0.55. MN9's own
     transfer, under its +16.25 mV tonic drive and the withdrawn GNG130 inhibition, compresses the
     suppression.
+
+**MN9's drive in the latch-free model, and bitter's anatomy** (`latchfree-mn9.log`).
+
+| MN9 drive | S Hz, latch-free | B/S (max), latch-free | S Hz, latched | B/S (max), latched |
+|---:|---:|---|---:|---|
+| 10 | 4.1 | 1.11 (2.5) | | |
+| 12 | 3.7 | 1.55 (2.5) | 4.0 | 1.44 (2.5) |
+| 14 | 5.4 | 1.15 (2.5) | | |
+| 16.25 | 13.0 | 0.54 (0.80) | 18.5 | 0.39 (0.52) |
+| 18 | 20.2 | 0.44 (0.65) | 23.5 | 0.67 (0.88) |
+| 20 | 26.0 | 0.74 (0.84) | 30.2 | 0.92 (1.03) |
+| 22 | 32.3 (blank 20 Hz) | 0.91 | 35.3 (blank 20 Hz) | 0.97 |
+
+- **Below 16 mV** the mixture can beat sugar alone. The sugar-recruited GNG130 inhibition then
+  holds MN9 down, and bitter withdraws it.
+- **Above 18 mV** MN9 saturates and then fires on its own.
+- **No MN9 drive** holds `bitter_margin` on every seed.
+
+In MaleCNS, bitter has no excitatory route onto MN9's inhibitors:
+- the 81 cholinergic cells with 5% or more bitter receptor input send 54 synapses in all onto the
+  29 cells with 20 or more inhibitory synapses onto MN9;
+- those inhibitors take at most 0.3% of their input from bitter receptors.
+
+Bitter's strong route is Scapula's glutamatergic inhibition of the core. Withdrawing the core's
+excitation withdraws its feedforward inhibition through GNG130 too, which caps the suppression
+near B/S 0.4 with seed maxima above 0.5. This is a model result, not a measurement.
