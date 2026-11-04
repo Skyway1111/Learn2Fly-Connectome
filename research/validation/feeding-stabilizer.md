@@ -54,3 +54,36 @@ persistent state; not a physiological cell class).
 - **Status:** no persistent state detected under the tested protocols and seeds. Weak sugar is silent,
   Roundup stays required and DNge080 is a bottleneck.
 - The scope, strength and kinetics stay fixed through the next experiment (Astra).
+
+**The preparation-state capability test** (`state-capability.log`; Astra's design; the frozen
+baseline, adaptation fixed; seeds 87 to 104).
+- **Arms:** S multiplies the commanded sugar-receptor rates (a boundary hypothesis); C adds tonic
+  drive to G2N-1 and Clavicle (a central excitability hypothesis); SC combines them.
+- **Lights:** conductance on MN9, or on G2N-1 with Clavicle, the network free. Each is the smallest
+  of 0.5 to 8 nS giving MN9 20 or more spikes in the neutral arm: 0.5 and 1 nS, then fixed.
+
+MN9 spikes over 250 to 800 ms; panel calls are seeds of 18 at 50 Hz commanded sugar.
+
+| Arm | MN9 at 20 / 35 / 50 / 100 Hz | Late MN-type spikes | Cells > 50 Hz outside the scope | Bitter violations | Calls: Clavicle, FMIn, G2N-1, Roundup, DNge080 | G2N-1 + Clavicle light |
+|---|---|---:|---:|---:|---|---:|
+| neutral | 0 / 8.7 / 37 / 90 | 0 | 0 | 0 | 18, 14, 17, 18, 16 | 62.7 |
+| S ×1.5 | 3.8 / 39 / 70 / 121 | 685 | 0 | 14 | 18, 2, 15, 18, 17 | 62.7 |
+| S ×2 | 17.6 / 65 / 90 / 151 | 2,822 | 33 | 16 | 17, 5, 8, 18, 18 | 62.7 |
+| C +2 mV | 0.3 / 11 / 40 / 91 | 0 | 0 | 0 | 18, 13, 17, 18, 15 | 62.4 |
+| C +4 mV | 0.2 / 13 / 40 / 90 | 0 | 0 | 0 | 18, 12, 18, 18, 16 | 63.1 |
+| SC ×1.5, +2 | 4.4 / 46 / 72 / 120 | 22 | 0 | 15 | 18, 6, 9, 18, 18 | 62.4 |
+| SC ×2, +4 | 20 / 68 / 90 / 154 | 801 | 15 | 16 | 17, 5, 7, 18, 18 | 63.1 |
+
+- No blank fired in any arm. The MN9 light gives 126.1 in every arm.
+- **Sensory gain recruits weak input and fails the rest.** Persistence escapes the stabilizer's
+  scope, in motor neurons and in up to 33 cells outside it. Bitter selectivity collapses, and the
+  graded dependence on FMIn and G2N-1 dilutes. Roundup and DNge080 stay necessary.
+- **Central excitability at G2N-1 and Clavicle is inert.** Recruitment barely moves, and their own
+  light response does not change. The paper's localization, hunger amplifying their activation, is
+  not reproduced by a tonic drive there.
+- **The neutral baseline at 50 Hz** calls Clavicle, FMIn and G2N-1 required, three of the fly's
+  six, and Bract and Phantom not. Rattle, Usnea and Zorro are missed, and Roundup is falsely
+  called.
+- **The weak-input deficit's footing:** the neutral threshold lies between 20 and 35 Hz commanded.
+  `gate.weak_mn9` puts the bound at 20 Hz as a dose bound with no source, and the mapping from
+  receptor rate to sucrose concentration is unsourced, so the deficit is not yet established.
