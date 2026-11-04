@@ -241,6 +241,16 @@ def learned(m: Model, individuals: int) -> tuple[dict[str, Row], learning.Bounds
     return out, checks[: len(checks) - len(ours)]
 
 
+def whole_brain(m: Model, seeds: int) -> dict[str, Row]:
+    """The rows the whole brain answers: the gate, the held-out assays, the loom, propagation."""
+    rows: dict[str, Row] = {}
+    for block in (lambda: gate(m, seeds), lambda: held_out(m, seeds), lambda: loom(m),
+                  lambda: causal(m, seeds)):  # fmt: skip
+        rows |= block()
+        parallel.release_gpu_cache()
+    return rows
+
+
 def verdict(r: Row) -> str:
     """Holds when the bound holds and the row stands at or above its comparison, where scored."""
     if isinstance(r.ok, str):
@@ -300,10 +310,7 @@ def main(model: str, seeds: int, individuals: int, label: str | None) -> int:  #
         print_resistance(m.brain)
         print(f"\n  {model}: gate, held-out and propagation on {seeds} seeds, waveform on "
               f"{waveform.SEEDS}, the stream on {individuals} individuals")  # fmt: skip
-        for block in (lambda: gate(m, seeds), lambda: held_out(m, seeds), lambda: loom(m),
-                      lambda: causal(m, seeds)):  # fmt: skip
-            rows |= block()
-            parallel.release_gpu_cache()
+        rows |= whole_brain(m, seeds)
         m = m._replace(brain=None)  # the stream's rasters need the whole brain's memory
         gc.collect()
         parallel.release_gpu_cache()

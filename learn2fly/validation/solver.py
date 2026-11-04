@@ -943,6 +943,8 @@ def main() -> None:
                     help="add the lobe's knobs to --model at --x and fit them on the lobe's read alone")
     ap.add_argument("--open", nargs="*", default=[], help="row kinds declared open, e.g. lobe: reported only")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
+    ap.add_argument("--scorecard", action="store_true",
+                    help="the model at --x through the scorecard's whole-brain rows, seeds from 0")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
                     help="mechanisms.md test 1 at these tonic drives, on the reference")
     a = ap.parse_args()
@@ -964,6 +966,14 @@ def main() -> None:
             model = dataclasses.replace(model, arm=bench.arm)
             if a.x:
                 model = model.at(np.array([float(v) for v in a.x.split(",")]))
+            if a.scorecard:  # gate, held-out with required, loom and propagation on the identity
+                from learn2fly.validation import scorecard  # noqa: PLC0415 - only this mode reads it
+                g, p = bench.build(model)
+                rows = scorecard.whole_brain(scorecard.Model(g, p, *[None] * 7), a.seeds)
+                for key, row in rows.items():
+                    vs = "" if row.comparison is None else f" (comparison {row.comparison:.3f})"
+                    print(f"   {scorecard.verdict(row):6s} {key}: {row.shown}{vs}")
+                return
             start = diagnose(bench, model)
             if a.olfaction:
                 model = olfaction(model)

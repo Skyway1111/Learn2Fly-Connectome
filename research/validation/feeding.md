@@ -223,3 +223,23 @@ open.
 The identity is the arm `ref@excite=GNG642+GNG643@damp=.*\d+m:0.5@relay=20` with `feeding` at
 x = 9.71875, 5.3125, 0.0203, 8.4375, 10.5, 2.34375, 16.25, 0.375, 345.3125, −4, 0.46875, −1.5.
 
+
+**Through the scorecard** (`solver --scorecard`, `identity-scorecard.log`, `-40.log`): the contract's
+whole-brain rows (`scorecard.whole_brain`) read on the solver's identity, seeds 0 to 5.
+
+| Rows | Reference | Relay 20 ms | Relay 40 ms |
+|---|---|---|---|
+| held-out against Shiu's MaleCNS model | screen 0.538 | every row at or above | every row at or above (screen 0.829, required 0.417) |
+| gate, rows the reference held | held | `loom_mn9` lost on 1 of 6 seeds | every one kept |
+| gate, rows it missed | `weak_mn9`, `quiet_return_hz`, `quiet_mn9`, `odour_pn_inside` | the first three now hold | the first three now hold |
+| `loom.gf_r2`, `prop.is_p` | miss (0.519, 3 missed) | the same | the same |
+| `pharm.picrotoxin` | 6 pairs censored | 13 | 13 |
+| `prop.ba`, `prop.rho`, ignition | hold | hold | hold |
+
+At 40 ms the identity meets step 24's rows on the contract's seeds. On new seeds 78 to 95
+(`feeding-relay40-confirm-78.log`, `relay40-perseed-78.log`), with the knobs fitted at 20 ms:
+- every blank is silent and the screen holds;
+- `bitter_margin` misses on one seed, `dose_margin` on another, and Ir94e + 20 Hz on two, each by
+  a spike or less;
+- only one of three six-seed blocks would pass the gate;
+- 40 ms raises `weak_mn9` to 10 to 18 Hz, which compresses `dose_margin`.
