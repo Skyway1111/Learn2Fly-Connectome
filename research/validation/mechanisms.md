@@ -72,9 +72,11 @@ Solver reads on three seeds. Logs are in `data/solver/`.
   - A Roundup pacing at 61 Hz leaves MN9 3 to 6 mV under threshold.
 - **Timing control** (`localize.log`): at one model point, a natural Roundup at 44.7 Hz (interval
   CV 0.24) and a forced Poisson one at 43.7 Hz (CV 0.88) give MN9 the same mean R ge, 0.305
-  against 0.312. Only the irregular train fires it, at 3.3 Hz. MN9 integrates fluctuations, so
-  tonic excitation should enter as fluctuating synaptic input, not a DC drive. Forced trains
-  also reach 0.1 ms intervals, as Shiu's refractory-0 targets do.
+  against 0.312. Only the irregular train fires it, at 3.3 Hz.
+  - The comparison is confounded: the forced train reaches 0.1 ms intervals, as Shiu's
+    refractory-0 targets do, and MN9's R gi is 12% lower (Astra).
+  - The later audit (below) finds timing has no effect, so the reading that MN9 integrates
+    fluctuations is withdrawn.
 - **Localization** (`localize.log`): G2N_1 stalls at its first relays. Its 57 to 72 synapses give
   R ge 0.05 to 0.11 on relays of 4,000 to 6,900 inputs: about 10 mV a volley against 20, where
   Shiu's 0.275 mV contacts give about 16 against 7. Kitty reaches MN9 through GNG120, at 364 and
@@ -89,6 +91,43 @@ Solver reads on three seeds. Logs are in `data/solver/`.
   senders transmit the positives as well or better (7 to 8 at 0.8 to 0.9), but MN9 keeps
   firing after sugar ends (`quiet_mn9`, loss 28 to 132). Depression's depletion is what ends the
   reverberation, so mechanism 2 passes its control.
+
+**At the relay-fitted identity** ([solver](solver.md), "Relay excitability"; six seeds, paired calls):
+- **Phantom's chain** (`phantom-chain-grid.log`): Scapula drive 0 to 24 mV, Roundup drive 0 to
+  9 mV. It fails at all three links, so the abolition controls have nothing to abolish.
+  - Phantom at 50 Hz lowers a 25 Hz Scapula to 20 Hz, and a 45 Hz one to 41.
+  - A 25 Hz Scapula lowers Roundup from 23 to 18 Hz.
+  - A tonically driven Roundup at 23 to 44 Hz leaves MN9 at 0 Hz; the screen's Poisson-driven
+    Roundup fires it at 9.5 Hz.
+- **Tonic MN9 inhibition** (`basal-inhibition.log`, `basal-ridge.log`): drive of 12 to 25 mV on
+  the 29 inhibitory premotor cells, with MN9 drive up to 22, releases none of marge, phantom,
+  tentacular and usnea. It only silences positives. The ridge at drives 10.5 to 12 and MN9 drive
+  15 reads 0.829 to 0.832, and it loses `bitter_margin` or an Ir94e call.
+- **Puddle's feedforward inhibition** (`puddle-inhibition.log`, `gng095.log`):
+  - its source GNG021 drives GNG095 through 735 synapses, and GNG095 inhibits MN9 directly
+    through 436, which is output inhibition;
+  - MN9's excess is mostly one spike at 116 to 172 ms, as GNG095 fires its first one to four;
+  - silencing GNG095 moves puddle only from 83% to 100% of seeds, and −4 mV on its threshold
+    to 67%. At −6 mV `bitter_margin` and `dose_margin` break.
+
+**Roundup's timing, audited** (`roundup-replay.log`): Roundup is forced to exact trains with 22
+spikes per cell over 100 to 600 ms. MN9 is unchanged.
+
+| Roundup at 44 Hz | ISI CV | MN9 spikes | of them by 200 ms | MN9 R ge | MN9 R gi |
+|---|---:|---:|---:|---:|---:|
+| regular | 0.00 | 5.2 | 4.3 | 0.150 | 0.032 |
+| irregular, 16 ms dead time | 0.29 | 5.3 | 4.2 | 0.151 | 0.034 |
+| irregular, 5 ms dead time | 0.76 | 6.0 | 4.2 | 0.149 | 0.032 |
+| irregular, 0.1 ms dead time | 0.97 | 6.3 | 4.0 | 0.146 | 0.030 |
+| DC drive, tonic since settling | 0.01 | 0 | 0 | 0.095 | 0.005 |
+| DC drive, Roundup undepressed | 0.01 | 29.7 | 7.0 | 0.377 | 0.039 |
+
+- **Timing does not gate the link.** The DC-driven Roundup fails because SEZ cholinergic
+  depression has spent its synapses before the trial.
+- **For disinhibition:** a Roundup held quiet keeps rested synapses, so its release would
+  transmit.
+- **The chain's failures** are its two inhibitory links. Phantom supplies 267 of Scapula's 8,074
+  input synapses, and Scapula 251 of Roundup's 6,219.
 
 ## The antennal lobe, split off
 
