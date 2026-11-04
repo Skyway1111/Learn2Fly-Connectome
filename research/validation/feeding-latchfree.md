@@ -163,3 +163,24 @@ net suppressive of MN9 through feedforward inhibition. Depression muted that, an
 Clavicle became the excitatory hub. In the fly these types are required, net excitatory. Open: the
 balance of excitation and feedforward inhibition downstream of the second-order sugar neurons,
 GNG130 in particular.
+
+**GNG130 as mediator** (`gng130-factorial.log`). Each type intact or silenced, crossed with GNG130's
+direct edges onto MN9 intact or cut, or GNG130 silenced whole, on seeds 87 to 104 under the
+sugar trial. The effect is MN9 spikes with the type minus without it; negative is net suppressive.
+
+| Model | Type | GNG130 intact | GNG130 → MN9 cut | GNG130 silenced whole |
+|---|---|---:|---:|---:|
+| arm C | Rattle | −8.6 | −0.6 | |
+| arm C | Zorro | −5.6 | −1.7 | |
+| arm C | G2N-1 | −3.4 | −2.9 | |
+| candidate | Rattle | −3.1 | −2.6 | −1.7 |
+| candidate | Zorro | −2.2 | −1.8 | −1.2 |
+| candidate | G2N-1 | +0.2 | −0.2 | |
+
+- **In arm C** GNG130's direct edge carries most of Rattle's and Zorro's suppression. Cutting it
+  takes MN9 from 7.4 to 16.7 spikes, and MN9's R gi from 0.148 to 0.051.
+- **In the candidate** the edge explains little. Silencing GNG130 whole halves the suppression
+  without reversing it.
+
+GNG130 is part of the net-suppressive effect, through its other outputs too, and other inhibitory
+paths carry the rest. It does not establish that the inhibition is too strong relative to the fly.
