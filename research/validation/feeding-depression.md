@@ -130,3 +130,39 @@ with its blank, sugar + bitter, both Ir94e doses and the return trial.
   missed types do not produce enough premotor rate contrast for any tested transmission law to reach
   the 0.8 rule. The one live rescue (G2N-1 undepressed, fixed stage: required on 4
   seeds) needed G2N-1's own transmission and the network's feedback as well.
+
+**The candidate, live** (`live-tau75.log`, `feeding-out-dev.log`). `solver.feeding_out` with the arm's
+`@mn9out=0.452861`:
+- the 20 premotors' 35 edges onto MN9 read a second resource (`edge_x` −2) spending as the first
+  and recovering in 75 ms (knob `recovery2`), scaled by the declared efficacy;
+- recurrent and other outputs keep the first resource. Knob groups read anatomy with that efficacy
+  undone.
+
+Checks before use: an unset selector is unchanged, and `x2` given `x`'s parameters is
+spike-identical on those edges. The selector reproduces the 75 ms replay on all 17 conditions,
+spike for spike, and only `release2`, `ad2` and those 35 weights differ. The committed model equals
+the sentinel's graph.
+- **The live sentinel** (seeds 87 to 104) matches the replay's prediction:
+
+  | | S | Weak | B/S | Clavicle, Roundup effect | Late, onset transmission |
+  |---|---:|---:|---:|---|---|
+  | replay | 22.5 | 7.9 | 0.25 | +10.9, +15.3 | 3809, 2535 |
+  | live | 21.8 | 7.7 | 0.28 | +10.5, +14.0 | 3706, 2519 |
+
+  Premotor rates hold (14.4 against 14.5 Hz), with no bitter or dose violation and no blank activity.
+  Only Clavicle and Roundup are called, on every seed.
+- **The development read fails** (seeds 87 to 176, 90 seeds; `feeding-pair` beside it):
+
+  | Failing seed-rows | feeding-pair | feeding-out |
+  |---|---|---|
+  | total | 2 | 8 |
+  | Clavicle | 1 (minimum −0.9 Hz) | 0 (minimum +2.0) |
+  | bitter | 0 | 5 (blocks 105, 141, 159; minimum −3.2) |
+  | Ir94e weak, strong | 1, 0 | 2, 1 |
+
+  Mean B/S improves (0.28 to 0.32 against 0.33 to 0.39) while bitter's per-seed tails widen. Weak
+  sugar falls to 5.9 to 7.0 Hz, which narrows Ir94e's weak margin. Block 105's two bitter seeds fail
+  readiness, so the scorecards were not run.
+- **Reading:** the faster output stage makes MN9 more sensitive to premotor rates in both directions.
+  Clavicle's call becomes robust, and seeds where bitter leaves premotors active now reach MN9. The
+  candidate is not promoted. The failure stands without retuning its efficacy (agreed with Astra).
