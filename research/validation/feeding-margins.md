@@ -301,3 +301,22 @@ drive 1.41. Weak sugar falls to about 5.9 Hz, so `dose_margin`'s minimum rises t
 The smaller weak-sugar response makes the Ir94e ratio's denominator noisy. The next fit adds a
 development margin of 0.1 on that ratio's cut (`--margin ir94e=0.1`), which counts an Ir94e call
 right only beyond 0.4 or 0.6.
+
+**A line between the two points** (`line-scan.log`, `alpha05-checks.log`). The second frozen fit
+stalls after one move (`feeding-freeze-fit-2.log`). The scan runs from the restored-drive point
+(α 0) to the frozen fit (α 1), reading both blocks with true bounds:
+
+| α | seeds 87 to 104 | seeds 105 to 122 |
+|---:|---|---|
+| 0.25 | `loom_mn9` | every row (bitter min +0.91) |
+| 0.5 | every row (bitter min +1.36, dose min +7.1) | every row (bitter min +1.36, dose min +4.4) |
+| 0.75 | bitter, Ir94e | Ir94e |
+
+α 0.5 fails beyond those blocks:
+- `bitter_margin` misses on one seed of 123 to 140 (−1.82 Hz);
+- Clavicle's required margin falls to −0.36 and −0.91 Hz on seeds 3 and 4, so `heldout.required`
+  reads 0.389. Clavicle depends on the other knobs too, not only the inhibitory drive.
+
+Every other scorecard row holds as before. The candidates sit within about a spike of the
+boundary on several sparse every-seed rows at once, and a fit or scan clears one at another's
+expense.
