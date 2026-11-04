@@ -31,7 +31,7 @@ Run under `core.limited --ram-gb 12 --reserve-gb 4`. Logs go to `data/solver/`.
 One evaluation forks one settled baseline per seed into these, three seeds by default:
 - the gate's eight trials, read by `reflexes.numbers` against `reflexes.CHECKS`;
 - the 104 screen, grooming and Ir94e conditions, each a call row, with their balanced accuracy
-  against Shiu's column;
+  against Shiu's model on MaleCNS (`heldout.criterion`);
 - the recorded resting rates in `solver.REST`.
 
 Two things are not read here. The required assay needs a silenced graph per type, and stays with
@@ -208,5 +208,6 @@ Still wrong:
   Fdg on some seeds.
 - **False positives:** kitty (Shiu's too), puddle and trumpet.
 
-With 9 of 13 positives, three false positives already place the screen at Shiu's 0.829. Clearing
-it needs a disinhibition positive or one fewer false positive. Shiu's model on MaleCNS reads 0.818.
+With 9 of 13 positives, three false positives place the screen at 0.829, and two at 0.835. The
+criterion is now Shiu's model on MaleCNS, 0.818 ([contract](contract.md#verdicts)). The fit seeds
+pass it; the fresh seeds' 0.808 does not.

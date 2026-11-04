@@ -141,7 +141,7 @@ def gate(m: Model, seeds: int) -> dict[str, Row]:
 
 
 def held_out(m: Model, seeds: int) -> dict[str, Row]:
-    """Balanced accuracy per assay over seeds, against Shiu's predictions under the same rules."""
+    """Balanced accuracy per assay over seeds, against Shiu's model on MaleCNS (`heldout.criterion`)."""
     scores = []
     for seed in range(seeds):
         try:
@@ -151,7 +151,7 @@ def held_out(m: Model, seeds: int) -> dict[str, Row]:
             continue
         scores.append(heldout.summary(df))
         print(f"  held-out seed {seed} wrong: {heldout.misses(df)}")
-    shiu = heldout.summary(heldout.shiu())
+    shiu = heldout.criterion()
     out = {}
     for assay, theirs in shiu.items():
         got = float(np.mean([s[assay] for s in scores])) if scores else np.nan

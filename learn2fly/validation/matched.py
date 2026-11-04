@@ -642,8 +642,10 @@ def main() -> None:
             print(f"his protocol, sugar side {side}:", {k: round(float(v), 3) for k, v in heldout.summary(df).items()})
             print(df[df.predicted != df.expected].round(3).to_string())
     elif a.block == "contract":
-        for s, df in enumerate(heldout_score(g, c, a.seeds)):
+        dfs = heldout_score(g, c, a.seeds)
+        for s, df in enumerate(dfs):
             print(f"seed {s}", {k: round(float(v), 3) for k, v in heldout.summary(df).items()}, heldout.misses(df))
+        pd.concat(dfs, keys=range(len(dfs))).to_parquet(heldout.MALECNS)
     elif a.block == "gate":
         got = pd.DataFrame(gate_score(g, c, a.seeds))
         for key, _, (lo, hi) in reflexes.CHECKS:

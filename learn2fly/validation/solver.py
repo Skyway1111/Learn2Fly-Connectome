@@ -183,18 +183,19 @@ def _share(base: connectome.Connectome, g: connectome.Connectome) -> None:
 
 @functools.cache
 def _shiu() -> dict[str, float]:
-    """Shiu's published column under `heldout.score`'s rules: three spreadsheets parsed once."""
-    return heldout.summary(heldout.shiu())
+    """Step 24's comparison, Shiu's model on MaleCNS (`heldout.criterion`), read once."""
+    return heldout.criterion()
 
 
 # ---- the constraints' trials ----
 # Recorded resting rates, Hz, by family: the fly's rest is PN 1 to 5, LN 2 to 5, KC 0.1 with a
-# threefold margin (gain-wall-experiments.md), outputs silent within RETURN_HZ (operating.OUTPUT).
+# threefold margin (gain-wall-experiments.md), outputs and MN9 silent within RETURN_HZ (operating.OUTPUT).
 REST = {
     "ALPN": (("class", "ALPN"), (1.0, 5.0)),
     "ALLN": (("class", "ALLN"), (2.0, 5.0)),
     "KC": (("class", "Kenyon_Cell"), (0.0, 0.3)),
     "outputs": (("superclass", tuple(operating.OUTPUT)), (0.0, reflexes.RETURN_HZ)),
+    "MN9": (("type", ("MN9",)), (0.0, reflexes.RETURN_HZ)),  # read in the screen's paired blank
 }
 TRIAL_NAMES = ("rest", "sugar", "sugar and bitter", "bitter", "weak sugar", "loom", "quiet", "odour")
 SETTLE_MS = 1.0  # the session's first run: its baseline, then this much trial
@@ -386,6 +387,8 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
                 i = next(idx)
                 if i is None:  # an ignited blank is no control: its seed's calls count as ignited
                     blank, loud = per_seed, [matched.ignited(s, bench.free, ms) for s in per_seed]
+                    sel = bench.rest_cells["MN9"]  # MN9's rest in the assay's own window
+                    out.rest["MN9"] = [s.rate(sel, *heldout.DRIVEN_MS) for s in blank]
                     continue
                 r, readout = bench.conds[i], bench.readouts[i]
                 for k, s in enumerate(per_seed):
@@ -501,7 +504,7 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
         for assay, v in mean.items() if not r.failure else ():  # a stopped read's calls are partial
             if assay != "mean":
                 out.append((f"heldout.{assay}", "aggregate", float(v), shiu[assay], 1.0, v >= shiu[assay],
-                            max(0.0, shiu[assay] - v), "Shiu 2024's column"))  # fmt: skip
+                            max(0.0, shiu[assay] - v), "Shiu's model on MaleCNS"))  # fmt: skip
                 if assay != "ir94e":
                     out.append((f"heldout.{assay} any-spike", "reported", float(anyspike[assay]), shiu[assay], 1.0,
                                 True, 0.0, "the historical any-spike call"))  # fmt: skip

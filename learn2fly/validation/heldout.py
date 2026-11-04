@@ -18,6 +18,7 @@ from learn2fly.validation import reflexes
 TRUTH = f"{DATA}/shiu-2024/heldout.parquet"
 XLSX = f"{DATA}/shiu-2024/supp_tables.xlsx"
 V783 = f"{DATA}/flywire-v783/Supplemental_file1_neuron_annotations.tsv"
+MALECNS = f"{DATA}/matched-24/his-contract.parquet"  # `matched contract --seeds 6` writes it
 DRIVE_HZ = {"screen": 50, "grooming": 150, "ir94e": 100}  # rate of the condition's `types`
 REQUIRED_BELOW = 0.8  # Shiu's rule: silencing leaves MN9 at or under 80% of control
 HALVED_BELOW = 0.5
@@ -92,6 +93,13 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
             predicted = value <= below
         rows.append((row.assay, row.condition, row.expected, bool(predicted), float(value)))
     return pd.DataFrame(rows, columns=["assay", "condition", "expected", "predicted", "value"])
+
+
+def criterion() -> dict[str, float]:
+    """Step 24's comparison per assay: Shiu's model on MaleCNS under this set's protocol, its
+    seeds averaged. It shares the reference's graph and mapping; his v630 column does not."""
+    df = pd.read_parquet(MALECNS)
+    return pd.DataFrame([summary(d) for _, d in df.groupby(level=0)]).mean().to_dict()
 
 
 def shiu() -> pd.DataFrame:

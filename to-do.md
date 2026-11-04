@@ -140,7 +140,7 @@ return beside the positives, so excitability cannot pass by making everything fi
 **Complete when** the regression is attributed to graph, mapping, boundary or named dynamics
 features, and one model identity reads at or above Shiu's predictions on the screen and its
 other assays without losing a gate, propagation or pharmacology row the reference held. Rows:
-every `heldout.*` at or above Shiu's column, every `gate.*`, `loom.*`, `prop.*` and
+every `heldout.*` at or above Shiu's model on MaleCNS on fresh seeds, every `gate.*`, `loom.*`, `prop.*` and
 `pharm.picrotoxin` row the reference holds kept, and the gate's Shiu column scored by the arms.
 
 State, 2026-11-03 ([matched arms](research/validation/matched-arms.md)). The attribution is complete:
@@ -149,8 +149,8 @@ and the 20 mV threshold the reference needs against ignition silences the relays
 column is scored. No repair identity exists yet. Threshold, size power, inhibitory strength and
 adaptation each fail to open a window between silence and ignition, alone and crossed, and
 ignition under sugar starts in the SEZ premotor network the positives need. Shiu's own model on
-MaleCNS reads 0.818 on the screen and 0.417 on required, under his published column. Before the
-repair, decide whether that matched arm, rather than v630's published calls, is the criterion.
+MaleCNS reads 0.818 on the screen and 0.417 on required, under his published column. That matched
+arm is the criterion (decided 2026-11-04, [contract](research/validation/contract.md#verdicts)).
 The reference on his graph is not run. The repair proceeds through [the solver](research/validation/solver.md) and the
 ranked [candidate mechanisms](research/validation/mechanisms.md), tonic gating first.
 

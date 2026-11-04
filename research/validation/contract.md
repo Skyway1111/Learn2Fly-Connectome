@@ -86,11 +86,18 @@ A row holds when its value meets its bound and stands at or above its comparison
 row stands at or above wherever the comparison model misses the same bound or the model holds
 it. A comparison not yet scored at the row's protocol reads pending. The gate's Shiu column is
 his model on MaleCNS at the gate's stimuli over six seeds ([matched arms](matched-arms.md)).
-Shiu's held-out column applies `heldout.score`'s rules to his published predictions
-(`heldout.shiu`). The screen's 0.829 counts either MN9 at 50 Hz, the required assay counts Supp
-Table 2's silencing ratios, grooming counts Supp Table 8's rates, whose JO-F to aBN1 1.23 Hz the
-any-spike rule calls a response against the paper's own call, and Ir94e keeps the paper's call
-because no tabulated rate sits at this set's sugar doses. An unsupported row is tallied apart and
+The held-out comparison is Shiu's model on MaleCNS under this set's protocol over six seeds
+(`heldout.criterion`, `matched contract`): screen 0.818, required 0.417, grooming 1.000 and
+Ir94e 1.000. It shares the reference's graph and mapping. Matthew chose it on 2026-11-04 and it is
+fixed. A row must also hold on seeds no fit has seen. Calls are paired with a blank run on the
+same seed ([held-out](heldout.md)).
+
+His published v630 column (`heldout.shiu`) is reported beside it:
+- **Screen 0.829:** either MN9 at 50 Hz.
+- **Required:** Supp Table 2's silencing ratios.
+- **Grooming:** Supp Table 8's rates; its JO-F to aBN1 1.23 Hz is a response under the any-spike
+  rule, against the paper's own call.
+- **Ir94e:** the paper's call, since no tabulated rate sits at this set's sugar doses. An unsupported row is tallied apart and
 never passed. Exit 1 carries the scientific misses.
 
 ## Scored rows
@@ -114,10 +121,10 @@ never passed. Exit 1 carries the scientific misses.
 | `gate.quiet_mn9` | taste | LB3 200 to 700 ms, then none | M | MN9 Hz at 1.7 to 2 s | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | return bound |
 | `gate.odour_pn_inside` | olfaction | ethyl butyrate ORN rates | P7 | Bhandawat PN rates over his early epoch, 100 to 200 ms after onset, inside the points' spread | `reflexes.CHECKS`, every seed | none named | Bhandawat 2007, Hallem 2006 |
 | `gate.odour_net_hz` | olfaction | ethyl butyrate ORN rates | M | unforced network Hz | `reflexes.CHECKS`, every seed | none named | stability bound |
-| `heldout.screen` | taste, behaviour | 99 SEZ types at 50 Hz, `driven` | P1 | any MN9 spike, balanced accuracy | none | Shiu 2024, 0.829 | Shiu 2024 Supp Table 3 |
-| `heldout.required` | taste, intervention | type release-blocked under LB3 100 Hz | P3 | MN9 at most 0.8 of control | none | Shiu 2024, Supp Table 2 | Shiu, Sterne 2022 |
-| `heldout.grooming` | mechanosensation | JO-CE or JO-F at 150 Hz | P4 | any aBN1 or aDN1 spike | none | Shiu 2024, Supp Table 8 | Hampel 2015, Shiu 2024 |
-| `heldout.ir94e` | taste, aversion | LB1e at 100 Hz on LB3 at 20 or 100 Hz | P2 | MN9 at most half its control | none | Shiu 2024, the paper's call | Shiu 2024 Supp Table 9A |
+| `heldout.screen` | taste, behaviour | 99 SEZ types at 50 Hz, `driven` | P1 | MN9 spikes over its paired blank, balanced accuracy | none | Shiu 2024 on MaleCNS, 0.818 | Shiu 2024 Supp Table 3 |
+| `heldout.required` | taste, intervention | type release-blocked under LB3 100 Hz | P3 | MN9 at most 0.8 of control | none | Shiu 2024 on MaleCNS, 0.417 | Shiu, Sterne 2022 |
+| `heldout.grooming` | mechanosensation | JO-CE or JO-F at 150 Hz | P4 | aBN1 or aDN1 spikes over the paired blank | none | Shiu 2024 on MaleCNS, 1.000 | Hampel 2015, Shiu 2024 |
+| `heldout.ir94e` | taste, aversion | LB1e at 100 Hz on LB3 at 20 or 100 Hz | P2 | MN9 at most half its control | none | Shiu 2024 on MaleCNS, 1.000 | Shiu 2024 Supp Table 9A |
 | `heldout.mean` | taste | the four assays | P1 to P4 | mean balanced accuracy | none | Shiu 2024 | the four above |
 | `loom.gf_r2` | vision | LC4 and LPLC2 encoder rates | P6 | GF voltage R2 against the intact trace, r/v 40 | none | Ache 2019's four components summed, 0.83 | Ache 2019 |
 | `loom.lc4_decay` | vision | LC4 alone, encoder rates | P6 | GF decay ms, r/v 20 | within 2 z of the trace | none named | Ache 2019 |
