@@ -199,6 +199,6 @@ read on the same 90 development seeds. Failing seed-rows of 90:
   +0.9 Hz).
 - **It still fails readiness on Ir94e:** weak on blocks 123 and 141, strong on 87, each at −0.9,
   one spike. Weak sugar sits at 5.9 to 6.8 Hz, so the weak margin rests on about four MN9 spikes.
-- **Reading:** removing the offset traded bitter's tails for nothing new. The remaining failures are
-  Ir94e's one-spike margins at low counts, present in `feeding-pair` too (1 of 90). Not promoted.
-  No drive scan follows.
+- **Reading:** removing the offset closes bitter's tails. The remaining failures are Ir94e's
+  one-spike margins at low counts: weak 2 against `feeding-pair`'s 1, and strong 1, which is new.
+  Not promoted. No drive scan follows.
