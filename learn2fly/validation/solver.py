@@ -361,7 +361,7 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
                            for s in rest], 0)  # fmt: skip
     out.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
     odour_ms = bench.trials[TRIAL_NAMES.index("odour")].duration_ms
-    out.lobe = matched_rows(g, next(matched.branches(base, odour_ms, [matched_odour(g)]))[0])
+    out.lobe = matched_rows(*matched_trial(g, p, bench.seeds, odour_ms))
     controls = {20: runs[4], 100: runs[1]}  # weak and full sugar, the gate's own trials
     th = lif.rules(g, p)["v_th"][bench.probe]
     rest_p95 = [np.percentile(s.v[:, : round(500 / p.dt)], 95, axis=1) for s in rest]  # per seed
@@ -688,6 +688,33 @@ def matched_odour(g: connectome.Connectome) -> tuple[lif.Stimulus, ...]:
     return tuple(out)
 
 
+def matched_graph(g: connectome.Connectome) -> connectome.Connectome:
+    """`g` in Bhandawat's preparation: his seven recorded ORN types settle at their measured
+    pre-odour rates, each resource starting at its equilibrium there; wiring and routing shared."""
+    pre = _psth()[lambda d: (d.cell == "ORN") & (d.t_s < 0)].groupby("glomerulus").hz.mean()
+    own = np.full(g.n, np.nan)
+    for glom, hz in pre.items():
+        own[g.select([f"ORN_{glom}"])] = hz
+    rules = lif.rules(g, None)
+    for x, u, a in (("x0", "release", "ad"), ("x20", "release2", "ad2")):  # both resources, fast and slow
+        tau = -lif.Params.dt / np.log(np.minimum(rules[a], 1 - 1e-12))
+        rules[x] = np.where(np.isnan(own), rules[x], 1 / (1 + rules[u] * np.nan_to_num(own) / 1000 * tau))
+    names = tuple(rules)
+    out = dataclasses.replace(g, neurons=g.neurons.assign(spontaneous_hz=own), rule_names=names,
+                              rule_values=np.stack([rules[k] for k in names], 1), rule_memo={})  # fmt: skip
+    _share(g, out)
+    return out
+
+
+def matched_trial(g: connectome.Connectome, p: lif.Params, seeds: int, ms: float,
+                  probe: np.ndarray = np.empty(0, np.int32)) -> tuple[connectome.Connectome, list[lif.Spikes]]:  # fmt: skip
+    """The matched odour on its own settled baseline: the graph read, and one run per seed."""
+    gm = matched_graph(g)
+    base = session.Session(gm, p, range(seeds))
+    base.run(SETTLE_MS)
+    return gm, next(matched.branches(base, ms, [matched_odour(gm)], probe))[0]
+
+
 def matched_rows(g: connectome.Connectome, runs: list[lif.Spikes]) -> list[tuple]:
     """One row per recorded glomerulus: its PNs' early-epoch rate against Bhandawat's band."""
     a, z = (operating.ODOUR_MS[0] + t for t in reflexes.EARLY_MS)
@@ -746,7 +773,7 @@ def read_olfaction(bench: Bench, model: Model, *, stop: bool = False,
             r.failure = "ignites under the odour or at rest"
         else:
             r.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
-            rows += matched_rows(g, next(matched.branches(base, odour_job.duration_ms, [matched_odour(g)]))[0])
+            rows += matched_rows(*matched_trial(g, p, bench.seeds, odour_job.duration_ms))
             net = np.array([s.rate(bench.free, operating.ODOUR_MS[0], reflexes.ODOUR_END_MS) for s in odour])
             rows.append(("gate.odour_net_hz", "gate", float(net.mean()), -np.inf, reflexes.IGNITED_HZ,
                          bool((net <= reflexes.IGNITED_HZ).all()), float(np.mean([_outside(x, -np.inf, reflexes.IGNITED_HZ) for x in net])),
