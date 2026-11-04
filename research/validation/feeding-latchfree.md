@@ -137,3 +137,29 @@ hops and weighted by each premotor's share of MN9's input:
   - At 110 to 150 Hz the covered types' steady resource is about 1 / (1 + 0.39 × 150 × 0.345) ≈ 5%,
     while Clavicle transmits undepleted at 157 Hz.
   - The two hubs would be a scope artefact of that knob.
+
+**The depression-scope brackets** (`scope-A.log`, `scope-C-members.log`, `scope-C.log`; latch-free
+candidate, seeds 87 to 104; every fitted knob frozen; each type's resource reconstructed at its own
+spikes from its spike train).
+- **Baseline resource at spikes:** G2N-1 0.05, FMIn 0.07, Zorro 0.06, Rattle 0.20, Roundup 0.20.
+  Clavicle, Usnea and Phantom carry no depression and read 1.00. The asymmetry is real.
+- **A, Clavicle depressed like the rest** (resource 0.05):
+  - S falls from 18.9 to 11.2 Hz, and Clavicle's silencing effect disappears (C/S 1.07);
+  - Roundup becomes the only hub (C/S 0.22);
+  - Rattle and Zorro gain real effects (C/S 0.87, 0.88).
+
+  Clavicle's undepleted output made it a hub.
+- **C, the sensory-entry stage undepressed.** The fixed rule takes cholinergic cells with 5% or
+  more of their input from LB3: 39 cells, 21 of them under the SEZ depression and exempted. They
+  include G2N-1, FMIn, Rattle and Zorro, and eight types with no required label.
+  - S falls to 6.8 Hz.
+  - Silencing the undepressed types raises MN9: G2N-1 C/S 1.58, Rattle 2.33, Zorro 1.93. FMIn
+    reaches 0.94.
+  - At full strength they drive GNG130, MN9's feedforward inhibitor, harder than they drive
+    excitation. Silencing Rattle lifts GNG130's inhibition off MN9 (+6.7k synapse × Hz).
+
+The scope is not the root. In the sugar context the model wires most second-order sugar types as
+net suppressive of MN9 through feedforward inhibition. Depression muted that, and the undepressed
+Clavicle became the excitatory hub. In the fly these types are required, net excitatory. Open: the
+balance of excitation and feedforward inhibition downstream of the second-order sugar neurons,
+GNG130 in particular.
