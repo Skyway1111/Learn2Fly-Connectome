@@ -109,3 +109,26 @@ The blank is silent, and MN9 falls silent by 800 to 1000 ms in every condition.
 - Prescribed Poisson spikes at 205 Hz reach MN9 a little (5 spikes) where light-driven firing at the
   same mean rate does not. The trains also differ in minimum interval, synchrony and history, so
   irregularity is not isolated.
+
+**What the background supplies, and a local depolarization** (`g2n1-target-depolarization.log`;
+Astra's design; seeds 87 to 104).
+- **Matched train:** G2N-1's prescribed 205 Hz train is identical with and without the sugar
+  background on 15 of 18 seeds (226.4 against 226.6 spikes).
+- **At the targets** (mean driving-force currents, nS × mV; 250 to 800 ms):
+
+  | Target | G2N-1 alone, excitatory / inhibitory | G2N-1 with sugar 20 Hz |
+  |---|---|---|
+  | DNge080 (2 cells) | +18 to +23 / −0.1 | +40 to +44 / −3 |
+  | GNG108 (2 cells) | +13 to +14 / −0.1 | +30 to +37 / −3 |
+
+  With G2N-1 alone the targets receive almost no inhibition. The background roughly doubles their
+  excitation; it does not withdraw inhibition.
+- **A local depolarization does not rescue.** Under the failing light the targets' 99th-percentile
+  voltage sits 2.25 mV (DNge080) and 3.52 mV (GNG108) below threshold. Depolarizing either by 0.5
+  or 1.0 times that distance, the rule fixed before reading, brings the target to 0 to 1.1 Hz and MN9
+  to at most 0.9 spikes. Blanks stay silent, and Roundup's and DNge080's ratios at 55 Hz sugar are
+  unchanged (0.33 to 0.36, 0.61 to 0.67).
+- **Reading:** G2N-1 alone supplies about half the excitation its direct premotor targets need, and
+  a modest local excitability offset does not substitute (Astra's criterion: the wrong direction).
+  What the fly adds remains open: stronger or broader G2N-1 activation under Chrimson, concurrent
+  drive, or premotors nearer threshold.
