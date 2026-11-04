@@ -30,7 +30,8 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The feeding window](feeding-window.md): the search for a robust feeding point before the relay mechanism.
 - [The feeding margins](feeding-margins.md): why bitter, dose and Ir94e margins sit at about a spike, localized.
 - [The feeding search](feeding-search.md): the development search toward strict acceptance, the Ir94e route, Clavicle and the latch.
-- [The latch-free feeding model](feeding-latchfree.md): the rebuild without the latch, GNG117, the required silencing matrix.
+- [The latch-free feeding model](feeding-latchfree.md): the rebuild without the latch, the required silencing matrix, depression scope, GNG130.
+- [The GNG117 pair](feeding-pair.md): the pair's replay, its loop through MN9, the drive window and the current step-24 state.
 - [Bitter and Ir94e as PER fractions](per-readout.md): Shiu Table 9A through a declared MN9 readout, three presentations per individual.
 - [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 

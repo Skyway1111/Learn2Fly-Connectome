@@ -110,8 +110,9 @@ suppresses, and weakening it moves sugar's drive into routes bitter does not rea
 call and bitter's margin trade through the same pathway at this operating point. This direction
 stops.
 
-**Where step 24 stands.**
-- **The best identity** (the latch-free candidate, descending threshold 11.11, MN9 drive 17.25)
+**The latch-free candidate against strict acceptance.**
+- **The identity** (descending threshold 11.11, MN9 drive 17.25; descending threshold 11.11, MN9 drive 17.25)
+)
   fails strict acceptance: 2 seed-rows in the 54-seed development comparison, and one Clavicle call
   on the canonical scorecard (−0.18 Hz).
 - **Its search's gains sat on its own blocks,** so the pooled result is not independent evidence of
@@ -204,103 +205,4 @@ candidate, seeds 87 to 104, Rattle intact minus silenced, integrated over 250 to
   inhibition onto it. That loss is partly circular: each cell receives less of its partner's input
   because each fires less.
 
-**The GNG117 pair as the object.** The pair's fragile sustain sits behind Clavicle's tails and part
-of Rattle's net suppression. The investigation, agreed with Astra:
-1. Locate the first divergence at full temporal resolution on several strong-effect and
-   weak-effect seeds: voltage, the resource before each spike, accepted external and reciprocal
-   arrivals, refractory intervals, MN9 feedback.
-2. A pair replay from recorded external arrival streams, crossing onset and later histories.
-3. If onset history controls sustain, a resource-state swap as an artificial intervention.
-
-**Where Rattle first touches the pair** (`pair-divergence.log`; the three strongest and three
-weakest Rattle seeds of 87 to 104).
-- **When:** the first GNG117 spike that differs between Rattle intact and silenced comes 37 to
-  62 ms after sugar onset (236.6 to 262.1 ms) on every seed.
-- **What precedes it:** in the 30 ms before, the external arrivals onto the pair differ by
-  scattered single spikes from many senders (GNG173, MN2Da, GNG002, GNG585, occasionally one GNG218
-  spike), each worth a few hundredths to 0.7 nS. No single input carries it.
-- **How it ends:** the sustained outcome differs in either direction.
-
-  | Seed | Rattle's effect on MN9, spikes | GNG117 spikes 200 to 800 ms, intact | silenced |
-  |---:|---:|---:|---:|
-  | 92 | −7 | 17 | 37 |
-  | 102 | −6 | 34 | 42 |
-  | 94 | −5 | 25 | 33 |
-  | 99 | −1 | 39 | 38 |
-  | 101 | −1 | 36 | 26 |
-  | 88 | +2 | 35 | 41 |
-
-- **Hypothesis:** the GNG117 pair is a fragile amplifier. Whether it sustains depends on fine
-  spike timing at onset, so any upstream perturbation becomes a large, seed-dependent change in
-  its output. Rattle's mean suppression through the pair, and Clavicle's tails, would be that
-  amplification averaged over seeds. GNG130's added inhibition is the systematic part. The replay
-  test is next.
-
-**The pair replay** (`pair-replay-validate.log`, `pair-crossover.log`).
-- **The sub-network:** the GNG117 pair plus all 467 cells synapsing onto it (682 edges), on the
-  real kernel, each cell with its resolved rule row.
-  - The senders are forced terminals replaying their recorded spikes, so their own depression
-    shapes what they deliver.
-  - The pair's reciprocal edges and depression run live.
-- **Validation:** under Rattle intact and silenced, on four seeds, it reproduces every pair spike
-  time to the end of the trial, 16 of 16 cell-trajectories.
-- **Crossed histories:** the boundary is fixed from the traces before any outcome, at 300 ms, with
-  275 and 325 as checks. The readout is the pair's spikes over 400 to 800 ms.
-
-  | Seed | Intact | Silenced | Intact onset, silenced after | Silenced onset, intact after |
-  |---:|---:|---:|---:|---:|
-  | 92 | 0 | 20 | 18 | 0 |
-  | 94 | 4 | 18 | 20 | 9 |
-  | 102 | 15 | 25 | 23 | 18 |
-  | 101 | 15 | 9 | 9 | 17 |
-  | 99 | 20 | 19 | 19 | 20 |
-  | 88 | 20 | 21 | 11 | 18 |
-
-- **The sustained outcome follows the external input after the boundary,** not the onset
-  history, on five of six seeds at every boundary. On seed 88 both crossovers fall below either
-  original, an interaction.
-- **So** the pair is not a memory of its onset. Its sustained firing tracks continuing external
-  input, which differs between conditions only through scattered, sign-variable differences, and
-  its recurrence amplifies them. The onset-history hypothesis is rejected for these seeds.
-
-**The pair's response map, and its live test** (`pair-map.log`, `gng117-drive-live.log`).
-- **The map** (replay, six seeds, the pair's spikes 400 to 800 ms; settings, perturbations and
-  metrics fixed before reading):
-
-  | Reciprocal edges | Drive | Spikes | Jitter, 90th pct | ±5% strength, 90th pct | Clavicle effect | Rattle effect |
-  |---:|---:|---:|---:|---:|---:|---:|
-  | ×0 | 0 | 1.5 | 0 | 1.0 | 1.5 | −0.7 |
-  | ×1 (current) | 0 | 12.3 | 0 | 9.7 | 12.3 | −6.3 |
-  | ×0.75 | 0 | 12.5 | 2.8 | 11.0 | 12.5 | −0.2 |
-  | ×1 | +1 mV | 33.5 | 1.0 | 2.0 | 11.5 | +0.8 |
-
-  - Recurrence is necessary for the pair's sustained firing in this replay.
-  - The tested ±1 ms jitter barely matters, while ±5% external strength moves the current pair by
-    up to about 10 spikes: strong local sensitivity to input strength (not shown to be
-    bistability).
-  - Reconciled, with silenced = intact − effect:
-
-    | Reciprocal edges, drive | Intact | Clavicle silenced | Clavicle's fractional effect |
-    |---|---:|---:|---:|
-    | ×0, 0 | 1.5 | 0 | 100% |
-    | ×0, +1 mV | 11.5 | 4.2 | 64% |
-    | ×0.75, 0 | 12.5 | 0 | 100% |
-    | ×0.75, +1 mV | 25.3 | 20.7 | 18% |
-    | ×1, 0 | 12.3 | 0 | 100% |
-    | ×1, +1 mV | 33.5 | 22.0 | 34% |
-
-    An earlier reading called ×1 at +1 mV a Pareto improvement. It is not: it nearly triples the
-    intact output and cuts Clavicle's fractional effect to 34%, already in replay (Astra's
-    correction).
-- **Live, with external input free:**
-
-  | GNG117 drive | Bitter failing seeds of 54 | Clavicle failing | Other misses | Clavicle-silenced MN9 |
-  |---|---:|---:|---|---|
-  | +0.5 mV | 25 | 1 | `loom_mn9` on one block | 11.2 to 11.4 Hz |
-  | +1 mV | 0 | 20 | `heldout.screen` on every block, `loom_mn9` | 13.8 to 14.8 Hz |
-
-  Live, as in replay, the more excitable pair sustains without Clavicle, so Clavicle's effect
-  shrinks. The failure was already in the replay; live feedback is not needed to explain it. The
-  replay's response-preserving alternative is recurrence ×0 with +1 mV: intact 11.5, strength
-  sensitivity 1.0, Clavicle's effect 64%, Rattle's −0.5. That is a diagnostic intervention,
-  read live below.
+The GNG117 pair investigation and the current state continue in [the GNG117 pair](feeding-pair.md).
