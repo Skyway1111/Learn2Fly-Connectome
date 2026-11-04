@@ -122,3 +122,18 @@ stops.
   Roundup. Confirmation is unread.
 - **The tests so far** were often one direction or a limited range. They are negative evidence
   about those interventions, not an exhaustion of causes.
+
+**Why two hubs: the depression knob's scope** (`hub-anatomy.log`, `depression-scope.log`). Each
+required type's excitatory route into the premotor core, by input fraction over one to three
+hops and weighted by each premotor's share of MN9's input:
+- **The anatomy:** Roundup (itself a premotor) 0.0047, FMIn 0.0016, G2N-1 0.0015, Bract 0.0015,
+  Clavicle 0.0009, Rattle 0.0008, Zorro 0.0006.
+- **The dynamics invert it:** Clavicle dominates MN9 (C/S 0.63), while FMIn and G2N-1 do nothing.
+- **Hypothesis:** the SEZ cholinergic depression (release 0.3875, recovery 345 ms; a fitted,
+  unsourced knob) applies by type prefix, GNG, DNg and DNge.
+  - It covers the cholinergic second-order sugar types: G2N-1 (GNG232), FMIn (GNG197), Rattle and
+    Zorro.
+  - Clavicle (ANXXX462a, ascending) and Usnea escape it.
+  - At 110 to 150 Hz the covered types' steady resource is about 1 / (1 + 0.39 × 150 × 0.345) ≈ 5%,
+    while Clavicle transmits undepleted at 157 Hz.
+  - The two hubs would be a scope artefact of that knob.
