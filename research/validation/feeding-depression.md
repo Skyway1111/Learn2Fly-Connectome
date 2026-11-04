@@ -127,6 +127,6 @@ with its blank, sugar + bitter, both Ir94e doses and the return trial.
   18 at 150 and 75 ms, and B/S improves to 0.25 to 0.30. The missed types' silencing effects stay at
   +0.3 to +0.9.
 - **Reading:** with the premotor trains held, output-stage kinetics are a second-order lever. The
-  missed types do not produce enough premotor rate contrast for any tested transmission law to carry
-  a fifth of MN9's response. The one live rescue (G2N-1 undepressed, fixed stage: required on 4
+  missed types do not produce enough premotor rate contrast for any tested transmission law to reach
+  the 0.8 rule. The one live rescue (G2N-1 undepressed, fixed stage: required on 4
   seeds) needed G2N-1's own transmission and the network's feedback as well.
