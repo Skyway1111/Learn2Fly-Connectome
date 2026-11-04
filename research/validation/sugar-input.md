@@ -133,3 +133,21 @@ Astra's design; seeds 87 to 104).
   needed. The tested offsets, which shift the leak's rest, do not rescue, which rules out those
   interventions, not local excitability generally (Astra). What the fly adds remains open: stronger
   or broader G2N-1 activation under Chrimson, concurrent drive, or premotors nearer threshold.
+
+**What the offset delivered, and the matched seeds** (`g2n1-depol-checks.log`; Astra's checks).
+- **The offset is a shift of the leak's rest, and conductance input attenuates it.**
+
+  | Target, failing light | Median v to threshold | 99th percentile to threshold |
+  |---|---:|---:|
+  | DNge080, no offset | 4.23 mV | 2.25 mV |
+  | DNge080, rest +2.25 mV | 3.22 | 0.63 |
+  | GNG108, no offset | 4.20 | 3.52 |
+  | GNG108, rest +3.52 mV | 2.18 | 1.44 |
+
+  The tested offsets never brought the 99th percentile to threshold (realized 1.6 and 2.1 mV), so
+  the negative is weaker than it read: it covers rest shifts of that size, delivered through a
+  conductance-loaded membrane.
+- **The three unmatched trains** each carry one or two extra G2N-1 spikes with the background,
+  intrinsic spikes that `driven=True` permits, not a different random draw.
+- **On the 15 exactly matched seeds:** MN9 goes from 4.9 to 32.5 spikes. Excitatory current goes
+  from 20.6 to 42.2 nS × mV at DNge080 and from 13.5 to 33.3 at GNG108.
