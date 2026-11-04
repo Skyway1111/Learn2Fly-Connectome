@@ -34,6 +34,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The GNG117 pair](feeding-pair.md): the pair's replay, its loop through MN9, the drive window and the current step-24 state.
 - [The required circuit](feeding-required.md): why five required sugar types are missed, by output branch and recruitment.
 - [The SEZ depression's side effect](feeding-depression.md): the premotor output stage, its replay, `edge_x` and the live bridge.
+- [The fly's redundancy against the model's](feeding-redundancy.md): premotor redundancy and concentration-dependent necessity as completeness tests.
 - [Bitter and Ir94e as PER fractions](per-readout.md): Shiu Table 9A through a declared MN9 readout, three presentations per individual.
 - [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 

@@ -1,0 +1,42 @@
+# The fly's redundancy against the model's
+
+Matthew's reading, 2026-11-04: when every correction moves the failing row, the model is
+incomplete. This topic tests the model against the fly's own robustness rather than the contract's
+rows. After [the SEZ depression's side effect](feeding-depression.md). Logs are in `data/solver/`;
+every seed here is a development seed.
+
+**The fly** (Shiu, Sterne et al. 2022, eLife 79887; GtACR1 acute silencing; observation).
+- At 50 mM sucrose in food-deprived flies, silencing six of the seven second-order neurons that
+  elicit extension reduces it. At 100 mM only Rattle and Usnea do. Silencing never abolishes it:
+  "partial redundancy".
+- Silencing single third-order or premotor neurons "does not influence PER to 50 mM sucrose",
+  "consistent with multiple pathways to proboscis motor neurons".
+- The second-order neurons are "a local, interconnected network" with "multiple routes between sugar
+  GRNs and MN9". G2N-1, Zorro and FMIn connect directly to premotor neurons.
+- **Protocol note:** the required labels are at 50 mM, and Shiu's own model tested silencing at
+  50 Hz sugar (Supp Table 2, column 6). The contract's required row uses 100 Hz
+  ([held-out](heldout.md)) and records no reason. A change would be a contract decision.
+
+**The model against it** (`fly-signatures.log`; the frozen `feeding-pair` and `feeding-out` at
+GNG117 drive 0; seeds 87 to 104; median silenced/control MN9 ratio, seeds called at 0.8 or less).
+
+| Silenced at 50 Hz sugar (synapses onto MN9) | feeding-pair | feeding-out, drive 0 |
+|---|---|---|
+| DNge062 (556) | 1.00 (0) | 1.00 (0) |
+| GNG120 (443) | 0.72 (14) | 0.65 (15) |
+| GNG117 (413) | 0.84 (6) | 0.93 (6) |
+| GNG108, Roundup (381) | 0.63 (17) | 0.50 (18) |
+| GNG234 (362) | 0.80 (11) | 0.80 (9) |
+| DNge080 (219), GNG654 (153), DNge059, GNG142, smaller | 0.95 to 1.05 (0 to 3) | 0.97 to 1.06 (0 to 3) |
+
+- **No redundancy at the premotor layer:** MN9's sugar drive rests on about four premotors. The
+  largest anatomical premotor, DNge062 (about a fifth of the excitatory premotor synapses onto
+  MN9), contributes nothing, as do DNge080, GNG654 and others.
+- **Concentration dependence, partly the fly's way:**
+  - at 20 Hz, G2N-1 (10 and 9 seeds), Zorro (12, 13), FMIn (3, 6) and Clavicle (6, 9) are called;
+  - at 100 Hz only Clavicle and Roundup are;
+  - Rattle and Usnea, the two the fly requires at both concentrations, are required at none, and
+    Usnea is net suppressive.
+- **Reading:** the model's sugar drive fails to reach most of MN9's premotor population. Whether
+  those premotors lack gustatory input, sit far from threshold (DNge cells carry the fitted +11 mV
+  descending threshold) or are inhibited is read next.
