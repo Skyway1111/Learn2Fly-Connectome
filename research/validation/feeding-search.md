@@ -228,3 +228,36 @@ the latch-free candidate, seeds 87 to 140).
 - **Damping it and re-tuning** (`@loop=GNG117:0.5`, MN9 drive 17.75 to 18.75) leaves 6 or more
   failing seed-rows in 54, mostly Clavicle, against the latch-free candidate's 2. Clavicle fails in
   every configuration tried, by 0.2 to 1.8 Hz.
+
+**The silencing matrix, and a Clavicle gain** (`silencing-matrix.log`, `clavicle-gain.log`; the
+latch-free candidate).
+- **The matrix** (seeds 87 to 104; C/S is MN9 with the type silenced over MN9 unsilenced; the
+  depression parameter is `release`):
+
+  | Type | Fly | Fires under sugar | Depression | C/S | Model's call |
+  |---|---|---:|---:|---:|---|
+  | Clavicle | required | 159 Hz | 0 | 0.63 | required, 18/18 |
+  | Roundup | not | 32 Hz | 0.39 | 0.49 | required (wrong) |
+  | FMIn | required | 111 Hz | 0.39 | 1.01 | not |
+  | G2N-1 | required | 150 Hz | 0.39 | 1.00 | required on 2 of 18 |
+  | Usnea | required | 201 Hz | 0 | 0.98 | required on 2 of 18 |
+  | Rattle | required | 46 Hz | 0.39 | 1.15 | not |
+  | Zorro | required | 134 Hz | 0.39 | 1.11 | not |
+  | Phantom | not | 215 Hz | 0 | 0.99 | right |
+  | Bract | not | 0 | 0.39 | 1.00 | right |
+
+  At this operating point Clavicle and Roundup have large net effects on MN9. The other silencing
+  effects are small or net suppressive (Rattle's and Zorro's removal adds GNG117 or GNG234 drive),
+  which is compensation. This disagrees with several of the fly's required labels and is
+  unresolved; required's aggregate holds only through Clavicle's call.
+- **A fitted Clavicle output efficacy** (`@scale=…,ANXXX462a>.*:F`; everything else frozen):
+
+  | Gain | S Hz | Weak Hz | Failing seed-rows of 54 |
+  |---|---:|---:|---:|
+  | 1 | 18.8 to 19.6 | 8 to 9 | 2 |
+  | 1.25 | 16.6 to 17.0 | 10 to 11 | 22 |
+  | 1.5 | 15.5 to 16.5 | 14 | 69 |
+
+  A stronger Clavicle output lowers MN9's sugar response, raises weak sugar's, and worsens
+  Clavicle's own silencing margin: its added output recruits inhibition faster than excitation.
+  The gain is rejected.

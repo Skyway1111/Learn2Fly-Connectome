@@ -527,9 +527,9 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                     inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
                     weight = np.where(inner, g.weight * float(factor), g.weight).astype(np.float32)
                     g = connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
-            for key, sign in (("scale", 1), ("scalei", -1)):  # SRC>DST:FACTOR on the edges of that sign
-                if key in opt:
-                    pair, factor = opt[key].rsplit(":", 1)
+            for key, sign in (("scale", 1), ("scalei", -1)):  # SRC>DST:FACTOR[,...] on the edges of that sign
+                for each in opt[key].split(",") if key in opt else ():
+                    pair, factor = each.rsplit(":", 1)
                     kind = g.neurons.type.fillna("").astype(str)
                     src, dst = (kind.str.fullmatch(x).to_numpy() for x in pair.split(">"))
                     hit = src[g.pre] & dst[g.post] & (g.weight * sign > 0)
