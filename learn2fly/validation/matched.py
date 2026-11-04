@@ -415,19 +415,36 @@ def adapted(c: connectome.Connectome, p: lif.Params, a: float) -> Adapted:
                    c.in_synapses, c.modulatory, w_slow=np.r_[slow, w][order].astype(np.float32))  # fmt: skip
 
 
+def axonal(c: connectome.Connectome, signs: str) -> connectome.Connectome:
+    """`c` with each contact onto a PN scaled by its antennal-lobe share, inhibitory ones alone
+    ("inh") or every one ("both"); a declared approximation, not a compartment model."""
+    from learn2fly.build import build_pn_roi  # noqa: PLC0415 - read only by this option
+
+    roi = pd.read_parquet(build_pn_roi.OUT)
+    row = pd.Series(np.arange(c.n), index=c.neurons.bodyId.to_numpy())
+    roi = roi.assign(pre=row.reindex(roi.body_pre).to_numpy(), post=row.reindex(roi.body_post).to_numpy()).dropna()
+    by = roi.assign(al=roi.primary_post.str.startswith("AL") * roi.n).groupby(["pre", "post"])[["al", "n"]].sum()
+    share = (by.al / by.n).reindex(pd.MultiIndex.from_arrays([c.pre.astype(np.int64), c.post.astype(np.int64)])).to_numpy()
+    scaled = ~np.isnan(share) & ((c.weight < 0) if signs == "inh" else True)
+    weight = np.where(scaled, c.weight * np.nan_to_num(share, nan=1.0), c.weight).astype(np.float32)
+    return connectome.Connectome(c.ptr, c.post, weight, c.neurons, c.in_synapses, c.modulatory)
+
+
 @contextlib.contextmanager
 def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Connectome, lif.Params]]:
     """An arm by name: "ref-size@th=13" is the reference without its size rule at 13 mV above
     rest, "his+threshold" his recipe with the reference's threshold. @inh sets `inh_ratio`, @alpha
     R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)), @adapt `adapted`'s a, @excite=T1+T2 lets those
-    modulatory types transmit as fast synapses at their sign. Records cap at ARM_CAP."""
+    modulatory types transmit as fast synapses at their sign, @axon=inh (or both) scales each such
+    contact onto a PN by its antennal-lobe share (`build_pn_roi`), the point neuron's stand-in for
+    axonal inputs that do not reach the spike initiation zone. Records cap at ARM_CAP."""
     base, *opts = text.split("@")
     feats = set(FEATURES) if base.startswith("ref") else set()
     for sign, f in re.findall(r"([+-])(\w+)", base):
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: (v if k == "excite" else float(v)) for k, v in (o.split("=") for o in opts)}
+    opt = {k: (v if k in ("excite", "axon") else float(v)) for k, v in (o.split("=") for o in opts)}
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
     parallel.PRECISION = "f32" if "conductance" in feats else "f64"
@@ -445,6 +462,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
             if "excite" in opt:  # a graph-level change: the GPU's routes read `modulatory`
                 fast = g.modulatory & ~g.neurons.type.isin(opt["excite"].split("+")).to_numpy()
                 g = connectome.Connectome(g.ptr, g.post, g.weight, g.neurons, g.in_synapses, fast)
+            if "axon" in opt:
+                g = axonal(g, opt["axon"])
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             yield g, p
