@@ -465,87 +465,25 @@ def ladder(c: connectome.Connectome, text: str, seeds: int) -> tuple[dict, list[
     return ident, scores, misses
 
 
-def _branches(base: session.Session, ms: float, groups: list[tuple[Stimulus, ...]]) -> list[list[lif.Spikes]]:
-    """Each stimulus list forked from `base`'s settled state, every seed side by side, a launch's
-    worth at a time: per group, one Spikes per seed on trial time."""
+def branches(base: session.Session, ms: float,
+             groups: list[tuple[Stimulus, ...]]) -> Iterator[list[list[lif.Spikes]]]:  # fmt: skip
+    """Each stimulus list forked from `base`'s settled state, every seed side by side, yielded a
+    launch at a time so a caller can stop early: per group, one Spikes per seed on trial time."""
     seeds = len(base.seeds)
     per = max(gpu.max_runs(base.c.n) // seeds, 1)
-    out = []
     for a in range(0, len(groups), per):
         chunk = groups[a : a + per]
         fork = base.fork(len(chunk))
         t0 = fork.t_ms
         got = [dataclasses.replace(s, t_ms=s.t_ms - t0)
                for s in fork.run(ms, chunk if len(chunk) > 1 else chunk[0])]  # fmt: skip
-        out += [got[k * seeds : (k + 1) * seeds] for k in range(len(chunk))]  # branch-major
-    return out
+        yield [got[k * seeds : (k + 1) * seeds] for k in range(len(chunk))]  # branch-major
 
 
-def _ignited(s: lif.Spikes, free: np.ndarray, ms: float) -> bool:
-    """A run at the record cap, or its unforced network over the gate's ignition bound."""
-    return s.neuron.size >= gpu.CAP_OUT or s.rate(free, 0, ms) > reflexes.IGNITED_HZ
-
-
-def screen(c: connectome.Connectome, text: str, seeds: int = 3) -> dict[str, object]:
-    """An arm read fast: one settled baseline per seed forked into every condition, staged.
-
-    A: rest and sugar at 100 and 20 Hz, failing on ignition (`_ignited`) or MN9 under the gate's
-    5 Hz on any seed. B: every screen, grooming and Ir94e condition, naming any that ignites.
-    Forks of one seed share its background raster, so conditions compare on common noise. A
-    censored launch marks its every run, so one ignited condition censors its neighbours. The
-    required assay needs a silenced graph per type and is left to `ladder`.
-    """
-    t0 = time.perf_counter()
-    out: dict[str, object] = {"arm": text}
-    rows = heldout.load()
-    with spec(c, text) as (g, p):
-        sugar, mn9 = g.select(reflexes.SUGAR), g.select(reflexes.MN9)
-        free = np.flatnonzero(~lif.terminals(g))
-        base = session.Session(g, p, range(seeds))
-        if any(s.censored for s in base.run(1.0)):  # the baselines settle once
-            return out | {"verdict": "A: ignites settling", "s": time.perf_counter() - t0}
-        rest, high, low = _branches(base, 1000, [(), (Stimulus(sugar, 100, 200, 800),),
-                                                 (Stimulus(sugar, 20, 200, 800),)])  # fmt: skip
-        out |= {"rest_net": max(s.rate(free, 0, 1000) for s in rest),
-                "sugar_net": max(s.rate(free, 0, 1000) for s in high),
-                "sugar_mn9": min(s.rate(mn9, 250, 800) for s in high),
-                "weak_mn9": min(s.rate(mn9, 250, 800) for s in low)}  # fmt: skip
-        if any(_ignited(s, free, 1000) for s in rest + high):
-            return out | {"verdict": "A: ignites", "s": time.perf_counter() - t0}
-        if out["sugar_mn9"] < 5:
-            return out | {"verdict": "A: MN9 silent under sugar", "s": time.perf_counter() - t0}
-        short = rows[rows.assay.isin(["screen", "grooming"])]
-        ir94e = rows[rows.assay == "ir94e"]
-        driven = [(Stimulus(g.select(list(r.types)), heldout.DRIVE_HZ[r.assay], 100, 600, driven=True),)
-                  for r in short.itertuples()]  # fmt: skip
-        paired = [(Stimulus(sugar, 20 if "20 Hz" in r.condition else 100, 200, 800),
-                   Stimulus(g.select(list(r.types)), heldout.DRIVE_HZ["ir94e"], 200, 800, driven=True))
-                  for r in ir94e.itertuples()]  # fmt: skip
-        got = _branches(base, 600, driven) + _branches(base, 1000, paired)
-    conds = [*short.itertuples(), *ir94e.itertuples()]
-    lengths = [600] * len(driven) + [1000] * len(paired)
-    hot = [r.condition for r, runs, ms in zip(conds, got, lengths, strict=True)
-           if any(_ignited(s, free, ms) for s in runs)]  # fmt: skip
-    if hot:
-        return out | {"verdict": f"B: ignites under {', '.join(hot)}", "s": time.perf_counter() - t0}
-    calls = []
-    for r, runs in zip(conds, got, strict=True):
-        readout = g.select(list(r.readout))
-        for k, s in enumerate(runs):
-            if r.assay == "ir94e":
-                ref = (low if "20 Hz" in r.condition else high)[k]
-                value = s.rate(readout, 250, 800) / (ref.rate(readout, 250, 800) or np.nan)
-                called = bool(value <= heldout.HALVED_BELOW)
-            else:
-                value = s.rate(readout, 100, 600)
-                called = bool(value > 0)
-            calls.append((k, r.assay, r.condition, r.expected, called, value))
-    df = pd.DataFrame(calls, columns=["seed", "assay", "condition", "expected", "predicted", "value"])
-    scores = pd.DataFrame([heldout.summary(d) for _, d in df.groupby("seed")]).mean()
-    scr = df[df.assay == "screen"].groupby(["condition", "expected"], sort=False).predicted.sum()
-    hit = lambda want: ", ".join(f"{k} {n}/{seeds}" for (k, e), n in scr.items() if e == want and n)  # noqa: E731
-    return out | scores.to_dict() | {"hits": hit(True), "false": hit(False), "verdict": "B",
-                                     "s": time.perf_counter() - t0}
+def ignited(s: lif.Spikes, free: np.ndarray, ms: float) -> bool:
+    """A censored run (any cap, or a neighbour's in its launch), one at the record cap, or its
+    unforced network over the gate's ignition bound."""
+    return s.censored or s.neuron.size >= gpu.CAP_OUT or s.rate(free, 0, ms) > reflexes.IGNITED_HZ
 
 
 def pathway(c: connectome.Connectome, text: str, seeds: int = 3) -> pd.DataFrame:
@@ -648,11 +586,11 @@ def _his(c: connectome.Connectome) -> tuple[Graph, connectome.Connectome]:
 
 
 def main() -> None:
-    blocks = ("table3", "his", "contract", "gate", "screen", "arm", "pathway", "onset")
+    blocks = ("table3", "his", "contract", "gate", "arm", "pathway", "onset")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("block", choices=blocks)
-    ap.add_argument("arms", nargs="*", default=["ref"], help="arm specs (`spec`); screen reads every one")
-    ap.add_argument("--seeds", type=int, help="6 for contract and gate, 3 for screen, arm and pathway")
+    ap.add_argument("arms", nargs="*", default=["ref"], help="arm spec (`spec`)")
+    ap.add_argument("--seeds", type=int, help="6 for contract and gate, 3 for arm and pathway")
     a = ap.parse_args()
     a.seeds = a.seeds or (6 if a.block in ("contract", "gate") else 3)
     a.arm = a.arms[0]
@@ -682,14 +620,6 @@ def main() -> None:
             if key in got:
                 inside = int(got[key].between(lo, hi).sum())
                 print(f"{key:18s} median {got[key].median():9.3f}  {inside}/{a.seeds} in [{lo}, {hi}]")
-    elif a.block == "screen":
-        for text in a.arms:
-            r = screen(c, text, a.seeds)
-            parallel.release_gpu_cache()
-            print(" ".join(f"{k} {v:.3f}" if isinstance(v, float) else f"{k} {v}" for k, v in r.items()
-                           if k not in ("hits", "false")), flush=True)  # fmt: skip
-            if "hits" in r:
-                print(f"  hits: {r['hits']}\n  false: {r['false']}", flush=True)
     elif a.block == "arm":
         ident, scores, misses = ladder(c, a.arm, a.seeds)
         mean = {k: np.nanmean([s.get(k, np.nan) for s in scores]) for k in heldout.summary(heldout.shiu())}

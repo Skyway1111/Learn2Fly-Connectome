@@ -332,10 +332,17 @@ def rule_tables(
     """The rule table (n, C, FIELDS), a column per distinct `_rule_key`, and each run's column."""
     by_key = {_rule_key(r.p): r.p for r in runs}
     keys = sorted(by_key)
-    columns = [np.stack(list(lif.rules(c, by_key[key]).values()), 1) for key in keys]
-    dtype = torch.float64 if precision == "f64" else torch.float32
-    table = torch.from_numpy(np.stack(columns, 1)).to(dtype).cuda()
-    return table, [keys.index(_rule_key(r.p)) for r in runs]
+    # A graph carrying its own fixed table may memoize the upload (`rule_memo`); every other
+    # graph resolves its rules again per experience, which a rule change between them needs.
+    memo = getattr(c, "rule_memo", None)
+    if memo is None or (precision, tuple(keys)) not in memo:
+        columns = [np.stack(list(lif.rules(c, by_key[key]).values()), 1) for key in keys]
+        dtype = torch.float64 if precision == "f64" else torch.float32
+        table = torch.from_numpy(np.stack(columns, 1)).to(dtype).cuda()
+        if memo is None:
+            return table, [keys.index(_rule_key(r.p)) for r in runs]
+        memo[precision, tuple(keys)] = table
+    return memo[precision, tuple(keys)], [keys.index(_rule_key(r.p)) for r in runs]
 
 
 def _rasters(
@@ -713,7 +720,13 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         ):
             msg = "a plastic sender must carry no release or presynaptic factor"
             raise ValueError(msg)
-    cell, fam_id, fam, full = families(table)
+    memo = getattr(c, "rule_memo", None)
+    if memo is None:
+        cell, fam_id, fam, full = families(table)
+    else:
+        if id(table) not in memo:
+            memo[id(table)] = families(table)
+        cell, fam_id, fam, full = memo[id(table)]
     always = np.zeros(n, bool)  # a probe, a driven cell or a graded sender is active always
     always[probes] = always[driven] = always[senders] = True
     kind = full[fam_id.long()] | torch.from_numpy(slow_targets(c) | always).cuda()[:, None]

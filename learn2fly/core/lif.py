@@ -409,7 +409,10 @@ def steady_release(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
 
 
 def resistance(c: Connectome) -> np.ndarray:
-    """Input resistance in GOhm per neuron: R_IN's recording for its families, else R_X_N / N."""
+    """Input resistance in GOhm per neuron: R_IN's recording for its families, else R_X_N / N;
+    a graph carrying its own rule table (`rules`) reads its own."""
+    if hasattr(c, "rule_values"):
+        return rules(c, None)["r"]
     out = by_family(c, {key: mohm / 1000 for key, mohm in R_IN.values()}, np.nan)
     rule = np.isnan(out)
     out[rule] = R_X_N / np.maximum(c.in_synapses[rule], 1.0)  # a cell without inputs never matters
@@ -493,7 +496,11 @@ def reference_leak(c: Connectome, p: Params) -> np.ndarray:
 
 
 def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
-    """Per neuron, leak, threshold, reset and membrane constant: FAMILIES' read or `p`'s."""
+    """Per neuron, leak, threshold, reset and membrane constant: FAMILIES' read or `p`'s, or a
+    graph's own rule table where it carries one."""
+    if hasattr(c, "rule_values"):
+        t = rules(c, p)
+        return t["v_rest"], t["v_th"], t["v_reset"], p.dt / t["dt_tau"]
     # The leak is the recorded rest for every family but IN_VIVO's, whose rest is an output of
     # the spontaneous drive; the threshold and the reset sit on the recorded rest either way.
     columns = []

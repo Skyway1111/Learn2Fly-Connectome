@@ -11,9 +11,9 @@ compiled step it runs his protocol on MaleCNS (3,480 trial-seconds) in 934 s, an
 six seeds (445 trial-seconds) in 74 s. An arm in `lif`'s kernel scores three held-out seeds in 72
 to 388 s, the current-limit arms in f64. These are campaign budgets beside another session's jobs,
 not controlled measurements. Logs: `data/matched-24/`.
-`matched screen` reads a candidate on three seeds in 16 s at the reference, 2 to 3 s for one
-that fails stage A, and 46 s for his recipe in f64. The contract reads the same arms in 72 to 388 s.
-Each process loads the graph once, in about 20 s, and screens any number of specs.
+`solver` reads a model's every fast constraint (the gate's eight trials, 105 held-out calls, the
+recorded rests) on three seeds in 13 to 19 s, forking one settled baseline per seed. The contract
+read the held-out set alone in 72 to 388 s. A process loads the graph once, in about 20 s.
 
 Step 14R, 2026-09-20. `feedback --blocks forks` runs ten configurations of five forks, two
 reads, two states and the light range, 24 reads of six individuals each with 66 teacher DAN

@@ -210,8 +210,10 @@ def relays(c: connectome.Connectome) -> dict[str, np.ndarray]:
     return _relays[id(c)]
 
 
-def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -> dict[str, float]:
-    """Every number the gate reads, from the seven trials' spikes in `trials` order."""
+def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes],
+            drive_mv: np.ndarray | None = None) -> dict[str, float]:  # fmt: skip
+    """Every number the gate reads, from the seven trials' spikes in `trials` order; `drive_mv`
+    is the loom's direct drive into the GF where the caller computed it once for its seeds."""
     mn9, gf = c.select(MN9), c.select(GF)
     unforced = np.flatnonzero(~lif.terminals(c))
     ipsi = np.array([encoders.gf(c)])
@@ -219,7 +221,7 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
     rest, s, sb, b, weak, lo, q, od = spikes
     sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
     rest_net = rest.rate(unforced, 0, 500)
-    drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
+    drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0]) if drive_mv is None else drive_mv
     peaks = odour_peaks(c, od)
     miss = np.array([peaks[g] - curve for g, (_, curve, _) in ODOUR_TARGETS.items()])
     spread = np.array([spread for _, _, spread in ODOUR_TARGETS.values()])
