@@ -80,3 +80,31 @@ different states, and the model reads them all at one operating point.
   pathways. G2N-1 is the one required miss this model adds ([the required circuit](feeding-required.md)).
   The labels may need the state they were measured in, not one fixed operating point (Astra's
   alternative to a missing stabilizer). A sourced direction does not license a free gain.
+
+**The compensation factorial** (`compensation-factorial.log`; Astra's design). Frozen `feeding-pair`,
+original output stage, seeds 87 to 92. A: premotor drive +8.4375 and threshold −4.0 current, or
+both 0. B: descending threshold +11.11 or the `feeding()` start, +4.25. C: SEZ cholinergic
+depression 0.3875 or 0. Every other knob is fixed. MN9 spikes over 250 to 800 ms; return is MN9
+at 1.7 to 2.0 s of the 2 s trial, sugar 200 to 700 ms.
+
+| A | B | C | MN9 weak / strong | Return | Premotors active, weak / strong | DNge premotors, strong | Top-2 share, strong |
+|---|---|---|---|---:|---|---|---:|
+| current | 11.11 | on (frozen) | 9.3 / 22.2 | 0 | 11 / 12 | silent | 0.38 |
+| current | 11.11 | off | 110 / 220 | 88 | 15 / 17 | 109 to 124 Hz | 0.35 |
+| current | 4.25 | off | 177 / 236 | 101 | 17 / 17 | 155 to 162 Hz | 0.30 |
+| removed | 11.11 or 4.25 | on | 0 / 1 to 2 | 0 | 0 / 2 | silent | 0.8 to 0.9 |
+| removed | 11.11 | off | 0 / 109 | 0 | 1 / 13 | 10 to 52 Hz | 0.60 |
+| removed | 4.25 | off | 0.3 / 155 | 15 | 1 / 13 | 103 to 124 Hz | 0.54 |
+
+- No arm crossed the ignition bound, and every blank stayed silent.
+- **With depression on,** the second-order outputs cannot drive the premotors; the offsets supply
+  their excitability.
+- **With the offsets and without depression,** activity persists after sugar ends: the premotor
+  recurrence latches.
+- **Without both,** the network is stable at the fitted descending threshold and recruits 13
+  premotors, every DNge among them, at strong sugar. Its response is a switch: none at weak sugar,
+  109 at strong.
+- **Reading:** the compensations turn a steep recurrent switch into a graded, low-gain response by
+  weakening relay transmission and tonically exciting a few premotors. The fly's response is graded
+  across concentration and redundant across premotors. What grades a broadly recruited network's
+  output is the open question.
