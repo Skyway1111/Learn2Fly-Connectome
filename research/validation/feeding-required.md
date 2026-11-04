@@ -54,3 +54,61 @@ synapses onto MN9's excitatory and inhibitory premotors, cells with 20 or more o
 - **Hypothesis:** the required circuit's mismatch is a recruitment failure at the third-order
   layer. The fitted thresholds and the SEZ depression leave one route, Clavicle → GNG585 → GNG108
   and GNG120, able to carry sugar to MN9. Untested; Usnea's peptide hypothesis is separate.
+
+**Voltage under sugar** (`gng143-recruitment.log`, part A; distance to threshold over 250 to 800
+ms, median over seeds; blank: every cell at its resting distance).
+
+| Cell | At rest | Median under sugar | 99th percentile | Hz | R ge, R gi |
+|---|---:|---:|---:|---:|---|
+| GNG143 (2) | 13.3 | 4.5, 5.6 | 1.1, 1.3 | 4.6, 1.5 | 0.36, 0.16; 0.32, 0.21 |
+| GNG029 (2) | 13.3 | 6.3, 6.0 | 2.2, 2.0 | 0.2, 0.4 | 0.35, 0.34; 0.34, 0.29 |
+| GNG585 (3) | 13.3 | 3.8 to 7.5 | 0 to 0.1 | 29 to 57 | 0.62 to 0.77, 0.10 to 0.25 |
+| DNge173, Bract (2) | 29.6 | 25.0, 27.2 | 20.5, 23.6 | 0 | 0.16, 0.17; 0.09, 0.20 |
+| DNge023 (2) | 29.6 | 26.5, 25.2 | 16.1, 12.3 | 0 | 0.14, 0.25; 0.13, 0.04 |
+| GNG171 (2) | 13.3 | 12.0, 12.8 | 10.9, 11.6 | 0 | 0.06, 0.13; 0.04, 0.15 |
+
+The central recipients come within 1 to 2 mV of threshold under sugar; the resting distance
+overstated their gap. The descending recipients stay 12 to 24 mV away.
+
+**GNG143's recruitment factorial** (part B; Astra's design). The source's path onto GNG143 intact or
+cut, crossed with GNG143's threshold offset. The offsets were fixed by rule before any outcome:
+d = 1.22 mV, the distance from threshold to GNG143's 99th-percentile sugar voltage, giving 0, d/3,
+2d/3 and d. MN9 spikes are against 21.4 intact; no blank fired.
+
+| Source | GNG143 Hz, path intact / cut, offset 0 to d | Premotor Hz | Path's MN9 contribution | Silencing effect |
+|---|---|---|---|---|
+| FMIn (190 synapses) | 3.1 / 1.8 to 4.4 / 3.0 | 19.8 to 20.1 | −0.8 to +0.1 | +0.5 to −0.6 |
+| Rattle (191 synapses) | 3.1 / 1.5 to 4.4 / 2.8 | 19.8 to 20.1 | −0.5 to 0 | −2.5 to −1.9 |
+
+- Both sources drive GNG143: each path carries about half its sugar rate.
+- The offset raises GNG143 about equally with the path cut, so it adds generic excitability rather
+  than rescuing the path.
+- GNG143's extra spikes leave its premotor targets (GNG108, GNG134, DNge062), already near 20 Hz
+  from GNG585, unchanged. MN9 does not move, and neither source's silencing effect grows.
+- **The prediction fails at its third step.** GNG143 is recruitable, and the bottleneck lies
+  downstream: a few hertz added to premotors the Clavicle route already drives do not reach MN9.
+
+**The descending-threshold audit** (`descending-audit.log`; Astra's rollback). Knob 0 (fitted
++11.1 mV, start 4.25) at 11.1, 9, 7 and 5 mV, everything else frozen, seeds 87 to 104. The required
+panel is session-settled per-seed ratios, not the scorecard's fresh jobs.
+- **What wakes:** mostly non-gustatory descending neurons. DNpe030 goes from 4.7 to 43.6 Hz and
+  DNp44 from 0 to 19.6 under sugar; DNg67 already fires 140 Hz at 11.1. Of the cells taking 50 or
+  more synapses from the required types, only DNge098 and DNge080 pass 1 Hz, at 1 to 2 Hz. Bract
+  stays silent.
+- **Unchanged:** MN9's sugar response (20.8 to 21.6 spikes), network rates, silent blanks, and the
+  required panel at every setting:
+  - Clavicle called (0.58 to 0.63);
+  - Roundup falsely called (0.48 to 0.54);
+  - Rattle, Zorro, FMIn, G2N-1 and Usnea at 0.95 to 1.17.
+- **Rows on block 87:** from none, 1 to 3 violating seed-rows (Clavicle and bitter, by up to
+  2.7 Hz), no other misses.
+- **Reading:** across 5 to 11 mV the knob neither hides the gustatory descending routes nor sets
+  the required calls. Its effect on these rows is at the tails; what it compensates for lies
+  outside them.
+
+**Where the required circuit stands.** Recruitment at the third-order layer is not the bottleneck:
+GNG143 is recruitable, and the descending routes stay out of reach and uncalled at any tested
+threshold. MN9's sugar drive runs through one route, Clavicle → GNG585 → GNG108 and GNG120. The
+other relays' routes either reach MN9's inhibitors (GNG029) or add a few hertz to premotors that
+route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression. Each type
+the fly requires carries at least a fifth of MN9's drive, and here only Clavicle does.
