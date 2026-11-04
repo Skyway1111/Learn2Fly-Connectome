@@ -21,16 +21,18 @@ spikes over 250 to 800 ms, both cells, against 21.4 intact; mean change over 18 
 | G2N-1 (required; wrong) | −0.6 | +0.4 | +0.3 | +0.6 |
 
 - No blank fired and no arm saturated MN9 (maximum 27).
-- The branches add; no interaction exceeds about 1.5 SE.
+- No interaction is detected at this resolution (each within about 1.5 SE).
 - **Clavicle's** effect is excitatory and sits in one recipient type: cutting it onto GNG585 alone
   costs 8.2 spikes.
 - **Rattle's and Zorro's** excitatory branches suppress MN9. Cutting either onto GNG029 alone gives
-  +1.9, the whole branch's effect.
+  +1.9, about the whole branch's effect; in a recurrent network that does not make GNG029 the only
+  route.
 - **FMIn and G2N-1** reach MN9 with almost no effect either way, at 114 and 152 Hz under the SEZ
   depression (resource 5 to 7%, [the latch-free model](feeding-latchfree.md)).
 - The missed positives therefore have at least two causes, not one shared GNG130 explanation.
 
-**Where recruitment fails** (sugar rates over 250 to 800 ms; gap is v_th − v_rest; projections in
+**Where recruitment may fail** (sugar rates over 250 to 800 ms; gap is v_th − v_rest, the resting
+distance, not the voltage reached under sugar; projections in
 synapses onto MN9's excitatory and inhibitory premotors, cells with 20 or more onto MN9):
 
 | Recipient | Fed by | Hz | Gap mV | Onto excitatory / inhibitory premotors |
@@ -42,9 +44,9 @@ synapses onto MN9's excitatory and inhibitory premotors, cells with 20 or more o
 | DNge023 | Rattle | 0 | 29.6 | +3 / +9 |
 | GNG108, GNG120 | GNG585 | 16 to 34 | 0.9 | premotors: +381, +443 onto MN9 |
 
-- Most third-order targets of the second-order sugar types sit 13 mV (central) or 30 mV
-  (descending, under the fitted descending threshold of +11.1 mV) from threshold and stay near
-  silent. Clavicle, undepressed at 157 Hz with 178 synapses onto GNG585, is the one source that
+- Most third-order targets of the second-order sugar types rest 13 mV (central) or 30 mV
+  (descending, under the fitted descending threshold of +11.1 mV) below threshold and stay near
+  silent; how near sugar brings them is read below. Clavicle, undepressed at 157 Hz with 178 synapses onto GNG585, is the one source that
   clears its gap.
 - GNG029 is cholinergic in MaleCNS at 0.946 (type-level confidence over 1,519 predictions), and
   DNge051 and GNG130 are GABAergic at 0.88 and 0.86. A sign error is not a supported explanation
