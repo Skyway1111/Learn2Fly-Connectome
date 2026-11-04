@@ -132,3 +132,17 @@ lateral input, which the model lacks: the eLN-to-PN electrical route is zeroed i
 The matched rows (`solver.matched_rows`) feed his ORN PSTHs into the seven recorded types, with
 Hallem's rates elsewhere. At the best feeding model every one fails: the PNs fire 0 to 80 Hz
 against bands from 68 to 187 Hz.
+
+**The lateral path, localized** (`lobe-matched.log`, `eln-localize.log`, `eln-recurrence.log`,
+`eln-other.log`). On the matched history the full pattern lowers every PN against its focal response.
+The 30 lLN1_bc cells, candidate eLNs, fire 10.8 Hz under the odour. Their largest input, the
+eLN-to-eLN block, is zeroed in `lif.ROUTES`, and so is their output to PNs.
+
+| Restored block | 0.05 | 0.2 | 1 |
+|---|---|---|---|
+| lLN1_bc → lLN1_bc | 16.3 Hz, stable | self-sustaining: rest 63, return 226 Hz | 98 at rest |
+| other eLNs → lLN1_bc | 11.9 Hz | 17.7 Hz | 27 Hz, early epoch −47.3 mV against −48.3 |
+
+Neither yields the odour-dependent source depolarization an eLN-to-PN electrical term would need.
+The coupling term (a kernel change) waits. The feedforward synapse refit comes first: in the clean
+test PN output tracks the ORN synapse's state.
