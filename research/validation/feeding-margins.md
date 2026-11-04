@@ -223,3 +223,19 @@ four seeds:
 The tested scalars trade these against one another. The bitter residual rides sugar drivers that
 bitter's recruited cells barely contact within the search's limits. Untested and not excluded:
 receptor allocation, compartments, population mapping, and the stimulus and readout assumptions.
+
+**Ir94e's route** (`ir94e-route-gain.log`; seeds 78 to 95; `@scalei=GNG592|GNG147>.*:F` on the
+inhibitory output of Ir94e's two glutamatergic relay types):
+
+| Route gain | Ir94e + 20 Hz, max ratio | Ir94e + 100 Hz, min ratio | Failing seeds |
+|---|---:|---:|---|
+| 1 | 0.71 (2 fail) | 0.76 | bitter 1, dose 1, Ir94e 2 |
+| 1.5 | 0.57 (1 fail) | 0.75 | bitter 1, dose 1, Ir94e 1 |
+| 2 | 0.29 | 0.82 | bitter 1, dose 1 |
+| 3 | 0.29 | 0.82 | bitter 1, dose 1 |
+
+At ×2 Ir94e halves weak sugar on every seed and spares strong sugar, so both held-out calls hold.
+It does not create the modest suppression at strong sugar that the PER readout asks for. Left:
+- `bitter_margin` on one seed (−1.8 Hz), whose replacement is unresolved;
+- `dose_margin` on one seed (−0.18 Hz). Its 0.9 factor is a "dose bound" in the contract with no
+  stated derivation.
