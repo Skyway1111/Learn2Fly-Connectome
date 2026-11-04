@@ -198,3 +198,28 @@ and neither derives it.
 
 The thin `bitter_margin` is not an operating-point artefact of MN9's bias. Open next: whether
 bitter's inhibition reaches MN9 before its residual spikes, and which cells drive them.
+
+**The latch behind MN9's residual** (`bitter-residual.log`, `bitter-drivers.log`, `loop-latch.log`,
+`loop-sentinels.log`; seeds 78 to 95).
+- **The drivers:** under sugar with bitter, MN9's residual spikes follow GNG234 (220 and 142
+  synapses onto MN9; 98 Hz under sugar, 93 with bitter) and GNG117.
+  - GNG234's two cells excite each other and 11 AN08B113 ascending neurons, which excite each
+    other and GNG234 back. Scapula sends GNG234 16 synapses.
+  - Bitter also cuts GNG130 (GABAergic, 359 synapses onto MN9) from 10.7 to 1.0 Hz, as its driver
+    GNG120 falls silent. MN9's R gi falls from 0.112 to 0.035, plausible withdrawn feedforward
+    inhibition (Astra).
+- **It is a latch.** A 30 ms kick of either population ignites the loop, which holds 97 and
+  113 Hz indefinitely, and so does sugar after it ends. Depression has spent GNG234's synapses
+  once it is tonic, so MN9 stays quiet. No row sees 13 cells at 100 Hz.
+- **Anatomy:** all 11 AN08B113 are "Prelim Roughly traced", with 77 to 227 input synapses
+  counting untraced partners, somata in T1, and 20 to 66 GOhm under the size rule. That label's
+  cells have the same median input count as "Roughly traced" ones (432 against 413), and the
+  resistance is unremarkable (graph median 12, 99th percentile 716). So the audit does not single
+  out a resistance artefact.
+- **Attenuating the loop's internal excitation** (`@loop=GNG234|AN08B113:F`):
+  - at 0.75 and 0.5 a kick decays and sugar drives GNG234 at 6 to 8 Hz;
+  - every weak positive, blank and gate row stays as before;
+  - S falls from 18.5 to 13 Hz and B from 7.2 to 6, so B/S stays 0.41 to 0.51 (max 0.6 to 0.7);
+  - `bitter_margin`, `dose_margin` and Ir94e still miss by a spike, and trumpet still fires.
+
+  The latch fed sugar and the mixture in proportion.
