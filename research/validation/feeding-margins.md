@@ -288,3 +288,16 @@ Required compares at Shiu's exact 0.417, so one extra wrong call on one of six s
 
 The next fit holds that drive at 10.5 and sweet efficacy at 1 (`solver --freeze`), and buffers
 bitter and dose by 1.5 Hz. Its seeds, 87 to 104, include seed 92's dose miss and seed 104's volley.
+
+**The frozen fit** (`feeding-freeze-fit.log`, `freeze-check.log`). MN9's inhibitory premotor drive
+is held at 10.5. The moves: descending threshold 10.25, central drive 5.0, depression 0.375, gate
+drive 1.41. Weak sugar falls to about 5.9 Hz, so `dose_margin`'s minimum rises to +7.5 to +8.3 Hz.
+
+| Seeds, true bounds | Gate, rest, aggregate | bitter min | Ir94e + 20 Hz |
+|---|---|---:|---|
+| 87 to 104 (fit) | Ir94e misses | +0.91 | not halved on one seed (0.67) |
+| 105 to 122 | every row holds | 0.00 | every seed |
+
+The smaller weak-sugar response makes the Ir94e ratio's denominator noisy. The next fit adds a
+development margin of 0.1 on that ratio's cut (`--margin ir94e=0.1`), which counts an Ir94e call
+right only beyond 0.4 or 0.6.

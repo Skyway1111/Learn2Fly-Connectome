@@ -484,6 +484,11 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
                     float(np.mean([_outside(x, lo, hi) for x in v])), "recorded rest, solver.REST"))  # fmt: skip
     if r.calls is not None:
         calls = r.calls.assign(predicted=np.where(r.calls.ignited, ~r.calls.expected, r.calls.predicted))
+        if "ir94e" in MARGIN:  # a development fit counts an Ir94e call right only past the cut by the margin
+            ir = (calls.assay == "ir94e") & ~calls.ignited & calls.value.notna()
+            past = np.where(calls.expected, calls.value <= heldout.HALVED_BELOW - MARGIN["ir94e"],
+                            calls.value > heldout.HALVED_BELOW + MARGIN["ir94e"])
+            calls = calls.assign(predicted=np.where(ir, np.where(past, calls.expected, ~calls.expected), calls.predicted))
         # A seed where MN9 fires under more than RUNAWAY of the screen's negatives has tipped the
         # premotor network into a local runaway the whole-brain ignition bound cannot see.
         neg = calls[(calls.assay == "screen") & ~calls.expected]
@@ -711,7 +716,7 @@ MATCHED_ODOUR = "ethyl butyrate"
 # derived rows (`gate.odour_pn_inside`: Hallem's ORN rates through Fig. 6's across-odour curve)
 # stay reported and no longer count toward a pass.
 REPORTED = ("gate.odour_pn_inside", "gate.odour_pn_rms")
-MARGIN: dict[str, float] = {}  # gate key -> Hz added to its lower bound while fitting (--margin)
+MARGIN: dict[str, float] = {}  # gate key -> Hz on its lower bound, or "ir94e" -> ratio past its cut, fits only
 RUNAWAY = 0.25  # the share of the screen's negatives firing MN9 on one seed that marks a local runaway
 OPEN: set[str] = set()  # row kinds declared open subproblems: reported, out of the loss and the tally
 
