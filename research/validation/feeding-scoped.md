@@ -27,4 +27,21 @@ python -m learn2fly.validation.solver --model feeding-scoped \
 **Its baseline results** (seeds 87 to 104; [redundancy](feeding-redundancy.md), the projecting-only
 arm): control MN9 75.5 at 50 Hz commanded sugar; Roundup's ratio 0.36, leaving more than Clavicle
 on 16 of 18 seeds and less than G2N-1 and FMIn; DNge080 individually necessary (0.64); weak sugar
-0; bitter violations 10; MN9 9.4 spikes at 2 to 3 s; no runaway population.
+0; bitter violations 10; MN9 9.4 spikes at 2 to 3 s.
+
+**The late activity, classified** (`scoped-late.log`, `prw-latch-frozen.log`; Astra's diagnosis; 6 s
+trials on matched backgrounds, seeds 87 to 104). The committed model reproduces the projecting-only
+arm: control MN9 75.5 at 50 Hz.
+- **The blank** is silent: no MN9 spike on any seed in 6 s.
+- **After sugar (200 to 700 ms)** MN9 latches on 2 of 18 seeds at a constant 4.6 spikes per 250 ms,
+  through 6 s; the 9.4 mean was those two seeds. The GNG117 pair carries it, at 27 spikes each over
+  2 to 3 s against none in the blank.
+- **Unchanged with every gustatory receptor forced silent after 700 ms:** a recurrent state that
+  sugar sets up, not sustained by sensory background.
+- **A second latch:** PRW006, PRW039 and DH44, silent in the blank, fire near 200 Hz after sugar
+  for the rest of the trial. In the frozen `feeding-pair` they stay silent late (0 spikes at 2 to
+  3 s on every seed). Removing the compensations unleashes them, and no aggregate row sees 12 cells
+  at 200 Hz.
+- **Reading:** the blanket stabilizers were holding at least three specific recurrent circuits: the
+  GNG117 pair and the PRW/DH44 circuit (SEZ depression), and a VNC population (the descending
+  threshold). They also suppressed feedforward transmission.

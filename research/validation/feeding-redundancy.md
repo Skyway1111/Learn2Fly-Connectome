@@ -215,8 +215,8 @@ DNge059).
 - **The cost.** DNge080 becomes individually necessary, weak sugar never recruits, and bitter's
   selectivity collapses at 6 mV and below.
 - **Collateral.** At 6 mV and below an abdominal VNC population (MNad17, INXXX409) fires above
-  300 Hz late. PRW006, PRW039 and DH44 fire near 200 Hz late at every threshold and are not caused
-  by the change. The scope factorial at 6 mV follows.
+  300 Hz late. PRW006, PRW039 and DH44 fire near 200 Hz late at every threshold, a sugar-triggered
+  latch the compensations had held ([scoped baseline](feeding-scoped.md)). The scope factorial at 6 mV follows.
 
 **The descending scope factorial** (`descending-scope.log`; 6 mV, a 5.11 mV change in every arm; the
 arm with premotor offsets removed and SEZ depression off).
