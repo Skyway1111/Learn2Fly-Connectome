@@ -269,3 +269,22 @@ acceptance read. Fitted on seeds 78 to 95 with +1.5 Hz on both margins, from Ir9
   - `prop.is_p` misses 4 pairs (3 before).
 
 Required compares at Shiu's exact 0.417, so one extra wrong call on one of six seeds fails it.
+
+**The loom miss, required's margins, and the knob that trades them** (`loom-mn9.log`,
+`required-margins.log`, `inh105-check.log`).
+- **`loom_mn9` on seed 104:** the loom trial's seven MN9 spikes (827 to 862 ms) match its paired
+  blank to the millisecond. It is a spontaneous receptor-driven volley, not a loom effect; the
+  only extra cell in the 60 ms before is one LPLC2. The screen's paired calls read only to 600 ms,
+  and the absolute loom bound counts it.
+- **Required, as signed margins** (0.8 × control − silenced MN9 Hz, seeds 0 to 5):
+  - Clavicle is the one required type both candidates call right, and it is thin: +0.18 to
+    +9.6 Hz before the margin fit, −0.73 to +3.3 after it.
+  - FMIn, G2N-1, Rattle, Usnea and Zorro are missed by 1 to 9 Hz in every candidate, and Roundup
+    is called required against the fly.
+- **One knob decides it.** Restoring only MN9's inhibitory premotor drive from 9.56 to 10.5 puts
+  Clavicle at +2.4 to +3.8 Hz on every seed. On the development blocks that costs `dose_margin`
+  on one seed (−1.64 Hz) and leaves `bitter_margin`'s minimum at 0, with seed 104's volley still
+  failing `loom_mn9`.
+
+The next fit holds that drive at 10.5 and sweet efficacy at 1 (`solver --freeze`), and buffers
+bitter and dose by 1.5 Hz. Its seeds, 87 to 104, include seed 92's dose miss and seed 104's volley.

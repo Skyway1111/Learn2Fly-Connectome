@@ -944,6 +944,7 @@ def main() -> None:
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
     ap.add_argument("--step", type=float, default=0.25, help="the fit's first step, a share of each knob's range")
+    ap.add_argument("--freeze", default="", help="knob indices the fit holds, comma-separated")
     ap.add_argument("--margin", nargs="*", default=[], metavar="KEY=HZ",
                     help="development fits only: raise these gate rows' lower bounds, e.g. bitter_margin=1")
     ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
@@ -996,7 +997,9 @@ def main() -> None:
             if a.probe and model.knobs:
                 diagnose(bench, model, start, probe(bench, model, start[1]))
             if a.fit and model.knobs:
-                best, *reading = fit(bench, model, start, a.fit, scale=a.step)
+                held = {int(i) for i in a.freeze.split(",") if i}
+                free = {i for i in range(len(model.knobs)) if i not in held} if held else None
+                best, *reading = fit(bench, model, start, a.fit, free=free, scale=a.step)
                 diagnose(bench, best, tuple(reading))
 
 
