@@ -211,3 +211,36 @@ Still wrong:
 With 9 of 13 positives, three false positives place the screen at 0.829, and two at 0.835. The
 criterion is now Shiu's model on MaleCNS, 0.818 ([contract](contract.md#verdicts)). The fit seeds
 pass it; the fresh seeds' 0.808 does not.
+
+**The ridge and spontaneous MN9** (`basal-ridge.log`, `feeding-ridge-fit.log`,
+`feeding-ridge-fresh-12.log`, `-18.log`, `feeding-twelve-fit.log`, `feeding-twelve-fresh.log`,
+`spontaneous-mn9.log`). The ridge point: inhibitory premotor drive 10.5, MN9 drive 15, descending
+threshold 9.72, depression 0.325 at 391 ms. A 12-seed fit then moved only the gate drive, to 2.34.
+
+| Seeds | Screen | Gate | Ir94e | Seeds with blank MN9 spikes |
+|---|---|---|---:|---:|
+| 0 to 5 (fit) | 0.832 | every row | 1 | 0 of 6 |
+| 0 to 11 (fit) | 0.83 | every row | 1 | 0 of 12 |
+| 12 to 17 | holds 0.818 | every row | 0.917 | 2 of 6 |
+| 18 to 23 | 0.802 | every row | 0.917 | 1 of 6 |
+| 24 to 35 | holds 0.818 | `bitter_margin` misses | 0.833 | 3 of 12 |
+
+About a quarter of seeds fire MN9 in the paired blank. On those seeds the paired call turns to
+noise in both directions: on seed 19 five positives miss under a 5-spike blank. So `rest.MN9` now
+reads MN9 in the paired blank against `RETURN_HZ` on every seed.
+
+Each spontaneous event is one coordinated volley of the excitatory premotor layer. Roundup,
+GNG120, GNG537, GNG513, GNG134 and GNG159 each fire once within 50 ms, and MN9 answers with a
+doublet. These cells excite one another (Roundup to GNG120, 264 synapses). The fit seeds 0 to 11
+had no such event, so a fit there could not see it.
+
+**A fit on noisy seeds** (`feeding-noisy-fit.log`, `feeding-noisy-check.log`). Fitted on seeds 24 to 35:
+- **The moves:** central drive 4.69, gate drive 1.41, depression 0.275 at 345 ms, inhibition
+  +0.08.
+- **On its own seeds:** every blank goes silent, with every gate row and Ir94e holding, but the
+  screen falls to 0.795.
+- **On seeds 12 to 23:** two blanks still fire, `bitter_margin` misses, and the screen reads 0.782.
+
+The fit silenced its own seeds' events without moving the frontier. These knobs leave no robust
+window: any point that passes the weak positives fires spontaneous premotor volleys on some
+seeds. Separating those volleys from stimulus drive needs a mechanism the knobs lack.
