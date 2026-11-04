@@ -9,7 +9,7 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
         gs, gb, pending_b, pending_s, x, x2, ref, mask, frozen, force_ptr, force_lane, force_bit,
         ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
-        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, clocks, alist, acount;
+        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -234,6 +234,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
     p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
     p.pushed_of_eff = x.pushed_of_eff.numel() ? x.pushed_of_eff.data_ptr<int>() : nullptr;
+    p.edge_x = x.edge_x.numel() ? x.edge_x.data_ptr<float>() : nullptr;
     p.clocks = reinterpret_cast<unsigned long long*>(x.clocks.data_ptr<int64_t>());
     p.rule = rule;
     const int64_t nB = (int64_t)p.n * p.B;
@@ -245,6 +246,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
                                              && x.eff.size(1) == p.B
                                              && x.pushed_of_eff.numel() == x.eff.size(0))),
                 "plastic layout");
+    TORCH_CHECK(p.edge_x == nullptr || x.edge_x.numel() == x.weight.numel(), "edge_x layout");
     TORCH_CHECK(p.B <= MAX_B && x.live.size(0) == T_max, "batch too wide or live mismatch");
     TORCH_CHECK(step0 >= 0, "step0 must be a step count");
     TORCH_CHECK(p.K >= 1 && p.K <= KBITS, "delay must be 1..KBITS steps");
@@ -300,7 +302,8 @@ void run(
     torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g, torch::Tensor grad_col,
     torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w, torch::Tensor grad_ws,
     torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
-    torch::Tensor pushed_of_eff, torch::Tensor clocks, torch::Tensor alist, torch::Tensor acount,
+    torch::Tensor pushed_of_eff, torch::Tensor edge_x, torch::Tensor clocks, torch::Tensor alist,
+    torch::Tensor acount,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
@@ -308,7 +311,7 @@ void run(
                     force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, front, bitmap,
                     probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
                     drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
-                    plastic_col, eff, pushed_of_eff, clocks, alist, acount};
+                    plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount};
     const RuleIn in =
         rule_in(rule, (int)v.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);

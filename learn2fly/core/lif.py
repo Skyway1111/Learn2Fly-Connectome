@@ -857,6 +857,9 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
     `v_graded` is this process's V_GRADED unless a pool worker carries its parent's.
     """
     p = run.p
+    if getattr(c, "edge_x", None) is not None:
+        msg = "edge_x (a fixed per-edge release factor) runs on the GPU only"
+        raise NotImplementedError(msg)
     if p.refractory_input not in ("drop", "accumulate"):
         msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
         raise ValueError(msg)

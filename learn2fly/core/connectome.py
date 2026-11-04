@@ -36,6 +36,9 @@ class Connectome:
     # Intrinsic properties belong to the reference cell; interventions keep these row indices.
     reference: Connectome | None = field(default=None, repr=False, compare=False)
     reference_rows: np.ndarray | None = field(default=None, repr=False, compare=False)
+    # float32 [m] or None: a fast edge's fixed release factor in place of its sender's resource,
+    # negative where the resource applies. A declared intervention; GPU only.
+    edge_x: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.in_synapses is None:
@@ -57,7 +60,7 @@ class Connectome:
         """Sixteen hex digits naming this wiring: the hash of ptr, post and weight."""
         if id(self) not in _keys:
             h = hashlib.blake2b(digest_size=8)
-            for a in (self.ptr, self.post, self.weight):
+            for a in (self.ptr, self.post, self.weight) + (() if self.edge_x is None else (self.edge_x,)):
                 h.update(np.ascontiguousarray(a).tobytes())
             _keys[id(self)] = h.hexdigest()
             weakref.finalize(self, _keys.pop, id(self), None)

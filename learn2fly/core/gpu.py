@@ -645,6 +645,7 @@ class Context:
     plastic_col: torch.Tensor  # per pushed edge, empty when no run is plastic
     eff: torch.Tensor  # (P, B) float32, resident: `launch` scatters a run's updates into it
     pushed_of_eff: torch.Tensor  # (P,) int32, each row's pushed edge or -1
+    edge_x: torch.Tensor  # per pushed edge, a fixed release factor or -1; empty when the graph sets none
     cap_out: int
     packed: dict  # (steps, trial0) -> the per-run Consts struct for a window with that shape
     out_rec: torch.Tensor  # (2, B, cap_out) int32: the records' steps, then their cells
@@ -712,6 +713,15 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     cap_out = min(CAP_OUT, RECORD_BUDGET // b)
     i32 = lambda *shape: torch.empty(shape, dtype=torch.int32, device="cuda")  # noqa: E731 - a local alias
     plastic_col, grad_pc, eff, pushed_of_eff = _plastic(c, runs, b)
+    edge_x = torch.empty(0, device="cuda")
+    if getattr(c, "edge_x", None) is not None:
+        if eff.numel():
+            msg = "edge_x and plastic edges in one batch"
+            raise ValueError(msg)
+        if (c.edge_x[graded_gather(c)[6]] >= 0).any():
+            msg = "edge_x on a graded sender's edge"
+            raise ValueError(msg)
+        edge_x = torch.from_numpy(np.ascontiguousarray(c.edge_x[pushed(c)[4]], np.float32)).cuda()
     if rule is not None and not rule.bulk and eff.numel():  # the rule phase scatters with x = 1
         pre = np.repeat(np.arange(n), np.diff(c.ptr))[runs[0].plastic[0]]
         t = table.cpu().numpy()[pre]
@@ -749,7 +759,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         torch.from_numpy(probe_col).cuda(), torch.from_numpy(drive_col).cuda(),
         drive_g, _upload(grad_col), _upload(grad_ptr),
         _upload(grad_pre), _upload(grad_w), _upload(grad_ws), grad_pc, rule, plastic_col, eff,
-        pushed_of_eff, cap_out, {},
+        pushed_of_eff, edge_x, cap_out, {},
         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
         torch.zeros(2 * n * b * LINE, dtype=torch.int64, device="cuda"),
         torch.zeros(2 * n * b * 2 * delay, dtype=summed, device="cuda"),
@@ -880,7 +890,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.probe_col_dev, v_out, g_out, ctx.out_rec[0], ctx.out_rec[1], out_n, overflow,
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
-        state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.clocks, ctx.alist,
+        state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.edge_x, ctx.clocks, ctx.alist,
         ctx.acount, ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
