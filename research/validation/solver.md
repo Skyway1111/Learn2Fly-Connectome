@@ -124,3 +124,14 @@ A fit on three seeds found the feeding model's best point: MN9's excitatory prem
 
 So results fitted on three seeds are optimistic at a critical operating point. Fits now run on six
 seeds (`--seeds 6`), and a result counts once seeds the fit never saw confirm it (`--seed0`).
+
+Fitted on six seeds (`feeding-six-seed-fit.log`, `-2.log`):
+- **Runaway not penalized:** loss 0.268, but on about one seed in six 65 negatives fire MN9, and
+  the screen reads 0.74.
+- **Runaway penalized** (`model.premotor_regime`): no runaway seed, depression falls to 0, the
+  positives drop out and the screen reads 0.624.
+
+The earlier 0.822 relied on a bistable premotor network. Threshold, depression, tonic drive and
+inhibition leave no robust window between passing the weak positives and a local runaway: step
+24's silence-against-ignition window, now inside MN9's premotor circuit. Closing it needs a
+stabilizing mechanism these knobs lack.
