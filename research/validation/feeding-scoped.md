@@ -69,3 +69,25 @@ permits it; neither shows an autonomous local loop.
 - **A contract blind spot:** with the descending threshold unchanged, `gate.quiet_return_hz` read
   +0.096 Hz over rest, inside its ±0.5 bound, while hundreds of cells, motor neurons among them,
   fired persistently. The row averages over 165,000 neurons.
+
+**Maintenance, tested** (`latch-maintenance.log`; state established by sugar at 1500 ms; forks on one
+background continued to 3000 ms with a block cut, beside the cut from the start). Nominated cells
+above 50 Hz at 2 to 3 s:
+
+| Cut | After 1500 ms | From the start |
+|---|---|---|
+| none | 115, mean 57.9 Hz | 132, 67.0 Hz; MN9 9.4 spikes |
+| the 4-cell PRW006 loop | 106, 54.6 Hz | 111, 56.2 Hz |
+| the GNG117 pair | 115, 57.9 Hz | 127, 64.7 Hz; MN9 0 |
+| both | 106, 54.6 Hz | 108, 55.1 Hz |
+
+- The distributed state survives both local cuts: the wider network maintains it. MN9's own late
+  firing needs the GNG117 pair.
+- The forks draw a fresh background, shared across arms but not the continuous run's, which likely
+  ends MN9's two-seed latch in every fork.
+- **Not an assumed-sign artifact:** of the 679 cells, 614 carry consensus MaleCNS calls, 58
+  FlyWire's and 7 the default; 97% of the component's excitatory synapses come from
+  consensus-called senders. DH44 and CAPA resolve to octopamine, with no fast output: followers.
+- **Reading:** a large, well-supported recurrent cholinergic SEZ network sustains activity after
+  sugar unless something acting network-wide stabilizes it. The fitted model's stabilizer was the
+  blanket SEZ depression, at the cost of feedforward transmission.
