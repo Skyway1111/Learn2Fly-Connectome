@@ -217,3 +217,29 @@ DNge059).
 - **Collateral.** At 6 mV and below an abdominal VNC population (MNad17, INXXX409) fires above
   300 Hz late. PRW006, PRW039 and DH44 fire near 200 Hz late at every threshold and are not caused
   by the change. The scope factorial at 6 mV follows.
+
+**The descending scope factorial** (`descending-scope.log`; 6 mV, a 5.11 mV change in every arm; the
+arm with premotor offsets removed and SEZ depression off).
+
+| Lowered | Control MN9 | Roundup ratio | Roundup more than Clavicle / G2N-1 / FMIn | Projecting DN output | Bitter violations | MN9 at 2 to 3 s | Late runaway |
+|---|---:|---:|---|---:|---:|---:|---|
+| neither | 43.7 | 0.11 | 0 / 0 / 0 | 775 | 2 | 0 | none |
+| projecting only | 75.5 | 0.36 | 16 / 1 / 1 | 14,724 | 10 | 9.4 | none |
+| rest only | 42.4 | 0.13 | 0 / 0 / 0 | 635 | 10 | 14.6 | VNC, 324 Hz |
+| both | 73.7 | 0.33 | 15 / 1 / 0 | 13,814 | 13 | 31.9 | VNC |
+
+- **The benefit** belongs to the five MN9-projecting descending cells.
+- **The VNC runaway** belongs to the other descending neurons: on them the fitted +11 mV prevents
+  it.
+- **Projecting only** still fails bitter on 10 seeds, DNge080 becomes individually necessary (0.64),
+  and weak sugar never recruits.
+
+**Where bitter's veto falls short** (`dn-bitter.log`; projecting only; sugar 100 Hz against
+sugar + bitter).
+- The DNge premotors fall from 89 to 113 Hz to 20 to 38 under bitter, through Scapula (GNG087),
+  GNG054 and GNG592 (up to 421 inhibitory synapses per cell).
+- MN9 keeps 72 of 141 Hz from Roundup, down only from 138 and 144 to 76 and 84 Hz (176 and 247
+  inhibitory synapses), and GNG537, from 125 to 114 Hz (21).
+- **Reading:** the new route is vetoed. Bitter's veto is incomplete on two central premotors, and
+  with depression off MN9's gain is high enough that their residual drive holds the ratio at its
+  0.5 margin.
