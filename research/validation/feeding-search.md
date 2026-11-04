@@ -196,13 +196,17 @@ for the check.
 `clavicle-latchfree.log`, `gng117-pair.log`).
 - **The search:** from MN9 drive 17.25, the pooled staged search accepts two moves, both on the
   descending threshold (10.05 to 11.11). On its 36 seeds the violations fall from 5 to 0.
-- **Held-out block 123 to 140:** bitter (−0.5 Hz) and Clavicle (−1.1 Hz) fail on one seed each,
-  where the start had none. Over 54 seeds that leaves 2 failing seed-rows against 5.
+- **Block 123 to 140, held out of this search but used before:** bitter (−0.5 Hz) and Clavicle
+  (−1.1 Hz) fail on one seed each, where the start had none. So the search improved its own seeds
+  (5 to 0) and worsened the check block (0 to 2). The pooled 5 to 2 includes the seeds that
+  selected the moves. Both latch-free points stay candidates.
 - **Scorecard on seeds 0 to 5:** every gate row holds but `odour_pn_inside`, as do the screen
   (0.829), grooming and Ir94e. `heldout.required` reads 0.403, because Clavicle's margin is
   −0.18 Hz on seed 0.
 - **Clavicle without the latch:** on its failing seed the sugar control is small (MN9 14.5 Hz
   against 19.2). The GNG117 pair, whose two cells excite each other through 973 and 914 synapses,
-  fires 12.7 Hz there against 26.7. The margin now tracks the control (r 0.78).
+  fires 12.7 Hz there against 26.7.
+  - The margin's correlation with the control (r 0.78) is partly built into 0.8S − C.
+  - GNG117's under-recruitment is a candidate explanation, not yet a cause.
 - **Damping that pair** (`@loop=GNG117:F`) at 0.75 or 0.5 gives 5 and 7 failing seed-rows. That
   rearranges the tails rather than removing them.

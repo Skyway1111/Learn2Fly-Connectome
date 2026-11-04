@@ -95,7 +95,11 @@ fixed. A row must also hold on seeds no fit has seen. Acceptance is strict, also
 - report any failure.
 
 Those seeds are never fitted or inspected beforehand. A failed confirmation sends work back to
-development and does not choose the next set. Calls are paired with a blank run on the
+development and does not choose the next set.
+
+Before confirmation, one frozen identity must pass the canonical scorecard's step-24 rows and the
+designated complete development check, under the true bounds. Passing permits confirmation; it
+does not guarantee it. No replacement check block is chosen until one passes. Calls are paired with a blank run on the
 same seed ([held-out](heldout.md)).
 
 His published v630 column (`heldout.shiu`) is reported beside it:
