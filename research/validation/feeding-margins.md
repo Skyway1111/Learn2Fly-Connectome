@@ -360,9 +360,34 @@ from α 0.5, with the Clavicle surrogate and development margins).
 - **Frozen:** LN drive and sweet efficacy.
 
 From α 0.5, seven moves improved block A, and each worsened block B, five of them by adding true
-violations. None was kept. No small knob step near α 0.5 transfers between blocks, so the margins
-there are noise-limited for these knobs.
+violations. None was kept: the tested local search found no move that improved both blocks.
 
-α 0.5 fails on 3 of 54 development seeds (`confirmation-odds.log`). Treating seeds as independent,
-that gives an 18-seed confirmation about a one-in-three chance on these rows alone, before
-required, the screen and the scorecard. Reading the confirmation seeds now would be a lottery.
+That rule is stricter than pooled evidence. Pooling the seven moves' existing reads
+(`robust-pooled.log`), premotor gate drive −0.234 takes the 36 seeds from 1 violation to 0. Its
+worst-row deficit improves on A (0.91 to 0.69) and worsens on B (0.84 to 1.01). At gate 1.41
+(`gate141-checks.log`):
+- the Clavicle surrogate misses on a seed of 123 to 140;
+- the scorecard on seeds 0 to 5 loses `bitter_margin` on one seed;
+- the full required assay holds, Clavicle at +0.18 to +7.45 Hz.
+
+α 0.5 fails on 3 of 54 development seeds (`confirmation-odds.log`). Read as a binomial, that is
+about 5.6% per seed (95% interval 1.2 to 15%), which would give an 18-seed confirmation 80% down
+to 5% on these rows. The plug-in is illustrative: the seeds partly chose the candidate, and the
+full acceptance procedure has more rows.
+
+**Clavicle's failures and the latch** (`clavicle-localize.log`, `broad-latchfree.log`; α 0.5, seeds
+87 to 140).
+- **Clavicle itself does not differ:** its two cells (ANXXX462a) fire about 157 Hz under sugar on
+  failing and passing seeds alike. They have no synapses onto MN9 and 17 onto the core.
+- **No settling difference:** the core is silent before sugar either way.
+- **The failure is in the silenced run.** MN9 keeps 15.0 Hz against 11.6 on passing seeds
+  (correlation with the margin −0.95), and the core's drive onto MN9 stays 50.8k against 41.5k
+  synapse × Hz (r −0.85).
+- **The cause is the latch.** With Clavicle silenced, the GNG234 pair stays at 91 to 99 Hz on
+  failing seeds, as in the control, but drops to 66 to 73 on passing ones. Whether the
+  GNG234-AN08B113 loop holds without Clavicle varies by seed, and when it does it carries sugar's
+  drive to MN9 without Clavicle.
+- **The same latch sets bitter's residual floor.**
+- **Breaking it unfitted** (AN08B113 → AN08B113 ×0.75) passes none of the nine blocks: bitter and
+  Clavicle fail widely. The latch carries much of the operating point's sugar drive.
+
