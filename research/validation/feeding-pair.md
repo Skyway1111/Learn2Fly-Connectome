@@ -215,3 +215,18 @@ rows on 87 to 176).
   `loom.*`, `prop.*` and `pharm.picrotoxin` row the reference holds is kept on every seed. The
   reference misses `weak_mn9`, `quiet_return_hz`, `quiet_mn9`, `odour_pn_inside`, `loom.gf_r2`,
   `prop.is_p` and `pharm.picrotoxin` ([the feeding fit](feeding.md)). Every row is reported.
+
+**The confirmation read fails** (`confirmation-200.log`, `confirmation-200-bitter.log`; seeds 200 to
+217, read once, 2026-11-04).
+- **`gate.bitter_margin`** holds on 17 of 18 seeds. Seed 213 misses by 0.45 Hz, about a quarter
+  spike (sugar 17.3 Hz); seed 203 sits at exactly 0.
+- **`heldout.required`** reads 0.407 against 0.417. Clavicle is called right on every seed. Phantom
+  is falsely called required on seed 209 (0.77 of control against the 0.8 cut). No development
+  check read Phantom.
+- **Holding:** every other gate row, the screen 0.829, grooming and Ir94e 1.000, `heldout.mean`
+  0.809 against 0.809, `loom.lc4_decay`, `prop.ba` 0.675, `prop.rho` 0.531, ignition. The misses
+  `odour_pn_inside`, `loom.gf_r2`, `prop.is_p` and `pharm.picrotoxin` are the reference's too.
+- **Structure of the misses:** the candidate's required calls equal Shiu's MaleCNS model's, so
+  `heldout.required` ties at 0.417 and any one extra wrong call in 180 fails it. The row has no
+  slack until the model calls some of the five missed required types right.
+- Under the contract, work returns to development. The failure does not choose the next set.

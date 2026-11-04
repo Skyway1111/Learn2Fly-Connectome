@@ -155,10 +155,14 @@ The reference on his graph is not run. The repair proceeds through [the solver](
 ranked [candidate mechanisms](research/validation/mechanisms.md), tonic gating first.
 
 State, 2026-11-04 ([the GNG117 pair](research/validation/feeding-pair.md#where-step-24-stands)).
-The latch-free feeding identity with GNG117 drive +0.125 mV meets the readiness rule: every
-step-24 scorecard row on seeds 0 to 5 and the 54-seed development check. On unseen development
-seeds it fails 2 of 36 seed-rows by one spike each (Clavicle, Ir94e at weak sugar). The pair's
-sustain is a loop through MN9's undepressed feedback. Confirmation on seeds 200 to 217 is unread.
+The latch-free feeding identity with GNG117 drive +0.125 mV (`solver.feeding_pair`) met the
+readiness rule and failed its one confirmation read on seeds 200 to 217:
+- `bitter_margin` misses on one seed by 0.45 Hz;
+- `heldout.required` reads 0.407 against 0.417, from one false Phantom call.
+
+Every other step-24 row held. `heldout.required` ties Shiu's MaleCNS model call for call, so it has
+no slack until the model calls some missed required types right. Work is back in development, and
+no next confirmation set is chosen.
 
 ### After 24, concurrently
 
