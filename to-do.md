@@ -161,9 +161,13 @@ readiness rule and failed its one confirmation read on seeds 200 to 217:
 - `heldout.required` reads 0.407 against 0.417, from one false Phantom call.
 
 Every other step-24 row held. `heldout.required` ties Shiu's MaleCNS score with different calls,
-so one extra wrong call fails it. Work is back in development on the required circuit's causal account.
-Readiness now includes the full required panel per seed on every development block, and attempt 2's
-seeds are reserved ([contract](research/validation/contract.md#verdicts)).
+so one extra wrong call fails it. Readiness now includes the full required panel per seed on every
+development block, and attempt 2's seeds are reserved ([contract](research/validation/contract.md#verdicts)).
+- **The required circuit:** the SEZ cholinergic depression attenuates G2N-1's excitation at two
+  stages ([required circuit](research/validation/feeding-required.md)).
+- **The output-stage candidate:** `feeding-out` makes Clavicle robust and widens bitter's tails. It
+  fails development ([SEZ depression](research/validation/feeding-depression.md)).
+- **Still open:** no identity has reached attempt 2's readiness.
 
 ### After 24, concurrently
 
