@@ -110,7 +110,7 @@ panel is session-settled per-seed ratios, not the scorecard's fresh jobs.
 GNG143 is recruitable, and the descending routes stay out of reach and uncalled at any tested
 threshold. MN9's sugar drive runs through one route, Clavicle → GNG585 → GNG108 and GNG120. The
 other relays' routes either reach MN9's inhibitors (GNG029) or add a few hertz to premotors that
-route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression. In the fly,
+route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression.
 Shiu, Sterne 2022's flies lose the behaviour without each required type; the binding rule calls a
 type required when MN9 under its silencing falls to 0.8 of control or less, and here only Clavicle's
 does.
