@@ -26,7 +26,8 @@ Historical stage labels identify the experiment sequence at the time. The
 - [Taste propagation, ignition and transmitter correction](taste-path.md).
 - [Matched arms](matched-arms.md): Shiu's model against the reference on the held-out assays, step 24.
 - [The constraint solver](solver.md): a model against every fast measurement, each problem named, and its knobs fitted.
-- [The feeding fit](feeding.md): step 24's feeding rows fitted through the solver, seed checks, and where each window closes.
+- [The feeding fit](feeding.md): step 24's current identity, its relay mechanism, scorecard and fresh-seed checks.
+- [The feeding window](feeding-window.md): the search for a robust feeding point before the relay mechanism.
 - [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 
 [Research index](../README.md) · [Assets](../assets/README.md)
