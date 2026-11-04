@@ -127,3 +127,35 @@ offsets 0, descending threshold 11.11 and depression off).
   and a high gain. The compensations buy a low threshold by giving up gain and distribution. The
   fly modulates exactly that threshold by state: hunger raises sensitivity at the GRNs and
   amplifies G2N-1 and Clavicle (above).
+
+**The arm with premotor offsets removed and SEZ depression off, read fully**
+(`offsets-off-sentinel.log`; knobs 3, 9 and 7 at 0, every other knob frozen, the descending
+threshold still fitted; seeds 87 to 104; sugar rates are commanded receptor rates, not sucrose
+concentrations).
+- **Contract rows, against the frozen identity:**
+  - sugar MN9 101 against 19.5 Hz;
+  - weak sugar 0 (fails), bitter's margin fails on some seeds;
+  - the screen 0.610 against 0.829: single-type activations of FMIn, G2N-1, rattle, Bract,
+    Clavicle and Fdg no longer reach MN9, while puddle's and trumpet's false calls vanish;
+  - Ir94e 0.5, its weak control silent;
+  - rest, loom, grooming and return hold.
+- **The required panel** (median ratio, seeds called):
+
+  | Type (fly) | 50 Hz | 100 Hz |
+  |---|---|---|
+  | Clavicle (req) | 0.40 (18) | 0.60 (18) |
+  | G2N-1 (req) | 0.70 (15) | 0.84 (4) |
+  | FMIn (req) | 0.75 (12) | 0.92 (0) |
+  | Zorro (req) | 0.91 (3) | 1.10 (0) |
+  | Rattle, Usnea (req) | 1.14, 1.34 (0) | 1.07, 1.02 (0) |
+  | Roundup (not) | 0.11 (18) | 0.16 (18) |
+
+  Three fly-required types are called on most seeds at 50 Hz and fewer at 100 Hz: the fly's
+  direction.
+- **Silencing single premotors at 50 Hz:** GNG108 (Roundup) 0.11 on every seed; every other type
+  0.90 to 1.02. Thirteen premotors fire, yet the response passes through one.
+- **Reading:** GNG108 is the gateway in every arm read here (frozen 0.50 to 0.63, this arm 0.11),
+  where the fly does not require Roundup. Shiu's own FlyWire model also calls it required (0.67), so
+  the dominance is not this model's knobs. In MaleCNS GNG108 takes the most second-order input
+  (+291 and +261, relays +106). GNG120, DNge059 and DNge080 also take substantial second-order input
+  but do not carry the response without it.
