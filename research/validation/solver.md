@@ -144,3 +144,23 @@ above the passing seed. The cells that differ most are central-complex PFN types
 PFNp_b, PFNp_c) and LNOa. Sparing the central complex from the central-drive knob removes that
 route, but then the brain ignites under the quiet trial. The feeding rows are blocked by
 whole-brain stability, not by the feeding circuit's knobs.
+
+**The first robust point** (`feeding-damp-fit.log`, `feeding-damp-heldout.log`). The arm is
+`ref@excite=GNG642+GNG643@damp=.*\d+m:0.5`: excitatory edges among the 1,019 male-specific
+central cells halved, which removes seed 4's spontaneous flip. The fit runs on six seeds with a
+local runaway counted like ignition, the lobe's rows open.
+
+| Seeds | Screen | Rows holding | Runaway seeds |
+|---|---:|---:|---|
+| fit, 0 to 5 | 0.705 | 113 of 125 | none |
+| held out, 6 to 11 | 0.719 | 113 of 125 | none |
+
+Every gate row holds except `bitter_margin` on one held-out seed, and Ir94e and grooming hold. The
+reference reads 0.538 and Shiu's column 0.829.
+
+Still missing:
+- **Positives:** Fdg, rattle and FMIn, with G2N_1 on some seeds. More premotor excitability
+  brings them back with false positives.
+- **False positives:** kitty and trumpet, both on anatomically strong routes.
+
+The window between the weak positives and permissiveness remains the feeding side's limit.
