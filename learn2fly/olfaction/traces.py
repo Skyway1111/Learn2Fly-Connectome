@@ -36,6 +36,7 @@ PINNED = {
     "tau": lif.ORN_SYNAPSE["K"][1], "delta": 0.0, "tau_d": 100.0, "u2": synapse.SLOW[0],
     "tau2": synapse.SLOW[1], "weight": synapse.slow_weight(), "tau_s": synapse.TAU_SLOW,
     "phi": 0.0, "tau_phi": 200.0, "ceiling": np.inf, "tau_f": synapse.TAU_FAST,
+    "kappa": 0.0, "tau_c": 100.0,  # step 11's S3: recovery sped by a spike-driven residual c
 }  # fmt: skip
 # A constant fitted on the logit of its interval, every other one on the log. Fig 2A bounds the
 # rise under 3 ms and the latency under 5; unbounded, the rise ran to 34 ms and smeared the train.
@@ -48,13 +49,17 @@ RESTED_BAR = 0.25  # no SEM on one trace: the form's read inside this share of i
 
 
 def impulses(q: dict[str, float], times: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Each spike's fast and slow release from rest: depletion, desensitization, facilitation."""
+    """Each spike's fast and slow release from rest: depletion, desensitization, facilitation.
+    With `kappa`, the fast resource recovers at 1 / tau + kappa c, c a residual each spike adds 1
+    to and decaying over `tau_c`, integrated in closed form over the interval (step 11's S3)."""
     fast, slow = np.empty(times.size), np.empty(times.size)
     x = d = x2 = 1.0
-    f = 0.0
+    f = c = 0.0
     for k, t in enumerate(times):
         dt = t - times[k - 1] if k else 0.0
-        x = 1 - (1 - x) * np.exp(-dt / q["tau"])
+        boost = q["kappa"] * c * q["tau_c"] * (1 - np.exp(-dt / q["tau_c"]))
+        x = 1 - (1 - x) * np.exp(-dt / q["tau"] - boost)
+        c = c * np.exp(-dt / q["tau_c"]) + 1
         d = 1 - (1 - d) * np.exp(-dt / q["tau_d"])
         x2 = 1 - (1 - x2) * np.exp(-dt / q["tau2"])
         f *= np.exp(-dt / q["tau_phi"])

@@ -140,9 +140,27 @@ eLN-to-eLN block, is zeroed in `lif.ROUTES`, and so is their output to PNs.
 
 | Restored block | 0.05 | 0.2 | 1 |
 |---|---|---|---|
-| lLN1_bc → lLN1_bc | 16.3 Hz, stable | self-sustaining: rest 63, return 226 Hz | 98 at rest |
+| lLN1_bc → lLN1_bc | 16.3 Hz, reversible | uncensored but locally persistent: rest 63, return 226 Hz | 98 at rest |
 | other eLNs → lLN1_bc | 11.9 Hz | 17.7 Hz | 27 Hz, early epoch −47.3 mV against −48.3 |
 
 Neither yields the odour-dependent source depolarization an eLN-to-PN electrical term would need.
 The coupling term (a kernel change) waits. The feedforward synapse refit comes first: in the clean
 test PN output tracks the ORN synapse's state.
+
+**The ORN synapse refit** (`learn2fly.olfaction.joint`; `data/synapse-joint.log`, `-2.log` and
+`-3.log`). One objective holds every VM2 protocol, each counted once, with residuals per protocol.
+The arms are K, S1, F1 (depletion times a second factor, S5's form), F1s (slow component freed)
+and F1c (F1 with step 11's activity-sped recovery).
+1. **Free amplitude:** every arm inflates the rested event to 26 to 50 pA.
+2. **Soft penalty toward the two example cells' 8.6 to 15.9 pA:** every arm exceeds it and still
+   misses.
+3. **Recording groups, Fig 9B's four currents sharing one profiled scale:** that group implies
+   rested events of 28 to 67 pA. Even so, every arm keeps the shape residuals:
+   - it underestimates the 20 and 50 Hz currents;
+   - none falls above 50 Hz;
+   - all miss the charge, Fig 8F at 50 Hz and the curare share.
+
+Scale mismatch between example cells and the averaged group is real but does not explain the
+conflict. Next, by the agreed rule, is a recruited charge-carrying component. It is held to the
+within-panel buildup, ripple, frequency dependence and offset tail, with the isolated-event
+waveform preserved, not to the 4.5 pA level alone.
