@@ -208,18 +208,24 @@ bitter's inhibition reaches MN9 before its residual spikes, and which cells driv
   - Bitter also cuts GNG130 (GABAergic, 359 synapses onto MN9) from 10.7 to 1.0 Hz, as its driver
     GNG120 falls silent. MN9's R gi falls from 0.112 to 0.035, plausible withdrawn feedforward
     inhibition (Astra).
-- **It is a latch.** A 30 ms kick of either population ignites the loop, which holds 97 and
-  113 Hz indefinitely, and so does sugar after it ends. Depression has spent GNG234's synapses
-  once it is tonic, so MN9 stays quiet. No row sees 13 cells at 100 Hz.
+- **It persists.** A 30 ms kick of either population ignites the loop, which holds 97 and 113 Hz
+  level for the 1,270 ms the read lasts; after sugar ends it holds for the 700 ms read. Depression
+  has spent GNG234's synapses once it is tonic, so MN9 stays quiet. No row sees 13 cells at
+  100 Hz. It is an unvalidated model prediction, neither a shown fault nor a physiological state.
 - **Anatomy:** all 11 AN08B113 are "Prelim Roughly traced", with 77 to 227 input synapses
-  counting untraced partners, somata in T1, and 20 to 66 GOhm under the size rule. That label's
-  cells have the same median input count as "Roughly traced" ones (432 against 413), and the
-  resistance is unremarkable (graph median 12, 99th percentile 716). So the audit does not single
-  out a resistance artefact.
+  counting untraced partners, somata in T1, and 20 to 66 GOhm under the size rule.
+  - Partner filtering does not explain the small counts.
+  - Incomplete reconstruction and an inadequate size proxy both remain open. Similar medians
+    across trace labels, or a resistance distribution drawn from the same rule, cannot validate
+    the rule.
 - **Attenuating the loop's internal excitation** (`@loop=GNG234|AN08B113:F`):
   - at 0.75 and 0.5 a kick decays and sugar drives GNG234 at 6 to 8 Hz;
-  - every weak positive, blank and gate row stays as before;
-  - S falls from 18.5 to 13 Hz and B from 7.2 to 6, so B/S stays 0.41 to 0.51 (max 0.6 to 0.7);
-  - `bitter_margin`, `dose_margin` and Ir94e still miss by a spike, and trumpet still fires.
+  - every weak positive and blank, and every gate row but the margins, stays as before;
+  - at 0.75, S falls from 18.5 to 12.9 Hz and B from 7.2 to 6.5, so B/S worsens to 0.51 (max
+    0.69), and `bitter_margin`, `dose_margin` and Ir94e miss;
+  - at 0.5 (13.6 and 5.5 Hz), B/S is 0.41 (max 0.62), `bitter_margin` and Ir94e miss, and
+    `dose_margin` holds (minimum +0.36);
+  - trumpet still fires.
 
-  The latch fed sugar and the mixture in proportion.
+  The loop is not the selective bitter-resistant contribution: removing it costs sugar's response
+  more than the mixture's.
