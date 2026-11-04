@@ -1,0 +1,96 @@
+# The latch-free feeding model
+
+Step 24's feeding identity rebuilt without the GNG234-AN08B113 latch, after [the feeding search](feeding-search.md).
+Logs are in `data/solver/`. Every seed here is a development seed; the confirmation seeds 200 to 217 stay
+unread ([contract](contract.md#verdicts)).
+
+**Rebuilding without the latch** (Matthew's choice; `latchfree-grid.log`,
+`latchfree-mn9-refine.log`). The arm adds `@scale=AN08B113>AN08B113:0.75`, which ends the loop's
+persistence. The rest is frozen at α 0.5.
+
+| MN9 drive, core drive | S Hz | B/S | Violating seeds of 54 | Other misses |
+|---|---:|---:|---|---|
+| 16.25, 8.44 (block 87 to 104 only) | 13.0 | 0.50 | bitter 7, dose 1, Clavicle 10 in 18 | none |
+| 17.25, 8.44 | 19 | 0.35 | Clavicle 3, Ir94e weak 1, Ir94e strong 1 | none |
+| 18, 8.44 | 21 to 22 | 0.34 to 0.38 | Clavicle 6, bitter 1 | none |
+| 18.75, 8.44 | 23 | 0.48 to 0.49 | bitter 18, Clavicle 9, dose 2 | none |
+| 16.25 to 19.5, core 10 or 11.5 (block 87 to 104) | 19 to 30 | 0.45 to 0.81 | nearly every row | spontaneous MN9, rest, screen |
+
+- **Without the latch,** MN9 drive about 17.25 restores sugar's response through suppressible
+  routes (B/S 0.35, bitter's minimum +0.5 on every block).
+- **Clavicle** still fails a few seeds by 0.5 to 2.4 Hz.
+- **Raising the core's drive at all** brings back spontaneous MN9.
+
+The staged search continues from MN9 drive 17.25, now with pooled acceptance: a move proposed on
+87 to 104 is kept when its read over 87 to 122 beats the incumbent's. Seeds 123 to 140 are held
+for the check.
+
+**The latch-free candidate** (`robust-latchfree.log`, `latchfree-candidate-checks.log`,
+`clavicle-latchfree.log`, `gng117-pair.log`).
+- **The search:** from MN9 drive 17.25, the pooled staged search accepts two moves, both on the
+  descending threshold (10.05 to 11.11). On its 36 seeds the violations fall from 5 to 0.
+- **Block 123 to 140, held out of this search but used before:** bitter (−0.5 Hz) and Clavicle
+  (−1.1 Hz) fail on one seed each, where the start had none. So the search improved its own seeds
+  (5 to 0) and worsened the check block (0 to 2). The pooled 5 to 2 includes the seeds that
+  selected the moves. Both latch-free points stay candidates.
+- **Scorecard on seeds 0 to 5:** every gate row holds but `odour_pn_inside`, as do the screen
+  (0.829), grooming and Ir94e. `heldout.required` reads 0.403, because Clavicle's margin is
+  −0.18 Hz on seed 0.
+- **Clavicle without the latch:** on its failing seed the sugar control is small (MN9 14.5 Hz
+  against 19.2). The GNG117 pair, whose two cells excite each other through 973 and 914 synapses,
+  fires 12.7 Hz there against 26.7.
+  - The margin's correlation with the control (r 0.78) is partly built into 0.8S − C.
+  - GNG117's under-recruitment is a candidate explanation, not yet a cause.
+- **Damping that pair** (`@loop=GNG117:F`) at 0.75 or 0.5 gives 5 and 7 failing seed-rows. That
+  rearranges the tails rather than removing them.
+
+**Why the GNG117 pair varies** (`gng117-localize.log`, `gng117-undepressed.log`, `gng117-retune.log`;
+the latch-free candidate, seeds 87 to 140).
+- **Its rate:** in the sugar control GNG117 runs 21 to 36 Hz on most seeds, with a tail of five at
+  12.7 to 16.4 Hz (92, 94, 114, 132, 134).
+- **Not from settling:** the pair is silent before sugar on every seed.
+- **Same onset:** both groups burst identically at 225 to 275 ms, with the same external drive
+  (GNG218 about 40 Hz).
+- **The difference is sustain.** After about 300 ms the high seeds keep firing and the low ones
+  stop. What differs is the pair's input from itself (973 and 914 synapses); inhibition is if
+  anything lower on the low seeds.
+- **Depression holds it at the edge.** With GNG117's outputs undepressed (static release 1), the
+  pair runs away: MN9 saturates near 99 Hz under sugar, bitter cannot suppress it, and `quiet_mn9`
+  fails. Whether it keeps reverberating at that edge varies by seed: a weaker version of the
+  AN08B113 latch.
+- **Damping it and re-tuning** (`@loop=GNG117:0.5`, MN9 drive 17.75 to 18.75) leaves 6 or more
+  failing seed-rows in 54, mostly Clavicle, against the latch-free candidate's 2. Clavicle fails in
+  every configuration tried, by 0.2 to 1.8 Hz.
+
+**The silencing matrix, and a Clavicle gain** (`silencing-matrix.log`, `clavicle-gain.log`; the
+latch-free candidate).
+- **The matrix** (seeds 87 to 104; C/S is MN9 with the type silenced over MN9 unsilenced; the
+  depression parameter is `release`):
+
+  | Type | Fly | Fires under sugar | Depression | C/S | Model's call |
+  |---|---|---:|---:|---:|---|
+  | Clavicle | required | 159 Hz | 0 | 0.63 | required, 18/18 |
+  | Roundup | not | 32 Hz | 0.39 | 0.49 | required (wrong) |
+  | FMIn | required | 111 Hz | 0.39 | 1.01 | not |
+  | G2N-1 | required | 150 Hz | 0.39 | 1.00 | required on 2 of 18 |
+  | Usnea | required | 201 Hz | 0 | 0.98 | required on 2 of 18 |
+  | Rattle | required | 46 Hz | 0.39 | 1.15 | not |
+  | Zorro | required | 134 Hz | 0.39 | 1.11 | not |
+  | Phantom | not | 215 Hz | 0 | 0.99 | right |
+  | Bract | not | 0 | 0.39 | 1.00 | right |
+
+  At this operating point Clavicle and Roundup have large net effects on MN9. The other silencing
+  effects are small or net suppressive (Rattle's and Zorro's removal adds GNG117 or GNG234 drive),
+  which is compensation. This disagrees with several of the fly's required labels and is
+  unresolved; required's aggregate holds only through Clavicle's call.
+- **A fitted Clavicle output efficacy** (`@scale=…,ANXXX462a>.*:F`; everything else frozen):
+
+  | Gain | S Hz | Weak Hz | Failing seed-rows of 54 |
+  |---|---:|---:|---:|
+  | 1 | 18.8 to 19.6 | 8 to 9 | 2 |
+  | 1.25 | 16.6 to 17.0 | 10 to 11 | 22 |
+  | 1.5 | 15.5 to 16.5 | 14 | 69 |
+
+  A stronger Clavicle output lowers MN9's sugar response, raises weak sugar's, and worsens
+  Clavicle's own silencing margin: its added output recruits inhibition faster than excitation.
+  The gain is rejected.
