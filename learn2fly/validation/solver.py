@@ -140,11 +140,13 @@ BUILT = {"feeding": feeding}  # models whose cell groups need the bench's graph
 
 
 def cells(c: connectome.Connectome, select: tuple) -> np.ndarray:
-    """("all",); (column, value or values); ("prefix", column, prefixes); ("and", *selects)."""
+    """("all",); (column, value or values); ("prefix", column, prefixes); ("and", *selects); ("not", select)."""
     if select[0] == "all":
         return np.ones(c.n, bool)
     if select[0] == "and":
         return np.logical_and.reduce([cells(c, s) for s in select[1:]])
+    if select[0] == "not":
+        return ~cells(c, select[1])
     if select[0] == "prefix":
         return c.neurons[select[1]].fillna("").astype(str).str.startswith(select[2]).to_numpy()
     column, value = select

@@ -135,3 +135,12 @@ The earlier 0.822 relied on a bistable premotor network. Threshold, depression, 
 inhibition leave no robust window between passing the weak positives and a local runaway: step
 24's silence-against-ignition window, now inside MN9's premotor circuit. Closing it needs a
 stabilizing mechanism these knobs lack.
+
+**The failing seeds, localized** (`regime-localize.log`, `cx-exclude.log`). Two of nine seeds fail,
+4 and 5, where 99% and 86% of the negatives fire MN9; the other seven sit at 1 to 3%. On seed 4
+a blank trial alone drives MN9 to 8 Hz, and SEZ activity climbs from 0.04 to 2 to 3 Hz and stays
+there. The state is spontaneous, not stimulus-driven, and brain-wide: over 6,300 cells run 20 Hz
+above the passing seed. The cells that differ most are central-complex PFN types (PFNm_a,
+PFNp_b, PFNp_c) and LNOa. Sparing the central complex from the central-drive knob removes that
+route, but then the brain ignites under the quiet trial. The feeding rows are blocked by
+whole-brain stability, not by the feeding circuit's knobs.
