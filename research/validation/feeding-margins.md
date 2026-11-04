@@ -239,3 +239,16 @@ It does not create the modest suppression at strong sugar that the PER readout a
 - `bitter_margin` on one seed (−1.8 Hz), whose replacement is unresolved;
 - `dose_margin` on one seed (−0.18 Hz). Its 0.9 factor is a "dose bound" in the contract with no
   stated derivation.
+
+At route gain ×2 (`ir2-perseed.log`, `per-protocol-ir2.log`, `per-calibration-ir2.log`):
+- **The remaining misses, as MN9 spikes** (two cells, 250 to 800 ms):
+  - seed 81: sugar 20, sugar with bitter 12, where `bitter_margin` allows 10;
+  - seed 92: 100 Hz sugar 22, 20 Hz sugar 20, where `dose_margin` allows 19.8.
+- **Strong-sugar Ir94e:** MN9 runs 17.5, 15.7 and 15.4 Hz over the three presentations, against
+  18.5 alone (17.3, 16.4 and 16.3 at ×1). The higher single-trial ratio was seed noise.
+- **The PER calibration,** same partition: θ is supported from 2.7 to 11.8 Hz, 1 M + bitter stays
+  0 to 18 of 18, and 1 M + Ir94e stays 18/18 against 20/26 (p 0.028, conditional on the prior,
+  readout and protocol).
+- **Status:** the gain is a fitted effective transmission strength of GNG592 and GNG147, a declared
+  candidate. It repairs the weak-sugar Ir94e calls and keeps the strong-sugar ones, and it does not
+  produce the behavioural suppression at strong sugar.
