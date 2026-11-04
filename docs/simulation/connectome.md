@@ -25,7 +25,7 @@ out-weights of `idx` and shares `ptr` and `post`, which is what Shiu's `silence(
 resource where non-negative. The sender's resource still depletes and serves its other edges. It is
 a declared intervention, GPU only, refused with plastic edges or on graded senders, and part of
 `key` when set. An all-negative array reproduces the unset kernel spike for spike; inside the MN9
-replay it equals a per-sender static resource exactly ([the required circuit](../../research/validation/feeding-required.md)).
+replay it equals a per-sender static resource exactly ([the SEZ depression](../../research/validation/feeding-depression.md)).
 
 The sign of every edge is its presynaptic neuron's `nt`: `consensus_nt` where MaleCNS has a
 call, else FlyWire's per-type call through `flywireType`, which `build_graph.py` fills for 1,381
