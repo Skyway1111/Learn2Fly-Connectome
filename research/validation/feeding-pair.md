@@ -176,11 +176,42 @@ to 104).
   0.417, screen 0.829, grooming and Ir94e 1.000, `heldout.mean` 0.811. It misses `odour_pn_inside`,
   `loom.gf_r2`, `prop.is_p` (4) and `pharm.picrotoxin` (13 censored), none held by the reference.
 
+**The MN9 return edge, cut alone** (`mn9-return-edge.log`; Astra's test; `@scale=MN9>GNG117:F`
+scales only the 11 contacts, MN9's other outputs intact; the pair read live on seeds 87 to 104, the
+rows on 87 to 176).
+
+| MN9 → GNG117 | Drive | Pair sustains, sugar / sugar + bitter | MN9 sugar Hz | Failing seed-rows of 90 | Of the unseen 36 |
+|---|---|---|---:|---:|---:|
+| ×1 | 0 | 16 / 0 | 19 to 20 | 6 | 4 |
+| ×1 | +0.125 mV | 18 / 2 | 19 to 20 | 2 | 2 |
+| ×0.5 | 0 | 5 / 1 | 18 | 9 | 6 |
+| ×0.5 | +0.125 mV | 17 / 3 | 19 to 20 | 3 | 2 |
+| ×0 | 0 | 1 / 1 | 17.5 to 18 | 6 | 5 |
+| ×0 | +0.125 mV | 4 / 9 | 18 | 5 | 3 |
+
+- **The return makes the pair sugar-selective.** Without it, feedforward input recruits the pair
+  under sugar + bitter more often than under sugar.
+- **The loop is not the source of the residual tails.** It adds about 1 to 2 Hz to MN9's sugar
+  response, and cutting it leaves the failure count unchanged at drive 0. One block-159 seed fails
+  Ir94e at weak sugar in every setting, where the pair is never recruited.
+- No setting beats the eligible identity, so it goes to confirmation under the recorded rule
+  (agreed with Astra).
+
 **Where step 24 stands.**
 - **The readiness rule is met** by the latch-free candidate plus GNG117 drive +0.125 mV: the
   scorecard's step-24 rows and the 54-seed development check.
-- **Unseen development seeds** still fail 2 of 36 seed-rows, each by one spike. If seeds are
-  independent, 18 confirmation seeds would pass with probability about 0.94^18 ≈ 0.36 (two
-  events, so a rough figure).
-- **Confirmation is unread.** The remaining tails are Clavicle's 0.8S − C and Ir94e at weak sugar,
-  where MN9 counts about four spikes.
+- **Unseen development seeds** still fail 2 of 36 seed-rows, each by one spike.
+- **The frozen identity** (`solver.feeding_pair`; graph `9274df498ca941da`, rules
+  `12acf26c22fe4561`):
+
+  ```sh
+  python -m learn2fly.validation.solver --model feeding-pair --scorecard --seeds 18 --seed0 200 \
+    --base 'ref@excite=GNG642+GNG643@damp=.*\d+m:0.5@relay=40@scalei=GNG592|GNG147>.*:2@scale=AN08B113>AN08B113:0.75' \
+    --x 11.11328125,5.15625,-0.040625,8.4375,10.5,1.640625,17.25,0.3875,345.3125,-4.0,0.46875,-1.5,1.0,0.125
+  ```
+
+- **The confirmation rule, declared before the read:** read once on seeds 200 to 217. It passes
+  when every `heldout.*` row stands at or above Shiu's model on MaleCNS, and every `gate.*`,
+  `loom.*`, `prop.*` and `pharm.picrotoxin` row the reference holds is kept on every seed. The
+  reference misses `weak_mn9`, `quiet_return_hz`, `quiet_mn9`, `odour_pn_inside`, `loom.gf_r2`,
+  `prop.is_p` and `pharm.picrotoxin` ([the feeding fit](feeding.md)). Every row is reported.

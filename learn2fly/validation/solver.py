@@ -140,7 +140,15 @@ def feeding(bench: Bench) -> Model:
     ))  # fmt: skip
 
 
-BUILT = {"feeding": feeding}  # models whose cell groups need the bench's graph
+def feeding_pair(bench: Bench) -> Model:
+    """`feeding` with a tonic drive on the GNG117 pair, the step-24 candidate's fourteenth knob
+    ([the GNG117 pair](research/validation/feeding-pair.md)). Unsourced."""
+    m = feeding(bench)
+    return dataclasses.replace(m, name="feeding-pair", knobs=(
+        *m.knobs, Knob("GNG117 drive", "drive", ("type", ("GNG117",)), 0.0, (-1.0, 1.0))))
+
+
+BUILT = {"feeding": feeding, "feeding-pair": feeding_pair}  # models whose cell groups need the bench's graph
 
 
 def cells(c: connectome.Connectome, select: tuple) -> np.ndarray:
@@ -974,7 +982,7 @@ def main() -> None:
     ap.add_argument("--open", nargs="*", default=[], help="row kinds declared open, e.g. lobe: reported only")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
     ap.add_argument("--scorecard", action="store_true",
-                    help="the model at --x through the scorecard's whole-brain rows, seeds from 0")
+                    help="the model at --x through the scorecard's whole-brain rows, seeds from --seed0")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
                     help="mechanisms.md test 1 at these tonic drives, on the reference")
     a = ap.parse_args()
@@ -1001,7 +1009,7 @@ def main() -> None:
             if a.scorecard:  # gate, held-out with required, loom and propagation on the identity
                 from learn2fly.validation import scorecard  # noqa: PLC0415 - only this mode reads it
                 g, p = bench.build(model)
-                rows = scorecard.whole_brain(scorecard.Model(g, p, *[None] * 7), a.seeds)
+                rows = scorecard.whole_brain(scorecard.Model(g, p, *[None] * 7), range(a.seed0, a.seed0 + a.seeds))
                 for key, row in rows.items():
                     vs = "" if row.comparison is None else f" (comparison {row.comparison:.3f})"
                     print(f"   {scorecard.verdict(row):6s} {key}: {row.shown}{vs}")

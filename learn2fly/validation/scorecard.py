@@ -115,10 +115,11 @@ def configured(c: connectome.Connectome, model: str) -> Iterator[Model]:
                           + sorted(baseline.DIRECTORY.glob(f"20-front-{NATIVE_ARM}-*.parquet"))))  # fmt: skip
 
 
-def gate(m: Model, seeds: int) -> dict[str, Row]:
+def gate(m: Model, seeds: int | range) -> dict[str, Row]:
     """Each reflex check on every seed; a row holds when every seed is inside its interval."""
+    seeds = range(seeds) if isinstance(seeds, int) else seeds
     measured = []
-    for seed in range(seeds):
+    for seed in seeds:
         try:
             measured.append(reflexes.measure(m.brain, m.p, seed))
         except OverflowError:  # a saturated run fails every check
@@ -130,20 +131,20 @@ def gate(m: Model, seeds: int) -> dict[str, Row]:
     for key, _, (low, high) in reflexes.CHECKS:
         values = np.array([got.get(key, np.nan) for got in measured], float)
         inside = int(((values >= low) & (values <= high)).sum())
-        failed += seeds - inside
+        failed += len(seeds) - inside
         median = float(np.nanmedian(values)) if np.isfinite(values).any() else np.nan
         his = shiu.get(f"gate.{key}")
-        out[f"gate.{key}"] = Row(median, f"median {median:.3g}, {inside}/{seeds} seeds in "
-                                 f"[{low:g}, {high:g}]", inside == seeds,
-                                 vs=None if pd.isna(his) else inside == seeds or his == "misses")  # fmt: skip
-    print(f"gate: {failed} check failures summed over {seeds} seeds")
+        out[f"gate.{key}"] = Row(median, f"median {median:.3g}, {inside}/{len(seeds)} seeds in "
+                                 f"[{low:g}, {high:g}]", inside == len(seeds),
+                                 vs=None if pd.isna(his) else inside == len(seeds) or his == "misses")  # fmt: skip
+    print(f"gate: {failed} check failures summed over {len(seeds)} seeds {seeds.start} to {seeds.stop - 1}")
     return out
 
 
-def held_out(m: Model, seeds: int) -> dict[str, Row]:
+def held_out(m: Model, seeds: int | range) -> dict[str, Row]:
     """Balanced accuracy per assay over seeds, against Shiu's model on MaleCNS (`heldout.criterion`)."""
     scores = []
-    for seed in range(seeds):
+    for seed in range(seeds) if isinstance(seeds, int) else seeds:
         try:
             df = heldout.score(m.brain, m.p, seed)
         except OverflowError:
@@ -178,7 +179,7 @@ def loom(m: Model) -> dict[str, Row]:
     }  # fmt: skip
 
 
-def causal(m: Model, seeds: int) -> dict[str, Row]:
+def causal(m: Model, seeds: int | range) -> dict[str, Row]:
     """Franconville's withheld pairs against the synapse-count model, the drug, ignition."""
     got = propagation.evaluate(m.brain, m.p, propagation.targets(), seeds)
     return {
@@ -241,8 +242,9 @@ def learned(m: Model, individuals: int) -> tuple[dict[str, Row], learning.Bounds
     return out, checks[: len(checks) - len(ours)]
 
 
-def whole_brain(m: Model, seeds: int) -> dict[str, Row]:
-    """The rows the whole brain answers: the gate, the held-out assays, the loom, propagation."""
+def whole_brain(m: Model, seeds: int | range) -> dict[str, Row]:
+    """The rows the whole brain answers: the gate, the held-out assays, the loom, propagation; an int
+    counts seeds from 0."""
     rows: dict[str, Row] = {}
     for block in (lambda: gate(m, seeds), lambda: held_out(m, seeds), lambda: loom(m),
                   lambda: causal(m, seeds)):  # fmt: skip

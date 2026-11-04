@@ -358,12 +358,13 @@ def print_drugs(
 
 
 def evaluate(
-    c: connectome.Connectome, p: lif.Params, rec: pd.DataFrame, seeds: int
+    c: connectome.Connectome, p: lif.Params, rec: pd.DataFrame, seeds: int | range
 ) -> dict[str, float]:
     """The real-wiring numbers a variant is judged on: the withheld calls, the drugs, ignition."""
+    seeds = list(range(seeds) if isinstance(seeds, int) else seeds)
     d = design()
     pres = sorted(set(d.pre[d.mapped]))
-    pred = predict(c, p, pres, (SCORED, DRUG_PULSES), list(range(seeds)))
+    pred = predict(c, p, pres, (SCORED, DRUG_PULSES), seeds)
     mat, lit = matrix(pred), ignited(pred)
     at = recorded(rec)
     w = d[d.mapped & (d.split == "withheld") & keyed(d).isin(at.index)]
@@ -376,8 +377,7 @@ def evaluate(
     syn_cut, _ = synapse_cut(syn, d, at)
     syn_w = syn[w.index].to_numpy()[keep]
     drug_pairs = rec[rec.condition == "picrotoxin"]
-    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, sorted(set(drug_pairs.pre)), (DRUG_PULSES,),
-                           list(range(seeds))))  # fmt: skip
+    picro = matrix(predict(c.blocked(DRUGS["picrotoxin"]), p, sorted(set(drug_pairs.pre)), (DRUG_PULSES,), seeds))
     censored = picro.loc[keyed(drug_pairs), ("censored", DRUG_PULSES)].to_numpy()
     return {
         "ba": balanced_accuracy(call, sig),
