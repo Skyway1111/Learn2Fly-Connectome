@@ -29,6 +29,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The feeding fit](feeding.md): step 24's current identity, its relay mechanism, scorecard and fresh-seed checks.
 - [The feeding window](feeding-window.md): the search for a robust feeding point before the relay mechanism.
 - [The feeding margins](feeding-margins.md): why bitter, dose and Ir94e margins sit at about a spike, localized.
+- [The feeding search](feeding-search.md): the development search toward strict acceptance, the Ir94e route, Clavicle and the latch.
 - [Bitter and Ir94e as PER fractions](per-readout.md): Shiu Table 9A through a declared MN9 readout, three presentations per individual.
 - [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 
