@@ -29,7 +29,7 @@ from learn2fly.core.lif import Stimulus
 from learn2fly.validation import heldout, reflexes
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
 
 SHIU = f"{DATA}/shiu-2024"
 # His model.py's default_params: mV and ms, dt Brian2's default 0.1 ms.
@@ -465,10 +465,11 @@ def ladder(c: connectome.Connectome, text: str, seeds: int) -> tuple[dict, list[
     return ident, scores, misses
 
 
-def branches(base: session.Session, ms: float,
-             groups: list[tuple[Stimulus, ...]]) -> Iterator[list[list[lif.Spikes]]]:  # fmt: skip
+def branches(base: session.Session, ms: float, groups: list[tuple[Stimulus, ...]],
+             probe: Sequence[int] = ()) -> Iterator[list[list[lif.Spikes]]]:  # fmt: skip
     """Each stimulus list forked from `base`'s settled state, every seed side by side, yielded a
-    launch at a time so a caller can stop early: per group, one Spikes per seed on trial time."""
+    launch at a time so a caller can stop early: per group, one Spikes per seed on trial time,
+    with `probe`'s voltages."""
     seeds = len(base.seeds)
     per = max(gpu.max_runs(base.c.n) // seeds, 1)
     for a in range(0, len(groups), per):
@@ -476,7 +477,7 @@ def branches(base: session.Session, ms: float,
         fork = base.fork(len(chunk))
         t0 = fork.t_ms
         got = [dataclasses.replace(s, t_ms=s.t_ms - t0)
-               for s in fork.run(ms, chunk if len(chunk) > 1 else chunk[0])]  # fmt: skip
+               for s in fork.run(ms, chunk if len(chunk) > 1 else chunk[0], probe=probe)]  # fmt: skip
         yield [got[k * seeds : (k + 1) * seeds] for k in range(len(chunk))]  # branch-major
 
 

@@ -21,13 +21,16 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import functools
+import gc
+import json
 import time
 import weakref
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
-from learn2fly.core import connectome, lif, model_identity, session
+from learn2fly import DATA
+from learn2fly.core import connectome, lif, model_identity, parallel, session
 from learn2fly.olfaction import operating
 from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
@@ -39,6 +42,8 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "resistance": ("r", "log10 factor"),
     "reversal": ("e_i", "mV added"),
     "inhibition": (None, "log10 factor on Params.inh_ratio, every inhibitory synapse"),
+    "depression": ("release", "set: the share of its release resource a sender's spike spends"),
+    "recovery": ("ad", "set, ms: the resource's recovery constant, stored as exp(-dt / tau)"),
 }
 
 
@@ -48,7 +53,7 @@ class Knob:
 
     name: str
     field: str
-    select: tuple = ("all",)  # ("superclass", name or names), ("type", names) or ("all",)
+    select: tuple = ("all",)  # see `cells`
     value: float = 0.0
     bounds: tuple[float, float] = (-10.0, 10.0)
     measured: tuple[float, float] | None = None  # the measurement and its margin, in knob units
@@ -97,9 +102,45 @@ MODELS = {
 }  # fmt: skip
 
 
+SEZ_CHOLINERGIC = ("and", ("prefix", "type", ("GNG", "DNg", "DNge")), ("nt", "acetylcholine"))
+
+
+def feeding(bench: Bench) -> Model:
+    """Mechanisms 1 and 2 as knobs at zero on the explore fit's optimum, so a search shows whether
+    either earns its place. Mechanism 1 over the circuit around MN9, its groups read from the
+    resolved weights rather than any label: tonic drive on MN9's excitatory and inhibitory
+    premotor cells (20 or more synapses onto MN9), on the inhibitors of those excitatory cells
+    (50 or more synapses onto them, Scapula's role) and on MN9, with the global inhibitory
+    strength. Mechanism 2: depression on the cholinergic SEZ senders, at a recovery constant."""
+    a, mn9 = bench.signed(), bench.g.select(reflexes.MN9)
+    onto = np.asarray(a[:, mn9].sum(1)).ravel()
+    excite, inhibit = np.flatnonzero(onto >= 20), np.flatnonzero(onto <= -20)
+    gate = np.flatnonzero(np.asarray(a[:, excite].sum(1)).ravel() <= -50)
+    ids = lambda cells: ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[cells]))  # noqa: E731
+    return Model("feeding", "ref", (
+        Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 4.25, (-5.0, 8.0)),
+        Knob("central drive", "drive", ("superclass", "cb_intrinsic"), 6.25, (0.0, 10.0)),
+        Knob("inhibition", "inhibition", ("all",), 0.0, (-0.3, 1.0)),
+        Knob(f"MN9 excitatory premotor drive ({excite.size})", "drive", ids(excite), 0.0, (0.0, 30.0)),
+        Knob(f"MN9 inhibitory premotor drive ({inhibit.size})", "drive", ids(inhibit), 0.0, (0.0, 30.0)),
+        Knob(f"premotor gate drive ({gate.size})", "drive", ids(gate), 0.0, (0.0, 30.0)),
+        Knob("MN9 drive", "drive", ("type", ("MN9",)), 0.0, (0.0, 40.0)),
+        Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.0, (0.0, 0.8)),
+        Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 300.0, (50.0, 1500.0)),
+    ))  # fmt: skip
+
+
+BUILT = {"feeding": feeding}  # models whose cell groups need the bench's graph
+
+
 def cells(c: connectome.Connectome, select: tuple) -> np.ndarray:
+    """("all",); (column, value or values); ("prefix", column, prefixes); ("and", *selects)."""
     if select[0] == "all":
         return np.ones(c.n, bool)
+    if select[0] == "and":
+        return np.logical_and.reduce([cells(c, s) for s in select[1:]])
+    if select[0] == "prefix":
+        return c.neurons[select[1]].fillna("").astype(str).str.startswith(select[2]).to_numpy()
     column, value = select
     return c.neurons[column].astype(str).isin(value if isinstance(value, tuple) else (value,)).to_numpy()
 
@@ -177,6 +218,8 @@ class Bench:
             else:
                 self.stimuli.append((600, (lif.Stimulus(types, heldout.DRIVE_HZ[r.assay], 100, 600, driven=True),)))
         self.readouts = [g.select(list(r.readout)) for r in self.conds]
+        self.probe = np.unique(np.concatenate(self.readouts)).astype(np.int32)  # MN9, aBN1, aDN1
+        self.row = {int(cell): i for i, cell in enumerate(self.probe)}
         self.rest_cells = {name: np.flatnonzero(cells(g, sel)) for name, (sel, _) in REST.items()}
         self.ipsi = encoders.gf(g)
         self._cells: dict[tuple, np.ndarray] = {}
@@ -214,9 +257,12 @@ class Bench:
         rules = dict(self.rules(p))
         for k in model.knobs:
             column = FIELDS[k.field][0]
-            if column is not None and k.value:
-                shifted = rules[column] * 10**k.value if k.field == "resistance" else rules[column] + k.value
-                rules[column] = np.where(self.select(k.select), shifted, rules[column])
+            if column is None or not k.value:
+                continue
+            moved = {"resistance": lambda v: v * 10**k.value, "depression": lambda v: np.full_like(v, k.value),
+                     "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value))}.get(
+                         k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
+            rules[column] = np.where(self.select(k.select), moved, rules[column])
         kept = {f.name: getattr(self.g, f.name) for f in dataclasses.fields(self.g)
                 if f.init and f.name not in ("reference", "reference_rows")}  # fmt: skip
         names = tuple(rules)
@@ -277,7 +323,8 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False) -> Reading:
     runs: list = [None] * len(jobs)
     for ms in sorted({j.duration_ms for j in jobs}):
         idx = iter([i for i, j in enumerate(jobs) if j.duration_ms == ms])
-        for launch in matched.branches(base, ms, [tuple(j.stimuli) for j in jobs if j.duration_ms == ms]):
+        for launch in matched.branches(base, ms, [tuple(j.stimuli) for j in jobs if j.duration_ms == ms],
+                                       bench.probe):  # fmt: skip
             hot = []
             for per_seed in launch:
                 i = next(idx)
@@ -297,12 +344,14 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False) -> Reading:
                            for s in rest], 0)  # fmt: skip
     out.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
     controls = {20: runs[4], 100: runs[1]}  # weak and full sugar, the gate's own trials
+    th = lif.rules(g, p)["v_th"][bench.probe]
+    rest_p95 = [np.percentile(s.v[:, : round(500 / p.dt)], 95, axis=1) for s in rest]  # per seed
     del runs
     lap("numbers")
     calls = []
     for ms in (600, 1000):
         idx = iter([i for i, (d, _) in enumerate(bench.stimuli) if d == ms])
-        for launch in matched.branches(base, ms, [st for d, st in bench.stimuli if d == ms]):
+        for launch in matched.branches(base, ms, [st for d, st in bench.stimuli if d == ms], bench.probe):
             hot = False
             for per_seed in launch:  # reduced as it lands, its spikes released
                 i = next(idx)
@@ -312,25 +361,34 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False) -> Reading:
                         ref = controls[20 if "20 Hz" in r.condition else 100][k].rate(readout, 250, 800)
                         value = s.rate(readout, 250, 800) / (ref or np.nan)
                         called = bool(value <= heldout.HALVED_BELOW)
+                        closed = np.nan
                     else:
                         value = s.rate(readout, 100, 600)
                         called = bool(value > 0)
+                        rows = [bench.row[int(x)] for x in readout]
+                        p95 = np.percentile(s.v[rows, round(100 / p.dt) : round(600 / p.dt)], 95, axis=1)
+                        gap_rest = np.maximum(th[rows] - rest_p95[k][rows], 0.1)
+                        closed = 1.0 if called else float(np.clip((p95 - rest_p95[k][rows]) / gap_rest, 0, 1).max())
                     ignited = matched.ignited(s, bench.free, ms)
                     hot |= ignited
-                    calls.append((k, r.assay, r.condition, r.expected, called, value, ignited))
+                    calls.append((k, r.assay, r.condition, r.expected, called, value, ignited, closed))
             if hot and stop:
                 out.failure = "ignites under a held-out condition"
                 break
         if out.failure:
             break
     out.calls = pd.DataFrame(calls, columns=["seed", "assay", "condition", "expected", "predicted",
-                                             "value", "ignited"])  # fmt: skip
+                                             "value", "ignited", "closed"])  # fmt: skip
     lap("calls")
     return out
 
 
 def read(bench: Bench, model: Model, *, stop: bool = False) -> tuple[Reading, pd.DataFrame]:
-    """`evaluate` and `constraints` on one clock: the path every caller reads a model by."""
+    """`evaluate` and `constraints` on one clock: the path every caller reads a model by. The
+    allocator's idle blocks go back first: on WDDM they are host commit, and a fit's candidates
+    otherwise grow it past the job cap."""
+    gc.collect()
+    parallel.release_gpu_cache()
     r = evaluate(bench, model, stop=stop)
     t0 = time.perf_counter()
     table = constraints(model, r)
@@ -348,9 +406,11 @@ def _outside(v: float, lo: float, hi: float) -> float:
 
 
 def constraints(model: Model, r: Reading) -> pd.DataFrame:
-    """One row per constraint: key, kind, value, interval, holds, violation, source. An ignited
-    held-out run is a wrong call and a stability failure, never credit."""
-    out = []
+    """One row per constraint: key, kind, value, interval, holds, violation, source, guide. An
+    ignited held-out run is a wrong call and a stability failure, never credit. `guide` steers a
+    search and never decides a row: a wrong "fires" call's unclosed share of its readout's rest
+    gap, a wrong "silent" call's rate over 50 Hz, both a quarter of a call's weight."""
+    out, guides = [], {}
     if r.failure:
         out.append(("model.stable", "stability", np.nan, 0, 0, False, 100.0, r.failure))
     for key, label, (lo, hi) in reflexes.CHECKS if r.gate else ():
@@ -372,6 +432,10 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
                         + (f" and {int(hot.sum()) - 8} more" if hot.sum() > 8 else "")))  # fmt: skip
         for (assay, cond), d in calls.groupby(["assay", "condition"], sort=False):
             right = (d.predicted == d.expected).mean()
+            wrong = d[d.predicted != d.expected]
+            if len(wrong) and assay != "ir94e":
+                share = (1 - wrong.closed.where(~wrong.ignited, 0.0)) if d.expected.iloc[0] else np.minimum(wrong.value / 50, 1)
+                guides[f"{assay}.{cond}"] = 0.25 * float(share.sum()) / len(d)
             want = "fires" if d.expected.iloc[0] != (assay == "ir94e") else "silent"
             out.append((f"{assay}.{cond}", "call", float(d.value.mean()), np.nan, np.nan, right == 1.0,
                         float(1 - right), f"Shiu 2024, {want}; right on {right:.0%} of seeds"))  # fmt: skip
@@ -386,14 +450,16 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
         pinned = k.value <= lo + 0.02 * (hi - lo) or k.value >= hi - 0.02 * (hi - lo)
         out.append((f"knob.{k.name}", "knob", k.value, lo, hi, not pinned or k.value == 0.0, 0.0,
                     f"{k.field} over {k.select}; {k.source}"))  # fmt: skip
-    return pd.DataFrame(out, columns=["key", "kind", "value", "lo", "hi", "holds", "violation", "source"])
+    table = pd.DataFrame(out, columns=["key", "kind", "value", "lo", "hi", "holds", "violation", "source"])
+    return table.assign(guide=table.key.map(guides).fillna(0.0))
 
 
 def loss(table: pd.DataFrame) -> float:
     """Total violation, each held-out call weighted by its assay's share so every assay counts once."""
     calls = table.kind == "call"
     assay = table[calls].key.str.split(".").str[0]
-    return float(table.violation[~calls].sum() + (table.violation[calls] / assay.map(assay.value_counts())).sum())
+    total = table.violation + table.guide
+    return float(total[~calls].sum() + (total[calls] / assay.map(assay.value_counts())).sum())
 
 
 # ---- reachability ----
@@ -436,6 +502,15 @@ def reachability(bench: Bench, rest_hz: np.ndarray | None) -> dict[str, tuple[st
 
 
 # ---- probing and fitting ----
+def save(model: Model, value: float) -> None:
+    """The model's knob values and loss under data/solver, so a fit resumes with --x."""
+    path = f"{DATA}/solver/{model.name}-best.json"
+    with open(path, "w", encoding="utf-8") as f:  # noqa: PTH123
+        json.dump({"loss": value, "knobs": {k.name: k.value for k in model.knobs},
+                   "x": model.x.tolist()}, f, indent=1)  # fmt: skip
+
+
+
 BACKOFF = 3  # halvings of a move that ignites, so a probe reads the stable side of a cliff
 
 
@@ -509,6 +584,7 @@ def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame],
                     continue
                 _, best, best_t, _ = got
                 best_r, best_l, improved = None, loss(best_t), True
+                save(best, best_l)
                 print(f"  {model.knobs[i].name} {got[0]:+.3g}: loss {best_l:.3f}, knobs "
                       f"{np.round(best.x, 2).tolist()}", flush=True)  # fmt: skip
                 break
@@ -520,6 +596,60 @@ def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame],
     if best_r is None:
         best_r, best_t = read(bench, best)  # the winner read whole, not stopped at a failure
     return best, best_r, best_t
+
+
+# ---- traces: named cells under named conditions ----
+def trace(bench: Bench, model: Model, conditions: dict[str, tuple], cells: dict[str, np.ndarray],
+          ms: float = 600.0, window: tuple[float, float] = (100.0, 600.0)) -> pd.DataFrame:  # fmt: skip
+    """Per condition and cell group: Hz over `window`, and the p95 voltage's mV under threshold,
+    the group's nearest cell, both averaged over seeds; forked from one settled baseline."""
+    g, p = bench.build(model)
+    th = lif.rules(g, p)["v_th"]
+    probe = np.unique(np.concatenate(list(cells.values()))).astype(np.int32)
+    row = {int(x): i for i, x in enumerate(probe)}
+    base = session.Session(g, p, range(bench.seeds))
+    if any(s.censored for s in base.run(SETTLE_MS)):
+        return pd.DataFrame([("settle", "", np.nan, np.nan, True)], columns=["condition", "cells", "hz", "under_mv", "ignited"])
+    got = [per for launch in matched.branches(base, ms, list(conditions.values()), probe) for per in launch]
+    a, b = round(window[0] / p.dt), round(window[1] / p.dt)
+    out = []
+    for name, per_seed in zip(conditions, got, strict=True):
+        ignited = any(matched.ignited(s, bench.free, ms) for s in per_seed)
+        for label, idx in cells.items():
+            rows = [row[int(x)] for x in idx]
+            under = np.mean([(th[idx] - np.percentile(s.v[rows, a:b], 95, axis=1)).min() for s in per_seed])
+            out.append((name, label, np.mean([s.rate(idx, *window) for s in per_seed]), under, ignited))
+    return pd.DataFrame(out, columns=["condition", "cells", "hz", "under_mv", "ignited"])
+
+
+SCAPULA, ROUNDUP, PHANTOM = ("type", ("GNG087",)), ("type", ("GNG108",)), ("type", ("GNG229",))
+
+
+def gating(bench: Bench, scapula_mv: float, roundup_mv: float, extra: tuple[Knob, ...] = ()) -> dict[str, object]:
+    """Test 1 of mechanisms.md: tonic drive into Roundup restrained by an active Scapula. The
+    signature: at rest Roundup and MN9 quiet and Scapula firing; Phantom suppresses Scapula and
+    releases Roundup and MN9; Scapula silenced releases them; no tonic drive, no release."""
+    def model(s_mv: float, r_mv: float) -> Model:
+        return Model("gating", bench.arm, (*extra, Knob("Scapula drive", "drive", SCAPULA, s_mv, (-40, 40)),
+                                           Knob("Roundup drive", "drive", ROUNDUP, r_mv, (-40, 40))))  # fmt: skip
+    cells = {"Scapula": bench.select(SCAPULA).nonzero()[0], "Roundup": bench.select(ROUNDUP).nonzero()[0],
+             "MN9": bench.g.select(reflexes.MN9)}  # fmt: skip
+    phantom = bench.select(PHANTOM).nonzero()[0]
+    conditions = {"rest": (), "Phantom": (lif.Stimulus(phantom, 50, 100, 600, driven=True),)}
+    t = {name: trace(bench, m, conditions, cells).set_index(["condition", "cells"]) for name, m in {
+        "gated": model(scapula_mv, roundup_mv), "Scapula silenced": model(-30.0, roundup_mv),
+        "no tonic drive": model(scapula_mv, 0.0)}.items()}  # fmt: skip
+    hz = lambda v, cond, cell: float(t[v].loc[(cond, cell), "hz"])  # noqa: E731
+    checks = {
+        "rest: Scapula fires, Roundup and MN9 quiet": hz("gated", "rest", "Scapula") > 1
+        and hz("gated", "rest", "Roundup") == 0 and hz("gated", "rest", "MN9") == 0,
+        "Phantom: Scapula falls, Roundup and MN9 fire": hz("gated", "Phantom", "Scapula") < 0.5 * hz("gated", "rest", "Scapula")
+        and hz("gated", "Phantom", "Roundup") > 0 and hz("gated", "Phantom", "MN9") > 0,
+        "Scapula silenced: Roundup and MN9 fire at rest": hz("Scapula silenced", "rest", "Roundup") > 0
+        and hz("Scapula silenced", "rest", "MN9") > 0,
+        "no tonic drive: Phantom releases nothing": hz("no tonic drive", "Phantom", "MN9") == 0,
+    }  # fmt: skip
+    return {"traces": pd.concat(t, names=["variant"]), "checks": checks, "passes": all(checks.values())}
 
 
 # ---- the report ----
@@ -540,8 +670,10 @@ def report(model: Model, r: Reading, table: pd.DataFrame, reach: dict[str, tuple
     for want in ("fires", "silent"):
         bad = calls[calls.source.str.contains(f", {want};")]
         if len(bad):
+            closed = {k: 1 - 4 * g for k, g in zip(bad.key, bad.guide, strict=True)} if want == "fires" else {}
             print(f"   MISS calls that should be {want} ({len(bad)}): " + ", ".join(
-                f"{k.split('.', 1)[1]} {v:.2g}" for k, v in zip(bad.key, bad.value, strict=True)))  # fmt: skip
+                f"{k.split('.', 1)[1]} {v:.2g}" + (f" (closes {closed[k]:.0%} of the rest gap)" if k in closed else "")
+                for k, v in zip(bad.key, bad.value, strict=True)))  # fmt: skip
     for row in table[(table.kind == "knob") & ~table.holds].itertuples():
         print(f"   ABSORBING {row.key}: pinned at {row.value:+.2f}, the edge of [{row.lo:g}, {row.hi:g}]")
     for note in notes:
@@ -560,16 +692,29 @@ def diagnose(bench: Bench, model: Model, reading: tuple[Reading, pd.DataFrame] |
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", default="reference", choices=sorted(MODELS))
+    ap.add_argument("--model", default="reference", choices=sorted([*MODELS, *BUILT]))
     ap.add_argument("--arm", nargs="+", help="knobless models of these `matched.spec` arms instead")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
+    ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
+    ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
+                    help="mechanisms.md test 1 at these tonic drives, on the reference")
     a = ap.parse_args()
     pd.set_option("display.width", 250)
     c = connectome.load()
-    for model in [Model(arm, arm) for arm in a.arm] if a.arm else [MODELS[a.model]]:
+    if a.gating:
+        with Bench(c, "ref", a.seeds) as bench:
+            got = gating(bench, *a.gating)
+        print(got["traces"].round(2).to_string())
+        for name, ok in got["checks"].items():
+            print(f"   {'holds' if ok else 'MISS '} {name}")
+        return
+    for model in [Model(arm, arm) for arm in a.arm] if a.arm else [MODELS.get(a.model, Model(a.model))]:
         with Bench(c, model.arm, a.seeds) as bench:
+            model = BUILT[a.model](bench) if not a.arm and a.model in BUILT else model
+            if a.x:
+                model = model.at(np.array([float(v) for v in a.x.split(",")]))
             start = diagnose(bench, model)
             if a.probe and model.knobs:
                 diagnose(bench, model, start, probe(bench, model, start[1]))
