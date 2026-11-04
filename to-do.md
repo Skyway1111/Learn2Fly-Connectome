@@ -165,8 +165,10 @@ so one extra wrong call fails it. Readiness now includes the full required panel
 development block, and attempt 2's seeds are reserved ([contract](research/validation/contract.md#verdicts)).
 - **The required circuit:** the SEZ cholinergic depression attenuates G2N-1's excitation at two
   stages ([required circuit](research/validation/feeding-required.md)).
-- **The output-stage candidate:** `feeding-out` makes Clavicle robust and widens bitter's tails. It
-  fails development ([SEZ depression](research/validation/feeding-depression.md)).
+- **The output-stage candidate:** `feeding-out` makes Clavicle robust and widens bitter's tails. At
+  GNG117 drive 0 bitter and Clavicle hold on all 90 development seeds. It still fails three Ir94e
+  seed-rows by one spike, from a broad loss of weak-sugar response
+  ([SEZ depression](research/validation/feeding-depression.md)).
 - **Still open:** no identity has reached attempt 2's readiness.
 
 ### After 24, concurrently
