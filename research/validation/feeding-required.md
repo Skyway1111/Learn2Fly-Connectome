@@ -110,8 +110,10 @@ panel is session-settled per-seed ratios, not the scorecard's fresh jobs.
 GNG143 is recruitable, and the descending routes stay out of reach and uncalled at any tested
 threshold. MN9's sugar drive runs through one route, Clavicle → GNG585 → GNG108 and GNG120. The
 other relays' routes either reach MN9's inhibitors (GNG029) or add a few hertz to premotors that
-route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression. In the
-fly, silencing each required type cuts the response by at least a fifth; here only Clavicle's does.
+route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression. In the fly,
+Shiu, Sterne 2022's flies lose the behaviour without each required type; the binding rule calls a
+type required when MN9 under its silencing falls to 0.8 of control or less, and here only Clavicle's
+does.
 
 **Against Shiu's model on MaleCNS** (`his-contract.parquet`, six seeds; seeds required-called).
 
@@ -126,10 +128,8 @@ fly, silencing each required type cuts the response by at least a fifth; here on
 | Bract, Phantom (not) | 2 of 6 each | none; Phantom once at confirmation |
 
 - His ratios swing widely across seeds (Rattle 0.91 to 2.68) on small MN9 counts.
-- **Shared by both models:** Rattle and Zorro are never required, and Roundup always is.
-  - Roundup is GNG108, MN9's strongest excitatory premotor (381 synapses) and GNG585's main target.
-  - A failure shared across uniform unfitted dynamics and this fitted operating point points to the
-    graph, the mapping or the assay, not to this model's knobs (hypothesis).
+- **Shared by both models:** Rattle and Zorro are never required, and Roundup always is. Roundup is
+  GNG108, MN9's strongest excitatory premotor (381 synapses) and GNG585's main target.
 - **This model's own:** G2N-1, which his model gets right. Its effect here is depression-muted, and
   undepressed it turned suppressive (arm C, [the latch-free model](feeding-latchfree.md)).
 - **His published FlyWire model** (Supp Table 2, column 6; silencing ratio, called at 0.8 or less):
@@ -138,13 +138,14 @@ fly, silencing each required type cuts the response by at least a fifth; here on
   - Roundup 0.67, falsely called;
   - FMIn 1.31 and Usnea 1.23 missed.
 - **Reading:**
-  - Roundup's false call holds on both graphs under both dynamics: a limitation of the whole model
-    class here, not a fitting target.
-  - Rattle and Zorro contribute excitation on FlyWire and none, or suppression, on MaleCNS under
-    either dynamics. That points to the MaleCNS wiring, for example the GNG029 route (hypothesis).
+  - Roundup's false call is a shared failure of the tested models. It may come from shared
+    dynamics assumptions, graph features, mapping, the intervention model or the readout.
+  - Rattle and Zorro are graph-associated discrepancies worth investigating. Attributing them to
+    MaleCNS wiring needs the same dynamics, stimulation, mapping and scoring on both graphs; the
+    published FlyWire ratios come from a different protocol. Rattle's 0.86 is a positive modelled
+    effect that still misses the cut.
   - G2N-1 is the one miss this model adds. Calling it right with Clavicle kept would read 0.5
     against 0.417.
 - **Open hypothesis:** the fitted +10.5 mV drive on MN9's inhibitory premotors (knob 4, unsourced,
-  absent from Shiu's dynamics) turns any relay that reaches them net suppressive. That would cover
-  undepressed G2N-1 through GNG130 and Rattle and Zorro through GNG029, and it would trade against
-  bitter's suppression, which runs through the same inhibitors.
+  absent from Shiu's dynamics) changes G2N-1's net effect. Arm C exempted 21 cells, so its
+  suppressive G2N-1 is not G2N-1's depression alone, and GNG130 explained little of it.
