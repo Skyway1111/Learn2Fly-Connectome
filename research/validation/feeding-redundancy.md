@@ -108,3 +108,22 @@ at 1.7 to 2.0 s of the 2 s trial, sugar 200 to 700 ms.
   weakening relay transmission and tonically exciting a few premotors. The fly's response is graded
   across concentration and redundant across premotors. What grades a broadly recruited network's
   output is the open question.
+
+**Input-output and onset** (`io-curve.log`; seeds 87 to 92; the uncompensated arm has premotor
+offsets 0, descending threshold 11.11 and depression off).
+
+| Sugar Hz | 10 | 20 | 35 | 50 | 70 | 100 |
+|---|---:|---:|---:|---:|---:|---:|
+| frozen MN9 | 6.3 | 9.3 | 16.7 | 18.2 | 23.2 | 22.2 |
+| uncompensated MN9 | 0 | 0 | 14.7 | 41.7 | 78.7 | 109.2 |
+
+- **Frozen:** graded but compressed, saturating by 50 to 70 Hz. At 100 Hz MN9 bursts at onset
+  (3.7 spikes per 25 ms bin) and settles near 0.8, the depression's adaptation. Central premotors
+  first spike 16 to 26 ms after onset.
+- **Uncompensated:** threshold-linear, silent below about 30 Hz, with no onset transient and a
+  steady sustained rate. Premotors ramp in over about 75 ms, the DNge cells by 53 to 65 ms. No
+  runaway and no latch.
+- **Reading:** without the compensations the network is stable, with a high recruitment threshold
+  and a high gain. The compensations buy a low threshold by giving up gain and distribution. The
+  fly modulates exactly that threshold by state: hunger raises sensitivity at the GRNs and
+  amplifies G2N-1 and Clavicle (above).
