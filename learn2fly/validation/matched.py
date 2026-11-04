@@ -438,6 +438,15 @@ def premotor_core(g: connectome.Connectome) -> np.ndarray:
     return np.flatnonzero(np.bincount(g.pre, weights=np.where(np.isin(g.post, mn9), fast, 0.0), minlength=g.n) >= 20)
 
 
+def mn9_output(g: connectome.Connectome, scale: float) -> connectome.Connectome:
+    """`g` with MN9's excitatory premotor cells' edges onto MN9 scaled by `scale` and read through
+    each sender's second resource (`Connectome.edge_x` -2), whose kinetics `solver`'s recovery2 knob
+    sets; every other edge on the sender's own resource. Applied last: later rebuilds drop edge_x."""
+    sel = np.isin(g.pre, premotor_core(g)) & np.isin(g.post, g.select(reflexes.MN9))
+    ex = np.where(sel, -2.0, -1.0).astype(np.float32)
+    return dataclasses.replace(g, weight=np.where(sel, g.weight * scale, g.weight).astype(np.float32), edge_x=ex)
+
+
 def premotor(g: connectome.Connectome, factor: float, *, inhibition: bool = False,
              nt: str | None = None) -> connectome.Connectome:  # fmt: skip
     """`g` with the excitatory edges among MN9's excitatory premotor cells scaled by `factor`, or
@@ -554,6 +563,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 presynaptic_sweet(*(float(v) for v in opt["presyn"].split(":")))
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
+            if "mn9out" in opt:  # SCALE: MN9's premotors' edges onto MN9 scaled, on their second resource
+                g = mn9_output(g, opt["mn9out"])
             yield g, p
     finally:
         parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH = kept

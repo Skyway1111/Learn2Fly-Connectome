@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import re
 import functools
 import gc
 import json
@@ -36,7 +37,7 @@ from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
 
 # ---- the model ----
-SET = ("depression", "recovery", "static")  # fields a knob sets, so even zero applies
+SET = ("depression", "recovery", "static", "recovery2")  # fields a knob sets, so even zero applies
 FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "threshold": ("v_th", "mV added"),
     "drive": ("v_rest", "mV added: a tonic depolarisation the leak relaxes to"),
@@ -45,6 +46,8 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "inhibition": (None, "log10 factor on Params.inh_ratio, every inhibitory synapse"),
     "depression": ("release", "set: the share of its release resource a sender's spike spends"),
     "recovery": ("ad", "set, ms: the resource's recovery constant, stored as exp(-dt / tau)"),
+    "recovery2": ("ad2", "set, ms: a second resource spending as the first does, recovering at this"
+                         " constant; edges with Connectome.edge_x -2 read it"),
     "size": ("r", "1 - alpha: R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)) where R_IN records none"),
     "static": ("x0", "set: a sender's release resource fixed at this factor, never spent nor recovered,"
                      " depression's static-weakening control"),
@@ -109,6 +112,18 @@ MODELS = {
 SEZ_CHOLINERGIC = ("and", ("prefix", "type", ("GNG", "DNg", "DNge")), ("nt", "acetylcholine"))
 
 
+def anatomy(bench: Bench) -> sp.csr_matrix:
+    """`bench.signed()` with the arm's declared `@mn9out` efficacy undone, so knob groups read
+    synapse counts rather than an intervention on them."""
+    hit = re.search(r"@mn9out=([^@]+)", bench.arm)
+    if hit is None:
+        return bench.signed()
+    g = bench.g
+    fast = np.where(g.modulatory[g.pre], 0.0, lif.routed(g)[0].astype(float))
+    fast = np.where(g.edge_x == -2, fast / float(hit.group(1)), fast)
+    return sp.csr_matrix((fast, (g.pre, g.post)), shape=(g.n, g.n))
+
+
 def feeding(bench: Bench) -> Model:
     """Mechanisms 1 and 2 as knobs at zero on the explore fit's optimum, so a search shows whether
     either earns its place. Mechanism 1 over the circuit around MN9, its groups read from the
@@ -116,7 +131,7 @@ def feeding(bench: Bench) -> Model:
     premotor cells (20 or more synapses onto MN9), on the inhibitors of those excitatory cells
     (50 or more synapses onto them, Scapula's role) and on MN9, with the global inhibitory
     strength. Mechanism 2: depression on the cholinergic SEZ senders, at a recovery constant."""
-    a, mn9 = bench.signed(), bench.g.select(reflexes.MN9)
+    a, mn9 = anatomy(bench), bench.g.select(reflexes.MN9)
     onto = np.asarray(a[:, mn9].sum(1)).ravel()
     excite, inhibit = np.flatnonzero(onto >= 20), np.flatnonzero(onto <= -20)
     gate = np.flatnonzero(np.asarray(a[:, excite].sum(1)).ravel() <= -50)
@@ -148,7 +163,22 @@ def feeding_pair(bench: Bench) -> Model:
         *m.knobs, Knob("GNG117 drive", "drive", ("type", ("GNG117",)), 0.0, (-1.0, 1.0))))
 
 
-BUILT = {"feeding": feeding, "feeding-pair": feeding_pair}  # models whose cell groups need the bench's graph
+def feeding_out(bench: Bench) -> Model:
+    """`feeding-pair` with MN9's excitatory premotors' second resource recovering at its own
+    constant; the arm's `@mn9out=SCALE` puts their edges onto MN9 on it
+    ([the SEZ depression](research/validation/feeding-depression.md)). Unsourced."""
+    m = feeding_pair(bench)
+    ex = getattr(bench.g, "edge_x", None)
+    if ex is None:
+        msg = "feeding-out needs the arm's @mn9out"
+        raise ValueError(msg)
+    core = np.unique(bench.g.pre[ex == -2])  # the senders the arm put on their second resource
+    ids = ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[core]))
+    return dataclasses.replace(m, name="feeding-out", knobs=(
+        *m.knobs, Knob(f"MN9 output recovery ({core.size})", "recovery2", ids, 75.0, (10.0, 1000.0))))
+
+
+BUILT = {"feeding": feeding, "feeding-pair": feeding_pair, "feeding-out": feeding_out}  # models whose cell groups need the bench's graph
 
 
 def cells(c: connectome.Connectome, select: tuple) -> np.ndarray:
@@ -286,13 +316,19 @@ class Bench:
             moved = {"resistance": lambda v: v * 10**k.value, "depression": lambda v: np.full_like(v, k.value),
                      "static": lambda v: np.full_like(v, k.value),
                      "size": lambda v: np.where(self.recorded, v, v * (self.g.in_synapses / matched.ANCHOR_N) ** k.value),
-                     "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value))}.get(
+                     "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value)),
+                     "recovery2": lambda v: np.full_like(v, np.exp(-p.dt / k.value))}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
             if k.field in ("depression", "recovery"):  # the resource starts at its new equilibrium
                 sel = self.select(k.select)
                 hz, tau = lif.spontaneous(self.g) / 1000, -p.dt / np.log(np.minimum(rules["ad"], 1 - 1e-12))
                 rules["x0"] = np.where(sel, 1 / (1 + rules["release"] * hz * tau), rules["x0"])
+            if k.field == "recovery2":  # spends as the first resource, from its own equilibrium
+                sel = self.select(k.select)
+                hz = lif.spontaneous(self.g) / 1000
+                rules["release2"] = np.where(sel, rules["release"], rules["release2"])
+                rules["x20"] = np.where(sel, 1 / (1 + rules["release2"] * hz * k.value), rules["x20"])
             if k.field == "static":  # no depletion, no recovery: the factor holds for the run
                 sel = self.select(k.select)
                 rules["release"], rules["ad"] = np.where(sel, 0.0, rules["release"]), np.where(sel, 1.0, rules["ad"])
