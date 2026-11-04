@@ -128,7 +128,8 @@ Astra's design; seeds 87 to 104).
   or 1.0 times that distance, the rule fixed before reading, brings the target to 0 to 1.1 Hz and MN9
   to at most 0.9 spikes. Blanks stay silent, and Roundup's and DNge080's ratios at 55 Hz sugar are
   unchanged (0.33 to 0.36, 0.61 to 0.67).
-- **Reading:** G2N-1 alone supplies about half the excitation its direct premotor targets need, and
-  a modest local excitability offset does not substitute (Astra's criterion: the wrong direction).
-  What the fly adds remains open: stronger or broader G2N-1 activation under Chrimson, concurrent
-  drive, or premotors nearer threshold.
+- **Reading:** the background supplies substantially more excitation at the targets and increases
+  recruitment. This compares two operating conditions; it does not measure the minimum current
+  needed. The tested offsets, which shift the leak's rest, do not rescue, which rules out those
+  interventions, not local excitability generally (Astra). What the fly adds remains open: stronger
+  or broader G2N-1 activation under Chrimson, concurrent drive, or premotors nearer threshold.
