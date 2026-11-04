@@ -304,6 +304,7 @@ class Reading:
     rest: dict[str, list[float]] = dataclasses.field(default_factory=dict)  # REST family -> Hz per seed
     rest_hz: np.ndarray | None = None  # per cell, mean over seeds, for reachability
     failure: str | None = None  # the ignition that stopped the read
+    lobe: list[tuple] = dataclasses.field(default_factory=list)  # `matched_rows`
     stages: dict[str, float] = dataclasses.field(default_factory=dict)  # wall seconds per stage
 
     @property
@@ -359,6 +360,8 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
     out.rest_hz = np.mean([np.bincount(s.neuron[(s.t_ms >= 0) & (s.t_ms < 500)], minlength=g.n) * 2.0
                            for s in rest], 0)  # fmt: skip
     out.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
+    odour_ms = bench.trials[TRIAL_NAMES.index("odour")].duration_ms
+    out.lobe = matched_rows(g, next(matched.branches(base, odour_ms, [matched_odour(g)]))[0])
     controls = {20: runs[4], 100: runs[1]}  # weak and full sugar, the gate's own trials
     th = lif.rules(g, p)["v_th"][bench.probe]
     rest_p95 = [np.percentile(s.v[:, : round(500 / p.dt)], 95, axis=1) for s in rest]  # per seed
@@ -443,6 +446,7 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
         inside = (v >= lo) & (v <= hi)
         out.append((f"gate.{key}", "gate", float(np.median(v)), lo, hi, bool(inside.all()),
                     float(np.mean([_outside(x, lo, hi) for x in v])), f"reflexes.CHECKS: {label}"))  # fmt: skip
+    out += r.lobe
     for name, (_, (lo, hi)) in REST.items() if r.rest else ():
         v = np.array(r.rest[name])
         out.append((f"rest.{name}", "rest", float(np.median(v)), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
@@ -476,6 +480,8 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
         out.append((f"knob.{k.name}", "knob", k.value, lo, hi, not pinned or k.value == 0.0, 0.0,
                     f"{k.field} over {k.select}; {k.source}"))  # fmt: skip
     table = pd.DataFrame(out, columns=["key", "kind", "value", "lo", "hi", "holds", "violation", "source"])
+    reported = table.key.isin(REPORTED)  # shown, never decisive
+    table.loc[reported, ["kind", "violation"]] = ["reported", 0.0]
     return table.assign(guide=table.key.map(guides).fillna(0.0))
 
 
@@ -651,6 +657,54 @@ def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame], evaluat
     return best, best_r, best_t
 
 
+# ---- the antennal lobe's matched assay ----
+PSTH = f"{DATA}/bhandawat-2007/psth.parquet"  # learn2fly.build.build_bhandawat_psth
+MATCHED_ODOUR = "ethyl butyrate"
+# A matched row's band: Bhandawat's PN mean +- 2 SEM over his early epoch, at least +-10 Hz. The
+# derived rows (`gate.odour_pn_inside`: Hallem's ORN rates through Fig. 6's across-odour curve)
+# stay reported and no longer count toward a pass.
+REPORTED = ("gate.odour_pn_inside", "gate.odour_pn_rms")
+
+
+@functools.cache
+def _psth() -> pd.DataFrame:
+    return pd.read_parquet(PSTH).query("odour == @MATCHED_ODOUR")
+
+
+def matched_odour(g: connectome.Connectome) -> tuple[lif.Stimulus, ...]:
+    """Bhandawat's own ethyl-butyrate ORN PSTHs, per ms from onset, into his seven recorded ORN
+    types; every other ORN type at Hallem's rate (`operating.odour`), an assumption."""
+    t0, t1 = operating.ODOUR_MS
+    ms = np.arange(t1 - t0) / 1000
+    hallem = operating.odour(g)
+    out, recorded = [], []
+    for glom, d in _psth()[lambda d: d.cell == "ORN"].groupby("glomerulus"):
+        cells = g.select([f"ORN_{glom}"])
+        if cells.size:
+            out.append(lif.Stimulus(cells, np.clip(np.interp(ms, d.t_s, d.hz), 0, None), t0, t1))
+            recorded.append(cells)
+    rest = ~np.isin(hallem.neurons, np.concatenate(recorded))
+    out.append(lif.Stimulus(hallem.neurons[rest], 1.0, t0, t1, np.asarray(hallem.scale)[rest]))
+    return tuple(out)
+
+
+def matched_rows(g: connectome.Connectome, runs: list[lif.Spikes]) -> list[tuple]:
+    """One row per recorded glomerulus: its PNs' early-epoch rate against Bhandawat's band."""
+    a, z = (operating.ODOUR_MS[0] + t for t in reflexes.EARLY_MS)
+    pn = _psth()[lambda d: (d.cell == "PN") & (d.t_s >= reflexes.EARLY_MS[0] / 1000) & (d.t_s < reflexes.EARLY_MS[1] / 1000)]
+    rows = []
+    for glom, d in pn.groupby("glomerulus"):
+        cells = g.select([f"{glom}_adPN", f"{glom}_lPN", f"{glom}_vPN"])
+        if not cells.size:
+            continue
+        mean, band = d.hz.mean(), max(2 * ((d.sem_hi - d.sem_lo) / 2).mean(), 10.0)
+        v = np.array([s.rate(cells, a, z) for s in runs])
+        lo, hi = mean - band, mean + band
+        rows.append((f"lobe.{glom}", "lobe", float(v.mean()), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
+                     float(np.mean([_outside(x, lo, hi) for x in v])), "Bhandawat 2007 Supp Fig 2, ethyl butyrate, matched"))  # fmt: skip
+    return rows
+
+
 # ---- the antennal lobe as its own subproblem ----
 ALPN, ALLN, ORN = ("class", "ALPN"), ("class", "ALLN"), ("class", "olfactory")
 
@@ -692,12 +746,7 @@ def read_olfaction(bench: Bench, model: Model, *, stop: bool = False,
             r.failure = "ignites under the odour or at rest"
         else:
             r.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
-            peaks = [reflexes.odour_peaks(g, s) for s in odour]
-            for glom, (_, curve, spread) in reflexes.ODOUR_TARGETS.items():
-                v = np.array([pk[glom] for pk in peaks])
-                lo, hi = curve - spread, curve + spread
-                rows.append((f"odour.{glom}", "odour", float(v.mean()), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
-                             float(np.mean([_outside(x, lo, hi) for x in v])), "Bhandawat 2007 at Hallem's ORN rate"))  # fmt: skip
+            rows += matched_rows(g, next(matched.branches(base, odour_job.duration_ms, [matched_odour(g)]))[0])
             net = np.array([s.rate(bench.free, operating.ODOUR_MS[0], reflexes.ODOUR_END_MS) for s in odour])
             rows.append(("gate.odour_net_hz", "gate", float(net.mean()), -np.inf, reflexes.IGNITED_HZ,
                          bool((net <= reflexes.IGNITED_HZ).all()), float(np.mean([_outside(x, -np.inf, reflexes.IGNITED_HZ) for x in net])),
@@ -775,7 +824,7 @@ def report(model: Model, r: Reading, table: pd.DataFrame, reach: dict[str, tuple
         print(f"   UNSTABLE: {row.source}" + ("; the read stopped there" if r.failure else ""))
     for key, (kind, why) in reach.items():
         print(f"   {kind} {key}: {why}")
-    for row in table[~table.holds & table.kind.isin(["gate", "rest", "aggregate", "odour"])].itertuples():
+    for row in table[~table.holds & table.kind.isin(["gate", "rest", "aggregate", "odour", "lobe"])].itertuples():
         print(f"   MISS {row.key}: {row.value:.3g} outside [{row.lo:g}, {row.hi:g}] ({row.source})")
     calls = table[(table.kind == "call") & ~table.holds & ~table.key.isin(reach)]
     for want in ("fires", "silent"):
@@ -789,7 +838,9 @@ def report(model: Model, r: Reading, table: pd.DataFrame, reach: dict[str, tuple
         print(f"   ABSORBING {row.key}: pinned at {row.value:+.2f}, the edge of [{row.lo:g}, {row.hi:g}]")
     for note in notes:
         print(f"   {note}")
-    scored = table[table.kind != "knob"]
+    for row in table[table.kind == "reported"].itertuples():
+        print(f"   reported {row.key}: {row.value:.3g} (derived benchmark, not decisive)")
+    scored = table[~table.kind.isin(["knob", "reported"])]
     print(f"   holds {int(scored.holds.sum())} of {len(scored)}; required is read by `matched arm`, not here")
 
 

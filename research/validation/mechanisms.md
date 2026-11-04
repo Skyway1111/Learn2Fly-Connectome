@@ -112,3 +112,23 @@ Three faults remain:
 - a point neuron that sums axonal inputs at its soma;
 - LN inhibition that dominates the early epoch;
 - an ORN synapse whose resource rests near 11% under its 10.7 Hz spontaneous rate.
+
+**Matched observations** (`learn2fly.build.build_bhandawat_psth`, `data/build-bhandawat-psth.log`).
+Bhandawat's Supplementary Figure 2 is vector artwork. The builder reads all 280 PSTHs (7 glomeruli,
+20 odours, ORN and PN, mean and SEM) from the PDF's own paths. Inverted SEM bounds affect 0.9% of
+points, single onset points. Under ethyl butyrate, early epoch:
+
+| Glomerulus | ORN Hz | PN Hz | Hallem ORN Hz |
+|---|---:|---:|---:|
+| DL1 | 16.7 | 91.4 | 43 |
+| DM3 | 15.8 | 156.3 | 75 |
+| DM4 | 50.3 | 120.3 | 41 |
+| DM2 | 227.0 | 154.7 | 197 |
+| VM2 | 211.7 | 120.9 | 201 |
+
+DL1 and DM3 PNs fire 91 and 156 Hz while their own ORNs sit near their spontaneous rate. That is
+lateral input, which the model lacks: the eLN-to-PN electrical route is zeroed in `lif.ROUTES`.
+
+The matched rows (`solver.matched_rows`) feed his ORN PSTHs into the seven recorded types, with
+Hallem's rates elsewhere. At the best feeding model every one fails: the PNs fire 0 to 80 Hz
+against bands from 68 to 187 Hz.

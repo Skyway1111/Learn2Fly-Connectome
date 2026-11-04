@@ -181,6 +181,10 @@ scores them, and any earlier evaluation is recorded here with its identity.
 ## Open
 
 - The preparation states marked "not stated here" each wait on their source's methods.
+- `gate.odour_pn_inside` pairs Hallem's ORN rates with Bhandawat's across-odour curve, a derived
+  benchmark. The solver reports it and scores Bhandawat's own ethyl-butyrate recordings instead:
+  his measured ORN PSTHs in, his PN early-epoch band out, at mean +- 2 SEM and at least +-10 Hz
+  (`solver.matched_rows`, [mechanisms](mechanisms.md)). The scorecard has not yet adopted it.
 - The native and reference whole brains differ in the APL's resistance and the KC frame, beyond
   the candidate's declared changes (Identities).
 - A ratio row of A reads over acquisition, so it holds vacuously where acquisition's interval
