@@ -91,3 +91,16 @@ above 50 Hz at 2 to 3 s:
 - **Reading:** a large, well-supported recurrent cholinergic SEZ network sustains activity after
   sugar unless something acting network-wide stabilizes it. The fitted model's stabilizer was the
   blanket SEZ depression, at the cost of feedforward transmission.
+
+**The stabilizer test's scope** (`stabilizer-scope.json`; Astra's route audit).
+- Rebuilt from effective routes (routed fast weights, modulatory senders zeroed), the component is
+  the same 679 cells. It holds no modulatory or graded cell and 11 forced terminals.
+- **The frozen scope:** its 668 effective excitatory spiking members. Only 98 of the 237 nominated
+  latching cells are among them; the rest, GABAergic, glutamatergic and modulatory, persist outside
+  the excitatory component.
+- **The adaptation autapse's audit:** every scoped cell has `release2` 0, `presyn` 0 and `x20` 1, so
+  the self-event is neither depleted nor presynaptic.
+- **Declared before reading:** adaptation strengths 0.003, 0.01 and 0.03, under earlier broad tests'
+  0.01 to 0.3, since the scope fires at sustained high rates. The internal-edge depression uses the
+  fitted u 0.3875 and τ 345 ms. Edges onto MN9 are excepted from it deliberately, to protect the
+  measured output.
