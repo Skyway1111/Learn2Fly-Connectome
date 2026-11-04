@@ -173,3 +173,32 @@ failing bitter seed (5 of 5) is one where the GNG117 pair sustains under sugar +
 bitter spikes against about 6 on the rest. In `feeding-pair` the replay found 3 of 18 at the same
 +0.125 mV drive. The more sensitive output stage plausibly strengthens MN9's return excitation onto
 the pair ([the GNG117 pair](feeding-pair.md)), so bitter's tails are the pair-MN9 loop sustaining.
+
+**The drive-zero variant** (`feeding-out-drive0.log`; one declared test, agreed with Astra).
+`feeding-out` with only the GNG117 drive returned from +0.125 mV to 0. Everything else is fixed,
+read on the same 90 development seeds. Failing seed-rows of 90:
+
+| Output stage | GNG117 drive 0 | GNG117 drive +0.125 |
+|---|---:|---:|
+| original | 6 (the latch-free candidate) | 2 (`feeding-pair`) |
+| faster, matched | 3 (this variant) | 8 (`feeding-out`) |
+
+- **The interaction:** the extra drive helps under the original output stage and hurts under the
+  faster one.
+- **The mechanism, live and paired** (blocks 105, 141, 159; MN9 counts 250 to 800 ms; the pair's
+  400 to 800 ms spikes under bitter, sustained at 6 or more):
+
+  | Model | Sugar MN9 | Mixture MN9 | B/S | Pair sustained under bitter | Bitter failures |
+  |---|---:|---:|---:|---:|---:|
+  | feeding-pair | 21.8 | 8.1 | 0.37 | 9 of 54 | 0 |
+  | feeding-out, +0.125 | 22.4 | 7.1 | 0.32 | 16 of 54 | 5 |
+  | feeding-out, drive 0 | 21.2 | 6.0 | 0.28 | 6 of 54 | 0 |
+
+  The declared predictions hold: fewer sustained bitter trials and lower mixture counts, with sugar
+  alone not raised. Neither bitter nor Clavicle fails on any of the 90 seeds (Clavicle's minimum
+  +0.9 Hz).
+- **It still fails readiness on Ir94e:** weak on blocks 123 and 141, strong on 87, each at −0.9,
+  one spike. Weak sugar sits at 5.9 to 6.8 Hz, so the weak margin rests on about four MN9 spikes.
+- **Reading:** removing the offset traded bitter's tails for nothing new. The remaining failures are
+  Ir94e's one-spike margins at low counts, present in `feeding-pair` too (1 of 90). Not promoted.
+  No drive scan follows.
