@@ -184,15 +184,15 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
     ]
 
 
+# Bhandawat 2007's early epoch: "a 100-ms time window beginning 100 ms after odor onset", Fig. 6
+# with no baseline subtraction (PMC2838615). A best sliding window, read before 2026-11-04, is not it.
+EARLY_MS = (100.0, 200.0)
+
+
 def odour_peaks(c: connectome.Connectome, s: lif.Spikes) -> dict[str, float]:
-    """Per Bhandawat glomerulus, its PNs' peak PEAK_MS rate inside the odour, `transform`'s read."""
-    t0, t1 = operating.ODOUR_MS
-    starts = np.arange(t0, t1 - operating.PEAK_MS + 1, 10)
-    out = {}
-    for g in ODOUR_TARGETS:
-        pn = c.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"])
-        out[g] = max(s.rate(pn, t, t + operating.PEAK_MS) for t in starts)
-    return out
+    """Per Bhandawat glomerulus, its PNs' rate over the early epoch after odour onset."""
+    a, z = (operating.ODOUR_MS[0] + t for t in EARLY_MS)
+    return {g: s.rate(c.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"]), a, z) for g in ODOUR_TARGETS}
 
 
 _relays: dict[int, dict[str, np.ndarray]] = {}  # graph identity -> RELAYS selectors, built once

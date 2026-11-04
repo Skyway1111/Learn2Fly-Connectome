@@ -89,3 +89,26 @@ Solver reads on three seeds. Logs are in `data/solver/`.
   senders transmit the positives as well or better (7 to 8 at 0.8 to 0.9), but MN9 keeps
   firing after sugar ends (`quiet_mn9`, loss 28 to 132). Depression's depletion is what ends the
   reverberation, so mechanism 2 passes its control.
+
+## The antennal lobe, split off
+
+`read_olfaction` reads rest and the odour trial in 0.5 s. With Bhandawat's fixed early epoch, DL1,
+DM2 and DM4 PNs fire 0 Hz under ethyl butyrate at the best feeding model. Their ORNs run at
+Hallem's rates (`lobe-localize.log`). No grid of PN threshold, PN gain, PN inhibitory reversal,
+LN drive or ORN depression moves them (`lobe-grid.log`, `lobe-grid-2.log`).
+
+**Localization** (`lobe-factorial.log`). The three fail focally too, with only their own ORNs
+driven, so the lateral explanation alone is insufficient.
+
+**Inputs from outside the lobe** (`lobe-compartment.log`). Of the PNs' 1.3M input synapses, 195,419
+come from outside the lobe: lateral-horn LHPD, LHPV, LHAV and LHCENT, APL, MB-C1 and CB types.
+- **Rest:** cutting those inputs drops the PN rest from 2.12 to 0 and the LN rest to 0.06 Hz. The
+  rest rows held on axonal drive.
+- **LN inhibition:** cutting LN inhibition as well lifts DM2 to 62, DM3 to 173, DM4 to 51 and VM2 to
+  110 Hz.
+- **Feedforward:** DL1 still reaches only 2 Hz from 40 Hz of its own ORN input.
+
+Three faults remain:
+- a point neuron that sums axonal inputs at its soma;
+- LN inhibition that dominates the early epoch;
+- an ORN synapse whose resource rests near 11% under its 10.7 Hz spontaneous rate.

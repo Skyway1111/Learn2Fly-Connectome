@@ -112,7 +112,7 @@ never passed. Exit 1 carries the scientific misses.
 | `gate.loom_mn9` | vision | LC4 and LPLC2 encoder rates | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | specificity bound |
 | `gate.quiet_return_hz` | taste | LB3 200 to 700 ms, then none | M | unforced Hz at 1.7 to 2 s less rest | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 0/6 | return bound |
 | `gate.quiet_mn9` | taste | LB3 200 to 700 ms, then none | M | MN9 Hz at 1.7 to 2 s | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | return bound |
-| `gate.odour_pn_inside` | olfaction | ethyl butyrate ORN rates | P7 | Bhandawat PN peaks inside the points' spread | `reflexes.CHECKS`, every seed | none named | Bhandawat 2007, Hallem 2006 |
+| `gate.odour_pn_inside` | olfaction | ethyl butyrate ORN rates | P7 | Bhandawat PN rates over his early epoch, 100 to 200 ms after onset, inside the points' spread | `reflexes.CHECKS`, every seed | none named | Bhandawat 2007, Hallem 2006 |
 | `gate.odour_net_hz` | olfaction | ethyl butyrate ORN rates | M | unforced network Hz | `reflexes.CHECKS`, every seed | none named | stability bound |
 | `heldout.screen` | taste, behaviour | 99 SEZ types at 50 Hz, `driven` | P1 | any MN9 spike, balanced accuracy | none | Shiu 2024, 0.829 | Shiu 2024 Supp Table 3 |
 | `heldout.required` | taste, intervention | type release-blocked under LB3 100 Hz | P3 | MN9 at most 0.8 of control | none | Shiu 2024, Supp Table 2 | Shiu, Sterne 2022 |

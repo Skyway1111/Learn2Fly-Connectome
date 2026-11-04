@@ -36,6 +36,7 @@ from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
 
 # ---- the model ----
+SET = ("depression", "recovery", "static")  # fields a knob sets, so even zero applies
 FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "threshold": ("v_th", "mV added"),
     "drive": ("v_rest", "mV added: a tonic depolarisation the leak relaxes to"),
@@ -262,7 +263,7 @@ class Bench:
         rules = dict(self.rules(p))
         for k in model.knobs:
             column = FIELDS[k.field][0]
-            if column is None or not k.value:
+            if column is None or (not k.value and k.field not in SET):
                 continue
             moved = {"resistance": lambda v: v * 10**k.value, "depression": lambda v: np.full_like(v, k.value),
                      "static": lambda v: np.full_like(v, k.value),
@@ -270,6 +271,10 @@ class Bench:
                      "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value))}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
+            if k.field in ("depression", "recovery"):  # the resource starts at its new equilibrium
+                sel = self.select(k.select)
+                hz, tau = lif.spontaneous(self.g) / 1000, -p.dt / np.log(np.minimum(rules["ad"], 1 - 1e-12))
+                rules["x0"] = np.where(sel, 1 / (1 + rules["release"] * hz * tau), rules["x0"])
             if k.field == "static":  # no depletion, no recovery: the factor holds for the run
                 sel = self.select(k.select)
                 rules["release"], rules["ad"] = np.where(sel, 0.0, rules["release"]), np.where(sel, 1.0, rules["ad"])
@@ -539,7 +544,7 @@ def _unstable(table: pd.DataFrame) -> bool:
 
 
 def _move(bench: Bench, model: Model, i: int, step: float, only: set[int] | None = None,
-          bound: float = np.inf) -> tuple[float, Model, pd.DataFrame, int] | None:  # fmt: skip
+          bound: float = np.inf, reader=None) -> tuple[float, Model, pd.DataFrame, int] | None:  # noqa: ANN001 # fmt: skip
     """Knob `i` moved by `step`, halved while the move ignites: the step taken, the model, its
     table and the reads it cost, or None where the knob sits at its limit. With `only`, a move is
     first read on that subset, and one whose lower bound reaches `bound` comes back unread whole."""
@@ -550,6 +555,12 @@ def _move(bench: Bench, model: Model, i: int, step: float, only: set[int] | None
         if x[i] == model.x[i]:
             return None
         m = model.at(x)
+        if reader is not None:
+            _, t = reader(bench, m)
+            if not _unstable(t):
+                break
+            step /= 2
+            continue
         if only is not None:
             _, t = read(bench, m, stop=True, only=only)
             if _unstable(t):  # the full read would ignite too
@@ -594,14 +605,17 @@ def probe(bench: Bench, model: Model, table: pd.DataFrame) -> list[str]:
     return notes
 
 
-def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame],
-        evaluations: int) -> tuple[Model, Reading, pd.DataFrame]:  # fmt: skip
+def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame], evaluations: int,
+        reader=None, free: set[int] | None = None) -> tuple[Model, Reading, pd.DataFrame]:  # noqa: ANN001 # fmt: skip
     """Compass search within the limits, minimizing `loss`: each knob up then down by its step,
-    halved off ignition, the first improving move taken; every step halves when none improves."""
+    halved off ignition, the first improving move taken; every step halves when none improves.
+    `reader` replaces the full read and its pruning, as the lobe's subproblem does; `free` names
+    the knobs a fit may move (indices), every one if None."""
     best, (best_r, best_t) = model, start
     best_l = loss(best_t)
-    step = np.array([0.25 * (hi - lo) for lo, hi in (k.limits() for k in model.knobs)])
-    floor = step / 32
+    step = np.array([0.25 * (hi - lo) if free is None or i in free else 0.0
+                     for i, (lo, hi) in enumerate(k.limits() for k in model.knobs)])  # fmt: skip
+    floor = np.where(step > 0, step / 32, np.inf)
     used = 0
 
     def subset(table: pd.DataFrame) -> set[int]:
@@ -612,11 +626,11 @@ def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame],
                 if r.expected or r.assay != "screen" or f"{r.assay}.{r.condition}" in wrong}  # fmt: skip
 
     only = subset(best_t)
-    while used < evaluations and (step > floor).any():
+    while used < evaluations and ((step > floor) & (step > 0)).any():
         improved = False
-        for i in np.flatnonzero(step > floor):
+        for i in np.flatnonzero((step > floor) & (step > 0)):
             for sign in (1, -1):
-                got = _move(bench, best, i, sign * step[i], only, best_l)
+                got = _move(bench, best, i, sign * step[i], None if reader else only, best_l, reader)
                 used += got[3] if got else 0
                 if got is None or _unstable(got[2]) or loss(got[2]) >= best_l:
                     continue
@@ -633,8 +647,66 @@ def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame],
             step /= 2
             print(f"  no move improves; steps halve to {np.round(step, 3).tolist()}", flush=True)
     if best_r is None:
-        best_r, best_t = read(bench, best)  # the winner read whole, not stopped at a failure
+        best_r, best_t = (reader or read)(bench, best)  # the winner read whole
     return best, best_r, best_t
+
+
+# ---- the antennal lobe as its own subproblem ----
+ALPN, ALLN, ORN = ("class", "ALPN"), ("class", "ALLN"), ("class", "olfactory")
+
+
+def olfaction(model: Model) -> Model:
+    """`model` with the antennal lobe's knobs added at zero: PN and LN drive and threshold, PN
+    resistance and inhibitory reversal, ORN release depression."""
+    return dataclasses.replace(model, name=f"{model.name}+olfaction", knobs=(*model.knobs,
+        Knob("PN drive", "drive", ALPN, 0.0, (-10.0, 15.0)),
+        Knob("PN threshold", "threshold", ALPN, 0.0, (-10.0, 10.0)),
+        Knob("PN resistance", "resistance", ALPN, 0.0, (-0.5, 0.5)),
+        Knob("PN inhibitory reversal", "reversal", ALPN, 0.0, (-25.0, 10.0)),
+        Knob("LN drive", "drive", ALLN, 0.0, (-10.0, 15.0)),
+        Knob("LN threshold", "threshold", ALLN, 0.0, (-10.0, 10.0)),
+        Knob("ORN depression", "depression", ORN, lif.ORN_SYNAPSE["K"][0], (0.0, 0.8)),  # the reference's
+    ))  # fmt: skip
+
+
+def read_olfaction(bench: Bench, model: Model, *, stop: bool = False,
+                   only: set[int] | None = None) -> tuple[Reading, pd.DataFrame]:  # fmt: skip
+    """The lobe alone: rest and the odour trial forked from one settled baseline per seed, read
+    as each Bhandawat glomerulus's PN peak against its curve +- spread, the PN and LN rests, and
+    the network during the odour. `stop` and `only` are the fit's and change nothing here."""
+    del stop, only
+    t0 = time.perf_counter()
+    gc.collect()
+    parallel.release_gpu_cache()
+    g, p = bench.build(model)
+    r = Reading(bench.identity | {"knobs": model_identity.digest({k.name: k.value for k in model.knobs})})
+    base = session.Session(g, p, range(bench.seeds))
+    rows = []
+    if any(s.censored for s in base.run(SETTLE_MS)):
+        r.failure = "ignites while settling"
+    else:
+        rest_job, odour_job = bench.trials[0], bench.trials[TRIAL_NAMES.index("odour")]
+        rest = next(matched.branches(base, rest_job.duration_ms, [tuple(rest_job.stimuli)]))[0]
+        odour = next(matched.branches(base, odour_job.duration_ms, [tuple(odour_job.stimuli)]))[0]
+        if any(matched.ignited(s, bench.free, odour_job.duration_ms) for s in odour + rest):
+            r.failure = "ignites under the odour or at rest"
+        else:
+            r.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
+            peaks = [reflexes.odour_peaks(g, s) for s in odour]
+            for glom, (_, curve, spread) in reflexes.ODOUR_TARGETS.items():
+                v = np.array([pk[glom] for pk in peaks])
+                lo, hi = curve - spread, curve + spread
+                rows.append((f"odour.{glom}", "odour", float(v.mean()), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
+                             float(np.mean([_outside(x, lo, hi) for x in v])), "Bhandawat 2007 at Hallem's ORN rate"))  # fmt: skip
+            net = np.array([s.rate(bench.free, operating.ODOUR_MS[0], reflexes.ODOUR_END_MS) for s in odour])
+            rows.append(("gate.odour_net_hz", "gate", float(net.mean()), -np.inf, reflexes.IGNITED_HZ,
+                         bool((net <= reflexes.IGNITED_HZ).all()), float(np.mean([_outside(x, -np.inf, reflexes.IGNITED_HZ) for x in net])),
+                         "network under the odour"))  # fmt: skip
+    table = constraints(model, r)
+    table = pd.concat([table[table.kind != "knob"], pd.DataFrame(rows, columns=table.columns[:8]).assign(guide=0.0),
+                       table[table.kind == "knob"]], ignore_index=True)  # fmt: skip
+    r.stages["olfaction"] = time.perf_counter() - t0
+    return r, table
 
 
 # ---- traces: named cells under named conditions ----
@@ -703,7 +775,7 @@ def report(model: Model, r: Reading, table: pd.DataFrame, reach: dict[str, tuple
         print(f"   UNSTABLE: {row.source}" + ("; the read stopped there" if r.failure else ""))
     for key, (kind, why) in reach.items():
         print(f"   {kind} {key}: {why}")
-    for row in table[~table.holds & table.kind.isin(["gate", "rest", "aggregate"])].itertuples():
+    for row in table[~table.holds & table.kind.isin(["gate", "rest", "aggregate", "odour"])].itertuples():
         print(f"   MISS {row.key}: {row.value:.3g} outside [{row.lo:g}, {row.hi:g}] ({row.source})")
     calls = table[(table.kind == "call") & ~table.holds & ~table.key.isin(reach)]
     for want in ("fires", "silent"):
@@ -737,6 +809,8 @@ def main() -> None:
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
     ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
+    ap.add_argument("--olfaction", type=int, default=0, metavar="EVALUATIONS",
+                    help="add the lobe's knobs to --model at --x and fit them on the lobe's read alone")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
                     help="mechanisms.md test 1 at these tonic drives, on the reference")
@@ -759,6 +833,15 @@ def main() -> None:
             if a.x:
                 model = model.at(np.array([float(v) for v in a.x.split(",")]))
             start = diagnose(bench, model)
+            if a.olfaction:
+                model = olfaction(model)
+                start = read_olfaction(bench, model)
+                report(model, *start, {})
+                lobe = set(range(len(model.knobs) - 7, len(model.knobs)))  # `olfaction`'s seven
+                best, *reading = fit(bench, model, start, a.olfaction, read_olfaction, lobe)
+                report(best, *reading, {})
+                diagnose(bench, best)  # the whole model at the lobe's fit
+                return
             if a.probe and model.knobs:
                 diagnose(bench, model, start, probe(bench, model, start[1]))
             if a.fit and model.knobs:
