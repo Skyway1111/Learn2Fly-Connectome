@@ -134,6 +134,9 @@ def feeding(bench: Bench) -> Model:
         Knob(f"MN9 excitatory premotor threshold ({excite.size})", "threshold", ids(excite), 0.0, (-15.0, 5.0)),
         Knob("LN drive", "drive", ("class", "ALLN"), 0.0, (-5.0, 10.0)),  # the lobe's local neurons at rest
         Knob("SEZ cholinergic threshold", "threshold", SEZ_CHOLINERGIC, 0.0, (-6.0, 3.0)),  # the weak positives' relays
+        # An unknown effective synaptic gain, not a measured release probability: one factor on
+        # every output of the sweet receptor neurons, their commanded rates unchanged.
+        Knob("sweet-GRN output efficacy", "static", ("type", tuple(reflexes.SUGAR)), 1.0, (0.2, 1.0)),
     ))  # fmt: skip
 
 

@@ -159,3 +159,33 @@ Sugar's gain sets a three-way window between `weak_mn9`, `dose_margin` and `bitt
 arm Ir94e fails at 100 Hz sugar: with less sugar gain, Ir94e suppresses strong sugar too, against
 the fly's call.
 
+
+**One sweet gain, and Scapula's** (`sweet-gain-grid.log`, `ir94e-path.log`, `scapula-gain.log`,
+`scapula-weight.log`; seeds 78 to 95; every other knob frozen).
+- **"Sweet-GRN output efficacy"** (`feeding`'s thirteenth knob): an unknown effective gain on every
+  output of the LB3 types, their commanded rates unchanged. The four distinctions, as failing seeds
+  of 18:
+
+  | Efficacy | weak sugar | dose | bitter | Ir94e 20 Hz not halved | Ir94e 100 Hz halved |
+  |---:|---:|---:|---:|---:|---:|
+  | 1.0 | 0 | 1 | 1 | 2 | 0 |
+  | 0.9 | 0 | 0 | 3 | 1 | 0 |
+  | 0.8 | 0 | 0 | 14 | 0 | 0 |
+  | 0.7 | 0 | 0 | 15 | 0 | 0 |
+  | 0.6 | 0 | 0 | 9 | 0 | 3 |
+  | 0.5 | 0 | 1 | 0 | 0 | 11 |
+  | 0.35 | 2 | 0 | 0 | 0 | 17 |
+
+  No efficacy keeps all four, with or without MN9 drive 18.
+- **The routes:** Ir94e's (LB1e) runs through GNG592 and GNG147 onto the core; bitter's through
+  Scapula, with five times the inhibition.
+  - The model separates them: at strong sugar Ir94e leaves the core at 0.85 and MN9 at 0.97,
+    bitter leaves 0.65 and 0.42.
+  - A shared sweet gain moves both together.
+- **Scapula's gain is saturated.**
+  - Its efficacy at 0 abolishes bitter's suppression.
+  - ×1.5 to 3, by release factor or by its inhibitory weights (`@scalei`), gives the same S, Ir94e
+    and dose readings, with bitter's minimum at −0.91 to 0.
+  - Bitter's residual comes from drivers Scapula does not reach: the latched GNG234, GNG537 and
+    half of GNG117.
+  - A static release factor above 1 has no effect, apparently capped at 1.
