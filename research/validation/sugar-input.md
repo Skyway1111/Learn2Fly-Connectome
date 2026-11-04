@@ -73,3 +73,31 @@ MN9 spikes:
 - **Strong input, inverted.** The fly requires Rattle and Usnea at 100 mM. At 100 to 140 Hz the
   model requires neither, Usnea being net suppressive, and keeps Clavicle.
 - **Required at every input:** Roundup, which the fly does not require, and DNge080.
+
+**G2N-1's activation threshold, localized** (`g2n1-threshold-map.log`; the frozen baseline, seeds 87
+to 104; Astra's transmission map).
+
+| Condition | G2N-1 Hz | GNG041 Hz | DNge080 / GNG108 Hz | Excitatory premotors Hz | MN9 spikes | MN9 R ge / R gi |
+|---|---:|---:|---|---:|---:|---|
+| G2N-1 light 1 nS | 205 | 106 | 0 / 0 | 0.1 | 0 | 0.002 / 0.015 |
+| G2N-1 light 2 nS | 283 | 142 | 21.5 / 4 | 3.8 | 15 | 0.156 / 0.047 |
+| Clavicle light 1.5 nS (Clavicle 194 Hz) | 0 | 118 | 36 / 29 | 11.8 | 38 | 0.595 / 0.267 |
+| G2N-1 driven, 205 Hz | 206 | 103 | 7 / 2 | 1.2 | 5 | 0.048 / 0.029 |
+| sugar 20 Hz alone | 27 | 25 | 0 / 0 | 0.3 | 0 | 0.008 / 0.010 |
+| G2N-1 driven, 205 Hz, with sugar 20 Hz | 206 | 134 | 34 / 24 | 10.5 | 33 | 0.463 / 0.196 |
+
+The blank is silent, and MN9 falls silent by 800 to 1000 ms in every condition.
+- **The first stage that changes sharply** is G2N-1's direct premotor targets: DNge080 (140
+  synapses) and GNG108, Roundup (114). They stay silent at 205 Hz and fire at 283.
+- **Not inhibition from GNG041.** G2N-1 recruits it hard (106 Hz), but GNG041 sends DNge080 and
+  GNG108 two synapses each.
+- **Distance and share.** DNge080 rests 24.5 mV below threshold (its descending-family gap, about
+  20, after the scoped relief), and GNG108 13.3. G2N-1 is about 3.6% of DNge080's excitatory
+  synapses and 2% of GNG108's, each cell receiving about as much inhibition as excitation.
+- **Coincidence.** A 20 Hz sugar background, silent on MN9 by itself, turns the same G2N-1 rate
+  into broad premotor recruitment and 33 MN9 spikes. The pathway needs convergent input at the
+  premotors; it is not a uniformly weak chain.
+- Clavicle recruits the premotors through a concentrated intermediary (GNG585), with 17 direct
+  premotor synapses against G2N-1's 298.
+- Prescribed Poisson spikes at 205 Hz reach MN9 a little (5 spikes) where light-driven firing at the
+  same mean rate does not: spike-time irregularity contributes.
