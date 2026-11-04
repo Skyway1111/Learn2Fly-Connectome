@@ -45,3 +45,27 @@ arm: control MN9 75.5 at 50 Hz.
 - **Reading:** the blanket stabilizers were holding at least three specific recurrent circuits: the
   GNG117 pair and the PRW/DH44 circuit (SEZ depression), and a VNC population (the descending
   threshold). They also suppressed feedforward transmission.
+
+**The latch's anatomy** (`latch-anatomy.log`, `latch-anatomy-T5.json`; Astra's procedure). Wording,
+per Astra: the state is independent of ongoing gustatory input, and removing the compensations
+permits it; neither shows an autonomous local loop.
+- **Nomination from activity, outcome-informed:** 237 cells are silent in a 3 s blank and above
+  50 Hz at 2 to 3 s after sugar on some seed. They include DH44 and IPC neuroendocrine cells,
+  CAPA, SMP545, the PRW002/005/006/031 types, GNG001, GNG099, DNge types and the proboscis motor
+  neurons MN11D and MN10. Many latch on 15 to 18 of 18 seeds; MN9 latches on 1 or 2.
+- **Strongly connected excitatory components** among nominated and neighbourhood cells (resolved
+  signs, edges of at least T synapses, the neighbourhood by bidirectional contact):
+
+  | T | Neighbourhood | Component holding nominated cells |
+  |---:|---:|---|
+  | 3 | 1,809 | one, 1,095 cells |
+  | 5 (declared) | 1,263 | one, 679 cells, MN9 among them |
+  | 10 | 702 | 383 cells, and a 4-cell PRW006 loop |
+
+- **Reading:** the persistent state is maintained by a distributed recurrent network, not a local
+  loop. The SEZ feeding network forms one large excitatory cycle structure that includes MN9 through
+  its central outputs, so a recurrent/feedforward split by anatomy alone does not separate it. The
+  blanket SEZ depression stabilized that whole structure.
+- **A contract blind spot:** with the descending threshold unchanged, `gate.quiet_return_hz` read
+  +0.096 Hz over rest, inside its ±0.5 bound, while hundreds of cells, motor neurons among them,
+  fired persistently. The row averages over 165,000 neurons.
