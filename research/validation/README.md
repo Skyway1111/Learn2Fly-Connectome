@@ -36,6 +36,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The SEZ depression's side effect](feeding-depression.md): the premotor output stage, its replay, `edge_x` and the live bridge.
 - [The fly's redundancy against the model's](feeding-redundancy.md): premotor redundancy and concentration-dependent necessity as completeness tests.
 - [The scoped baseline](feeding-scoped.md): the redundancy branch's frozen development baseline and what is read on it.
+- [The network stabilizer](feeding-stabilizer.md): scoped adaptation against internal-edge depression for the persistent state.
 - [Bitter and Ir94e as PER fractions](per-readout.md): Shiu Table 9A through a declared MN9 readout, three presentations per individual.
 - [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 
