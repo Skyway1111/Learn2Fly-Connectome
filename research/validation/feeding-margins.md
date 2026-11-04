@@ -335,3 +335,12 @@ silenced from settling, 0.8 × control − silenced MN9 on every seed.
 Failures rarely share a seed, and Clavicle dominates in every candidate. This is development
 evidence on candidates chosen with these seeds. The joint fit below adds Clavicle to the
 objective and rotates blocks.
+
+**The joint fit fits noise** (`feeding-joint-fit-1.log`, seeds 87 to 104, from α 0.5, with the
+Clavicle surrogate and development margins).
+- **Its only accepted move:** LN drive, the antennal lobe's local neurons, from 0.47 to 0. The
+  loss fell from 0.269 to 0.132.
+- **Why it is noise:** that knob has no route to the feeding rows it improved. On knife-edge rows,
+  any knob change reshuffles every seed's spike timing. A compass search keeps whichever reshuffle
+  rescues a seed, which selects noise.
+- **The consequence:** earlier fits' trades between seed blocks are at least partly this.
