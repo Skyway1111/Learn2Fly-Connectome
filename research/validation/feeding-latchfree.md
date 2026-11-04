@@ -235,3 +235,30 @@ weakest Rattle seeds of 87 to 104).
   its output. Rattle's mean suppression through the pair, and Clavicle's tails, would be that
   amplification averaged over seeds. GNG130's added inhibition is the systematic part. The replay
   test is next.
+
+**The pair replay** (`pair-replay-validate.log`, `pair-crossover.log`).
+- **The sub-network:** the GNG117 pair plus all 467 cells synapsing onto it (682 edges), on the
+  real kernel, each cell with its resolved rule row.
+  - The senders are forced terminals replaying their recorded spikes, so their own depression
+    shapes what they deliver.
+  - The pair's reciprocal edges and depression run live.
+- **Validation:** under Rattle intact and silenced, on four seeds, it reproduces every pair spike
+  time to the end of the trial, 16 of 16 cell-trajectories.
+- **Crossed histories:** the boundary is fixed from the traces before any outcome, at 300 ms, with
+  275 and 325 as checks. The readout is the pair's spikes over 400 to 800 ms.
+
+  | Seed | Intact | Silenced | Intact onset, silenced after | Silenced onset, intact after |
+  |---:|---:|---:|---:|---:|
+  | 92 | 0 | 20 | 18 | 0 |
+  | 94 | 4 | 18 | 20 | 9 |
+  | 102 | 15 | 25 | 23 | 18 |
+  | 101 | 15 | 9 | 9 | 17 |
+  | 99 | 20 | 19 | 19 | 20 |
+  | 88 | 20 | 21 | 11 | 18 |
+
+- **The sustained outcome follows the external input after the boundary,** not the onset
+  history, on five of six seeds at every boundary. On seed 88 both crossovers fall below either
+  original, an interaction.
+- **So** the pair is not a memory of its onset. Its sustained firing tracks continuing external
+  input, which differs between conditions only through scattered, sign-variable differences, and
+  its recurrence amplifies them. The onset-history hypothesis is rejected for these seeds.
