@@ -132,3 +132,19 @@ fly, silencing each required type cuts the response by at least a fifth; here on
     graph, the mapping or the assay, not to this model's knobs (hypothesis).
 - **This model's own:** G2N-1, which his model gets right. Its effect here is depression-muted, and
   undepressed it turned suppressive (arm C, [the latch-free model](feeding-latchfree.md)).
+- **His published FlyWire model** (Supp Table 2, column 6; silencing ratio, called at 0.8 or less):
+  - Zorro 0.77 called, and G2N-1 0.62 called;
+  - Rattle 0.86, excitatory but under the cut;
+  - Roundup 0.67, falsely called;
+  - FMIn 1.31 and Usnea 1.23 missed.
+- **Reading:**
+  - Roundup's false call holds on both graphs under both dynamics: a limitation of the whole model
+    class here, not a fitting target.
+  - Rattle and Zorro contribute excitation on FlyWire and none, or suppression, on MaleCNS under
+    either dynamics. That points to the MaleCNS wiring, for example the GNG029 route (hypothesis).
+  - G2N-1 is the one miss this model adds. Calling it right with Clavicle kept would read 0.5
+    against 0.417.
+- **Open hypothesis:** the fitted +10.5 mV drive on MN9's inhibitory premotors (knob 4, unsourced,
+  absent from Shiu's dynamics) turns any relay that reaches them net suppressive. That would cover
+  undepressed G2N-1 through GNG130 and Rattle and Zorro through GNG029, and it would trade against
+  bitter's suppression, which runs through the same inhibitors.
