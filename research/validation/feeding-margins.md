@@ -320,3 +320,18 @@ stalls after one move (`feeding-freeze-fit-2.log`). The scan runs from the resto
 Every other scorecard row holds as before. The candidates sit within about a spike of the
 boundary on several sparse every-seed rows at once, and a fit or scan clears one at another's
 expense.
+
+**Three candidates on one development set** (`broad-candidates.log`; seeds 87 to 140, each 18-seed
+read sliced into the contract's six-seed blocks and scored by `constraints`). `solver --silenced
+Clavicle` adds required's surrogate: the gate's sugar trial against the same seeds with Clavicle
+silenced from settling, 0.8 × control − silenced MN9 on every seed.
+
+| Candidate | Blocks passing | Failing seeds |
+|---|---:|---|
+| α 0.5 | 6 of 9 | Clavicle on 2, bitter on 1 |
+| restored drive | 3 of 9 | Clavicle on 5, dose on 2, loom on 1 |
+| frozen fit | 2 of 9 | Clavicle on 9, Ir94e at 20 Hz on 3 |
+
+Failures rarely share a seed, and Clavicle dominates in every candidate. This is development
+evidence on candidates chosen with these seeds. The joint fit below adds Clavicle to the
+objective and rotates blocks.
