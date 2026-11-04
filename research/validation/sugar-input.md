@@ -151,3 +151,13 @@ Astra's design; seeds 87 to 104).
   intrinsic spikes that `driven=True` permits, not a different random draw.
 - **On the 15 exactly matched seeds:** MN9 goes from 4.9 to 32.5 spikes. Excitatory current goes
   from 20.6 to 42.2 nS × mV at DNge080 and from 13.5 to 33.3 at GNG108.
+
+**The premotor physiology search** (time-boxed, 2026-11-04; Astra's priority). Three searches for
+the resting potential, spike threshold or input resistance of SEZ feeding premotor or proboscis motor
+neurons found no recordings of these types or of justified homologues.
+- DNge080's and GNG108's operating points stay uncertain model parameters: the generic 20 mV gap
+  plus fitted offsets.
+- **Related leads:** in vivo whole-cell recordings of insulin-producing and DH44 neurons across
+  feeding states (eLife reviewed preprint 98514). Those cells latch in the uncompensated baseline,
+  so they may constrain that state later. A split-GAL4 collection covers 138 SEZ cell types
+  (Sterne et al. 2021), which is anatomical but gives genetic access.
