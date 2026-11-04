@@ -89,15 +89,23 @@ to 104; Astra's transmission map).
 The blank is silent, and MN9 falls silent by 800 to 1000 ms in every condition.
 - **The first stage that changes sharply** is G2N-1's direct premotor targets: DNge080 (140
   synapses) and GNG108, Roundup (114). They stay silent at 205 Hz and fire at 283.
-- **Not inhibition from GNG041.** G2N-1 recruits it hard (106 Hz), but GNG041 sends DNge080 and
-  GNG108 two synapses each.
-- **Distance and share.** DNge080 rests 24.5 mV below threshold (its descending-family gap, about
-  20, after the scoped relief), and GNG108 13.3. G2N-1 is about 3.6% of DNge080's excitatory
-  synapses and 2% of GNG108's, each cell receiving about as much inhibition as excitation.
-- **Coincidence.** A 20 Hz sugar background, silent on MN9 by itself, turns the same G2N-1 rate
-  into broad premotor recruitment and 33 MN9 spikes. The pathway needs convergent input at the
-  premotors; it is not a uniformly weak chain.
+- **Not direct inhibition from GNG041.** G2N-1 recruits it hard (106 Hz), but GNG041 sends DNge080
+  and GNG108 two synapses each. Its other outputs may still affect recruitment.
+- **Distance and share.** Neither cell has a recorded threshold (`lif.FAMILIES`), so each starts from
+  the generic 20 mV above rest (`THRESHOLD_ABOVE_REST`):
+  - DNge080's 24.5 mV is 20 + 11.11 − 5.11 (descending offset after the scoped relief) − 1.5 (SEZ
+    threshold);
+  - GNG108's 13.3 is 20 − 5.16 (central drive) − 1.5.
+
+  Both are assumptions and fitted offsets, not measurements. G2N-1 is about 3.6% of DNge080's
+  excitatory synapses and 2% of GNG108's. Their inhibitory synapse counts are similar, which says
+  nothing about balanced current, since the driving forces differ.
+- **Convergence.** A 20 Hz sugar background, silent on MN9 by itself, raises prescribed G2N-1's
+  5 MN9 spikes to 33, with broad premotor recruitment. Convergent input greatly enhances
+  transmission. It is not strictly necessary under this protocol, and the matched spike train is
+  checked below.
 - Clavicle recruits the premotors through a concentrated intermediary (GNG585), with 17 direct
   premotor synapses against G2N-1's 298.
 - Prescribed Poisson spikes at 205 Hz reach MN9 a little (5 spikes) where light-driven firing at the
-  same mean rate does not: spike-time irregularity contributes.
+  same mean rate does not. The trains also differ in minimum interval, synchrony and history, so
+  irregularity is not isolated.
