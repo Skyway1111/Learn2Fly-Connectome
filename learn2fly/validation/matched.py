@@ -452,6 +452,17 @@ def premotor(g: connectome.Connectome, factor: float, *, inhibition: bool = Fals
     return connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
 
 
+def presynaptic_sweet(k: float, tau: float) -> None:
+    """GABA onto the sweet receptor terminals (LB3) on the slow route at `k` times its weight, its
+    conductance decaying in `tau` ms and dividing release, as the ORN terminal's (lif.PRESYNAPTIC).
+    Chu 2014 supports the receptor; k and tau are declared assumptions. Sets lif's ROUTES,
+    PRESYNAPTIC and GABA_B rows, which `arm` restores."""
+    sweet = [("type", t) for t in reflexes.SUGAR]
+    lif.ROUTES = {**lif.ROUTES, **{(("nt", "gaba"), s): (0.0, k) for s in sweet}}
+    lif.PRESYNAPTIC = {**lif.PRESYNAPTIC, **dict.fromkeys(sweet, 1.0)}
+    lif.GABA_B = {**lif.GABA_B, **dict.fromkeys(sweet, tau)}
+
+
 RELAY_SHARE = 0.2  # a first gustatory relay takes this share of its input synapses from receptors
 
 
@@ -478,7 +489,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
     modulatory types transmit as fast synapses at their sign, @premotor=F scales the excitation among
     MN9's excitatory premotor cells and @coreinh=F the inhibition onto them (@coreglu=F its
     glutamatergic part), @spont=REGEX:HZ sets matching gustatory types' spontaneous rate,
-    @relay=TAU slows the first gustatory relays' excitation at equal area, @axon=inh (or both) scales each such
+    @relay=TAU slows the first gustatory relays' excitation at equal area, @presyn=K:TAU adds GABA-B
+    presynaptic inhibition to the sweet terminals, @axon=inh (or both) scales each such
     contact onto a PN by its antennal-lobe share (`build_pn_roi`), the point neuron's stand-in for
     axonal inputs that do not reach the spike initiation zone. Records cap at ARM_CAP."""
     base, *opts = text.split("@")
@@ -487,7 +499,7 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: (v if k in ("excite", "axon", "damp", "loop", "scale", "spont") else float(v))
+    opt = {k: (v if k in ("excite", "axon", "damp", "loop", "scale", "spont", "presyn") else float(v))
            for k, v in (o.split("=") for o in opts)}  # fmt: skip
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
@@ -537,6 +549,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 g = premotor(g, opt["coreglu"], inhibition=True, nt="glutamate")
             if "relay" in opt:  # TAU: the first gustatory relays' excitation decays in TAU ms, equal area
                 g = relayed(g, p, opt["relay"])
+            if "presyn" in opt:  # K:TAU, GABA-B presynaptic inhibition of the sweet terminals
+                presynaptic_sweet(*(float(v) for v in opt["presyn"].split(":")))
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             yield g, p

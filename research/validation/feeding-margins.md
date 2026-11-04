@@ -121,9 +121,10 @@ bitter's inhibition reaches MN9 before its residual spikes, and which cells driv
 - **Below 16 mV** the mixture can beat sugar alone. The sugar-recruited GNG130 inhibition then
   holds MN9 down, and bitter withdraws it.
 - **Above 18 mV** MN9 saturates and then fires on its own.
-- **No MN9 drive** holds `bitter_margin` on every seed.
+- **No tested MN9 drive** holds `bitter_margin` on every seed. Coupled settings are untested.
 
-In MaleCNS, bitter has no excitatory route onto MN9's inhibitors:
+Within these cutoffs, bitter has only a sparse excitatory route onto MN9's inhibitors. Longer routes,
+relays with weaker bitter input and inhibitors below the cutoff are not excluded:
 - the 81 cholinergic cells with 5% or more bitter receptor input send 54 synapses in all onto the
   29 cells with 20 or more inhibitory synapses onto MN9;
 - those inhibitors take at most 0.3% of their input from bitter receptors.
@@ -131,3 +132,30 @@ In MaleCNS, bitter has no excitatory route onto MN9's inhibitors:
 Bitter's strong route is Scapula's glutamatergic inhibition of the core. Withdrawing the core's
 excitation withdraws its feedforward inhibition through GNG130 too, which caps the suppression
 near B/S 0.4 with seed maxima above 0.5. This is a model result, not a measurement.
+
+**Presynaptic inhibition of the sweet terminals** (`presyn-sweet.log`, `presyn-loop.log`,
+`sweet-static.log`; seeds 78 to 95; every fitted knob frozen). `@presyn=K:TAU`:
+- GABA onto the four LB3 types moves to the slow route at K times its weight;
+- its conductance decays in TAU ms and divides release (`lif.PRESYNAPTIC`);
+- Chu 2014 supports the receptor, and K and TAU are assumptions. Each arm settles with the
+  feedback active.
+
+| Arm | S Hz | B/S (max) | Smallest bitter margin | Weak sugar Hz | Misses |
+|---|---:|---|---:|---:|---|
+| none | 18.5 | 0.39 (0.52) | −0.45 | 11.1 | bitter, dose, Ir94e |
+| presynaptic 1 : 100 ms | 9.4 | 0.02 (0.11) | +2.7 | 5.8 | `dose_margin`, Ir94e |
+| presynaptic 1 : 563 ms | 6.8 | 0.07 (0.71) | −1.4 | 4.5 | `sugar_mn9`, bitter, weak, dose, Ir94e |
+| static sweet release 0.35 | 11.4 | 0.05 (0.11) | +3.2 | 2.6 | `weak_mn9` on one seed, Ir94e |
+| static sweet release 0.5 | 14.6 | 0.10 (0.40) | +1.4 | 6.2 | `dose_margin`, Ir94e |
+
+- **Closing the loop lowers the GABA cells:** under 100 Hz sugar, GNG038 goes from 188 to 66 Hz and
+  GNG175 from 199 to 93.
+- **Divisive release:** 0.60 at 20 Hz sugar and 0.35 at 100 Hz.
+- **Bitter adds no terminal inhibition** (gb 2.26 against 2.27 nS). Its rescue of the margin is the
+  lower sugar gain, which lets Scapula win, as the static control reproduces.
+- **The divisive form compresses the dose response,** hence `dose_margin`.
+
+Sugar's gain sets a three-way window between `weak_mn9`, `dose_margin` and `bitter_margin`. In every
+arm Ir94e fails at 100 Hz sugar: with less sugar gain, Ir94e suppresses strong sugar too, against
+the fly's call.
+
