@@ -430,12 +430,26 @@ def axonal(c: connectome.Connectome, signs: str) -> connectome.Connectome:
     return connectome.Connectome(c.ptr, c.post, weight, c.neurons, c.in_synapses, c.modulatory)
 
 
+def premotor(g: connectome.Connectome, factor: float) -> connectome.Connectome:
+    """`g` with the excitatory edges among MN9's excitatory premotor cells scaled by `factor`: the
+    cells with 20 or more resolved synapses onto MN9, as `solver.feeding` selects them. Their
+    external inputs, outputs and input counts stay."""
+    fast = np.where(g.modulatory[g.pre], 0.0, lif.routed(g)[0])
+    mn9 = g.select(reflexes.MN9)
+    onto = np.bincount(g.pre, weights=np.where(np.isin(g.post, mn9), fast, 0.0), minlength=g.n)
+    core = np.flatnonzero(onto >= 20)
+    inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
+    weight = np.where(inner, g.weight * factor, g.weight).astype(np.float32)
+    return connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
+
+
 @contextlib.contextmanager
 def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Connectome, lif.Params]]:
     """An arm by name: "ref-size@th=13" is the reference without its size rule at 13 mV above
     rest, "his+threshold" his recipe with the reference's threshold. @inh sets `inh_ratio`, @alpha
     R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)), @adapt `adapted`'s a, @excite=T1+T2 lets those
-    modulatory types transmit as fast synapses at their sign, @axon=inh (or both) scales each such
+    modulatory types transmit as fast synapses at their sign, @premotor=F scales the excitation among
+    MN9's excitatory premotor cells, @axon=inh (or both) scales each such
     contact onto a PN by its antennal-lobe share (`build_pn_roi`), the point neuron's stand-in for
     axonal inputs that do not reach the spike initiation zone. Records cap at ARM_CAP."""
     base, *opts = text.split("@")
@@ -470,6 +484,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
                 weight = np.where(inner, g.weight * float(factor), g.weight).astype(np.float32)
                 g = connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
+            if "premotor" in opt:  # FACTOR on the excitation among MN9's excitatory premotor cells
+                g = premotor(g, opt["premotor"])
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             yield g, p

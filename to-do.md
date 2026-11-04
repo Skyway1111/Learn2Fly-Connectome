@@ -154,7 +154,7 @@ arm is the criterion (decided 2026-11-04, [contract](research/validation/contrac
 The reference on his graph is not run. The repair proceeds through [the solver](research/validation/solver.md) and the
 ranked [candidate mechanisms](research/validation/mechanisms.md), tonic gating first.
 
-State, 2026-11-04 ([solver](research/validation/solver.md#the-three-seed-trap)). The best identity is
+State, 2026-11-04 ([feeding fit](research/validation/feeding.md)). The best identity is
 the damped male-specific core with lowered SEZ cholinergic thresholds and their depression. It
 reads 0.821 on its fit seeds and 0.808 on fresh ones under paired calls, with every gate row held.
 Marge, phantom, tentacular and usnea stay silent, and kitty, puddle and trumpet fire.
