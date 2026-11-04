@@ -166,3 +166,10 @@ the sentinel's graph.
 - **Reading:** the faster output stage makes MN9 more sensitive to premotor rates in both directions.
   Clavicle's call becomes robust, and seeds where bitter leaves premotors active now reach MN9. The
   candidate is not promoted. The failure stands without retuning its efficacy (agreed with Astra).
+
+**Where the bitter tails come from** (`feeding-out-bitter-tail.log`; blocks 105, 141, 159). Every
+failing bitter seed (5 of 5) is one where the GNG117 pair sustains under sugar + bitter, with 25 to
+36 spikes over 400 to 800 ms. The pair sustains there on 16 of 54 seeds, with MN9 at 5 to 14
+bitter spikes against about 6 on the rest. In `feeding-pair` the replay found 3 of 18 at the same
++0.125 mV drive. The more sensitive output stage plausibly strengthens MN9's return excitation onto
+the pair ([the GNG117 pair](feeding-pair.md)), so bitter's tails are the pair-MN9 loop sustaining.
