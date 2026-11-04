@@ -192,3 +192,28 @@ seeds 87 to 104).
   premotor. The anatomically larger premotors stay under-recruited: DNge062 has 556 synapses onto
   MN9 under the descending threshold, GNG120 has 443. The fly's indifference to Roundup implies
   comparable drive through other premotors (hypothesis).
+
+**The descending threshold, scanned** (`descending-scan.log`; the arm with premotor offsets removed
+and SEZ depression off; seeds 87 to 104). MN9-projecting descending cells were declared before any
+outcome: descending superclass, 20 or more net synapses onto MN9 (DNge062 ×2, DNge080 ×2,
+DNge059).
+
+| Threshold, mV | 11.11 | 8 | 6 | 4.25 |
+|---|---:|---:|---:|---:|
+| projecting DN output onto MN9, synapse × spikes | 775 | 6,134 | 13,814 | 22,856 |
+| control MN9, 50 Hz | 43.7 | 56.3 | 73.7 | 92.9 |
+| Roundup's residual (ratio) | 4.9 (0.11) | 15.9 (0.29) | 23.8 (0.33) | 33.0 (0.34) |
+| Roundup leaves more than Clavicle / G2N-1 / FMIn, of 18 | 0 / 0 / 0 | 5 / 0 / 0 | 15 / 1 / 0 | 14 / 1 / 0 |
+| DNge080 silenced (ratio) | 0.96 | 0.79 | 0.67 | 0.59 |
+| weak MN9 | 0 | 0.1 | 0.1 | 0.1 |
+| bitter violations, of 18 | 2 | 1 | 13 | 18 |
+| MN9 at 2 to 3 s | 0 | 2.1 | 32 | 49 |
+
+- **The benefit.** DNge062 becomes MN9's largest driver, and the ordering partly corrects: Roundup
+  leaves more than Clavicle but still less than G2N-1 and FMIn. Upstream silencing stays
+  effective.
+- **The cost.** DNge080 becomes individually necessary, weak sugar never recruits, and bitter's
+  selectivity collapses at 6 mV and below.
+- **Collateral.** At 6 mV and below an abdominal VNC population (MNad17, INXXX409) fires above
+  300 Hz late. PRW006, PRW039 and DH44 fire near 200 Hz late at every threshold and are not caused
+  by the change. The scope factorial at 6 mV follows.
