@@ -226,3 +226,24 @@ Factors run from 0.13 (GNG108) to 0.39 (GNG134), and 1.0 for rarely firing DNge 
 - **So the recorded premotor trains carry G2N-1's excitatory signal, and the output stage's
   depression hides it.** It does not reach the binding rule here (median ratio 0.91).
 - The replay freezes MN9's effects on the network, so a live test is still owed.
+
+**The original candidate's panel through the same replay** (`mn9-output-stage-original.log`; a
+silenced type's own edges onto MN9 are cut, as Roundup's are; dynamic replay exact on all ten
+conditions). MN9 effect, intact minus silenced, and seeds called of 18:
+
+| Type (fly) | Dynamic | Fixed | Called | Type (fly) | Dynamic | Fixed | Called |
+|---|---:|---:|---|---|---:|---:|---|
+| Clavicle (req) | +8.6 | +11.6 | 18 → 18 | Usnea (req) | +1.4 | +1.4 | 1 → 0 |
+| FMIn (req) | +0.4 | +0.5 | 1 → 0 | Roundup (not) | +10.4 | +13.7 | 18 → 18 |
+| G2N-1 (req) | −0.3 | +0.3 | 0 → 0 | Phantom (not) | −0.4 | −0.6 | 1 → 0 |
+| Rattle (req) | −2.5 | −1.3 | 0 → 0 | Bract (not) | 0 | 0 | 0 → 0 |
+| Zorro (req) | −2.0 | −1.0 | 0 → 0 | | | | |
+
+- Fixing the output stage rescues no required call. It strengthens the two hubs and halves Rattle's
+  and Zorro's suppression.
+- FMIn's and G2N-1's signals stay near zero, already compressed at their own depressed outputs one
+  stage upstream.
+- **Reading:** the SEZ cholinergic depression compresses excitation at two stages in series, the
+  relays' outputs and the premotors' outputs onto MN9. Inhibition and the undepressed ascending
+  Clavicle route pass linearly. Releasing both stages for G2N-1 gives +1.2 spikes (ratio 0.91),
+  still short of the rule.
