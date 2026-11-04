@@ -430,15 +430,24 @@ def axonal(c: connectome.Connectome, signs: str) -> connectome.Connectome:
     return connectome.Connectome(c.ptr, c.post, weight, c.neurons, c.in_synapses, c.modulatory)
 
 
-def premotor(g: connectome.Connectome, factor: float) -> connectome.Connectome:
-    """`g` with the excitatory edges among MN9's excitatory premotor cells scaled by `factor`: the
-    cells with 20 or more resolved synapses onto MN9, as `solver.feeding` selects them. Their
-    external inputs, outputs and input counts stay."""
+def premotor_core(g: connectome.Connectome) -> np.ndarray:
+    """MN9's excitatory premotor cells: 20 or more resolved synapses onto MN9, as `solver.feeding`
+    selects them."""
     fast = np.where(g.modulatory[g.pre], 0.0, lif.routed(g)[0])
     mn9 = g.select(reflexes.MN9)
-    onto = np.bincount(g.pre, weights=np.where(np.isin(g.post, mn9), fast, 0.0), minlength=g.n)
-    core = np.flatnonzero(onto >= 20)
-    inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
+    return np.flatnonzero(np.bincount(g.pre, weights=np.where(np.isin(g.post, mn9), fast, 0.0), minlength=g.n) >= 20)
+
+
+def premotor(g: connectome.Connectome, factor: float, *, inhibition: bool = False,
+             nt: str | None = None) -> connectome.Connectome:  # fmt: skip
+    """`g` with the excitatory edges among MN9's excitatory premotor cells scaled by `factor`, or
+    with `inhibition` every inhibitory edge onto them, from senders of transmitter `nt` if given.
+    Other edges and input counts stay."""
+    core = premotor_core(g)
+    onto = np.isin(g.post, core)
+    inner = (onto & (g.weight < 0)) if inhibition else (np.isin(g.pre, core) & onto & (g.weight > 0))
+    if nt is not None:
+        inner &= (g.neurons.nt.astype(str).to_numpy() == nt)[g.pre]
     weight = np.where(inner, g.weight * factor, g.weight).astype(np.float32)
     return connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
 
@@ -467,7 +476,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
     rest, "his+threshold" his recipe with the reference's threshold. @inh sets `inh_ratio`, @alpha
     R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)), @adapt `adapted`'s a, @excite=T1+T2 lets those
     modulatory types transmit as fast synapses at their sign, @premotor=F scales the excitation among
-    MN9's excitatory premotor cells, @spont=REGEX:HZ sets matching gustatory types' spontaneous rate,
+    MN9's excitatory premotor cells and @coreinh=F the inhibition onto them (@coreglu=F its
+    glutamatergic part), @spont=REGEX:HZ sets matching gustatory types' spontaneous rate,
     @relay=TAU slows the first gustatory relays' excitation at equal area, @axon=inh (or both) scales each such
     contact onto a PN by its antennal-lobe share (`build_pn_roi`), the point neuron's stand-in for
     axonal inputs that do not reach the spike initiation zone. Records cap at ARM_CAP."""
@@ -512,6 +522,10 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 g = connectome.Connectome(g.ptr, g.post, g.weight, n, g.in_synapses, g.modulatory)
             if "premotor" in opt:  # FACTOR on the excitation among MN9's excitatory premotor cells
                 g = premotor(g, opt["premotor"])
+            if "coreinh" in opt:  # FACTOR on every inhibitory synapse onto those cells
+                g = premotor(g, opt["coreinh"], inhibition=True)
+            if "coreglu" in opt:  # FACTOR on the glutamatergic inhibition onto them
+                g = premotor(g, opt["coreglu"], inhibition=True, nt="glutamate")
             if "relay" in opt:  # TAU: the first gustatory relays' excitation decays in TAU ms, equal area
                 g = relayed(g, p, opt["relay"])
             if "adapt" in opt:

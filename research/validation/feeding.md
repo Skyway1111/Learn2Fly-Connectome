@@ -155,3 +155,25 @@ only about half. Widening those margins needs a mechanism, not another fit.
     cross-channel suppression from feedback gain control.
 - **Unresolved, and open to Matthew:** the acceptance rule. Either one strict fixed fresh set, or a
   probabilistic criterion with a declared failure probability and enough trials to estimate it.
+
+**Where the margins come from** (`suppression-localize.log`, `core-inhibition.log`, `bitter-path.log`,
+`core-glutamate.log`, `-perseed.log`; seeds 0 to 5 and 78 to 95, which are development seeds).
+- **Bitter and Ir94e suppression first appears at the premotor core**, with MN9 / sugar-alone:
+
+  | Mixture | Terminal GABA | Second-order relays | Core | MN9 |
+  |---|---:|---:|---:|---:|
+  | sugar 100 + bitter | 1.00 | 0.99 | 0.68 | 0.40 |
+  | sugar 20 + Ir94e | 1.10 | 1.03 | 0.14 | 0.23 |
+
+  The GABA cells on the sweet terminals (GNG175, GNG038) fire 190 to 200 Hz under sugar, and
+  bitter adds 0 to 3 Hz. A presynaptic arm would add sugar gain control here, not bitter margin.
+- **Bitter's route is glutamatergic.** Scapula (GNG087, three cells) goes from 0 to 74 to 85 Hz
+  and sends 506 to 648 synapses each onto the core and MN9, tripling the inhibition delivered
+  there. MN9 still keeps 40% of its sugar response.
+- **Inhibitory gain on the core does not widen the margin:**
+  - all inhibition onto the 20 core cells (`@coreinh` ×1.5 to 3) suppresses sugar as much as
+    bitter: `sugar_mn9` falls to 5.45 Hz at ×3, and `bitter_margin` narrows;
+  - its glutamatergic part alone (`@coreglu`) leaves `bitter_margin`'s seed mean at 1.9 to 2.2 Hz
+    from ×1 to ×3, with a minimum of −0.45 to 0.45. The ×1.5 pass on seeds 78 to 95 is seed noise.
+- **Reading:** the margin is about two spikes against one spike of seed noise. MN9's own tonic
+  drive (+16.25 mV) lets it answer whatever core excitation remains.
