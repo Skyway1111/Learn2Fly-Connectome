@@ -198,3 +198,31 @@ are undepressed and transmit linearly.
   - Silencing a relay rarely drops MN9 by a fifth while the premotors sit above the knee.
   - Clavicle's undepressed route is the one whose removal takes them below it.
 - The depression is a fitted, unsourced knob ([mechanisms](mechanisms.md)). Untested.
+
+**The output stage, replayed** (`mn9-output-stage-g2n1.log`; Astra's design). MN9 and its 348 senders
+on the real kernel. The senders are forced terminals replaying their recorded spikes under their
+own rule rows. The dynamic replay reproduces the live MN9 count on every seed and condition. Then
+only the 20 nominated excitatory premotors, 2,784 of MN9's 3,377 excitatory synapses, carry a fixed
+resource instead of their dynamic one:
+- each factor is the cell's mean resource at its 250 to 800 ms spikes in the intact sugar control,
+  pooled over seeds and applied unchanged to every condition;
+- three premotors silent in the control keep their dynamics;
+- inside the sub-network a sender projects onto MN9 only, so the override is specific to the
+  premotor → MN9 edges. GNG117's reciprocal depression lives in the recorded trains.
+
+This removes rate-dependent attenuation at a matched operating point; it is not a linearization.
+Factors run from 0.13 (GNG108) to 0.39 (GNG134), and 1.0 for rarely firing DNge cells.
+
+| Undepressed G2N-1, seeds 87 to 104 | Intact | G2N-1 silenced | Effect | Transmitted, intact / silenced | MN9 R ge, silenced |
+|---|---:|---:|---:|---|---:|
+| dynamic resource | 19.7 | 21.7 | −2.06 ± 0.46 | 38.4 / 39.5 | 0.175 |
+| fixed factors | 19.9 | 18.7 | +1.22 ± 0.44 | 38.4 / 36.5 | 0.152 |
+
+- The control is preserved: S 19.7 against 19.9, R ge 0.176 in both, transmission equal by
+  construction.
+- Under the dynamic resource, silencing G2N-1 lowers its premotors' rates and slightly raises
+  their transmitted output, which is the saturation. With fixed factors the rate drop transmits
+  (−5%), and G2N-1 turns net excitatory.
+- **So the recorded premotor trains carry G2N-1's excitatory signal, and the output stage's
+  depression hides it.** It does not reach the binding rule here (median ratio 0.91).
+- The replay freezes MN9's effects on the network, so a live test is still owed.
