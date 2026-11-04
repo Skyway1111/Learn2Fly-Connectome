@@ -177,3 +177,24 @@ only about half. Widening those margins needs a mechanism, not another fit.
     from ×1 to ×3, with a minimum of −0.45 to 0.45. The ×1.5 pass on seeds 78 to 95 is seed noise.
 - **Reading:** the margin is about two spikes against one spike of seed noise. MN9's own tonic
   drive (+16.25 mV) lets it answer whatever core excitation remains.
+
+**MN9's drive against the core's** (`mn9-core-factorial.log`; seeds 78 to 95; every other knob
+frozen; S is sugar-alone MN9, B is sugar with bitter). `bitter_margin`'s 0.5 factor is now
+labelled a design target in the contract: Shiu Fig 3b is predicted MN9 and 3d a PER fraction,
+and neither derives it.
+
+| MN9 drive | Core drive | S Hz | B Hz | B/S (max) | Blank MN9 Hz | Weak positives |
+|---|---|---:|---:|---|---:|---|
+| 16.25 | 8.44 | 18.5 | 7.2 | 0.39 (0.52) | 0 | all called |
+| 12 | 8.44 | 4.0 | 4.8 | 1.44 | 0 | all called |
+| 8 | 8.44 | 3.3 | 3.2 | 1.15 | 0 | G2N_1 one seed in three |
+| 16.25 | 12, 16 | 18 to 19 | 11 to 17 | 0.62 to 0.87 | 23 | mostly lost |
+| 12, 8 | 12, 16 | 0 to 1.4 | 0 to 1 | — | 0 to 6 | lost |
+
+- **MN9's tonic drive does real work.** Lowering it removes sugar's response faster than
+  bitter's.
+- **The core cannot carry it.** Raising its drive either fires MN9 spontaneously or keeps the core
+  tonically active, so depression spends its outputs, as in the Roundup replay.
+
+The thin `bitter_margin` is not an operating-point artefact of MN9's bias. Open next: whether
+bitter's inhibition reaches MN9 before its residual spikes, and which cells drive them.

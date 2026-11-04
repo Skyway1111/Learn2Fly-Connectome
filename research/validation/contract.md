@@ -114,7 +114,7 @@ never passed. Exit 1 carries the scientific misses.
 | `gate.sugar_mn9` | taste | LB3 at 100 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | Shiu 2024 Fig 1 |
 | `gate.sugar_net_hz` | taste | LB3 at 100 Hz | M | unforced network Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | stability bound |
 | `gate.sugar_gf` | taste | LB3 at 100 Hz | M | GF Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | specificity bound |
-| `gate.bitter_margin` | taste | LB3 and LB1 at 100 Hz | M | MN9 under half its sugar-alone rate | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | Shiu 2024 Fig 3 |
+| `gate.bitter_margin` | taste | LB3 and LB1 at 100 Hz | M | MN9 under half its sugar-alone rate | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | design target: bitter suppression (Shiu 2024 Fig 3b predicted MN9, 3d PER fraction); the 0.5 factor has no derivation |
 | `gate.bitter_mn9` | taste | LB1 at 100 Hz | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | Shiu 2024 Fig 3 |
 | `gate.weak_mn9` | taste | LB3 at 20 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | dose bound |
 | `gate.dose_margin` | taste | LB3 at 20 and 100 Hz | M | MN9 at 20 Hz under 0.9 of 100 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | dose bound |
