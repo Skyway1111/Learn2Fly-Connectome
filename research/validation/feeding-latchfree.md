@@ -274,10 +274,24 @@ weakest Rattle seeds of 87 to 104).
   | ×0.75 | 0 | 12.5 | 2.8 | 11.0 | 12.5 | −0.2 |
   | ×1 | +1 mV | 33.5 | 1.0 | 2.0 | 11.5 | +0.8 |
 
-  - Recurrence is necessary for the pair's sustained firing.
-  - ±1 ms jitter barely matters, while ±5% external strength switches the current pair by up to
-    about 10 spikes: a threshold switch on input strength.
-  - +1 mV of tonic drive looked like a Pareto improvement in replay.
+  - Recurrence is necessary for the pair's sustained firing in this replay.
+  - The tested ±1 ms jitter barely matters, while ±5% external strength moves the current pair by
+    up to about 10 spikes: strong local sensitivity to input strength (not shown to be
+    bistability).
+  - Reconciled, with silenced = intact − effect:
+
+    | Reciprocal edges, drive | Intact | Clavicle silenced | Clavicle's fractional effect |
+    |---|---:|---:|---:|
+    | ×0, 0 | 1.5 | 0 | 100% |
+    | ×0, +1 mV | 11.5 | 4.2 | 64% |
+    | ×0.75, 0 | 12.5 | 0 | 100% |
+    | ×0.75, +1 mV | 25.3 | 20.7 | 18% |
+    | ×1, 0 | 12.3 | 0 | 100% |
+    | ×1, +1 mV | 33.5 | 22.0 | 34% |
+
+    An earlier reading called ×1 at +1 mV a Pareto improvement. It is not: it nearly triples the
+    intact output and cuts Clavicle's fractional effect to 34%, already in replay (Astra's
+    correction).
 - **Live, with external input free:**
 
   | GNG117 drive | Bitter failing seeds of 54 | Clavicle failing | Other misses | Clavicle-silenced MN9 |
@@ -285,6 +299,8 @@ weakest Rattle seeds of 87 to 104).
   | +0.5 mV | 25 | 1 | `loom_mn9` on one block | 11.2 to 11.4 Hz |
   | +1 mV | 0 | 20 | `heldout.screen` on every block, `loom_mn9` | 13.8 to 14.8 Hz |
 
-  With Clavicle silenced, the more excitable pair sustains on the live network's input, so
-  Clavicle's effect shrinks. The replay held the pair's input fixed; live, the network's response
-  to the pair feeds back. The replay candidate does not survive.
+  Live, as in replay, the more excitable pair sustains without Clavicle, so Clavicle's effect
+  shrinks. The failure was already in the replay; live feedback is not needed to explain it. The
+  replay's response-preserving alternative is recurrence ×0 with +1 mV: intact 11.5, strength
+  sensitivity 1.0, Clavicle's effect 64%, Rattle's −0.5. That is a diagnostic intervention,
+  read live below.
