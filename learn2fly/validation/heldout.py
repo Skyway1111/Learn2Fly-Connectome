@@ -29,6 +29,16 @@ def load() -> pd.DataFrame:
     return pd.read_parquet(TRUTH)
 
 
+DRIVEN_MS = (100, 600)  # a screen or grooming condition's drive and readout window
+
+
+def fires(run: lif.Spikes, blank: lif.Spikes, readout: np.ndarray) -> bool:
+    """A screen or grooming call: the readout outspikes a blank run on the same seed, whose
+    background raster it shares. Shiu's any-spike rule wherever the blank is silent; one
+    spontaneous spike in both is no response."""
+    return run.count(readout, *DRIVEN_MS) > blank.count(readout, *DRIVEN_MS)
+
+
 def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
     """One row per condition: assay, condition, expected, predicted, value (Hz or a ratio)."""
     sugar = c.select(reflexes.SUGAR)
@@ -39,12 +49,13 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
         return len(jobs) - 1
 
     control = {hz: job(c, 1000, Stimulus(sugar, hz, 200, 800)) for hz in (20, 100)}
+    blank = job(c, 600)
     quiet = {}
     plan = []  # (row, readout, run, control run or None, threshold on the ratio)
     for row in load().itertuples():
         types, readout = c.select(list(row.types)), c.select(list(row.readout))
         if row.assay in ("screen", "grooming"):
-            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600, driven=True))
+            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], *DRIVEN_MS, driven=True))
             plan.append((row, readout, k, None, None))
         elif row.assay == "required":
             k = job(c, 1000, Stimulus(sugar, 100, 200, 800))
@@ -73,8 +84,8 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
     rows = []
     for row, readout, k, ref, below in plan:
         if ref is None:
-            value = spikes[k].rate(readout, 100, 600)
-            predicted = value > 0
+            value = spikes[k].rate(readout, *DRIVEN_MS)
+            predicted = fires(spikes[k], spikes[blank], readout)
         else:
             base = spikes[ref].rate(readout, 250, 800) or np.nan
             value = spikes[k].rate(readout, 250, 800) / base

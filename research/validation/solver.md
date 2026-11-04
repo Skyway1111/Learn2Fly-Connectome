@@ -39,6 +39,19 @@ Two things are not read here. The required assay needs a silenced graph per type
 
 An ignited run is a wrong call and fails a stability row, so runaway activity never earns credit.
 
+**The paired call.**
+- **The rule:** a screen or grooming call fires when the readout's spikes over 100 to 600 ms
+  outnumber those of a blank fork on the same seed.
+- **Why the blank is exact:** forks draw their seed's one background raster. Outside the driven
+  cells it is identical across all 102 conditions on the seeds checked.
+- **Under any-spike:** one spontaneous MN9 spike fired every condition's call.
+- **Agreement with Shiu:** where the blank is silent this is Shiu's any-spike rule, and his
+  model's blank always is.
+- **Reported beside it:**
+  - the any-spike score (`heldout.screen any-spike`);
+  - the paired count differences and each seed's blank spikes.
+- **An ignited blank** counts its seed's calls as ignited.
+
 ## What the report names
 
 | Label | Meaning and its evidence |
@@ -164,3 +177,36 @@ Still missing:
 - **False positives:** kitty and trumpet, both on anatomically strong routes.
 
 The window between the weak positives and permissiveness remains the feeding side's limit.
+
+**Relay excitability** (`stall.log`, `routes.log`, `relay-paired.log`, `relay-depression.log`,
+`feeding-relay-fit-2.log`, `feeding-relay-fresh.log`). At the robust point:
+- **Where the positives stall:** G2N_1, Fdg, rattle and FMIn depolarize their first relays from
+  about 14 mV under threshold to 3.5 to 6 mV under. The relays fire 0 to 3 Hz.
+- **Anatomy alone does not separate them:**
+  - clavicle passes on input-fraction routes to MN9 of the same strength as Fdg and rattle;
+  - puddle, a negative, has comparable routes.
+- **The window** (the knob `SEZ cholinergic threshold` lowers every SEZ cholinergic cell's
+  threshold):
+  - −1 mV alone breaks `quiet_mn9`;
+  - −2 mV fires every reachable positive but breaks four MN9 gate rows;
+  - −1.5 mV with SEZ cholinergic depression 0.3 reads 0.814 with every gate row holding.
+- **The fit** from that point: descending threshold 8.66, MN9 inhibitory premotor drive 7.97,
+  depression 0.275 at 345 ms. The rest are unchanged.
+
+| Seeds | Screen | Any-spike | Rows holding | Gate |
+|---|---:|---:|---:|---|
+| fit, 0 to 5 | 0.821 | | 115 of 125 | every row |
+| fresh, 12 to 17 | 0.808 | 0.726 | 108 of 125 | every row; Ir94e + 20 Hz on one or two seeds |
+
+Paired differences on the fresh seeds:
+- **Positives:** +3.9 spikes over the blank, positive on 65% of seed-calls.
+- **Negatives:** +0.05, 4% positive against 3% negative. Handle, oink and pleco fire only on seeds
+  whose blank fires, which reads as noise.
+
+Still wrong:
+- **Silent positives:** marge, phantom, tentacular and usnea (Shiu's model misses them too), and
+  Fdg on some seeds.
+- **False positives:** kitty (Shiu's too), puddle and trumpet.
+
+With 9 of 13 positives, three false positives already place the screen at Shiu's 0.829. Clearing
+it needs a disinhibition positive or one fewer false positive. Shiu's model on MaleCNS reads 0.818.

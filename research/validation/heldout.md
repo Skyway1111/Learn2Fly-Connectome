@@ -92,7 +92,9 @@ identify the original training and initially unseen seeds.
 
 Shiu distinguishes Phantom and Tentacular's basal-inhibition problem from a neuropeptide
 explanation for Usnea. A generic background increase does not explain all three.
-If central baseline activity changes, any-spike activation needs comparison with its control.
+A screen or grooming call compares the readout with a blank run on the same seed, which shares its
+background raster (`heldout.fires`). Where the blank is silent this is the any-spike rule, as in
+Shiu's model, which has no spontaneous activity. Otherwise one spontaneous spike is no response.
 Shiu's model on this mapping, arm by arm against the reference, is in [matched arms](matched-arms.md).
 A forced output baseline cannot demonstrate suppression by network inputs.
 

@@ -133,6 +133,7 @@ def feeding(bench: Bench) -> Model:
         Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 300.0, (50.0, 1500.0)),
         Knob(f"MN9 excitatory premotor threshold ({excite.size})", "threshold", ids(excite), 0.0, (-15.0, 5.0)),
         Knob("LN drive", "drive", ("class", "ALLN"), 0.0, (-5.0, 10.0)),  # the lobe's local neurons at rest
+        Knob("SEZ cholinergic threshold", "threshold", SEZ_CHOLINERGIC, 0.0, (-6.0, 3.0)),  # the weak positives' relays
     ))  # fmt: skip
 
 
@@ -372,37 +373,46 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
     del runs
     lap("numbers")
     calls = []
+    # A screen call is paired with a blank fork (`heldout.fires`): forks draw their seed's one
+    # background raster, so the blank is the run's exact control.
+    blank = loud = None
     for ms in (600, 1000):
         chosen = [i for i, (d, _) in enumerate(bench.stimuli) if d == ms and (only is None or i in only)]
-        idx = iter(chosen)
-        for launch in matched.branches(base, ms, [bench.stimuli[i][1] for i in chosen], bench.probe):
+        pair = ms == 600 and bool(chosen)
+        idx = iter([None] * pair + chosen)
+        for launch in matched.branches(base, ms, [()] * pair + [bench.stimuli[i][1] for i in chosen], bench.probe):
             hot = False
             for per_seed in launch:  # reduced as it lands, its spikes released
                 i = next(idx)
+                if i is None:  # an ignited blank is no control: its seed's calls count as ignited
+                    blank, loud = per_seed, [matched.ignited(s, bench.free, ms) for s in per_seed]
+                    continue
                 r, readout = bench.conds[i], bench.readouts[i]
                 for k, s in enumerate(per_seed):
+                    n = b = 0
                     if r.assay == "ir94e":
                         ref = controls[20 if "20 Hz" in r.condition else 100][k].rate(readout, 250, 800)
                         value = s.rate(readout, 250, 800) / (ref or np.nan)
                         called = bool(value <= heldout.HALVED_BELOW)
                         closed = np.nan
                     else:
-                        value = s.rate(readout, 100, 600)
-                        called = bool(value > 0)
+                        value = s.rate(readout, *heldout.DRIVEN_MS)
+                        n, b = s.count(readout, *heldout.DRIVEN_MS), blank[k].count(readout, *heldout.DRIVEN_MS)
+                        called = heldout.fires(s, blank[k], readout)
                         rows = [bench.row[int(x)] for x in readout]
                         p95 = np.percentile(s.v[rows, round(100 / p.dt) : round(600 / p.dt)], 95, axis=1)
                         gap_rest = np.maximum(th[rows] - rest_p95[k][rows], 0.1)
                         closed = 1.0 if called else float(np.clip((p95 - rest_p95[k][rows]) / gap_rest, 0, 1).max())
-                    ignited = matched.ignited(s, bench.free, ms)
+                    ignited = matched.ignited(s, bench.free, ms) or (r.assay != "ir94e" and loud[k])
                     hot |= ignited
-                    calls.append((k, r.assay, r.condition, r.expected, called, value, ignited, closed))
+                    calls.append((k, r.assay, r.condition, r.expected, called, value, ignited, closed, n, b))
             if hot and stop:
                 out.failure = "ignites under a held-out condition"
                 break
         if out.failure:
             break
     out.calls = pd.DataFrame(calls, columns=["seed", "assay", "condition", "expected", "predicted",
-                                             "value", "ignited", "closed"])  # fmt: skip
+                                             "value", "ignited", "closed", "count", "blank"])  # fmt: skip
     lap("calls")
     return out
 
@@ -419,7 +429,7 @@ def read(bench: Bench, model: Model, *, stop: bool = False,
     r = evaluate(bench, model, stop=stop, only=only)
     if only is not None and r.calls is not None:
         done = set(zip(r.calls.condition, r.calls.seed, strict=True))
-        held = [(k, c.assay, c.condition, c.expected, c.expected, np.nan, False, 1.0)
+        held = [(k, c.assay, c.condition, c.expected, c.expected, np.nan, False, 1.0, 0, 0)
                 for c in bench.conds for k in range(bench.seeds) if (c.condition, k) not in done]  # fmt: skip
         r.calls = pd.concat([r.calls, pd.DataFrame(held, columns=r.calls.columns)], ignore_index=True)
         r.calls = r.calls.astype({"expected": bool, "predicted": bool, "ignited": bool})  # an empty read's are objects
@@ -484,10 +494,17 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
                         float(1 - right), f"Shiu 2024, {want}; right on {right:.0%} of seeds"))  # fmt: skip
         shiu = _shiu()
         mean = pd.DataFrame([heldout.summary(d) for _, d in calls.groupby("seed")]).mean()
+        # the historical any-spike call beside the paired one: they differ only where a blank fires
+        heard = np.where(calls.value.isna(), calls.predicted, calls["count"] > 0)  # an unread call holds
+        spiked = calls.assign(predicted=np.where((calls.assay == "ir94e") | calls.ignited, calls.predicted, heard))
+        anyspike = pd.DataFrame([heldout.summary(d) for _, d in spiked.groupby("seed")]).mean()
         for assay, v in mean.items() if not r.failure else ():  # a stopped read's calls are partial
             if assay != "mean":
                 out.append((f"heldout.{assay}", "aggregate", float(v), shiu[assay], 1.0, v >= shiu[assay],
                             max(0.0, shiu[assay] - v), "Shiu 2024's column"))  # fmt: skip
+                if assay != "ir94e":
+                    out.append((f"heldout.{assay} any-spike", "reported", float(anyspike[assay]), shiu[assay], 1.0,
+                                True, 0.0, "the historical any-spike call"))  # fmt: skip
     for k in model.knobs:
         lo, hi = k.limits()
         pinned = k.value <= lo + 0.02 * (hi - lo) or k.value >= hi - 0.02 * (hi - lo)
@@ -626,14 +643,15 @@ def probe(bench: Bench, model: Model, table: pd.DataFrame) -> list[str]:
 
 
 def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame], evaluations: int,
-        reader=None, free: set[int] | None = None) -> tuple[Model, Reading, pd.DataFrame]:  # noqa: ANN001 # fmt: skip
-    """Compass search within the limits, minimizing `loss`: each knob up then down by its step,
-    halved off ignition, the first improving move taken; every step halves when none improves.
+        reader=None, free: set[int] | None = None, scale: float = 0.25) -> tuple[Model, Reading, pd.DataFrame]:  # noqa: ANN001 # fmt: skip
+    """Compass search within the limits, minimizing `loss`: each knob up then down by its step
+    (`scale` of its range at first), halved off ignition, the first improving move taken; every
+    step halves when none improves.
     `reader` replaces the full read and its pruning, as the lobe's subproblem does; `free` names
     the knobs a fit may move (indices), every one if None."""
     best, (best_r, best_t) = model, start
     best_l = loss(best_t)
-    step = np.array([0.25 * (hi - lo) if free is None or i in free else 0.0
+    step = np.array([scale * (hi - lo) if free is None or i in free else 0.0
                      for i, (lo, hi) in enumerate(k.limits() for k in model.knobs)])  # fmt: skip
     floor = np.where(step > 0, step / 32, np.inf)
     used = 0
@@ -879,6 +897,12 @@ def report(model: Model, r: Reading, table: pd.DataFrame, reach: dict[str, tuple
                 for k, v in zip(bad.key, bad.value, strict=True)))  # fmt: skip
     for row in table[(table.kind == "knob") & ~table.holds].itertuples():
         print(f"   ABSORBING {row.key}: pinned at {row.value:+.2f}, the edge of [{row.lo:g}, {row.hi:g}]")
+    if r.calls is not None and len(r.calls):
+        d = r.calls[r.calls.assay == "screen"]
+        diff = d["count"] - d.blank
+        side = lambda m: f"{diff[m].mean():+.2f} ({(diff[m] > 0).mean():.0%} +, {(diff[m] == 0).mean():.0%} 0, {(diff[m] < 0).mean():.0%} -)"  # noqa: E731
+        print(f"   paired screen counts, stimulus minus blank: positives {side(d.expected)}, negatives "
+              f"{side(~d.expected)}; blank readout spikes per seed {d.groupby('seed').blank.first().tolist()}")  # fmt: skip
     for note in notes:
         print(f"   {note}")
     for row in table[table.kind == "reported"].itertuples():
@@ -903,6 +927,7 @@ def main() -> None:
     ap.add_argument("--seed0", type=int, default=0, help="the first seed; a verification starts past a fit's")
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
+    ap.add_argument("--step", type=float, default=0.25, help="the fit's first step, a share of each knob's range")
     ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
     ap.add_argument("--olfaction", type=int, default=0, metavar="EVALUATIONS",
                     help="add the lobe's knobs to --model at --x and fit them on the lobe's read alone")
@@ -942,7 +967,7 @@ def main() -> None:
             if a.probe and model.knobs:
                 diagnose(bench, model, start, probe(bench, model, start[1]))
             if a.fit and model.knobs:
-                best, *reading = fit(bench, model, start, a.fit)
+                best, *reading = fit(bench, model, start, a.fit, scale=a.step)
                 diagnose(bench, best, tuple(reading))
 
 

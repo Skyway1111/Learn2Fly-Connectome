@@ -154,6 +154,11 @@ repair, decide whether that matched arm, rather than v630's published calls, is 
 The reference on his graph is not run. The repair proceeds through [the solver](research/validation/solver.md) and the
 ranked [candidate mechanisms](research/validation/mechanisms.md), tonic gating first.
 
+State, 2026-11-04 ([solver](research/validation/solver.md#the-three-seed-trap)). The best identity is
+the damped male-specific core with lowered SEZ cholinergic thresholds and their depression. It
+reads 0.821 on its fit seeds and 0.808 on fresh ones under paired calls, with every gate row held.
+Marge, phantom, tentacular and usnea stay silent, and kitty, puddle and trumpet fire.
+
 ### After 24, concurrently
 
 Steps 25 to 27 and the mushroom-body track run beside one another. Each keeps its own gate, and
