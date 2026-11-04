@@ -94,3 +94,31 @@ latch-free candidate).
   A stronger Clavicle output lowers MN9's sugar response, raises weak sugar's, and worsens
   Clavicle's own silencing margin: its added output recruits inhibition faster than excitation.
   The gain is rejected.
+
+**Weaker Clavicle output** (`clavicle-gain-down.log`). Astra's prediction: a weaker Clavicle output
+would recruit less inhibition, raise S, and widen 0.8S − C with C unchanged.
+
+| Gain | S Hz | C Hz (blocks) | B/S | Failing seed-rows of 54 | Of them bitter, Clavicle |
+|---|---:|---|---:|---:|---|
+| 1 | 18.8 to 19.6 | 11.77, 11.87, 10.91 | 0.35 to 0.39 | 2 | 1, 1 |
+| 0.9 | 19.6 to 19.9 | the same | 0.40 to 0.42 | 10 | 8, 1 |
+| 0.75 | 19.9 to 20.2 | the same | 0.55 to 0.59 | 42 | 40, 0 |
+
+The silenced arm is unchanged, and S and Clavicle's margin rise as predicted; at 0.75 Clavicle
+holds on every seed. Bitter's suppression collapses instead. Clavicle's route is the one Scapula
+suppresses, and weakening it moves sugar's drive into routes bitter does not reach. Clavicle's
+call and bitter's margin trade through the same pathway at this operating point. This direction
+stops.
+
+**Where step 24 stands.**
+- **The best identity** (the latch-free candidate, descending threshold 11.11, MN9 drive 17.25)
+  fails strict acceptance: 2 seed-rows in the 54-seed development comparison, and one Clavicle call
+  on the canonical scorecard (−0.18 Hz).
+- **Its search's gains sat on its own blocks,** so the pooled result is not independent evidence of
+  robustness.
+- **Holding:** the gate but `odour_pn_inside`, the screen (0.829), grooming, Ir94e, `prop.ba` and
+  `prop.rho`.
+- **Open:** the required circuit's mismatch, with MN9's sugar drive resting on Clavicle and
+  Roundup. Confirmation is unread.
+- **The tests so far** were often one direction or a limited range. They are negative evidence
+  about those interventions, not an exhaustion of causes.
