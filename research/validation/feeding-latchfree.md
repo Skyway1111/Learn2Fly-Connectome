@@ -262,3 +262,29 @@ weakest Rattle seeds of 87 to 104).
 - **So** the pair is not a memory of its onset. Its sustained firing tracks continuing external
   input, which differs between conditions only through scattered, sign-variable differences, and
   its recurrence amplifies them. The onset-history hypothesis is rejected for these seeds.
+
+**The pair's response map, and its live test** (`pair-map.log`, `gng117-drive-live.log`).
+- **The map** (replay, six seeds, the pair's spikes 400 to 800 ms; settings, perturbations and
+  metrics fixed before reading):
+
+  | Reciprocal edges | Drive | Spikes | Jitter, 90th pct | ±5% strength, 90th pct | Clavicle effect | Rattle effect |
+  |---:|---:|---:|---:|---:|---:|---:|
+  | ×0 | 0 | 1.5 | 0 | 1.0 | 1.5 | −0.7 |
+  | ×1 (current) | 0 | 12.3 | 0 | 9.7 | 12.3 | −6.3 |
+  | ×0.75 | 0 | 12.5 | 2.8 | 11.0 | 12.5 | −0.2 |
+  | ×1 | +1 mV | 33.5 | 1.0 | 2.0 | 11.5 | +0.8 |
+
+  - Recurrence is necessary for the pair's sustained firing.
+  - ±1 ms jitter barely matters, while ±5% external strength switches the current pair by up to
+    about 10 spikes: a threshold switch on input strength.
+  - +1 mV of tonic drive looked like a Pareto improvement in replay.
+- **Live, with external input free:**
+
+  | GNG117 drive | Bitter failing seeds of 54 | Clavicle failing | Other misses | Clavicle-silenced MN9 |
+  |---|---:|---:|---|---|
+  | +0.5 mV | 25 | 1 | `loom_mn9` on one block | 11.2 to 11.4 Hz |
+  | +1 mV | 0 | 20 | `heldout.screen` on every block, `loom_mn9` | 13.8 to 14.8 Hz |
+
+  With Clavicle silenced, the more excitable pair sustains on the live network's input, so
+  Clavicle's effect shrinks. The replay held the pair's input fixed; live, the network's response
+  to the pair feeds back. The replay candidate does not survive.
