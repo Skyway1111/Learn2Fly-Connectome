@@ -97,3 +97,36 @@ the sender's dynamic resource.
 - **Reading:** the depression supplies gain for brief, weak input and compression for sustained,
   strong input. A rate-independent factor cannot match both, so the next form must keep transmission
   high at onset and less compressive at sugar's sustained rates.
+
+**The recovery scan** (`tau-scan.log`; Astra's design, replay with recorded histories). Arms on the
+20 premotors' resources, their only edges in the replay being onto MN9:
+- the dynamic (345 ms) and fixed-factor references;
+- recovery τ of 150, 75 and 35 ms, unscaled (rested efficacy 1);
+- each τ matched: one efficacy scale on those edges, so intact sugar's synapse-weighted resource
+  over 250 to 800 ms equals the dynamic arm's, frozen across conditions.
+
+Every arm read all 17 histories: sugar, the required panel, weak sugar, G2N-1's screen activation
+with its blank, sugar + bitter, both Ir94e doses and the return trial.
+
+| Original model | Dynamic | Fixed | 150 | 150 matched | 75 | 75 matched | 35 | 35 matched |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Scale | 1 | 1 | 1 | 0.63 | 1 | 0.45 | 1 | 0.35 |
+| Onset / late transmission (×1000) | 4.7 / 3.4 | 2.7 / 3.2 | 5.1 / 6.0 | 3.2 / 3.8 | 5.6 / 8.4 | 2.5 / 3.8 | 6.4 / 10.7 | 2.2 / 3.7 |
+| S | 21.4 | 21.9 | 32.4 | 22.6 | 41.7 | 22.5 | 50.8 | 21.9 |
+| Weak | 9.2 | 6.4 | 9.9 | 8.7 | 10.8 | 7.9 | 11.9 | 7.1 |
+| B/S | 0.37 | 0.30 | 0.40 | 0.30 | 0.42 | 0.25 | 0.44 | 0.27 |
+| G2N-1 activation called, of 18 | 18 | 10 | 18 | 18 | 18 | 18 | 18 | 13 |
+| G2N-1, FMIn effect | −0.3, +0.4 | +0.3, +0.5 | +1.3, +1.0 | +0.6, +0.7 | +1.1, +1.3 | +0.9, +0.6 | +1.4, +1.4 | +0.3, +0.6 |
+| Clavicle, Roundup effect | +8.6, +10.4 | +11.6, +13.7 | +13.6, +18.4 | +10.8, +14.1 | +17.8, +25.1 | +10.9, +15.3 | +23.2, +29.1 | +11.3, +14.8 |
+
+- No arm calls a missed type required on more than one seed, in either model. Rattle and Zorro
+  stay negative.
+- **Unscaled,** faster recovery mostly adds drive: S more than doubles at 35 ms and the hubs grow.
+  With G2N-1 undepressed, bitter's margin fails on 17 or 18 seeds at every τ of 150 ms or less.
+- **Matched,** it keeps more onset than the fixed factors. G2N-1's activation stays called on 18 of
+  18 at 150 and 75 ms, and B/S improves to 0.25 to 0.30. The missed types' silencing effects stay at
+  +0.3 to +0.9.
+- **Reading:** with the premotor trains held, output-stage kinetics are a second-order lever. The
+  missed types do not produce enough premotor rate contrast for any tested transmission law to carry
+  a fifth of MN9's response. The one live rescue (G2N-1 undepressed, fixed stage: required on 4
+  seeds) needed G2N-1's own transmission and the network's feedback as well.
