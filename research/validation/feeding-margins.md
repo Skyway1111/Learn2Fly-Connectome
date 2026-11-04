@@ -349,3 +349,20 @@ from α 0.5, with the Clavicle surrogate and development margins).
   selection rather than a feeding mechanism. Earlier fits' trades between blocks are at least
   partly this. α 0.5's six passing blocks are partly selection too: α was chosen on 87 to 122, and
   123 to 140 checked it once.
+
+**A staged robust search** (`robust-search.log`, an ad hoc script).
+- **The margins:** signed rate margins per seed (bitter 0.5S − B, dose 0.9S − W, Clavicle 0.8S − C,
+  Ir94e weak 0.5W − Iw, Ir94e strong Is − 0.5S), on scales fixed at the start (seed SD, floor 1 Hz).
+- **The objective, in order:** no regression elsewhere, fewer violations, a higher worst-row
+  (mean − 2 SD) / scale.
+- **The transfer check:** a move proposed on seeds 87 to 104 had to beat the incumbent, read on
+  the same block, on 105 to 122.
+- **Frozen:** LN drive and sweet efficacy.
+
+From α 0.5, seven moves improved block A, and each worsened block B, five of them by adding true
+violations. None was kept. No small knob step near α 0.5 transfers between blocks, so the margins
+there are noise-limited for these knobs.
+
+α 0.5 fails on 3 of 54 development seeds (`confirmation-odds.log`). Treating seeds as independent,
+that gives an 18-seed confirmation about a one-in-three chance on these rows alone, before
+required, the screen and the scorecard. Reading the confirmation seeds now would be a lottery.
