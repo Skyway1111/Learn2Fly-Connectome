@@ -40,3 +40,22 @@ GNG117 drive 0; seeds 87 to 104; median silenced/control MN9 ratio, seeds called
 - **Reading:** the model's sugar drive fails to reach most of MN9's premotor population. Whether
   those premotors lack gustatory input, sit far from threshold (DNge cells carry the fitted +11 mV
   descending threshold) or are inhibited is read next.
+
+**Why most premotors stay silent** (`premotor-recruitment.log`; `feeding-pair`, sugar 50 Hz, seeds 87
+to 104; each of the 20 excitatory premotor cells; distances to threshold over 250 to 800 ms).
+
+| Group | Rest gap | Under sugar | Input from the second-order sugar types | What sets it |
+|---|---:|---|---|---|
+| central GNG premotors (GNG108, 120, 117, 234, 513, 134, 159, 537) | 0.9 mV | 10 to 36 Hz; 99th percentile within 0.1 to 0.6 mV | often none: GNG234 +1, GNG117 0, GNG513 +1, yet 10 to 17 Hz | knobs: premotor drive +8.44, premotor threshold −4, central drive, SEZ threshold −1.5 |
+| DNge premotors (DNge062 ×2, DNge080 ×2, DNge059) | 17.2 mV | 0 Hz; 99th percentile 4 to 7 mV short | DNge059 +226, DNge080 +93 and +95, DNge062 +67 and +51 | the descending threshold +11.1 mV; inhibition −1,000 to −5,000 synapses |
+
+- **The fitted operating point:** a few central premotors held just below threshold by tonic knobs,
+  firing under sugar largely through their own recurrence (the GNG117 pair, GNG234). Their direct
+  gustatory input is small.
+- The premotors that do receive second-order input, the DNge cells, are held off by the
+  descending threshold. The second-order neurons' outputs sit under the SEZ depression.
+- **Reading:** the fit compensated for weak relay transmission by making a few premotors tonically
+  excitable. That architecture is hub-dependent and has no redundancy; the fly's appears to recruit
+  many premotors from strong second-order input (hypothesis).
+- GNG654, a sensory-class cell, crosses threshold at its 99th percentile without spiking; noted,
+  not investigated.
