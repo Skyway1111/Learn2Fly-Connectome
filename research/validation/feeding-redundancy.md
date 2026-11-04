@@ -29,7 +29,7 @@ GNG117 drive 0; seeds 87 to 104; median silenced/control MN9 ratio, seeds called
 | GNG234 (362) | 0.80 (11) | 0.80 (9) |
 | DNge080 (219), GNG654 (153), DNge059, GNG142, smaller | 0.95 to 1.05 (0 to 3) | 0.97 to 1.06 (0 to 3) |
 
-- **No redundancy at the premotor layer:** MN9's sugar drive rests on about four premotors. The
+- **Concentrated functional dependence at the premotor layer** (some redundancy remains): MN9's sugar drive rests on about four premotors. The
   largest anatomical premotor, DNge062 (about a fifth of the excitatory premotor synapses onto
   MN9), contributes nothing, as do DNge080, GNG654 and others.
 - **Concentration dependence, partly the fly's way:**
@@ -57,5 +57,26 @@ to 104; each of the 20 excitatory premotor cells; distances to threshold over 25
 - **Reading:** the fit compensated for weak relay transmission by making a few premotors tonically
   excitable. That architecture is hub-dependent and has no redundancy; the fly's appears to recruit
   many premotors from strong second-order input (hypothesis).
-- GNG654, a sensory-class cell, crosses threshold at its 99th percentile without spiking; noted,
-  not investigated.
+- GNG654 crosses threshold at its 99th percentile without spiking: it is a forced sensory terminal
+  (`unknown_sensory`), which by design cannot spike intrinsically. A boundary assumption, not a
+  circuit finding (Astra).
+
+**The preparation states** (Shiu, Sterne et al. 2022; observation). The fly's assays come from
+different states, and the model reads them all at one operating point.
+
+| Assay | State |
+|---|---|
+| required (Fig 1E) | food-deprived: "wet-starved with 0.4 mM retinal in water for 24 hr" |
+| activation, second- and third-order (Figs 1D, 2D) | not stated |
+| the screen ([held-out](heldout.md)) | 48 h on retinal food, no stated deprivation |
+| Ir94e | water-satiated |
+
+- Hunger raises extension to activating the sugar GRNs, G2N-1 and Clavicle (Fig 4C, D). MN9 and the
+  other tested classes are unchanged: MN9 "elicited the same proboscis extension rate in
+  food-deprived and fed flies".
+- The authors conclude that "sensory neurons increase detection sensitivity and second-order
+  neurons amplify pathway activation". The direction is sourced; no magnitude is.
+- **Reading:** the required labels come from a hungry state that amplifies the G2N-1 and Clavicle
+  pathways. G2N-1 is the one required miss this model adds ([the required circuit](feeding-required.md)).
+  The labels may need the state they were measured in, not one fixed operating point (Astra's
+  alternative to a missing stabilizer). A sourced direction does not license a free gain.
