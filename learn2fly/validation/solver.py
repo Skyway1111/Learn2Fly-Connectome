@@ -197,6 +197,7 @@ REST = {
     "outputs": (("superclass", tuple(operating.OUTPUT)), (0.0, reflexes.RETURN_HZ)),
     "MN9": (("type", ("MN9",)), (0.0, reflexes.RETURN_HZ)),  # read in the screen's paired blank
 }
+POOLED = ("MN9",)  # rest rows read as one rate over every seed's window, not seed by seed
 TRIAL_NAMES = ("rest", "sugar", "sugar and bitter", "bitter", "weak sugar", "loom", "quiet", "odour")
 SETTLE_MS = 1.0  # the session's first run: its baseline, then this much trial
 
@@ -467,6 +468,12 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
     out += r.lobe
     for name, (_, (lo, hi)) in REST.items() if r.rest else ():
         v = np.array(r.rest[name])
+        if name in POOLED:  # a rate over every seed's blank: a short window's rare event is no rate
+            se = v.std(ddof=1) / np.sqrt(v.size) if v.size > 1 else np.nan
+            out.append((f"rest.{name}", "rest", float(v.mean()), lo, hi, bool(lo <= v.mean() <= hi),
+                        _outside(float(v.mean()), lo, hi), f"pooled over {v.size} blanks, SE {se:.2f} Hz; any spike "
+                        f"on {int((v > 0).sum())}; bound inherited from the outputs, no MN9 recording"))  # fmt: skip
+            continue
         kind = "lobe" if name in ("ALPN", "ALLN") else "rest"  # the lobe's resting state is its subproblem
         out.append((f"rest.{name}", kind, float(np.median(v)), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
                     float(np.mean([_outside(x, lo, hi) for x in v])), "recorded rest, solver.REST"))  # fmt: skip

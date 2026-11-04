@@ -144,3 +144,41 @@ reads on noisy seeds 12, 17, 19, 26, 33 and 34 and quiet seeds 13, 14, 24 and 25
 Hypothesis: the volleys are the sugar pathway's own gain acting on measured receptor noise, the
 gain the weak positives and `weak_mn9` need. Separating them needs integration that tells two to
 four coincident receptor spikes from sustained drive. An internal premotor threshold does not.
+
+**Necessity, assumptions and the relay's integration** (`volley-necessity.log`, `spont-bracket.log`,
+`relay-kernels.log`, `relay-network.log`).
+- **Necessity:** removing only the 5 to 9 traced receptor spikes from the same raster abolishes
+  each volley on seeds 12, 19, 33 and 34.
+- **Rates:** Dweck and Carlson measured labellar bitter neurons at 0.7 to 1.6 Hz. `lif.SPONTANEOUS`
+  extends 1.5 Hz to every gustatory cell (1,428: leg 743, wing 385, labellar 165, tarsal 60,
+  pharyngeal 48). That extension is an assumption, and so is the labellar sugar rate.
+  - The bracket (`@spont`, non-labellar types at 1.5, 0.5 and 0 Hz) is a diagnostic, not a value.
+  - At 0, seeds 12 to 35 hold every feeding row but Ir94e.
+- **`rest.MN9` is pooled** (corrected after the result, Astra): one rate over every seed's blank,
+  reported with its SE and the blanks with any spike. The every-seed form demanded zero spikes in
+  each 500 ms window. Its 0.5 Hz bound is inherited from the outputs; no MN9 rest recording exists.
+- **The relay alone** (GNG232 under the kernel's own update, rest conductances fixed from the
+  network):
+
+  | Excitation | Traced bursts fire | 20 Hz sugar | Latency | 100 Hz sugar |
+  |---|---:|---:|---:|---:|
+  | 5 ms (model) | 50% | 64 Hz | 17 ms | 186 Hz |
+  | 20 ms, equal area | 0% | 64 Hz | 28 ms | 179 Hz |
+  | 20 ms fast, weakened to the same burst peak | 0% | 42 Hz | 26 ms | 151 Hz |
+  | 40 ms, equal area | 0% | 62 Hz | 41 ms | 178 Hz |
+
+  Slower equal-area excitation removes the coincidences and keeps sustained sugar. Weakening the
+  gain alone loses a third of it.
+- **In the network** (`matched.spec`'s `@relay=TAU`): the 424 cells taking 20% or more of their
+  input synapses from gustatory receptors integrate excitation at TAU, at equal area, with their
+  inhibition unchanged. The ridge point is unfitted.
+
+  | Excitation | Seeds | Blanks firing MN9 | Screen | Rows holding | Misses |
+  |---|---|---:|---|---:|---|
+  | 20 ms | 12 to 23 | 0 of 12 | holds | 115 | `bitter_margin`, Ir94e |
+  | 20 ms | 24 to 35 | 0 of 12 | holds | 115 | `bitter_margin`, `dose_margin`, Ir94e |
+  | 40 ms | 12 to 23 | 0 of 12 | holds | 117 | `bitter_margin` |
+  | 40 ms | 24 to 35 | 0 of 12 | holds | 116 | `bitter_margin`, Ir94e |
+
+  This is a hypothesis with a capability result. A gustatory relay's receptor decay has no
+  recording here.

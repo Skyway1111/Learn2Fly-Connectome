@@ -443,13 +443,32 @@ def premotor(g: connectome.Connectome, factor: float) -> connectome.Connectome:
     return connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
 
 
+RELAY_SHARE = 0.2  # a first gustatory relay takes this share of its input synapses from receptors
+
+
+def relayed(g: connectome.Connectome, p: lif.Params, tau: float) -> connectome.Connectome:
+    """`g` whose first gustatory relays integrate excitation with decay `tau` ms at equal area
+    per event: their excitatory weights scaled by p.tau_s / tau, their inhibition's decay kept.
+    Sets lif's TAU_S and TAU_I rows, which `arm` restores."""
+    n = g.neurons
+    gus = (n["class"].astype(str) == "gustatory").to_numpy()
+    share = np.bincount(g.post, weights=np.where(gus[g.pre], np.abs(g.weight), 0.0), minlength=g.n)
+    relay = (share >= RELAY_SHARE * np.maximum(g.in_synapses, 1)) & ~gus
+    lif.TAU_S = {**lif.TAU_S, ("gustatory_relay", True): tau}
+    lif.TAU_I = {**lif.TAU_I, ("gustatory_relay", True): p.tau_s}
+    weight = np.where(relay[g.post] & (g.weight > 0), g.weight * p.tau_s / tau, g.weight).astype(np.float32)
+    return connectome.Connectome(g.ptr, g.post, weight, n.assign(gustatory_relay=relay), g.in_synapses,
+                                 g.modulatory)  # fmt: skip
+
+
 @contextlib.contextmanager
 def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Connectome, lif.Params]]:
     """An arm by name: "ref-size@th=13" is the reference without its size rule at 13 mV above
     rest, "his+threshold" his recipe with the reference's threshold. @inh sets `inh_ratio`, @alpha
     R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)), @adapt `adapted`'s a, @excite=T1+T2 lets those
     modulatory types transmit as fast synapses at their sign, @premotor=F scales the excitation among
-    MN9's excitatory premotor cells, @axon=inh (or both) scales each such
+    MN9's excitatory premotor cells, @spont=REGEX:HZ sets matching gustatory types' spontaneous rate,
+    @relay=TAU slows the first gustatory relays' excitation at equal area, @axon=inh (or both) scales each such
     contact onto a PN by its antennal-lobe share (`build_pn_roi`), the point neuron's stand-in for
     axonal inputs that do not reach the spike initiation zone. Records cap at ARM_CAP."""
     base, *opts = text.split("@")
@@ -458,7 +477,7 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: (v if k in ("excite", "axon", "damp") else float(v)) for k, v in (o.split("=") for o in opts)}
+    opt = {k: (v if k in ("excite", "axon", "damp", "spont") else float(v)) for k, v in (o.split("=") for o in opts)}
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
     parallel.PRECISION = "f32" if "conductance" in feats else "f64"
@@ -484,8 +503,17 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
                 weight = np.where(inner, g.weight * float(factor), g.weight).astype(np.float32)
                 g = connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
+            if "spont" in opt:  # REGEX:HZ, the spontaneous rate of the matching gustatory types
+                pattern, hz = opt["spont"].rsplit(":", 1)
+                n = g.neurons
+                hit = (n["class"].astype(str) == "gustatory") & n.type.fillna("").astype(str).str.fullmatch(pattern)
+                own = n["spontaneous_hz"] if "spontaneous_hz" in n else np.nan
+                n = n.assign(spontaneous_hz=np.where(hit, float(hz), own))
+                g = connectome.Connectome(g.ptr, g.post, g.weight, n, g.in_synapses, g.modulatory)
             if "premotor" in opt:  # FACTOR on the excitation among MN9's excitatory premotor cells
                 g = premotor(g, opt["premotor"])
+            if "relay" in opt:  # TAU: the first gustatory relays' excitation decays in TAU ms, equal area
+                g = relayed(g, p, opt["relay"])
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             yield g, p
