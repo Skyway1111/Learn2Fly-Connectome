@@ -314,6 +314,7 @@ class Reading:
     rest: dict[str, list[float]] = dataclasses.field(default_factory=dict)  # REST family -> Hz per seed
     rest_hz: np.ndarray | None = None  # per cell, mean over seeds, for reachability
     failure: str | None = None  # the ignition that stopped the read
+    silenced: dict[str, list[tuple[float, float]]] = dataclasses.field(default_factory=dict)  # type -> (control, silenced) MN9 Hz per seed
     lobe: list[tuple] = dataclasses.field(default_factory=list)  # `matched_rows`
     stages: dict[str, float] = dataclasses.field(default_factory=dict)  # wall seconds per stage
 
@@ -366,6 +367,15 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
     drive = encoders.direct_drive_mv(g, p, list(jobs[TRIAL_NAMES.index("loom")].stimuli), bench.ipsi)
     out.gate = [reflexes.numbers(g, p, [runs[i][k] for i in range(len(jobs))], drive)
                 for k in range(bench.seeds)]  # fmt: skip
+    mn9 = g.select(reflexes.MN9)
+    for name in SILENCED:  # required's paired read: the gate's sugar trial against the type silenced
+        cells = g.select(list(heldout.load().set_index("condition").types[name]))
+        quiet = session.Session(g.silenced(cells), p, bench.seed_list)
+        quiet.run(SETTLE_MS)
+        t0 = quiet.t_ms  # the trial's time zero on the session's clock, as `matched.branches` shifts it
+        sil = quiet.run(jobs[1].duration_ms, tuple(jobs[1].stimuli))
+        out.silenced[name] = [(runs[1][k].rate(mn9, 250, 800), sil[k].rate(mn9, t0 + 250, t0 + 800))
+                              for k in range(bench.seeds)]  # fmt: skip
     rest = runs[0]
     out.rest_hz = np.mean([np.bincount(s.neuron[(s.t_ms >= 0) & (s.t_ms < 500)], minlength=g.n) * 2.0
                            for s in rest], 0)  # fmt: skip
@@ -471,6 +481,10 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
         out.append((f"gate.{key}", "gate", float(np.median(v)), lo, hi, bool(inside.all()),
                     float(np.mean([_outside(x, lo, hi) for x in v])), f"reflexes.CHECKS: {label}"))  # fmt: skip
     out += r.lobe
+    for name, pairs in r.silenced.items():  # required's surrogate: 0.8 x control - silenced, every seed
+        m = np.array([0.8 * c_ - s_ for c_, s_ in pairs]) - MARGIN.get(f"required_{name}", 0.0)
+        out.append((f"required.{name}", "gate", float(np.median(m)), 0.0, np.inf, bool((m >= 0).all()),
+                    float(np.mean([_outside(x, 0.0, np.inf) for x in m])), f"development surrogate: 0.8 x sugar MN9 - with {name} silenced, Hz"))  # fmt: skip
     for name, (_, (lo, hi)) in REST.items() if r.rest else ():
         v = np.array(r.rest[name])
         if name in POOLED:  # a rate over every seed's blank: a short window's rare event is no rate
@@ -717,6 +731,7 @@ MATCHED_ODOUR = "ethyl butyrate"
 # stay reported and no longer count toward a pass.
 REPORTED = ("gate.odour_pn_inside", "gate.odour_pn_rms")
 MARGIN: dict[str, float] = {}  # gate key -> Hz on its lower bound, or "ir94e" -> ratio past its cut, fits only
+SILENCED: list[str] = []  # required types read paired in development fits (--silenced), e.g. Clavicle
 RUNAWAY = 0.25  # the share of the screen's negatives firing MN9 on one seed that marks a local runaway
 OPEN: set[str] = set()  # row kinds declared open subproblems: reported, out of the loss and the tally
 
@@ -950,6 +965,7 @@ def main() -> None:
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
     ap.add_argument("--step", type=float, default=0.25, help="the fit's first step, a share of each knob's range")
     ap.add_argument("--freeze", default="", help="knob indices the fit holds, comma-separated")
+    ap.add_argument("--silenced", nargs="*", default=[], help="development: required types read paired, e.g. Clavicle")
     ap.add_argument("--margin", nargs="*", default=[], metavar="KEY=HZ",
                     help="development fits only: raise these gate rows' lower bounds, e.g. bitter_margin=1")
     ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
@@ -965,6 +981,7 @@ def main() -> None:
     pd.set_option("display.width", 250)
     OPEN.update(a.open)
     MARGIN.update({k: float(v) for k, v in (m.split("=") for m in a.margin)})
+    SILENCED.extend(a.silenced)
     c = connectome.load()
     if a.gating:
         with Bench(c, "ref", a.seeds) as bench:
