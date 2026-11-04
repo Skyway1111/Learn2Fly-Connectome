@@ -253,3 +253,21 @@ to 113 it misses Ir94e (0.861). Through the scorecard it loses `bitter_margin` o
 The step-24 identity remains the 42-to-59 fit at 40 ms. `bitter_margin`, `dose_margin` and Ir94e
 + 20 Hz rest on margins of about one spike, because bitter and Ir94e cut sugar's MN9 response by
 only about half. Widening those margins needs a mechanism, not another fit.
+
+**Where step 24 stands, and the next test.**
+- **The contract's scorecard on seeds 0 to 5** is a regression check. The contract also requires
+  every row to hold on seeds no fit has seen (Astra).
+- **On the fixed fresh set 78 to 95**, the frozen identity misses `bitter_margin`, `dose_margin`
+  and Ir94e + 20 Hz, each by about one spike. Refitting on each failed set and reading a new one
+  overstates robustness, so it stops here.
+- **The next test, with no optimizer.** Read sugar at 20 and 100 Hz, sugar with bitter, and sugar
+  with Ir94e, and trace where the model's suppression first appears.
+  - **The presynaptic candidate:** 6,401 of LB3 terminals' 11,690 input synapses are GABAergic,
+    and a forced terminal's inputs now have no effect on release. Chu et al. 2014 report GABA_B
+    presynaptic inhibition of sweet receptors recruited by sweet and bitter alike.
+  - **Its arm:** gustatory rows in `PRESYNAPTIC` and on the slow route, with their constants
+    declared rather than taken from the olfactory calibration.
+  - **Its control:** a replay of sugar-alone terminal inhibition during the mixture. It separates
+    cross-channel suppression from feedback gain control.
+- **Unresolved, and open to Matthew:** the acceptance rule. Either one strict fixed fresh set, or a
+  probabilistic criterion with a declared failure probability and enough trials to estimate it.

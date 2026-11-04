@@ -158,8 +158,9 @@ State, 2026-11-04 ([feeding fit](research/validation/feeding.md)). The best iden
 equal-area excitation at the first gustatory relays (`@relay=20`) to the damped male-specific core,
 lowered SEZ cholinergic thresholds and their depression. On new seeds 60 to 77 it holds every gate,
 rest and aggregate row the solver reads: screen and Ir94e at or above Shiu's MaleCNS model, no
-receptor-driven MN9 volleys. Still unread: required, propagation and pharmacology through the
-scorecard, which needs a bridge from a solver identity.
+receptor-driven MN9 volleys. With 40 ms relays it passes the contract's scorecard on seeds 0 to 5
+(`solver --scorecard`). On the fixed fresh seeds 78 to 95, `bitter_margin`, `dose_margin` and Ir94e +
+20 Hz miss by about a spike. Next is the presynaptic sweet-terminal test.
 
 ### After 24, concurrently
 
