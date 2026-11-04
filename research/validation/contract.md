@@ -91,16 +91,23 @@ The held-out comparison is Shiu's model on MaleCNS under this set's protocol ove
 Ir94e 1.000. It shares the reference's graph and mapping. Matthew chose it on 2026-11-04 and it is
 fixed. A row must also hold on seeds no fit has seen. Acceptance is strict, also chosen by Matthew:
 - freeze one identity;
-- read it once on the fixed confirmation seeds 200 to 217, every-seed rules unchanged;
+- read it once on the reserved confirmation seeds, every-seed rules unchanged;
 - report any failure.
 
-Those seeds are never fitted or inspected beforehand. A failed confirmation sends work back to
-development and does not choose the next set.
+Reserved seeds are never fitted or inspected beforehand. A failed confirmation sends work back to
+development and spends its seeds: if they later inform development, they are development seeds.
 
-Before confirmation, one frozen identity must pass the canonical scorecard's step-24 rows and the
-designated complete development check, under the true bounds. Passing permits confirmation; it
-does not guarantee it. No replacement check block is chosen until one passes. Calls are paired with a blank run on the
-same seed ([held-out](heldout.md)).
+| Attempt | Seeds | Identity | Outcome |
+|---|---|---|---|
+| 1 | 200 to 217 | `feeding-pair`, GNG117 +0.125 mV ([the GNG117 pair](feeding-pair.md#where-step-24-stands)) | failed: `bitter_margin` on 1 seed, `heldout.required` 0.407 |
+| 2 | 900000 to 900017, reserved 2026-11-04 before the next search; no experiment had used them | | unread |
+
+Before confirmation, one frozen identity must pass readiness under the true bounds: the canonical
+scorecard's step-24 rows on seeds 0 to 5 and on each development block 87 to 104, 105 to 122 and
+123 to 140. Each block carries the full required panel per seed: control and silenced counts,
+margins and calls for every type, the non-required ones included. Passing permits confirmation; it
+does not guarantee it. A search may screen with a cheaper subset, never promote on one. Calls are
+paired with a blank run on the same seed ([held-out](heldout.md)).
 
 His published v630 column (`heldout.shiu`) is reported beside it:
 - **Screen 0.829:** either MN9 at 50 Hz.

@@ -160,9 +160,10 @@ readiness rule and failed its one confirmation read on seeds 200 to 217:
 - `bitter_margin` misses on one seed by 0.45 Hz;
 - `heldout.required` reads 0.407 against 0.417, from one false Phantom call.
 
-Every other step-24 row held. `heldout.required` ties Shiu's MaleCNS model call for call, so it has
-no slack until the model calls some missed required types right. Work is back in development, and
-no next confirmation set is chosen.
+Every other step-24 row held. `heldout.required` ties Shiu's MaleCNS model call for call, so one
+extra wrong call fails it. Work is back in development on the required circuit's causal account.
+Readiness now includes the full required panel per seed on every development block, and attempt 2's
+seeds are reserved ([contract](research/validation/contract.md#verdicts)).
 
 ### After 24, concurrently
 

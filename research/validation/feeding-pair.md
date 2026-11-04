@@ -1,8 +1,8 @@
 # The GNG117 pair
 
 The pair behind the latch-free candidate's tails, after [the latch-free feeding model](feeding-latchfree.md).
-Logs are in `data/solver/`. Every seed here is a development seed; the confirmation seeds 200 to 217 stay
-unread ([contract](contract.md#verdicts)).
+Logs are in `data/solver/`. Every seed here is a development seed except the confirmation read
+recorded below; reserved seeds are listed in the [contract](contract.md#verdicts).
 
 **The GNG117 pair as the object.** The pair's fragile sustain sits behind Clavicle's tails and part
 of Rattle's net suppression. The investigation, agreed with Astra:

@@ -1,8 +1,8 @@
 # The latch-free feeding model
 
 Step 24's feeding identity rebuilt without the GNG234-AN08B113 latch, after [the feeding search](feeding-search.md).
-Logs are in `data/solver/`. Every seed here is a development seed; the confirmation seeds 200 to 217 stay
-unread ([contract](contract.md#verdicts)).
+Logs are in `data/solver/`. Every seed here is a development seed; reserved confirmation seeds
+are listed in the [contract](contract.md#verdicts).
 
 **Rebuilding without the latch** (Matthew's choice; `latchfree-grid.log`,
 `latchfree-mn9-refine.log`). The arm adds `@scale=AN08B113>AN08B113:0.75`, which ends the loop's
