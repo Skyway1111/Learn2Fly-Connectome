@@ -202,3 +202,29 @@ read on the same 90 development seeds. Failing seed-rows of 90:
 - **Reading:** removing the offset closes bitter's tails. The remaining failures are Ir94e's
   one-spike margins at low counts: weak 2 against `feeding-pair`'s 1, and strong 1, which is new.
   Not promoted. No drive scan follows.
+
+**The Ir94e failures, paired** (`ir94e-diagnostic.log`; Astra's design). Both models are at GNG117
+drive 0, original output stage against the faster one. The failing seeds come from the solver's
+read. Each control is the next seed in its block passing both margins under both models, fixed
+before any trace. MN9 spikes over 250 to 800 ms:
+
+| Seed | Role | Original: W, I_W, S, I_S | Faster | Δm_W = 0.5ΔW − ΔI_W | Δm_S = ΔI_S − 0.5ΔS |
+|---|---|---|---|---|---|
+| 132 | weak fails | 8, 3, 17, 12 | 2, 2, 20, 15 | −3.0, +1 | +3, −1.5 |
+| 144 | weak fails | 11, 4, 19, 19 | 6, 4, 19, 15 | −2.5, 0 | −4, 0 |
+| 104 | strong fails | 10, 0, 23, 14 | 9, 0, 22, 10 | −0.5, 0 | −4, +0.5 |
+| 87 | control | 10, 2, 21, 16 | 8, 2, 21, 15 | −1.0, 0 | −1, 0 |
+| 133 | control | 13, 2, 19, 13 | 10, 2, 20, 16 | −1.5, 0 | +3, −0.5 |
+| 145 | control | 6, 0, 22, 18 | 6, 2, 23, 18 | 0, −2 | 0, −0.5 |
+
+- The live counts reproduce the solver's margins: one spike is 0.91 Hz.
+- **Weak:** both failures come from the control response W, not from Ir94e's suppression. The same
+  loss of W appears in two controls; the failing seeds started from the smallest margins (1.0 and
+  1.5 spikes). Premotor recruitment under weak sugar changes too (seed 132: 26 premotor spikes to
+  16), so the loss is not transmission alone.
+- **Strong:** seed 104's mixture count falls by 4, but I_S moves by −4 to +3 across the controls,
+  with no distinct pair or inhibitory signature.
+- A delivered-drive column in the log applies the efficacy twice and is not used.
+- **Reading:** the differences are distributed, and no mechanism separates the failing seeds from
+  their controls (Astra's third outcome). The faster stage lowers weak sugar broadly, and the
+  failures fall where the margins were already smallest.
