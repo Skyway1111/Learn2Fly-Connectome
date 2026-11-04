@@ -149,3 +149,26 @@ does.
 - **Open hypothesis:** the fitted +10.5 mV drive on MN9's inhibitory premotors (knob 4, unsourced,
   absent from Shiu's dynamics) changes G2N-1's net effect. Arm C exempted 21 cells, so its
   suppressive G2N-1 is not G2N-1's depression alone, and GNG130 explained little of it.
+
+**G2N-1: depression × inhibitory-premotor drive** (`g2n1-interaction.log`; Astra's six settings).
+G2N-1 (GNG232) is at the current SEZ depression or alone undepressed (static resource 1). Knob 4 is
+at 10.5, 5.25 or 0 mV, everything else frozen; seeds 87 to 104. MN9 sugar spikes; the effect is
+intact minus G2N-1 silenced. Transmitted is the summed resource at G2N-1's spikes over 250 to
+800 ms, reconstructed from its trains.
+
+| G2N-1 | Drive mV | S | Effect | Transmitted | MN9 R gi, intact / silenced | B/S | Bitter, Clavicle violations |
+|---|---:|---:|---:|---:|---|---:|---|
+| depressed | 10.5 | 21.4 | −0.3 | 8.6 | 0.062 / 0.062 | 0.37 | 0, 0 |
+| depressed | 5.25 | 23.4 | +0.1 | 8.6 | 0.023 / 0.024 | 0.35 | 0, 0 |
+| depressed | 0 | 23.4 | −0.3 | 8.7 | 0.021 / 0.021 | 0.38 | 1, 2 |
+| undepressed | 10.5 | 19.7 | −2.1 | 169 | 0.072 / 0.062 | 0.44 | 3, 0 |
+| undepressed | 5.25 | 21.6 | −1.8 | 169 | 0.035 / 0.024 | 0.40 | 2, 0 |
+| undepressed | 0 | 22.2 | −1.5 | 169 | 0.030 / 0.021 | 0.42 | 4, 1 |
+
+- No setting calls G2N-1 required on any seed (median ratio 0.98 to 1.12). No blank fired.
+- **Undepressed,** G2N-1 transmits about 20 times more and turns net suppressive, adding about 0.01
+  of R gi onto MN9 with R ge unchanged (0.174 against 0.173).
+- **Lowering the inhibitory drive** cuts MN9's baseline inhibition by two thirds and shrinks
+  G2N-1's suppression only from −2.1 to −1.5. It never reverses it.
+- **The hypothesis fails:** neither factor alone, nor both, restores G2N-1's excitatory effect.
+  Depression hides a suppressive G2N-1, and its excitatory routes do not reach MN9's excitation.
