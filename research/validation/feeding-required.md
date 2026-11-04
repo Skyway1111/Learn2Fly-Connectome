@@ -172,3 +172,29 @@ intact minus G2N-1 silenced. Transmitted is the summed resource at G2N-1's spike
   G2N-1's suppression only from −2.1 to −1.5. It never reverses it.
 - **The hypothesis fails:** neither factor alone, nor both, restores G2N-1's excitatory effect.
   Depression hides a suppressive G2N-1, and its excitatory routes do not reach MN9's excitation.
+
+**Undepressed G2N-1 by output branch** (`g2n1-branches.log`; static resource on G2N-1 alone, knob 4
+at 10.5; MN9 intact 19.7).
+
+| Arm | MN9 | GNG108 (Roundup) Hz | MN9 R ge | MN9 R gi |
+|---|---:|---:|---:|---:|
+| intact | 19.7 | 52.8 | 0.174 | 0.072 |
+| excitatory branch cut | 19.5 | 29.5 | 0.169 | 0.067 |
+| inhibitory branch cut | 21.8 | 53.3 | 0.186 | 0.066 |
+| silenced | 21.7 | 30.2 | 0.173 | 0.062 |
+
+- G2N-1's excitation reaches MN9's strongest excitatory premotor, almost doubling GNG108's rate,
+  and moves MN9 by 0.2 spikes. Cutting it onto GNG108 alone gives −1.6 ± 0.6.
+- Its suppression is inhibitory: cutting it onto GNG041 alone (403 synapses) gives +1.9 ± 0.4.
+
+**The premotor asymmetry** (resolved rule table). All 20 of MN9's excitatory premotors, 2,784
+synapses onto MN9, sit under the SEZ cholinergic depression: release 0.388, recovery 345 ms. A
+depressed sender's transmitted rate r / (1 + u r τ) saturates at 1 / (u τ) ≈ 7.5 Hz, so GNG108
+going from 30 to 53 Hz raises its output by about 9%. All 29 inhibitory premotors, 2,813 synapses,
+are undepressed and transmit linearly.
+- **Hypothesis:** the depression's cholinergic, name-prefix scope saturates MN9's excitation and
+  leaves its inhibition linear.
+  - Added drive into a relay with mixed outputs then nets out suppressive.
+  - Silencing a relay rarely drops MN9 by a fifth while the premotors sit above the knee.
+  - Clavicle's undepressed route is the one whose removal takes them below it.
+- The depression is a fitted, unsourced knob ([mechanisms](mechanisms.md)). Untested.
