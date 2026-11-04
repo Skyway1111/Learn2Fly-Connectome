@@ -192,11 +192,11 @@ synapses onto MN9, sit under the SEZ cholinergic depression: release 0.388, reco
 depressed sender's transmitted rate r / (1 + u r τ) saturates at 1 / (u τ) ≈ 7.5 Hz, so GNG108
 going from 30 to 53 Hz raises its output by about 9%. All 29 inhibitory premotors, 2,813 synapses,
 are undepressed and transmit linearly.
-- **Hypothesis:** the depression's cholinergic, name-prefix scope saturates MN9's excitation and
-  leaves its inhibition linear.
+- **Hypothesis:** the depression's cholinergic, name-prefix scope attenuates MN9's excitation and
+  leaves its inhibition's transmission linear given its spike trains.
   - Added drive into a relay with mixed outputs then nets out suppressive.
   - Silencing a relay rarely drops MN9 by a fifth while the premotors sit above the knee.
-  - Clavicle's undepressed route is the one whose removal takes them below it.
+  - Removing Clavicle, itself undepressed, is what takes them below it.
 - The depression is a fitted, unsourced knob ([mechanisms](mechanisms.md)). Untested.
 
 **The output stage, replayed** (`mn9-output-stage-g2n1.log`; Astra's design). MN9 and its 348 senders
@@ -243,7 +243,8 @@ conditions). MN9 effect, intact minus silenced, and seeds called of 18:
   and Zorro's suppression.
 - FMIn's and G2N-1's signals stay near zero, already compressed at their own depressed outputs one
   stage upstream.
-- **Reading:** the SEZ cholinergic depression compresses excitation at two stages in series, the
-  relays' outputs and the premotors' outputs onto MN9. Inhibition and the undepressed ascending
-  Clavicle route pass linearly. Releasing both stages for G2N-1 gives +1.2 spikes (ratio 0.91),
-  still short of the rule.
+- **Reading:** the fitted depression attenuates transmission at the relay and premotor-output stages.
+  In the G2N-1 contrast, removing G2N-1's own depression and replacing the premotor → MN9
+  attenuation with matched fixed factors reveals an excitatory effect. Neither has restored the
+  required call live. The dynamic case also distorts: lower premotor rates transmitted more,
+  through timing and resource history, beyond the mean-field formula.
