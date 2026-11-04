@@ -89,7 +89,13 @@ his model on MaleCNS at the gate's stimuli over six seeds ([matched arms](matche
 The held-out comparison is Shiu's model on MaleCNS under this set's protocol over six seeds
 (`heldout.criterion`, `matched contract`): screen 0.818, required 0.417, grooming 1.000 and
 Ir94e 1.000. It shares the reference's graph and mapping. Matthew chose it on 2026-11-04 and it is
-fixed. A row must also hold on seeds no fit has seen. Calls are paired with a blank run on the
+fixed. A row must also hold on seeds no fit has seen. Acceptance is strict, also chosen by Matthew:
+- freeze one identity;
+- read it once on the fixed confirmation seeds 200 to 217, every-seed rules unchanged;
+- report any failure.
+
+Those seeds are never fitted or inspected beforehand. A failed confirmation sends work back to
+development and does not choose the next set. Calls are paired with a blank run on the
 same seed ([held-out](heldout.md)).
 
 His published v630 column (`heldout.shiu`) is reported beside it:
