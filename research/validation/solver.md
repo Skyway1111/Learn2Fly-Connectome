@@ -112,3 +112,15 @@ The first `explore` probe ran before the ignition fix. It found:
 - central drive raising the PN and LN rests only by breaking the quiet return.
 
 The rerun's record is `data/solver/explore-probe-fit.log`.
+
+## The three-seed trap
+
+A fit on three seeds found the feeding model's best point: MN9's excitatory premotor threshold
+−4.0 mV with depression 0.20, the screen at 0.822. That point sits on a knife edge:
+- at −4.5 mV nearly every negative fires MN9, and at −3.5 mV the positives drop out
+  (`screen-grid.log`);
+- on nine seeds the screen reads 0.746 (0.822, 0.622 and 0.794 per three), because on some seeds
+  the premotor network tips into its everything-fires regime (`best-six-seeds.log`).
+
+So results fitted on three seeds are optimistic at a critical operating point. Fits now run on six
+seeds (`--seeds 6`), and a result counts once seeds the fit never saw confirm it (`--seed0`).

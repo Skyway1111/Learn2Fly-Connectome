@@ -132,6 +132,7 @@ def feeding(bench: Bench) -> Model:
         Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.0, (0.0, 0.8)),
         Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 300.0, (50.0, 1500.0)),
         Knob(f"MN9 excitatory premotor threshold ({excite.size})", "threshold", ids(excite), 0.0, (-15.0, 5.0)),
+        Knob("LN drive", "drive", ("class", "ALLN"), 0.0, (-5.0, 10.0)),  # the lobe's local neurons at rest
     ))  # fmt: skip
 
 
@@ -200,8 +201,9 @@ class Bench:
     """One arm held open across candidates (a context manager, since `matched.spec` holds lif's
     tables): its graph and routing, trials, selections, identity and reachability matrix."""
 
-    def __init__(self, c: connectome.Connectome, arm: str = "ref", seeds: int = 3) -> None:
+    def __init__(self, c: connectome.Connectome, arm: str = "ref", seeds: int = 3, seed0: int = 0) -> None:
         self.arm, self.seeds = arm, seeds
+        self.seed_list = range(seed0, seed0 + seeds)  # a verification reads seeds a fit never saw
         self._spec = matched.spec(c, arm)
 
     def __enter__(self) -> Bench:
@@ -330,7 +332,7 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
     # identity hashes lif's tables, not a graph's own; the knobs name what moved
     out = Reading(bench.identity | {"knobs": model_identity.digest(knobs)})
     lap("build")
-    base = session.Session(g, p, range(bench.seeds))
+    base = session.Session(g, p, bench.seed_list)
     if any(s.censored for s in base.run(SETTLE_MS)):
         out.failure = "ignites while settling"
         lap("settle")
@@ -361,7 +363,7 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
                            for s in rest], 0)  # fmt: skip
     out.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
     odour_ms = bench.trials[TRIAL_NAMES.index("odour")].duration_ms
-    out.lobe = matched_rows(*matched_trial(g, p, bench.seeds, odour_ms))
+    out.lobe = matched_rows(*matched_trial(g, p, bench.seed_list, odour_ms))
     controls = {20: runs[4], 100: runs[1]}  # weak and full sugar, the gate's own trials
     th = lif.rules(g, p)["v_th"][bench.probe]
     rest_p95 = [np.percentile(s.v[:, : round(500 / p.dt)], 95, axis=1) for s in rest]  # per seed
@@ -418,6 +420,7 @@ def read(bench: Bench, model: Model, *, stop: bool = False,
         held = [(k, c.assay, c.condition, c.expected, c.expected, np.nan, False, 1.0)
                 for c in bench.conds for k in range(bench.seeds) if (c.condition, k) not in done]  # fmt: skip
         r.calls = pd.concat([r.calls, pd.DataFrame(held, columns=r.calls.columns)], ignore_index=True)
+        r.calls = r.calls.astype({"expected": bool, "predicted": bool, "ignited": bool})  # an empty read's are objects
     t0 = time.perf_counter()
     table = constraints(model, r)
     r.stages["score"] = time.perf_counter() - t0
@@ -449,10 +452,19 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
     out += r.lobe
     for name, (_, (lo, hi)) in REST.items() if r.rest else ():
         v = np.array(r.rest[name])
-        out.append((f"rest.{name}", "rest", float(np.median(v)), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
+        kind = "lobe" if name in ("ALPN", "ALLN") else "rest"  # the lobe's resting state is its subproblem
+        out.append((f"rest.{name}", kind, float(np.median(v)), lo, hi, bool(((v >= lo) & (v <= hi)).all()),
                     float(np.mean([_outside(x, lo, hi) for x in v])), "recorded rest, solver.REST"))  # fmt: skip
     if r.calls is not None:
         calls = r.calls.assign(predicted=np.where(r.calls.ignited, ~r.calls.expected, r.calls.predicted))
+        # A seed where MN9 fires under more than RUNAWAY of the screen's negatives has tipped the
+        # premotor network into a local runaway the whole-brain ignition bound cannot see.
+        neg = calls[(calls.assay == "screen") & ~calls.expected]
+        flipped = (neg.groupby("seed").predicted.mean() > RUNAWAY) if len(neg) else pd.Series(dtype=bool)
+        if flipped.any():
+            share = float(flipped.mean())
+            out.append(("model.premotor_regime", "stability", share, 0, 0, False, 10 * share,
+                        f"MN9 fires under most negatives on {int(flipped.sum())} of {flipped.size} seeds"))  # fmt: skip
         hot = calls.groupby("condition", sort=False).ignited.any()
         if hot.any():
             share = float(calls.ignited.mean())
@@ -480,7 +492,7 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
         out.append((f"knob.{k.name}", "knob", k.value, lo, hi, not pinned or k.value == 0.0, 0.0,
                     f"{k.field} over {k.select}; {k.source}"))  # fmt: skip
     table = pd.DataFrame(out, columns=["key", "kind", "value", "lo", "hi", "holds", "violation", "source"])
-    reported = table.key.isin(REPORTED)  # shown, never decisive
+    reported = table.key.isin(REPORTED) | table.kind.isin(OPEN)  # shown, never decisive
     table.loc[reported, ["kind", "violation"]] = ["reported", 0.0]
     return table.assign(guide=table.key.map(guides).fillna(0.0))
 
@@ -664,6 +676,8 @@ MATCHED_ODOUR = "ethyl butyrate"
 # derived rows (`gate.odour_pn_inside`: Hallem's ORN rates through Fig. 6's across-odour curve)
 # stay reported and no longer count toward a pass.
 REPORTED = ("gate.odour_pn_inside", "gate.odour_pn_rms")
+RUNAWAY = 0.25  # the share of the screen's negatives firing MN9 on one seed that marks a local runaway
+OPEN: set[str] = set()  # row kinds declared open subproblems: reported, out of the loss and the tally
 
 
 @functools.cache
@@ -706,11 +720,11 @@ def matched_graph(g: connectome.Connectome) -> connectome.Connectome:
     return out
 
 
-def matched_trial(g: connectome.Connectome, p: lif.Params, seeds: int, ms: float,
+def matched_trial(g: connectome.Connectome, p: lif.Params, seeds: range, ms: float,
                   probe: np.ndarray = np.empty(0, np.int32)) -> tuple[connectome.Connectome, list[lif.Spikes]]:  # fmt: skip
     """The matched odour on its own settled baseline: the graph read, and one run per seed."""
     gm = matched_graph(g)
-    base = session.Session(gm, p, range(seeds))
+    base = session.Session(gm, p, seeds)
     base.run(SETTLE_MS)
     return gm, next(matched.branches(base, ms, [matched_odour(gm)], probe))[0]
 
@@ -761,7 +775,7 @@ def read_olfaction(bench: Bench, model: Model, *, stop: bool = False,
     parallel.release_gpu_cache()
     g, p = bench.build(model)
     r = Reading(bench.identity | {"knobs": model_identity.digest({k.name: k.value for k in model.knobs})})
-    base = session.Session(g, p, range(bench.seeds))
+    base = session.Session(g, p, bench.seed_list)
     rows = []
     if any(s.censored for s in base.run(SETTLE_MS)):
         r.failure = "ignites while settling"
@@ -773,7 +787,7 @@ def read_olfaction(bench: Bench, model: Model, *, stop: bool = False,
             r.failure = "ignites under the odour or at rest"
         else:
             r.rest = {name: [s.rate(sel, 0, 500) for s in rest] for name, sel in bench.rest_cells.items()}
-            rows += matched_rows(*matched_trial(g, p, bench.seeds, odour_job.duration_ms))
+            rows += matched_rows(*matched_trial(g, p, bench.seed_list, odour_job.duration_ms))
             net = np.array([s.rate(bench.free, operating.ODOUR_MS[0], reflexes.ODOUR_END_MS) for s in odour])
             rows.append(("gate.odour_net_hz", "gate", float(net.mean()), -np.inf, reflexes.IGNITED_HZ,
                          bool((net <= reflexes.IGNITED_HZ).all()), float(np.mean([_outside(x, -np.inf, reflexes.IGNITED_HZ) for x in net])),
@@ -794,7 +808,7 @@ def trace(bench: Bench, model: Model, conditions: dict[str, tuple], cells: dict[
     th = lif.rules(g, p)["v_th"]
     probe = np.unique(np.concatenate(list(cells.values()))).astype(np.int32)
     row = {int(x): i for i, x in enumerate(probe)}
-    base = session.Session(g, p, range(bench.seeds))
+    base = session.Session(g, p, bench.seed_list)
     if any(s.censored for s in base.run(SETTLE_MS)):
         return pd.DataFrame([("settle", "", np.nan, np.nan, True)], columns=["condition", "cells", "hz", "under_mv", "ignited"])
     got = [per for launch in matched.branches(base, ms, list(conditions.values()), probe) for per in launch]
@@ -884,16 +898,19 @@ def main() -> None:
     ap.add_argument("--model", default="reference", choices=sorted([*MODELS, *BUILT]))
     ap.add_argument("--arm", nargs="+", help="knobless models of these `matched.spec` arms instead")
     ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--seed0", type=int, default=0, help="the first seed; a verification starts past a fit's")
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
     ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
     ap.add_argument("--olfaction", type=int, default=0, metavar="EVALUATIONS",
                     help="add the lobe's knobs to --model at --x and fit them on the lobe's read alone")
+    ap.add_argument("--open", nargs="*", default=[], help="row kinds declared open, e.g. lobe: reported only")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
                     help="mechanisms.md test 1 at these tonic drives, on the reference")
     a = ap.parse_args()
     pd.set_option("display.width", 250)
+    OPEN.update(a.open)
     c = connectome.load()
     if a.gating:
         with Bench(c, "ref", a.seeds) as bench:
@@ -905,7 +922,7 @@ def main() -> None:
     for model in [Model(arm, arm) for arm in a.arm] if a.arm else [MODELS.get(a.model, Model(a.model))]:
         if a.base:
             model = dataclasses.replace(model, arm=a.base)
-        with Bench(c, model.arm, a.seeds) as bench:
+        with Bench(c, model.arm, a.seeds, a.seed0) as bench:
             model = BUILT[a.model](bench) if not a.arm and a.model in BUILT else model
             model = dataclasses.replace(model, arm=bench.arm)
             if a.x:
