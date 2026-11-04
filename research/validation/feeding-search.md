@@ -170,3 +170,24 @@ full acceptance procedure has more rows.
 - **The same latch sets bitter's residual floor.**
 - **Breaking it unfitted** (AN08B113 → AN08B113 ×0.75) passes none of the nine blocks: bitter and
   Clavicle fail widely. The latch carries much of the operating point's sugar drive.
+
+**Rebuilding without the latch** (Matthew's choice; `latchfree-grid.log`,
+`latchfree-mn9-refine.log`). The arm adds `@scale=AN08B113>AN08B113:0.75`, which ends the loop's
+persistence. The rest is frozen at α 0.5.
+
+| MN9 drive, core drive | S Hz | B/S | Violating seeds of 54 | Other misses |
+|---|---:|---:|---|---|
+| 16.25, 8.44 (block 87 to 104 only) | 13.0 | 0.50 | bitter 7, dose 1, Clavicle 10 in 18 | none |
+| 17.25, 8.44 | 19 | 0.35 | Clavicle 3, Ir94e weak 1, Ir94e strong 1 | none |
+| 18, 8.44 | 21 to 22 | 0.34 to 0.38 | Clavicle 6, bitter 1 | none |
+| 18.75, 8.44 | 23 | 0.48 to 0.49 | bitter 18, Clavicle 9, dose 2 | none |
+| 16.25 to 19.5, core 10 or 11.5 (block 87 to 104) | 19 to 30 | 0.45 to 0.81 | nearly every row | spontaneous MN9, rest, screen |
+
+- **Without the latch,** MN9 drive about 17.25 restores sugar's response through suppressible
+  routes (B/S 0.35, bitter's minimum +0.5 on every block).
+- **Clavicle** still fails a few seeds by 0.5 to 2.4 Hz.
+- **Raising the core's drive at all** brings back spontaneous MN9.
+
+The staged search continues from MN9 drive 17.25, now with pooled acceptance: a move proposed on
+87 to 104 is kept when its read over 87 to 122 beats the incumbent's. Seeds 123 to 140 are held
+for the check.
