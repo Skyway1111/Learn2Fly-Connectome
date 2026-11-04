@@ -189,3 +189,37 @@ the fly's call.
   - Bitter's residual comes from drivers Scapula does not reach: the latched GNG234, GNG537 and
     half of GNG117.
   - A static release factor above 1 has no effect, apparently capped at 1.
+
+**The failing Ir94e trials, and a bounded search for bitter routes** (`ir94e-failures.log`,
+`bitter-route-search.log`; the frozen efficacy-1.0 identity; seeds 78 to 95).
+- **Ir94e + 20 Hz fails on seeds 86 and 91** (ratios 0.71 and 0.56) on both counts:
+  - fewer weak-sugar control spikes (7 and 9 against a passing mean of 12.7);
+  - more mixture spikes (5 against 2.4).
+
+  Ir94e's inhibitors fire as usual (GNG592 74 against 78 Hz, GNG147 32 against 34), but MN9's R ge
+  under the mixture stays doubled (0.058 against 0.029). The surplus spikes follow GNG120 and
+  Roundup. These are tail trials: a small denominator and incomplete core suppression on those
+  seeds' settled states.
+- **The search, its limits fixed before reading:**
+  - drivers are core cells at 10 Hz or more under sugar with bitter;
+  - two levels back, the top 10 candidates per driver;
+  - recruitment is a change of 5 Hz or more;
+  - each path is classed by sign.
+- **No candidate found within these limits.** Bitter-recruited inhibition reaches the residual
+  drivers through 1 to 13 synapses each; Roundup's second cell is the exception, at 54 from
+  Scapula. Specifically:
+  - GNG234 gets 13 from Scapula, beside its own and AN08B113's excitation;
+  - GNG117's two cells excite each other through 973 and 914 synapses, and fall from 33 to 15 Hz
+    only by disfacilitation;
+  - GNG537 is driven by GNG197 (116 Hz, unchanged) and GNG183, with 1 to 2 bitter-recruited
+    inhibitory synapses.
+
+**Where this leaves the strict criterion.** At the identity, development seeds 78 to 95 fail on
+four seeds:
+- `bitter_margin` on 1, a design target;
+- `dose_margin` on 1;
+- Ir94e + 20 Hz on 2, an empirical call, both tail trials.
+
+The tested scalars trade these against one another. The bitter residual rides sugar drivers that
+bitter's recruited cells barely contact within the search's limits. Untested and not excluded:
+receptor allocation, compartments, population mapping, and the stimulus and readout assumptions.
