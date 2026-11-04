@@ -401,11 +401,16 @@ class Adapted(connectome.Connectome):
     w_slow: np.ndarray = dataclasses.field(default=None, repr=False)
 
 
-def adapted(c: connectome.Connectome, p: lif.Params, a: float) -> Adapted:
-    """Every unforced, unmodulatory cell gets an autapse on the slow K+ route (gb, E_K, TAU_GB): a
-    spike adds R x dg = a, an afterhyperpolarization near a (v - E_K) decaying over the route's tau."""
+SCOPE = os.path.join(os.path.dirname(__file__), "stabilizer_scope.json")  # the feeding stabilizer's cells
+
+
+def adapted(c: connectome.Connectome, p: lif.Params, a: float, cells: np.ndarray | None = None) -> Adapted:
+    """Every unforced, unmodulatory cell, or `cells`, gets an autapse on the slow K+ route (gb, E_K,
+    TAU_GB): a spike adds R x dg = a, an afterhyperpolarization near a (v - E_K) decaying over the
+    route's tau, at `p`'s inhibitory scale."""
     fast, slow = lif.routed(c)
-    cells = np.flatnonzero(~lif.terminals(c) & ~c.modulatory)  # the GPU gives modulators no slow route
+    if cells is None:
+        cells = np.flatnonzero(~lif.terminals(c) & ~c.modulatory)  # the GPU gives modulators no slow route
     w = -a / lif.resistance(c)[cells] / (p.gain * lif.G_SYN * p.inh_ratio)
     pre = np.r_[c.pre, cells]
     order = np.argsort(pre, kind="stable")
@@ -563,6 +568,9 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 presynaptic_sweet(*(float(v) for v in opt["presyn"].split(":")))
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
+            if "adaptscope" in opt:  # A: the autapse on the feeding stabilizer's cells alone (SCOPE)
+                want = set(json.load(open(SCOPE))["scope"])
+                g = adapted(g, p, opt["adaptscope"], np.flatnonzero(g.neurons.bodyId.isin(want).to_numpy()))
             if "mn9out" in opt:  # SCALE: MN9's premotors' edges onto MN9 scaled, on their second resource
                 g = mn9_output(g, opt["mn9out"])
             yield g, p

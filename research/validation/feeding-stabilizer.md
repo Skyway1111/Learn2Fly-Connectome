@@ -42,3 +42,15 @@ MN9 spikes; the first sugar presentation is at 200 to 700 ms and the second at 3
   adaptation is cited.
 - **Still open:** weak sugar recruits nothing, DNge080 stays individually necessary (0.64), and
   Roundup stays required (0.33), leaving more than Clavicle on 14 of 18 seeds.
+
+**The next development baseline** (frozen 2026-11-04). It is `feeding-scoped` at its x, on the arm
+with `@adaptscope=0.010980572910890735`: the autapse on the 668 scope cells
+(`learn2fly/validation/stabilizer_scope.json`, fixed anatomically after nomination around the
+persistent state; not a physiological cell class).
+- The arm strength is 0.01 × 10^0.040625. At the identity's inhibition knob (−0.040625 log10) it
+  delivers the tested 0.01.
+- The committed arm reproduces the test's graph with identical edges, slow weights and rule table,
+  and it is spike-identical on sugar over all 18 seeds.
+- **Status:** no persistent state detected under the tested protocols and seeds. Weak sugar is silent,
+  Roundup stays required and DNge080 is a bottleneck.
+- The scope, strength and kinetics stay fixed through the next experiment (Astra).
