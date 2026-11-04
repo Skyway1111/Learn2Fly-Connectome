@@ -252,3 +252,20 @@ At route gain ×2 (`ir2-perseed.log`, `per-protocol-ir2.log`, `per-calibration-i
 - **Status:** the gain is a fitted effective transmission strength of GNG592 and GNG147, a declared
   candidate. It repairs the weak-sugar Ir94e calls and keeps the strong-sugar ones, and it does not
   produce the behavioural suppression at strong sugar.
+
+**A fit with development margins** (`solver --margin`, `feeding-margin-fit.log`, `margin-check-96.log`,
+`margin-scorecard-0.log`). The fit raises named gate rows' lower bounds and never applies to an
+acceptance read. Fitted on seeds 78 to 95 with +1.5 Hz on both margins, from Ir94e route ×2:
+- **The moves:** MN9 inhibitory premotor drive 9.56, depression 0.40, inhibition −0.04, gate drive
+  1.875. Sweet efficacy stays 1.0.
+- **On its seeds:** every gate row holds with the margins.
+- **Seeds 96 to 113, true bounds:**
+  - bitter, dose and Ir94e hold on every seed;
+  - `loom_mn9` misses on one seed, though every blank is silent.
+- **Scorecard, seeds 0 to 5:** every gate row holds but `odour_pn_inside`.
+  - `heldout.required` falls to 0.403 against 0.417: G2N-1 and FMIn silencing calls replace the
+    earlier Roundup misses.
+  - So `heldout.mean` reads 0.808 against 0.809.
+  - `prop.is_p` misses 4 pairs (3 before).
+
+Required compares at Shiu's exact 0.417, so one extra wrong call on one of six seeds fails it.

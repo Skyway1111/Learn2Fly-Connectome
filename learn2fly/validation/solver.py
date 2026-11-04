@@ -464,6 +464,8 @@ def constraints(model: Model, r: Reading) -> pd.DataFrame:
     if r.failure:
         out.append(("model.stable", "stability", np.nan, 0, 0, False, 100.0, r.failure))
     for key, label, (lo, hi) in reflexes.CHECKS if r.gate else ():
+        if key in MARGIN:  # a development fit's buffer above the bound, never an acceptance read's
+            lo, label = lo + MARGIN[key], f"{label}; fit margin +{MARGIN[key]:g}"
         v = np.array([m[key] for m in r.gate], float)
         inside = (v >= lo) & (v <= hi)
         out.append((f"gate.{key}", "gate", float(np.median(v)), lo, hi, bool(inside.all()),
@@ -709,6 +711,7 @@ MATCHED_ODOUR = "ethyl butyrate"
 # derived rows (`gate.odour_pn_inside`: Hallem's ORN rates through Fig. 6's across-odour curve)
 # stay reported and no longer count toward a pass.
 REPORTED = ("gate.odour_pn_inside", "gate.odour_pn_rms")
+MARGIN: dict[str, float] = {}  # gate key -> Hz added to its lower bound while fitting (--margin)
 RUNAWAY = 0.25  # the share of the screen's negatives firing MN9 on one seed that marks a local runaway
 OPEN: set[str] = set()  # row kinds declared open subproblems: reported, out of the loss and the tally
 
@@ -941,6 +944,8 @@ def main() -> None:
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
     ap.add_argument("--step", type=float, default=0.25, help="the fit's first step, a share of each knob's range")
+    ap.add_argument("--margin", nargs="*", default=[], metavar="KEY=HZ",
+                    help="development fits only: raise these gate rows' lower bounds, e.g. bitter_margin=1")
     ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
     ap.add_argument("--olfaction", type=int, default=0, metavar="EVALUATIONS",
                     help="add the lobe's knobs to --model at --x and fit them on the lobe's read alone")
@@ -953,6 +958,7 @@ def main() -> None:
     a = ap.parse_args()
     pd.set_option("display.width", 250)
     OPEN.update(a.open)
+    MARGIN.update({k: float(v) for k, v in (m.split("=") for m in a.margin)})
     c = connectome.load()
     if a.gating:
         with Bench(c, "ref", a.seeds) as bench:
