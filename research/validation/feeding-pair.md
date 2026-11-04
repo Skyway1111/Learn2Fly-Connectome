@@ -227,6 +227,7 @@ rows on 87 to 176).
   0.809 against 0.809, `loom.lc4_decay`, `prop.ba` 0.675, `prop.rho` 0.531, ignition. The misses
   `odour_pn_inside`, `loom.gf_r2`, `prop.is_p` and `pharm.picrotoxin` are the reference's too.
 - **Structure of the misses:** the candidate's required calls equal Shiu's MaleCNS model's, so
-  `heldout.required` ties at 0.417 and any one extra wrong call in 180 fails it. The row has no
+  `heldout.required` ties at 0.417 and one extra wrong call on any seed fails it (seed 209 reads
+  0.25, the mean 0.407). The row has no
   slack until the model calls some of the five missed required types right.
 - Under the contract, work returns to development. The failure does not choose the next set.
