@@ -61,3 +61,31 @@ Missing inhibition or wrong transmission are not excluded.
    for diatom, usnea and their targets. Then compare a source-dependent receptor effect against a
    matched constant drive, with the source silenced. A rescue that constant drive also gives does
    not establish the signalling.
+
+## Results so far
+
+Solver reads on three seeds. Logs are in `data/solver/`.
+
+- **Test 1, gating** (`gating-grid.log`, `gating-inhibition.log`): fails at two links.
+  - Scapula's 251 synapses hold a tonically driven Roundup only at 4 to 6.5 times the
+    inhibitory contact.
+  - A Roundup pacing at 61 Hz leaves MN9 3 to 6 mV under threshold.
+- **Timing control** (`localize.log`): at one model point, a natural Roundup at 44.7 Hz (interval
+  CV 0.24) and a forced Poisson one at 43.7 Hz (CV 0.88) give MN9 the same mean R ge, 0.305
+  against 0.312. Only the irregular train fires it, at 3.3 Hz. MN9 integrates fluctuations, so
+  tonic excitation should enter as fluctuating synaptic input, not a DC drive. Forced trains
+  also reach 0.1 ms intervals, as Shiu's refractory-0 targets do.
+- **Localization** (`localize.log`): G2N_1 stalls at its first relays. Its 57 to 72 synapses give
+  R ge 0.05 to 0.11 on relays of 4,000 to 6,900 inputs: about 10 mV a volley against 20, where
+  Shiu's 0.275 mV contacts give about 16 against 7. Kitty reaches MN9 through GNG120, at 364 and
+  285 synapses then 360 onto MN9. Shiu's published model calls kitty a response too.
+- **The coupled test** (`grid-threshold-depression.log`): MN9's excitatory premotor threshold
+  −4 mV with depression 0.2 on the cholinergic SEZ senders reaches loss 2.703 and 113 rows.
+  - That is screen 0.710 (6 of 13 positives, G2N_1 among them; kitty and trumpet false), with
+    `weak_mn9` holding.
+  - Neither change alone helps. The threshold alone ignites under held-out conditions. Depression
+    alone silences MN9 under sugar.
+- **The static-weakening control** (`static-control.log`): fixed factors of 0.9 to 0.5 on the same
+  senders transmit the positives as well or better (7 to 8 at 0.8 to 0.9), but MN9 keeps
+  firing after sugar ends (`quiet_mn9`, loss 28 to 132). Depression's depletion is what ends the
+  reverberation, so mechanism 2 passes its control.

@@ -44,6 +44,9 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "inhibition": (None, "log10 factor on Params.inh_ratio, every inhibitory synapse"),
     "depression": ("release", "set: the share of its release resource a sender's spike spends"),
     "recovery": ("ad", "set, ms: the resource's recovery constant, stored as exp(-dt / tau)"),
+    "size": ("r", "1 - alpha: R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)) where R_IN records none"),
+    "static": ("x0", "set: a sender's release resource fixed at this factor, never spent nor recovered,"
+                     " depression's static-weakening control"),
 }
 
 
@@ -127,6 +130,7 @@ def feeding(bench: Bench) -> Model:
         Knob("MN9 drive", "drive", ("type", ("MN9",)), 0.0, (0.0, 40.0)),
         Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.0, (0.0, 0.8)),
         Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 300.0, (50.0, 1500.0)),
+        Knob(f"MN9 excitatory premotor threshold ({excite.size})", "threshold", ids(excite), 0.0, (-15.0, 5.0)),
     ))  # fmt: skip
 
 
@@ -222,6 +226,7 @@ class Bench:
         self.row = {int(cell): i for i, cell in enumerate(self.probe)}
         self.rest_cells = {name: np.flatnonzero(cells(g, sel)) for name, (sel, _) in REST.items()}
         self.ipsi = encoders.gf(g)
+        self.recorded = lif.family_mask(g, {sel for sel, _ in lif.R_IN.values()})  # R_IN's own R
         self._cells: dict[tuple, np.ndarray] = {}
         self._rules: dict[lif.Params, dict[str, np.ndarray]] = {}
         self._signed: sp.csr_matrix | None = None
@@ -260,9 +265,14 @@ class Bench:
             if column is None or not k.value:
                 continue
             moved = {"resistance": lambda v: v * 10**k.value, "depression": lambda v: np.full_like(v, k.value),
+                     "static": lambda v: np.full_like(v, k.value),
+                     "size": lambda v: np.where(self.recorded, v, v * (self.g.in_synapses / matched.ANCHOR_N) ** k.value),
                      "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value))}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
+            if k.field == "static":  # no depletion, no recovery: the factor holds for the run
+                sel = self.select(k.select)
+                rules["release"], rules["ad"] = np.where(sel, 0.0, rules["release"]), np.where(sel, 1.0, rules["ad"])
         kept = {f.name: getattr(self.g, f.name) for f in dataclasses.fields(self.g)
                 if f.init and f.name not in ("reference", "reference_rows")}  # fmt: skip
         names = tuple(rules)
