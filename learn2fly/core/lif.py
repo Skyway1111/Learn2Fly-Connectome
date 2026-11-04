@@ -362,15 +362,26 @@ def spontaneous_rows() -> dict[tuple, float]:
     return _spontaneous_rows
 
 
+_spontaneous: dict[int, tuple[tuple, np.ndarray]] = {}  # graph identity -> (its tables, its rates)
+
+
 def spontaneous(c: Connectome) -> np.ndarray:
-    """Spontaneous rate in Hz per neuron: its type's row, else its family's, 0 for a central one."""
+    """Spontaneous rate in Hz per neuron: its type's row, else its family's, 0 for a central one.
+    Built once per graph and tables: every run's raster reads it, and the per-type rows match
+    thousands of types against every cell."""
     # A `spontaneous_hz` column on the neurons table overrides a cell's rate where it is not
     # nan: the EPSP probe's ORN, silent so its resources start full.
-    out = by_family(c, SPONTANEOUS | spontaneous_rows(), 0.0)
-    if "spontaneous_hz" in c.neurons:
-        own = c.neurons.spontaneous_hz.to_numpy(float)
-        out = np.where(np.isnan(own), out, own)
-    return out
+    key = (repr(SPONTANEOUS), id(spontaneous_rows()), id(c.neurons))
+    if id(c) not in _spontaneous or _spontaneous[id(c)][0] != key:
+        if id(c) not in _spontaneous:
+            weakref.finalize(c, _spontaneous.pop, id(c), None)
+        out = by_family(c, SPONTANEOUS | spontaneous_rows(), 0.0)
+        if "spontaneous_hz" in c.neurons:
+            own = c.neurons.spontaneous_hz.to_numpy(float)
+            out = np.where(np.isnan(own), out, own)
+        out.setflags(write=False)  # shared by every caller
+        _spontaneous[id(c)] = key, out
+    return _spontaneous[id(c)][1]
 
 
 _terminal: dict[int, np.ndarray] = {}  # graph identity -> its terminal mask, built once

@@ -121,7 +121,7 @@ def feeding(bench: Bench) -> Model:
     gate = np.flatnonzero(np.asarray(a[:, excite].sum(1)).ravel() <= -50)
     ids = lambda cells: ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[cells]))  # noqa: E731
     return Model("feeding", "ref", (
-        Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 4.25, (-5.0, 8.0)),
+        Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 4.25, (-5.0, 12.0)),
         Knob("central drive", "drive", ("superclass", "cb_intrinsic"), 6.25, (0.0, 10.0)),
         Knob("inhibition", "inhibition", ("all",), 0.0, (-0.3, 1.0)),
         Knob(f"MN9 excitatory premotor drive ({excite.size})", "drive", ids(excite), 0.0, (0.0, 30.0)),
@@ -306,10 +306,11 @@ class Reading:
         return sum(self.stages.values())
 
 
-def evaluate(bench: Bench, model: Model, *, stop: bool = False) -> Reading:
+def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] | None = None) -> Reading:
     """Every constraint's reading: the gate's eight trials, then every held-out condition, forked
     from one settled baseline per seed, a launch at a time. Ignition in a gate trial stops the
-    read; with `stop`, as a fit wants, ignition in a held-out condition stops it too."""
+    read; with `stop`, as a fit wants, ignition in a held-out condition stops it too. `only`
+    names the held-out conditions to run (indices into `bench.conds`), every one if None."""
     clock = time.perf_counter()
 
     def lap(name: str) -> None:
@@ -360,8 +361,9 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False) -> Reading:
     lap("numbers")
     calls = []
     for ms in (600, 1000):
-        idx = iter([i for i, (d, _) in enumerate(bench.stimuli) if d == ms])
-        for launch in matched.branches(base, ms, [st for d, st in bench.stimuli if d == ms], bench.probe):
+        chosen = [i for i, (d, _) in enumerate(bench.stimuli) if d == ms and (only is None or i in only)]
+        idx = iter(chosen)
+        for launch in matched.branches(base, ms, [bench.stimuli[i][1] for i in chosen], bench.probe):
             hot = False
             for per_seed in launch:  # reduced as it lands, its spikes released
                 i = next(idx)
@@ -393,13 +395,21 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False) -> Reading:
     return out
 
 
-def read(bench: Bench, model: Model, *, stop: bool = False) -> tuple[Reading, pd.DataFrame]:
+def read(bench: Bench, model: Model, *, stop: bool = False,
+         only: set[int] | None = None) -> tuple[Reading, pd.DataFrame]:  # fmt: skip
     """`evaluate` and `constraints` on one clock: the path every caller reads a model by. The
     allocator's idle blocks go back first: on WDDM they are host commit, and a fit's candidates
-    otherwise grow it past the job cap."""
+    otherwise grow it past the job cap. With `only`, every unread call is entered as holding, so
+    the loss is an exact lower bound on the full read's: violations are non-negative and the
+    unread calls' assay shares and aggregates are the full set's."""
     gc.collect()
     parallel.release_gpu_cache()
-    r = evaluate(bench, model, stop=stop)
+    r = evaluate(bench, model, stop=stop, only=only)
+    if only is not None and r.calls is not None:
+        done = set(zip(r.calls.condition, r.calls.seed, strict=True))
+        held = [(k, c.assay, c.condition, c.expected, c.expected, np.nan, False, 1.0)
+                for c in bench.conds for k in range(bench.seeds) if (c.condition, k) not in done]  # fmt: skip
+        r.calls = pd.concat([r.calls, pd.DataFrame(held, columns=r.calls.columns)], ignore_index=True)
     t0 = time.perf_counter()
     table = constraints(model, r)
     r.stages["score"] = time.perf_counter() - t0
@@ -528,9 +538,11 @@ def _unstable(table: pd.DataFrame) -> bool:
     return bool((table.kind == "stability").any())
 
 
-def _move(bench: Bench, model: Model, i: int, step: float) -> tuple[float, Model, pd.DataFrame, int] | None:
+def _move(bench: Bench, model: Model, i: int, step: float, only: set[int] | None = None,
+          bound: float = np.inf) -> tuple[float, Model, pd.DataFrame, int] | None:  # fmt: skip
     """Knob `i` moved by `step`, halved while the move ignites: the step taken, the model, its
-    table and the reads it cost, or None where the knob sits at its limit."""
+    table and the reads it cost, or None where the knob sits at its limit. With `only`, a move is
+    first read on that subset, and one whose lower bound reaches `bound` comes back unread whole."""
     lo, hi = model.knobs[i].limits()
     for reads in range(1, BACKOFF + 2):
         x = model.x.copy()
@@ -538,6 +550,13 @@ def _move(bench: Bench, model: Model, i: int, step: float) -> tuple[float, Model
         if x[i] == model.x[i]:
             return None
         m = model.at(x)
+        if only is not None:
+            _, t = read(bench, m, stop=True, only=only)
+            if _unstable(t):  # the full read would ignite too
+                step /= 2
+                continue
+            if loss(t) >= bound:
+                return x[i] - model.x[i], m, t, reads  # pruned: it cannot beat the best
         _, t = read(bench, m, stop=True)
         if not _unstable(t):
             break
@@ -584,16 +603,26 @@ def fit(bench: Bench, model: Model, start: tuple[Reading, pd.DataFrame],
     step = np.array([0.25 * (hi - lo) for lo, hi in (k.limits() for k in model.knobs)])
     floor = step / 32
     used = 0
+
+    def subset(table: pd.DataFrame) -> set[int]:
+        """Every positive, Ir94e and grooming row, and each negative wrong in `table`: a move is
+        pruned on these alone, since a call that holds at the best is entered as holding."""
+        wrong = set(table.key[(table.kind == "call") & ~table.holds])
+        return {i for i, r in enumerate(bench.conds)
+                if r.expected or r.assay != "screen" or f"{r.assay}.{r.condition}" in wrong}  # fmt: skip
+
+    only = subset(best_t)
     while used < evaluations and (step > floor).any():
         improved = False
         for i in np.flatnonzero(step > floor):
             for sign in (1, -1):
-                got = _move(bench, best, i, sign * step[i])
+                got = _move(bench, best, i, sign * step[i], only, best_l)
                 used += got[3] if got else 0
                 if got is None or _unstable(got[2]) or loss(got[2]) >= best_l:
                     continue
                 _, best, best_t, _ = got
                 best_r, best_l, improved = None, loss(best_t), True
+                only = subset(best_t)
                 save(best, best_l)
                 print(f"  {model.knobs[i].name} {got[0]:+.3g}: loss {best_l:.3f}, knobs "
                       f"{np.round(best.x, 2).tolist()}", flush=True)  # fmt: skip
@@ -707,6 +736,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--probe", action="store_true", help="move each knob and name dead rows and conflicts")
     ap.add_argument("--fit", type=int, default=0, metavar="EVALUATIONS", help="fit the knobs, then diagnose")
+    ap.add_argument("--base", help="run --model on this `matched.spec` arm, e.g. ref@excite=GNG642+GNG643")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
                     help="mechanisms.md test 1 at these tonic drives, on the reference")
@@ -721,8 +751,11 @@ def main() -> None:
             print(f"   {'holds' if ok else 'MISS '} {name}")
         return
     for model in [Model(arm, arm) for arm in a.arm] if a.arm else [MODELS.get(a.model, Model(a.model))]:
+        if a.base:
+            model = dataclasses.replace(model, arm=a.base)
         with Bench(c, model.arm, a.seeds) as bench:
             model = BUILT[a.model](bench) if not a.arm and a.model in BUILT else model
+            model = dataclasses.replace(model, arm=bench.arm)
             if a.x:
                 model = model.at(np.array([float(v) for v in a.x.split(",")]))
             start = diagnose(bench, model)

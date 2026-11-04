@@ -419,14 +419,15 @@ def adapted(c: connectome.Connectome, p: lif.Params, a: float) -> Adapted:
 def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Connectome, lif.Params]]:
     """An arm by name: "ref-size@th=13" is the reference without its size rule at 13 mV above
     rest, "his+threshold" his recipe with the reference's threshold. @inh sets `inh_ratio`, @alpha
-    R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)), @adapt `adapted`'s a. Records cap at ARM_CAP."""
+    R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)), @adapt `adapted`'s a, @excite=T1+T2 lets those
+    modulatory types transmit as fast synapses at their sign. Records cap at ARM_CAP."""
     base, *opts = text.split("@")
     feats = set(FEATURES) if base.startswith("ref") else set()
     for sign, f in re.findall(r"([+-])(\w+)", base):
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: float(v) for k, v in (o.split("=") for o in opts)}
+    opt = {k: (v if k == "excite" else float(v)) for k, v in (o.split("=") for o in opts)}
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
     parallel.PRECISION = "f32" if "conductance" in feats else "f64"
@@ -441,6 +442,9 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
             if "alpha" in opt:
                 size = c.in_synapses ** opt["alpha"] * ANCHOR_N ** (1 - opt["alpha"])
                 g = connectome.Connectome(g.ptr, g.post, g.weight, g.neurons, size, g.modulatory)
+            if "excite" in opt:  # a graph-level change: the GPU's routes read `modulatory`
+                fast = g.modulatory & ~g.neurons.type.isin(opt["excite"].split("+")).to_numpy()
+                g = connectome.Connectome(g.ptr, g.post, g.weight, g.neurons, g.in_synapses, fast)
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             yield g, p
