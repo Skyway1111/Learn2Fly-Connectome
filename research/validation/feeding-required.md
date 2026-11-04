@@ -110,5 +110,25 @@ panel is session-settled per-seed ratios, not the scorecard's fresh jobs.
 GNG143 is recruitable, and the descending routes stay out of reach and uncalled at any tested
 threshold. MN9's sugar drive runs through one route, Clavicle → GNG585 → GNG108 and GNG120. The
 other relays' routes either reach MN9's inhibitors (GNG029) or add a few hertz to premotors that
-route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression. Each type
-the fly requires carries at least a fifth of MN9's drive, and here only Clavicle does.
+route already drives (GNG143); FMIn's and G2N-1's outputs sit under the SEZ depression. In the
+fly, silencing each required type cuts the response by at least a fifth; here only Clavicle's does.
+
+**Against Shiu's model on MaleCNS** (`his-contract.parquet`, six seeds; seeds required-called).
+
+| Type (fly) | Shiu on MaleCNS | This model |
+|---|---|---|
+| G2N-1 (required) | 6 of 6 | none |
+| Clavicle (required) | 5 of 6 | every seed |
+| FMIn (required) | 2 of 6 | none |
+| Usnea (required) | 1 of 6 | none |
+| Rattle, Zorro (required) | none | none |
+| Roundup (not) | 6 of 6 | every seed |
+| Bract, Phantom (not) | 2 of 6 each | none; Phantom once at confirmation |
+
+- His ratios swing widely across seeds (Rattle 0.91 to 2.68) on small MN9 counts.
+- **Shared by both models:** Rattle and Zorro are never required, and Roundup always is.
+  - Roundup is GNG108, MN9's strongest excitatory premotor (381 synapses) and GNG585's main target.
+  - A failure shared across uniform unfitted dynamics and this fitted operating point points to the
+    graph, the mapping or the assay, not to this model's knobs (hypothesis).
+- **This model's own:** G2N-1, which his model gets right. Its effect here is depression-muted, and
+  undepressed it turned suppressive (arm C, [the latch-free model](feeding-latchfree.md)).

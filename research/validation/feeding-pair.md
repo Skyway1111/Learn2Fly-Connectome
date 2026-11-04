@@ -226,10 +226,9 @@ rows on 87 to 176).
 - **Holding:** every other gate row, the screen 0.829, grooming and Ir94e 1.000, `heldout.mean`
   0.809 against 0.809, `loom.lc4_decay`, `prop.ba` 0.675, `prop.rho` 0.531, ignition. The misses
   `odour_pn_inside`, `loom.gf_r2`, `prop.is_p` and `pharm.picrotoxin` are the reference's too.
-- **Structure of the misses:** the candidate's required calls equal Shiu's MaleCNS model's, so
-  `heldout.required` ties at 0.417 and one extra wrong call on any seed fails it (seed 209 reads
-  0.25, the mean 0.407). The row has no slack until the model calls some of the five missed
-  required types right.
+- **Structure of the misses:** the candidate's required score equals Shiu's MaleCNS model's,
+  0.417, with different calls ([the required circuit](feeding-required.md)). One extra wrong call
+  on any seed fails the row (seed 209 reads 0.25, the mean 0.407).
 - Under the contract, work returns to development. The failure does not choose the next set.
 
 The required circuit's investigation continues in [the required circuit](feeding-required.md).
