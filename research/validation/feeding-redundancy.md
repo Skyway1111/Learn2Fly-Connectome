@@ -161,3 +161,34 @@ concentrations).
   (0.67 against 0.11), and mapping, stimulation and readout remain shared candidates. In MaleCNS GNG108 takes the most second-order input
   (+291 and +261, relays +106). GNG120, DNge059 and DNge080 also take substantial second-order input
   but do not carry the response without it.
+
+**Roundup: ordering and output** (`roundup-ordering.log`; Astra's design; 50 Hz commanded sugar,
+seeds 87 to 104).
+- **Ordering.** MN9's residual count (250 to 800 ms) after silencing, median and range:
+
+  | Silenced | Offsets removed, depression off | Frozen |
+  |---|---|---|
+  | none | 44.5 (28 to 54) | 18.5 (15 to 22) |
+  | Roundup (fly: not required) | 5.0 (0 to 10) | 11.0 (6 to 16) |
+  | Clavicle (required) | 18.5 (13 to 29) | 15.0 (12 to 19) |
+  | G2N-1 (required) | 28.5 (23 to 39) | 19.0 (13 to 23) |
+  | FMIn (required) | 32.5 (26 to 45) | 18.0 (13 to 26) |
+
+  Roundup leaves less than each required type on 18 of 18 paired seeds in the first arm, and on 16
+  to 18 in the frozen one. It also ranks worst on first-spike latency (166 against 100 to 112 ms)
+  and on peak 50 ms count. No monotone readout of MN9's output can make Roundup unnecessary while
+  the others stay necessary: the ordering is inverted, not ambiguous.
+- **Its outputs, each cut** (MN9 spikes):
+
+  | Arm | Intact | Roundup → MN9 cut | Roundup → rest cut | Both |
+  |---|---:|---:|---:|---:|
+  | offsets removed, depression off | 43.7 | 11.1 | 37.7 | 4.9 |
+  | frozen | 18.3 | 12.7 | 16.8 | 11.3 |
+
+  No interaction is detected. Roundup recruits the other premotors (cutting its other outputs
+  lowers their synapse × spike output onto MN9 by 43% in the first arm), but MN9 depends mainly on
+  Roundup's direct 381 synapses, firing near 53 Hz per cell there.
+- **Reading:** Roundup is a direct motor bottleneck because it is the most strongly sugar-driven
+  premotor. The anatomically larger premotors stay under-recruited: DNge062 has 556 synapses onto
+  MN9 under the descending threshold, GNG120 has 443. The fly's indifference to Roundup implies
+  comparable drive through other premotors (hypothesis).
