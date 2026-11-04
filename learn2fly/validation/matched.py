@@ -487,7 +487,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: (v if k in ("excite", "axon", "damp", "loop", "spont") else float(v)) for k, v in (o.split("=") for o in opts)}
+    opt = {k: (v if k in ("excite", "axon", "damp", "loop", "scale", "spont") else float(v))
+           for k, v in (o.split("=") for o in opts)}  # fmt: skip
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
     parallel.PRECISION = "f32" if "conductance" in feats else "f64"
@@ -514,6 +515,13 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                     inner = np.isin(g.pre, core) & np.isin(g.post, core) & (g.weight > 0)
                     weight = np.where(inner, g.weight * float(factor), g.weight).astype(np.float32)
                     g = connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
+            if "scale" in opt:  # SRC>DST:FACTOR, the excitatory edges from SRC types onto DST types scaled
+                pair, factor = opt["scale"].rsplit(":", 1)
+                kind = g.neurons.type.fillna("").astype(str)
+                src, dst = (kind.str.fullmatch(x).to_numpy() for x in pair.split(">"))
+                hit = src[g.pre] & dst[g.post] & (g.weight > 0)
+                weight = np.where(hit, g.weight * float(factor), g.weight).astype(np.float32)
+                g = connectome.Connectome(g.ptr, g.post, weight, g.neurons, g.in_synapses, g.modulatory)
             if "spont" in opt:  # REGEX:HZ, the spontaneous rate of the matching gustatory types
                 pattern, hz = opt["spont"].rsplit(":", 1)
                 n = g.neurons

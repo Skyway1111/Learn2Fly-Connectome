@@ -229,3 +229,31 @@ bitter's inhibition reaches MN9 before its residual spikes, and which cells driv
 
   The loop is not the selective bitter-resistant contribution: removing it costs sugar's response
   more than the mixture's.
+
+**Which edges latch, withdrawn inhibition, and bitter's dose** (`loop-decompose.log`,
+`gng130-replay.log`, `bitter-dose.log`; development seeds 78 to 95).
+- **The necessary block:** of the loop's four excitatory blocks at ×0.75, only AN08B113 → AN08B113
+  ends the persistence, and a kick then decays within 200 ms.
+- **Functional test:** the persistent state lowers a later sugar pulse's MN9 response from 27.2
+  to 24.4 Hz.
+- **GNG130's withdrawn inhibition offsets part of bitter's suppression.** Restoring its sugar-alone
+  mean conductance onto MN9 during the mixture (a constant: timing is not kept):
+  - takes MN9 from 7.22 to 5.91 Hz, B/S from 0.39 (max 0.52) to 0.32 (max 0.42), and the smallest
+    margin from −0.45 to +1.36 Hz;
+  - at the latch-free point, takes B/S from 0.54 to 0.44, max 0.80.
+
+  It is plausible feedforward circuitry and stays.
+- **Bitter's dose at 100 Hz sugar:**
+
+  | LB1 Hz | Scapula Hz | Core excitation onto MN9, latched | MN9 / sugar, latched | Same, latch-free | MN9 / sugar, latch-free |
+  |---:|---:|---:|---:|---:|---:|
+  | 0 | 0 | 73k | 1.00 | 41k | 1.00 |
+  | 50 | 26 | 63k | 0.78 | 30k | 0.84 |
+  | 100 | 80 | 45k | 0.38 | 17k | 0.55 |
+  | 200 | 129 | 44k | 0.45 | 16k | 0.55 |
+
+  Scapula's delivered inhibition keeps rising, while MN9 plateaus from LB1 100 Hz on.
+  - With the latch, the floor is GNG234's roughly 34k.
+  - Without it, the core's drive falls to 0.42 of sugar's, but MN9 holds 0.55. MN9's own
+    transfer, under its +16.25 mV tonic drive and the withdrawn GNG130 inhibition, compresses the
+    suppression.
