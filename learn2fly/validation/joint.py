@@ -97,8 +97,10 @@ LINEAR = ("sigma_a", "sigma_s", "tau")
 # Lines of one type barely differ: the same-type line pairs' logit spread is 0, its 95% upper
 # limit about 0.27, so about 0.2 to 0.3 in log dose at Fig 4's slopes (joint-model.md).
 TAU_MAX = 0.3
-# GtACR1 silences its target (Mohammad 2017): over the fitted population, a silenced type with
-# RESID_HZ or more under sugar keeps at most RESID_MAX of that firing. An assumed bound, penalized.
+# Assumed: GtACR1 strongly suppresses its target (Mohammad 2017 shows effective behavioural
+# inhibition; no residual is calibrated): averaged over a new line's population and over each
+# fitted line's, a silenced type firing RESID_HZ or more under sugar keeps at most RESID_MAX of it.
+# One sensitivity setting, penalized in the readout's fit and the read's score alike.
 RESID_HZ, RESID_MAX, W_RESID = 1.0, 0.25, 1000.0
 
 
@@ -328,10 +330,32 @@ class Population:
         free = loglik(self.k, self.n, self.p(z, np.zeros((self.k.size, 1)), per=per)[:, 0])
         return float(free[~grouped].sum() + lines.sum()), nodes, np.exp(s - lines[:, None])
 
-    def residual(self, z: dict) -> np.ndarray:
-        """Each silenced type's firing, as a fraction, over the population's GtACR1 levels."""
-        s = np.full(len(self.held), np.hypot(z["sigma_s"], z["tau"]))
-        return expect(self.res_f, self.res_t, np.full((len(self.held), 1), np.log(z["gtacr"])), s)[:, 0] if self.held else np.zeros(0)
+    def residual(self, z: dict, q: float | None = None) -> np.ndarray:
+        """Each silenced type's firing, as a fraction, averaged over a new line's population, or at
+        its standard-normal quantile q of GtACR1 level (q -1.28: the weakest-silenced tenth)."""
+        if not self.held:
+            return np.zeros(0)
+        s, mu = np.hypot(z["sigma_s"], z["tau"]), np.log(z["gtacr"])
+        if q is not None:
+            return np.array([np.interp(mu + s * q, t, f) for t, f in zip(self.res_t, self.res_f, strict=True)])
+        return expect(self.res_f, self.res_t, np.full((len(self.held), 1), mu), np.full(len(self.held), s))[:, 0]
+
+    def penalty(self, z: dict, nodes: np.ndarray, post: np.ndarray) -> float:
+        """The silencing plausibility penalty, over a new line's population and each fitted GtACR1
+        line's posterior; scored in the readout's fit and the read's alike."""
+        over = [*self.residual(z), *self.residual_lines(z, nodes, post).values()]
+        return float(W_RESID * np.maximum(np.array(over) - RESID_MAX, 0).sum())
+
+    def residual_lines(self, z: dict, nodes: np.ndarray, post: np.ndarray) -> dict:
+        """Each fitted GtACR1 line's silenced firing, over its posterior and its individuals."""
+        out = {}
+        for k, (t, f) in enumerate(zip(self.res_t, self.res_f, strict=True)):
+            conc, name = " ".join(list(self.held)[k].split(" ")[:2]), list(self.held)[k].split(" ", 2)[2]
+            for j, (ln, fam) in enumerate(self.names):
+                if fam == "gtacr" and ln.split(" ")[0] == name:
+                    e = expect(f[None], t[None], np.log(z["gtacr"]) + nodes[j][None], np.array([z["sigma_s"]]))[0]
+                    out[f"{conc} {ln}"] = float(e @ post[j])
+        return out
 
     def unpack(self, y) -> dict:
         return {nm: float(v) if nm in LINEAR else float(np.exp(v)) for (nm, *_), v in zip(READOUT, y, strict=True)}
@@ -343,7 +367,8 @@ class Population:
 
         def nll(y) -> float:
             z = self.unpack(y)
-            return -self.marginal(z)[0] + W_RESID * np.maximum(self.residual(z) - RESID_MAX, 0).sum()
+            total, nodes, post = self.marginal(z)
+            return -total + self.penalty(z, nodes, post)
 
         tops = self.r.max(axis=(1, 2, 3, 4))
         q = float(np.clip(np.median(tops[tops > 0]) if (tops > 0).any() else 60.0, 2.0, 390.0))
@@ -519,7 +544,9 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
              "hot": float(sum(rd[7] for rd in reads if rd[1] == "blank")),
              "blank PER": float(z["guess"] + (1 - z["guess"] - z["lapse"]) * extend(sim[("fed", "blank", None)], z).mean()),
              "above ladder": float(np.average(above[laddered], weights=pop.n[laddered])), "below ladder": float(np.average(below[laddered], weights=pop.n[laddered])),
-             "residual": dict(zip(held, pop.residual(z).round(3).tolist(), strict=True)),
+             "residual": dict(zip(held, pop.residual(z).round(3).tolist(), strict=True)), "silencing penalty": pop.penalty(z, nodes, post),
+             "residual, weakest tenth": dict(zip(held, pop.residual(z, -1.2816).round(3).tolist(), strict=True)),
+             "residual by line": {k: round(v, 3) for k, v in pop.residual_lines(z, nodes, post).items()},
              "late conditions": [f"{rd[0]} {rd[1]} {rd[2]} {rd[4]:.3g}" for rd in used if rd[1] != "blank" and rd[5].max() > LATE_HZ]}  # fmt: skip
     # The score is the marginal log-likelihood; per row, the prediction integrated over its line's posterior
     # (reusing that line's counts) and, for a new line of the type, over the population.
@@ -560,7 +587,7 @@ W_SOLVER, W_LATE, LATE_HZ, HOT_HZ = 50.0, 5.0, 20.0, 100.0  # HOT_HZ: an unforce
 UNSCORED = ("gate.bitter_margin", "gate.weak_mn9", "gate.dose_margin", "gate.sugar_mn9")
 SCORED_KINDS = ("stability", "gate", "lobe", "rest")
 HUNGER = ("sugar receptor efficacy", "G2N-1 and Clavicle efficacy")  # set by the state, not sampled
-PLAUSIBLE = ("persist", "blank excess", "hot", "blank PER", "ignited", "ignited anywhere")
+PLAUSIBLE = ("persist", "blank excess", "hot", "silencing penalty", "blank PER", "ignited", "ignited anywhere")
 SPACE = {  # name: (low, high, log)
     "r50": (55.0, 100.0, False), "d100": (0.0, 60.0, False), "d1m": (0.0, 150.0, False), "s24": (0.0, 1.0, False),
     "a_grn": (0.0, 3.0, False), "a_g2": (0.0, 3.0, False), "touch": (0.0, 100.0, False),
@@ -590,7 +617,7 @@ def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seed
     out |= {"solver": float(table.violation[scored].sum()), "failure": reading.failure, "rows": table,
             "heldout": table[table.kind.isin(("call", "aggregate"))].groupby(table.key.str.split(".").str[0]).violation.sum().to_dict()}
     out["score"] = (-out["loglik"] + W_SOLVER * out["solver"] + W_LATE * (pl["persist"] + pl["blank excess"] + pl["hot"])
-                    + 1e4 * pl["ignited"])  # fmt: skip
+                    + pl["silencing penalty"] + 1e4 * pl["ignited"])  # fmt: skip
     return out
 
 
@@ -636,7 +663,8 @@ def main() -> int:
             trial.set_user_attr("per assay", out["per assay"])
             trial.set_user_attr("readout", out["readout"])
             trial.set_user_attr("relays", out.get("relays", {}))
-            trial.set_user_attr("residual", pl.get("residual", {}))
+            for k in ("residual", "residual, weakest tenth", "residual by line"):
+                trial.set_user_attr(k, pl.get(k, {}))
             trial.set_user_attr("heldout", out["heldout"])
             if "failure" in out:
                 print(f"trial {trial.number}: {out['failure']}", flush=True)
