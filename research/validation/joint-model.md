@@ -200,7 +200,8 @@ joint-4b was not run. Its progress says little about what the parameterization c
   fed 167 → 226, standard 118 → 135, silencing 100 mM 156 → 141, Table 9A 84 → 33.
 - **Trial 16's gain is the readout's:** lapse 0.227 under a 0.3 bound, σ_a 0.05. A fifth of flies
   never extending absorbs silencing's misses, against 1 M sucrose's 55 of 56. Lapse is now bounded
-  by those rows' 95% upper limit, 0.096, as guess is by the controls (`joint-4a-16-lapse.log`).
+  by those rows' 95% upper limit, 0.096, as guess is by the controls. Re-read under it, trial 16
+  scores 6,295 (−5,878), behind the start (`joint-4a-16-lapse.log`).
 - **Recruiting the relays:** trials 42, 54 and 45 recruit G2N-1, Clavicle and Zorro, and lose 300 to
   600 nats in activation.
 
