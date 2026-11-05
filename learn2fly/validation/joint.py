@@ -67,6 +67,17 @@ TYPES = {"Zorro": "GNG215", "Clavicle": "ANXXX462a", "G2N-1": "GNG232", "Rattle"
 # Types in the withheld set: no fit or report reads their model output (contract.md)
 _WITHHELD = {t for m in json.loads((model_identity.ROOT / "research/validation/withheld.json").read_text())["members"] for t in m["types"]}
 HIDDEN = {k for k, v in TYPES.items() if _WITHHELD & ({v} if isinstance(v, str) else set(v))}
+# The receptor boundary (receptor-boundary.md), frozen per study: which LB3 cells are water receptors
+# and their total rate per stimulus, Hz. Natural sucrose drives sugar and water cells, the sugar-
+# receptor driver the sugar cells alone; "none" keeps every LB3 cell as sugar.
+ENCODING = {"tip": {"water": 12.0, "50 mM": 12.0, "100 mM": 12.0, "1 M": 0.0},  # Cameron 2010, L-type tips
+            "base": {"water": 37.0, "50 mM": 26.0, "100 mM": 23.0, "1 M": 0.0}}  # Dweck and Carlson 2023 base, wild type less ppk28; 3 mM as water  # fmt: skip
+ARMS = {"water": "none", "encoding": "tip", "shared": False, "beta_min": 0.3}  # set per study by main
+# The development relays' calcium (Shiu, Sterne 2022 Fig 3; receptor-boundary.md): 1 M sucrose or
+# water on the labellum over frames 20 to 25 of 1.2 s, areas of dF/F less frames 9 to 18. The model's
+# rates through an assumed GCaMP6s kernel, sampled on the same frames; one gain shared by the types.
+CA_FRAME, CA_ON, CA_END = 1200.0, 3000.0, 10200.0  # ms; frame 20 at CA_ON, frame 25 at CA_ON + 6000
+CA_RISE, CA_DECAY, CA_SHRINK = 0.15, 1.0, 0.5  # s; the paired covariance's correlation shrunk by half
 # Activation panels at the standard light. Their flies are "raised as above" on retinal food, the
 # deprivation being Fig 4's exception (Methods), so they read in the fed state.
 STANDARD = ("Figure 1D", "Figure 2D", "Figure 1- Supplement 2B")
@@ -199,15 +210,27 @@ def cells(g, name: str) -> np.ndarray:
     return g.select(list(t) if isinstance(t, tuple) else [t])
 
 
-def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple = ()) -> tuple[tuple, list[tuple[float, float]]]:
-    """Three sugar presentations, each touching the bristles at `touch` (cells, Hz), the extra
-    stimuli on throughout, and the read windows."""
+def receptors(g) -> tuple[np.ndarray, np.ndarray]:
+    """The arm's sugar and water cells among LB3."""
+    lb3 = g.select(reflexes.SUGAR)
+    if ARMS["water"] == "none":
+        return lb3, lb3[:0]
+    mod = pd.read_parquet(f"{DATA}/malecns-v1.0/grn-modality.parquet")
+    ids = set(mod.bodyId[mod.type == "LB3a"] if ARMS["water"] == "lb3a" else mod.bodyId[mod.modality == "water"])
+    water = lb3[g.neurons.bodyId.iloc[lb3].isin(ids).to_numpy()]
+    return np.setdiff1d(lb3, water), water
+
+
+def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple = (), water: tuple = ()) -> tuple[tuple, list[tuple[float, float]]]:
+    """Three sugar presentations, each touching the bristles at `touch` and wetting the water cells
+    at `water` (cells, Hz), the extra stimuli on throughout, and the read windows."""
     stim, wins = list(extra), []
     for k in range(3):
         a = 200.0 + k * (PRESENT_MS + GAP_MS)
         stim.append(lif.Stimulus(sugar, hz, a, a + PRESENT_MS))
-        if touch and touch[1] > 0:
-            stim.append(lif.Stimulus(touch[0], touch[1], a, a + PRESENT_MS))
+        for cells_hz in (touch, water):
+            if cells_hz and cells_hz[1] > 0 and cells_hz[0].size:
+                stim.append(lif.Stimulus(cells_hz[0], cells_hz[1], a, a + PRESENT_MS))
         wins.append((a + 50.0, a + PRESENT_MS))
     return tuple(stim), wins
 
@@ -235,8 +258,48 @@ def rate(runs, ids: np.ndarray, wins) -> float:
 
 
 def extend(rates: np.ndarray, z: dict) -> np.ndarray:
-    """An individual's extension probability over its reads, the last two axes (windows, pools)."""
-    return 1 - np.exp(-np.sum((np.maximum(rates, 0.0) / z["lam"]) ** z["beta"], axis=(-2, -1)))
+    """An individual's extension probability over its reads, the last two axes (windows, pools):
+    hazards summed over pools, and over presentations summed (independent chances) or their maximum
+    (a threshold the fly keeps, ARMS["shared"])."""
+    h = ((np.maximum(rates, 0.0) / z["lam"]) ** z["beta"]).sum(axis=-1)
+    return 1 - np.exp(-(h.max(axis=-1) if ARMS["shared"] else h.sum(axis=-1)))
+
+
+def calcium_obs() -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """Per development type, its mean (sugar, water) areas and their paired covariance of the mean."""
+    d = pd.read_parquet(f"{DATA}/shiu-2022/calcium-dev.parquet").pivot_table(index=["type", "fly"], columns="taste", values="area")
+    out = {}
+    for t, f in d[["sugar", "water"]].groupby(level=0):
+        s = np.cov(f.to_numpy().T)
+        s[0, 1] = s[1, 0] = s[0, 1] * (1 - CA_SHRINK)
+        out[t] = (f.mean().to_numpy(), s / len(f))
+    return out
+
+
+def calcium_area(runs, ids: np.ndarray) -> np.ndarray:
+    """Per seed, the cells' rate through the GCaMP6s kernel, sampled on the source's frames: the area
+    over frames 20 to 25 less the frame 9 to 18 mean, Hz s; the rest before onset held steady."""
+    k = np.arange(0, 6000) / 1000
+    kern = (1 - np.exp(-k / CA_RISE)) * np.exp(-k / CA_DECAY)
+    kern /= kern.sum()
+    pad, out = 20000, []
+    at = (pad + CA_ON + (np.arange(9, 26) - 20) * CA_FRAME).astype(int)  # frames 9 to 25
+    for s in runs:
+        hz = np.bincount(s.t_ms[np.isin(s.neuron, ids)].astype(int), minlength=int(CA_END))[: int(CA_END)] * 1000.0 / ids.size
+        v = np.convolve(np.r_[np.full(pad, hz[: int(CA_ON)].mean()), hz], kern)[at]
+        out.append(np.trapezoid(v[11:] - v[:10].mean(), dx=CA_FRAME / 1000))
+    return np.array(out)
+
+
+def calcium_loglik(model: dict[str, dict[str, float]], obs: dict) -> tuple[float, float]:
+    """The paired areas' Gaussian log-likelihood over types at the profiled shared gain, and the gain."""
+    ys, cs, ps = [], [], []
+    for t, (y, cov) in obs.items():
+        ys.append(y), cs.append(np.array([model["sugar"][t], model["water"][t]])), ps.append(np.linalg.inv(cov))
+    den = sum(c @ p @ c for c, p in zip(cs, ps, strict=True))
+    a = max(sum(c @ p @ y for c, p, y in zip(cs, ps, ys, strict=True)) / den, 0.0) if den > 0 else 0.0
+    q = sum((y - a * c) @ p @ (y - a * c) for c, p, y in zip(cs, ps, ys, strict=True))
+    return float(-0.5 * q - 0.5 * sum(np.linalg.slogdet(2 * np.pi * cov)[1] for _, cov in obs.values())), float(a)
 
 
 def loglik(k, n, p):
@@ -366,8 +429,9 @@ class Population:
 
     def fit(self, starts: list[dict] | None = None) -> tuple[dict, bool]:
         """The readout's maximum penalized marginal likelihood, from each start (defaults below)."""
-        hi = self.caps | {"tau": TAU_MAX}
-        bounds = [(lo, hi.get(nm, top)) if nm in LINEAR else (np.log(lo), np.log(hi.get(nm, top))) for nm, lo, top, _ in READOUT]
+        hi, low = self.caps | {"tau": TAU_MAX}, {"beta": ARMS["beta_min"]}
+        bounds = [(low.get(nm, lo), hi.get(nm, top)) if nm in LINEAR else (np.log(low.get(nm, lo)), np.log(hi.get(nm, top)))
+                  for nm, lo, top, _ in READOUT]  # fmt: skip
 
         def nll(y) -> float:
             z = self.unpack(y)
@@ -413,13 +477,14 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
         xs = np.array(x, float)
         xs[i_grn], xs[i_g2] = 1 + b.a_grn * s, 1 + b.a_g2 * s
         built.append(bench.build(model.at(xs)))
+    obs = calcium_obs()
     sim, fams, reads = {}, {}, []  # (state, kind, label) -> pool peaks, a ladder's as {dose: peaks}; its family; plausibility reads
     held, target = {}, {}  # silenced types per concentration; (conc, type) -> {dose: Hz}, (conc, None) -> unsilenced Hz
     ms, on = 6200.0, [(250.0, 5200.0)]  # the activation light's end and a second of return; its read
     for (state, _), (g, p) in zip(states, built, strict=True):
         pools = {k: g.select(list(v)) for k, v in POOLS.items()}
         motor = {t: g.select([t]) for t in sorted(set(g.neurons.type.dropna()[g.neurons.type.dropna().str.match(MOTOR)]))}
-        sugar, touch = g.select(reflexes.SUGAR), (g.select(list(CONTACT)), b.touch)
+        (sugar, water), touch, wr = receptors(g), (g.select(list(CONTACT)), b.touch), ENCODING[ARMS["encoding"]]
         bitter, ir94e = g.select(reflexes.BITTER), g.select(list(heldout.load().query("assay == 'ir94e'").types.iloc[0]))
         sweet = {"silencing 50 mM": b.r50, "silencing 100 mM": b.r100, "50 mM": b.r50, "1 M": b.r1m}
 
@@ -432,10 +497,10 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
                         (lif.Stimulus(cells(g, label), 0.0, 200.0, 5200.0, conductance_ns=d),)), on  # fmt: skip
             if kind.startswith("silencing"):
                 extra = () if label is None else (lif.Stimulus(cells(g, label), 0.0, 0.0, 6000.0, conductance_ns=d, inhibitory=True),)
-                return presentations(sugar, sweet[kind], extra, touch)
+                return presentations(sugar, sweet[kind], extra, touch, (water, wr[kind.split(" ", 1)[1]]))
             conc, line = label  # Table 9A
             extra = () if line == "none" else (lif.Stimulus(bitter if line == "Gr66a" else ir94e, d, 0.0, 6000.0),)
-            return presentations(sugar, sweet[conc], extra, touch)
+            return presentations(sugar, sweet[conc], extra, touch, (water, wr[conc]))
 
         conds = [("blank", None, None, None)]  # (kind, label, family, dose)
         if state == "deprived 24 h":
@@ -484,6 +549,16 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
                     level = np.array([v.mean(axis=0).max(axis=0) for v in vals])  # per rung and pool
                     conds += [(*key[1:], fams[key], float(np.exp((pos[j] + pos[j + 1]) / 2)))
                               for j in np.flatnonzero(np.abs(np.diff(level, axis=0)).max(axis=1) > JUMP_HZ)]  # fmt: skip
+        if state == "deprived 24 h":  # the development relays' calcium protocol, food-deprived 18 to 24 h
+
+            def wet(c: np.ndarray, hz: float) -> tuple:
+                return (lif.Stimulus(c, hz, CA_ON, CA_ON + 5 * CA_FRAME),) if hz > 0 and c.size else ()
+
+            tastes = {"sugar": wet(sugar, b.r1m) + wet(water, wr["1 M"]) + wet(touch[0], touch[1]),
+                      "water": wet(water, wr["water"]) + wet(touch[0], touch[1])}  # fmt: skip
+            runs = [r for launch in matched.branches(base, CA_END, list(tastes.values())) for r in launch]
+            parallel.release_gpu_cache()
+            ca = {k: {t: calcium_area(rr, cells(g, t)) for t in obs} for k, rr in zip(tastes, runs, strict=True)}
     rows, ladders, positions, families, inten, lines = [], [], [], [], [], []  # rows: (assay, condition, extended, n)
 
     def add(assay, cond, k, n, key, fam=None, i=0.0, line=None):
@@ -556,8 +631,11 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
              "late conditions": [f"{rd[0]} {rd[1]} {rd[2]} {rd[4]:.3g}" for rd in used if rd[1] != "blank" and rd[5].max() > LATE_HZ]}  # fmt: skip
     # The score is the marginal log-likelihood; per row, the prediction integrated over its line's posterior
     # (reusing that line's counts) and, for a new line of the type, over the population.
-    return {"table": table, "readout": z, "loglik": total, "converged": ok, "plausibility": plaus, "population": pop,
-            "per assay": table.groupby("assay").loglik.sum().to_dict(), "lines": dict(zip(pop.names, np.exp((nodes * post).sum(axis=1)).round(3).tolist(), strict=True)),
+    ca_ll, gain = calcium_loglik({k: {t: float(v.mean()) for t, v in d.items()} for k, d in ca.items()}, obs)
+    calcium = {"loglik": ca_ll, "gain": gain, "model": {k: {t: round(float(v.mean()), 1) for t, v in d.items()} for k, d in ca.items()},
+               "seed se": {k: {t: round(float(v.std(ddof=1) / np.sqrt(v.size)), 1) for t, v in d.items()} for k, d in ca.items()}}  # fmt: skip
+    return {"table": table, "readout": z, "loglik": total + ca_ll, "converged": ok, "plausibility": plaus, "population": pop, "calcium": calcium,
+            "per assay": table.groupby("assay").loglik.sum().to_dict() | {"calcium": ca_ll}, "lines": dict(zip(pop.names, np.exp((nodes * post).sum(axis=1)).round(3).tolist(), strict=True)),
             "relays": {f"{c} {t}": round(v, 1) for (c, lab), d in target.items() if lab is None for t, v in d.items()},
             "seconds": time.time() - t_start}  # fmt: skip
 
@@ -638,7 +716,13 @@ def main() -> int:
     ap.add_argument("--sampler", choices=("tpe", "cmaes"), default="tpe")
     ap.add_argument("--start", help="STUDY:TRIAL whose params start the search, missing ones at their defaults")
     ap.add_argument("--x0", default="{}", help="JSON overrides on the start")
+    ap.add_argument("--sigma0", type=float, help="CMA-ES initial step on the normalized space")
+    ap.add_argument("--water", choices=("none", "lb3a", "fingerprint"), default="none")
+    ap.add_argument("--encoding", choices=tuple(ENCODING), default="tip")
+    ap.add_argument("--readout", choices=("independent", "shared"), default="independent")
+    ap.add_argument("--beta-min", type=float, default=0.3)
     a = ap.parse_args()
+    ARMS.update(water=a.water, encoding=a.encoding, shared=a.readout == "shared", beta_min=a.beta_min)
     from learn2fly.core import connectome  # noqa: PLC0415
 
     seeds = list(range(a.seed0, a.seed0 + a.seeds))
@@ -651,11 +735,14 @@ def main() -> int:
             name, num = a.start.split(":")
             x0 |= {k: v for k, v in optuna.load_study(study_name=name, storage=f"sqlite:///{DATA}/solver/{name}.db").trials[int(num)].params.items() if k in x0}
         x0 |= json.loads(a.x0)
-        sampler = (optuna.samplers.CmaEsSampler(x0=x0, seed=0) if a.sampler == "cmaes"
+        sampler = (optuna.samplers.CmaEsSampler(x0=x0, sigma0=a.sigma0, seed=0) if a.sampler == "cmaes"
                    else optuna.samplers.TPESampler(multivariate=True, group=True, n_startup_trials=24, seed=0))  # fmt: skip
         study = optuna.create_study(study_name=a.study, storage=f"sqlite:///{DATA}/solver/{a.study}.db", load_if_exists=True, sampler=sampler)
         if not study.trials:
             study.enqueue_trial(x0)
+        if study.user_attrs.get("arms", ARMS) != ARMS:  # one study, one frozen arm
+            raise SystemExit(f"study {a.study} was run under {study.user_attrs['arms']}")
+        study.set_user_attr("arms", ARMS)
 
         def objective(trial) -> float:
             x = np.array([1.0 if k.name in HUNGER else trial.suggest_float(k.name, *k.limits()) for k in m.knobs])
@@ -669,6 +756,7 @@ def main() -> int:
             trial.set_user_attr("per assay", out["per assay"])
             trial.set_user_attr("readout", out["readout"])
             trial.set_user_attr("relays", out.get("relays", {}))
+            trial.set_user_attr("calcium", out.get("calcium", {}))
             for k in ("residual", "residual, weakest tenth", "residual by line"):
                 trial.set_user_attr(k, pl.get(k, {}))
             trial.set_user_attr("heldout", out["heldout"])
