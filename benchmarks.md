@@ -7,7 +7,7 @@ measurements are in git history.
 |---|---|
 | `check --watch`, save to report | 4.7 s |
 | `check`, cold process, 1 seed | 8.0 s (4.6 s to ready) |
-| `check --full`, 2 seeds: fast rows, PER, calcium, loom, propagation | 95 s |
+| `check --full`, 2 seeds: fast rows, PER, calcium, loom, propagation | 64 s |
 | `check --kernel`, f64 GPU vs CPU on 5,000 cells | 3.5 s (a kernel rebuild adds about 40 s) |
 | A joint read: 8,028 brain-seconds over 92 launches of 20 runs | 41.5 s, 33.2 s of it in the kernel; 173 s on 2026-11-05's morning code |
 | Kernel, joint workload (whole brain, 18 runs, 6.2 s under sugar) | 4.6 ms per brain-second (5.1 at 34 runs) |

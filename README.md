@@ -27,7 +27,7 @@ fitted knob with its cell group, value and bounds, and the stimulus boundary. Ed
 ```
 python -m learn2fly.check --watch      # the fast check on every save, about 5 s from save to report
 python -m learn2fly.check              # the fast check once, under 10 s
-python -m learn2fly.check --full       # every empirical evaluation and impossible value, about 95 s
+python -m learn2fly.check --full       # every empirical evaluation and impossible value, about 65 s
 ```
 
 The fast check catches what is immediately wrong: a knob outside its bounds or a non-finite rule,
