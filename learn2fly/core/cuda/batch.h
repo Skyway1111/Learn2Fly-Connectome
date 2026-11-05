@@ -46,6 +46,20 @@ template <typename T> struct Inbox { using type = double; static constexpr int L
 template <> struct Inbox<float> { using type = int32_t; static constexpr int LINE = 4; };
 constexpr float FIX_IN = 2097152.0f;
 
+// A lane's state in two records, so an active lane reads and writes one aligned record where
+// it touched five arrays: the membrane, the fast conductances, the refractory count and the
+// context's refractory length (0 on a forced terminal); then a FULL lane's slow conductances and
+// release resources. Index = neuron * B + run.
+template <typename T>
+struct alignas(4 * sizeof(T)) Hot {
+    T v, ge, gi;
+    short ref, frozen;
+};
+template <typename T>
+struct alignas(4 * sizeof(T)) Slow {
+    T gs, gb, x, x2;
+};
+
 template <typename T>
 struct Consts {
     T e_e, inh;  // inh: the inhibitory multiplier, 1 if none
@@ -179,20 +193,12 @@ struct Batch {
     const T* fam;
     int F, C;
     int force_awake;  // L2F_AWAKE: every lane integrates every block, the sleep's check
-    // state, index = neuron * B + run
-    T* v;
-    T* ge;
-    T* gi;
-    T* gs;  // the slow excitatory route's conductance
-    T* gb;  // the slow GABA-B route's conductance
+    Hot<T>* hot;
+    Slow<T>* slow;  // gs the slow excitatory route's, gb the GABA-B route's; x, x2 in 0-1
     // slow inputs waiting for their delay block's end, [2][n * B] by that block's parity
     typename Sum<T>::type* pending_b;
     typename Sum<T>::type* pending_s;
-    T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
-    T* x2;
-    short* ref;
     unsigned long long* mask;  // [2][n * B] by the block's parity, the M_ bits above
-    const short* frozen;
     // the forced raster by delay block: force_ptr [blocks + 1] into the lanes and their forced
     // bits, so the block before ORs them in one pass
     const int* force_ptr;
@@ -216,11 +222,16 @@ struct Batch {
     // then FULL, gather in alist [2][n * B] behind acount [2 parities][2 kinds], so every CTA
     // integrates an equal slice.
     unsigned long long* front;
+    // bitmap [2][bwords]: a lane's bit is set by everything that can make it integrate next in
+    // that parity (an inbox key, a pending slow sum, a forced step, its own awake verdict), so
+    // the scan reads only flagged lanes' masks; sbits [bwords] the lanes active by role or as a
+    // graded target, fixed per context
     unsigned long long* bitmap;
+    const unsigned long long* sbits;
     int bwords;
     typename Inbox<T>::type* acc;
     int* alist;
-    int* acount;
+    int* acount;  // then [4 + parity] the scan's next 32-word chunk
     // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][t_out][B], t_out the
     // longest trial in steps; g_out [P][4][t_out][B], ge, gi, gs and gb at the same write,
     // runs fastest so the lanes over one cell's runs write contiguous words
