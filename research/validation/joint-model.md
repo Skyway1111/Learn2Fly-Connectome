@@ -143,6 +143,9 @@ above at once; the readout's are profiled inside each read.
 - the counts' negative marginal log-likelihood, every fly one observation. Per row, the prediction
   is integrated over its line's posterior, reusing that line's counts, and over the population for a
   new line;
+- the development relays' calcium: a paired sugar and water Gaussian per type at one profiled gain
+  ([receptor boundary](receptor-boundary.md)). Each study freezes its receptor and readout arms
+  (`--water`, `--encoding`, `--readout`, `--beta-min`);
 - 50 × the violations of the solver rows that are recordings or plausibility bounds: stability, the
   gate's rest, network, loom, bitter-alone and return rows, the lobe and the rests. Read in the fed
   state on the same wiring;
@@ -158,8 +161,7 @@ above at once; the readout's are profiled inside each read.
 - Shiu's model's aggregates;
 - the predicted blank PER.
 
-`joint-1` (5 trials, `data/solver/joint-1.log`) scored retired proxies through the solver loss, and
-is kept as development evidence only (Astra's review).
+`joint-1` (`joint-1.log`) scored retired proxies: development evidence only.
 
 ## Results
 
