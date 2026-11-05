@@ -496,6 +496,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
                 enqueue(s, idx, j, b, e0, e1, t0, k, phi0, par, x * fp, x2 * fp, defer);
                 x *= (T)1 - f[F_RELEASE] * fp;
                 x2 *= (T)1 - f[F_RELEASE2] * fp;
+                gb += f[F_ADAPT] / rin;  // spike-frequency adaptation onto the cell's own slow K+
             }
         }
         const T in_e = ev_e, in_i = ev_i;

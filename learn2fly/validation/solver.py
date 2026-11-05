@@ -37,7 +37,7 @@ from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
 
 # ---- the model ----
-SET = ("depression", "recovery", "static", "recovery2")  # fields a knob sets, so even zero applies
+SET = ("depression", "recovery", "static", "recovery2", "adaptation")  # fields a knob sets, so even zero applies
 FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "threshold": ("v_th", "mV added"),
     "drive": ("v_rest", "mV added: a tonic depolarisation the leak relaxes to"),
@@ -46,6 +46,8 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "inhibition": (None, "log10 factor on Params.inh_ratio, every inhibitory synapse"),
     "depression": ("release", "set: the share of its release resource a sender's spike spends"),
     "recovery": ("ad", "set, ms: the resource's recovery constant, stored as exp(-dt / tau)"),
+    "adaptation": ("adapt", "set: R x dg each spike adds to the cell's own slow K+ conductance (gb, E_K,"
+                            " the GABA-B family's decay), spike-frequency adaptation"),
     "recovery2": ("ad2", "set, ms: a second resource spending as the first does, recovering at this"
                          " constant; edges with Connectome.edge_x -2 read it"),
     "size": ("r", "1 - alpha: R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)) where R_IN records none"),
@@ -330,7 +332,8 @@ class Bench:
                      "static": lambda v: np.full_like(v, k.value),
                      "size": lambda v: np.where(self.recorded, v, v * (self.g.in_synapses / matched.ANCHOR_N) ** k.value),
                      "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value)),
-                     "recovery2": lambda v: np.full_like(v, np.exp(-p.dt / k.value))}.get(
+                     "recovery2": lambda v: np.full_like(v, np.exp(-p.dt / k.value)),
+                     "adaptation": lambda v: np.full_like(v, k.value)}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
             if k.field in ("depression", "recovery"):  # the resource starts at its new equilibrium

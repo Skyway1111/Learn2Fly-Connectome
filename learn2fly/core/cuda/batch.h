@@ -24,11 +24,11 @@ constexpr int LINE = 8;   // words a lane's line holds: the keys, SLOTS sums and
 
 // Per-neuron rules, split by what varies: four constants per (cell, column) and a family row
 // per (cell, column) of the decays, reversal and release terms, 8 to 11 distinct rows a graph
-// (gpu.families); a run reads its column. lif.rules' 19 fields stay the host's table.
+// (gpu.families); a run reads its column. lif.rules' 20 fields stay the host's table.
 enum CellField { C_R, C_V_TH, C_V_REST, C_V_RESET, CELL_FIELDS };
 enum FamField {
     F_AM, F_DT_TAU, F_AG, F_AGI, F_AGB, F_AGS, F_AD, F_AD2, F_E_I, F_RELEASE, F_RELEASE2,
-    F_GRADED, F_PRESYN, NFAM
+    F_GRADED, F_PRESYN, F_ADAPT, NFAM
 };
 // A lane's kind (M_FULL): PLAIN holds v, ge, gi and ref; FULL adds gs, gb, x, x2, the drive,
 // the probe and the graded push.

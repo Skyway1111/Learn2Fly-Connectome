@@ -51,6 +51,7 @@ FIELDS = (
     "ag",
     "e_i",
     "agi",
+    "adapt",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
@@ -68,7 +69,7 @@ INBOX_BUDGET = 2 << 30  # leave room for graph, state and outputs under the 8 Gi
 # batch.h's Clock: what a launch's CTA 0 times, in nanoseconds summed per block
 CLOCKS = ("scan", "gather", "lanes", "scatter", "barrier", "rule", "blocks", "prologue", "active")
 FAMILY = ("am", "dt_tau", "ag", "agi", "agb", "ags", "ad", "ad2", "e_i", "release", "release2",
-          "graded", "presyn")  # fmt: skip
+          "graded", "presyn", "adapt")  # fmt: skip
 CELL = ("r", "v_th", "v_rest", "v_reset")
 # (step, neuron) records per batch, split evenly over its runs
 RECORD_BUDGET = 128_000_000
@@ -261,7 +262,7 @@ def families(table: torch.Tensor) -> tuple[torch.Tensor, ...]:
     if fam.shape[0] > 255:  # noqa: PLR2004 - a u8 family id
         msg = f"{fam.shape[0]} rule families; the kernel's family id is a byte"
         raise ValueError(msg)
-    full = (fam[:, [FAMILY.index(f) for f in ("release", "release2", "graded", "presyn")]] != 0).any(1)
+    full = (fam[:, [FAMILY.index(f) for f in ("release", "release2", "graded", "presyn", "adapt")]] != 0).any(1)
     return cell, inv.to(torch.uint8).reshape(n, c_), fam.contiguous(), full
 
 

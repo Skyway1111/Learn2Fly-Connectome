@@ -35,6 +35,7 @@ recomputes every digest, and `--archive <label>` copies an older bundle's intact
 |---|---|---|
 | [learn2fly/build/build_graph.py](../../learn2fly/build/build_graph.py) | MaleCNS and FlyWire source tables | [data/malecns-v1.0](../../data/malecns-v1.0) |
 | [learn2fly/build/build_heldout.py](../../learn2fly/build/build_heldout.py) | Shiu supplementary tables and split-GAL4 mapping | [data/shiu-2024](../../data/shiu-2024) |
+| [learn2fly/build/build_shiu2022.py](../../learn2fly/build/build_shiu2022.py) | Shiu, Sterne 2022 (eLife 79887) behaviour source data: extension counts per genotype, panel, light intensity and feeding state (`per-counts.parquet`); three header digit typos read against the key resources table | [data/shiu-2022](../../data/shiu-2022) |
 | [learn2fly/build/build_waveform.py](../../learn2fly/build/build_waveform.py) | Ache voltage and stimulus figure panels | [data/ache-2019](../../data/ache-2019) |
 | [learn2fly/build/build_propagation.py](../../learn2fly/build/build_propagation.py) | Franconville OSF pair and drug tables | [data/franconville-2018](../../data/franconville-2018) |
 | [learn2fly/build/build_kenyon.py](../../learn2fly/build/build_kenyon.py) | Inada text and figure measurements | [data/inada-2017](../../data/inada-2017) |

@@ -572,6 +572,9 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         "ag": np.exp(-p.dt / tau_s),
         "e_i": by_family(c, E_I_FAMILY, E_I),
         "agi": np.exp(-p.dt / tau_i),
+        # spike-frequency adaptation: R x dg each spike adds to the cell's own gb (slow K+ at E_K,
+        # decaying with agb); 0 everywhere unless a model sets it
+        "adapt": np.zeros(c.n),
     }
 
 
@@ -1049,6 +1052,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             queue_x2[fut, qn[fut]] = x2[i] * f
             x[i] *= 1.0 - table[i, 4] * f
             x2[i] *= 1.0 - table[i, 11] * f
+            gb[i] += table[i, 19] / table[i, 0]  # adapt over r: the spike's own slow K+ conductance
             qn[fut] += 1
             if nsp < out_step.size:
                 out_step[nsp] = t
