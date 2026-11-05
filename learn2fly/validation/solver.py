@@ -373,7 +373,7 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
                 for k in range(bench.seeds)]  # fmt: skip
     mn9 = g.select(reflexes.MN9)
     for name in SILENCED:  # required's paired read: the gate's sugar trial against the type silenced
-        cells = g.select(list(heldout.load().set_index("condition").types[name]))
+        cells = g.select(list(heldout.load().query("assay == 'required'").set_index("condition").types[name]))
         quiet = session.Session(g.silenced(cells), p, bench.seed_list)
         quiet.run(SETTLE_MS)
         t0 = quiet.t_ms  # the trial's time zero on the session's clock, as `matched.branches` shifts it
