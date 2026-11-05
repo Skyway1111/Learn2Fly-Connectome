@@ -65,7 +65,9 @@ KBITS = 18  # batch.h: delay steps a block holds at most; the mask has 3 K + 6 b
 # batch.h's mask bits above the steps: the pending routes, awake, and the static three
 M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL, M_RECORD = (1 << b for b in (56, 57, 58, 59, 61))
 M_STATIC = M_ALWAYS | M_GTARGET | M_FULL | M_RECORD
-SLOTS, LINE = 6, 8  # batch.h: keys a lane's inbox line holds, and the line's words, 64 B
+SLOTS = 6  # batch.h: keys a lane's inbox line holds
+LINE = {"f32": 4, "f64": 8}  # batch.h's Inbox: a line's words, its sums int32 under f32
+INBOX = {"f32": (torch.int32, 4), "f64": (torch.float64, 8)}  # a dense entry's dtype and bytes
 # The inbox is 720 B per (cell, run) at delay 18: two parities of a 64 B line, 2 x 18 int64
 # dense entries and a mask. `max_runs` bounds each launch by this footprint.
 INBOX_BUDGET = 2 << 30  # leave room for graph, state and outputs under the 8 GiB job cap
@@ -429,16 +431,16 @@ def tile(state: State, branches: int) -> State:
     )  # fmt: skip
 
 
-def max_runs(n: int, delay_steps: int = 18) -> int:
+def max_runs(n: int, delay_steps: int = 18, precision: str = "f32") -> int:
     """Runs a launch on `n` cells may hold: MAX_RUNS, or fewer where the inbox would pass its budget."""
-    per = 2 * (2 * delay_steps * 8 + 8 * LINE) + 16  # both parities' entries and line, the mask
+    per = 2 * (2 * delay_steps * INBOX[precision][1] + 8 * LINE[precision]) + 16  # both parities, the mask
     return int(min(MAX_RUNS, INBOX_BUDGET // (n * per)))
 
 
-def _check(c: Connectome, runs: Sequence[Run]) -> None:
+def _check(c: Connectome, runs: Sequence[Run], precision: str) -> None:
     p0 = runs[0].p if runs else None
-    if not 0 < len(runs) <= max_runs(c.n, p0.steps(p0.delay) if p0 else 18):
-        msg = f"{len(runs)} runs; a batch on {c.n} cells holds 1-{max_runs(c.n)}"
+    if not 0 < len(runs) <= max_runs(c.n, p0.steps(p0.delay) if p0 else 18, precision):
+        msg = f"{len(runs)} runs; a batch on {c.n} cells holds 1-{max_runs(c.n, 18, precision)}"
         raise ValueError(msg)
     if p0.steps(p0.delay) > KBITS:
         msg = f"delay {p0.delay} ms is {p0.steps(p0.delay)} steps; the inbox holds {KBITS}"
@@ -668,7 +670,7 @@ class Context:
     packed: dict  # (steps, trial0) -> the per-run Consts struct for a window with that shape
     out_rec: torch.Tensor  # (2, B, cap_out) int32: the records' steps, then their cells
     meta: torch.Tensor  # (2, B) int32: each run's record count, then its overflow flags
-    # the inbox (batch.h): front (2, n * B, LINE) lines, acc (2, n * B, 2 delay) dense
+    # the inbox (batch.h): front (2, n * B, LINE) lines, acc (2, n * B, 2 delay) dense, int32 under f32
     # entries and bitmap (2, words) bits, empty at every launch boundary, since each lane
     # clears what it reads and the scan the bits
     front: torch.Tensor
@@ -691,7 +693,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
 ) -> Context:  # fmt: skip
     """The context for `runs` from `state` (every cell at rest when None), uploaded once. With
     `record` (cells) only their spikes are recorded, and every cell's count comes back instead."""
-    _check(c, runs)
+    _check(c, runs, precision)
     if rule is not None and rule.bulk and not rule.view.groups[0].size:
         msg = "the bulk pass takes a factored rule"
         raise ValueError(msg)
@@ -802,8 +804,8 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         _upload(grad_pre), _upload(grad_w), _upload(grad_ws), grad_pc, rule, plastic_col, eff,
         pushed_of_eff, edge_x, cap_out, {},
         i32(2, b, cap_out), torch.zeros((2, b), dtype=torch.int32, device="cuda"),
-        torch.zeros(2 * n * b * LINE, dtype=torch.int64, device="cuda"),
-        torch.zeros(2 * n * b * 2 * delay, dtype=summed, device="cuda"),
+        torch.zeros(2 * n * b * LINE[precision], dtype=torch.int64, device="cuda"),
+        torch.zeros(2 * n * b * 2 * delay, dtype=INBOX[precision][0], device="cuda"),
         torch.zeros(2 * ((n * b + 63) // 64), dtype=torch.int64, device="cuda"),
         torch.zeros(len(CLOCKS), dtype=torch.int64, device="cuda"),
         torch.empty(2 * n * b, dtype=torch.int32, device="cuda"),

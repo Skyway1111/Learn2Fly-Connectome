@@ -109,6 +109,10 @@ def kernel() -> int:
             zip(np.rint(ref.t_ms / p.dt).astype(int).tolist(), ref.neuron.tolist(), strict=True))
         bad += not same
         print(f"  job {k}: {ref.neuron.size} spikes on the CPU, {s.neuron.size} on the GPU, {'identical' if same else 'DIFFERENT'}")
+    f32 = gpu.run_many(c, jobs * 4, precision="f32")  # f32 diverges chaotically: compare its spike counts
+    for k, s in enumerate(got):
+        n32 = [x.neuron.size for x in f32[k :: len(jobs)]]
+        print(f"  job {k}: f32 {min(n32)}-{max(n32)} spikes against f64's {s.neuron.size}")
     print(f"kernel {'matches' if not bad else 'DIFFERS'}; grid {gpu.ext().blocks(False)} blocks; {time.perf_counter() - t0:.1f} s")
     return int(bad > 0)
 

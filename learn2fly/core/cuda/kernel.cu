@@ -122,6 +122,15 @@ __device__ inline void add(int64_t* at, int64_t v) {
     atomicAdd(reinterpret_cast<unsigned long long*>(at), (unsigned long long)v);
 }
 __device__ inline void add(double* at, double v) { atomicAdd(at, v); }
+__device__ inline int32_t inbox(float w) { return __float2int_rn(w * FIX_IN); }
+__device__ inline double inbox(double w) { return w; }
+__device__ inline float unfixed(int32_t s) { return (float)s * (1.0f / FIX_IN); }
+// An inbox sum, whose events on one key all carry one sign: past int32's range the run censors.
+__device__ inline void add_in(int32_t* at, int32_t v, int* overflow) {
+    const int32_t old = atomicAdd(at, v);
+    if ((v > 0 && old > INT_MAX - v) || (v < 0 && old < INT_MIN - v)) atomicOr(overflow, 4);
+}
+__device__ inline void add_in(double* at, double v, int*) { atomicAdd(at, v); }
 
 // A line's keys word: SLOTS six-bit fields filled from the bottom. The slot holding `key`, or
 // -1; and the slots in use.
@@ -145,10 +154,10 @@ __device__ inline int slots_used(unsigned long long keys) {
 // in one place, and which place changes no sum.
 template <typename T>
 __device__ inline void land(const Batch<T>& p, int par, int idx, int key,
-                            typename Sum<T>::type v) {
-    using S = typename Sum<T>::type;
+                            typename Inbox<T>::type v) {
+    using S = typename Inbox<T>::type;
     const int64_t nB = (int64_t)p.n * p.B;
-    unsigned long long* line = p.front + ((int64_t)par * nB + idx) * LINE;
+    unsigned long long* line = p.front + ((int64_t)par * nB + idx) * Inbox<T>::LINE;
     unsigned long long keys = __ldcg(line);  // L2's word: a stale L1 line could name a cleared slot
     int s;
     for (;;) {
@@ -164,11 +173,12 @@ __device__ inline void land(const Batch<T>& p, int par, int idx, int key,
         }
         keys = got;
     }
+    int* overflow = p.overflow + idx % p.B;
     if (s >= 0) {
-        add(reinterpret_cast<S*>(line + 1) + s, v);
+        add_in(reinterpret_cast<S*>(line + 1) + s, v, overflow);
     } else {
         const int ka = (key - 1) >> 1, route = (key - 1) & 1;
-        add(p.acc + ((int64_t)par * nB + idx) * (2 * p.delay) + (key - 1), v);
+        add_in(p.acc + ((int64_t)par * nB + idx) * (2 * p.delay) + (key - 1), v, overflow);
         atomicOr(p.mask + (int64_t)par * nB + idx, 1ull << (route * KBITS + ka));
     }
     atomicOr(p.bitmap + (int64_t)par * p.bwords + (idx >> 6), 1ull << (idx & 63));
@@ -209,7 +219,7 @@ __device__ __noinline__ void deliver(const Batch<T>& p, const Run<T>& r, int64_t
         const float ex = p.edge_x == nullptr ? -1.f : p.edge_x[e];
         w *= ex >= 0.f ? (T)ex : ex == -2.f ? x2 : x;
         const int route = w32 < 0 ? 1 : 0;
-        land(p, par, idx, 2 * ka + route + 1, route ? -fixed(w) : fixed(w));
+        land(p, par, idx, 2 * ka + route + 1, route ? -inbox(w) : inbox(w));
     }
     const float ws = p.weight_slow[e];
     if (ws != 0.f) {
@@ -324,6 +334,7 @@ __device__ __noinline__ void enqueue_plain(Smem<T>& s, int idx, int j, int b, in
 template <typename T, bool FULL>
 __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     using S = typename Sum<T>::type;
+    using I = typename Inbox<T>::type;
     const Batch<T>& p = s.p;
     // the block's phase, parity, index and length from its first step: nothing else crosses
     // the call, so the caller's spills stay its own
@@ -356,9 +367,9 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     // The lane's words of the parity: its mask, its pending sums and its dense spill entries,
     // each addressed where it is used, so no pointer to them holds registers through the steps.
     auto at = [&]() -> int64_t { return (int64_t)par * ((int64_t)p.n * B) + idx; };
-    auto dense = [&](int e) -> S* { return p.acc + at() * (2 * p.delay) + e; };
+    auto dense = [&](int e) -> I* { return p.acc + at() * (2 * p.delay) + e; };
     const unsigned long long m = p.mask[(int64_t)par * nB + idx];
-    S* vals = reinterpret_cast<S*>(p.front + ((int64_t)par * nB + idx) * LINE + 1);
+    I* vals = reinterpret_cast<I*>(p.front + ((int64_t)par * nB + idx) * Inbox<T>::LINE + 1);
     const unsigned long long keys = reinterpret_cast<unsigned long long*>(vals)[-1];
     const unsigned forced_at = (unsigned)(m >> BIT_FORCED) & ((1u << KBITS) - 1u);
     const bool rec = (m & M_RECORD) != 0ull;
@@ -435,8 +446,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         const int se = (int)tab_e & 7, si = (int)tab_i & 7;
         tab_e >>= 3;
         tab_i >>= 3;
-        if (se != 7) ev_e = unfixed(vals[se]);
-        if (si != 7) ev_i = unfixed(vals[si]);
+        if (se < SLOTS) ev_e = unfixed(vals[se]);
+        if (si < SLOTS) ev_i = unfixed(vals[si]);
         if (__any_sync(__activemask(), se == 6 || si == 6)) {
             if (se == 6) ev_e = unfixed(*dense(2 * ka));
             if (si == 6) ev_i = unfixed(*dense(2 * ka + 1));
@@ -551,7 +562,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     if (keys1 != 0ull) {  // the line read, cleared in one store; then the dense spill
         unsigned long long* line = reinterpret_cast<unsigned long long*>(vals) - 1;
 #pragma unroll
-        for (int q = 0; q < LINE; q++) line[q] = 0ull;
+        for (int q = 0; q < Inbox<T>::LINE; q++) line[q] = 0ull;
     }
     unsigned long long* mask_at = p.mask + at();
     for (unsigned long long d = m1 & ((1ull << (2 * KBITS)) - 1ull); d; d &= d - 1) {
@@ -816,7 +827,7 @@ __device__ inline void deferred(const Batch<T>& p, const Run<T>& r, int i, int b
             T w = (T)(w32 * r.exc);
             if (w32 < 0) w *= r.inh;
             const int idx = p.post[pe] * p.B + b, route = w32 < 0 ? 1 : 0;
-            land(p, par_next, idx, 2 * ka + route + 1, route ? -fixed(w) : fixed(w));
+            land(p, par_next, idx, 2 * ka + route + 1, route ? -inbox(w) : inbox(w));
         }
     }
 }

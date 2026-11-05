@@ -21,7 +21,6 @@ constexpr unsigned long long M_BOXED = 1ull << 60;  // the scan's own: the bitma
 constexpr unsigned long long M_RECORD = 1ull << 61;  // the lane's spikes go to the record
 constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL | M_RECORD;
 constexpr int SLOTS = 6;  // keys a lane's inbox line holds; a seventh spills to the dense entry
-constexpr int LINE = 8;   // words a lane's line holds: the keys, SLOTS sums and a pad, 64 B
 
 // Per-neuron rules, split by what varies: four constants per (cell, column) and a family row
 // per (cell, column) of the decays, reversal and release terms, 8 to 11 distinct rows a graph
@@ -40,6 +39,12 @@ enum FamField {
 template <typename T> struct Sum { using type = double; };
 template <> struct Sum<float> { using type = int64_t; };
 constexpr float FIX = 1099511627776.0f;  // 2^40 units per nS
+// The inbox's sums: under f32 int32 at 2^21 units per nS (+-1,024 nS a lane, step and route; a sum
+// past it censors the run), so a lane's line is the keys word and SLOTS sums in one 32 B sector;
+// under f64 doubles in a 64 B line.
+template <typename T> struct Inbox { using type = double; static constexpr int LINE = 8; };
+template <> struct Inbox<float> { using type = int32_t; static constexpr int LINE = 4; };
+constexpr float FIX_IN = 2097152.0f;
 
 template <typename T>
 struct Consts {
@@ -200,7 +205,7 @@ struct Batch {
     T* ring_x2;
     int* ring_n;
     int cap_ring;
-    // The inbox, by the block's parity. front [2][n * B][LINE] is a lane's 64 B line: the
+    // The inbox, by the block's parity. front [2][n * B][Inbox<T>::LINE] is a lane's line: the
     // first word holds SLOTS six-bit keys, 2 k + s + 1 for step k of the block on route s (0 e,
     // 1 i) and 0 empty, claimed by CAS in arrival order, with a sum behind each, summed as
     // batch.h's Sum by atomic adds, so they are order-free and an event and its lane touch one
@@ -213,7 +218,7 @@ struct Batch {
     unsigned long long* front;
     unsigned long long* bitmap;
     int bwords;
-    typename Sum<T>::type* acc;
+    typename Inbox<T>::type* acc;
     int* alist;
     int* acount;
     // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][t_out][B], t_out the
@@ -228,7 +233,7 @@ struct Batch {
     int* out_nrn;
     int* out_n;
     int cap_out;
-    int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap
+    int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 an inbox sum's range
     int* count;     // [n * B] spikes per lane from its run's trial start; null when not kept
     const int* drive_col;
     const T* drive_g;  // [driven cells][T_max][B], direct conductance at e_e in nS

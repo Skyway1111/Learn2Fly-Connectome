@@ -208,7 +208,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.ring_x2 = x.ring_x2.data_ptr<T>();
     p.ring_n = x.ring_n.data_ptr<int>();
     p.cap_ring = (int)x.ring.size(2);
-    p.acc = x.acc.data_ptr<S>();
+    p.acc = x.acc.data_ptr<typename Inbox<T>::type>();
     p.front = reinterpret_cast<unsigned long long*>(x.front.data_ptr<int64_t>());
     p.bitmap = reinterpret_cast<unsigned long long*>(x.bitmap.data_ptr<int64_t>());
     p.alist = x.alist.data_ptr<int>();
@@ -256,7 +256,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     TORCH_CHECK(x.ring.size(1) == p.R_ring, "ring layout");
     const int nblocks = (step0 % delay + T_max + delay - 1) / delay;
     TORCH_CHECK(x.acc.numel() == 2 * nB * 2 * delay && x.mask.numel() == 2 * nB
-                    && x.front.numel() == 2 * nB * LINE && x.bitmap.numel() == 2 * p.bwords,
+                    && x.front.numel() == 2 * nB * Inbox<T>::LINE && x.bitmap.numel() == 2 * p.bwords,
                 "inbox layout");
     TORCH_CHECK(x.force_ptr.numel() == nblocks + 1 && x.force_lane.numel() == x.force_bit.numel(),
                 "forced raster layout");
