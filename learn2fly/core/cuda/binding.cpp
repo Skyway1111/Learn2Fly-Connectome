@@ -10,7 +10,7 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
         ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
         grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount,
-        count, sbits;
+        count, sbits, hub, hubq, hubp;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -205,6 +205,11 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.front = reinterpret_cast<unsigned long long*>(x.front.data_ptr<int64_t>());
     p.bitmap = reinterpret_cast<unsigned long long*>(x.bitmap.data_ptr<int64_t>());
     p.sbits = reinterpret_cast<const unsigned long long*>(x.sbits.data_ptr<int64_t>());
+    p.hub = reinterpret_cast<unsigned long long*>(x.hub.data_ptr<int64_t>());
+    p.hubq = x.hubq.data_ptr();
+    p.hubp = reinterpret_cast<long long*>(x.hubp.data_ptr<int64_t>());
+    p.hubcap = (int)x.hubp.numel();
+    TORCH_CHECK(x.hub.numel() == 6 && x.hubq.nbytes() >= (size_t)p.hubcap * 32, "hub queue layout");
     p.alist = x.alist.data_ptr<int>();
     p.acount = x.acount.data_ptr<int>();
     p.probe_col = x.probe_col.data_ptr<int>();
@@ -300,7 +305,8 @@ void run(
     torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w, torch::Tensor grad_ws,
     torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
     torch::Tensor pushed_of_eff, torch::Tensor edge_x, torch::Tensor clocks, torch::Tensor alist,
-    torch::Tensor acount, torch::Tensor count, torch::Tensor sbits,
+    torch::Tensor acount, torch::Tensor count, torch::Tensor sbits, torch::Tensor hub,
+    torch::Tensor hubq, torch::Tensor hubp,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow,
@@ -308,7 +314,8 @@ void run(
                     force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, front, bitmap,
                     probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
                     drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
-                    plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount, count, sbits};
+                    plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount, count, sbits,
+                    hub, hubq, hubp};
     const RuleIn in =
         rule_in(rule, (int)hot.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);

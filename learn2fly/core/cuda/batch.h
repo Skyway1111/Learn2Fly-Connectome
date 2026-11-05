@@ -232,6 +232,14 @@ struct Batch {
     typename Inbox<T>::type* acc;
     int* alist;
     int* acount;  // then [4 + parity] the scan's next 32-word chunk
+    // The block's hub spikes, a fan-out of HUB edges or more, queued grid-wide so every CTA shares
+    // their edges instead of the CTA whose lane fired: hub [6] by the inbox parity holds the
+    // queue's entries << 40 | pairs, the drain's cursor and the CTAs whose lanes are done; hubq
+    // [hubcap] the entries (kernel.cu's Spike), hubp [hubcap] each entry's first pair
+    unsigned long long* hub;
+    void* hubq;
+    long long* hubp;
+    int hubcap;
     // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][t_out][B], t_out the
     // longest trial in steps; g_out [P][4][t_out][B], ge, gi, gs and gb at the same write,
     // runs fastest so the lanes over one cell's runs write contiguous words

@@ -37,7 +37,9 @@ template <> struct Cta<double> { static constexpr int THREADS = 512; };
 // flagged lanes with the whole warp a word at a time, reads those lanes' masks UNROLL a thread in
 // flight, and keeps WOUT active lanes of each kind before it appends them to the block's list.
 constexpr int GRAB = 8, WCAND = GRAB * 64, WOUT = 128, UNROLL = 4;
-constexpr int FLAGGED = 1 << 30;  // a candidate's bit: the dynamic bitmap (not only sbits) named it
+constexpr int FLAGGED = 1 << 30;
+constexpr int HUB = 64;  // a spike's fan-out from which its edges go to the grid-wide queue
+constexpr unsigned long long PAIRS = (1ull << 40) - 1ull;  // a hub word's pair count  // a candidate's bit: the dynamic bitmap (not only sbits) named it
 constexpr int FMAX = 64;           // family rows a batch may hold; a graph has 8 to 11
 
 // The per-run constants every step reads, in shared memory: lanes of a warp read different
@@ -79,6 +81,7 @@ template <typename T>
 struct Smem {
     Batch<T> p;
     int nq_plain, nq_full, nrec;
+    long long hub_at;  // the drain's chunk, read by the CTA
     int t0;  // the block's first step, read by the lanes here so it crosses no call
     int wsum[2][32], woff[2][32], tot[2];
     unsigned long long clk[CL_FIELDS];  // CTA 0's phase clock: in shared, so it holds no registers
@@ -303,11 +306,26 @@ __device__ __noinline__ void graded_push(const Batch<T>& p, int j, int b, int pa
     p.gdrive[(par * p.G + p.grad_col[j]) * p.B + b] = max(v - v_rest, (T)0) / p.v_graded;
 }
 
+// A hub spike onto the grid-wide queue; false when the queue is full and the caller keeps it.
+// One 64-bit add reserves the entry and its pairs, so entries and first pairs rise together.
+template <typename T>
+__device__ inline bool hub_push(const Batch<T>& p, int par, int idx, unsigned bits, int e0, int e1, T x,
+                                T x2) {
+    const unsigned long long pairs = (unsigned long long)__popc(bits & ~DEFER) * (unsigned)(e1 - e0);
+    const unsigned long long old = atomicAdd(p.hub + par, (1ull << 40) | pairs);
+    const int entry = (int)(old >> 40);
+    if (entry >= p.hubcap) return false;
+    static_cast<Spike<T>*>(p.hubq)[entry] = Spike<T>{idx, bits, e0, e1, x, x2};
+    p.hubp[entry] = (long long)(old & PAIRS);
+    return true;
+}
+
 template <typename T>
 __device__ __noinline__ void enqueue(Smem<T>& s, int idx, int j, int b, int e0, int e1, int t0,
                                      int k, int phi0, int par, T xf, T x2f, bool defer) {
     const Batch<T>& p = s.p;
     const unsigned bits = (1u << k) | (defer ? DEFER : 0u);
+    if (e1 - e0 >= HUB && hub_push(p, par, idx, bits, e0, e1, xf, x2f)) return;
     const int q = atomicAdd(&s.nq_full, 1);
     if (q < Cta<T>::THREADS) {
         s.qfull[q] = Spike<T>{idx, bits, e0, e1, xf, x2f};
@@ -320,6 +338,7 @@ template <typename T>
 __device__ __noinline__ void enqueue_plain(Smem<T>& s, int idx, int j, int b, int e0, int e1,
                                            unsigned bits, int t0, int phi0, int par, bool defer) {
     const Batch<T>& p = s.p;
+    if (e1 - e0 >= HUB && hub_push(p, par, idx, bits | (defer ? DEFER : 0u), e0, e1, (T)1, (T)1)) return;
     const int q = atomicAdd(&s.nq_plain, 1);
     if (q < Cta<T>::THREADS) {
         s.qplain[q] = PlainSpike{idx, bits | (defer ? DEFER : 0u), e0, e1};
@@ -686,7 +705,7 @@ __device__ __noinline__ void scan(Smem<T>& s, int live, int t0, int par, int lis
         const int64_t w = w0 + lane_id;
         unsigned long long bm = 0ull, word = 0ull;
         if (lane_id < GRAB && w < p.bwords) {
-            bm = p.bitmap[par * p.bwords + w];
+            bm = __ldcg(p.bitmap + par * p.bwords + w);  // L2's word: other CTAs set its bits
             word = p.force_awake ? ~0ull : bm | p.sbits[w];
             if ((w + 1) * 64 > nB) word &= (1ull << (nB - w * 64)) - 1ull;  // the last word's tail
             if (bm) p.bitmap[par * p.bwords + w] = 0ull;  // read: this block's bits are spent
@@ -712,7 +731,7 @@ __device__ __noinline__ void scan(Smem<T>& s, int live, int t0, int par, int lis
             for (int u = 0; u < UNROLL; u++) {
                 const int e = j0 + 32 * u + lane_id;
                 id[u] = e < nr ? cand[e] : -1;
-                m[u] = id[u] >= 0 ? p.mask[par * nB + (id[u] & ~FLAGGED)]
+                m[u] = id[u] >= 0 ? __ldcg(p.mask + par * nB + (id[u] & ~FLAGGED))
                                         | (id[u] & FLAGGED ? M_BOXED : 0ull) : 0ull;
             }
 #pragma unroll
@@ -746,9 +765,9 @@ __device__ __noinline__ void scan(Smem<T>& s, int live, int t0, int par, int lis
     append(p, out + WOUT, nf, 1, list);
 }
 
-// P2: the queued spikes' (spike, edge) pairs over the whole CTA behind a prefix of their
-// counts, so every thread's loads are in flight together and a hub costs no more than its
-// share; a pair finds its entry by bisection over the prefix.
+// P2: the CTA's queued spikes, those under HUB edges, as (spike, edge) pairs over the whole CTA
+// behind a prefix of their counts, so every thread's loads are in flight together; a pair finds
+// its entry by bisection over the prefix. The hubs' pairs are `drain`'s, shared by the grid.
 template <typename T>
 __device__ void scatter(Smem<T>& s, int t0, int phi0, int par_next) {
     constexpr int THREADS = Cta<T>::THREADS;
@@ -790,6 +809,46 @@ __device__ void scatter(Smem<T>& s, int t0, int phi0, int par_next) {
         const int local = P - s.qoff[lo], spike = local / deg, edge = local - spike * deg;
         const int k = __fns(bits & ~DEFER, 0, spike + 1);
         send(p, s.run[b], j, e0, e0 + edge, b, t0, k, phi0, par_next, x, x2, (bits & DEFER) != 0);
+    }
+}
+
+// The hub queue's pairs, THREADS at a time off the drain's cursor, once every CTA's lanes are
+// done; an entry past the queue's capacity was scattered by its own lane and is skipped.
+template <typename T>
+__device__ void drain(Smem<T>& s, int t0, int phi0, int par) {
+    constexpr int THREADS = Cta<T>::THREADS;
+    const Batch<T>& p = s.p;
+    volatile unsigned long long* hub = p.hub;
+    if (threadIdx.x == 0)
+        while (hub[4 + par] < gridDim.x) {}
+    __syncthreads();
+    const unsigned long long word = hub[par];
+    const int nh = min((int)(word >> 40), p.hubcap);
+    const long long total = (long long)(word & PAIRS);
+    const Spike<T>* q = static_cast<const Spike<T>*>(p.hubq);
+    for (;;) {
+        if (threadIdx.x == 0) s.hub_at = (long long)atomicAdd(p.hub + 2 + par, (unsigned long long)THREADS);
+        __syncthreads();
+        const long long at = s.hub_at;
+        __syncthreads();
+        if (at >= total) break;
+        const long long P = at + threadIdx.x;
+        if (P >= total) continue;
+        int lo = 0, hi = nh;
+        while (hi - lo > 1) {  // L2's words throughout: other CTAs wrote the queue this block
+            const int mid = (lo + hi) >> 1;
+            if (__ldcg(p.hubp + mid) <= P) lo = mid;
+            else hi = mid;
+        }
+        Spike<T> e;
+        e.idx = __ldcg(&q[lo].idx), e.bits = __ldcg(&q[lo].bits), e.e0 = __ldcg(&q[lo].e0);
+        e.e1 = __ldcg(&q[lo].e1), e.x = __ldcg(&q[lo].x), e.x2 = __ldcg(&q[lo].x2);
+        const int deg = e.e1 - e.e0;
+        const long long local = P - __ldcg(p.hubp + lo);
+        if (local >= (long long)__popc(e.bits & ~DEFER) * deg) continue;  // an overflowed entry's pairs
+        const int j = e.idx / p.B, b = e.idx - j * p.B, spike = (int)(local / deg), edge = (int)(local - (long long)spike * deg);
+        const int k = __fns(e.bits & ~DEFER, 0, spike + 1);
+        send(p, s.run[b], j, e.e0, e.e0 + edge, b, t0, k, phi0, par ^ 1, e.x, e.x2, (e.bits & DEFER) != 0);
     }
 }
 
@@ -1094,7 +1153,7 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         for (int f = 0; f < CL_FIELDS; f++) s.clk[f] = 0;
     if (p.rule.on)
         for (int64_t q = gtid; q < (int64_t)p.rule.R * p.B; q += gstride) p.rule.fired[q] = 0;
-    if (gtid < 6) p.acount[gtid] = 0;
+    if (gtid < 6) p.acount[gtid] = 0, p.hub[gtid] = 0;
     expand_ring(s);
     for (int q = p.force_ptr[0] + gtid; q < p.force_ptr[1]; q += gstride) {
         const int par0 = (p.step0 / p.delay) & 1, lane = p.force_lane[q];
@@ -1117,6 +1176,7 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         const T held = tid < p.G * p.B ? p.gdrive[(par ^ 1) * p.G * p.B + tid] : (T)0;
         if (gtid < 2) p.acount[((blk + 1) & 1) * 2 + gtid] = 0;  // idle now: block blk - 1 read it
         if (gtid == 2) p.acount[4 + ((blk + 1) & 1)] = 0;  // the scan's counter, likewise
+        if (gtid >= 3 && gtid < 6) p.hub[2 * (gtid - 3) + (par ^ 1)] = 0;  // the hub queue's, by parity
         // the next block's constants, loaded now and read after the barriers
         const bool another = t0 + K < p.T_max;
         const int live1 = another ? p.live[t0 + K] : 0;
@@ -1142,12 +1202,17 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
             else if (full && e < tf) lane<T, true>(s, p.alist[nB + e]);
         }
         __syncthreads();
+        if (tid == 0) {  // this CTA's hubs are queued
+            __threadfence();
+            atomicAdd(p.hub + 4 + par, 1ull);
+        }
         if (timing) c1 = now_ns(), s.clk[CL_LANES] += c1 - c0, c0 = c1;
         if (s.nrec > 0) flush_records(s);
         if (s.nq_plain + s.nq_full > 0) {
             scatter(s, t0, phi0, par ^ 1);
             __syncthreads();
         }
+        drain(s, t0, phi0, par);
         if (timing) c1 = now_ns(), s.clk[CL_SCATTER] += c1 - c0, c0 = c1;
         if (timing) c1 = now_ns(), s.clk[CL_LANES] += c1 - c0, c0 = c1;
         grid.sync();

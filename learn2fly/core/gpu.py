@@ -65,7 +65,8 @@ KBITS = 18  # batch.h: delay steps a block holds at most; the mask has 3 K + 6 b
 # batch.h's mask bits above the steps: the pending routes, awake, and the static three
 M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL, M_RECORD = (1 << b for b in (56, 57, 58, 59, 61))
 M_STATIC = M_ALWAYS | M_GTARGET | M_FULL | M_RECORD
-M_INPUT = (1 << 56) - 1  # batch.h: the pending routes, the forced steps and the dense spill's flags
+M_INPUT = (1 << 56) - 1
+HUB_CAP = 1 << 16  # a block's hub spikes the grid-wide queue holds; past it a lane scatters its own  # batch.h: the pending routes, the forced steps and the dense spill's flags
 SLOTS = 6  # batch.h: keys a lane's inbox line holds
 LINE = {"f32": 4, "f64": 8}  # batch.h's Inbox: a line's words, its sums int32 under f32
 INBOX = {"f32": (torch.int32, 4), "f64": (torch.float64, 8)}  # a dense entry's dtype and bytes
@@ -691,6 +692,10 @@ class Context:
     recorded: np.ndarray | None = None
     count: torch.Tensor | None = None
     sbits: torch.Tensor | None = None  # (bwords,) int64: the lanes a role or a graded drive keeps active
+    # batch.h's hub queue: its counters, entries (HUB_CAP of kernel.cu's Spike) and first pairs
+    hub: torch.Tensor | None = None
+    hubq: torch.Tensor | None = None
+    hubp: torch.Tensor | None = None
     launches: int = 0
 
 
@@ -820,6 +825,9 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         torch.zeros(6, dtype=torch.int32, device="cuda"), recorded,
         torch.empty(0 if recorded is None else n * b, dtype=torch.int32, device="cuda"),
         bits(((static & (M_ALWAYS | M_GTARGET)) != 0).view(-1)),
+        torch.zeros(6, dtype=torch.int64, device="cuda"),
+        torch.empty(HUB_CAP * 32, dtype=torch.uint8, device="cuda"),
+        torch.empty(HUB_CAP, dtype=torch.int64, device="cuda"),
     )  # fmt: skip
 
 
@@ -952,7 +960,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
         state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.edge_x, ctx.clocks, ctx.alist,
-        ctx.acount, ctx.count, ctx.sbits, ctx.rule.tensors if inside else [],
+        ctx.acount, ctx.count, ctx.sbits, ctx.hub, ctx.hubq, ctx.hubp, ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
         0.0 if ctx.rule is None else ctx.rule.sweep_ms,
