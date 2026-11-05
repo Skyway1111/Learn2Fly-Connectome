@@ -5,6 +5,14 @@ and kernel semantics they ran under are in the
 [simulation reference](docs/simulation/state-and-integration.md).
 Documentation changes do not constitute new performance measurements.
 
+Step 24, 2026-11-05. One `joint` read (joint-6, 2 seeds, py-spy over 200 s, `spy-joint6.txt`)
+spends 77 s in the GPU kernel and the rest on the host in series: 50 s sorting each run's spike
+records (`np.lexsort` in `gpu.launch`), 122 thread-s drawing Poisson input (`np.unique` in
+`lif._sparse` and `_raster`), 17 s fitting the readout by finite differences, about 10 s in reads.
+The records now sort on the device as one (step, neuron) key: a 6-run, 1.5 s batch on 30,000
+cells at about 9M spikes a run falls from 22.5 to 10.1 s with identical spikes and dtypes.
+`tests/test_gpu.py`, `test_gpu_probe.py` and `test_lif.py` pass, 70 in 541 s.
+
 Step 24, 2026-11-03. `matched.simulate`, Shiu's model in PyTorch at 32 trials a launch, runs
 Supp Table 3 on v630 (3,180 trial-seconds a frequency) in 797 s with the eager step. With the
 compiled step it runs his protocol on MaleCNS (3,480 trial-seconds) in 934 s, and the contract's

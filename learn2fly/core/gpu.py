@@ -927,15 +927,16 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
     for k, probe in enumerate(ctx.run_probes):
         m = int(kept[k])  # a censored run stopped at its cap; the rest is ours
-        step, nrn = ctx.out_rec[:, k, :m].cpu().numpy() if m else (np.empty(0, np.int32),) * 2
-        at = np.lexsort((nrn, step))  # the kernel records in scatter order
+        rec = ctx.out_rec[:, k, :m].long()  # in scatter order: sorted by (step, neuron) on the device
+        key = torch.sort(rec[0] * n + rec[1]).values.cpu().numpy()
+        step, nrn = key // n, (key % n).astype(np.int32)
         v = g = None
         if probe.size:
             rows = probe_col[probe]
             v = probed[:n_v].reshape(len(probes), t_out, b)[rows, : steps[k] - trial0[k], k].astype(np.float64, copy=False)
             g = probed[n_v:].reshape(len(probes), 4, t_out, b)[rows, :, : steps[k] - trial0[k], k].astype(np.float64, copy=False)
         out[ctx.order[k]] = lif.Spikes(
-            (step[at] - trial0[k]) * p0.dt, nrn[at], n, bool(flags[k]), v, g
+            (step - trial0[k]) * p0.dt, nrn, n, bool(flags[k]), v, g
         )
-        del step, nrn, at
+        del step, nrn, rec, key
     return out, state
