@@ -800,7 +800,7 @@ def main() -> int:
             for k in ("residual", "residual, weakest tenth", "residual by line"):
                 trial.set_user_attr(k, pl.get(k, {}))
             trial.set_user_attr("heldout", out["heldout"])
-            if "failure" in out:
+            if out.get("failure"):
                 print(f"trial {trial.number}: {out['failure']}", flush=True)
                 return out["score"]
             print(f"trial {trial.number}: score {out['score']:.1f} = -loglik {-out['loglik']:.1f} + solver {out['solver']:.2f}"
