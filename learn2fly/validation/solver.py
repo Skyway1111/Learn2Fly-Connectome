@@ -37,7 +37,7 @@ from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
 
 # ---- the model ----
-SET = ("depression", "recovery", "static", "recovery2", "adaptation", "efficacy")  # fields a knob sets, so even zero applies
+SET = ("depression", "recovery", "static", "recovery2", "adaptation", "efficacy", "presynaptic")  # fields a knob sets, so even zero applies
 FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "threshold": ("v_th", "mV added"),
     "drive": ("v_rest", "mV added: a tonic depolarisation the leak relaxes to"),
@@ -49,6 +49,8 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "adaptation": ("adapt", "set: R x dg each spike adds to the cell's own slow K+ conductance (gb, E_K,"
                             " the GABA-B family's decay), spike-frequency adaptation"),
     "efficacy": ("gain", "set: a factor on every event the cell transmits, its depletion unchanged"),
+    "presynaptic": ("presyn", "set: the strength at which a terminal's gb divides its release; a terminal"
+                              " already, as lif.PRESYNAPTIC names it"),
     "recovery2": ("ad2", "set, ms: a second resource spending as the first does, recovering at this"
                          " constant; edges with Connectome.edge_x -2 read it"),
     "size": ("r", "1 - alpha: R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)) where R_IN records none"),
@@ -265,6 +267,7 @@ class Bench:
 
     def __init__(self, c: connectome.Connectome, arm: str = "ref", seeds: int = 3, seed0: int = 0) -> None:
         self.arm, self.seeds = arm, seeds
+        self.wire = None  # graph -> graph: a caller's mechanisms on the built table's own wiring
         self.seed_list = range(seed0, seed0 + seeds)  # a verification reads seeds a fit never saw
         self._spec = matched.spec(c, arm)
 
@@ -335,7 +338,8 @@ class Bench:
                      "recovery": lambda v: np.full_like(v, np.exp(-p.dt / k.value)),
                      "recovery2": lambda v: np.full_like(v, np.exp(-p.dt / k.value)),
                      "adaptation": lambda v: np.full_like(v, k.value),
-                     "efficacy": lambda v: np.full_like(v, k.value)}.get(
+                     "efficacy": lambda v: np.full_like(v, k.value),
+                     "presynaptic": lambda v: np.where(v > 0, k.value, v)}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
             if k.field in ("depression", "recovery"):  # the resource starts at its new equilibrium
@@ -358,7 +362,7 @@ class Bench:
         names = tuple(rules)
         g = _tabled(type(self.g))(**kept, rule_names=names, rule_values=np.stack([rules[k] for k in names], 1))
         _share(self.g, g)
-        return g, p
+        return (g if self.wire is None else self.wire(g)), p
 
     def signed(self) -> sp.csr_matrix:
         """The resolved fast weights, a modulatory sender's zero as the GPU runs them."""

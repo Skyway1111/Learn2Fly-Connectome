@@ -145,11 +145,16 @@ def test_edge_caches_follow_the_graded_table(fan_in: Callable, monkeypatch: pyte
     assert gpu.graded_gather(c)[0].size == 0
 
 
-def test_modulatory_slow_routes_are_rejected(fan_in: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
-    c = fan_in([10.0], ["dopamine", "acetylcholine"])
+def test_a_modulatory_slow_route_drives_its_target_on_both_kernels(fan_in: Callable, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A dopamine sender's fast events stay unread and its slow route lands, alike on both kernels."""
+    c = fan_in([3000.0], ["dopamine", "acetylcholine"])
     monkeypatch.setattr(lif, "ROUTES", {(("nt", "dopamine"), ("nt", "acetylcholine")): (0.0, 1.0)})
-    with pytest.raises(ValueError, match="modulatory.*slow"):
-        gpu.pushed(c)
+    force = Stimulus(np.array([0]), 200.0, 5.0, 80.0)
+    job = lif.Job(c, P, 100.0, [force], 0)
+    want = pairs(cpu(job))
+    assert any(n == 1 for _, n in want), "the slow route must move the target"
+    for precision in ("f64", "f32"):
+        assert pairs(gpu.run_many(c, [job], precision=precision)[0]) == want
 
 
 def test_f64_matches_cpu_on_the_sugar_subgraph_for_both_rules_and_a_ramp(

@@ -410,7 +410,7 @@ def adapted(c: connectome.Connectome, p: lif.Params, a: float, cells: np.ndarray
     route's tau, at `p`'s inhibitory scale."""
     fast, slow = lif.routed(c)
     if cells is None:
-        cells = np.flatnonzero(~lif.terminals(c) & ~c.modulatory)  # the GPU gives modulators no slow route
+        cells = np.flatnonzero(~lif.terminals(c) & ~c.modulatory)
     w = -a / lif.resistance(c)[cells] / (p.gain * lif.G_SYN * p.inh_ratio)
     pre = np.r_[c.pre, cells]
     order = np.argsort(pre, kind="stable")

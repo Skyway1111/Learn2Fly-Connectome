@@ -10,14 +10,48 @@ starting point is [the scoped baseline](feeding-scoped.md) and [the network stab
 
 | # | Mechanism | Evidence it exists | Model status | Fitted parameters |
 |---|---|---|---|---|
-| 1 | spike-frequency adaptation | intrinsic K+ adaptation is near universal; the SEZ network needs a stabilizer | native rule field `adapt` (knob field `adaptation`), now writing `gb`; its own state next, so slow inhibition and presynaptic modulation stay apart (Astra) | strength per group: SEZ excitatory, premotors, MN9, the rest |
-| 2 | hunger state at the sugar receptors and at G2N-1 and Clavicle | Shiu, Sterne 2022 Fig 4 | missing; the tested tonic excitability did not propagate. Planned: one state variable driving receptor encoding gain and a synaptic efficacy (transmitted gain, depletion unchanged) on G2N-1 and Clavicle | receptor encoding gain, G2N-1 and Clavicle output efficacy, per preparation |
-| 3 | presynaptic inhibition of sugar terminals | Chu et al. 2014, GABA-B | `@presyn`, unused | strength |
-| 4 | neuromodulatory membrane effects (5-HT, OA, DA) | near universal; the serotonergic screen positive | missing: modulatory spikes feed one pooled, unread trace | a trace per transmitter, coefficients per declared target group, bounded effects; no transmitter-wide sign (Astra) |
-| 4b | peptides | Usnea's peptide processing | missing | a named source-target hypothesis, separate from 4 |
-| 5 | the sensory input | [sugar input](sugar-input.md) | a constant commanded rate | rates for 50 mM and 1 M inside the bracket; a phasic onset factor |
-| 6 | the extension readout | [PER fractions](per-readout.md) | a scanned threshold | the threshold θ |
+| 1 | spike-frequency adaptation | intrinsic K+ adaptation is near universal; the SEZ network needs a stabilizer | native rule field `adapt` (knob field `adaptation`) writing `gb`, refused on presynaptic terminals | strength on the stabilizer scope |
+| 2 | hunger state at the sugar receptors and at G2N-1 and Clavicle | Shiu, Sterne 2022 Fig 4 and Discussion: "sensory neurons and two second-order neurons" | one state per preparation (fed 0, 24 h `s24`, 48 h 1) setting efficacy (`gain`: transmitted events, depletion unchanged) to 1 + a s | `s24`, `a_grn`, `a_g2` |
+| 3 | GABA-B at the sweet terminals | Chu et al. 2014 | `@presyn=1:563`: every GABA synapse onto LB3 on the slow route; the terminal's `gb` divides release at the `presyn` field's strength | knob `sweet terminal GABA-B` |
+| 4 | neuromodulation (DA, 5-HT, OA) | GPCR action is near universal; Rattle and Bract send 6 to 9% of their output to the dopamine pair GNG665 | a modulatory sender's synapses in the feeding territory (GNG, PRW; `build_modulatory_roi`) feed the slow routes, `gs` for a positive coefficient and `gb` for a negative one. Sensory senders are excluded | six effective coefficients, transmitter × target group (cholinergic; GABA, glutamate, histamine), ±0.3 slow weight per synapse |
+| 4b | Usnea's peptide | Usnea's Amontillado knockdown (Shiu 2024); target and action unknown | Usnea's targets take a second, slow excitatory route besides its GABA; at a terminal, `gs` multiplies release | `peptide`, ≥ 0 |
+| 5 | the sensory input | [sugar input](sugar-input.md) | commanded LB3 rates; a presentation also touches the labellar bristles (`BM_Taste`) | 50 mM, 100 mM and 1 M rates, increasing; `touch` |
+| 6 | the extension readout | Shiu 2022 names MN4, 6, 7 and 9 as extending segments (McKellar 2020: m9 rostrum, m4 haustellum, m6 and m7 labella) | the peak 200 ms per-cell rate of the rostrum (MN9) and haustellum (MN4a, MN4b) pools, one shared logistic, OR over pools and presentations | θ and width, profiled per read |
 | 7 | premotor operating points | no recordings; the generic 20 mV gap | fitted offsets | per-group threshold, inside plausibility |
+
+Approximations, declared:
+- **Pooled dynamics:** modulation, the peptide and adaptation share `gs` and `gb` with the synaptic slow routes.
+- **Effective groups:** the coefficients are responses of declared groups, not receptor identities.
+- **Release factor at a terminal:** (1 + gs / PRE_HALF) / (1 + presyn gb / PRE_HALF). PRE_HALF is the ORN terminal's (Nagel 2015).
+
+Excluded readouts: MN7 abducts the labella, MN1, MN2D and MN2V retract the rostrum, and MN3 flexes the haustellum.
+
+## First reads
+
+Default identity, fed and deprived graphs, seeds 87 to 90 (`data/solver/joint-first.log`,
+`joint-diag.log`, `joint-pools.log`):
+- **Activation:** Zorro, Rattle, Usnea, Phantom and Bract leave MN9 at 0 Hz even at 20 nS. The
+  cells themselves fire at 170 to 440 Hz. Flies extend on 76 to 100%.
+- **Silencing:** removing Rattle or Usnea leaves MN9 unchanged; flies drop to 0.22 and 0.14 at 50 mM.
+  Shiu's model on MaleCNS gets the same three types backwards: Rattle, Zorro and Usnea silenced
+  raise MN9 1.21 to 1.40 times.
+- **Routes:** Rattle, Zorro and Bract reach MN9 net inhibitory through GNG130 and DNge051 (GABA),
+  and drive MN2Da. Usnea's output is 37% onto LB3 terminals, inert while terminals are forced. The
+  shared readout fit degenerated to 0.5 everywhere.
+- **Modulation prototype** (`joint-modproto-sez.log`, sender-name scope): dopamine onto cholinergic
+  targets at +0.2 drives MN9 to 95 to 112 Hz under Rattle, Bract or Zorro activation, through the
+  GNG665 loop, with no ignition. At +0.5 every seed ignites. It latches after the light, and
+  Rattle's silencing still changes nothing.
+- **Touch is not Rattle's missing input on this anatomy:**
+  - The bristles (`BM_Taste`) reach MN9, MN4 and MN7 net inhibitory and the retractors excitatory.
+  - TPMN1, Rattle's largest input, leads to MN6, MN7 and MN3L.
+  - Taste-peg mechanosensors can promote retraction (Zhou 2019).
+
+  The open experiment is a factorial: sugar, contact and both, each with Rattle intact and
+  silenced, with the pools read separately.
+- **Mechanisms built, all at zero, presyn 1** (`joint-mech-first.log`): log-likelihood −6062 against
+  −6773 before, θ 68 Hz. Dopamine 0.2, peptide 0.1 and touch 30 Hz give −5893, with 40 activation
+  conditions still extending a second after the light.
 
 ## Constraints
 
@@ -62,9 +96,14 @@ starting point is [the scoped baseline](feeding-scoped.md) and [the network stab
 
 ## Procedure
 
-1. Build mechanisms 2, 4 and 5 beside 1, each defaulting to the present model.
-2. One likelihood over the observables, every assay family weighted once, residuals kept per assay.
-3. Space-filling starts, then Optuna's multivariate TPE. Staged reads: a cheap stage on few seeds
-   covering every assay family, rotating screen subsets; promotion on more seeds against the
-   incumbent on the same draws; the full read last.
-4. Readiness, then the reserved confirmation set.
+`python -m learn2fly.validation.joint --trials N --seeds 2 --study NAME` under `core.limited`. One
+Optuna study, multivariate TPE seeded with the scoped identity. Every free knob and every parameter
+above is sampled at once. The score is:
+- the counts' negative log-likelihood (Shiu 2022's silencing and Fig 4, Table 9A);
+- 50 × the step-24 solver loss (gate, held-out calls and rests), read in the fed state on the same
+  wiring;
+- 5 × the summed late excess over 20 Hz, a second after each stimulus;
+- 10⁴ per ignited run.
+
+The study's database is `data/solver/NAME.db`. Promotion on more seeds, readiness and the reserved
+confirmation set follow.

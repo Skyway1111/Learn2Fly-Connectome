@@ -185,12 +185,10 @@ def _route_key(c: Connectome) -> tuple:
 
 def _routes(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Each edge's sender, and its fast and slow weights with a modulatory sender's fast zero."""
-    # A modulatory sender's fast events fed `m`, which nothing reads (lif.TAU_MOD).
+    # A modulatory sender's fast events fed `m`, which nothing reads (lif.TAU_MOD); its slow
+    # route, when a graph gives it one, is metabotropic like any other.
     fast, slow = lif.routed(c)
     pre = np.repeat(np.arange(c.n), np.diff(c.ptr))
-    if np.any(c.modulatory[pre] & (slow != 0)):
-        msg = "modulatory senders cannot carry a slow route on the GPU"
-        raise ValueError(msg)
     return pre, np.where(c.modulatory[pre], np.float32(0.0), fast), slow
 
 

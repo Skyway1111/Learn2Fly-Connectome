@@ -186,8 +186,9 @@ GABA_B_ROUTES = {
 # (build_receptors.py); LNs, the ORN terminal and every other family take the PN's, TAU_GB.
 GABA_B = {("class", "ALPN"): 563.0, ("class", "Kenyon_Cell"): 279.6}
 TAU_GB = 563.0
-# Where gb divides release instead of shunting the membrane: ORN axon terminals carry the
-# GABA-B receptor (Root 2008), and a forced terminal's spikes are the raster's anyway.
+# Where gb divides release instead of shunting the membrane, at the row's strength, and gs
+# multiplies it: ORN axon terminals carry the GABA-B receptor (Root 2008), and a forced
+# terminal's spikes are the raster's anyway.
 PRESYNAPTIC = {("class", "olfactory"): 1.0}
 # nS per unit gain of terminal gb at which release halves, x / (1 + gb / (PRE_HALF gain)): the
 # median terminal's slow conductance under the LN rest rate, Nagel 2015's division (`pre_half`).
@@ -974,17 +975,15 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
     # block's end, as the modulatory input does; a negative slow weight feeds gb, a positive gs.
     for q in range(senders.size):
         i, f, f2 = senders[q], factors[q], factors2[q]
-        if modulatory[i]:
-            for e in range(ptr[i], ptr[i + 1]):
-                pending[post[e]] += w[e] * f
-            continue
         for e in range(ptr[i], ptr[i + 1]):
             j = post[e]
             if w_slow[e] < 0.0:
                 pending_b[j] -= w_slow[e] * f2
             elif w_slow[e] > 0.0:
                 pending_s[j] += w_slow[e] * f2
-            if accumulate or ref[j] == 0:
+            if modulatory[i]:
+                pending[j] += w[e] * f
+            elif accumulate or ref[j] == 0:
                 if w[e] < 0:
                     gi[j] -= w[e] * f
                 else:
@@ -1047,9 +1046,9 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             v[i] = table[i, 10]  # the reset leaves ge and gi: a spike closes no receptor
             ref[i] = frozen[i]
             queue[fut, qn[fut]] = i
-            # A terminal's slow conductance scales its release probability (PRESYNAPTIC): each
-            # component carries less and depletes less, Nagel 2015's division of the rate.
-            f = 1.0 / (1.0 + gb[i] / pre_half) if table[i, 8] > 0.0 else 1.0
+            # A terminal's slow conductances scale its release probability (PRESYNAPTIC): gb at
+            # the field's strength divides it (Nagel 2015's division of the rate), gs multiplies it.
+            f = (1.0 + gs[i] / pre_half) / (1.0 + table[i, 8] * gb[i] / pre_half) if table[i, 8] > 0.0 else 1.0
             queue_x[fut, qn[fut]] = x[i] * f * table[i, 20]  # efficacy scales the event, not the depletion
             queue_x2[fut, qn[fut]] = x2[i] * f * table[i, 20]
             x[i] *= 1.0 - table[i, 4] * f
