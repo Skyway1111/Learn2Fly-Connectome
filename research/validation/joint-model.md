@@ -229,7 +229,15 @@ joint-4b was not run. Its progress says little about what the parameterization c
   silencing (Shiu 2024), which supports peptide processing, not a peptide, receptor, target or sign.
 - **Usnea does not respond to sugar** (Supp Table 2 col 1, Shiu, Sterne 2022; it responds to water),
   yet is required and sufficient. Here it fires 29 Hz under sugar, as in Shiu's model. Nothing
-  scores the five development relays' responses yet; they enter the joint objective next.
+  scores the five development relays' responses yet.
+- **Under the calcium protocol** (`calcium-4a.log`: 1 M sucrose for 6.25 s, 24 h state; trials 0
+  and 16): Usnea is silent at rest and rises 43 to 47 Hz, a GCaMP6s-filtered area of 225 to 242 Hz s,
+  beside Phantom's 218 to 292 and G2N-1's 69 to 86. Not tonic: the model makes Usnea a sugar relay.
+- **The stimulus includes water receptors:** 29 of the 77 LB3 cells the sugar stimulus drives call
+  water by fingerprint ([held-out](heldout.md#mapping-into-malecns)), and water cells favour Usnea,
+  Phantom and Fudog. Water receptors fire to dilute sucrose: about 13 to 37 spikes/s at 3 to 100 mM
+  (Dweck and Carlson's wild type less *ppk28*, [sugar input](sugar-input.md)). Labelled sugar cells
+  still give Usnea 4% of their output, as much as G2N-1, so the split alone may not silence it.
 - **Next:** combinations of Phantom's branch strengths, Usnea's peptide targets and the sweet
   terminals' GABA-B, read through the population readout with each arm as a control, then fitted
   jointly. No GABA sign is flipped without receptor and chloride evidence.

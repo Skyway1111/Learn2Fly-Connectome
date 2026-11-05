@@ -187,9 +187,10 @@ mechanisms are built first and then fitted all at once.
 - **joint-4a, stopped at 61 trials:** its best gained through a 23% lapse, now bounded by 1 M
   sucrose's non-extension. In the model Phantom brakes the sugar relays through its fast and slow
   inhibition together, and Usnea, which flies need but which does not respond to sugar, fires
-  under it ([joint model](research/validation/joint-model.md#results)). Next, the relays' observed
-  sugar responses in the objective, and Phantom's, Usnea's and the sweet terminals' mechanisms
-  tested in combination through the population readout, then fitted jointly.
+  under it ([joint model](research/validation/joint-model.md#results)). The sugar stimulus drives
+  29 LB3 cells that call water by fingerprint, and water cells feed Usnea, Phantom and Fudog.
+  Next: the receptor split with sourced water rates, the relays' calcium responses as a declared
+  development proxy, and Phantom's, Usnea's and the terminals' mechanisms in combination, then one fit.
 - **Open:** Rattle's necessity, the contact factorial, Fudog's burst.
 
 ### After 24, concurrently

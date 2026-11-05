@@ -23,7 +23,7 @@ Shiu-model outputs below are comparison predictions, not biological firing-rate 
 | sugar GRNs (21) | LB3 | LB3a-d, 77 cells |
 | bitter GRNs (21) | LB1c, LB1a,LB1d, LB1b | LB1a-d, 38 |
 | Ir94e GRNs (18) | LB1e 11, LB2a-b 4, LB2c 3 | LB1e, 19 |
-| water GRNs (18) | LB3 17, LB2d 1 | not separable |
+| water GRNs (18) | LB3 17, LB2d 1 | by output fingerprint (below) |
 | JO-CE (70) | JO-EV1 to EV6, JO-ED1, JO-ED2, JO-CL, JO-CM, JO-CA1, JO-CA2 | by `flywireType` |
 | JO-F (60) | JO-FV 47, JO-FD1 5, JO-FD2 6 | by `flywireType` |
 | aBN1, aDN1, aDN2 | SAD093, DNg62, DNge078 | 2 cells each |
@@ -98,8 +98,15 @@ Shiu's model, which has no spontaneous activity. Otherwise one spontaneous spike
 Shiu's model on this mapping, arm by arm against the reference, is in [matched arms](matched-arms.md).
 A forced output baseline cannot demonstrate suppression by network inputs.
 
-Water and sugar are unresolved in this afferent mapping. Do not fabricate a water subtype
-or treat stimulation of the same LB3 population as an independent water test.
+Water and sugar separate by output fingerprint (`build_grn_modality`, `grn-modality.parquet`):
+each LB3 cell's outputs onto Usnea, G2N-1, Zorro, Phantom, Clavicle, Fudog and the rest are called
+by their multinomial log-likelihood ratio under the pooled profiles of Shiu's labelled FlyWire
+cells. Water cells favour Fudog (7.1% against 0.6%), Phantom (7.9 against 2.1) and Usnea (7.6
+against 4.0); sugar cells favour G2N-1 (5.1 against 1.9).
+- **The calls:** all 17 LB3a cells call water (median 0.27 nats per synapse), and 12 of LB3b–d's 60
+  do so weakly (within ±0.17). That is 29 of 77, against 18 of 39 labelled cells.
+- **Status:** a derived mapping, not adopted. Every sugar stimulus still drives all of LB3a–d.
+  Until one is adopted, no stimulation of LB3 is an independent water test.
 The model's quoted JO rates in Supp Table 8 are not recorded firing rates.
 
 ## Name normalization
