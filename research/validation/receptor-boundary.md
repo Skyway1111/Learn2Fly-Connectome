@@ -45,10 +45,29 @@ and Phantom is not.
   (0.44), and it makes Phantom necessary too (0.59).
 - **The sugar cells' drive:** alone, they drive MN9 a quarter as hard as all of LB3 does. Much of
   the fitted sugar drive came through LB3a.
-- **The readout:** trial 0's (λ 8 Hz, β 0.46) reads MN9 at 1.2 Hz as PER 0.82, so every factorial
-  arm reads 0.8 to 0.96. A shallow β lets a near-silent pool extend.
+- **The readout:** every factorial arm reads PER 0.8 to 0.96 at trial 0's readout, so the rates are
+  compared. The readout's spike sensitivity is audited in the [joint model](joint-model.md#results).
 
 **Reading:** the boundary changes Usnea's and Phantom's recruitment as predicted, and fixes neither
 calcium pattern alone with central parameters fitted to all of LB3. It enters the joint fit as a
 membership × encoding uncertainty, refitted, with the relays' calcium responses as a declared
 development proxy.
+
+## The development relays' calcium responses (observation)
+
+`build_shiu2022_calcium`, `calcium-dev.parquet`: Shiu, Sterne 2022 Fig 3 source data, the five
+development types only; dF/F area over frames 20 to 25 (1.2 s frames) less the frame 9 to 18 mean.
+
+| Type | Sugar, 1 M | Water | Bitter | Flies |
+|---|---|---|---|---|
+| G2N-1 | +10.2 ± 5.6 | −0.7 ± 1.4 | −0.2 ± 0.3 | 6 |
+| Clavicle | +2.0 ± 2.2 | +0.2 ± 0.5 | +0.2 ± 0.3 | 9 |
+| Zorro | +1.5 ± 1.3 | +0.1 ± 0.3 | 0.0 ± 0.3 | 6 |
+| Phantom | +1.0 ± 0.3 | +1.2 ± 0.7 | 0.0 ± 0.2 | 5 |
+| Usnea | 0.0 ± 0.3 (all ≤ +0.45) | +2.5 ± 2.2 | 0.0 ± 0.4 | 7 |
+
+- **Usnea's sugar null is confident:** seven flies sit near zero while water drives the same cells
+  to +6.3. G2N-1 dominates the sugar responses.
+- **The model inverts the order:** at trial 0, Usnea's and Phantom's filtered areas lead (225 and
+  218 Hz s), with G2N-1 at 86. Areas compare across types only under a shared calcium gain, which
+  is an assumption; each type's sugar against water needs none, once water is a stimulus.

@@ -204,6 +204,12 @@ joint-4b was not run. Its progress says little about what the parameterization c
   scores 6,295 (−5,878), behind the start (`joint-4a-16-lapse.log`).
 - **Recruiting the relays:** trials 42, 54 and 45 recruit G2N-1, Clavicle and Zorro, and lose 300 to
   600 nats in activation.
+- **The readout's spike sensitivity** (synthetic trains through `peaks` and `extend`; MN9 2 cells,
+  MN4 6): one MN9 spike in one presentation gives a fly 0.45 at trial 0's readout (β 0.46), 0.30
+  at trial 6's and 0.08 at trial 16's lapse-bounded one. Repeated in all three presentations it gives
+  0.82, 0.63 and 0.21, because hazards add across presentations as if independent. A shared
+  per-fly threshold, which does not accumulate, and β ≥ 1 are structural arms; no recording
+  calibrates either.
 
 **Phantom and Usnea, localized** (`relayprobe-4a16.log`, `panel-4a16*.log`: trial 16, seeds 87 to
 90, 50 mM at 24 h; GtACR1 at the fitted 8.6 nS, CsChrimson 2.6 nS; MN9 and MN4 peaks, Hz). At trial
