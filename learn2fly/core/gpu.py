@@ -63,8 +63,8 @@ CAP_RING = 4096
 KMAX, GS_FIELDS, EV_FIELDS, PC_FIELDS, EP_FIELDS = 32, 9, 10, 4, 4
 KBITS = 18  # batch.h: delay steps a block holds at most; the mask has 3 K + 6 bits
 # batch.h's mask bits above the steps: the pending routes, awake, and the static three
-M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL = (1 << b for b in (56, 57, 58, 59))
-M_STATIC = M_ALWAYS | M_GTARGET | M_FULL
+M_AWAKE, M_ALWAYS, M_GTARGET, M_FULL, M_RECORD = (1 << b for b in (56, 57, 58, 59, 61))
+M_STATIC = M_ALWAYS | M_GTARGET | M_FULL | M_RECORD
 SLOTS, LINE = 6, 8  # batch.h: keys a lane's inbox line holds, and the line's words, 64 B
 # The inbox is 720 B per (cell, run) at delay 18: two parities of a 64 B line, 2 x 18 int64
 # dense entries and a mask. `max_runs` bounds each launch by this footprint.
@@ -677,15 +677,20 @@ class Context:
     clocks: torch.Tensor  # (CLOCKS,) int64, CTA 0's nanoseconds per phase, summed over launches
     alist: torch.Tensor  # (2, n * B) int32, a block's active lanes by kind; acount (2, 2) by parity
     acount: torch.Tensor
+    # `record`'s cells, whose spikes the record keeps, and every lane's spike count from its
+    # trial start, (n * B) int32; None and empty when every cell is recorded
+    recorded: np.ndarray | None = None
+    count: torch.Tensor | None = None
     launches: int = 0
 
 
 def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     c: Connectome, runs: Sequence[Run], *, state: State | None = None, precision: str = "f32",
     prepared_rules: tuple[torch.Tensor, list[int]] | None = None,
-    rule: RuleState | None = None,
+    rule: RuleState | None = None, record: np.ndarray | None = None,
 ) -> Context:  # fmt: skip
-    """The context for `runs` from `state` (every cell at rest when None), uploaded once."""
+    """The context for `runs` from `state` (every cell at rest when None), uploaded once. With
+    `record` (cells) only their spikes are recorded, and every cell's count comes back instead."""
     _check(c, runs)
     if rule is not None and rule.bulk and not rule.view.groups[0].size:
         msg = "the bulk pass takes a factored rule"
@@ -779,7 +784,12 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     kind[(~kind[:, cols] & off).any(1)] = True
     # the mask's static bits, per lane, for this context; the rest of the word is the state's
     static = kind[:, cols].to(torch.int64) * M_FULL
-    static |= torch.from_numpy(always * M_ALWAYS + (np.diff(grad_ptr) > 0) * M_GTARGET).cuda()[:, None]
+    recorded = None
+    if record is not None and rule is None:  # a rule replays the whole record
+        recorded = np.zeros(n, bool)
+        recorded[np.asarray(record, np.int64)] = True
+    static |= torch.from_numpy(always * M_ALWAYS + (np.diff(grad_ptr) > 0) * M_GTARGET
+                               + (True if recorded is None else recorded) * M_RECORD).cuda()[:, None]
     state.mask &= ~M_STATIC
     state.mask |= static[None]
     delay = runs[0].p.steps(runs[0].p.delay)
@@ -797,7 +807,8 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         torch.zeros(2 * ((n * b + 63) // 64), dtype=torch.int64, device="cuda"),
         torch.zeros(len(CLOCKS), dtype=torch.int64, device="cuda"),
         torch.empty(2 * n * b, dtype=torch.int32, device="cuda"),
-        torch.zeros(4, dtype=torch.int32, device="cuda"),
+        torch.zeros(4, dtype=torch.int32, device="cuda"), recorded,
+        torch.empty(0 if recorded is None else n * b, dtype=torch.int32, device="cuda"),
     )  # fmt: skip
 
 
@@ -909,6 +920,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         probe_buf[n_v:].view(len(probes), 4, t_out, b),
     )
     ctx.meta.zero_()
+    ctx.count.zero_()
     out_n, overflow = ctx.meta[0], ctx.meta[1]
     ext().run(
         *(_upload(a) for a in pushed(c)[:4]),
@@ -922,7 +934,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
         state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.edge_x, ctx.clocks, ctx.alist,
-        ctx.acount, ctx.rule.tensors if inside else [],
+        ctx.acount, ctx.count, ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
         0.0 if ctx.rule is None else ctx.rule.sweep_ms,
@@ -949,6 +961,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
                 ctx.rule.bulk,
             )  # fmt: skip
     probed = probe_buf.cpu().numpy() if probes else None
+    per_cell = ctx.count.view(n, b).cpu().numpy() if ctx.recorded is not None else None
     # one state object for the batch: a censored row or uneven lengths leave it uncontinuable
     state.step = state.step + t_max if (steps == t_max).all() and not flags.any() else -1
     out: list[lif.Spikes] = [None] * b  # type: ignore[list-item]
@@ -963,7 +976,9 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
             v = probed[:n_v].reshape(len(probes), t_out, b)[rows, : steps[k] - trial0[k], k].astype(np.float64, copy=False)
             g = probed[n_v:].reshape(len(probes), 4, t_out, b)[rows, :, : steps[k] - trial0[k], k].astype(np.float64, copy=False)
         out[ctx.order[k]] = lif.Spikes(
-            (step - trial0[k]) * p0.dt, nrn, n, bool(flags[k]), v, g
+            (step - trial0[k]) * p0.dt, nrn, n, bool(flags[k]), v, g,
+            None if per_cell is None else per_cell[:, k].copy(), ctx.recorded,
+            (0.0, (steps[k] - trial0[k]) * p0.dt),
         )
         del step, nrn, rec, key
     return out, state

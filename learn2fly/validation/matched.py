@@ -489,7 +489,8 @@ def relayed(g: connectome.Connectome, p: lif.Params, tau: float) -> connectome.C
     Sets lif's TAU_S and TAU_I rows, which `arm` restores."""
     n = g.neurons
     gus = (n["class"].astype(str) == "gustatory").to_numpy()
-    share = np.bincount(g.post, weights=np.where(gus[g.pre], np.abs(g.weight), 0.0), minlength=g.n)
+    out = g.out_edges(np.flatnonzero(gus))
+    share = np.bincount(g.post[out], weights=np.abs(g.weight[out]).astype(float), minlength=g.n)
     relay = (share >= RELAY_SHARE * np.maximum(g.in_synapses, 1)) & ~gus
     lif.TAU_S = {**lif.TAU_S, ("gustatory_relay", True): tau}
     lif.TAU_I = {**lif.TAU_I, ("gustatory_relay", True): p.tau_s}
@@ -599,7 +600,7 @@ def ladder(c: connectome.Connectome, text: str, seeds: int) -> tuple[dict, list[
 
 
 def branches(base: session.Session, ms: float, groups: list[tuple[Stimulus, ...]],
-             probe: Sequence[int] = ()) -> Iterator[list[list[lif.Spikes]]]:  # fmt: skip
+             probe: Sequence[int] = (), record: Sequence[int] | None = None) -> Iterator[list[list[lif.Spikes]]]:  # fmt: skip
     """Each stimulus list forked from `base`'s settled state, every seed side by side, yielded a
     launch at a time so a caller can stop early: per group, one Spikes per seed on trial time,
     with `probe`'s voltages."""
@@ -609,8 +610,8 @@ def branches(base: session.Session, ms: float, groups: list[tuple[Stimulus, ...]
         chunk = groups[a : a + per]
         fork = base.fork(len(chunk))
         t0 = fork.t_ms
-        got = [dataclasses.replace(s, t_ms=s.t_ms - t0)
-               for s in fork.run(ms, chunk if len(chunk) > 1 else chunk[0], probe=probe)]  # fmt: skip
+        got = [dataclasses.replace(s, t_ms=s.t_ms - t0, span=(s.span[0] - t0, s.span[1] - t0))
+               for s in fork.run(ms, chunk if len(chunk) > 1 else chunk[0], probe=probe, record=record)]  # fmt: skip
         yield [got[k * seeds : (k + 1) * seeds] for k in range(len(chunk))]  # branch-major
 
 

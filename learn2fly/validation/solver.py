@@ -383,7 +383,8 @@ class Bench:
 class Reading:
     """One model read on one settled baseline per seed."""
 
-    identity: dict
+    bench: Bench = dataclasses.field(repr=False)
+    knobs: str  # the knobs' digest
     gate: list[dict[str, float]] = dataclasses.field(default_factory=list)  # reflexes.numbers per seed
     calls: pd.DataFrame | None = None  # seed, assay, condition, expected, predicted, value, ignited
     rest: dict[str, list[float]] = dataclasses.field(default_factory=dict)  # REST family -> Hz per seed
@@ -392,6 +393,10 @@ class Reading:
     silenced: dict[str, list[tuple[float, float]]] = dataclasses.field(default_factory=dict)  # type -> (control, silenced) MN9 Hz per seed
     lobe: list[tuple] = dataclasses.field(default_factory=list)  # `matched_rows`
     stages: dict[str, float] = dataclasses.field(default_factory=dict)  # wall seconds per stage
+
+    @property
+    def identity(self) -> dict:  # the graph's and tables' hashes, a second on the whole brain: on demand
+        return self.bench.identity | {"knobs": self.knobs}
 
     @property
     def seconds(self) -> float:
@@ -414,7 +419,7 @@ def evaluate(bench: Bench, model: Model, *, stop: bool = False, only: set[int] |
     g, p = bench.build(model)
     knobs = {k.name: (k.field, k.select, k.value) for k in model.knobs}
     # identity hashes lif's tables, not a graph's own; the knobs name what moved
-    out = Reading(bench.identity | {"knobs": model_identity.digest(knobs)})
+    out = Reading(bench, model_identity.digest(knobs))
     lap("build")
     base = session.Session(g, p, bench.seed_list)
     if any(s.censored for s in base.run(SETTLE_MS)):
@@ -905,7 +910,7 @@ def read_olfaction(bench: Bench, model: Model, *, stop: bool = False,
     gc.collect()
     parallel.release_gpu_cache()
     g, p = bench.build(model)
-    r = Reading(bench.identity | {"knobs": model_identity.digest({k.name: k.value for k in model.knobs})})
+    r = Reading(bench, model_identity.digest({k.name: k.value for k in model.knobs}))
     base = session.Session(g, p, bench.seed_list)
     rows = []
     if any(s.censored for s in base.run(SETTLE_MS)):
@@ -1048,8 +1053,6 @@ def main() -> None:
                     help="add the lobe's knobs to --model at --x and fit them on the lobe's read alone")
     ap.add_argument("--open", nargs="*", default=[], help="row kinds declared open, e.g. lobe: reported only")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
-    ap.add_argument("--scorecard", action="store_true",
-                    help="the model at --x through the scorecard's whole-brain rows, seeds from --seed0")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
                     help="mechanisms.md test 1 at these tonic drives, on the reference")
     a = ap.parse_args()
@@ -1073,14 +1076,6 @@ def main() -> None:
             model = dataclasses.replace(model, arm=bench.arm)
             if a.x:
                 model = model.at(np.array([float(v) for v in a.x.split(",")]))
-            if a.scorecard:  # gate, held-out with required, loom and propagation on the identity
-                from learn2fly.validation import scorecard  # noqa: PLC0415 - only this mode reads it
-                g, p = bench.build(model)
-                rows = scorecard.whole_brain(scorecard.Model(g, p, *[None] * 7), range(a.seed0, a.seed0 + a.seeds))
-                for key, row in rows.items():
-                    vs = "" if row.comparison is None else f" (comparison {row.comparison:.3f})"
-                    print(f"   {scorecard.verdict(row):6s} {key}: {row.shown}{vs}")
-                return
             start = diagnose(bench, model)
             if a.olfaction:
                 model = olfaction(model)

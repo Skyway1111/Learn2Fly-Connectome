@@ -361,6 +361,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     S* vals = reinterpret_cast<S*>(p.front + ((int64_t)par * nB + idx) * LINE + 1);
     const unsigned long long keys = reinterpret_cast<unsigned long long*>(vals)[-1];
     const unsigned forced_at = (unsigned)(m >> BIT_FORCED) & ((1u << KBITS) - 1u);
+    const bool rec = (m & M_RECORD) != 0ull;
     const int probe = FULL ? p.probe_col[j] : -1, drive = FULL ? p.drive_col[j] : -1;
     const T* drive_at = FULL && drive >= 0 ? p.drive_g + ((int64_t)drive * p.T_max + t0) * B + b : nullptr;
     const int rrow = p.rule.on ? p.rule.rule_row[j] : -1;  // this cell's row in `fired`
@@ -488,7 +489,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
             v = v_reset;  // the reset leaves ge and gi: a spike closes no receptor
             rf = frozen;
             fired_at |= 1u << k;
-            record(s, b, j, t);
+            if (rec) record(s, b, j, t);
             if (FULL) {
                 // a terminal's gb at the field's strength divides its release probability, and
                 // its gs multiplies the event alone, as efficacy does (lif._kernel)
@@ -579,6 +580,11 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
                 if (g >= 0)
                     atomicOr(&p.rule.member_steps[((blk & 1) * B + b) * p.rule.G + g], fired_at);
             }
+    }
+    if (p.count != nullptr && fired_at) {  // the lane's own word: no other thread writes it
+        const int lo = r.trial0 - t0;
+        const unsigned kept = fired_at & (lo <= 0 ? ~0u : lo >= 32 ? 0u : ~((1u << lo) - 1u));
+        if (kept) p.count[idx] += __popc(kept);
     }
     if (!FULL && fired_at) enqueue_plain(s, idx, j, b, e0, e1, fired_at, t0, phi0, par, defer);
 }

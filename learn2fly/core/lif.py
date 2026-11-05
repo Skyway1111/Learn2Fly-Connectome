@@ -283,11 +283,23 @@ class Spikes:
     v: np.ndarray | None = None  # (probes, trial steps) mV, the probed neurons from 0 ms
     # (probes, 4, trial steps) nS: ge, gi, gs and gb beside v, a clamp current at any hold
     g: np.ndarray | None = None
+    # A run recorded for some cells: t_ms and neuron hold only `recorded`'s spikes, `counts`
+    # every cell's over `span`, the trial's [start, end) on t_ms's clock. None: every cell recorded.
+    counts: np.ndarray | None = None
+    recorded: np.ndarray | None = None
+    span: tuple[float, float] = (0.0, 0.0)
 
     def _window(self, t0: float, t1: float) -> np.ndarray:
         return (self.t_ms >= t0) & (self.t_ms < t1)
 
+    def _covered(self, sel: np.ndarray | None) -> bool:
+        return self.recorded is None or (sel is not None and bool(self.recorded[sel].all()))
+
     def count(self, sel: np.ndarray, t0: float, t1: float) -> int:
+        if not self._covered(sel):
+            if t0 > self.span[0] or t1 < self.span[1]:
+                raise ValueError("a window over unrecorded cells needs the whole trial")
+            return int(self.counts[sel].sum())
         member = np.zeros(self.n, bool)
         member[sel] = True
         return int((self._window(t0, t1) & member[self.neuron]).sum())
@@ -298,6 +310,8 @@ class Spikes:
 
     def active_fraction(self, t0: float, t1: float, sel: np.ndarray | None = None) -> float:
         """Fraction of `sel` (everyone when None) with a spike in [t0, t1)."""
+        if not self._covered(sel):
+            raise ValueError("cells outside the run's record")
         nrn = self.neuron[self._window(t0, t1)]
         if sel is None:
             return np.unique(nrn).size / self.n
@@ -307,6 +321,8 @@ class Spikes:
 
     def first(self, i: int) -> float:
         """Time in ms of neuron i's first spike, inf if it never fires."""
+        if not self._covered(np.array([i])):
+            raise ValueError("a cell outside the run's record")
         t = self.t_ms[self.neuron == i]
         return float(t.min()) if t.size else np.inf
 
@@ -333,11 +349,26 @@ def _rank(key: tuple) -> tuple[int, int]:
     return max(SPECIFICITY.index(col) if col in SPECIFICITY else -1 for col, _ in terms), len(terms)
 
 
+_equal: dict[int, dict[tuple, np.ndarray]] = {}  # neurons identity -> (column, value) -> bool column
+
+
+def _column_is(neurons: pd.DataFrame, column: str, value: object) -> np.ndarray:
+    if id(neurons) not in _equal:
+        _equal[id(neurons)] = {}
+        weakref.finalize(neurons, _equal.pop, id(neurons), None)
+    seen = _equal[id(neurons)]
+    if (column, value) not in seen:
+        hit = (neurons[column] == value).to_numpy(bool, na_value=False) if column in neurons else np.zeros(len(neurons), bool)
+        hit.setflags(write=False)
+        seen[column, value] = hit
+    return seen[column, value]
+
+
 def family(c: Connectome, key: tuple) -> np.ndarray:
     """Bool per neuron: every term of `key` holds (a column absent from the table matches none)."""
     mask = np.ones(c.n, bool)
     for column, value in _terms(key):
-        mask &= (c.neurons[column] == value).to_numpy() if column in c.neurons else False
+        mask &= _column_is(c.neurons, column, value)
     return mask
 
 
@@ -459,11 +490,11 @@ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
     # route, and the kernel's update settles at the leak plus R sum g (E - v); solved at v = rest.
     hz = spontaneous(c) / 1000
     x0, x20 = steady_release(c, p)
-    pre, post = c.pre, c.post
-    sel = (hz[pre] > 0) & ~c.modulatory[pre]
-    fast, slow = conductances(c, p)
-    per_ms, per_ms2 = (hz * x0)[pre[sel]], (hz * x20)[pre[sel]]  # spikes per ms times x
-    fast, slow, post = fast[sel], slow[sel], post[sel]
+    senders = np.flatnonzero((hz > 0) & ~c.modulatory)
+    sel, pre = c.out_edges(senders), np.repeat(senders, np.diff(c.ptr)[senders])
+    fast, slow = (_scaled(w[sel], p) for w in routed(c))
+    per_ms, per_ms2 = (hz * x0)[pre], (hz * x20)[pre]  # spikes per ms times x
+    post = c.post[sel]
     tau_s, tau_i = fast_decays(c, p)
     ge = np.bincount(post, np.maximum(fast, 0) * per_ms, c.n) * tau_s
     gi = np.bincount(post, np.maximum(-fast, 0) * per_ms, c.n) * tau_i
@@ -760,7 +791,11 @@ def conductances(
         edges, factor = plastic
         fast = fast.copy()
         fast[edges] = fast[edges] * np.asarray(factor, np.float32)
-    return tuple(w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0) for w in (fast, slow))
+    return _scaled(fast, p), _scaled(slow, p)
+
+
+def _scaled(w: np.ndarray, p: Params) -> np.ndarray:
+    return w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0)
 
 
 class Run(NamedTuple):

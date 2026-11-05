@@ -9,7 +9,8 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
         gs, gb, pending_b, pending_s, x, x2, ref, mask, frozen, force_ptr, force_lane, force_bit,
         ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
-        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount;
+        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount,
+        count;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -236,6 +237,8 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.pushed_of_eff = x.pushed_of_eff.numel() ? x.pushed_of_eff.data_ptr<int>() : nullptr;
     p.edge_x = x.edge_x.numel() ? x.edge_x.data_ptr<float>() : nullptr;
     p.clocks = reinterpret_cast<unsigned long long*>(x.clocks.data_ptr<int64_t>());
+    p.count = x.count.numel() ? x.count.data_ptr<int>() : nullptr;
+    TORCH_CHECK(x.count.numel() == 0 || x.count.numel() == (int64_t)p.n * p.B, "count layout");
     p.rule = rule;
     const int64_t nB = (int64_t)p.n * p.B;
     p.bwords = (int)((nB + 63) / 64);
@@ -303,7 +306,7 @@ void run(
     torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w, torch::Tensor grad_ws,
     torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
     torch::Tensor pushed_of_eff, torch::Tensor edge_x, torch::Tensor clocks, torch::Tensor alist,
-    torch::Tensor acount,
+    torch::Tensor acount, torch::Tensor count,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
@@ -311,7 +314,7 @@ void run(
                     force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, front, bitmap,
                     probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
                     drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
-                    plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount};
+                    plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount, count};
     const RuleIn in =
         rule_in(rule, (int)v.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);

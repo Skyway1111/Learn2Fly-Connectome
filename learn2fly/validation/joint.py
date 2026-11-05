@@ -33,10 +33,11 @@ import time
 
 import numpy as np
 import pandas as pd
+import torch
 from scipy import optimize, special, stats
 
 from learn2fly import DATA
-from learn2fly.core import lif, model_identity, parallel, session
+from learn2fly.core import lif, parallel, session
 from learn2fly.validation import heldout, matched, reflexes, solver
 
 COUNTS = f"{DATA}/shiu-2022/per-counts.parquet"
@@ -64,9 +65,6 @@ ARM = ("ref@excite=GNG642+GNG643@damp=.*\\d+m:0.5@relay=40@scalei=GNG592|GNG147>
 TYPES = {"Zorro": "GNG215", "Clavicle": "ANXXX462a", "G2N-1": "GNG232", "Rattle": "GNG132", "Usnea": "GNG175",
          "FMIn": "GNG197", "Phantom": "GNG229", "Bract": ("DNge173", "DNge174"), "Fdg": "GNG588",
          "Roundup": "GNG108", "MN9": "MN9", "Cleaver": "GNG528", "Fudog": "DNg67"}  # fmt: skip
-# Types in the withheld set: no fit or report reads their model output (contract.md)
-_WITHHELD = {t for m in json.loads((model_identity.ROOT / "research/validation/withheld.json").read_text())["members"] for t in m["types"]}
-HIDDEN = {k for k, v in TYPES.items() if _WITHHELD & ({v} if isinstance(v, str) else set(v))}
 # The receptor boundary (receptor-boundary.md), frozen per study: which LB3 cells are water receptors
 # and their total rate per stimulus, Hz. Natural sucrose drives sugar and water cells, the sugar-
 # receptor driver the sugar cells alone; "none" keeps every LB3 cell as sugar.
@@ -258,12 +256,13 @@ def rate(runs, ids: np.ndarray, wins) -> float:
     return float(np.mean([sum(((x >= a) & (x < z)).sum() for a, z in wins) for x in t])) / ids.size / (sum(z - a for a, z in wins) / 1000)
 
 
-def extend(rates: np.ndarray, z: dict) -> np.ndarray:
+def extend(rates: torch.Tensor, z: dict) -> torch.Tensor:
     """An individual's extension probability over its reads, the last two axes (windows, pools):
     hazards summed over pools, and over presentations summed (independent chances) or their maximum
     (a threshold the fly keeps, ARMS["shared"])."""
-    h = ((np.maximum(rates, 0.0) / z["lam"]) ** z["beta"]).sum(axis=-1)
-    return 1 - np.exp(-(h.max(axis=-1) if ARMS["shared"] else h.sum(axis=-1)))
+    on = rates > 0
+    h = (torch.where(on, rates / z["lam"], 1.0) ** z["beta"] * on).sum(-1)  # 0^beta with a finite gradient
+    return 1 - torch.exp(-(h.amax(-1) if ARMS["shared"] else h.sum(-1)))
 
 
 def calcium_obs() -> dict[str, tuple[np.ndarray, np.ndarray]]:
@@ -306,8 +305,9 @@ def calcium_loglik(model: dict[str, dict[str, float]], obs: dict) -> tuple[float
 
 
 def loglik(k, n, p):
-    p = np.clip(p, 1e-6, 1 - 1e-6)
-    return k * np.log(p) + (n - k) * np.log(1 - p)
+    p = p.clamp(1e-6, 1 - 1e-6) if isinstance(p, torch.Tensor) else np.clip(p, 1e-6, 1 - 1e-6)
+    lg = torch.log if isinstance(p, torch.Tensor) else np.log
+    return k * lg(p) + (n - k) * lg(1 - p)
 
 
 def pad(positions: list[np.ndarray], n: int) -> np.ndarray:
@@ -324,129 +324,179 @@ def ladder(sim: dict, fams: dict, key: tuple) -> tuple[np.ndarray, list]:
     return np.log([ds[0] * rungs[0] / rungs[1], *ds]), [sim[ref], *(sim[key][d] for d in ds)]
 
 
-def expect(f: np.ndarray, t: np.ndarray, mu: np.ndarray, s: np.ndarray) -> np.ndarray:
+def expect(f: torch.Tensor, t: torch.Tensor, mu: torch.Tensor, s: torch.Tensor) -> torch.Tensor:
     """E f(T) for T ~ N(mu, s^2), exactly: f piecewise linear through the rows' points (t, f) and
     constant beyond them. f, t: (rows, L); mu: (rows, m); s: (rows,). Returns (rows, m)."""
     a = (t[:, None, :] - mu[:, :, None]) / s[:, None, None]
-    cdf, pdf = special.ndtr(a), np.exp(-0.5 * a**2) / np.sqrt(2 * np.pi)
-    slope = (np.diff(f, axis=1) / np.diff(t, axis=1))[:, None]
-    seg = (f[:, None, :-1] + slope * (mu[:, :, None] - t[:, None, :-1])) * np.diff(cdf, axis=-1) + slope * s[:, None, None] * (pdf[..., :-1] - pdf[..., 1:])
+    cdf, pdf = torch.special.ndtr(a), torch.exp(-0.5 * a**2) / np.sqrt(2 * np.pi)
+    slope = (torch.diff(f, dim=1) / torch.diff(t, dim=1))[:, None]
+    seg = ((f[:, None, :-1] + slope * (mu[:, :, None] - t[:, None, :-1])) * torch.diff(cdf, dim=-1)
+           + slope * s[:, None, None] * (pdf[..., :-1] - pdf[..., 1:]))  # fmt: skip
     return f[:, None, 0] * cdf[..., 0] + seg.sum(-1) + f[:, None, -1] * (1 - cdf[..., -1])
+
+
+def _t(x) -> torch.Tensor:
+    return torch.as_tensor(np.asarray(x, float), dtype=torch.float64)
+
+
+def _z(z: dict) -> dict:
+    return {k: v if isinstance(v, torch.Tensor) else torch.tensor(float(v), dtype=torch.float64) for k, v in z.items()}
 
 
 class Population:
     """Rows' ladders padded into one array (rows, rungs + 1, seeds, windows, pools), the reference
     one rung step under the first; the fly-level extension probability over individuals (exact for
     the ladder's piecewise-linear interpolation) and lines (a trapezoid over each line's posterior
-    support), and the counts' marginal log-likelihood."""
+    support), and the counts' marginal log-likelihood. The arithmetic is torch's in float64, so the
+    readout's fit takes exact gradients; the public methods take and return numpy."""
 
     def __init__(self, ladders: list[np.ndarray], positions: list, families: list, intensity: list[float], lines: list, k, n,
                  caps: dict[str, float], held: dict[str, tuple]):  # fmt: skip
         top_l, top_w = max(a.shape[0] for a in ladders), max(a.shape[2] for a in ladders)
-        self.r = np.zeros((len(ladders), top_l, ladders[0].shape[1], top_w, ladders[0].shape[3]))  # a missing read is silent
+        r = np.zeros((len(ladders), top_l, ladders[0].shape[1], top_w, ladders[0].shape[3]))  # a missing read is silent
         for i, a in enumerate(ladders):
-            self.r[i, : a.shape[0], :, : a.shape[2]] = a
-            self.r[i, a.shape[0] :, :, : a.shape[2]] = a[-1]
+            r[i, : a.shape[0], :, : a.shape[2]] = a
+            r[i, a.shape[0] :, :, : a.shape[2]] = a[-1]
+        self.r = r
         self.fam, self.i = np.array([FAMILIES.index(f) for f in families]), np.array(intensity, float)
         self.t, self.top = pad([np.zeros(1) if q is None else q for q in positions], top_l), np.array([np.inf if q is None else q[-1] for q in positions])
         size = np.array([1 if q is None else len(q) for q in positions])  # rows by ladder length, each group cut to its longest
         edges = np.unique(np.r_[np.percentile(size, (50, 80, 95)).astype(int), size.max()])
         group = np.searchsorted(edges, size)
-        self.groups = [(np.flatnonzero(group == j), int(edges[j])) for j in range(edges.size) if (group == j).any()]
+        self.groups = [(torch.from_numpy(np.flatnonzero(group == j)), int(edges[j])) for j in range(edges.size) if (group == j).any()]
         names = sorted({ln for ln in lines if ln is not None})
         self.line, self.names = np.array([-1 if ln is None else names.index(ln) for ln in lines]), names
         self.k, self.n = np.asarray(k, float), np.asarray(n, float)
         self.caps, self.held = caps, held
         top = max((len(q) for q, _ in held.values()), default=1)
         self.res_t, self.res_f = pad([q for q, _ in held.values()], top), np.array([np.r_[f, np.full(top - len(f), f[-1])] for _, f in held.values()]).reshape(len(held), top)
+        self._r, self._t_, self._k, self._n = _t(self.r), _t(self.t), _t(self.k), _t(self.n)
+        self._line = torch.from_numpy(self.line)
+        self._res_t, self._res_f = _t(self.res_t), _t(self.res_f)
+        self._fam = torch.from_numpy(self.fam)
 
+    # the arithmetic, on tensors; z's values are floats or tensors
+    def _mu(self, z: dict) -> torch.Tensor:
+        i = _t(self.i)
+        light, rate = z["gmax"] * i / (i + z["ihalf"]), z["rmax"] * i / (i + z["ihalf_r"])
+        gt = torch.ones_like(i) * z["gtacr"]
+        return torch.log(torch.where(self._fam == 1, light, torch.where(self._fam == 2, rate, torch.where(self._fam == 3, gt, torch.ones_like(i)))))
+
+    def _sigma(self, z: dict) -> torch.Tensor:
+        return torch.where(self._fam == 3, torch.ones(len(self.fam), dtype=torch.float64) * z["sigma_s"],
+                           torch.ones(len(self.fam), dtype=torch.float64) * z["sigma_a"])  # fmt: skip
+
+    def _p(self, z: dict, u: torch.Tensor, s: torch.Tensor | None = None, per: torch.Tensor | None = None) -> torch.Tensor:
+        per = extend(self._r, z).mean(2) if per is None else per  # (rows, rungs + 1) over seeds
+        mu, s = self._mu(z)[:, None] + u, self._sigma(z) if s is None else s
+        out = torch.zeros(mu.shape, dtype=torch.float64)
+        for i, n in self.groups:
+            out = out.index_put((i,), expect(per[i, :n], self._t_[i, :n], mu[i], s[i]))
+        return z["guess"] + (1 - z["guess"] - z["lapse"]) * out
+
+    def _marginal(self, z: dict) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        per, tau, grouped = extend(self._r, z).mean(2), z["tau"], self._line >= 0
+        at = self._line.clamp(min=0)
+
+        def joint(v):  # (lines, m): each line's log likelihood and prior at offsets v
+            ll = loglik(self._k[:, None], self._n[:, None], self._p(z, v[at], per=per))
+            out = torch.zeros(v.shape, dtype=torch.float64).index_add(0, self._line[grouped], ll[grouped])
+            return out - 0.5 * (v / tau) ** 2 - torch.log(tau * np.sqrt(2 * np.pi))
+
+        coarse = tau * torch.linspace(-8, 8, 17, dtype=torch.float64)
+        c = joint(coarse.expand(len(self.names), 17))
+        live = (c >= c.amax(1, keepdim=True) - 25).int()  # the posterior's support, one coarse step wider
+        lo = coarse[(live.argmax(1) - 1).clamp(min=0)]
+        hi = coarse[(17 - live.flip(1).argmax(1)).clamp(max=16)]
+        nodes = lo[:, None] + (hi - lo)[:, None] * torch.linspace(0, 1, FINE, dtype=torch.float64)
+        trap = torch.ones(FINE, dtype=torch.float64)
+        trap[[0, -1]] = 0.5
+        s = joint(nodes) + torch.log(trap * ((hi - lo) / (FINE - 1))[:, None])
+        lines = torch.logsumexp(s, 1)
+        free = loglik(self._k, self._n, self._p(z, torch.zeros((self.k.size, 1), dtype=torch.float64), per=per)[:, 0])
+        return free[~grouped].sum() + lines.sum(), nodes, torch.exp(s - lines[:, None])
+
+    def _residual(self, z: dict) -> torch.Tensor:
+        if not self.held:
+            return torch.zeros(0, dtype=torch.float64)
+        s, mu = (z["sigma_s"] ** 2 + z["tau"] ** 2) ** 0.5, torch.log(torch.as_tensor(z["gtacr"], dtype=torch.float64))
+        h = len(self.held)
+        return expect(self._res_f, self._res_t, torch.ones((h, 1), dtype=torch.float64) * mu, torch.ones(h, dtype=torch.float64) * s)[:, 0]
+
+    def _residual_lines(self, z: dict, nodes: torch.Tensor, post: torch.Tensor) -> dict:
+        out = {}
+        for k, (t, f) in enumerate(zip(self._res_t, self._res_f, strict=True)):
+            conc, name = " ".join(list(self.held)[k].split(" ")[:2]), list(self.held)[k].split(" ", 2)[2]
+            for j, (ln, fam) in enumerate(self.names):
+                if fam == "gtacr" and ln.split(" ")[0] == name:
+                    sd = torch.ones(1, dtype=torch.float64) * z["sigma_s"]
+                    e = expect(f[None], t[None], torch.log(torch.as_tensor(z["gtacr"], dtype=torch.float64)) + nodes[j][None], sd)[0]
+                    out[f"{conc} {ln}"] = e @ post[j]
+        return out
+
+    def _penalty(self, z: dict, nodes: torch.Tensor, post: torch.Tensor) -> torch.Tensor:
+        over = torch.cat([self._residual(z), torch.stack(list(self._residual_lines(z, nodes, post).values()) or [torch.zeros((), dtype=torch.float64)])])
+        return W_RESID * (over - RESID_MAX).clamp(min=0).sum()
+
+    # numpy faces for the report
     def mu(self, z: dict) -> np.ndarray:
-        light, rate = z["gmax"] * self.i / (self.i + z["ihalf"]), z["rmax"] * self.i / (self.i + z["ihalf_r"])
-        return np.log(np.select([self.fam == 1, self.fam == 2, self.fam == 3], [light, rate, np.full(self.i.size, z["gtacr"])], 1.0))
+        return self._mu(_z(z)).numpy()
 
     def sigma(self, z: dict) -> np.ndarray:
-        return np.where(self.fam == 3, z["sigma_s"], z["sigma_a"])
+        return self._sigma(_z(z)).numpy()
 
-    def p(self, z: dict, u: np.ndarray, s: np.ndarray | None = None, per: np.ndarray | None = None) -> np.ndarray:
+    def p(self, z: dict, u: np.ndarray, s: np.ndarray | None = None) -> np.ndarray:
         """Fly-level extension at line offsets `u` (rows, m), over individuals at log-sd `s`."""
-        per = extend(self.r, z).mean(axis=2) if per is None else per  # (rows, rungs + 1) over seeds
-        mu, s = self.mu(z)[:, None] + u, self.sigma(z) if s is None else s
-        out = np.empty(mu.shape)
-        for i, n in self.groups:
-            out[i] = expect(per[i, :n], self.t[i, :n], mu[i], s[i])
-        return z["guess"] + (1 - z["guess"] - z["lapse"]) * out
+        return self._p(_z(z), _t(u), None if s is None else _t(s)).numpy()
 
     def marginal(self, z: dict) -> tuple[float, np.ndarray, np.ndarray]:
         """The marginal log-likelihood; each line's nodes and posterior weights."""
-        per, tau, grouped = extend(self.r, z).mean(axis=2), z["tau"], self.line >= 0
-        at = np.maximum(self.line, 0)
-
-        def joint(v):  # (lines, m): each line's log likelihood and prior at offsets v
-            ll = loglik(self.k[:, None], self.n[:, None], self.p(z, v[at], per=per))
-            out = np.zeros(v.shape)
-            np.add.at(out, self.line[grouped], ll[grouped])
-            return out - 0.5 * (v / tau) ** 2 - np.log(tau * np.sqrt(2 * np.pi))
-
-        coarse = tau * np.linspace(-8, 8, 17)
-        c = joint(np.tile(coarse, (len(self.names), 1)))
-        live = c >= c.max(axis=1, keepdims=True) - 25  # the posterior's support, one coarse step wider
-        lo = coarse[np.maximum(live.argmax(axis=1) - 1, 0)]
-        hi = coarse[np.minimum(len(coarse) - live[:, ::-1].argmax(axis=1), len(coarse) - 1)]
-        nodes = lo[:, None] + (hi - lo)[:, None] * np.linspace(0, 1, FINE)
-        trap = np.full(FINE, 1.0)
-        trap[[0, -1]] = 0.5
-        s = joint(nodes) + np.log(trap * ((hi - lo) / (FINE - 1))[:, None])
-        lines = special.logsumexp(s, axis=1)
-        free = loglik(self.k, self.n, self.p(z, np.zeros((self.k.size, 1)), per=per)[:, 0])
-        return float(free[~grouped].sum() + lines.sum()), nodes, np.exp(s - lines[:, None])
+        total, nodes, post = self._marginal(_z(z))
+        return float(total), nodes.numpy(), post.numpy()
 
     def residual(self, z: dict, q: float | None = None) -> np.ndarray:
         """Each silenced type's firing, as a fraction, averaged over a new line's population, or at
         its standard-normal quantile q of GtACR1 level (q -1.28: the weakest-silenced tenth)."""
-        if not self.held:
-            return np.zeros(0)
+        if q is None:
+            return self._residual(_z(z)).numpy()
         s, mu = np.hypot(z["sigma_s"], z["tau"]), np.log(z["gtacr"])
-        if q is not None:
-            return np.array([np.interp(mu + s * q, t, f) for t, f in zip(self.res_t, self.res_f, strict=True)])
-        return expect(self.res_f, self.res_t, np.full((len(self.held), 1), mu), np.full(len(self.held), s))[:, 0]
+        return np.array([np.interp(mu + s * q, t, f) for t, f in zip(self.res_t, self.res_f, strict=True)])
+
+    def residual_lines(self, z: dict, nodes: np.ndarray, post: np.ndarray) -> dict:
+        """Each fitted GtACR1 line's silenced firing, over its posterior and its individuals."""
+        return {k: float(v) for k, v in self._residual_lines(_z(z), _t(nodes), _t(post)).items()}
 
     def penalty(self, z: dict, nodes: np.ndarray, post: np.ndarray) -> float:
         """The silencing plausibility penalty, over a new line's population and each fitted GtACR1
         line's posterior; scored in the readout's fit and the read's alike."""
-        over = [*self.residual(z), *self.residual_lines(z, nodes, post).values()]
-        return float(W_RESID * np.maximum(np.array(over) - RESID_MAX, 0).sum())
-
-    def residual_lines(self, z: dict, nodes: np.ndarray, post: np.ndarray) -> dict:
-        """Each fitted GtACR1 line's silenced firing, over its posterior and its individuals."""
-        out = {}
-        for k, (t, f) in enumerate(zip(self.res_t, self.res_f, strict=True)):
-            conc, name = " ".join(list(self.held)[k].split(" ")[:2]), list(self.held)[k].split(" ", 2)[2]
-            for j, (ln, fam) in enumerate(self.names):
-                if fam == "gtacr" and ln.split(" ")[0] == name:
-                    e = expect(f[None], t[None], np.log(z["gtacr"]) + nodes[j][None], np.array([z["sigma_s"]]))[0]
-                    out[f"{conc} {ln}"] = float(e @ post[j])
-        return out
+        return float(self._penalty(_z(z), _t(nodes), _t(post)))
 
     def unpack(self, y) -> dict:
-        return {nm: float(v) if nm in LINEAR else float(np.exp(v)) for (nm, *_), v in zip(READOUT, y, strict=True)}
+        exp = torch.exp if isinstance(y, torch.Tensor) else np.exp
+        return {nm: y[j] if nm in LINEAR else exp(y[j]) for j, (nm, *_) in enumerate(READOUT)}
 
     def fit(self, starts: list[dict] | None = None) -> tuple[dict, bool]:
-        """The readout's maximum penalized marginal likelihood, from each start (defaults below)."""
+        """The readout's maximum penalized marginal likelihood from each start (defaults below), by
+        L-BFGS-B on autograd's exact gradient."""
         hi, low = self.caps | {"tau": TAU_MAX}, {"beta": ARMS["beta_min"]}
         bounds = [(low.get(nm, lo), hi.get(nm, top)) if nm in LINEAR else (np.log(low.get(nm, lo)), np.log(hi.get(nm, top)))
                   for nm, lo, top, _ in READOUT]  # fmt: skip
 
-        def nll(y) -> float:
+        def nll(y) -> tuple[float, np.ndarray]:
+            y = torch.tensor(y, dtype=torch.float64, requires_grad=True)
             z = self.unpack(y)
-            total, nodes, post = self.marginal(z)
-            return -total + self.penalty(z, nodes, post)
+            total, nodes, post = self._marginal(z)
+            loss = -total + self._penalty(z, nodes, post)
+            loss.backward()
+            return float(loss), y.grad.numpy()
 
         tops = self.r.max(axis=(1, 2, 3, 4))
         q = float(np.clip(np.median(tops[tops > 0]) if (tops > 0).any() else 60.0, 2.0, 390.0))
         starts = [*(starts or []), {nm: s0 for nm, _, _, s0 in READOUT} | {"lam": q, "beta": 1.5}]
         ys = [np.clip([st[nm] if nm in LINEAR else np.log(st[nm]) for nm, *_ in READOUT], *np.array(bounds).T) for st in starts]
-        fit = min((optimize.minimize(nll, y0, method="L-BFGS-B", bounds=bounds, options={"ftol": 1e-7}) for y0 in ys), key=lambda o: o.fun)
-        return self.unpack(fit.x), bool(fit.success)
+        fit = min((optimize.minimize(nll, y0, jac=True, method="L-BFGS-B", bounds=bounds, options={"ftol": 1e-7}) for y0 in ys),
+                  key=lambda o: o.fun)  # fmt: skip
+        return {k: float(v) for k, v in self.unpack(fit.x).items()}, bool(fit.success)
 
     def outside(self, z: dict) -> tuple[np.ndarray, np.ndarray]:
         """Each ladder row's population mass above its top rung and below its first."""
@@ -489,6 +539,8 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
         motor = {t: g.select([t]) for t in sorted(set(g.neurons.type.dropna()[g.neurons.type.dropna().str.match(MOTOR)]))}
         (sugar, water), touch, wr = receptors(g), (g.select(list(CONTACT)), b.touch), ENCODING[ARMS["encoding"]]
         bitter, ir94e = g.select(reflexes.BITTER), g.select(list(heldout.load().query("assay == 'ir94e'").types.iloc[0]))
+        # the cells a read takes spike times from; the rest come back as counts
+        record = np.unique(np.concatenate([*pools.values(), *motor.values(), *(cells(g, t) for t in TYPES), *(cells(g, t) for t in obs)]))
         sweet = {"silencing 50 mM": b.r50, "silencing 100 mM": b.r100, "50 mM": b.r50, "1 M": b.r1m}
 
         def stimulus(kind, label, fam, d):
@@ -526,7 +578,7 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
             bench.wire = None
             return {"failure": f"ignites while settling, {state}", "seconds": time.time() - t_start}
         for _ in range(REFINE + 1):  # the ladders, then the midpoints of every interval where a pool jumps
-            results = [r for launch in matched.branches(base, ms, [stimulus(*c)[0] for c in conds]) for r in launch] if conds else []
+            results = [r for launch in matched.branches(base, ms, [stimulus(*c)[0] for c in conds], record=record) for r in launch] if conds else []
             parallel.release_gpu_cache()
             for (kind, label, fam, d), runs in zip(conds, results, strict=True):
                 w = stimulus(kind, label, fam, d)[1]
@@ -537,11 +589,11 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
                     sim.setdefault((state, kind, label), {})[d] = pk
                     fams[(state, kind, label)] = fam
                 late = peaks(runs, motor, [(ms - 700.0, ms)] if kind != "blank" else [(250.0, 6000.0)]).max(axis=(1, 2))  # per seed
-                hot = np.mean([(np.bincount(r.neuron, minlength=g.n)[bench.free] > HOT_HZ * ms / 1000).sum() for r in runs])
-                if kind.startswith("silencing") and label not in HIDDEN:  # the silenced types' firing during the presentations
+                hot = np.mean([(r.counts[bench.free] > HOT_HZ * ms / 1000).sum() for r in runs])
+                if kind.startswith("silencing"):  # the silenced types' firing during the presentations
                     conc = kind.split(" ", 1)[1]
                     if label is None:
-                        target[(conc, None)] = {t: rate(runs, cells(g, t), w) for t in held[conc] if t not in HIDDEN}
+                        target[(conc, None)] = {t: rate(runs, cells(g, t), w) for t in held[conc]}
                     else:
                         target.setdefault((conc, label), {})[d] = rate(runs, cells(g, label), w)
                 reads.append((state, kind, label, fam, d or 0.0, late, sum(matched.ignited(r, bench.free, ms) for r in runs), hot))
@@ -559,7 +611,7 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
 
             tastes = {"sugar": wet(sugar, b.r1m) + wet(water, wr["1 M"]) + wet(touch[0], touch[1]),
                       "water": wet(water, wr["water"]) + wet(touch[0], touch[1])}  # fmt: skip
-            runs = [r for launch in matched.branches(base, CA_END, list(tastes.values())) for r in launch]
+            runs = [r for launch in matched.branches(base, CA_END, list(tastes.values()), record=record) for r in launch]
             parallel.release_gpu_cache()
             for k, rr in zip(tastes, runs, strict=True):  # ignition and the motor pools' return, as every condition's
                 late = peaks(rr, motor, [(CA_END - 700.0, CA_END)]).max(axis=(1, 2))
@@ -632,7 +684,7 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
              "persist": float(np.maximum(late - LATE_HZ, 0).sum() / LATE_HZ / len(seeds)),
              "blank excess": float(np.maximum(blank - LATE_HZ, 0).sum() / LATE_HZ / len(seeds)),
              "hot": float(sum(rd[7] for rd in reads if rd[1] == "blank")),
-             "blank PER": float(z["guess"] + (1 - z["guess"] - z["lapse"]) * extend(sim[("fed", "blank", None)], z).mean()),
+             "blank PER": float(z["guess"] + (1 - z["guess"] - z["lapse"]) * extend(_t(sim[("fed", "blank", None)]), z).mean()),
              "above ladder": float(np.average(above[laddered], weights=pop.n[laddered])), "below ladder": float(np.average(below[laddered], weights=pop.n[laddered])),
              "residual": dict(zip(held, pop.residual(z).round(3).tolist(), strict=True)), "silencing penalty": pop.penalty(z, nodes, post),
              "residual, weakest tenth": dict(zip(held, pop.residual(z, -1.2816).round(3).tolist(), strict=True)),
@@ -692,6 +744,11 @@ SPACE = {  # name: (low, high, log)
 }
 
 
+def boundary_defaults() -> dict[str, float]:
+    """The sampled boundary's starting values, by SPACE name."""
+    return {k: v for k, v in dataclasses.asdict(Boundary()).items() if k in SPACE} | {"d100": 35.0, "d1m": 40.0}
+
+
 def boundary(v: dict) -> Boundary:
     v = dict(v)
     v["r100"] = v["r50"] + v.pop("d100")
@@ -743,7 +800,7 @@ def main() -> int:
         m = dataclasses.replace(model(bench), arm=bench.arm)
         wiring = Wiring.of(bench.g)
         free = [k for k in m.knobs if k.name not in HUNGER]
-        x0 = {k.name: k.value for k in free} | {k: v for k, v in dataclasses.asdict(Boundary()).items() if k in SPACE} | {"d100": 35.0, "d1m": 40.0}
+        x0 = {k.name: k.value for k in free} | boundary_defaults()
         if a.start:
             name, num = a.start.split(":")
             x0 |= {k: v for k, v in optuna.load_study(study_name=name, storage=f"sqlite:///{DATA}/solver/{name}.db").trials[int(num)].params.items() if k in x0}

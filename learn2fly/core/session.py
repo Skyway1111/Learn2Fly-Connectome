@@ -69,8 +69,10 @@ class Session:
     def run(
         self, ms: float, stimuli: Sequence[Stimulus] = (), probe: Sequence[int] = (),
         launch_ms: float | None = None, key: int | str | None = None,
+        record: Sequence[int] | None = None,
     ) -> list[Spikes]:  # fmt: skip
-        """`ms` of `stimuli` on the session's clock, one Spikes per run on session time."""
+        """`ms` of `stimuli` on the session's clock, one Spikes per run on session time. On the
+        GPU `record` limits the spike record to those cells and counts the rest (`Spikes.counts`)."""
         # One raster per run, sliced per launch of `launch_ms`, drawn from `key`'s stream if given;
         # a launch past a cap ends the experience; a fork takes one stimulus list per branch.
         self._check_continuable()
@@ -122,7 +124,7 @@ class Session:
         bulk = view is not None and want is None and chunk >= steps
         if bulk and not view.groups[0].size:
             view, bulk = None, False
-        context = parallel.prepare(c, whole, self.state, view, bulk=bulk)
+        context = parallel.prepare(c, whole, self.state, view, bulk=bulk, record=record)
         on_device = parallel.carries_rule(context)
         if on_device:
             context.rule.t_ms, context.rule.trial0 = self.t_ms, trial0
@@ -172,6 +174,7 @@ class Session:
         # One launch censoring cuts the experience short for every replicate, so every
         # returned record is partial and says so; the clock stays where the runs stopped.
         censored = any(s.censored for piece in pieces for s in piece)
+        span = (self.t_ms, self.t_ms + ms)
         if not censored:
             self.t_ms += ms
             self.experiences += 1
@@ -181,14 +184,15 @@ class Session:
         drives.clear()
         runs.clear()
         if len(pieces) == 1:
-            return [replace(s, censored=censored) for s in pieces[0]]
+            return [replace(s, censored=censored, span=span) for s in pieces[0]]
         out = []
         for _ in range(self.runs):
             run = [piece.pop() for piece in pieces]  # release each individual's input pieces
             out.append(replace(
                 run[0], t_ms=np.concatenate([s.t_ms for s in run]),
                 neuron=np.concatenate([s.neuron for s in run]),
-                censored=censored,
+                censored=censored, span=span,
+                counts=None if run[0].counts is None else np.sum([s.counts for s in run], axis=0),
                 v=np.concatenate([s.v for s in run], 1) if probe.size else None,
                 g=np.concatenate([s.g for s in run], 2) if probe.size else None,
             ))  # fmt: skip

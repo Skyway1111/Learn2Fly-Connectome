@@ -17,8 +17,9 @@ constexpr unsigned long long M_PEND_S = 1ull << (3 * KBITS), M_PEND_B = 1ull << 
 constexpr unsigned long long M_INPUT = M_PEND_B | (M_PEND_B - 1);
 constexpr unsigned long long M_AWAKE = 1ull << 56, M_ALWAYS = 1ull << 57;
 constexpr unsigned long long M_GTARGET = 1ull << 58, M_FULL = 1ull << 59;
-constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL;
 constexpr unsigned long long M_BOXED = 1ull << 60;  // the scan's own: the bitmap flagged the lane
+constexpr unsigned long long M_RECORD = 1ull << 61;  // the lane's spikes go to the record
+constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL | M_RECORD;
 constexpr int SLOTS = 6;  // keys a lane's inbox line holds; a seventh spills to the dense entry
 constexpr int LINE = 8;   // words a lane's line holds: the keys, SLOTS sums and a pad, 64 B
 
@@ -228,6 +229,7 @@ struct Batch {
     int* out_n;
     int cap_out;
     int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap
+    int* count;     // [n * B] spikes per lane from its run's trial start; null when not kept
     const int* drive_col;
     const T* drive_g;  // [driven cells][T_max][B], direct conductance at e_e in nS
     // graded senders, gathered by their targets instead of fanned out through the inbox:
