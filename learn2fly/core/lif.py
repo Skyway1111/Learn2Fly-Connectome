@@ -575,6 +575,8 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         # spike-frequency adaptation: R x dg each spike adds to the cell's own gb (slow K+ at E_K,
         # decaying with agb); 0 everywhere unless a model sets it
         "adapt": np.zeros(c.n),
+        # synaptic efficacy: a factor on every event the cell transmits, its depletion unchanged
+        "gain": np.ones(c.n),
     }
 
 
@@ -1048,8 +1050,8 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             # A terminal's slow conductance scales its release probability (PRESYNAPTIC): each
             # component carries less and depletes less, Nagel 2015's division of the rate.
             f = 1.0 / (1.0 + gb[i] / pre_half) if table[i, 8] > 0.0 else 1.0
-            queue_x[fut, qn[fut]] = x[i] * f
-            queue_x2[fut, qn[fut]] = x2[i] * f
+            queue_x[fut, qn[fut]] = x[i] * f * table[i, 20]  # efficacy scales the event, not the depletion
+            queue_x2[fut, qn[fut]] = x2[i] * f * table[i, 20]
             x[i] *= 1.0 - table[i, 4] * f
             x2[i] *= 1.0 - table[i, 11] * f
             gb[i] += table[i, 19] / table[i, 0]  # adapt over r: the spike's own slow K+ conductance

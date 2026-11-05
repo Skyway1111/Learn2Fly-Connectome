@@ -37,9 +37,14 @@ starting point is [the scoped baseline](feeding-scoped.md) and [the network stab
     intensities.
 
   In Fig 1E silencing Rattle takes extension from 47/60 to 13/60 and Usnea from 32/40 to 6/44;
-  Phantom does nothing. At 100 mM Usnea (5/60) and Rattle (25/60) stay strong. Fig 4's light
-  intensities are uncalibrated, so the activation mapping is a fitted, monotone parameter per
-  intensity, shared across types.
+  Phantom does nothing. At 100 mM Usnea (5/60) and Rattle (25/60) stay strong.
+- **Their protocols** (Methods):
+  - activation scores extension within 5 s of light. The standard light is 153 µW/mm²; Fig 4 uses
+    1.8, 8.9, 17.8 and 153, fed or wet-starved 48 h, at 3 to 5 days old;
+  - silencing presents 50 or 100 mM sucrose three times to water-satiated flies wet-starved 24 h,
+    scoring a fly that extends at least once, Table 9A's rule.
+- **Light to conductance:** one saturating map, c(I) = c_max I / (I + I_half), shared across types,
+  its two parameters fitted.
 - **Also observed:** grooming, the loom recordings and the recorded rest rates. Propagation and
   picrotoxin are read at readiness.
 - **Preparation states follow the experiments.** One shared state variable drives a few
