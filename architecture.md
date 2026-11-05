@@ -55,10 +55,15 @@ from the repository root as `python -m learn2fly.<package>.<module>`.
 ## The kernel
 
 One cooperative launch steps B brains on one graph, a delay block at a time behind two grid
-barriers. Per block: a scan lists the active lanes (cell, run) from their mask words; each
-active lane integrates its 18 steps in registers; its spikes scatter into the next block's inbox
-as order-free integer sums. A lane at a fixed point of the no-input map sleeps. Runs in a batch
-may differ in rule table column, stimuli and probes, not in graph.
+barriers. A lane is one (cell, run); its v, ge, gi and refractory state sit in one 16 B record
+(gs, gb, x, x2 in a second for FULL lanes). Per block: the scan reads a bitmap with a bit for
+every lane anything could wake (an inbox key, a pending slow sum, a forced step, its awake
+verdict) plus a static bitmap of always-on roles, and lists only those lanes; each active lane
+integrates its 18 steps in registers; its spikes scatter into the next block's inbox as
+order-free int32 sums, and a spike with 64 or more edges goes to a grid-wide queue every CTA
+drains. A lane at a fixed point of the no-input map sleeps. Runs in a batch may differ in rule
+table column, stimuli and probes, not in graph. Every sum is an integer, so reordering work never
+moves a spike.
 
 ## Traps
 

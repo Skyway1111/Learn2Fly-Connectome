@@ -393,6 +393,7 @@ def _arm_graph(c: connectome.Connectome, size: np.ndarray, *, signs: bool,
 
 
 # ---- arm specs: "ref" or "his", then +feature / -feature, then @th= @inh= @alpha= @adapt= ----
+LAUNCH_RUNS = 20  # runs a branch launch holds: the kernel's cost per brain is least at 18 to 26
 ARM_CAP = 2_000_000  # records per run: an ignited run censors here instead of filling host RAM
 ARM_BATCH = 8  # runs per launch: an ignited launch's spike download scales with it
 
@@ -605,7 +606,7 @@ def branches(base: session.Session, ms: float, groups: list[tuple[Stimulus, ...]
     launch at a time so a caller can stop early: per group, one Spikes per seed on trial time,
     with `probe`'s voltages."""
     seeds = len(base.seeds)
-    per = max(gpu.max_runs(base.c.n) // seeds, 1)
+    per = max(min(gpu.max_runs(base.c.n), LAUNCH_RUNS) // seeds, 1)
     for a in range(0, len(groups), per):
         chunk = groups[a : a + per]
         fork = base.fork(len(chunk))
