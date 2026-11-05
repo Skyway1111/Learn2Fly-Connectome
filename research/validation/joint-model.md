@@ -17,11 +17,22 @@ starting point is [the scoped baseline](feeding-scoped.md) and [the network stab
 | 4b | Usnea's peptide | Usnea's Amontillado knockdown (Shiu 2024); target and action unknown | Usnea's targets take a second, slow excitatory route besides its GABA; at a terminal, `gs` multiplies release | `peptide`, ≥ 0 |
 | 5 | the sensory input | [sugar input](sugar-input.md) | commanded LB3 rates; a presentation also touches the labellar bristles (`BM_Taste`) | 50 mM, 100 mM and 1 M rates, increasing; `touch` |
 | 6 | the extension readout | Shiu 2022 names MN4, 6, 7 and 9 as extending segments (McKellar 2020: m9 rostrum, m4 haustellum, m6 and m7 labella); a silent motor pool moves nothing | the peak 200 ms per-cell rate of the rostrum (MN9) and haustellum (MN4a, MN4b) pools; a read extends by a Weibull in that rate, a fly when any read does, with guess and lapse rates; reads conditionally independent | λ, β, lapse; guess under the light-only controls' 95% upper limit (5 of 917: 0.0127) |
-| 7 | flies are a population | graded fractions across light; two lines of one type differ by up to 3 SE (FMIn 24/30 and 30/60) | each effector runs on a dose ladder (CsChrimson 0.05 to 15.8 nS, receptors 3 to 300 Hz, GtACR1 0.5 to 16 nS); an individual's level is log-normal around its line's, a line's around the light map's, integrated out per line by marginal likelihood | light maps, GtACR1 (2 nS or more, above the silenced types' largest leak, 1.6), σ per effector, τ |
+| 7 | flies are a population | graded fractions across light | each effector runs on a dose ladder (CsChrimson 0.05 to 15.8 nS, receptors 3 to 300 Hz, GtACR1 0.5 to 16 nS), refined twice at every interval where a pool's peak jumps 5 Hz; an individual's level is log-normal around its line's, a line's around the light map's, integrated out per line by marginal likelihood | light maps (inside the ladders), GtACR1, σ per effector, τ ≤ 0.3 |
 | 8 | premotor operating points | no recordings; the generic 20 mV gap | fitted offsets | per-group threshold, inside plausibility |
 | 9 | tonic inhibition of extension | Phantom, GABAergic, extends the proboscis (Fig 1D, Fig 4), so an inhibitor of extension is active at rest (Shiu 2022) | resting drive on the 108 other cells with 5 or more net inhibitory synapses onto MN9 and MN4 (under the 20 onto MN9 its premotor group takes), and on MN4 | two drives |
 
 Parameters 6 and 7 are profiled inside each read by bounded L-BFGS-B, so they cost no simulation.
+- **Integration:** an individual's spread exactly (the ladder's piecewise-linear interpolation under
+  a normal has a closed form); a line's by a trapezoid over its posterior support, found on a coarse
+  grid. Brute force agrees within 0.003 nats at the spreads' extremes.
+- **Ladder resolution:** on joint-3's trial 39 the first refinement pass moved the log-likelihood
+  201 nats and the second 14 (`refconv.py`'s read), so the remaining error is about ten.
+- **τ, measured:** same-type line pairs (Figs 1D, 1E, 2D, 2E, supplements 2B and 2C) give a logit
+  spread of 0, 95% upper limit about 0.27, about 0.2 to 0.3 in log dose at Fig 4's slopes. Unbounded,
+  τ reached 2 and gave Fdg's line 35 times the light's expression: 256 nats of network error.
+- **GtACR1, assumed to silence** (Mohammad 2017): over the fitted population, a silenced type firing
+  1 Hz or more under sugar keeps at most a quarter of that firing. Unconstrained, the fit weakened
+  GtACR1 to its floor wherever silencing worsened the fit.
 
 Approximations, declared:
 - **Pooled dynamics:** modulation, the peptide and adaptation share `gs` and `gb` with the synaptic slow routes.
@@ -32,7 +43,8 @@ Approximations, declared:
   also the terminal flag, so its knob refuses zero.
 
 Excluded readouts: MN7 abducts the labella, MN1, MN2D and MN2V retract the rostrum, and MN3 flexes the haustellum.
-Assumed: Fig 4 used one line per type, fed and deprived alike; a line's CsChrimson and GtACR1 expression are independent.
+Assumed: Fig 4 used one line per type, fed and deprived alike; a line's CsChrimson and GtACR1
+expression are independent; doses under a ladder's first rung act as its unstimulated reference.
 
 ## First reads
 
@@ -104,9 +116,9 @@ Default identity, fed and deprived graphs, seeds 87 to 90 (`data/solver/joint-fi
 
 ## Procedure
 
-`python -m learn2fly.validation.joint --trials N --seeds 2 --study NAME` under `core.limited`. One
-Optuna study, multivariate TPE seeded with the scoped identity, samples every free knob and every
-parameter above at once.
+`python -m learn2fly.validation.joint --trials N --seeds 2 --study NAME [--sampler cmaes --start
+STUDY:TRIAL]` under `core.limited`. One Optuna study samples every free knob and every parameter
+above at once; the readout's are profiled inside each read.
 
 **What enters the likelihood:**
 - Every count of Figs 1D, 1E, 2D, 2E, 4 and supplement 2B and 2C whose type maps (Cleaver GNG528 and
@@ -114,12 +126,14 @@ parameter above at once.
 - The standard activation panels read in the fed state: Methods raise those flies on retinal food
   and make deprivation Fig 4's exception.
 - Activation controls are the fed blank.
-- Fig 1D's SS43877 pair is excluded: control 24/30 and CsChrimson 0/30 in the source data, where
-  every other control reads 0 or 1. A probable column swap, retained here as a contradiction.
+- Fig 1D's SS43877 pair is excluded, by panel and label: control 24/30 and CsChrimson 0/30 in the
+  source data, where every other control reads 0 or 1. A probable column swap, retained here as a
+  contradiction. Fig 1E's pair under the same label stays.
 
 **The score:**
-- the counts' negative marginal log-likelihood, every fly one observation; per assay, each row at its
-  line's posterior mean;
+- the counts' negative marginal log-likelihood, every fly one observation. Per row, the prediction
+  is integrated over its line's posterior, reusing that line's counts, and over the population for a
+  new line;
 - 50 × the violations of the solver rows that are recordings or plausibility bounds: stability, the
   gate's rest, network, loom, bitter-alone and return rows, the lobe and the rests. Read in the fed
   state on the same wiring;
@@ -154,14 +168,21 @@ explainable deviance. Solver 8.3; no ignition, no persistence.
   GNG017, GNG198) fire 0 Hz in the blank, so its activation does nothing.
 - **Fudog:** a 200 ms MN9 burst at 96 Hz (3.8 Hz over the light) where flies extend 1 of 60.
 
-**The population on trial 124, network unchanged** (`joint-3-check.log`): ladders with the logistic
-give −6,178; the Weibull with guess and lapse and the line effects give −5,454, 70% of the
-explainable deviance, with a free guess of 0.07 absorbing conditions the network leaves silent
-(Phantom, Rattle and Fdg at low light), and GtACR1 at its 0.3 nS floor switching silencing off.
-Bounded by their measurement and plausibility (`joint-3-start124.log`): −5,628, 65%; λ 70 Hz,
-β 0.40, σ 0.43 on CsChrimson, τ 0.74 on lines. The scoped baseline ignites 18 runs (`joint-3-start0.log`).
-Inhibitor drive 18 mV with MN4 12 mV (`joint-3-check-inhib.log`) sets MN4 firing at rest (blank
-PER 0.36, persistence 177) and still leaves Phantom inert: the balance is the fit's.
+**The population on trial 124, network unchanged** (`joint-3-check.log`, development objectives
+before Astra's review): ladders with the logistic give −6,178; the Weibull with a free guess and line
+effects −5,454, the guess of 0.07 absorbing conditions the network leaves silent. Bounding guess by
+the controls gives −5,628 (`joint-3-start124.log`), read before the GtACR1 floor: its GtACR1 sits at
+0.3 nS. Inhibitor drive 18 mV with MN4 12 mV (`joint-3-check-inhib.log`) sets MN4 firing at rest
+(blank PER 0.36) and still leaves Phantom inert.
 
-**joint-3** (`joint-3.log`): CMA-ES from joint-2's trial 124, the new drives at 3 and 2 mV, 300 trials.
+**joint-3** (`joint-3.log`): CMA-ES from joint-2's trial 124 under the objective of `6a3d37cc`, 300
+trials. Its best came at trial 39 (−5,485), and later generations never beat it. Development
+evidence: that objective's line spread was unbounded and its ladders unrefined. Trial 39 under the
+corrected objective (`joint-4-read3-39r.log`): −5,706 against a saturated −4,396, 69%; λ 4.8 Hz,
+τ at 0.3, GtACR1's residual at the bound for Phantom, Usnea and Zorro. Its relays stay off under
+sugar (G2N-1 0.2 Hz, Clavicle 0.5 and Zorro 0 at 50 mM). The scoped baseline recruits them (G2N-1
+16, Clavicle 6, Zorro 6; `joint-4-read2-0.log`) and ignites 108 runs under activation.
+
+**joint-4a and joint-4b** (`joint-4a.log`, `joint-4b.log`): CMA-ES under the corrected objective,
+150 trials each, from joint-3's trial 39 and from the scoped baseline, relay firing recorded per trial.
 Promotion on more seeds, readiness and the reserved confirmation set follow.

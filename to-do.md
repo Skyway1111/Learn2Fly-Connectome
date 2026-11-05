@@ -181,9 +181,11 @@ mechanisms are built first and then fitted all at once.
   terminals, an endpoint-aware extension readout, bristle contact, flies as a population (dose
   ladders, individual and line expression, a Weibull readout with guess and lapse), and resting
   drive on the extension pools' inhibitors.
-- **joint-2** reached 38% of the explainable deviance, then the population 70% on the same network.
-  Its relays stay off under sugar and Phantom's route is silent at rest.
-- **Running:** `joint-3`, CMA-ES from joint-2's best.
+- **joint-2** reached 38% of the explainable deviance; the population, its readout bounded by
+  measurement after Astra's review, 69% on joint-3's best. Its relays stay off under sugar, Phantom's
+  route is silent at rest, and silencing is the fit's least wanted effect.
+- **Running:** `joint-4a` and `joint-4b`, CMA-ES from the relays-off best and the relay-recruiting
+  scoped baseline, under one objective.
 - **Open:** Rattle's necessity, the contact factorial, Fudog's burst.
 
 ### After 24, concurrently
