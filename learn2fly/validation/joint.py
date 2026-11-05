@@ -89,9 +89,10 @@ REFINE, JUMP_HZ = 2, 5.0  # passes adding the midpoint of every rung interval wh
 # log-sds fitted in log. A read extends by a Weibull in its pool's peak rate (scale lam, shape
 # beta), so a silent pool never does; a fly by guess + (1 - guess - lapse) times its individual
 # probability over every read. Guess is bounded by its measurement, the light-only controls' 95%
-# upper limit, so a pool the network leaves silent cannot hide in it. Each line's expression is
+# upper limit, so a pool the network leaves silent cannot hide in it; lapse by 1 M sucrose's
+# non-extension (Table 9A, light off), so a failure to extend cannot hide in it either. Each line's expression is
 # log-normal at sd tau, integrated out.
-READOUT = (("lam", 1.0, 400.0, 60.0), ("beta", 0.3, 20.0, 3.0), ("guess", 1e-4, None, 0.005), ("lapse", 1e-4, 0.3, 0.05),
+READOUT = (("lam", 1.0, 400.0, 60.0), ("beta", 0.3, 20.0, 3.0), ("guess", 1e-4, None, 0.005), ("lapse", 1e-4, None, 0.02),
            ("gmax", 0.05, 15.8, 2.0), ("ihalf", 1.0, 3000.0, 100.0),  # nS: CsChrimson, c(I) = gmax I / (I + ihalf)
            ("rmax", 10.0, 300.0, 150.0), ("ihalf_r", 1.0, 3000.0, 30.0),  # Hz: a receptor's light-driven rate
            ("gtacr", 0.3, 16.0, 4.0),  # nS: GtACR1 at the silencing light; maxima at the ladders' tops
@@ -274,7 +275,7 @@ class Population:
     support), and the counts' marginal log-likelihood."""
 
     def __init__(self, ladders: list[np.ndarray], positions: list, families: list, intensity: list[float], lines: list, k, n,
-                 guess: float, held: dict[str, tuple]):  # fmt: skip
+                 caps: dict[str, float], held: dict[str, tuple]):  # fmt: skip
         top_l, top_w = max(a.shape[0] for a in ladders), max(a.shape[2] for a in ladders)
         self.r = np.zeros((len(ladders), top_l, ladders[0].shape[1], top_w, ladders[0].shape[3]))  # a missing read is silent
         for i, a in enumerate(ladders):
@@ -289,7 +290,7 @@ class Population:
         names = sorted({ln for ln in lines if ln is not None})
         self.line, self.names = np.array([-1 if ln is None else names.index(ln) for ln in lines]), names
         self.k, self.n = np.asarray(k, float), np.asarray(n, float)
-        self.guess, self.held = guess, held
+        self.caps, self.held = caps, held
         top = max((len(q) for q, _ in held.values()), default=1)
         self.res_t, self.res_f = pad([q for q, _ in held.values()], top), np.array([np.r_[f, np.full(top - len(f), f[-1])] for _, f in held.values()]).reshape(len(held), top)
 
@@ -365,7 +366,7 @@ class Population:
 
     def fit(self, starts: list[dict] | None = None) -> tuple[dict, bool]:
         """The readout's maximum penalized marginal likelihood, from each start (defaults below)."""
-        hi = {"guess": self.guess, "tau": TAU_MAX}
+        hi = self.caps | {"tau": TAU_MAX}
         bounds = [(lo, hi.get(nm, top)) if nm in LINEAR else (np.log(lo), np.log(hi.get(nm, top))) for nm, lo, top, _ in READOUT]
 
         def nll(y) -> float:
@@ -516,12 +517,14 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
         add("table 9A", f"{conc} {line} on", *lit, ("fed", "table 9A", (conc, line)), "grn", 153.0, line)
     ctl = [r for r in rows if r[0] == "activation controls"]
     ck, cn = sum(r[2] for r in ctl), sum(r[3] for r in ctl)
+    strongest = [off for (conc, _), (off, _) in TABLE_9A.items() if conc == "1 M"]  # 1 M sucrose, no light
+    tk, tn = sum(k for k, _ in strongest), sum(n for _, n in strongest)
     # The silenced types' firing per GtACR1 rung over their sugar-driven firing, the reference 1
     gt = LADDERS["gtacr"]
     held = {f"{c} {t}": (np.log([min(v) * gt[0] / gt[1], *sorted(v)]), np.array([1.0, *(v[d] / target[(c, None)][t] for d in sorted(v))]))
             for (c, t), v in target.items() if t is not None and target[(c, None)][t] >= RESID_HZ}  # fmt: skip
     pop = Population(ladders, positions, families, inten, lines, [r[2] for r in rows], [r[3] for r in rows],
-                     float(stats.beta.ppf(0.975, ck + 1, cn - ck)), held)  # guess: the controls' Clopper-Pearson upper limit  # fmt: skip
+                     {"guess": float(stats.beta.ppf(0.975, ck + 1, cn - ck)), "lapse": float(stats.beta.ppf(0.975, tn - tk + 1, tk))}, held)  # fmt: skip
     z, ok = pop.fit([LAST] if LAST else None)  # warm from the last read's readout
     LAST.clear()
     LAST.update(z)

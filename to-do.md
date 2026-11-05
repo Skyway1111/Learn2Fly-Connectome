@@ -184,10 +184,12 @@ mechanisms are built first and then fitted all at once.
 - **joint-2** reached 38% of the explainable deviance; the population, its readout bounded by
   measurement after Astra's review, 69% on joint-3's best. Its relays stay off under sugar, Phantom's
   route is silent at rest, and silencing is the fit's least wanted effect.
-- **joint-4a, stopped at 61 trials:** tuning gained 2%. Silencing at 50 mM is the largest term and
-  no knob moves it: in the model Phantom brakes the relays, and Usnea's silencing barely matters
-  ([joint model](research/validation/joint-model.md#results)). Next, mechanisms for the GABAergic
-  second-order types, each screened by the relay probe before a joint fit.
+- **joint-4a, stopped at 61 trials:** its best gained through a 23% lapse, now bounded by 1 M
+  sucrose's non-extension. In the model Phantom brakes the sugar relays through its fast and slow
+  inhibition together, and Usnea, which flies need but which does not respond to sugar, fires
+  under it ([joint model](research/validation/joint-model.md#results)). Next, the relays' observed
+  sugar responses in the objective, and Phantom's, Usnea's and the sweet terminals' mechanisms
+  tested in combination through the population readout, then fitted jointly.
 - **Open:** Rattle's necessity, the contact factorial, Fudog's burst.
 
 ### After 24, concurrently

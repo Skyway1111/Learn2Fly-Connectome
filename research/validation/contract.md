@@ -211,7 +211,8 @@ never passed. Exit 1 carries the scientific misses.
 it runs and exits 2 on a change. A change is a new freeze, recorded here with its reason.
 
 It holds two things. First, Shiu, Sterne 2022's sugar responses of Bract, Fdg, FMIn, Rattle and
-Roundup (Supp Table 2 col 1), which no fit, gate row or taste-path read touched. The column's
+Roundup (Supp Table 2 col 1), which no fit, gate row or taste-path read touched before
+2026-11-05 (exposure below). The column's
 other five rows are development: the gate prints the Clavicle, G2N-1, Zorro, Usnea and Phantom
 relays, and the taste path selected on them. All five members are positives, so they are scored
 beside the gate's specificity rows. Second, a rule that withholds a quarter of every source
@@ -219,11 +220,19 @@ entering after the freeze by salted hash, before any model output on it is read.
 no choice to the step that digitizes the source. The routine scorecard runs no member. Step 29
 scores them, and any earlier evaluation is recorded here with its identity.
 
-**Exposure, 2026-11-04 to 05** (`joint`, studies joint-3 and joint-4a). The read's relay report
-printed all five members' rates under 50 and 100 mM sugar in the 24 h state, a protocol near the
-members', and the silencing penalty's 1 Hz membership test read them, so they entered selection
-through that term. Seen: all five near 0 Hz on joint-3's trial 39 and joint-4a's best, summarized
-in the to-do as "relays stay off". `joint.HIDDEN` now excludes them from both.
+**Exposure, 2026-11-05.** `joint` read all five members' model rates under 50 and 100 mM sugar
+in the 24 h state, a protocol near the members':
+- **Code:** the uncommitted tree behind `0c69ceef`, then `0c69ceef` and `72ece123`. `f1446478` ends it
+  through `joint.HIDDEN`.
+- **Reports:** `joint-4-read3-0.log`, `joint-4-read3-39.log`, `joint-4-read3-39r.log`,
+  `joint-4-read2-0.log` (`data/solver/`), and every joint-4a trial, 0 to 60 (`joint-4a.db`, user
+  attribute `relays`). The four reads saw all five near 0 Hz.
+- **Selection:** the silencing penalty's 1 Hz test admitted Roundup in joint-4a trials 4, 12, 24, 46,
+  51, 57 and 59, and Rattle in 51, so the members entered the score there. joint-3 and earlier
+  studies did not read them.
+- **Decision:** membership is unchanged and the five are scored at step 29 as exposed validation,
+  apart from untouched observations. A blind replacement would take new observations under the
+  declared hash rule and a new freeze.
 
 ## Open
 
