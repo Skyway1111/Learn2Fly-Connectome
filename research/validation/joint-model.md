@@ -25,14 +25,23 @@ Parameters 6 and 7 are profiled inside each read by bounded L-BFGS-B, so they co
 - **Integration:** an individual's spread exactly (the ladder's piecewise-linear interpolation under
   a normal has a closed form); a line's by a trapezoid over its posterior support, found on a coarse
   grid. Brute force agrees within 0.003 nats at the spreads' extremes.
-- **Ladder resolution:** on joint-3's trial 39 the first refinement pass moved the log-likelihood
-  201 nats and the second 14 (`refconv.py`'s read), so the remaining error is about ten.
-- **τ, measured:** same-type line pairs (Figs 1D, 1E, 2D, 2E, supplements 2B and 2C) give a logit
-  spread of 0, 95% upper limit about 0.27, about 0.2 to 0.3 in log dose at Fig 4's slopes. Unbounded,
-  τ reached 2 and gave Fdg's line 35 times the light's expression: 256 nats of network error.
-- **GtACR1, assumed to silence** (Mohammad 2017): over the fitted population, a silenced type firing
-  1 Hz or more under sugar keeps at most a quarter of that firing. Unconstrained, the fit weakened
-  GtACR1 to its floor wherever silencing worsened the fit.
+- **Ladder resolution, unresolved:** on joint-3's trial 39 the first refinement pass moved the
+  log-likelihood 201 nats and the second 14. Finalists whose ranking turns on differences of that
+  size are refined further.
+- **τ ≤ 0.3, a provisional regularization arm, not a measurement.** Same-type line pairs (Figs 1D,
+  1E, 2D, 2E, supplements 2B and 2C) give a behavioural logit spread of 0, 95% upper limit about
+  0.27; dividing by Fig 4's slopes gives 0.2 to 0.3 in log dose, but the slope belongs to those lines
+  at their doses, and saturated pairs carry little information. Unbounded, τ reached 2 and gave Fdg's
+  line 35 times the light's expression, evidence of compensation, not of the cutoff. Finalists are
+  compared under a weaker bound on cached ladders; to come, τ estimated inside the dose-response
+  likelihood with type-level freedom.
+- **GtACR1, assumed to suppress strongly** (Mohammad 2017 shows effective behavioural inhibition and
+  calibrates no residual): over a new line's population and each fitted line's posterior, a silenced
+  type firing 1 Hz or more under sugar keeps at most a quarter of it, one sensitivity setting,
+  penalized in the readout's fit and the score alike. Bounded on the average alone, fitted lines
+  escaped it (Usnea SS37122 kept 72%); bounded per line, joint-3's trial 39 loses 135 nats, the
+  network's silencing error. Complete silencing (the top rung) is read on finalists as a limiting
+  diagnostic.
 
 Approximations, declared:
 - **Pooled dynamics:** modulation, the peptide and adaptation share `gs` and `gb` with the synaptic slow routes.
@@ -178,8 +187,8 @@ the controls gives −5,628 (`joint-3-start124.log`), read before the GtACR1 flo
 **joint-3** (`joint-3.log`): CMA-ES from joint-2's trial 124 under the objective of `6a3d37cc`, 300
 trials. Its best came at trial 39 (−5,485), and later generations never beat it. Development
 evidence: that objective's line spread was unbounded and its ladders unrefined. Trial 39 under the
-corrected objective (`joint-4-read3-39r.log`): −5,706 against a saturated −4,396, 69%; λ 4.8 Hz,
-τ at 0.3, GtACR1's residual at the bound for Phantom, Usnea and Zorro. Its relays stay off under
+corrected objective with the average-only silencing bound (`joint-4-read3-39r.log`): −5,706 against
+a saturated −4,396; λ 4.8 Hz, τ at 0.3. Bounded per line: −5,841, GtACR1 5 nS. Its relays stay off under
 sugar (G2N-1 0.2 Hz, Clavicle 0.5 and Zorro 0 at 50 mM). The scoped baseline recruits them (G2N-1
 16, Clavicle 6, Zorro 6; `joint-4-read2-0.log`) and ignites 108 runs under activation.
 
