@@ -346,6 +346,9 @@ class Bench:
                 sel = self.select(k.select)
                 hz, tau = lif.spontaneous(self.g) / 1000, -p.dt / np.log(np.minimum(rules["ad"], 1 - 1e-12))
                 rules["x0"] = np.where(sel, 1 / (1 + rules["release"] * hz * tau), rules["x0"])
+            if k.field == "presynaptic" and k.value <= 0:
+                msg = "presyn is also the terminal's flag: zero would end its gs as well as its gb"
+                raise ValueError(msg)
             if k.field == "adaptation" and (rules["presyn"][self.select(k.select)] != 0).any():
                 msg = "adaptation shares gb with presynaptic modulation; refused on presynaptic terminals"
                 raise ValueError(msg)

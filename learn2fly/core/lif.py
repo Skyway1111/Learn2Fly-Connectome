@@ -187,8 +187,8 @@ GABA_B_ROUTES = {
 GABA_B = {("class", "ALPN"): 563.0, ("class", "Kenyon_Cell"): 279.6}
 TAU_GB = 563.0
 # Where gb divides release instead of shunting the membrane, at the row's strength, and gs
-# multiplies it: ORN axon terminals carry the GABA-B receptor (Root 2008), and a forced
-# terminal's spikes are the raster's anyway.
+# multiplies the transmitted event: ORN axon terminals carry the GABA-B receptor (Root 2008), and
+# a forced terminal's spikes are the raster's anyway.
 PRESYNAPTIC = {("class", "olfactory"): 1.0}
 # nS per unit gain of terminal gb at which release halves, x / (1 + gb / (PRE_HALF gain)): the
 # median terminal's slow conductance under the LN rest rate, Nagel 2015's division (`pre_half`).
@@ -1046,11 +1046,14 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             v[i] = table[i, 10]  # the reset leaves ge and gi: a spike closes no receptor
             ref[i] = frozen[i]
             queue[fut, qn[fut]] = i
-            # A terminal's slow conductances scale its release probability (PRESYNAPTIC): gb at
-            # the field's strength divides it (Nagel 2015's division of the rate), gs multiplies it.
-            f = (1.0 + gs[i] / pre_half) / (1.0 + table[i, 8] * gb[i] / pre_half) if table[i, 8] > 0.0 else 1.0
-            queue_x[fut, qn[fut]] = x[i] * f * table[i, 20]  # efficacy scales the event, not the depletion
-            queue_x2[fut, qn[fut]] = x2[i] * f * table[i, 20]
+            # A terminal's gb, at the field's strength, divides its release probability (PRESYNAPTIC):
+            # each component carries less and depletes less, Nagel 2015's division of the rate. Its
+            # gs multiplies the event alone, as efficacy does, so the resource stays in [0, 1].
+            f, up = 1.0, 1.0
+            if table[i, 8] > 0.0:
+                f, up = 1.0 / (1.0 + table[i, 8] * gb[i] / pre_half), 1.0 + gs[i] / pre_half
+            queue_x[fut, qn[fut]] = x[i] * f * up * table[i, 20]  # efficacy scales the event, not the depletion
+            queue_x2[fut, qn[fut]] = x2[i] * f * up * table[i, 20]
             x[i] *= 1.0 - table[i, 4] * f
             x2[i] *= 1.0 - table[i, 11] * f
             gb[i] += table[i, 19] / table[i, 0]  # adapt over r: the spike's own slow K+ conductance

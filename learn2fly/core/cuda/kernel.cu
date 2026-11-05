@@ -490,11 +490,11 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
             fired_at |= 1u << k;
             record(s, b, j, t);
             if (FULL) {
-                // a terminal's slow conductances scale its release probability: gb at the
-                // field's strength divides it, gs multiplies it (lif._kernel)
+                // a terminal's gb at the field's strength divides its release probability, and
+                // its gs multiplies the event alone, as efficacy does (lif._kernel)
                 const T ph = p.consts[b].pre_half;
-                const T fp = presyn ? ((T)1 + gs / ph) / ((T)1 + f[F_PRESYN] * gb / ph) : (T)1;
-                const T eff = f[F_GAIN];  // synaptic efficacy scales the event, not the depletion
+                const T fp = presyn ? (T)1 / ((T)1 + f[F_PRESYN] * gb / ph) : (T)1;
+                const T eff = f[F_GAIN] * (presyn ? (T)1 + gs / ph : (T)1);  // the event, not the depletion
                 enqueue(s, idx, j, b, e0, e1, t0, k, phi0, par, x * fp * eff, x2 * fp * eff, defer);
                 x *= (T)1 - f[F_RELEASE] * fp;
                 x2 *= (T)1 - f[F_RELEASE2] * fp;

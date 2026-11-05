@@ -16,13 +16,16 @@ starting point is [the scoped baseline](feeding-scoped.md) and [the network stab
 | 4 | neuromodulation (DA, 5-HT, OA) | GPCR action is near universal; Rattle and Bract send 6 to 9% of their output to the dopamine pair GNG665 | a modulatory sender's synapses in the feeding territory (GNG, PRW; `build_modulatory_roi`) feed the slow routes, `gs` for a positive coefficient and `gb` for a negative one. Sensory senders are excluded | six effective coefficients, transmitter × target group (cholinergic; GABA, glutamate, histamine), ±0.3 slow weight per synapse |
 | 4b | Usnea's peptide | Usnea's Amontillado knockdown (Shiu 2024); target and action unknown | Usnea's targets take a second, slow excitatory route besides its GABA; at a terminal, `gs` multiplies release | `peptide`, ≥ 0 |
 | 5 | the sensory input | [sugar input](sugar-input.md) | commanded LB3 rates; a presentation also touches the labellar bristles (`BM_Taste`) | 50 mM, 100 mM and 1 M rates, increasing; `touch` |
-| 6 | the extension readout | Shiu 2022 names MN4, 6, 7 and 9 as extending segments (McKellar 2020: m9 rostrum, m4 haustellum, m6 and m7 labella) | the peak 200 ms per-cell rate of the rostrum (MN9) and haustellum (MN4a, MN4b) pools, one shared logistic, OR over pools and presentations | θ and width, profiled per read |
+| 6 | the extension readout | Shiu 2022 names MN4, 6, 7 and 9 as extending segments (McKellar 2020: m9 rostrum, m4 haustellum, m6 and m7 labella) | the peak 200 ms per-cell rate of the rostrum (MN9) and haustellum (MN4a, MN4b) pools; one shared logistic; OR over pools and presentations, which assumes them conditionally independent | θ and width (0.5 to 200 Hz), profiled per read by bounded L-BFGS-B and scored at the optimum |
 | 7 | premotor operating points | no recordings; the generic 20 mV gap | fitted offsets | per-group threshold, inside plausibility |
 
 Approximations, declared:
 - **Pooled dynamics:** modulation, the peptide and adaptation share `gs` and `gb` with the synaptic slow routes.
 - **Effective groups:** the coefficients are responses of declared groups, not receptor identities.
-- **Release factor at a terminal:** (1 + gs / PRE_HALF) / (1 + presyn gb / PRE_HALF). PRE_HALF is the ORN terminal's (Nagel 2015).
+- **A terminal's release:** gb divides release probability, 1 / (1 + presyn gb / PRE_HALF), for the
+  event and the depletion alike. gs multiplies the event alone, (1 + gs / PRE_HALF), as efficacy
+  does, so the resource stays in [0, 1]. PRE_HALF is the ORN terminal's (Nagel 2015). presyn is
+  also the terminal flag, so its knob refuses zero.
 
 Excluded readouts: MN7 abducts the labella, MN1, MN2D and MN2V retract the rostrum, and MN3 flexes the haustellum.
 
@@ -97,13 +100,34 @@ Default identity, fed and deprived graphs, seeds 87 to 90 (`data/solver/joint-fi
 ## Procedure
 
 `python -m learn2fly.validation.joint --trials N --seeds 2 --study NAME` under `core.limited`. One
-Optuna study, multivariate TPE seeded with the scoped identity. Every free knob and every parameter
-above is sampled at once. The score is:
-- the counts' negative log-likelihood (Shiu 2022's silencing and Fig 4, Table 9A);
-- 50 × the step-24 solver loss (gate, held-out calls and rests), read in the fed state on the same
-  wiring;
-- 5 × the summed late excess over 20 Hz, a second after each stimulus;
+Optuna study, multivariate TPE seeded with the scoped identity, samples every free knob and every
+parameter above at once.
+
+**What enters the likelihood:**
+- Every count of Figs 1D, 1E, 2D, 2E, 4 and supplement 2B and 2C whose type maps (Cleaver GNG528 and
+  Fudog DNg67 by synonym).
+- The standard activation panels read in the fed state: Methods raise those flies on retinal food
+  and make deprivation Fig 4's exception.
+- Activation controls are the fed blank.
+- Fig 1D's SS43877 pair is excluded: control 24/30 and CsChrimson 0/30 in the source data, where
+  every other control reads 0 or 1. A probable column swap, retained here as a contradiction.
+
+**The score:**
+- the counts' raw negative log-likelihood, every fly one observation, residuals reported per assay;
+- 50 × the violations of the solver rows that are recordings or plausibility bounds: stability, the
+  gate's rest, network, loom, bitter-alone and return rows, the lobe and the rests. Read in the fed
+  state on the same wiring;
+- 5 × the summed excess over 20 Hz of every motor pool, per seed, a second after each stimulus and
+  in each state's blank;
 - 10⁴ per ignited run.
 
-The study's database is `data/solver/NAME.db`. Promotion on more seeds, readiness and the reserved
-confirmation set follow.
+**Reported only:**
+- `bitter_margin`, `weak_mn9` and `dose_margin` (Matthew);
+- `sugar_mn9`, `required` and `ir94e`, whose observations the counts carry;
+- the held-out screen and grooming calls;
+- Shiu's model's aggregates;
+- the predicted blank PER.
+
+`joint-1` (5 trials, `data/solver/joint-1.log`) scored retired proxies through the solver loss, and
+is kept as development evidence only (Astra's review). `joint-2` is the corrected objective.
+Promotion on more seeds, readiness and the reserved confirmation set follow.

@@ -171,6 +171,17 @@ development block, and attempt 2's seeds are reserved ([contract](research/valid
   ([SEZ depression](research/validation/feeding-depression.md)).
 - **Still open:** no identity has reached attempt 2's readiness.
 
+State, 2026-11-04, later ([joint model](research/validation/joint-model.md)). Matthew redirected step
+24: hard criteria are observed values, the rest is bounded for plausibility, and the missing
+mechanisms are built first and then fitted all at once.
+- **What the first joint read showed:** five Fig 4 types leave MN9 silent when activated, where
+  flies extend on 76 to 100%. Rattle's and Usnea's silencing changes nothing. Shiu's model on MaleCNS
+  gets the same silencing backwards.
+- **Built:** neuromodulation scoped to the feeding territory, GABA-B and peptide action at the sweet
+  terminals, an endpoint-aware extension readout and bristle contact.
+- **Running:** the Optuna study `joint-1`.
+- **Open:** Rattle's necessity, the contact factorial.
+
 ### After 24, concurrently
 
 Steps 25 to 27 and the mushroom-body track run beside one another. Each keeps its own gate, and
