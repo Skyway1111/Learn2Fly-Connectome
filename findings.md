@@ -133,8 +133,9 @@ solved at; a commanded KC cue never depolarizes KCs, so voltage gates are inert 
 ## Vision and escape
 
 Ache 2019 loom (r/v 10-80 ms) through LC4 and LPLC2 rates deconvolved from the GF voltage
-(calibration only: no paper reports their spike rates). GF R^2 0.52 at r/v 40 against 0.83 for
-Ache's own component fit; LC4 decay 10 ms against 9. No escape readout: GF->TTMn and GF->PSI are
+(calibration only: no paper reports their spike rates), LPLC2 delayed 30 ms (the one latency that
+best fits all nine recorded traces; 0 put the GF peak 45 ms early). GF R^2 0.90 at r/v 40 against
+0.83 for Ache's own component fit; LC4 decay 10 ms against 9. No escape readout: GF->TTMn and GF->PSI are
 electrical and the graph is chemical. Optic lobe: signed 4-hop polarity matches 32/43 of Currier
 and Clandinin 2025's types; the spiking network passes nothing beyond the forced photoreceptors;
 the separate graded rate model (`graded.py`) is not coupled to the kernel.
