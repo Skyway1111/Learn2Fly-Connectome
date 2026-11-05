@@ -190,7 +190,7 @@ mechanisms are built first and then fitted all at once.
   under it ([joint model](research/validation/joint-model.md#results)). The sugar stimulus drives
   29 LB3 cells that call water by fingerprint, and water cells feed Usnea, Phantom and Fudog.
   The development relays' calcium enters the likelihood; Usnea's sugar null is confident and the
-  model ranks it first. **Running:** joint-5, five receptor arms from one start under one objective
+  model ranks it first. **Running:** joint-6, five receptor arms from one start under one objective
   ([receptor boundary](research/validation/receptor-boundary.md)); readout arms follow.
 - **Open:** Rattle's necessity, the contact factorial, Fudog's burst.
 
