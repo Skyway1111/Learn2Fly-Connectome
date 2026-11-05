@@ -135,6 +135,10 @@ def prepare(
     return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident)
 
 
+def on_gpu() -> bool:
+    return gpu.available()
+
+
 def max_runs(c: Connectome) -> int:
     """Runs one launch holds on `c`: the GPU's inbox budget, or every run on the CPU."""
     return gpu.max_runs(c.n) if gpu.available() else sys.maxsize

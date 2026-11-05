@@ -1,5 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-Inada's preparation, frame inada: KCs held at -60 mV (a/b -0.80 pA, a'/b' -1.80 pA, g -1.20 pA), thresholds a/b -39, a'/b' -44, g -36 mV, the reset at the hold, KC reversal -78.4 mV against the network's -60
-setpoint: 24 brains and probe complete; ten-minute rest starts
-setpoint: rest passed, 97.250s; 22289486 recorded spikes; GPU peak allocated 3.588 GiB
-Windows peak job counter: 7.796 GiB (can include refused allocations).

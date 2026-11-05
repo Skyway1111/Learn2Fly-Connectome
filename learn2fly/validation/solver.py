@@ -275,7 +275,6 @@ class Bench:
         g, p = self.g, self.p = self._spec.__enter__()
         lif.routed(g)
         self.free = np.flatnonzero(~lif.terminals(g))
-        self.identity = model_identity.identity(g, p)
         self.trials = reflexes.trials(g, p, 0)  # stimuli and durations; the seeds are the session's
         rows = heldout.load()
         self.conds = [*rows[rows.assay.isin(["screen", "grooming"])].itertuples(),
@@ -302,6 +301,10 @@ class Bench:
 
     def __exit__(self, *exc: object) -> None:
         self._spec.__exit__(*exc)
+
+    @functools.cached_property
+    def identity(self) -> dict:  # hashed when a report asks: a second on the whole graph
+        return model_identity.identity(self.g, self.p)
 
     def select(self, select: tuple) -> np.ndarray:
         if select not in self._cells:

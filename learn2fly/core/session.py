@@ -83,26 +83,22 @@ class Session:
         per = [lif.forced(c, g, ms, baseline) for g in groups]
         total = per[0][1]
         steps, trial0 = p.steps(total), p.steps(baseline)
-        host_bytes = sum(lif.input_bytes(g, steps, len(self.seeds)) for g, _ in per)
-        large_input = host_bytes >= lif._HOST_INPUT_BYTES
-        if large_input:
-            parallel.release_gpu_cache()
-        drives = [lif.drive(f, steps, p.dt) for f, _ in per]
-        draw = lif._raster  # noqa: SLF001 - the session draws the raster itself
-        # one draw per run, each from its own seed, so a thread pool leaves every raster the
-        # same and numpy's generator releases the lock over the bulk of it
-        with ThreadPoolExecutor(max_workers=parallel.WORKERS) as pool:
-            rasters = list(pool.map(
-                lambda gs: draw(c.n, per[gs[0]][0], steps, p.dt,
-                                experience_seed(gs[1], self.experiences, key)),
-                [(g, seed) for g in range(self.branches) for seed in self.seeds],
-            ))  # fmt: skip
+        seeds = [(g, experience_seed(seed, self.experiences, key)) for g in range(self.branches)
+                 for seed in self.seeds]  # fmt: skip
         probe = np.asarray(probe, np.int32)
         chunk = steps if launch_ms is None else max(p.steps(launch_ms), 1)
         pieces: list[list[Spikes]] = []
         rule = self.rule
+        rasters, drives = [], []
+        if not parallel.on_gpu():  # the host draws; the GPU draws its own (`inputs.draw`)
+            drives = [lif.drive(f, steps, p.dt) for f, _ in per]
+            with ThreadPoolExecutor(max_workers=parallel.WORKERS) as pool:
+                rasters = list(pool.map(lambda gs: lif._raster(c.n, per[gs[0]][0], steps, p.dt, gs[1]), seeds))  # noqa: SLF001
 
         def run_of(r: int, a: int, b: int) -> lif.Run:
+            if not rasters:
+                return lif.Run(p, steps, trial0, None, None, None, probe, stimuli=tuple(per[seeds[r][0]][0]),
+                               seed=seeds[r][1], plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
             ptr, nrn, stimulated = rasters[r]
             drive_idx, drive_g = drives[r // len(self.seeds)]
             window = ptr[a : b + 1]
@@ -114,7 +110,7 @@ class Session:
 
         # The GPU's context holds the whole experience once and each launch hands it the rule's
         # changes since (`Rule.updates`); a backend advancing the rule needs no chunking at all.
-        whole = [run_of(k, 0, steps) for k in range(len(rasters))]
+        whole = [run_of(k, 0, steps) for k in range(self.runs)]
         # The kernel's rule phase costs a fixed amount per block whatever fires, so it runs
         # inside the launch only where the launch would be chunked anyway, and a coarse launch
         # runs frozen with the rule replayed over its record after; `RULE_ON_DEVICE` forces
@@ -145,7 +141,7 @@ class Session:
                 b -= (context.state.step + b - a) % p.steps(p.delay)
             # A launch on a context runs its window of the resident experience and reads nothing
             # off the runs; only this process's kernel needs one cut to the window.
-            runs = whole if context is not None else [run_of(k, a, b) for k in range(len(rasters))]
+            runs = whole if context is not None else [run_of(k, a, b) for k in range(self.runs)]
             got, self.state = parallel.launch(
                 c, runs, self.state, context=context, window=(a, b),
                 eff_updates=None if a == 0 or on_device else updates,
@@ -184,8 +180,6 @@ class Session:
         rasters.clear()
         drives.clear()
         runs.clear()
-        if large_input:
-            parallel.release_gpu_cache()
         if len(pieces) == 1:
             return [replace(s, censored=censored) for s in pieces[0]]
         out = []

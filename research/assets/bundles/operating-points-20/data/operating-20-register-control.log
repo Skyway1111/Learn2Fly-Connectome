@@ -1,4 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-head [('_Z6recordIfEvR4SmemIT_Eiii', '0', '0'), ('_Z6recordIdEvR4SmemIT_Eiii', '0', '0')]
-current [('_Z6recordIfEvR4SmemIT_Eiii', '0', '0'), ('_Z6recordIdEvR4SmemIT_Eiii', '8', '8')]
-Windows peak job counter: 1.479 GiB (can include refused allocations).

@@ -1,5 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-
-test null, seed 0: 0.00% of its edges are real edges, in-strength change p99 exc 0.0% inh 0.0%, 0 duplicate edges, 0 self-loops, built in 0.0s per seed
-All six nulls measured in seed order and released before the next measurement.
-Windows peak job counter: 0.941 GiB (can include refused allocations).

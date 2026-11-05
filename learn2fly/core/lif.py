@@ -729,9 +729,9 @@ def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
     key = tuple(sorted(ROUTES.items(), key=repr))
     if id(c) not in _routed or _routed[id(c)][0] != key:
         fast, slow = np.ones(c.post.size, np.float32), np.zeros(c.post.size, np.float32)
-        pre = c.pre
         for (src, dst), (on_fast, on_slow) in ROUTES.items():
-            hit = family(c, src)[pre] & family(c, dst)[c.post]
+            edges = c.out_edges(np.flatnonzero(family(c, src)))
+            hit = edges[family(c, dst)[c.post[edges]]]
             fast[hit], slow[hit] = on_fast, on_slow
         if id(c) not in _routed:
             weakref.finalize(c, _routed.pop, id(c), None)
@@ -777,6 +777,10 @@ class Run(NamedTuple):
     drive_g: np.ndarray | None = None  # nS, (driven cells, steps), at E_E
     # (edges, factor): a float32 efficacy on those edges' fast weight, the session's rule's
     plastic: tuple[np.ndarray, np.ndarray] | None = None
+    # The GPU's form: no host raster or drive (force_ptr None), the forced stimulus list on kernel
+    # time and the seed it is drawn from on the device (`inputs.draw`)
+    stimuli: tuple = ()
+    seed: int = 0
 
 
 @dataclass
@@ -819,6 +823,17 @@ def prepare(  # noqa: PLR0913 - a Job's fields
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     return Run(p, steps, p.steps(baseline), force_ptr, force_nrn, stimulated,
                np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
+
+
+def spec(  # noqa: PLR0913 - a Job's fields
+    c: Connectome, p: Params, stimuli: Sequence[Stimulus], duration_ms: float, seed: int,
+    probe: Sequence[int] = (),
+) -> Run:  # fmt: skip
+    """A job as the GPU takes it: the baseline prepended, its raster and lights left to the device."""
+    baseline = baseline_ms(c, p)
+    stimuli, total = forced(c, stimuli, duration_ms, baseline)
+    return Run(p, p.steps(total), p.steps(baseline), None, None, None, np.asarray(probe, np.int32),
+               stimuli=tuple(stimuli), seed=seed)  # fmt: skip
 
 
 def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record

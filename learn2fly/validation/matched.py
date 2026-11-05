@@ -8,6 +8,7 @@ import argparse
 import ast
 import contextlib
 import dataclasses
+import functools
 import json
 import os
 import pickle
@@ -128,7 +129,7 @@ def simulate(g: Graph, trials: list[Trial], ms: float, seed: int,
         step = torch.tensor(t, dtype=torch.int32, device=dev)
         counting = (bounds[:, 0] <= step) & (bounds[:, 1] > step)
         slot = ring[t % DLY]
-        u, gs, last, spk, counts = _step(u, gs, last, target, slot, counts, step, counting,
+        u, gs, last, spk, counts = _compiled()(u, gs, last, target, slot, counts, step, counting,
                                          reset_g=reset_g)  # fmt: skip
         # A kick on a cell spiking this step lands before Brian2's reset erases it.
         hits = torch.rand(flat.numel(), generator=gen, device=dev) < table[t // round(1 / DT)]
@@ -167,7 +168,9 @@ def _step_eager(u, gs, last, target, inc, counts, step, counting, *, reset_g):  
             torch.where(spk, step, last), spk, counts + (spk[None] & counting[:, None, None]))  # fmt: skip
 
 
-_step = torch.compile(_step_eager, dynamic=False)
+@functools.cache
+def _compiled():  # compiled on first use: importing inductor costs a second
+    return torch.compile(_step_eager, dynamic=False)
 
 
 def rates(g: Graph, conditions: dict[str, Trial], runs: int = 30, ms: float = 1000.0,

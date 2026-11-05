@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import functools
+import hashlib
+import importlib.util
 import os
 import struct
 import subprocess
@@ -16,7 +18,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import torch
 
-from learn2fly.core import lif
+from learn2fly.core import inputs, lif
 
 if TYPE_CHECKING:
     import types
@@ -30,6 +32,7 @@ VCVARS = (
     "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
 )
 SRC = Path(__file__).with_name("cuda")
+FLAGS = (["/O2"], ["-O3", "-fmad=false", "-std=c++17"])  # host, nvcc
 MAX_RUNS = 512  # one batch; the state is one object, so a bigger job list is the caller's to chunk
 FIELDS = (
     "r",
@@ -97,7 +100,27 @@ _ext = None
 
 
 def build(name: str, sources: Sequence[str]) -> types.ModuleType:
-    """One extension from `sources` under cuda/, built by nvcc 12.8 and MSVC in torch's cache."""
+    """One extension from `sources` under cuda/, built by nvcc 12.8 and MSVC in torch's cache;
+    imported directly while its sources' digest matches the build's stamp."""
+    os.environ["CUDA_HOME"] = CUDA
+    os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0")
+    from torch.utils import cpp_extension  # noqa: PLC0415 - reads CUDA_HOME at import
+
+    digest = hashlib.blake2b(repr((sources, FLAGS)).encode()
+                             + b"".join(p.read_bytes() for p in sorted(SRC.iterdir()) if p.is_file())).hexdigest()
+    out = Path(cpp_extension._get_build_directory(name, False))  # noqa: SLF001
+    stamp, pyd = out / "sources.digest", out / f"{name}.pyd"
+    if pyd.exists() and stamp.exists() and stamp.read_text() == digest:
+        spec = importlib.util.spec_from_file_location(name, pyd)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    module = _compile(name, sources)
+    stamp.write_text(digest)
+    return module
+
+
+def _compile(name: str, sources: Sequence[str]) -> types.ModuleType:
     if "VCToolsInstallDir" not in os.environ:  # import the MSVC environment vcvars64 sets
         out = subprocess.run(  # noqa: S603 - our own vcvars path, no user input
             f'cmd /c "call "{VCVARS}" >nul && set"',
@@ -109,13 +132,11 @@ def build(name: str, sources: Sequence[str]) -> types.ModuleType:
             key, _, value = line.partition("=")
             if key.upper() in ("PATH", "INCLUDE", "LIB", "LIBPATH", "VCTOOLSINSTALLDIR"):
                 os.environ[key] = value
-    os.environ["CUDA_HOME"] = CUDA
-    os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0")
-    from torch.utils import cpp_extension  # noqa: PLC0415 - reads CUDA_HOME at import
+    from torch.utils import cpp_extension  # noqa: PLC0415
 
     return cpp_extension.load(
-        name, [str(SRC / f) for f in sources], extra_cflags=["/O2"],
-        extra_cuda_cflags=["-O3", "-fmad=false", "-std=c++17"], verbose=False,
+        name, [str(SRC / f) for f in sources], extra_cflags=FLAGS[0], extra_cuda_cflags=FLAGS[1],
+        verbose=False,
     )  # fmt: skip
 
 
@@ -439,11 +460,7 @@ def run_many(c: Connectome, jobs: Sequence[Job], *, precision: str = "f32") -> l
     if any(j.c is not c for j in jobs):
         msg = "every job in a batch shares the graph"
         raise ValueError(msg)
-    host_bytes = sum(lif.input_bytes(j.stimuli, j.p.steps(j.duration_ms + lif.baseline_ms(c, j.p)))
-                     for j in jobs)
-    if host_bytes >= lif._HOST_INPUT_BYTES:
-        torch.cuda.empty_cache()
-    runs = [lif.prepare(c, j.p, j.stimuli, j.duration_ms, j.seed, j.probe) for j in jobs]
+    runs = [lif.spec(c, j.p, j.stimuli, j.duration_ms, j.seed, j.probe) for j in jobs]
     context = prepare(c, runs, precision=precision)
     runs.clear()
     return launch(c, (), precision=precision, context=context, window=(0, context.t_max))[0]
@@ -698,14 +715,24 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     lengths, trial0 = lengths[order], np.array([r.trial0 for r in runs])
     t_max = int(lengths.max())
     live = np.searchsorted(-lengths, -np.arange(t_max), side="left").astype(np.int32)
-    force_ptr, force_nrn, stim = _rasters(runs, n, t_max, lif.terminals(c))
-    driven = sorted({int(i) for r in runs if r.drive_idx is not None for i in r.drive_idx})
+    if runs[0].force_ptr is None:  # the raster and lights drawn here from the stimulus lists
+        if any(r.force_ptr is not None for r in runs):
+            raise ValueError("a batch's runs are all host-drawn or all device-drawn")
+        force_ptr, force_nrn = inputs.draw(n, runs, t_max, runs[0].p.dt)
+        stim = inputs.stimulated(n, runs) | lif.terminals(c)[:, None]
+        driven, drive_g = inputs.lights(runs, t_max, runs[0].p.dt, dtype)
+        driven = driven.tolist()
+    else:
+        force_ptr, force_nrn, stim = _rasters(runs, n, t_max, lif.terminals(c))
+        driven = sorted({int(i) for r in runs if r.drive_idx is not None for i in r.drive_idx})
+        drive_g = torch.zeros((len(driven), t_max, b), dtype=dtype, device="cuda")
+        col = {d: i for i, d in enumerate(driven)}
+        for k, r in enumerate(runs):
+            if r.drive_idx is not None and r.drive_idx.size:
+                rows = [col[int(i)] for i in r.drive_idx]
+                drive_g[rows, : r.steps, k] = torch.from_numpy(r.drive_g).cuda().to(dtype)
     drive_col = np.full(n, -1, np.int32)
     drive_col[driven] = np.arange(len(driven))
-    drive_g = torch.zeros((len(driven), t_max, b), dtype=dtype, device="cuda")
-    for k, r in enumerate(runs):
-        if r.drive_idx is not None and r.drive_idx.size:
-            drive_g[drive_col[r.drive_idx], : r.steps, k] = torch.from_numpy(r.drive_g).cuda().to(dtype)
     ref_steps = np.array([r.p.steps(r.p.refractory) for r in runs], np.int16)
     frozen = torch.from_numpy(np.where(stim, np.int16(0), ref_steps[None, :])).cuda()
     probes = sorted({int(i) for r in runs for i in r.probe})

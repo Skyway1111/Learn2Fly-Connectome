@@ -1,5 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-
-== stream: the eight arms on 19A's schedule, 1 individuals and their twins, on the host at 2 ms, since the launches did not converge
-Both fallback consumers use the 2 ms reference and restore caller settings.
-Windows peak job counter: 1.041 GiB (can include refused allocations).
