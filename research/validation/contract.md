@@ -219,6 +219,12 @@ entering after the freeze by salted hash, before any model output on it is read.
 no choice to the step that digitizes the source. The routine scorecard runs no member. Step 29
 scores them, and any earlier evaluation is recorded here with its identity.
 
+**Exposure, 2026-11-04 to 05** (`joint`, studies joint-3 and joint-4a). The read's relay report
+printed all five members' rates under 50 and 100 mM sugar in the 24 h state, a protocol near the
+members', and the silencing penalty's 1 Hz membership test read them, so they entered selection
+through that term. Seen: all five near 0 Hz on joint-3's trial 39 and joint-4a's best, summarized
+in the to-do as "relays stay off". `joint.HIDDEN` now excludes them from both.
+
 ## Open
 
 - The preparation states marked "not stated here" each wait on their source's methods.

@@ -192,6 +192,25 @@ a saturated −4,396; λ 4.8 Hz, τ at 0.3. Bounded per line: −5,841, GtACR1 5
 sugar (G2N-1 0.2 Hz, Clavicle 0.5 and Zorro 0 at 50 mM). The scoped baseline recruits them (G2N-1
 16, Clavicle 6, Zorro 6; `joint-4-read2-0.log`) and ignites 108 runs under activation.
 
-**joint-4a and joint-4b** (`joint-4a.log`, `joint-4b.log`): CMA-ES under the corrected objective,
-150 trials each, from joint-3's trial 39 and from the scoped baseline, relay firing recorded per trial.
-Promotion on more seeds, readiness and the reserved confirmation set follow.
+**joint-4a** (`joint-4a.log`): CMA-ES from joint-3's trial 39 under the corrected objective,
+stopped at 61 of 150 trials; joint-4b was not run.
+- **Scores:** the start scores 6,257 (−5,841), the best (trial 16) 6,137 (−5,720). Most proposals
+  score 8,000 to 23,000 on log-likelihood; one ignited.
+- **Unchanged in every trial:** silencing 50 mM sits between −1,685 and −2,066, solver between 8.2
+  and 8.4 (screen 11 to 12.5, Ir94e 1.0).
+- **Recruiting the relays:** trials that recruit G2N-1, Clavicle and Zorro (42, 54, 45) lose 300 to
+  600 nats in activation and gain nothing in silencing.
+
+**Why silencing cannot fit** (`relayprobe-4a16.log`: trial 16, seeds 87 to 90, 50 mM at 24 h,
+GtACR1 16 nS):
+- **Sugar's signal is small:** it adds 9 Hz to MN9 (17.5 against 8.8). Silencing all ten types
+  removes it, and no single type except Phantom moves MN9 by more than 14%. One type costs flies
+  up to 82% of extension (Usnea 32/40 → 6/44, Rattle 47/60 → 13/60).
+- **Phantom acts as a brake:** silencing it raises MN9 2.7-fold (G2N-1 6 → 30 Hz, Zorro 3 → 30).
+  Flies are unchanged (44/60 against 47/60), and Phantom's activation extends their proboscis.
+- **Usnea's anatomy:** it is GABAergic, and its largest outputs inhibit the sugar GRN terminals
+  (LB3a–d, 1,320 of 3,535 synapses), Clavicle (117) and Zorro (52). Silenced in the model, it frees
+  Phantom (89 Hz), which silences the excitatory relays. Flies need it more than any other type.
+- **Reading:** the objective's largest term depends on how the two GABAergic second-order types
+  act, which no knob in the search changes. Mechanism candidates must reproduce this probe's
+  sign pattern before any joint fit.

@@ -36,7 +36,7 @@ import pandas as pd
 from scipy import optimize, special, stats
 
 from learn2fly import DATA
-from learn2fly.core import lif, parallel, session
+from learn2fly.core import lif, model_identity, parallel, session
 from learn2fly.validation import heldout, matched, reflexes, solver
 
 COUNTS = f"{DATA}/shiu-2022/per-counts.parquet"
@@ -64,6 +64,9 @@ ARM = ("ref@excite=GNG642+GNG643@damp=.*\\d+m:0.5@relay=40@scalei=GNG592|GNG147>
 TYPES = {"Zorro": "GNG215", "Clavicle": "ANXXX462a", "G2N-1": "GNG232", "Rattle": "GNG132", "Usnea": "GNG175",
          "FMIn": "GNG197", "Phantom": "GNG229", "Bract": ("DNge173", "DNge174"), "Fdg": "GNG588",
          "Roundup": "GNG108", "MN9": "MN9", "Cleaver": "GNG528", "Fudog": "DNg67"}  # fmt: skip
+# Types in the withheld set: no fit or report reads their model output (contract.md)
+_WITHHELD = {t for m in json.loads((model_identity.ROOT / "research/validation/withheld.json").read_text())["members"] for t in m["types"]}
+HIDDEN = {k for k, v in TYPES.items() if _WITHHELD & ({v} if isinstance(v, str) else set(v))}
 # Activation panels at the standard light. Their flies are "raised as above" on retinal food, the
 # deprivation being Fig 4's exception (Methods), so they read in the fed state.
 STANDARD = ("Figure 1D", "Figure 2D", "Figure 1- Supplement 2B")
@@ -466,10 +469,10 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
                     fams[(state, kind, label)] = fam
                 late = peaks(runs, motor, [(ms - 700.0, ms)] if kind != "blank" else [(250.0, 6000.0)]).max(axis=(1, 2))  # per seed
                 hot = np.mean([(np.bincount(r.neuron, minlength=g.n)[bench.free] > HOT_HZ * ms / 1000).sum() for r in runs])
-                if kind.startswith("silencing"):  # the silenced types' firing during the presentations
+                if kind.startswith("silencing") and label not in HIDDEN:  # the silenced types' firing during the presentations
                     conc = kind.split(" ", 1)[1]
                     if label is None:
-                        target[(conc, None)] = {t: rate(runs, cells(g, t), w) for t in held[conc]}
+                        target[(conc, None)] = {t: rate(runs, cells(g, t), w) for t in held[conc] if t not in HIDDEN}
                     else:
                         target.setdefault((conc, label), {})[d] = rate(runs, cells(g, label), w)
                 reads.append((state, kind, label, fam, d or 0.0, late, sum(matched.ignited(r, bench.free, ms) for r in runs), hot))
