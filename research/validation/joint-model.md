@@ -16,8 +16,12 @@ starting point is [the scoped baseline](feeding-scoped.md) and [the network stab
 | 4 | neuromodulation (DA, 5-HT, OA) | GPCR action is near universal; Rattle and Bract send 6 to 9% of their output to the dopamine pair GNG665 | a modulatory sender's synapses in the feeding territory (GNG, PRW; `build_modulatory_roi`) feed the slow routes, `gs` for a positive coefficient and `gb` for a negative one. Sensory senders are excluded | six effective coefficients, transmitter × target group (cholinergic; GABA, glutamate, histamine), ±0.3 slow weight per synapse |
 | 4b | Usnea's peptide | Usnea's Amontillado knockdown (Shiu 2024); target and action unknown | Usnea's targets take a second, slow excitatory route besides its GABA; at a terminal, `gs` multiplies release | `peptide`, ≥ 0 |
 | 5 | the sensory input | [sugar input](sugar-input.md) | commanded LB3 rates; a presentation also touches the labellar bristles (`BM_Taste`) | 50 mM, 100 mM and 1 M rates, increasing; `touch` |
-| 6 | the extension readout | Shiu 2022 names MN4, 6, 7 and 9 as extending segments (McKellar 2020: m9 rostrum, m4 haustellum, m6 and m7 labella) | the peak 200 ms per-cell rate of the rostrum (MN9) and haustellum (MN4a, MN4b) pools; one shared logistic; OR over pools and presentations, which assumes them conditionally independent | θ and width (0.5 to 200 Hz), profiled per read by bounded L-BFGS-B and scored at the optimum |
-| 7 | premotor operating points | no recordings; the generic 20 mV gap | fitted offsets | per-group threshold, inside plausibility |
+| 6 | the extension readout | Shiu 2022 names MN4, 6, 7 and 9 as extending segments (McKellar 2020: m9 rostrum, m4 haustellum, m6 and m7 labella); a silent motor pool moves nothing | the peak 200 ms per-cell rate of the rostrum (MN9) and haustellum (MN4a, MN4b) pools; a read extends by a Weibull in that rate, a fly when any read does, with guess and lapse rates; reads conditionally independent | λ, β, guess, lapse |
+| 7 | flies are a population | graded fractions across light; two lines of one type differ by up to 3 SE (FMIn 24/30 and 30/60) | each effector runs on a dose ladder (CsChrimson 0.05 to 15.8 nS, receptors 3 to 300 Hz, GtACR1 0.5 to 16 nS); an individual's level is log-normal around its line's, a line's around the light map's, integrated out per line by marginal likelihood | light maps, GtACR1, σ per effector, τ |
+| 8 | premotor operating points | no recordings; the generic 20 mV gap | fitted offsets | per-group threshold, inside plausibility |
+| 9 | tonic inhibition of extension | Phantom, GABAergic, extends the proboscis (Fig 1D, Fig 4), so an inhibitor of extension is active at rest (Shiu 2022) | resting drive on the 108 other cells with 5 or more net inhibitory synapses onto MN9 and MN4 (under the 20 onto MN9 its premotor group takes), and on MN4 | two drives |
+
+Parameters 6 and 7 are profiled inside each read by bounded L-BFGS-B, so they cost no simulation.
 
 Approximations, declared:
 - **Pooled dynamics:** modulation, the peptide and adaptation share `gs` and `gb` with the synaptic slow routes.
@@ -28,6 +32,7 @@ Approximations, declared:
   also the terminal flag, so its knob refuses zero.
 
 Excluded readouts: MN7 abducts the labella, MN1, MN2D and MN2V retract the rostrum, and MN3 flexes the haustellum.
+Assumed: Fig 4 used one line per type, fed and deprived alike; a line's CsChrimson and GtACR1 expression are independent.
 
 ## First reads
 
@@ -113,13 +118,15 @@ parameter above at once.
   every other control reads 0 or 1. A probable column swap, retained here as a contradiction.
 
 **The score:**
-- the counts' raw negative log-likelihood, every fly one observation, residuals reported per assay;
+- the counts' negative marginal log-likelihood, every fly one observation; per assay, each row at its
+  line's posterior mean;
 - 50 × the violations of the solver rows that are recordings or plausibility bounds: stability, the
   gate's rest, network, loom, bitter-alone and return rows, the lobe and the rests. Read in the fed
   state on the same wiring;
 - 5 × the summed excess over 20 Hz of every motor pool, per seed, a second after each stimulus and
-  in each state's blank;
-- 10⁴ per ignited run.
+  in each state's blank, at the rungs the fitted population reaches (and one more);
+- 5 × the unforced cells over 100 Hz in each state's blank;
+- 10⁴ per ignited run at those rungs; ignition anywhere is reported.
 
 **Reported only:**
 - `bitter_margin`, `weak_mn9` and `dose_margin` (Matthew);
@@ -129,5 +136,30 @@ parameter above at once.
 - the predicted blank PER.
 
 `joint-1` (5 trials, `data/solver/joint-1.log`) scored retired proxies through the solver loss, and
-is kept as development evidence only (Astra's review). `joint-2` is the corrected objective.
+is kept as development evidence only (Astra's review).
+
+## Results
+
+**joint-2** (`joint-2.log`, `joint-2-best124.log`, `joint-2-diag124.log`): TPE, one logistic in rate,
+a shared light map sampled, 301 trials. The median never left 7,620. The best, trial 124, scores
+7,010: log-likelihood −6,597 against a null of −7,953 and a saturated −4,367, 38% of the
+explainable deviance. Solver 8.3; no ignition, no persistence.
+- **One animal, not a population:** each condition's pools sit at 0 or near 95 Hz while flies grade
+  with light. The logistic widened to 46 Hz, so a silent pool predicts 22% extension against the
+  controls' 3 of about 600.
+- **The relays are off:** under 50 mM sugar at 24 h, G2N-1 and Zorro fire 0 Hz and Clavicle 0.8.
+  MN9's burst comes by the side route (inhibition 10^0.81), so silencing a relay, or Rattle, changes
+  nothing. Rattle itself fires 4.5 and 13.5 Hz at 1.5 and 5 nS.
+- **Phantom's route is silent at rest:** its targets that inhibit MN9 and MN4 (GNG241, GNG087,
+  GNG017, GNG198) fire 0 Hz in the blank, so its activation does nothing.
+- **Fudog:** a 200 ms MN9 burst at 96 Hz (3.8 Hz over the light) where flies extend 1 of 60.
+
+**The population on trial 124, network unchanged** (`joint-3-check.log`): ladders with the logistic
+give −6,178; the Weibull with guess and lapse and the line effects give −5,454, 70% of the
+explainable deviance. The fit puts σ 0.39 on CsChrimson, τ 0.84 on lines, guess 0.07 and λ 70 Hz.
+The guess absorbs conditions the network leaves silent (Phantom, Rattle and Fdg at low light).
+Inhibitor drive 18 mV with MN4 12 mV (`joint-3-check-inhib.log`) sets MN4 firing at rest (blank
+PER 0.36, persistence 177) and still leaves Phantom inert: the balance is the fit's.
+
+**joint-3** (`joint-3.log`): CMA-ES from joint-2's trial 124, the new drives at 3 and 2 mV, 300 trials.
 Promotion on more seeds, readiness and the reserved confirmation set follow.

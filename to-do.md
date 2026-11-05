@@ -178,9 +178,13 @@ mechanisms are built first and then fitted all at once.
   flies extend on 76 to 100%. Rattle's and Usnea's silencing changes nothing. Shiu's model on MaleCNS
   gets the same silencing backwards.
 - **Built:** neuromodulation scoped to the feeding territory, GABA-B and peptide action at the sweet
-  terminals, an endpoint-aware extension readout and bristle contact.
-- **Running:** the Optuna study `joint-1`.
-- **Open:** Rattle's necessity, the contact factorial.
+  terminals, an endpoint-aware extension readout, bristle contact, flies as a population (dose
+  ladders, individual and line expression, a Weibull readout with guess and lapse), and resting
+  drive on the extension pools' inhibitors.
+- **joint-2** reached 38% of the explainable deviance, then the population 70% on the same network.
+  Its relays stay off under sugar and Phantom's route is silent at rest.
+- **Running:** `joint-3`, CMA-ES from joint-2's best.
+- **Open:** Rattle's necessity, the contact factorial, Fudog's burst.
 
 ### After 24, concurrently
 
