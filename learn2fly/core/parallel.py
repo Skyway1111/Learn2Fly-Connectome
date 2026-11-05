@@ -24,10 +24,10 @@ if TYPE_CHECKING:
 # Bound concurrent raster draws and CPU simulations; larger pools are explicit opt-ins.
 WORKERS, THREADS = int(os.environ.get("L2F_WORKERS", "2")), 2
 # GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
-# spike-identical to lif.run and what the parity tests set. benchmarks.md.
+# spike-identical to lif.run and what the parity tests set.
 PRECISION = "f32"
 # Who advances the plasticity rule: None lets `session.Session.run` decide, True and False
-# force it. The host path is the parity oracle and the only one without a card. benchmarks.md.
+# force it. The host path is the parity oracle and the only one without a card.
 RULE_ON_DEVICE = None
 MAPPED = 16  # graphs a worker keeps mapped; a mapping holds the parent's block open
 
@@ -55,7 +55,7 @@ class Graph(NamedTuple):
 
 
 # Parent: array identity -> its block, copied once and unlinked when the array dies, so the
-# graphs `silenced` and `rewired` derive share the arrays they keep. architecture.md "Pool".
+# graphs `silenced` and `rewired` derive share the arrays they keep.
 _blocks: dict[int, Block] = {}
 _pool: ProcessPoolExecutor | None = None
 _mapped: dict[tuple[Block, ...], Graph] = {}  # worker side

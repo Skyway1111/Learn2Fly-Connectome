@@ -1,7 +1,5 @@
 """Step 7's compartment bank: a fast gamma and a slow alpha store under one rule form."""
 
-# The record is research/learning/bank.md, the plan docs/plans/2026-09-16-bank.md.
-
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the entry condition, the arms, the state account and the cascade share one circuit
 
@@ -34,7 +32,7 @@ BANK = {"outputs": ("MBON05", "MBON07"), "dans": ("PAM08", "PAM07", "PAM11"),
 COLUMN = {"g4": "MBON05", "a1": "MBON07"}  # compartment -> the output cell that reads it
 CLASS_OF = {"g4": "g", "a1": "a/b"}  # and the KC class that drives it
 # The low-level clearance constant km / vmax in ms, the one constant that differs by
-# compartment; the gains are refit on Handler's two pins at each value (bank.md).
+# compartment; the gains are refit on Handler's two pins at each value.
 FAST_MS, SLOW_MS = 100.0, 30.0  # the adopted rule's, and Berry's hours
 GRID_MS = (30.0, 100.0, 300.0, 700.0, 1899.03)  # the declared search, `--grid`
 ARMS = {"bank": {"g4": FAST_MS, "a1": SLOW_MS},
@@ -42,7 +40,7 @@ ARMS = {"bank": {"g4": FAST_MS, "a1": SLOW_MS},
         "one slow": {"g4": SLOW_MS, "a1": SLOW_MS}}  # fmt: skip
 # Each condition is B's overlap with A inside each class, the interval B is taught at, and its
 # label. B forward adds to A's depression on the shared cells; B at the reversal's -1200 ms
-# potentiates them, which is where A's memory can be erased (interference.md).
+# potentiates them, which is where A's memory can be erased.
 CONDITIONS = ((1 / 3, conditioning.FORWARD_MS, "0.33"),
               (0.0, conditioning.FORWARD_MS, "0.00"),
               (1 / 3, interference.REVERSAL_MS, "0.33 erase"))  # fmt: skip
@@ -56,12 +54,12 @@ ENTRY_TOL = 0.15  # the network within this of each predicted point
 ENTRY_HOLDS = (0.25, 0.10)  # retains at least this at 40 min, at most this at 180 min
 DRIFT = 0.05  # a column no cue drives moves less than this in strength over a run
 # Step 4's candidate c, not the adopted rule: under a cooperative read the tiling count sets
-# the resting point, the one per-compartment difference the anatomy pins (tonic-writing.md).
+# the resting point, the one per-compartment difference the anatomy pins.
 COOPERATIVE = {"n_hill": 2.0, "k_hill": 1.0}
 TILINGS = {"g4": 31, "a1": 8, "gamma1pedc": 1}  # cells tiling each compartment on the cued side
 CASCADE_DRAWS = 32  # background streams the cascade's signal and noise are measured over
 CASCADE_STREAMS = ("random memories", "our reads")  # what one trial writes, both declared
-READ_WRITE = 0.01  # of a pairing: one cue-only read's write back under TONIC (tonic-writing.md)
+READ_WRITE = 0.01  # of a pairing: one cue-only read's write back under TONIC
 
 
 def circuit(c: connectome.Connectome, sub: connectome.Connectome | None = None
@@ -93,7 +91,7 @@ def low_ms(rule: dict) -> float:
 
 def column_rule(tau_low: float) -> dict:
     """`refit` on the network's gain scale: the adopted rule where `tau_low` is its own."""
-    # The one-KC toy's gains sit within 5% of the full-compartment fit (tonic-writing.md), so
+    # The one-KC toy's gains sit within 5% of the full-compartment fit, so
     # the fast column is the adopted rule itself and the slow column takes the same correction.
     if tau_low == FAST_MS:
         return dict(plasticity.RULE)
@@ -122,8 +120,8 @@ def rest_of(rule: dict, correction: float) -> float:
 def teaching(correction: float) -> pd.DataFrame:
     """Each column's write from its own rest under dense, single-pulse and single-spike shots."""
     # The commanded pairing is dense, and the refit pins it, so the columns differ there by
-    # construction. Step 4's Hige rows are the sparse-teaching cost of fast clearance
-    # (tonic-writing.md); these are the same question on the one-KC instrument, a hypothesis.
+    # construction. Step 4's Hige rows are the sparse-teaching cost of fast clearance;
+    # these are the same question on the one-KC instrument, a hypothesis.
     rows = []
     for ms in sorted({v for arm in ARMS.values() for v in arm.values()}):
         rule = column_rule(ms)
@@ -153,8 +151,8 @@ def horizon(rule: dict, w0: float, dans: int, seeds: int = 8) -> tuple[float, li
 
 def tiling(correction: float) -> pd.DataFrame:
     """Under a cooperative read the tiling count alone sets each compartment's resting point."""
-    # The anatomy's own per-compartment difference, with no fitted constant: hypothesis 4 of
-    # tonic-writing.md, which the linear read leaves inert. Candidate c is not the adopted rule.
+    # The anatomy's own per-compartment difference, with no fitted constant, which the linear
+    # read leaves inert. Candidate c is not the adopted rule.
     rows = []
     for name, cells in TILINGS.items():
         rule = learning.OneKC({**plasticity.RULE, **COOPERATIVE}, dans=cells).solve()
@@ -436,7 +434,7 @@ def trial_drive(stream: str, phi: dict[str, np.ndarray], k: int, steps: int,  # 
     # Two mappings, both declared. Their own benchmark stores a fresh random memory every step.
     # Ours stores nothing new: the protocol's only writes in an interval are the two cue-only
     # reads that end it, each worth about READ_WRITE of a pairing back towards the resting
-    # strength (tonic-writing.md), and the tonic background has no analogue in their currency.
+    # strength, and the tonic background has no analogue in their currency.
     if stream == "our reads":
         if k < steps - 2:
             return np.zeros(cells)
@@ -484,7 +482,7 @@ def sizings(rule: Rule, units: int) -> dict[str, int]:
     """The cascade's depth per unit at each account of the rule's state, one chain per unit."""
     # A KC's two compartments would carry two chains taking one drive, so one is simulated and
     # the allocated account counts it twice; the independent account counts what takes a
-    # distinct update, the rule's drivers (research-review-2026-09-17.md, three budgets).
+    # distinct update, the rule's drivers.
     return {"allocated": rule.states // (2 * units),
             "independent": interference.drivers(rule.comp) // units}  # fmt: skip
 

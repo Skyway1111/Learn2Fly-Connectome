@@ -3,7 +3,7 @@ areas: data/shiu-2022/calcium-dev.parquet.
 
 GCaMP6s in neurites, 1 M sucrose, water or bitter on the labellum for frames 20 to 25 (1.2 s frames),
 food-deprived 18 to 24 h. Area: the trapezoid over frames 20 to 25 of dF/F less its frame 9 to 18
-mean, as the paper's. The withheld set's types (contract.md) are not opened.
+mean, as the paper's. The withheld set's types are not opened.
 """
 
 # ruff: noqa: T201 - the build report

@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 def experience_seed(seed: int, k: int, key: int | str | None = None) -> int:
     """A replicate's k-th experience seed: its own for the first, so that launch is `lif.run`."""
     # `key` names an independent stream instead: one key draws one raster at any experience
-    # count, so probes a pairing apart share their inputs (evidence.md). A str key is hashed.
+    # count, so probes a pairing apart share their inputs. A str key is hashed.
     if key is not None:
         if isinstance(key, str):
             key = int.from_bytes(hashlib.blake2b(key.encode(), digest_size=4).digest(), "little")

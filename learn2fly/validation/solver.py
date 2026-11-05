@@ -98,7 +98,7 @@ class Model:
             for k, v in zip(self.knobs, x, strict=True)))  # fmt: skip
 
 
-MN9_INHIBITORS = ("GNG095", "GNG088", "GNG017", "GNG473")  # matched-arms.md, the disinhibition rows
+MN9_INHIBITORS = ("GNG095", "GNG088", "GNG017", "GNG473")  # the disinhibition rows
 MODELS = {
     "reference": Model("reference"),
     "his": Model("his", "his"),
@@ -161,8 +161,8 @@ def feeding(bench: Bench) -> Model:
 
 
 def feeding_pair(bench: Bench) -> Model:
-    """`feeding` with a tonic drive on the GNG117 pair, the step-24 candidate's fourteenth knob
-    ([the GNG117 pair](research/validation/feeding-pair.md)). Unsourced."""
+    """`feeding` with a tonic drive on the GNG117 pair, the step-24 candidate's fourteenth knob.
+    Unsourced."""
     m = feeding(bench)
     return dataclasses.replace(m, name="feeding-pair", knobs=(
         *m.knobs, Knob("GNG117 drive", "drive", ("type", ("GNG117",)), 0.0, (-1.0, 1.0))))
@@ -170,8 +170,8 @@ def feeding_pair(bench: Bench) -> Model:
 
 def feeding_out(bench: Bench) -> Model:
     """`feeding-pair` with MN9's excitatory premotors' second resource recovering at its own
-    constant; the arm's `@mn9out=SCALE` puts their edges onto MN9 on it
-    ([the SEZ depression](research/validation/feeding-depression.md)). Unsourced."""
+    constant; the arm's `@mn9out=SCALE` puts their edges onto MN9 on it.
+    Unsourced."""
     m = feeding_pair(bench)
     ex = getattr(bench.g, "edge_x", None)
     if ex is None:
@@ -186,7 +186,7 @@ def feeding_out(bench: Bench) -> Model:
 def feeding_scoped(bench: Bench) -> Model:
     """`feeding-pair` with a threshold knob on MN9's descending premotors alone (descending
     superclass, 20 or more net synapses onto MN9): the redundancy branch's baseline, run with the
-    premotor offsets and the SEZ depression at 0 ([redundancy](research/validation/feeding-redundancy.md)).
+    premotor offsets and the SEZ depression at 0.
     Unsourced."""
     m = feeding_pair(bench)
     onto = np.asarray(anatomy(bench)[:, bench.g.select(reflexes.MN9)].sum(1)).ravel()
@@ -248,7 +248,7 @@ def _shiu() -> dict[str, float]:
 
 # ---- the constraints' trials ----
 # Recorded resting rates, Hz, by family: the fly's rest is PN 1 to 5, LN 2 to 5, KC 0.1 with a
-# threefold margin (gain-wall-experiments.md), outputs and MN9 silent within RETURN_HZ (operating.OUTPUT).
+# threefold margin, outputs and MN9 silent within RETURN_HZ (operating.OUTPUT).
 REST = {
     "ALPN": (("class", "ALPN"), (1.0, 5.0)),
     "ALLN": (("class", "ALLN"), (2.0, 5.0)),
@@ -963,7 +963,7 @@ SCAPULA, ROUNDUP, PHANTOM = ("type", ("GNG087",)), ("type", ("GNG108",)), ("type
 
 
 def gating(bench: Bench, scapula_mv: float, roundup_mv: float, extra: tuple[Knob, ...] = ()) -> dict[str, object]:
-    """Test 1 of mechanisms.md: tonic drive into Roundup restrained by an active Scapula. The
+    """Mechanism test 1: tonic drive into Roundup restrained by an active Scapula. The
     signature: at rest Roundup and MN9 quiet and Scapula firing; Phantom suppresses Scapula and
     releases Roundup and MN9; Scapula silenced releases them; no tonic drive, no release."""
     def model(s_mv: float, r_mv: float) -> Model:
@@ -1054,7 +1054,7 @@ def main() -> None:
     ap.add_argument("--open", nargs="*", default=[], help="row kinds declared open, e.g. lobe: reported only")
     ap.add_argument("--x", help="the model's knob values, comma-separated (a saved fit's 'x')")
     ap.add_argument("--gating", nargs=2, type=float, metavar=("SCAPULA_MV", "ROUNDUP_MV"),
-                    help="mechanisms.md test 1 at these tonic drives, on the reference")
+                    help="mechanism test 1 (tonic gating) at these tonic drives, on the reference")
     a = ap.parse_args()
     pd.set_option("display.width", 250)
     OPEN.update(a.open)

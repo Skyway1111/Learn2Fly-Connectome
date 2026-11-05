@@ -1,4 +1,4 @@
-"""The joint model's evaluator ([joint model](research/validation/joint-model.md)): every observed
+"""The joint model's evaluator: every observed
 extension count through one observation model, the model's mechanisms and the boundary's parameters
 read together.
 
@@ -54,7 +54,7 @@ USNEA = "GNG175"
 POOLS = {"rostrum": ("MN9",), "haustellum": ("MN4a", "MN4b")}
 BIN_MS, STEP_MS = 200.0, 50.0
 CONTACT = ("BM_Taste",)  # labellar taste-bristle mechanosensory neurons, touched by a presentation
-# Shiu 2024 Supp Table 9A (per-readout.md): (sucrose, line) -> ((off extended, n), (on extended, n))
+# Shiu 2024 Supp Table 9A: (sucrose, line) -> ((off extended, n), (on extended, n))
 TABLE_9A = {("50 mM", "Gr66a"): ((26, 30), (3, 30)), ("1 M", "Gr66a"): ((30, 30), (5, 30)),
             ("50 mM", "Ir94e"): ((24, 26), (3, 26)), ("1 M", "Ir94e"): ((25, 26), (20, 26))}  # fmt: skip
 LIGHT = (1.8, 8.9, 17.8, 153.0)  # uW/mm2, Fig 4; 153 the standard activation
@@ -65,14 +65,14 @@ ARM = ("ref@excite=GNG642+GNG643@damp=.*\\d+m:0.5@relay=40@scalei=GNG592|GNG147>
 TYPES = {"Zorro": "GNG215", "Clavicle": "ANXXX462a", "G2N-1": "GNG232", "Rattle": "GNG132", "Usnea": "GNG175",
          "FMIn": "GNG197", "Phantom": "GNG229", "Bract": ("DNge173", "DNge174"), "Fdg": "GNG588",
          "Roundup": "GNG108", "MN9": "MN9", "Cleaver": "GNG528", "Fudog": "DNg67"}  # fmt: skip
-# The receptor boundary (receptor-boundary.md), frozen per study: which LB3 cells are water receptors
+# The receptor boundary, frozen per study: which LB3 cells are water receptors
 # and their total rate per stimulus, Hz. Natural sucrose drives sugar and water cells, the sugar-
 # receptor driver the sugar cells alone; "none" keeps every LB3 cell as sugar.
 # A rate is the water cells' total while stimulated; 0 leaves their background, a zero evoked increment.
 ENCODING = {"tip": {"water": 12.0, "50 mM": 12.0, "100 mM": 12.0, "1 M": 0.0},  # Cameron 2010, L-type tips
             "base": {"water": 37.0, "50 mM": 26.0, "100 mM": 23.0, "1 M": 0.0}}  # Dweck and Carlson 2023 base, wild type less ppk28; 3 mM as water  # fmt: skip
 ARMS = {"water": "none", "encoding": "tip", "shared": False, "beta_min": 0.3}  # set per study by main
-# The development relays' calcium (Shiu, Sterne 2022 Fig 3; receptor-boundary.md): 1 M sucrose or
+# The development relays' calcium (Shiu, Sterne 2022 Fig 3): 1 M sucrose or
 # water on the labellum over frames 20 to 25 of 1.2 s, areas of dF/F less frames 9 to 18. The model's
 # rates through an assumed GCaMP6s kernel, sampled on the same frames; one gain shared by the types.
 CA_FRAME, CA_ON, CA_END = 1200.0, 3000.0, 10200.0  # ms; frame 20 at CA_ON, frame 25 at CA_ON + 6000
@@ -109,7 +109,7 @@ READOUT = (("lam", 1.0, 400.0, 60.0), ("beta", 0.3, 20.0, 3.0), ("guess", 1e-4, 
            ("sigma_a", 0.05, 2.0, 0.6), ("sigma_s", 0.05, 2.0, 0.6), ("tau", 0.01, None, 0.15))  # fmt: skip
 LINEAR = ("sigma_a", "sigma_s", "tau")
 # Lines of one type barely differ: the same-type line pairs' logit spread is 0, its 95% upper
-# limit about 0.27, so about 0.2 to 0.3 in log dose at Fig 4's slopes (joint-model.md).
+# limit about 0.27, so about 0.2 to 0.3 in log dose at Fig 4's slopes.
 TAU_MAX = 0.3
 # Assumed: GtACR1 strongly suppresses its target (Mohammad 2017 shows effective behavioural
 # inhibition; no residual is calibrated): averaged over a new line's population and over each
@@ -122,7 +122,7 @@ RESID_HZ, RESID_MAX, W_RESID = 1.0, 0.25, 1000.0
 class Boundary:
     """The boundary, state and mechanism parameters, read with the model's knobs."""
 
-    r50: float = 75.0  # commanded sugar Hz for 50 mM, 100 mM and 1 M (sugar-input.md)
+    r50: float = 75.0  # commanded sugar Hz for 50 mM, 100 mM and 1 M
     r100: float = 110.0
     r1m: float = 150.0
     s24: float = 0.5  # hunger state levels, fed 0

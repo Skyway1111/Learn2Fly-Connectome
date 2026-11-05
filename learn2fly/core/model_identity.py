@@ -3,11 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.metadata
-import json
-import platform
 import subprocess
-import sys
 from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,7 +14,6 @@ import pandas as pd
 from learn2fly.core import lif
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
 
     from learn2fly.core.connectome import Connectome
 

@@ -1,6 +1,5 @@
 """Step 19A: the old/new/lure baseline, one schedule through the network and every comparator."""
 
-# The record is research/learning/benchmark.md, the plan docs/plans/2026-09-18-benchmark.md.
 # Step 14's teacher enters through `Arm.teacher` and `Arm.route` (teacher.py).
 
 # ruff: noqa: T201 - the printed tables are the report

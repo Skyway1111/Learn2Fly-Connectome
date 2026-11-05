@@ -109,7 +109,7 @@ class Connectome:
     def rewired(self, seed: int, within: np.ndarray | pd.Series | None = None) -> Connectome:
         """Strength-preserving null: `post` shuffled within rank blocks of BLOCK edges."""
         # Sorted by (pre label, post label, sign, weight, random key); blocks never cross a label
-        # pair or a sign, so degrees and per-sign in-edge counts are exact. architecture.md.
+        # pair or a sign, so degrees and per-sign in-edge counts are exact.
         rng = np.random.default_rng(seed)
         m = self.post.size
         w = self.weight.astype(np.int64)

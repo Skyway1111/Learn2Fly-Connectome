@@ -20,8 +20,8 @@ from learn2fly.validation import reflexes
 
 DATA = f"{DATA}/franconville-2018/"
 TARGETS = DATA + "propagation.parquet"
-# Franconville name -> (MaleCNS types, confidence), resolved through the Rubin lab's crosswalk
-# (research/validation/propagation-protocol.md "Mapping"); frozen at the prediction commit.
+# Franconville name -> (MaleCNS types, confidence), resolved through the Rubin lab's crosswalk;
+# frozen at the prediction commit.
 TYPES = {
     "E-PG": (["EPG"], "high"),
     "P-EG": (["PEG"], "high"),

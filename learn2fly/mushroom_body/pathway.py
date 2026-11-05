@@ -1,7 +1,7 @@
 """Step 12's entry: the odour pathway audited from receptor mapping to the plastic readout."""
 
-# Record research/mushroom-body/odour-pathway.md; `--entry` is step 12R's, kc-frame.md. The
-# arms differ only in the Kenyon cells' frame; the bank, the dilution and the APL are step 7's.
+# `--entry` is step 12R's. The arms differ only in the Kenyon cells' frame; the bank, the
+# dilution and the APL are step 7's.
 
 # ruff: noqa: T201 - the printed tables are the report
 
@@ -255,7 +255,7 @@ def outputs(circ: conditioning.Circuit, p: lif.Params, named: set[str], labels: 
     rows = []
     for (label, seed), s in zip(((x, k) for x in labels for k in range(seeds)),
                                 parallel.run_many(jobs), strict=True):  # fmt: skip
-        # `read`'s third parameter is `cue`, the onset (TRAPS.md), so the label is `odour`
+        # `read`'s third parameter is `cue`, the onset, so the label is `odour`
         rows += conditioning.read(probed, s, kenyon.T0, 0.0, p, odour=label, trial=seed)
     df = pd.DataFrame(rows)
     df["kind"] = np.where(df.output.str.contains("#", regex=False), "gamma-4 DAN",

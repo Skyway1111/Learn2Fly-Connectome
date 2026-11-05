@@ -1,8 +1,5 @@
 """Step 8: the teaching loop on the frozen circuit, the MBON's reversal, the pin, the DAN read."""
 
-# The record is research/learning/teaching-loop.md, the plan
-# docs/plans/2026-09-16-teaching.md.
-
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the reversal, the pin, the loop census and the report's blocks share one home
 
@@ -36,7 +33,7 @@ if TYPE_CHECKING:
 SEEDS = learning.SEEDS
 
 # Hige 2015 STAR Methods, "In vivo whole-cell recordings", in mM. The saline is the Wilson lab's,
-# the same one Inada used, so the external chloride matches odour-representation.md's 117.
+# the same one Inada used, so the external chloride matches Inada's 117 mM.
 SALINE = {"NaCl": (103.0, 1), "KCl": (3.0, 1), "CaCl2": (1.5, 2), "MgCl2": (4.0, 2),
           "NaHCO3": (26.0, 0), "TES": (5.0, 0), "NaH2PO4": (1.0, 0), "trehalose": (10.0, 0),
           "glucose": (10.0, 0)}  # (mM, chloride ions per formula unit)  # fmt: skip
@@ -79,7 +76,7 @@ COHN = {
 }
 
 OPTICAL_NS = 2.0  # conditioning.OPTICAL_NS' half-firing level, the reinforcement probe's drive
-# The delivered count the 2 nS drive must stay between. `circuit-baseline.md`'s table reads 0.45
+# The delivered count the 2 nS drive must stay between. Step 1's baseline reads 0.45
 # to 0.51 spikes per cell per pulse on a 20 Hz cue; the block's 100 Hz cue depolarises the DANs
 # through their own KC input, so the number is condition-dependent and the bound is the regime:
 # some cells fire and none fires twice, the 2.2 ms refractory period outlasting the 1 ms pulse.
@@ -130,7 +127,7 @@ def chloride(solution: dict[str, tuple[float, int]]) -> float:
 def reversals() -> pd.DataFrame:
     """Per pipette solution: its chloride, the Nernst reversal, and the model's frame."""
     # The model works uncorrected, as Hige and Inada do, so the corrected Nernst value shifts by
-    # the junction potential (research/mushroom-body/odour-representation.md "Inada's preparation").
+    # the junction potential.
     out = chloride(SALINE)
     rows = []
     for name, pipette in PIPETTES.items():
@@ -337,8 +334,7 @@ def receptor_prior(clusters: Sequence[str] = ("PAM", "Dopaminergic", "MBON")) ->
     """Davie 2018's glutamate-receptor calls on the DAN and MBON clusters: the route's prior.
 
     `build_routes.GENES` carries GluClalpha and mGluR and no ionotropic excitatory glutamate
-    receptor, so a low call is silence about the gene list, not evidence of no route
-    (research/methods/evidence.md, "Anatomy and model resolution").
+    receptor, so a low call is silence about the gene list, not evidence of no route.
     """
     df = pd.read_parquet(build_routes.TARGETS)
     genes = [*build_routes.GENES["glucl"], *build_routes.GENES["mglur"], "VGlut"]
@@ -389,7 +385,7 @@ def reversal_block(
         with reversal(mv, key):
             frames.append(conditioning.apl_rows(circ, p, seeds, patterns).assign(arm=arm))
     df = pd.concat(frames, ignore_index=True)
-    print(f"\nthe APL rows at the three arms, {seeds} seeds; circuit-baseline.md's table is the "
+    print(f"\nthe APL rows at the three arms, {seeds} seeds; the circuit baseline's table is the "
           "network -60 arm, and the family arm is the recording preparation:")  # fmt: skip
     print(conditioning.summary(df[df.output == PRIMARY], ["arm", "fraction", "hz", "apl"],
                                ("spikes", "charge_pc", "clamp_pc", "peak_mv", "gi_ns")))  # fmt: skip
@@ -665,8 +661,8 @@ def teaching_arm(  # noqa: PLR0913 - the graph, the circuit, the brains, the arm
                         optical_ns=OPTICAL_NS)  # fmt: skip
         runner.trial("pre", "pre")
         runner.mark()
-        # The reinforcement probe is itself a pairing, so it runs from the mark and is discarded
-        # (research/methods/evidence.md, "Learning"). The pairing keeps the commanded burst.
+        # The reinforcement probe is itself a pairing, so it runs from the mark and is discarded.
+        # The pairing keeps the commanded burst.
         learning.branch(runner, conditioning.FORWARD_MS, "probe before", post=0, stream=probe)
         from_snapshot(runner, "cue untrained", "post", cue)
         runner.brain.restore(runner.snapshot)
@@ -719,7 +715,7 @@ def optical_delivery(circ: conditioning.Circuit, p: Params, seeds: int) -> pd.Da
 
     `learning.dan_timing` counts over the commanded burst's 230 ms window, which is the right
     window for a loop readout and the wrong one for a delivered count, so the roadmap's
-    verification runs here against `circuit-baseline.md`'s table on its own 5 ms windows.
+    verification runs here against step 1's baseline on its own 5 ms windows.
     """
     cue, first = conditioning.CUE_AT_MS, conditioning.CUE_AT_MS + conditioning.FORWARD_MS
     rows = []
@@ -751,7 +747,7 @@ def teaching_block(
     pulses = [f"pulse{k + 1}" for k in range(conditioning.PULSES)]
     delivery = optical_delivery(circ, p, seeds)
     print(f"the drive's delivered count in {conditioning.PULSE_WINDOW_MS:g} ms windows, the "
-          f"window circuit-baseline.md's {BASELINE_FIRING} row uses, by cue rate:")  # fmt: skip
+          f"window the circuit baseline's {BASELINE_FIRING} row uses, by cue rate:")  # fmt: skip
     learning.show(delivery.groupby("cue_hz")[[*pulses, "dan_outside", "censored"]].mean(), 4)
     at_20 = delivery[delivery.cue_hz == conditioning.FROZEN["cue"]["hz"]][pulses].to_numpy().mean()
     at_cue = delivery[delivery.cue_hz == CUE_HZ][pulses].to_numpy().mean()

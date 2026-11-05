@@ -1,7 +1,7 @@
 """Retention under tonic activity: the contrast benchmark, A then B, and the association stream."""
 
-# Record research/learning/retention.md, plan docs/plans/2026-09-16-retention.md. Every number is
-# a contrast between matched histories run as branches of one session, never a drift of the rest.
+# Every number is a contrast between matched histories run as branches of one session, never a
+# drift of the rest.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the three benchmarks share the history instrument and the tonic run-in
@@ -40,14 +40,14 @@ HISTORIES = (("depressed", FORWARD_MS), ("unmodified", None),
 BASE = 1  # of HISTORIES: the unmodified arm every contrast is read against
 EVENTS = ("background", "irrelevant", "retrieval", "new_learning")
 INSTRUMENTS = ("isolated", "cumulative")
-# The weak rate, sourced in research/learning/gate.md from Turner 2008 and Honegger 2011: 1 to 2
+# The weak rate, sourced from Turner 2008 and Honegger 2011: 1 to 2
 # spikes over 0.2 to 0.4 of trials in a 1 s cue; 2 and 5 Hz stay the sensitivity, as parameters.
 WEAK_HZ, WEAK_BRACKET = 0.5, (0.2, 0.8)
 WEAK_SWEEP = interference.WEAK_SWEEP
 # Honegger 2011: about 11% of KCs are the weak population. Drawing the weak set at that
 # fraction is the sourced condition; firing every unintended cell is an upper bound.
 WEAK_FRACTION = 0.11
-# Step 7's declared odour preparation (research/olfaction/dose-model.md): Inada's hold, the
+# Step 7's declared odour preparation: Inada's hold, the
 # loading control, the model's `lif.V_GRADED` and Turner's dilution, 0.94% +/- 0.51% recruited.
 ODOUR_DILUTION = "turner"
 ODOUR_APL_MOHM = conditioning.APL_LOADED_MOHM
@@ -55,7 +55,7 @@ NEAR, FAR = 1 / 3, 0.0  # the new-learning cue's overlap with A, and the irrelev
 INTERVALS = (ITI_MS, 600000.0)  # between A and B: one inter-trial interval and ten minutes
 STREAM_N = 16  # associations; --stream-n declares another, the GPU budget's row
 STREAM_SEED = 20260916  # the stream's independent cue draws from the pattern side
-# tonic-writing.md's fitted 34 min read-tau, 1.38 to 1.87 over 24 reads at 25 s: the nearest
+# A fitted 34 min read-tau, 1.38 to 1.87 over 24 reads at 25 s: the nearest
 # measured per-read contraction, not this benchmark's fit; it prints beside `a` and bounds nothing.
 READ_TAU_S = 34 * 60.0
 FLOOR = 1e-9  # a contrast this small is not divided: the per-edge affine ratio is undefined
@@ -149,8 +149,7 @@ def affine(now: np.ndarray, start: np.ndarray) -> tuple[float, float]:
 
 def read_charge(runner: Runner, cue: Cue, event: str) -> np.ndarray:
     """One cue-only read on a snapshot branch: (branches, seeds) MBON05 charge in pC."""
-    # A read is itself a write, so it never enters the trajectory it measures
-    # (research/methods/evidence.md, "Diagnostic probes use separate snapshot branches").
+    # A read is itself a write, so it never enters the trajectory it measures.
     snapshot, first = runner.brain.snapshot(), len(runner.rows)
     runner.trial([name for name, _ in HISTORIES], "read", cells=cue.cells, pattern=cue.name,
                  event=event)  # fmt: skip
@@ -348,7 +347,7 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
     table = pd.DataFrame(rows).assign(overlap=overlap, interval_s=interval_ms / 1000,
                                       weak_hz=weak_hz)  # fmt: skip
     # A's retention is its contrast over its own acquisition; B's acquisition is B's own cell
-    # at learn_b and never that one (research/methods/evidence.md, "Learning").
+    # at learn_b and never that one.
     taught = {cues[0].name: "learn_a", cues[1].name: "learn_b"}
     own = table[[taught[r.cue] == r.stage for r in table.itertuples()]]
     table["retained"] = (
@@ -366,7 +365,7 @@ def sequence_block(  # noqa: PLR0913 - the circuit, the brains, the overlap, the
     full = marked[marked.branch == "full"].drop(columns=["branch"])
     branch, got, want = interference.branch_rows(circ, a, b, full, name)
     # Step 5's share law holds on silence, where a B-only cell keeps 1.0; under TONIC it writes,
-    # so the surviving locality row is the branch where B was never learned (retention.md).
+    # so the surviving locality row is the branch where B was never learned.
     off = off_target(g4, "learn_a")
     print(f"A's pairing: unintended over intended total gamma-4 change {off:.4g}, step 5's "
           "ratio under this background")  # fmt: skip
@@ -504,8 +503,8 @@ def odour_block(c: connectome.Connectome, sub: connectome.Connectome, p: Params,
     """The dissimilar pair through `sequence_block`, in the dose model's declared preparation."""
     from learn2fly.mushroom_body import kenyon, representation
 
-    # Step 7's declared odour parameter (dose-model.md) at the model's `lif.V_GRADED`, since the
-    # swept 20 arm fails Fig 5D's pin, and the KC frame `kenyon.FRAME` (kc-frame.md).
+    # Step 7's declared odour parameter at the model's `lif.V_GRADED`, since the
+    # swept 20 arm fails Fig 5D's pin, and the KC frame `kenyon.FRAME`.
     dilution = representation.protocol(ODOUR_DILUTION)
     with kenyon.preparation(), conditioning.apl_resistance(ODOUR_APL_MOHM):
         circ = conditioning.circuit(c, sub=sub)

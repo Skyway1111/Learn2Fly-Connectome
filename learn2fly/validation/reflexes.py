@@ -20,7 +20,7 @@ from learn2fly.olfaction import operating
 from learn2fly.vision import encoders
 
 # The frozen model: the class defaults with nothing fitted at the network gain, the grid point
-# the gate is greenest at (research/olfaction/routes-and-atlases.md "The full graph", "At the frozen model").
+# the gate is greenest at.
 PARAMS = lif.Params(gain=lif.NETWORK_GAIN)
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
@@ -73,7 +73,7 @@ SECOND_ORDER = {
 }
 
 # key, label, (low, high): a check passes when low <= value <= high, and the table is the fit's
-# objective. Rates are over the unforced neurons (research/olfaction/physiology-sources.md "Baseline").
+# objective. Rates are over the unforced neurons.
 RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
 # The unforced network's mean rate above which the brain is ignited: twice the highest recorded
 # rest rate in `operating.TARGET_HZ`, in place of the silent-rest reads the class had before 9c.
@@ -127,8 +127,8 @@ CHECKS = [
     ("odour_net_hz", "odour: unforced network Hz during and 300 ms after",
      (-np.inf, IGNITED_HZ)),
 ]  # fmt: skip
-# Printed, not gated: whether MN9 fired through the Shiu 2022 relays (TRAPS.md), and the PN
-# and LN rest rates against the recordings (research/olfaction/physiology-sources.md "Baseline").
+# Printed, not gated: whether MN9 fired through the Shiu 2022 relays, and the PN
+# and LN rest rates against the recordings.
 MEASURED = [
     ("wall_s", "measure wall s per simulated s per candidate"),
     ("unforced_n", "unforced neurons, every rate's denominator"),

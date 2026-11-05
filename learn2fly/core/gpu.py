@@ -630,7 +630,7 @@ def download_rule(rs: RuleState) -> None:
 class Context:
     """One experience's launch context: what its launches share, resident on the device."""
 
-    # A session runs an experience as many short launches (gpu-design.md, milestone 1): the
+    # A session runs an experience as many short launches: the
     # raster, drive, masks, table, efficacy and pools land once, and a launch slices its window.
     c: Connectome
     params: list[lif.Params]  # state-row order; uploaded host rasters are not retained
@@ -714,7 +714,6 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         raise ValueError(msg)
     runs = [runs[k] for k in order]  # state rows are in sorted order
     dtype = torch.float64 if precision == "f64" else torch.float32
-    summed = torch.float64 if precision == "f64" else torch.int64  # batch.h's Sum
     table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
     senders, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, _ = graded_gather(c)
     if state is None:

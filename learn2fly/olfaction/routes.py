@@ -13,7 +13,7 @@ from learn2fly.core import connectome, lif, model_identity
 
 MIN_SYNAPSES = 200  # within-group excitatory synapses per cell a row must carry to be listed
 MIN_CELLS = 4  # a group of two or three is a reciprocal pair, not a population loop
-# The licence or open question per group (to-do.md 9f): a route decision with its recording and
+# The licence or open question per group: a route decision with its recording and
 # `ROUTES` row, or what would close the row; PREFIXES cover a family's types.
 CX = ("central-complex columnar loop: Turner-Evans 2017's P-EN activity and Seelig and Jayaraman "
       "2015's resting bump held by Delta7; open, the resting bump as the target")  # fmt: skip

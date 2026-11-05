@@ -203,8 +203,8 @@ def fits(df: pd.DataFrame) -> pd.DataFrame:
     _, diff = component(df, "inada_5b", "ptx", "ptx_cgp")
     saline = five[five.condition == "saline"].value_mv.min()
     rows.append(("KC", "inada_5b", diff.min() / saline, tau, amp, rms))
-    # Fig 4B, the offset after a KC's own spikes, is the loop through APL: a prediction target
-    # (to-do.md 9b), read here so the rerun can put the model's time course beside it.
+    # Fig 4B, the offset after a KC's own spikes, is the loop through APL: a prediction target,
+    # read here so the rerun can put the model's time course beside it.
     sub = df[(df.panel == "inada_4b")]
     t, v = sub.t_ms.to_numpy(), sub.value_mv.to_numpy()
     off = t > (STEP_OFF_PX - PANELS["inada_4b"][3]) * calibrate(*PANELS["inada_4b"][4:7])[1] + 30
@@ -301,7 +301,7 @@ def pins(df: pd.DataFrame, table: pd.DataFrame) -> dict[str, tuple[float, float,
     """Per family, (fast nS, slow nS, the slow increment share, tau ms) from the protocols."""
     at = table.set_index("panel")
     # PN: the slow component's digitized peak, 1 - 0.46 of the pair's. LN: the PN's GABA-A at
-    # 1 - 0.98 slow (TRAPS.md). KC: 0.74 of the saline dip identified, 0.35 of it slow (Fig 5C).
+    # 1 - 0.98 slow. KC: 0.74 of the saline dip identified, 0.35 of it slow (Fig 5C).
     pn_slow = -at.loc["wl_c3", "amp_mv"]
     pn_both = pn_slow / WL_SHARE["PN"]
     saline = -df[(df.panel == "inada_5b") & (df.condition == "saline")].value_mv.min()

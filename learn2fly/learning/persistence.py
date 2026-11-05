@@ -1,10 +1,9 @@
 """Step 9's rows 4 to 6: the postsynaptic side, state sufficiency, storage against expression."""
 
-# The record is research/learning/persistence.md, the plan docs/plans/2026-09-16-persistence.md.
 # The network rows run through retention.py's tonic runner; the long horizons run on learning.OneKC.
 
 # A one-KC history declares the geometry of every cue, shot and reminder, and its block prints
-# what the event list delivered before the run (research/methods/evidence.md, "Learning").
+# what the event list delivered before the run.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the five rows share the tonic runner, the one-KC horizons and one verdict
@@ -54,7 +53,7 @@ NEAR = 1 / 3  # B's overlap with A, the overlap step 7's rows ran at
 # training chamber, the test about 1 h after the last; Fig 1b and 1c read -0.048 of a -0.408
 # acquisition before the reminders and -0.219 after. A shock is one DAN pulse, Hige's burst, an
 # assumption. The recorded diagnostic ran RECORD's 1 s cues throughout and read its test 30 min
-# after the third reminder's onset (research/validation/research-review-2026-09-17.md).
+# after the third reminder's onset.
 YANG_REMINDERS, YANG_SPACING_MS, YANG_AT_MS = 3, 15 * MINUTE, DAY
 YANG_TRAINING = learning.Geometry(learning.MINUTE_MS, 20.0, tuple(5000.0 * k for k in range(12)))
 YANG_REMINDER = learning.Geometry(learning.MINUTE_MS, 20.0, ())
@@ -75,7 +74,7 @@ BASELINE_TOL = 0.25  # the share the arm's baseline may sit from that ratio
 EXPLANT_READS, EXPLANT_GAP_MS = 10, 30000.0
 EXPLANT_BRACKET_HZ = 200.0  # the rate the explant's own recovery is solved for, at most
 # Row 4. The operations Pribbenow's interventions distinguish, and which this model has: a
-# molecular name never selects a gain (research/methods/evidence.md, "Interventions").
+# molecular name never selects a gain.
 OPERATIONS = {
     "stop KC spikes": "yes: no cue is commanded",
     "block KC release": "yes, on the network: `Connectome.silenced` zeroes a KC's out-weights "
@@ -254,7 +253,7 @@ def read_charge(runner: retention.Runner, cue: interference.Cue,
                 arms: list[str]) -> np.ndarray:  # fmt: skip
     """One cue-only read per branch from a snapshot: (branches, seeds) MBON05 charge in pC."""
     # A read is itself a write, so it runs on a snapshot branch and never enters the history
-    # it measures (research/methods/evidence.md). `retention.read_charge` names step 7's arms.
+    # it measures. `retention.read_charge` names step 7's arms.
     snapshot, first = runner.brain.snapshot(), len(runner.rows)
     runner.trial(arms, "read", cells=cue.cells, pattern=cue.name)
     runner.brain.restore(snapshot)

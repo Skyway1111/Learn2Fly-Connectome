@@ -27,14 +27,13 @@ CHUNKS = 256
 # else stalls all of them. Two cores free: 0.38 s per simulated s against 0.59 with all 16.
 set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 
-# Synapses are conductances with reversal potentials; each constant's recording and the
-# reasons for it are in research/olfaction/physiology-sources.md "Conductances".
+# Synapses are conductances with reversal potentials.
 E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
 # The GABA-A reversal per postsynaptic family, mV, the network's E_I elsewhere: a recorded
 # preparation's own chloride, read per neuron by `rules` so both kernels take the cell's.
 E_I_FAMILY = {
     # Inada 2017 Fig 5D's -10 mV saturation solved at the model's APL conductance, uncorrected,
-    # -91.4 corrected; the pipette's -109.3 is the declared alternative (kc-reversal.md).
+    # -91.4 corrected; the pipette's -109.3 is the declared alternative.
     ("class", "Kenyon_Cell"): -78.4,
 }
 # mV: the slow GABA-B route's reversal, potassium, by calculation for the recording solutions
@@ -42,7 +41,7 @@ E_I_FAMILY = {
 E_K = -97.0
 G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
 # R_X_N / in_synapses is the input resistance of every family R_IN does not record: R x N is
-# near-invariant over the recorded families, the geometric mean pinned by `r_x_n` (gain-wall.md).
+# near-invariant over the recorded families, the geometric mean pinned by `r_x_n`.
 R_X_N = 4294.63
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 2's rule
 # mV of a graded cell's rectified drive per block event, a declared unit. Both kernels read it
@@ -53,7 +52,7 @@ V_GRADED = 10.0
 # begins at the network's operating point; `Spikes.t_ms` is negative during it.
 BASELINE_MS = 1000.0
 # Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
-# recording (physiology-sources.md "Baseline"); a central neuron gets no forced rate.
+# recording; a central neuron gets no forced rate.
 SPONTANEOUS = {
     ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
@@ -73,14 +72,14 @@ ORN_SYNAPSE = {
 # `x` riding the fast route and `x2` the slow one; other families take Params' with no `x2`.
 DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["K"]}
 # The slow excitatory conductance `gs`'s decay in ms per postsynaptic family, fed by a positive
-# slow-route weight at E_E: Nagel 2015's refit tau_g for the PN (inhibition-by-receptor.md "15a").
+# slow-route weight at E_E: Nagel 2015's refit tau_g for the PN.
 GS = {("class", "ALPN"): 80.0}
 TAU_GS = 80.0
 # The fast synaptic decay in ms per postsynaptic family, `ge` and `gi` alike: Nagel 2015's tau_g
 # for the PN's nicotinic current, the faster exponential of the IMI EPSC; others take Params'.
 TAU_S = {("class", "ALPN"): 9.3}
 # The GABA-A decay in ms per postsynaptic family where a source or an experiment names one; a
-# family without a row keeps its TAU_S value, so `gi` decays as `ge` does (antennal-lobe.md).
+# family without a row keeps its TAU_S value, so `gi` decays as `ge` does.
 TAU_I: dict[tuple, float] = {}
 # The share of a first ORN spike's charge the slow, curare-resistant component carries, Nagel
 # 2015 Fig 2f's curare remainder (build_nagel.py); `orn_shares` turns it into increment shares.
@@ -103,7 +102,7 @@ def orn_shares(tau_s: float | None = None) -> tuple[float, float]:
 
 
 # The operating point per family from one study in one frame, junction potential uncorrected:
-# rest, threshold, reset (mV), tau_m (ms); None takes `Params`' (inhibition-by-receptor.md).
+# rest, threshold, reset (mV), tau_m (ms); None takes `Params`'.
 JUNCTION_MV = 13.0  # mV, Gouwens and Wilson 2009's solutions; a corrected study shifts by it
 THRESHOLD_ABOVE_REST = 20.0  # mV, a family with a rest and no threshold sits this far above it
 _KC = {
@@ -118,7 +117,7 @@ FAMILIES = {  # sightline-ok: 26 - the three KC classes share one row each
     **{("type", t): _KC["a'/b'"] for t in ("KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m")},
     **{("type", t): _KC["g"] for t in ("KCg-d", "KCg-m", "KCg-s1", "KCg-s2", "KCg-s3", "KCg-s4")},
     # Gouwens and Wilson 2009, in vivo, corrected: rest under ORN input -57.8 +- 1.5 (n 12), the
-    # assumed threshold -40, Table 1's median R_m C_m 21.6 ms (inhibition-by-receptor.md "15a").
+    # assumed threshold -40, Table 1's median R_m C_m 21.6 ms.
     ("class", "ALPN"): (-57.8 + JUNCTION_MV, -40.0 + JUNCTION_MV, -57.8 + JUNCTION_MV, 21.6),
     # Wilson and Laurent 2005, in vivo, uncorrected: held at -55 to -60 to match the
     # cell-attached rate, threshold -39 +- 1, n 10.
@@ -138,7 +137,7 @@ IN_VIVO = {("class", "ALPN"), ("class", "ALLN"), ("type", "EPG")}
 # Graded cells: no threshold, one factor event per delay block.
 GRADED = {("type", "APL"): 1.0}
 # Recorded somatic input resistance in MOhm per family with its MaleCNS selector: read as its
-# own R and R_X_N's anchor, all calibration (gain-wall.md "The resistance rule's anchor").
+# own R and R_X_N's anchor, all calibration.
 R_IN = {
     "GF": (("type", "DNp01"), 75.0),  # Lehnert 2013, 50 to 100, no n
     "PN DM1": (("type", "DM1_lPN"), 598.0),  # Gouwens and Wilson 2009, n 14
@@ -177,7 +176,7 @@ GABA_B_ROUTES = {
     (("nt", "gaba"), ("class", "ALPN")): (1 - 0.0283987, 0.0283987),
     (("nt", "gaba"), ("class", "ALLN")): (1 - 7.40543e-05, 7.40543e-05),  # 98 +- 3%, n 6
     # Inada 2017's light, Fig 5C: picrotoxin leaves 0.61 of APL's dip, both antagonists 0.26, n 10,
-    # solved at his -60 mV hold with the class's own reversal, E_I_FAMILY (kc-reversal.md).
+    # solved at his -60 mV hold with the class's own reversal, E_I_FAMILY.
     (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.00831522, 0.00831522),
     # A forced ORN terminal has no fast route to read (Root 2008): its LN input is all slow.
     (("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0),
@@ -422,7 +421,7 @@ _terminal: dict[int, np.ndarray] = {}  # graph identity -> its terminal mask, bu
 def terminals(c: Connectome) -> np.ndarray:
     """Bool per neuron: a cell the run forces, whose own inputs never fire it."""
     # A sensory neuron's spikes come from its receptor: every sensory superclass is a terminal
-    # at its SPONTANEOUS rate where one is recorded and silent otherwise (TRAPS.md).
+    # at its SPONTANEOUS rate where one is recorded and silent otherwise.
     if id(c) not in _terminal:
         sensory = c.neurons.get("superclass")
         mask = spontaneous(c) > 0

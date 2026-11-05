@@ -43,7 +43,7 @@ EM, EG = np.exp(-DT / T_MBR), np.exp(-DT / TAU)
 CG = TAU * (EM - EG) / (T_MBR - TAU)
 EDGE_CHUNK = 1 << 22  # edges per delivery pass: its gather's scratch is about 0.2 GB
 # Trials side by side: the (18, trials, neurons) ring is 0.38 GB on MaleCNS, and on WDDM every
-# GPU byte is also host commit (TRAPS.md).
+# GPU byte is also host commit.
 BATCH = 32
 
 
@@ -292,7 +292,7 @@ def his_score(g: Graph, c: connectome.Connectome, side: str | None = "L", runs: 
     return pd.DataFrame(out, columns=["assay", "condition", "expected", "predicted", "v0", "v1"])
 
 
-# The gate rows whose comparison is Shiu's (contract.md "Scored rows"), read off his model.
+# The gate rows whose comparison is Shiu's, read off his model.
 SHIU_GATE = ("rest_net_hz", "sugar_mn9", "sugar_net_hz", "sugar_gf", "bitter_margin", "bitter_mn9",
              "weak_mn9", "dose_margin", "loom_mn9", "quiet_return_hz", "quiet_mn9")  # fmt: skip
 

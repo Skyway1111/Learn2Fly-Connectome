@@ -49,7 +49,7 @@ RESTING_HZ = 4.0
 DEFAULT_SETTING = "K"  # the ORN_SYNAPSE row in force; the pins are derived under it
 SEM_FLOOR = 0.04  # a Fig 8F whisker inside its marker reads 0; the marker's own half-height
 # Gouwens and Wilson 2009: the PN's rest without ORN input, -65 mV corrected, -52 uncorrected,
-# with their in-vivo spread of 5 mV as the bar (inhibition-by-receptor.md "15a"); withheld.
+# with their in-vivo spread of 5 mV as the bar; withheld.
 NO_INPUT_REST_MV, NO_INPUT_SPREAD_MV = -52.0, 5.0
 # Turner 2008 Fig 3F: the PN spontaneous rate, 4.6 +- 4.2 Hz, n 37; withheld.
 TURNER_HZ = (4.6, 4.2)
@@ -58,7 +58,7 @@ TURNER_HZ = (4.6, 4.2)
 TAU_M_NAGEL = 5.0
 GRID = (1 / 32, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1.0)  # fractions of the physiological gain, fixed
 # Two fractions between the grid's 1/4 and 1/2, where the reviewer's runs passed the gate: read
-# beside the grid and labelled exploratory, never confirmatory (to-do.md, the standing rules).
+# beside the grid and labelled exploratory, never confirmatory.
 EXPLORATORY = (5 / 16, 3 / 8)
 # The recorded rest: every uniglomerular PN 1 to 5 Hz (Kazama and Wilson 2009), read as the
 # cholinergic PNs' median; LN 2.3 to 4.6 (Wilson and Laurent 2005, Nagel and Wilson 2016), the mean.
@@ -83,7 +83,7 @@ PEAK_MS = 100.0
 # Hallem and Carlson 2006's rates for the mixture's odour per MaleCNS ORN type (build_odour.py)
 ODOUR_TARGETS = f"{DATA}/hallem-2006/odour.parquet"
 # The withheld transform, digitized after the prediction was committed, and the score fixed with
-# it (inhibition-by-receptor.md): r above TRANSFORM_R and RMS under TRANSFORM_RMS of the range.
+# it: r above TRANSFORM_R and RMS under TRANSFORM_RMS of the range.
 TRANSFORM_TARGETS = f"{DATA}/bhandawat-2007/transform.parquet"
 TRANSFORM_R = 0.8
 TRANSFORM_RMS = 1 / 3

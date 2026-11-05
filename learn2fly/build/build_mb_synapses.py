@@ -23,7 +23,7 @@ MB_TYPES = ["APL", "DPM"]
 NEUROPILS = ("CA", "PED", "aL", "a'L", "bL", "b'L", "gL")
 ROWS = 3_918_378  # synapses with an endpoint in the mushroom body, 3.2% of the graph's
 # Compartments by the DAN types tiling each neuropil (Aso 2014's names): a synapse takes its
-# neuropil's nearest DAN-to-KC synapse's label, one tree per neuropil (circuit.md verifies each).
+# neuropil's nearest DAN-to-KC synapse's label, one tree per neuropil.
 COMPARTMENT_DANS = {
     "gL": {"PAM08": "g4", "PAM07": "g4", "PAM01": "g5", "PAM12": "g3", "PPL103": "g2",
            "PPL101": "g1"},
@@ -36,7 +36,7 @@ NM_PER_VOXEL = 8.0  # MaleCNS v1.0's voxel, the feather's coordinate unit
 COMPARTMENT_UM = 5.0  # a synapse farther than this from every DAN-to-KC reference reads `<none>`
 NONE = "<none>"
 # The rule's validation bar on MBON05's gL contacts, whose dendrite is gamma4 by type; the
-# run reads 0.875 and 0.902, and research/mushroom-body/circuit.md records what replaces it.
+# run reads 0.875 and 0.902, so the gL set replaces it as MBON05's plastic set.
 MBON05_G4_SHARE = 0.95
 
 
@@ -91,7 +91,7 @@ def compartments(df: pd.DataFrame, c: connectome.Connectome) -> pd.Series:
 def main() -> int:
     """Nonzero unless the row pin holds and every MB neuropil is named."""
     # The compartment rule's MBON05 share is printed against its bar, never gated on: the
-    # bar is a property of the rule, not of the source data (circuit.md).
+    # bar is a property of the rule, not of the source data.
     t0 = time.perf_counter()
     c = connectome.load()
     df = build(c)
@@ -174,7 +174,7 @@ def main() -> int:
     named = set(df.neuropil.cat.categories)
     print(f"\ncompartment rule: MBON05's worst gL g4 share {shares['MBON05']:.3f} against the "
           f"{MBON05_G4_SHARE} committed before the run, so the gL set is MBON05's plastic set "
-          "and the g4/g5 split of MBON21 and MBON29 is unresolved (circuit.md)")  # fmt: skip
+          "and the g4/g5 split of MBON21 and MBON29 is unresolved")  # fmt: skip
     ok = len(df) == ROWS and set(NEUROPILS) <= named
     print(f"{time.perf_counter() - t0:.0f}s: {'ok' if ok else 'DRIFT'}")
     return 0 if ok else 1

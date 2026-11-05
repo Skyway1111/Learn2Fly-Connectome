@@ -19,7 +19,7 @@ from learn2fly.olfaction import operating
 D = f"{DATA}/"
 TARGETS = operating.KAZAMA_TARGETS  # build_kazama.py's rows
 # The preparation's own ORN rates (Kazama and Wilson 2008, "unpublished observations"); every
-# other ORN sits at the class mean, no other paper's per-type read (to-do.md 2).
+# other ORN sits at the class mean, no other paper's per-type read.
 PREP = {"ORN_DM4": 4.0, "ORN_VM2": 7.0}
 HOLD_MV = operating.EPSC_HOLD_MV  # Kazama's voltage-clamp command
 # Kazama's detection rule at the figure's pitch: binomial smoothing (their five passes at 10 kHz

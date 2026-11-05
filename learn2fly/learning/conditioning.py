@@ -1,7 +1,6 @@
 """Step 1: the learning circuit before the rule, the gamma-4 outputs under a commanded KC cue."""
 
-# Every constant, readout and arm below is recorded in research/learning/circuit-baseline.md,
-# which also carries Hige 2015's protocol, the source of the timings.
+# Hige 2015's protocol is the source of the timings.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the protocol's constants, the circuit, the instruments and the runs share one home
@@ -59,7 +58,7 @@ PULSE_WINDOW_MS = 5.0  # a DAN spike this long after a pulse's onset is the puls
 # 0.8 N > 2 sqrt(N) above N 6.25, with margin.
 USABLE_SPIKES = 10.0
 CANDIDATES = (0.1, 50.0)  # the largest pattern (fraction, Hz) a spike primary may come from
-APL_LOADED_MOHM = 15.0  # the whole-cell loading control (apl-controls.md)
+APL_LOADED_MOHM = 15.0  # the whole-cell loading control
 # The frozen protocol, named by `model_identity.print_identity(sub, p, settings=FROZEN)`;
 # `main` reports DRIFT when the range scan would choose another pattern.
 FROZEN = {
@@ -128,8 +127,8 @@ def plastic(
     c: connectome.Connectome, sub: connectome.Connectome, roles: dict[int, str]
 ) -> pd.DataFrame:
     """Per KC-to-`roles` edge of `sub`: index, ends, role, weight, synapses, gL, per compartment."""
-    # `gl` is the fallback plastic set the compartment rule's miss leaves for MBON05
-    # (research/learning/circuit-baseline.md); the compartment columns are the rule's own read.
+    # `gl` is the fallback plastic set the compartment rule's miss leaves for MBON05;
+    # the compartment columns are the rule's own read.
     syn = mb_synapses(c, sub, ["neuropil", "compartment"])
     kc = (sub.neurons["class"] == "Kenyon_Cell").to_numpy()
     pre, post = syn.pre.to_numpy(), syn.post.to_numpy()
@@ -204,7 +203,7 @@ def mbon(  # noqa: PLR0913 - the record, the probe row, the cell, the window, th
         "charge_pc": float((g[0] + g[2]).sum() * (lif.E_E - HOLD_MV) * p.dt / 1000),
         "clamp_pc": float(-clamp.sum() * p.dt / 1000),
         "peak_pa": float(-clamp.min()),
-        # the free cell beside the clamp read: what the APL shunt costs it (circuit-baseline.md)
+        # the free cell beside the clamp read: what the APL shunt costs it
         "gi_ns": float(g[1].mean()),
         "peak_mv": float(s.v[k, a : a + width].max()),
     }
@@ -370,7 +369,7 @@ def within(stimuli: Sequence[Stimulus], t0: float, t1: float) -> list[Stimulus]:
 def protocol(circ: Circuit, p: lif.Params, seeds: int, f: float, hz: float) -> pd.DataFrame:
     """TRIALS cue-only trials, a snapshot, then the paired and the unpaired arm as branches."""
     # The arms share the Kenyon-cell raster, and each trial runs as a probed head then the
-    # rest of the interval unprobed (research/learning/circuit-baseline.md).
+    # rest of the interval unprobed.
     brain = session.Session(circ.sub, p, range(seeds))
     cells, cue, head = pattern(circ, f), CUE_AT_MS, duration()
     rows = []

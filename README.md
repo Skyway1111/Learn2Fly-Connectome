@@ -26,6 +26,8 @@ python -m learn2fly.check --full       # plus the joint PER likelihood, about a 
 The check reads the current model against the fast empirical rows: reflexes (rest, sugar and
 bitter to MN9, loom to the giant fiber, odour to PNs), Shiu 2024's held-out activation calls,
 required silencing and recorded rest rates. It prints what holds, what misses and by how much.
+It reads one seed: a row or two moving is seed noise, so decide on `--seeds 3`. After a kernel
+edit, `python -m learn2fly.check --kernel` holds the GPU against the CPU kernel in seconds.
 
 The current model is `validation.joint.model` at the fitted values in
 [learn2fly/current.json](learn2fly/current.json). Edit a value there, a table in

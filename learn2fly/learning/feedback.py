@@ -1,7 +1,6 @@
 """Step 14R: the teacher's and the observation's contracts on step 20's DANs."""
 
-# The record is research/learning/feedback.md, the plan docs/plans/2026-09-20-feedback.md; the
-# instrument is benchmark.py's runner on baseline.stage's result circuit, forked from one state.
+# The instrument is benchmark.py's runner on baseline.stage's result circuit, forked from one state.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the probe, the forks, the four stages, the range and the rows share the
@@ -62,7 +61,7 @@ FACTOR = 2.0  # the chain predicts the feedback's write move within this factor
 ENGINE_TOL = 1e-6  # the host at one block against the kernel on a feedback move
 SIGN = {"inhibitory": -1.0, "excitatory": 1.0}  # MBON05's synapse on the DAN, loop.RECEPTORS
 CONTEXT = ("the bounded circuit at step 20's result stage; the whole brain does not preserve "
-           "its baselines (operating-points.md)")  # fmt: skip
+           "its baselines")  # fmt: skip
 AXES = ["route", "physiology", "engine"]  # one configuration
 KEYS = ["route", "physiology", "engine", "state", "fork", "label", "factor"]  # one read
 STAGES = {"input": "MBON05's synaptic conductance on the DAN, nS ms per cell over the read",
@@ -449,7 +448,7 @@ def rows_across(table: pd.DataFrame, moved: pd.DataFrame, gone: pd.DataFrame) ->
     if len(signs) == len(loop.RECEPTORS):
         rows.append(("the routes' omission signals differ in sign, so the route's sign is the "
                      "conflicting measurement: Cohn 2015 Fig 3D's excitation of the gamma-4 DANs "
-                     "against MaleCNS's glutamate call, loop-physiology.md's row; no constant "
+                     "against MaleCNS's glutamate call; no constant "
                      f"moves. Signs {signs}",
                      signs["inhibitory"] * signs["excitatory"] < 0))  # fmt: skip
     if at.engine.nunique() == len(ENGINES):

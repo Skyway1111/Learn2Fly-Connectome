@@ -3,9 +3,9 @@
 FlyWire v783 types Shiu 2024's 21 sugar and 18 water GRNs alike as LB3, and MaleCNS has no water
 subtype. Each modality's labelled cells give an output profile over the second-order relays (and
 the rest); each MaleCNS LB3 cell is called by the multinomial log-likelihood ratio of its own
-outputs under the two profiles. A derived mapping (research/validation/heldout.md)."""
+outputs under the two profiles. A derived mapping."""
 
-# ruff: noqa: T201 - the printed calls are the report; research/validation/heldout.md pins them
+# ruff: noqa: T201 - the printed calls are the report
 
 from __future__ import annotations
 

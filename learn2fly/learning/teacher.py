@@ -1,7 +1,6 @@
 """Step 14: the identified teacher, a light on the DAN membranes against the commanded burst."""
 
-# The record is research/learning/teacher.md, the plan docs/plans/2026-09-19-teacher.md; the
-# instrument is benchmark.py's stream and twin with `Arm.teacher` and `Arm.route`.
+# The instrument is benchmark.py's stream and twin with `Arm.teacher` and `Arm.route`.
 
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the census, the solve, the launches, the reads, the stream and the diagnostics
@@ -899,7 +898,7 @@ def diagnose_block(  # noqa: PLR0913 - the graph, the circuit, the rules, the br
     moved |= calibration_table(values, writes, responses, metrics)
     # Four sensitivities on four quantities: a rewarded write with MBON05 blocked, a called-cell
     # write 9R matched by construction, a cue-only read, and a rewarded write at another
-    # resistance. Their sizes do not rank the mechanisms (research-review-2026-09-19.md).
+    # resistance. Their sizes do not rank the mechanisms.
     moves = pd.Series(moved).rename("move of A's reward write, log strength, its own quantity")
     moves.index.name = "diagnostic"
     print("\nthe four sensitivities, each on its own quantity and intervention size, unranked:")

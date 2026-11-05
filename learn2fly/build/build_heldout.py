@@ -1,6 +1,6 @@
 """Shiu 2024 held-out ground truth, mapped into MaleCNS types: data/shiu-2024/heldout.parquet."""
 
-# ruff: noqa: T201 - the printed counts are the report; research/validation/heldout.md pins them
+# ruff: noqa: T201 - the printed counts are the report
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ XLSX = D + "shiu-2024/supp_tables.xlsx"
 OUT = D + "shiu-2024/heldout.parquet"
 MN9 = ["MN9"]
 ABN1, ADN1 = ["SAD093"], ["DNg62"]  # Hampel 2015 aBN1 and aDN1, by flywireType and `synonyms`
-IR94E = ["LB1e"]  # research/validation/heldout.md: 11 of Shiu's 18 Ir94e GRNs are v783 LB1e
+IR94E = ["LB1e"]  # 11 of Shiu's 18 Ir94e GRNs are v783 LB1e
 Condition = tuple[list[str], list[str], bool]  # MaleCNS types driven or silenced, readout, truth
 
 

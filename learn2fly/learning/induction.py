@@ -1,6 +1,5 @@
 """Step 9's induction rows: the ceiling, the tonic rates, the start, the dose and the sensor."""
 
-# The record is research/learning/induction.md, the plan docs/plans/2026-09-16-induction.md.
 # Every row runs on learning.OneKC, the repository kernel on one KC and its tiling DAN cells.
 
 # ruff: noqa: T201 - the printed tables are the report

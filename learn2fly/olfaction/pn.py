@@ -323,7 +323,7 @@ class Reduction(NamedTuple):
     """The cable as a star on its bifurcation, a node without membrane, with nothing fitted."""
 
     # Arms and the soma's membrane from the DC reads, the tuft's and the axon's from their areas,
-    # every capacitance from R_M C_M (research/olfaction/pn-measurement.md "The reduction").
+    # every capacitance from R_M C_M.
 
     g: np.ndarray  # nS, the membrane of the tuft, the axon and the soma with its neurite
     arm: np.ndarray  # nS, from each to the bifurcation

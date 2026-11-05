@@ -30,7 +30,7 @@ INK = 110  # every channel under this is the trace, the axis or a bar
 GREY = (120, 200, 25)  # Fig 2A's uEPSP: the mean inside, the channel spread under
 COLOUR = 40  # a bar's fill: some channel pair this far apart
 MIN_BAR_PX = 200
-LINE_PX = 2  # a scale bar's run includes the other bar's width (TRAPS.md)
+LINE_PX = 2  # a scale bar's run includes the other bar's width
 HEAD = 0.03  # the trace's first columns are its baseline, before the artifact or any event
 # Trace panels: the trace's box, the L-shaped scale bar's box and values, the ink's colour, the
 # column read (mean row, or bottom row past spikes), the label boxes cut out (`read_trace`).
