@@ -33,7 +33,7 @@ import time
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special
+from scipy import optimize, special, stats
 
 from learn2fly import DATA
 from learn2fly.core import lif, parallel, session
@@ -83,11 +83,13 @@ NODES = 12  # Gauss-Hermite nodes over an individual's and a line's log-normal f
 # The readout, profiled per read by marginal likelihood: (name, low, high, start), all but the
 # log-sds fitted in log. A read extends by a Weibull in its pool's peak rate (scale lam, shape
 # beta), so a silent pool never does; a fly by guess + (1 - guess - lapse) times its individual
-# probability over every read. Each line's expression is log-normal at sd tau, integrated out.
-READOUT = (("lam", 1.0, 400.0, 60.0), ("beta", 0.3, 20.0, 3.0), ("guess", 1e-4, 0.2, 0.01), ("lapse", 1e-4, 0.3, 0.05),
+# probability over every read. Guess is bounded by its measurement, the light-only controls' 95%
+# upper limit, so a pool the network leaves silent cannot hide in it. Each line's expression is
+# log-normal at sd tau, integrated out.
+READOUT = (("lam", 1.0, 400.0, 60.0), ("beta", 0.3, 20.0, 3.0), ("guess", 1e-4, None, 0.005), ("lapse", 1e-4, 0.3, 0.05),
            ("gmax", 0.05, 30.0, 2.0), ("ihalf", 1.0, 3000.0, 100.0),  # nS: CsChrimson, c(I) = gmax I / (I + ihalf)
            ("rmax", 10.0, 400.0, 150.0), ("ihalf_r", 1.0, 3000.0, 30.0),  # Hz: a receptor's light-driven rate
-           ("gtacr", 0.3, 30.0, 4.0),  # nS: GtACR1 at the silencing light
+           ("gtacr", 2.0, 30.0, 4.0),  # nS: GtACR1 silences: above the silenced types' largest leak, 1.6
            ("sigma_a", 0.05, 2.0, 0.6), ("sigma_s", 0.05, 2.0, 0.6), ("tau", 0.01, 2.0, 0.5))  # fmt: skip
 LINEAR = ("sigma_a", "sigma_s", "tau")
 
@@ -379,7 +381,10 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
         add("table 9A", f"{conc} {line} off", *off, ref)
         add("table 9A", f"{conc} {line} on", *lit, ref, ("fed", "table 9A", (conc, line)), "grn", 153.0, line)
     pop = Population(ladders, families, inten, lines, [r[2] for r in rows], [r[3] for r in rows])
-    bounds = [(lo, hi) if nm in LINEAR else (np.log(lo), np.log(hi)) for nm, lo, hi, _ in READOUT]
+    ctl = [r for r in rows if r[0] == "activation controls"]
+    ck, cn = sum(r[2] for r in ctl), sum(r[3] for r in ctl)
+    guess = float(stats.beta.ppf(0.975, ck + 1, cn - ck))  # Clopper-Pearson upper limit
+    bounds = [(lo, hi) if nm in LINEAR else (np.log(lo), np.log(guess if hi is None else hi)) for nm, lo, hi, _ in READOUT]
 
     def unpack(y) -> dict:
         return {nm: float(v) if nm in LINEAR else float(np.exp(v)) for (nm, *_), v in zip(READOUT, y, strict=True)}
