@@ -6,7 +6,8 @@ Speed: [benchmarks.md](benchmarks.md).
 
 ## Working rules
 
-- Check a change with `python -m learn2fly.check` (seconds). Report results as observation
+- Edit the model in `learn2fly/model.py`; check with `python -m learn2fly.check` (under 10 s), and
+  `--full` before calling a change done. Report results as observation
   (the paper's) or model value, with the source.
 - A finding goes in findings.md, replacing what it supersedes. History lives in git.
 - Ad hoc scripts go outside the repository.

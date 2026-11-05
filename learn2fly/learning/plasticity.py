@@ -26,25 +26,8 @@ ARMS = ("wt", "dopr1", "dopr2", "gq")  # each receptor arm deletes its branch an
 DOSES = ("uniform", "anatomical")
 # Time constants from step 2 and step 4's candidate b;
 # the bounded gains from data/learning-fit-step4.log.
-W_MAX = 8.0  # declared ceiling, checked against the fitted backward point's floor
-W_START = 1.0  # every strength's start, a declared parameter of the gains
-RULE = {
-    "w_max": W_MAX,
-    "tau_k": 1000.0,  # the KC calcium trace's decay: the step 3 scan's candidate, Fig 5E 0.23
-    "tau_d": 1899.03,  # the sensor's decay, Fig 5C: the train's e-fold that pins vmax
-    "tau_i": 500.0,  # the two-stage IP3 cascade's one constant: the Fig 5E shapes
-    "eta_a": 5.51015e-05,  # depression per ms of coincidence, Fig 6E forward on g4 contacts
-    "eta_e": 0.0403542,  # potentiation per IP3 unit, Fig 6E backward on g4 contacts
-    "tau_a": 2576.75,  # cAMP's decay, an observable: Fig 5D's 0 s trace
-    "tau_e": 6425.63,  # ER calcium's return, an observable: Fig 5D's -1.2 s trace
-    "beta": 5.12516,  # the DAN-alone cAMP drive, an observable: Fig 5E's level at 6 s
-    # Step 4's transduction, off at zero: candidate b, the low-level
-    # constant km / vmax 100 ms and vmax from Handler's train e-fold (learning.clearance).
-    "km": 0.152084,  # saturable clearance dD/dt = -vmax D / (km + D), pulse units per ms
-    "vmax": 0.00152084,
-    "n_hill": 0.0,  # the cooperative read a(D) = D^n / (K^n + D^n) on every branch; 0 reads D
-    "k_hill": 0.0,
-}
+from learn2fly.model import RULE, W_MAX, W_START  # noqa: E402, F401 - the rule's constants live in model.py
+
 TRANSDUCTION = ("km", "vmax", "n_hill", "k_hill")
 # Step 5's mAChR-B gate, a setting a caller hands `Rule.new` and never a `RULE` key, so a gated
 # arm carries its own hash. `gate_a` 0 is the absent arm.

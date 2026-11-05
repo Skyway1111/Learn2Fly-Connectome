@@ -17,26 +17,27 @@ empirical papers. Then connect it to a digital fly body and watch it behave.
 
 ## Change something, see what it does
 
+Everything that defines the model is in **[learn2fly/model.py](learn2fly/model.py)**: the cell
+and synapse tables with their sources, the edits to the graph, every fitted knob with its cell
+group, value and bounds, and the stimulus boundary. Edit it, then:
+
 ```
-python -m learn2fly.check --watch      # reads the model on every save, ~4.5 s from save to report
-python -m learn2fly.check              # one read
-python -m learn2fly.check --full       # plus the joint PER likelihood, about a minute
+python -m learn2fly.check --watch      # the fast check on every save, about 5 s from save to report
+python -m learn2fly.check              # the fast check once, under 10 s
+python -m learn2fly.check --full       # every empirical evaluation and impossible value, about 95 s
 ```
 
-The check reads the current model against the fast empirical rows: reflexes (rest, sugar and
-bitter to MN9, loom to the giant fiber, odour to PNs), Shiu 2024's held-out activation calls,
-required silencing and recorded rest rates. It prints what holds, what misses and by how much.
-It reads one seed: a row or two moving is seed noise, so decide on `--seeds 3`. After a kernel
-edit, `python -m learn2fly.check --kernel` holds the GPU against the CPU kernel in seconds.
+The fast check catches what is immediately wrong: a knob outside its bounds or a non-finite rule,
+ignition or cells at impossible rates at rest, and the fast empirical rows (reflexes, Shiu 2024's
+held-out activation calls, required silencing, recorded rest rates, the antennal lobe). It reads
+one seed, so a row or two moving is seed noise. The full check adds the PER likelihood with every
+condition the model misses, the relays' calcium, the readout's plausibility, the looming giant
+fiber and causal propagation, on two seeds, and prints each failure. Both exit 1 on any failure.
 
-The current model is `validation.joint.model` at the fitted values in
-[learn2fly/current.json](learn2fly/current.json). Edit a value there, a table in
-`learn2fly/core/lif.py`, a knob in `learn2fly/validation/solver.py` or `joint.py`, or the kernel
-in `learn2fly/core/cuda/`, and the watcher reads again. [architecture.md](architecture.md) maps
-what lives where.
-
-Fit the feeding model's knobs to the PER data with
-`python -m learn2fly.validation.joint --study NAME --sampler cmaes --start STUDY:TRIAL`.
+Fit the knobs to the PER data with
+`python -m learn2fly.validation.joint --study NAME --sampler cmaes --start STUDY:TRIAL`, then
+`python -m learn2fly.check --adopt STUDY:TRIAL` writes a trial's values into model.py. After a
+kernel edit, `python -m learn2fly.check --kernel` holds the GPU against the CPU kernel.
 
 ## Data
 

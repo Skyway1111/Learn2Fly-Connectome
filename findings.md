@@ -10,7 +10,7 @@ papers'; model values are this repository's. Older experiment logs are in git hi
 Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required silencing
 (Supp Table 2), grooming and Ir94e calls, relay calcium (Shiu, Sterne 2022 Fig 3).
 
-**Model.** `joint.model` on `joint.ARM`, values in `learn2fly/current.json` (joint-4a trial 0):
+**Model.** `learn2fly/model.py` (values from joint-4a trial 0):
 - Feeding-scoped base: male-specific central excitation halved; 40 ms equal-area excitation on
   the 424 cells with at least 20% gustatory input; Ir94e relays' inhibition x2; AN08B113
   self-loop x0.75 (breaks a latch); descending, central, SEZ cholinergic, MN9 and premotor drives
@@ -28,10 +28,10 @@ Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required si
 
 | Row | Model | Data / Shiu's model on MaleCNS |
 |---|---|---|
-| PER log-likelihood, 213 conditions | -5,544 (current.json); joint-3's best -5,841 | saturated -4,396 |
-| Screen balanced accuracy (`check`) | 0.636 at current.json; 0.829 for `feeding-pair` | Shiu 0.818 |
+| PER log-likelihood, 213 conditions | -5,544 (model.py, 2 seeds); joint-3's best -5,841 | saturated -4,396 |
+| Screen balanced accuracy (`check`) | 0.60 at model.py, 1 seed; 0.829 for the earlier `feeding-pair` | Shiu 0.818 |
 | Required | 0.407-0.417 (`feeding-pair`) | 0.417 |
-| Grooming, Ir94e calls | 1.0, 0.5 at current.json | 1.0, 1.0 |
+| Grooming, Ir94e calls | 1.0, 0.5 at model.py | 1.0, 1.0 |
 | Activation of Zorro, Rattle, Usnea, Phantom, Bract | MN9 silent at 20 nS although they fire 170-440 Hz | flies extend 76-100% |
 | Silencing Rattle, Usnea at 50 mM | no change; Phantom raises MN9 x2.7 | 47 -> 13/60, 32/40 -> 6/44; Phantom none |
 | Relay calcium, 1 M sucrose | Usnea 225, Phantom 218, G2N-1 86 Hz s (order inverted) | G2N-1 +10.2, Clavicle +2.0, Usnea 0 |

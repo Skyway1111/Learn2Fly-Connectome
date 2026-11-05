@@ -70,8 +70,7 @@ THRESHOLDS = (CURRENT_CLAMP_MV + lif.THRESHOLD_ABOVE_REST, -32.0, -45.0, -50.0)
 HELD_SEM = 2.0  # a held-out row holds within this many of its bar's SEM
 # The declared candidate: the APL weight whose solved level holds the most held-out rows, 0.5,
 # and that level, Fig 4H's CS+ at -60 mV. The frozen circuit is the reference.
-LEVEL: float | None = 6.381
-APL_AT = 0.5
+from learn2fly.model import APL_AT, LEVEL  # noqa: E402, F401 - model.py
 SILENCED = {"none": (), **DRIVERS}  # the roadmap's arms, each type's both cells
 # The output's range over MBON05's unrecorded resistance: the rule's, and the recorded MBON's.
 OUTPUT_RESISTANCES = {"anatomy rule": None, "Hafez 2023": lif.R_IN["MBON-a3"][1]}

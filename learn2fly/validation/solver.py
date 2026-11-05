@@ -10,7 +10,7 @@ held-out condition. The report names each problem:
 - a row no knob moves, and a pair every knob trades;
 - a knob a fit pins at its measurement's edge.
 
-    python -m learn2fly.validation.solver --model explore --probe --fit 48
+    python -m learn2fly.validation.solver --probe --fit 48     the current model (learn2fly/model.py)
     python -m learn2fly.validation.solver --arm ref "ref@th=13@inh=6.5"
 """
 
@@ -31,7 +31,9 @@ import pandas as pd
 import scipy.sparse as sp
 
 from learn2fly import DATA
+from learn2fly import model as model_file
 from learn2fly.core import connectome, lif, model_identity, parallel, session
+from learn2fly.model import Knob
 from learn2fly.olfaction import operating
 from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
@@ -60,26 +62,6 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
 
 
 @dataclasses.dataclass(frozen=True)
-class Knob:
-    """One dial: `field` moved by `value` over the cells `select` names."""
-
-    name: str
-    field: str
-    select: tuple = ("all",)  # see `cells`
-    value: float = 0.0
-    bounds: tuple[float, float] = (-10.0, 10.0)
-    measured: tuple[float, float] | None = None  # the measurement and its margin, in knob units
-    source: str = "unsourced"
-
-    def limits(self) -> tuple[float, float]:
-        """The bounds, narrowed to the measurement's margin where one exists."""
-        if self.measured is None:
-            return self.bounds
-        m, e = self.measured
-        return max(self.bounds[0], m - e), min(self.bounds[1], m + e)
-
-
-@dataclasses.dataclass(frozen=True)
 class Model:
     """An arm of `matched.spec` and its knobs at their values."""
 
@@ -98,25 +80,6 @@ class Model:
             for k, v in zip(self.knobs, x, strict=True)))  # fmt: skip
 
 
-MN9_INHIBITORS = ("GNG095", "GNG088", "GNG017", "GNG473")  # the disinhibition rows
-MODELS = {
-    "reference": Model("reference"),
-    "his": Model("his", "his"),
-    "explore": Model("explore", "ref", (
-        Knob("central threshold", "threshold", ("superclass", "cb_intrinsic"), 0.0, (-12.0, 5.0)),
-        Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 0.0, (-12.0, 5.0)),
-        Knob("optic threshold", "threshold", ("superclass", ("ol_intrinsic", "visual_projection")),
-             0.0, (-5.0, 15.0)),
-        Knob("MN9 inhibitors' drive", "drive", ("type", MN9_INHIBITORS), 0.0, (0.0, 25.0)),
-        Knob("central drive", "drive", ("superclass", "cb_intrinsic"), 0.0, (0.0, 10.0)),
-        Knob("inhibition", "inhibition", ("all",), 0.0, (-0.5, 1.0)),
-    )),
-}  # fmt: skip
-
-
-SEZ_CHOLINERGIC = ("and", ("prefix", "type", ("GNG", "DNg", "DNge")), ("nt", "acetylcholine"))
-
-
 def anatomy(bench: Bench) -> sp.csr_matrix:
     """`bench.signed()` with the arm's declared `@mn9out` efficacy undone, so knob groups read
     synapse counts rather than an intervention on them."""
@@ -129,88 +92,49 @@ def anatomy(bench: Bench) -> sp.csr_matrix:
     return sp.csr_matrix((fast, (g.pre, g.post)), shape=(g.n, g.n))
 
 
-def feeding(bench: Bench) -> Model:
-    """Mechanisms 1 and 2 as knobs at zero on the explore fit's optimum, so a search shows whether
-    either earns its place. Mechanism 1 over the circuit around MN9, its groups read from the
-    resolved weights rather than any label: tonic drive on MN9's excitatory and inhibitory
-    premotor cells (20 or more synapses onto MN9), on the inhibitors of those excitatory cells
-    (50 or more synapses onto them, Scapula's role) and on MN9, with the global inhibitory
-    strength. Mechanism 2: depression on the cholinergic SEZ senders, at a recovery constant."""
-    a, mn9 = anatomy(bench), bench.g.select(reflexes.MN9)
-    onto = np.asarray(a[:, mn9].sum(1)).ravel()
-    excite, inhibit = np.flatnonzero(onto >= 20), np.flatnonzero(onto <= -20)
-    gate = np.flatnonzero(np.asarray(a[:, excite].sum(1)).ravel() <= -50)
-    ids = lambda cells: ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[cells]))  # noqa: E731
-    return Model("feeding", "ref", (
-        Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 4.25, (-5.0, 12.0)),
-        Knob("central drive", "drive", ("superclass", "cb_intrinsic"), 6.25, (0.0, 10.0)),
-        Knob("inhibition", "inhibition", ("all",), 0.0, (-0.3, 1.0)),
-        Knob(f"MN9 excitatory premotor drive ({excite.size})", "drive", ids(excite), 0.0, (0.0, 30.0)),
-        Knob(f"MN9 inhibitory premotor drive ({inhibit.size})", "drive", ids(inhibit), 0.0, (0.0, 30.0)),
-        Knob(f"premotor gate drive ({gate.size})", "drive", ids(gate), 0.0, (0.0, 30.0)),
-        Knob("MN9 drive", "drive", ("type", ("MN9",)), 0.0, (0.0, 40.0)),
-        Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.0, (0.0, 0.8)),
-        Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 300.0, (50.0, 1500.0)),
-        Knob(f"MN9 excitatory premotor threshold ({excite.size})", "threshold", ids(excite), 0.0, (-15.0, 5.0)),
-        Knob("LN drive", "drive", ("class", "ALLN"), 0.0, (-5.0, 10.0)),  # the lobe's local neurons at rest
-        Knob("SEZ cholinergic threshold", "threshold", SEZ_CHOLINERGIC, 0.0, (-6.0, 3.0)),  # the weak positives' relays
-        # An unknown effective synaptic gain, not a measured release probability: one factor on
-        # every output of the sweet receptor neurons, their commanded rates unchanged.
-        Knob("sweet-GRN output efficacy", "static", ("type", tuple(reflexes.SUGAR)), 1.0, (0.2, 1.0)),
-    ))  # fmt: skip
+def current(bench: Bench) -> Model:
+    """The model in learn2fly/model.py on the bench's arm."""
+    return Model("current", bench.arm, model_file.KNOBS)
 
 
-def feeding_pair(bench: Bench) -> Model:
-    """`feeding` with a tonic drive on the GNG117 pair, the step-24 candidate's fourteenth knob.
-    Unsourced."""
-    m = feeding(bench)
-    return dataclasses.replace(m, name="feeding-pair", knobs=(
-        *m.knobs, Knob("GNG117 drive", "drive", ("type", ("GNG117",)), 0.0, (-1.0, 1.0))))
+def receptors(g: connectome.Connectome) -> tuple[np.ndarray, np.ndarray]:
+    """The sugar and water cells among LB3 under `model.WATER`."""
+    lb3 = g.select(list(model_file.SUGAR))
+    if model_file.WATER == "none":
+        return lb3, lb3[:0]
+    mod = pd.read_parquet(f"{DATA}/malecns-v1.0/grn-modality.parquet")
+    ids = set(mod.bodyId[mod.type == "LB3a"] if model_file.WATER == "lb3a" else mod.bodyId[mod.modality == "water"])
+    water = lb3[g.neurons.bodyId.iloc[lb3].isin(ids).to_numpy()]
+    return np.setdiff1d(lb3, water), water
 
 
-def feeding_out(bench: Bench) -> Model:
-    """`feeding-pair` with MN9's excitatory premotors' second resource recovering at its own
-    constant; the arm's `@mn9out=SCALE` puts their edges onto MN9 on it.
-    Unsourced."""
-    m = feeding_pair(bench)
-    ex = getattr(bench.g, "edge_x", None)
-    if ex is None:
-        msg = "feeding-out needs the arm's @mn9out"
-        raise ValueError(msg)
-    core = np.unique(bench.g.pre[ex == -2])  # the senders the arm put on their second resource
-    ids = ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[core]))
-    return dataclasses.replace(m, name="feeding-out", knobs=(
-        *m.knobs, Knob(f"MN9 output recovery ({core.size})", "recovery2", ids, 75.0, (10.0, 1000.0))))
-
-
-def feeding_scoped(bench: Bench) -> Model:
-    """`feeding-pair` with a threshold knob on MN9's descending premotors alone (descending
-    superclass, 20 or more net synapses onto MN9): the redundancy branch's baseline, run with the
-    premotor offsets and the SEZ depression at 0.
-    Unsourced."""
-    m = feeding_pair(bench)
-    onto = np.asarray(anatomy(bench)[:, bench.g.select(reflexes.MN9)].sum(1)).ravel()
-    cells = np.flatnonzero((bench.g.neurons.superclass.astype(str).to_numpy() == "descending_neuron") & (onto >= 20))
-    ids = ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[cells]))
-    return dataclasses.replace(m, name="feeding-scoped", knobs=(
-        *m.knobs, Knob(f"MN9 descending premotor threshold ({cells.size})", "threshold", ids, 0.0, (-15.0, 5.0))))
-
-
-BUILT = {"feeding": feeding, "feeding-pair": feeding_pair, "feeding-out": feeding_out, "feeding-scoped": feeding_scoped}  # models whose cell groups need the bench's graph
-
-
-def cells(c: connectome.Connectome, select: tuple) -> np.ndarray:
-    """("all",); (column, value or values); ("prefix", column, prefixes); ("and", *selects); ("not", select)."""
+def cells(c: connectome.Connectome, select: tuple, anatomy: object = None) -> np.ndarray:
+    """Bool per cell: ("all",); (column, value or values); ("prefix", column, prefixes);
+    ("contains", column, text); ("and", *selects); ("not", select); ("sweet",), the sugar cells;
+    ("onto", select, n), net signed synapses onto `select`'s cells of n or more (n > 0) or n or
+    fewer (n < 0) in `anatomy()`, a signed (pre, post) matrix."""
     if select[0] == "all":
         return np.ones(c.n, bool)
     if select[0] == "and":
-        return np.logical_and.reduce([cells(c, s) for s in select[1:]])
+        return np.logical_and.reduce([cells(c, s, anatomy) for s in select[1:]])
     if select[0] == "not":
-        return ~cells(c, select[1])
+        return ~cells(c, select[1], anatomy)
     if select[0] == "prefix":
         return c.neurons[select[1]].fillna("").astype(str).str.startswith(select[2]).to_numpy()
+    if select[0] == "contains":
+        return c.neurons[select[1]].fillna("").astype(str).str.contains(select[2], regex=False).to_numpy()
+    if select[0] == "sweet":
+        out = np.zeros(c.n, bool)
+        out[receptors(c)[0]] = True
+        return out
+    if select[0] == "onto":
+        if anatomy is None:
+            msg = f"{select} reads the anatomy: select it through a Bench"
+            raise ValueError(msg)
+        net = np.asarray(anatomy()[:, np.flatnonzero(cells(c, select[1], anatomy))].sum(1)).ravel()
+        return net >= select[2] if select[2] > 0 else net <= select[2]
     column, value = select
-    return c.neurons[column].astype(str).isin(value if isinstance(value, tuple) else (value,)).to_numpy()
+    return c.neurons[column].astype(str).isin([str(v) for v in (value if isinstance(value, tuple) else (value,))]).to_numpy()
 
 
 _TABLED: dict[type, type] = {}
@@ -308,7 +232,7 @@ class Bench:
 
     def select(self, select: tuple) -> np.ndarray:
         if select not in self._cells:
-            self._cells[select] = cells(self.g, select)
+            self._cells[select] = cells(self.g, select, lambda: anatomy(self))
         return self._cells[select]
 
     def rules(self, p: lif.Params) -> dict[str, np.ndarray]:
@@ -1037,7 +961,6 @@ def diagnose(bench: Bench, model: Model, reading: tuple[Reading, pd.DataFrame] |
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", default="reference", choices=sorted([*MODELS, *BUILT]))
     ap.add_argument("--arm", nargs="+", help="knobless models of these `matched.spec` arms instead")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--seed0", type=int, default=0, help="the first seed; a verification starts past a fit's")
@@ -1068,30 +991,27 @@ def main() -> None:
         for name, ok in got["checks"].items():
             print(f"   {'holds' if ok else 'MISS '} {name}")
         return
-    for model in [Model(arm, arm) for arm in a.arm] if a.arm else [MODELS.get(a.model, Model(a.model))]:
-        if a.base:
-            model = dataclasses.replace(model, arm=a.base)
-        with Bench(c, model.arm, a.seeds, a.seed0) as bench:
-            model = BUILT[a.model](bench) if not a.arm and a.model in BUILT else model
-            model = dataclasses.replace(model, arm=bench.arm)
+    for chosen in [Model(arm, arm) for arm in a.arm] if a.arm else [None]:
+        with Bench(c, a.base or (model_file.arm() if chosen is None else chosen.arm), a.seeds, a.seed0) as bench:
+            chosen = current(bench) if chosen is None else dataclasses.replace(chosen, arm=bench.arm)
             if a.x:
-                model = model.at(np.array([float(v) for v in a.x.split(",")]))
-            start = diagnose(bench, model)
+                chosen = chosen.at(np.array([float(v) for v in a.x.split(",")]))
+            start = diagnose(bench, chosen)
             if a.olfaction:
-                model = olfaction(model)
-                start = read_olfaction(bench, model)
-                report(model, *start, {})
-                lobe = set(range(len(model.knobs) - 7, len(model.knobs)))  # `olfaction`'s seven
-                best, *reading = fit(bench, model, start, a.olfaction, read_olfaction, lobe)
+                chosen = olfaction(chosen)
+                start = read_olfaction(bench, chosen)
+                report(chosen, *start, {})
+                lobe = set(range(len(chosen.knobs) - 7, len(chosen.knobs)))  # `olfaction`'s seven
+                best, *reading = fit(bench, chosen, start, a.olfaction, read_olfaction, lobe)
                 report(best, *reading, {})
-                diagnose(bench, best)  # the whole model at the lobe's fit
+                diagnose(bench, best)  # the whole chosen at the lobe's fit
                 return
-            if a.probe and model.knobs:
-                diagnose(bench, model, start, probe(bench, model, start[1]))
-            if a.fit and model.knobs:
+            if a.probe and chosen.knobs:
+                diagnose(bench, chosen, start, probe(bench, chosen, start[1]))
+            if a.fit and chosen.knobs:
                 held = {int(i) for i in a.freeze.split(",") if i}
-                free = {i for i in range(len(model.knobs)) if i not in held} if held else None
-                best, *reading = fit(bench, model, start, a.fit, free=free, scale=a.step)
+                free = {i for i in range(len(chosen.knobs)) if i not in held} if held else None
+                best, *reading = fit(bench, chosen, start, a.fit, free=free, scale=a.step)
                 diagnose(bench, best, tuple(reading))
 
 

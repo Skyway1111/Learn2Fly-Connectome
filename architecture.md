@@ -3,23 +3,23 @@
 ```text
 data/ (connectome, digitized recordings)
   -> core/connectome.py   the traced graph as a signed CSR, cached as csr-1.npz
-  -> core/lif.py          per-family cell and synapse tables, stimuli, the CPU reference kernel
+  -> model.py             every model number and choice: tables, graph edits, knobs, boundary
+  -> core/lif.py          the tables applied per cell, stimuli, the CPU reference kernel
   -> core/session.py      replicate brains that carry state across experiences; forks
   -> core/gpu.py + cuda/  the batched kernel; core/inputs.py draws its input on the device
   -> validation/          the model (solver, joint) and its reads against the papers
-  -> check.py             the quick read
+  -> check.py             fast (under 10 s) and full checks against data and physiology
 ```
 
 ## Where to change what
 
 | To change | Edit |
 |---|---|
-| The current model's fitted values | `learn2fly/current.json` |
-| Cell families: rest, threshold, reset, membrane constant, input resistance | `lif.FAMILIES`, `lif.R_IN`, `lif.R_X_N` |
-| Synapse routes, decays, GABA-B, release resources | `lif.ROUTES`, `lif.TAU_S`, `lif.GABA_B`, `lif.DEPRESSION` |
-| Spontaneous sensory rates | `lif.SPONTANEOUS` |
-| The feeding model's knobs and mechanisms | `validation/solver.py` (`feeding_scoped`), `validation/joint.py` (`model`, `Boundary`, `Wiring`) |
-| An arm of the graph (scaled edges, relays, excitation) | `validation/matched.py` (`spec`'s `@` options) |
+| Any model number or choice: cell families, resistances, routes, decays, release, spontaneous rates, the graph's edits, the knobs and their values, the boundary | `learn2fly/model.py` |
+| What a knob field does to a cell (threshold, drive, efficacy, ...) | `solver.FIELDS`, `Bench.build` |
+| A new cell-group selector for knobs | `solver.cells` |
+| A new graph edit for `model.ARM` | `matched.spec` |
+| The boundary's mechanisms (modulation, peptide routes) | `joint.Wiring` |
 | The reflex trials and their bounds | `validation/reflexes.py` (`trials`, `CHECKS`) |
 | The PER readout and its likelihood | `joint.Population`, `joint.evaluate` |
 | The neuron update or spike delivery | `core/cuda/kernel.cu` (`lane`), and `lif._kernel` for the CPU |

@@ -37,6 +37,7 @@ import torch
 from scipy import optimize, special, stats
 
 from learn2fly import DATA
+from learn2fly import model as model_file
 from learn2fly.core import lif, parallel, session
 from learn2fly.validation import heldout, matched, reflexes, solver
 
@@ -59,9 +60,6 @@ TABLE_9A = {("50 mM", "Gr66a"): ((26, 30), (3, 30)), ("1 M", "Gr66a"): ((30, 30)
             ("50 mM", "Ir94e"): ((24, 26), (3, 26)), ("1 M", "Ir94e"): ((25, 26), (20, 26))}  # fmt: skip
 LIGHT = (1.8, 8.9, 17.8, 153.0)  # uW/mm2, Fig 4; 153 the standard activation
 PRESENT_MS, GAP_MS = 600.0, 1000.0  # a presentation and the interval after it
-# The feeding-scoped arm with every GABA synapse onto the sweet terminals on their slow route.
-ARM = ("ref@excite=GNG642+GNG643@damp=.*\\d+m:0.5@relay=40@scalei=GNG592|GNG147>.*:2"
-       "@scale=AN08B113>AN08B113:0.75@presyn=1:563")
 TYPES = {"Zorro": "GNG215", "Clavicle": "ANXXX462a", "G2N-1": "GNG232", "Rattle": "GNG132", "Usnea": "GNG175",
          "FMIn": "GNG197", "Phantom": "GNG229", "Bract": ("DNge173", "DNge174"), "Fdg": "GNG588",
          "Roundup": "GNG108", "MN9": "MN9", "Cleaver": "GNG528", "Fudog": "DNg67"}  # fmt: skip
@@ -71,7 +69,7 @@ TYPES = {"Zorro": "GNG215", "Clavicle": "ANXXX462a", "G2N-1": "GNG232", "Rattle"
 # A rate is the water cells' total while stimulated; 0 leaves their background, a zero evoked increment.
 ENCODING = {"tip": {"water": 12.0, "50 mM": 12.0, "100 mM": 12.0, "1 M": 0.0},  # Cameron 2010, L-type tips
             "base": {"water": 37.0, "50 mM": 26.0, "100 mM": 23.0, "1 M": 0.0}}  # Dweck and Carlson 2023 base, wild type less ppk28; 3 mM as water  # fmt: skip
-ARMS = {"water": "none", "encoding": "tip", "shared": False, "beta_min": 0.3}  # set per study by main
+ARMS = {"shared": False, "beta_min": 0.3}  # the readout's arms, set per study by main
 # The development relays' calcium (Shiu, Sterne 2022 Fig 3): 1 M sucrose or
 # water on the labellum over frames 20 to 25 of 1.2 s, areas of dF/F less frames 9 to 18. The model's
 # rates through an assumed GCaMP6s kernel, sampled on the same frames; one gain shared by the types.
@@ -120,23 +118,23 @@ RESID_HZ, RESID_MAX, W_RESID = 1.0, 0.25, 1000.0
 
 @dataclasses.dataclass
 class Boundary:
-    """The boundary, state and mechanism parameters, read with the model's knobs."""
+    """The boundary, state and mechanism parameters (model.BOUNDARY), read with the model's knobs."""
 
-    r50: float = 75.0  # commanded sugar Hz for 50 mM, 100 mM and 1 M
-    r100: float = 110.0
-    r1m: float = 150.0
-    s24: float = 0.5  # hunger state levels, fed 0
-    s48: float = 1.0
-    a_grn: float = 0.5  # efficacy per unit state at the sugar receptors and at G2N-1 and Clavicle
-    a_g2: float = 0.5
-    touch: float = 0.0  # Hz: the bristles' rate while a presentation touches the labellum
-    peptide: float = 0.0  # Usnea's slow excitatory route, per synapse of its fast weight
-    da_cholinergic: float = 0.0  # modulation: slow weight per territory synapse, by group
-    da_inhibitory: float = 0.0
-    se_cholinergic: float = 0.0
-    se_inhibitory: float = 0.0
-    oa_cholinergic: float = 0.0
-    oa_inhibitory: float = 0.0
+    r50: float  # commanded sugar Hz for 50 mM, 100 mM and 1 M
+    r100: float
+    r1m: float
+    s24: float  # hunger state levels, fed 0
+    s48: float
+    a_grn: float  # efficacy per unit state at the sugar receptors and at G2N-1 and Clavicle
+    a_g2: float
+    touch: float  # Hz: the bristles' rate while a presentation touches the labellum
+    peptide: float  # Usnea's slow excitatory route, per synapse of its fast weight
+    da_cholinergic: float  # modulation: slow weight per territory synapse, by group
+    da_inhibitory: float
+    se_cholinergic: float
+    se_inhibitory: float
+    oa_cholinergic: float
+    oa_inhibitory: float
 
 
 @dataclasses.dataclass
@@ -209,15 +207,7 @@ def cells(g, name: str) -> np.ndarray:
     return g.select(list(t) if isinstance(t, tuple) else [t])
 
 
-def receptors(g) -> tuple[np.ndarray, np.ndarray]:
-    """The arm's sugar and water cells among LB3."""
-    lb3 = g.select(reflexes.SUGAR)
-    if ARMS["water"] == "none":
-        return lb3, lb3[:0]
-    mod = pd.read_parquet(f"{DATA}/malecns-v1.0/grn-modality.parquet")
-    ids = set(mod.bodyId[mod.type == "LB3a"] if ARMS["water"] == "lb3a" else mod.bodyId[mod.modality == "water"])
-    water = lb3[g.neurons.bodyId.iloc[lb3].isin(ids).to_numpy()]
-    return np.setdiff1d(lb3, water), water
+receptors = solver.receptors  # the sugar and water cells among LB3 under model.WATER
 
 
 def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple = (), water: tuple = ()) -> tuple[tuple, list[tuple[float, float]]]:
@@ -537,7 +527,7 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
     for (state, _), (g, p) in zip(states, built, strict=True):
         pools = {k: g.select(list(v)) for k, v in POOLS.items()}
         motor = {t: g.select([t]) for t in sorted(set(g.neurons.type.dropna()[g.neurons.type.dropna().str.match(MOTOR)]))}
-        (sugar, water), touch, wr = receptors(g), (g.select(list(CONTACT)), b.touch), ENCODING[ARMS["encoding"]]
+        (sugar, water), touch, wr = receptors(g), (g.select(list(CONTACT)), b.touch), ENCODING[model_file.ENCODING]
         bitter, ir94e = g.select(reflexes.BITTER), g.select(list(heldout.load().query("assay == 'ir94e'").types.iloc[0]))
         # the cells a read takes spike times from; the rest come back as counts
         record = np.unique(np.concatenate([*pools.values(), *motor.values(), *(cells(g, t) for t in TYPES), *(cells(g, t) for t in obs)]))
@@ -702,28 +692,8 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
 
 
 def model(bench: solver.Bench) -> solver.Model:
-    """`feeding-scoped` with native adaptation on the stabilizer scope, the hunger efficacies, and
-    resting drive on the extension pools' other inhibitors (5 or more net synapses onto MN9 and MN4,
-    under the 20 onto MN9 its own premotor group takes) and on MN4: Phantom, GABAergic, extends the
-    proboscis, which needs an inhibitor of extension active at rest (Shiu 2022's disinhibition)."""
-    m = solver.BUILT["feeding-scoped"](bench)
-    sweet = ("type", tuple(reflexes.SUGAR))
-    if ARMS["water"] != "none":  # sugar physiology on the sugar cells; the water cells keep LB3's arm defaults
-        sweet = ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[receptors(bench.g)[0]]))
-        m = dataclasses.replace(m, knobs=tuple(dataclasses.replace(k, select=sweet) if k.select == ("type", tuple(reflexes.SUGAR)) else k for k in m.knobs))
-    scope = ("bodyId", tuple(str(i) for i in json.load(open(SCOPE))["scope"]))
-    a, g = solver.anatomy(bench), bench.g
-    onto, onto9 = (np.asarray(a[:, g.select(list(t))].sum(1)).ravel() for t in ((*POOLS["rostrum"], *POOLS["haustellum"]), reflexes.MN9))
-    other = np.flatnonzero((onto <= -5) & (onto9 > -20) & ~g.neurons.superclass.astype(str).str.contains("sensory").to_numpy())
-    return dataclasses.replace(m, name="joint", knobs=(
-        *m.knobs,
-        solver.Knob(f"extension inhibitor drive ({other.size})", "drive", ("bodyId", tuple(str(i) for i in g.neurons.bodyId.iloc[other])), 0.0, (0.0, 30.0)),
-        solver.Knob("MN4 drive", "drive", ("type", POOLS["haustellum"]), 0.0, (0.0, 40.0)),
-        solver.Knob("adaptation, stabilizer scope", "adaptation", scope, 0.01, (0.0, 0.05)),
-        solver.Knob("sugar receptor efficacy", "efficacy", sweet, 1.0, (0.2, 4.0)),
-        solver.Knob("G2N-1 and Clavicle efficacy", "efficacy", ("type", ("GNG232", "ANXXX462a")), 1.0, (0.2, 4.0)),
-        # Chu 2014's GABA-B on the sweet terminals, at the arm's @presyn routing (every GABA synapse slow)
-        solver.Knob("sweet terminal GABA-B", "presynaptic", sweet, 1.0, (0.05, 5.0))))
+    """The model in learn2fly/model.py."""
+    return solver.current(bench)
 
 
 # The fit: every knob, boundary and mechanism parameter at once (Matthew, 2026-11-04), scored on
@@ -735,25 +705,21 @@ W_SOLVER, W_LATE, LATE_HZ, HOT_HZ = 50.0, 5.0, 20.0, 100.0  # HOT_HZ: an unforce
 # (sugar_mn9, required, ir94e); the held-out screen and grooming calls; Shiu's model's aggregates.
 UNSCORED = ("gate.bitter_margin", "gate.weak_mn9", "gate.dose_margin", "gate.sugar_mn9")
 SCORED_KINDS = ("stability", "gate", "lobe", "rest")
-HUNGER = ("sugar receptor efficacy", "G2N-1 and Clavicle efficacy")  # set by the state, not sampled
+HUNGER = model_file.HUNGER  # set by the state, not sampled
 PLAUSIBLE = ("persist", "blank excess", "hot", "silencing penalty", "blank PER", "ignited", "ignited anywhere")
-SPACE = {  # name: (low, high, log)
-    "r50": (55.0, 100.0, False), "d100": (0.0, 60.0, False), "d1m": (0.0, 150.0, False), "s24": (0.0, 1.0, False),
-    "a_grn": (0.0, 3.0, False), "a_g2": (0.0, 3.0, False), "touch": (0.0, 100.0, False),
-    "peptide": (0.0, 0.5, False), **{f"{t}_{g}": (-0.3, 0.3, False) for t in SHORT.values() for g in GROUPS},
-}
+SPACE = {k: (lo, hi, False) for k, (_, lo, hi) in model_file.BOUNDARY.items()}  # name: (low, high, log)
 
 
 def boundary_defaults() -> dict[str, float]:
-    """The sampled boundary's starting values, by SPACE name."""
-    return {k: v for k, v in dataclasses.asdict(Boundary()).items() if k in SPACE} | {"d100": 35.0, "d1m": 40.0}
+    """The sampled boundary's values in learn2fly/model.py, by SPACE name."""
+    return {k: v for k, (v, _, _) in model_file.BOUNDARY.items()}
 
 
 def boundary(v: dict) -> Boundary:
     v = dict(v)
     v["r100"] = v["r50"] + v.pop("d100")
     v["r1m"] = v["r100"] + v.pop("d1m")
-    return Boundary(**v)
+    return Boundary(**{"s48": 1.0} | v)
 
 
 def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seeds: list[int], wiring: Wiring) -> dict:
@@ -787,16 +753,17 @@ def main() -> int:
     ap.add_argument("--start", help="STUDY:TRIAL whose params start the search, missing ones at their defaults")
     ap.add_argument("--x0", default="{}", help="JSON overrides on the start")
     ap.add_argument("--sigma0", type=float, help="CMA-ES initial step on the normalized space")
-    ap.add_argument("--water", choices=("none", "lb3a", "fingerprint"), default="none")
-    ap.add_argument("--encoding", choices=tuple(ENCODING), default="tip")
+    ap.add_argument("--water", choices=("none", "lb3a", "fingerprint"), default=model_file.WATER)
+    ap.add_argument("--encoding", choices=tuple(ENCODING), default=model_file.ENCODING)
     ap.add_argument("--readout", choices=("independent", "shared"), default="independent")
     ap.add_argument("--beta-min", type=float, default=0.3)
     a = ap.parse_args()
-    ARMS.update(water=a.water, encoding=a.encoding, shared=a.readout == "shared", beta_min=a.beta_min)
+    model_file.WATER, model_file.ENCODING = a.water, a.encoding
+    ARMS.update(shared=a.readout == "shared", beta_min=a.beta_min)
     from learn2fly.core import connectome  # noqa: PLC0415
 
     seeds = list(range(a.seed0, a.seed0 + a.seeds))
-    with solver.Bench(connectome.load(), ARM, a.seeds, a.seed0) as bench:
+    with solver.Bench(connectome.load(), model_file.arm(), a.seeds, a.seed0) as bench:
         m = dataclasses.replace(model(bench), arm=bench.arm)
         wiring = Wiring.of(bench.g)
         free = [k for k in m.knobs if k.name not in HUNGER]
@@ -810,9 +777,10 @@ def main() -> int:
         study = optuna.create_study(study_name=a.study, storage=f"sqlite:///{DATA}/solver/{a.study}.db", load_if_exists=True, sampler=sampler)
         if not study.trials:
             study.enqueue_trial(x0)
-        if study.user_attrs.get("arms", ARMS) != ARMS:  # one study, one frozen arm
+        arms = ARMS | {"water": a.water, "encoding": a.encoding}
+        if study.user_attrs.get("arms", arms) != arms:  # one study, one frozen arm
             raise SystemExit(f"study {a.study} was run under {study.user_attrs['arms']}")
-        study.set_user_attr("arms", ARMS)
+        study.set_user_attr("arms", arms)
 
         def objective(trial) -> float:
             x = np.array([1.0 if k.name in HUNGER else trial.suggest_float(k.name, *k.limits()) for k in m.knobs])

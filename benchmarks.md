@@ -6,7 +6,8 @@ measurements are in git history.
 | What | Time |
 |---|---|
 | `check --watch`, save to report | 4.7 s |
-| `check`, cold process | 8.5 s (2.2 s of it importing torch) |
+| `check`, cold process, 1 seed | 8.0 s (4.6 s to ready) |
+| `check --full`, 2 seeds: fast rows, PER, calcium, loom, propagation | 95 s |
 | `check --kernel`, f64 GPU vs CPU on 5,000 cells | 3.5 s (a kernel rebuild adds about 40 s) |
 | A joint read: 7,297 brain-seconds over 55 launches of 34 runs | 63.9 s, 54.1 s of it in the kernel; 173 s on 2026-11-05's morning code |
 | Kernel, joint workload (whole brain, 34 runs, 6.2 s under sugar) | 7.1 ms per brain-second |

@@ -108,13 +108,7 @@ INADA_E_I_MV = -109.3
 KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-i` sweeps
 # Inada 2017 Fig 2C's firing thresholds, mV uncorrected, ex vivo at his -60 mV hold, current
 # steps, n 15, 10, 8. Turner 2008 in vivo reads -36.3 from -58 mV with no class split.
-INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
-# A KC frame is one study's hold under its thresholds: `inada` the declared
-# candidate, `mixed` the reference arm, his hold at Chen 2026's `lif._KC` thresholds.
-FRAMES: dict[str, Mapping[str, float] | None] = {
-    "inada": INADA_TH, "mixed": None, "native": None,
-}
-FRAME = "inada"
+from learn2fly.model import FRAME, FRAMES, INADA_TH  # noqa: E402, F401 - model.py
 
 
 @contextlib.contextmanager

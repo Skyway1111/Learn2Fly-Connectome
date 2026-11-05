@@ -543,13 +543,7 @@ def cued_edges(circ: conditioning.Circuit) -> np.ndarray:
 
 FROZEN_GAINS = {"eta_a": 3.15117e-5, "eta_e": 0.0836971}
 FIT_START = plasticity.W_START  # the silent fits' start (audit item 5)
-TONIC = {
-    "kc_hz": 0.1,
-    "dan_hz": 0.888657,
-    "kc_source": "Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV",
-    "dan_source": "Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py",
-    "assumption": "gamma1pedc rate applied per cell to every tiling DAN, including PAM",
-}
+from learn2fly.model import TONIC  # noqa: E402, F401 - model.py
 BOUNDARY: dict | None = None  # None keeps the forced reference; constants name the membrane drive
 NORMALIZE_REST = False
 REST_FILE = "data/learning-rest.json"

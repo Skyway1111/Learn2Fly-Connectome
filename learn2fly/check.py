@@ -1,83 +1,283 @@
-"""The quick read: the current model against the fast empirical rows, in seconds.
+"""Check the model in learn2fly/model.py against the data and against physiology.
 
-    python -m learn2fly.check                read once
-    python -m learn2fly.check --watch        read again whenever a source file is saved
-    python -m learn2fly.check --full         add the joint PER likelihood (about a minute)
-    python -m learn2fly.check --at joint-4a:0   a fit's trial instead of current.json
-    python -m learn2fly.check --kernel       the GPU kernel against the CPU one, after a kernel edit
+    python -m learn2fly.check                 fast, under 10 s: anything immediately wrong
+    python -m learn2fly.check --full          every empirical evaluation and impossible value; prints each failure
+    python -m learn2fly.check --watch         the fast check on every save
+    python -m learn2fly.check --kernel        the GPU kernel against the CPU one, after a kernel edit
+    python -m learn2fly.check --adopt S:T     write a fit's trial (study S, trial T) into model.py
+    python -m learn2fly.check --at S:T        check a fit's trial instead of model.py's values
 
-The current model is `joint.model` at the values in learn2fly/current.json. The rows are
-`solver.read`'s: the reflex gate, Shiu 2024's held-out calls, the silenced relays and the
-recorded rests, each against its source.
+The fast check reads the configuration (knobs inside their bounds, a finite rule table), the brain
+at rest (ignition, cells at impossible rates) and the fast empirical rows: the reflexes, Shiu
+2024's held-out calls, the silenced relays, the recorded rests and the antennal lobe. The full
+check adds the PER likelihood with every condition the model misses (Shiu, Sterne 2022; Shiu
+2024 Table 9A), the relays' calcium, the readout's plausibility, the looming giant fiber (Ache
+2019) and causal propagation with picrotoxin (Franconville 2018). Exit 1 when anything fails.
 """
 
-# ruff: noqa: T201 - the report
+# ruff: noqa: T201, PLC0415 - the report; the heavy imports wait for a read
 
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib
-import json
+import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CURRENT = ROOT / "current.json"
+MODEL = ROOT / "model.py"
 WATCHED = ("*.py", "*.cu", "*.cuh", "*.h", "*.cpp", "*.json")
+HOT_HZ = 100.0  # an unforced cell at rest above this is implausible
+SATURATED_HZ = 400.0  # near 1 / refractory: a cell firing every refractory period
+P_MISS = 0.01  # a PER condition whose count is this unlikely under the model is a miss
+Z_MISS = 2.0  # a calcium area this many sd from the data is a miss
 
 
-def values(at: str | None) -> dict[str, float]:
-    if not at:
-        return json.loads(CURRENT.read_text())
-    import optuna  # noqa: PLC0415
+def canonical(name: str) -> str:
+    """A knob's name without the cell count older fits appended, e.g. 'MN9 drive (2)'."""
+    return re.sub(r" \(\d+\)$", "", name)
 
-    from learn2fly import DATA  # noqa: PLC0415
+
+def trial(at: str) -> dict[str, float]:
+    import optuna
+
+    from learn2fly import DATA
 
     name, num = at.split(":")
-    return optuna.load_study(study_name=name, storage=f"sqlite:///{DATA}/solver/{name}.db").trials[int(num)].params
+    params = optuna.load_study(study_name=name, storage=f"sqlite:///{DATA}/solver/{name}.db").trials[int(num)].params
+    return {canonical(k): v for k, v in params.items()}
 
 
-def read(a: argparse.Namespace) -> int:
+class Problems:
+    """Every failure the check finds, printed as it lands and counted for the exit code."""
+
+    def __init__(self) -> None:
+        self.n = 0
+
+    def section(self, name: str, misses: list[str], total: int | None = None) -> None:
+        self.n += len(misses)
+        held = "" if total is None else f" {total - len(misses)}/{total}"
+        print(f"{name:12s}{held}{'  ok' if not misses else ''}")
+        for m in misses:
+            print(f"    {m}")
+
+
+def configuration(bench, m, problems: Problems) -> None:  # noqa: ANN001
+    """Knobs inside their bounds and every rule finite: a config error, before any run."""
+    import numpy as np
+
+    out = [f"{k.name} = {k.value:g} outside {k.limits()}" for k in m.knobs
+           if not k.limits()[0] <= k.value <= k.limits()[1]]  # fmt: skip
+    g, _ = bench.build(m)
+    for name, col in zip(g.rule_names, g.rule_values.T, strict=True):
+        if not np.isfinite(col).all():
+            out.append(f"rule {name}: {int((~np.isfinite(col)).sum())} cells not finite")
+    problems.section("config", out, len(m.knobs))
+
+
+def rest(bench, reading, problems: Problems) -> None:  # noqa: ANN001
+    """The brain at rest: no unforced cell near its refractory limit or implausibly fast."""
+
+    if reading.rest_hz is None:
+        problems.section("rest state", [f"no rest read: {reading.failure}"])
+        return
+    hz = reading.rest_hz[bench.free]
+    types = bench.g.neurons.type.fillna("untyped").to_numpy()[bench.free]
+    out = []
+    for label, cut in (("saturated", SATURATED_HZ), ("above 100 Hz", HOT_HZ)):
+        hit = hz >= cut
+        if hit.any():
+            names = ", ".join(f"{t} {r:.0f} Hz" for t, r in sorted(zip(types[hit], hz[hit]), key=lambda x: -x[1])[:8])
+            out.append(f"{int(hit.sum())} cells {label} at rest: {names}")
+            break
+    print(f"{'rest state':12s} unforced mean {hz.mean():.2f} Hz, {int((hz > 0).sum())} of {hz.size} cells firing")
+    problems.section("", out)
+
+
+def empirical(table, reading, problems: Problems) -> None:  # noqa: ANN001
+    """solver.read's rows: misses with their intervals, the held-out aggregates, wrong calls."""
+    if reading.failure:
+        problems.section("stability", [reading.failure])
+    for kind, rows in table.groupby("kind", sort=False):
+        if kind in ("knob", "stability"):
+            continue
+        miss = rows[~rows.holds.astype(bool)]
+        if kind == "call":
+            calls = reading.calls
+            wrong = calls[(calls.predicted != calls.expected) | calls.ignited].drop_duplicates("condition")
+            out = [f"{'missed' if e else 'false'}: {', '.join(wrong.condition[wrong.expected == e])}"
+                   for e in (True, False) if (wrong.expected == e).any()]  # fmt: skip
+            problems.n += len(miss)
+            print(f"{'calls':12s} {len(rows) - len(miss)}/{len(rows)}")
+            for line in out:
+                print(f"    {line}")
+            continue
+        problems.section(kind, [f"{r.key:34s} {r.value:9.3g}  outside [{r.lo:.3g}, {r.hi:.3g}]" for r in miss.itertuples()],
+                         len(rows))  # fmt: skip
+
+
+def joint_rows(out: dict, problems: Problems) -> None:
+    """The PER likelihood: every condition whose observed count is unlikely under the model, the
+    calcium areas off the data, and the readout's plausibility."""
+    import numpy as np
+    from scipy import stats
+
+    from learn2fly.validation import joint
+
+    if "failure" in out and "table" not in out:
+        problems.section("PER", [f"no likelihood: {out['failure']}"])
+        return
+    t = out["table"]
+    p = np.clip(t.predicted.to_numpy(float), 1e-6, 1 - 1e-6)
+    k, n = t.extended.to_numpy(int), t.n.to_numpy(int)
+    tail = np.minimum(stats.binom.cdf(k, n, p), stats.binom.sf(k - 1, n, p)) * 2
+    bad = t.assign(p_value=tail)[tail < P_MISS].sort_values("p_value")
+    print(f"{'PER':12s} loglik {out['loglik']:.1f}; by assay "
+          + ", ".join(f"{a} {v:.0f}" for a, v in out["per assay"].items()))  # fmt: skip
+    problems.section("", [f"{r.assay:24s} {r.condition:40s} {r.extended:3d}/{r.n:<3d} observed {r.observed:.2f}, "
+                          f"model {r.predicted:.2f} (p {r.p_value:.1g})" for r in bad.itertuples()],
+                     len(t))  # fmt: skip
+    obs, ca = joint.calcium_obs(), out["calcium"]
+    misses = []
+    for typ, (y, cov) in obs.items():
+        for i, taste in enumerate(("sugar", "water")):
+            model = ca["gain"] * ca["model"][taste][typ]
+            z = (model - y[i]) / np.sqrt(cov[i, i])
+            if abs(z) > Z_MISS:
+                misses.append(f"{typ} under {taste}: model {model:.2f}, data {y[i]:.2f} (z {z:+.1f})")
+    problems.section("calcium", misses, 2 * len(obs))
+    pl = out["plausibility"]
+    implaus = []
+    if pl["ignited"]:
+        implaus.append(f"{pl['ignited']} reads ignite on rungs flies reach ({pl['ignited anywhere']} on any rung)")
+    if pl["persist"] > 0:
+        implaus.append(f"motor pools keep firing after their stimulus (excess {pl['persist']:.2f}); "
+                       + "; ".join(pl["late conditions"][:6]))  # fmt: skip
+    if pl["blank excess"] > 0:
+        implaus.append(f"motor pools fire under no stimulus (excess {pl['blank excess']:.2f})")
+    if pl["hot"] > 0:
+        implaus.append(f"{pl['hot']:.0f} unforced cells above {joint.HOT_HZ:g} Hz in the blanks")
+    for name, frac in pl["residual"].items():
+        if frac > joint.RESID_MAX:
+            implaus.append(f"{name} keeps {frac:.0%} of its firing under GtACR1 (at most {joint.RESID_MAX:.0%})")
+    problems.section("plausible", implaus)
+
+
+def loom(g, p, problems: Problems) -> None:  # noqa: ANN001
+    """The giant fiber's voltage under looming against Ache 2019."""
+    import numpy as np
+
+    from learn2fly.vision import waveform
+
+    at = waveform.score(waveform.predict(g, p), waveform.targets()).set_index(["condition", "r_v", "observable"])
+    r2 = float(at.loc[("intact", 40, "r2"), "sim"])
+    d = at.loc[("lc4", 20, "decay_ms")]
+    z = (d.sim - d.recorded) / np.hypot(d.sim_sd, np.nan_to_num(d["sem"]))
+    out = [f"GF shape R2 {r2:.2f} at r/v 40, Ache's components reach 0.83"] if r2 < 0.83 else []
+    out += [f"LC4 decay {d.sim:.1f} ms against {d.recorded:.1f} recorded (z {z:+.1f})"] if abs(z) > Z_MISS else []
+    problems.section("loom", out, 2)
+
+
+def propagation_rows(g, p, seeds, problems: Problems) -> None:  # noqa: ANN001
+    """Franconville 2018's withheld pairs, picrotoxin and ignition against the synapse-count model."""
+    from learn2fly.validation import propagation
+
+    got = propagation.evaluate(g, p, propagation.targets(), seeds)
+    out = []
+    if got["ba"] < got["syn_ba"]:
+        out.append(f"balanced accuracy {got['ba']:.3f} under the synapse-count model's {got['syn_ba']:.3f}")
+    if got["rho"] < got["syn_rho"]:
+        out.append(f"rho {got['rho']:.3f} under the synapse-count model's {got['syn_rho']:.3f}")
+    if got["is_p_misses"]:
+        out.append(f"{got['is_p_misses']:.0f} IS-P pairs missed")
+    if got["picrotoxin_censored"]:
+        out.append(f"picrotoxin: {got['picrotoxin_censored']:.0f} recorded pairs ignite")
+    for key in ("ignite_epg", "ignite_pen2"):
+        if got[key]:
+            out.append(f"{key.split('_')[1].upper()} stimulation ignites {got[key]:.0%} of runs")
+    problems.section("propagation", out, 6)
+
+
+def run(a: argparse.Namespace) -> int:
     t0 = time.perf_counter()
-    import dataclasses  # noqa: PLC0415
+    import dataclasses
 
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from learn2fly.core import connectome  # noqa: PLC0415
-    from learn2fly.validation import joint, solver  # noqa: PLC0415
+    from learn2fly import model as model_file
+    from learn2fly.core import connectome
+    from learn2fly.validation import joint, solver
 
-    v = values(a.at)
-    with solver.Bench(connectome.load(), joint.ARM, a.seeds, a.seed0) as bench:
-        m = dataclasses.replace(joint.model(bench), arm=bench.arm)
-        x = np.array([1.0 if k.name in joint.HUNGER else v.get(k.name, k.value) for k in m.knobs])
-        b = joint.boundary({k: v.get(k, d) for k, d in joint.boundary_defaults().items()})
+    values = trial(a.at) if a.at else {}
+    knobs = tuple(dataclasses.replace(k, value=values.get(k.name, k.value)) for k in model_file.KNOBS)
+    seeds = a.seeds or (2 if a.full else 1)
+    problems = Problems()
+    with solver.Bench(connectome.load(), model_file.arm(), seeds, a.seed0) as bench:
+        m = solver.Model("current", bench.arm, knobs)
+        fed = m.at(np.array([1.0 if k.name in model_file.HUNGER else k.value for k in m.knobs]))
+        b = joint.boundary({k: values.get(k, v) for k, v in joint.boundary_defaults().items()})
         wiring = joint.Wiring.of(bench.g)
-        ready = time.perf_counter()
         bench.wire = lambda g: wiring.graphs([g], b)[0]
-        reading, table = solver.read(bench, m.at(x))
-        bench.wire = None
-        quick = time.perf_counter()
-        show(table, reading)
-        print(f"\nready {ready - t0:.1f} s, read {quick - ready:.1f} s, {a.seeds} seed{'s' * (a.seeds > 1)}")
+        configuration(bench, fed, problems)
+        ready = time.perf_counter()
+        reading, table = solver.read(bench, fed)
+        rest(bench, reading, problems)
+        empirical(table, reading, problems)
+        print(f"-- fast: {time.perf_counter() - t0:.1f} s ({ready - t0:.1f} to ready), {seeds} seed{'s' * (seeds > 1)}")
         if a.full:
-            out = joint.score(bench, m, x, b, list(bench.seed_list), wiring)
-            pl = out["plausibility"]
-            print(f"\njoint: score {out['score']:.1f}, loglik {out.get('loglik', float('nan')):.1f}, ignited {pl['ignited']}, "
-                  f"{time.perf_counter() - quick:.0f} s")  # fmt: skip
-            for assay, ll in out.get("per assay", {}).items():
-                print(f"  {assay:28s} {ll:9.1f}")
+            bench.wire = None
+            joint_rows(joint.score(bench, m, m.x, b, list(bench.seed_list), wiring), problems)
+            g, p = bench.build(fed)
+            loom(g, p, problems)
+            propagation_rows(g, p, list(bench.seed_list), problems)
+            print(f"-- full: {time.perf_counter() - t0:.0f} s")
+    print(f"{problems.n} problem{'s' * (problems.n != 1)}")
+    return int(problems.n > 0)
+
+
+def adopt(at: str) -> int:
+    """Rewrite KNOBS' and BOUNDARY's values in model.py with a fit's trial, in place."""
+    values = trial(at)
+    src = MODEL.read_text(encoding="utf-8", newline="")
+    lines = src.splitlines(keepends=True)
+    edits = []  # (line, col, end_col, text)
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Knob" and len(node.args) >= 4:
+            name = node.args[0].value
+            if name in values:
+                v = node.args[3]
+                edits.append((v.lineno, v.col_offset, v.end_col_offset, repr(float(values[name]))))
+        if isinstance(node, ast.Dict) and any(isinstance(k, ast.Constant) and k.value == "r50" for k in node.keys):
+            for k, v in zip(node.keys, node.values, strict=True):
+                if k.value in values and isinstance(v, ast.Tuple):
+                    first = v.elts[0]
+                    edits.append((first.lineno, first.col_offset, first.end_col_offset, repr(float(values[k.value]))))
+    for line, col, end, text in sorted(edits, reverse=True):
+        row = lines[line - 1]
+        lines[line - 1] = row[:col] + text + row[end:]
+    MODEL.write_text("".join(lines), encoding="utf-8", newline="")  # its own line endings
+    missing = sorted(set(values) - _names())
+    print(f"model.py: {len(edits)} values from {at}" + (f"; not in the model: {', '.join(missing)}" if missing else ""))
     return 0
+
+
+def _names() -> set[str]:
+    from learn2fly import model as model_file
+
+    return {k.name for k in model_file.KNOBS} | set(model_file.BOUNDARY)
 
 
 def kernel() -> int:
     """f64 GPU against the CPU kernel, spike for spike, on the sugar receptors' 5,000-cell
     subgraph under several rule sets, a ramped stimulus and release; and both draws' rasters."""
-    import numpy as np  # noqa: PLC0415
+    import numpy as np
 
-    from learn2fly.core import connectome, gpu, inputs, lif  # noqa: PLC0415
-    from learn2fly.validation import reflexes  # noqa: PLC0415
+    from learn2fly.core import connectome, gpu, inputs, lif
+    from learn2fly.validation import reflexes
 
     t0 = time.perf_counter()
     full = connectome.load()
@@ -100,7 +300,7 @@ def kernel() -> int:
     for r in runs:  # the two devices draw one raster
         dev = [x.cpu() for x in inputs.draw(c.n, [r], r.steps, r.p.dt)]
         cpu = inputs.draw(c.n, [r], r.steps, r.p.dt, device="cpu")
-        assert all(np.array_equal(a.numpy(), b.numpy()) for a, b in zip(dev, cpu, strict=True)), "rasters differ"
+        assert all(np.array_equal(x.numpy(), y.numpy()) for x, y in zip(dev, cpu, strict=True)), "rasters differ"
     got = gpu.run_many(c, jobs, precision="f64")
     bad = 0
     for k, (j, s) in enumerate(zip(jobs, got, strict=True)):
@@ -117,32 +317,9 @@ def kernel() -> int:
     return int(bad > 0)
 
 
-def show(table, reading) -> None:  # noqa: ANN001
-    """Each kind's holding rows, its misses with their intervals, and the wrong held-out calls."""
-    if reading.failure:
-        print(f"FAILURE: {reading.failure}")
-    for kind, rows in table.groupby("kind", sort=False):
-        if kind == "call":
-            calls = reading.calls
-            wrong = calls[(calls.predicted != calls.expected) | calls.ignited].drop_duplicates("condition")
-            print(f"{'calls':10s} {len(rows) - (~rows.holds.astype(bool)).sum():3d}/{len(rows)}")
-            for label, sel in (("missed", wrong.expected), ("false", ~wrong.expected)):
-                if sel.any():
-                    print(f"    {label}: {', '.join(wrong.condition[sel])}")
-            continue
-        miss = rows[~rows.holds.astype(bool)]
-        if kind == "knob" and miss.empty:
-            continue
-        print(f"{kind:10s} {len(rows) - len(miss):3d}/{len(rows)}")
-        for r in (rows if kind == "aggregate" else miss).itertuples():
-            print(f"    {'ok  ' if r.holds else 'MISS'} {r.key:36s} {r.value:9.3g}  [{r.lo:.3g}, {r.hi:.3g}]")
-    held = table.holds.astype(bool)
-    print(f"{int(held.sum())}/{len(table)} rows hold, loss {table.violation.sum():.2f}")
-
-
 def watch(argv: list[str]) -> int:
-    """Read on every save: one worker keeps torch and the device warm and imports learn2fly fresh
-    for each read; a CUDA source change starts a new worker, since the kernel rebuilds."""
+    """The check on every save: one worker keeps torch and the device warm and imports learn2fly
+    fresh for each read; a CUDA source change starts a new worker, since the kernel rebuilds."""
     def stamps() -> dict[Path, float]:
         return {p: p.stat().st_mtime for g in WATCHED for p in ROOT.rglob(g)}
 
@@ -164,7 +341,7 @@ def watch(argv: list[str]) -> int:
                       f"{' ...' if len(changed) > 3 else ''} ===", flush=True)  # fmt: skip
                 proc.stdin.write(b"go\n")
                 proc.stdin.flush()
-            if proc.poll() is not None:  # it died: report and start another for the next save
+            if proc.poll() is not None:  # it died: report it and start another for the next save
                 print(f"worker exited ({proc.returncode})", flush=True)
                 proc = start()
             time.sleep(0.25)
@@ -174,13 +351,11 @@ def watch(argv: list[str]) -> int:
 
 
 def worker(a: argparse.Namespace) -> int:
-    """Wait for each go, then read with learn2fly imported afresh."""
-    import gc  # noqa: PLC0415
-    import traceback  # noqa: PLC0415
+    """Wait for each go, then check with learn2fly imported afresh."""
+    import gc
+    import traceback
 
-    import torch  # noqa: PLC0415
-
-    import numpy, pandas, scipy.optimize  # noqa: F401, E401, PLC0415
+    import numpy, pandas, scipy.optimize, torch  # noqa: F401, E401 - warm before the first save
 
     torch.zeros(1, device="cuda")
     while sys.stdin.readline():
@@ -189,8 +364,8 @@ def worker(a: argparse.Namespace) -> int:
         gc.collect()
         torch.cuda.empty_cache()
         try:
-            importlib.import_module("learn2fly.check").read(a)
-        except Exception:  # noqa: BLE001 - a broken edit is reported, and the next save reads again
+            importlib.import_module("learn2fly.check").run(a)
+        except Exception:  # noqa: BLE001 - a broken edit is reported, and the next save checks again
             traceback.print_exc()
         sys.stdout.flush()
     return 0
@@ -198,21 +373,24 @@ def worker(a: argparse.Namespace) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--watch", action="store_true")
-    ap.add_argument("--full", action="store_true", help="add the joint PER likelihood")
-    ap.add_argument("--at", help="STUDY:TRIAL, a fit's values instead of current.json")
-    ap.add_argument("--seeds", type=int, default=1)
-    ap.add_argument("--seed0", type=int, default=87)
+    ap.add_argument("--full", action="store_true", help="every empirical evaluation and impossible value")
+    ap.add_argument("--watch", action="store_true", help="the fast check on every save")
     ap.add_argument("--kernel", action="store_true", help="the GPU kernel against the CPU one")
+    ap.add_argument("--adopt", metavar="STUDY:TRIAL", help="write a fit's values into model.py")
+    ap.add_argument("--at", metavar="STUDY:TRIAL", help="check a fit's values instead of model.py's")
+    ap.add_argument("--seeds", type=int, help="1 for the fast check, 2 for --full by default")
+    ap.add_argument("--seed0", type=int, default=87)
     ap.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
-    if a.watch:
-        return watch([x for x in sys.argv[1:] if x != "--watch"])
+    if a.adopt:
+        return adopt(a.adopt)
     if a.kernel:
         return kernel()
+    if a.watch:
+        return watch([x for x in sys.argv[1:] if x != "--watch"])
     if a.worker:
         return worker(a)
-    return read(a)
+    return run(a)
 
 
 if __name__ == "__main__":
