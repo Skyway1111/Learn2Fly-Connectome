@@ -267,7 +267,9 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
                         groups.append(stim)
                         keys.append(("table 9A", (conc, line), wins))
         base = session.Session(g, p, seeds)
-        base.run(solver.SETTLE_MS)
+        if any(r.censored for r in base.run(solver.SETTLE_MS)):  # nothing forks from an ignited rest
+            bench.wire = None
+            return {"failure": f"ignites while settling, {state}", "seconds": time.time() - t_start}
         results = [r for launch in matched.branches(base, ms, groups) for r in launch]
         parallel.release_gpu_cache()
         plaus["ignited"] += sum(matched.ignited(r, bench.free, ms) for runs in results for r in runs)
@@ -354,6 +356,9 @@ def boundary(v: dict) -> Boundary:
 
 def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seeds: list[int], wiring: Wiring) -> dict:
     out = evaluate(bench, m, x, b, seeds, wiring)
+    if "failure" in out:  # scored worse than any read that settles
+        return out | {"score": 1e6, "loglik": np.nan, "solver": np.nan, "theta": np.nan, "width": np.nan,
+                      "per assay": {}, "heldout": {}, "plausibility": dict.fromkeys(("persist", "blank excess", "blank PER", "ignited"), np.nan)}
     fed = np.array(x, float)
     for name in HUNGER:
         fed[[k.name for k in m.knobs].index(name)] = 1.0
@@ -401,6 +406,9 @@ def main() -> int:
                 trial.set_user_attr(k, float(pl[k]))
             trial.set_user_attr("per assay", out["per assay"])
             trial.set_user_attr("heldout", out["heldout"])
+            if "failure" in out:
+                print(f"trial {trial.number}: {out['failure']}", flush=True)
+                return out["score"]
             print(f"trial {trial.number}: score {out['score']:.1f} = -loglik {-out['loglik']:.1f} + solver {out['solver']:.2f}"
                   f" + persist {pl['persist']:.1f} + blank {pl['blank excess']:.1f}; ignited {pl['ignited']}; blank PER"
                   f" {pl['blank PER']:.2f}; theta {out['theta']:.0f} width {out['width']:.1f}; {out['seconds']:.0f} s", flush=True)  # fmt: skip
