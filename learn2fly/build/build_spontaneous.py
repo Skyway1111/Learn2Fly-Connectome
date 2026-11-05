@@ -37,7 +37,7 @@ CLASSES = [
 ]  # fmt: skip
 N = 5
 # The paper's own summary of the 32 classes, which the digitizing must reproduce; the lowest
-# bar, ab5B, is one pixel on the blob (a dash's height) and reads the text's range (TRAPS.md).
+# bar, ab5B, is one pixel on the blob (a dash's height) and reads the text's range.
 MEAN_HZ, RANGE_HZ = 10.7, (0.4, 28.7)
 TEXT = {"ab5B": RANGE_HZ[0]}
 TOLERANCE_HZ = 0.4

@@ -1,8 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
-Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
-model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=fa41db7aba6314bc graph=51d07c95b117b5e1 rules=d9a662f6cd2aca86
-effective E 27.5; Hige 4H CS+ 246.173 / 244.808 pC; 13A 6.381; 19A 2.002 * 3.26766693083649
-joint coherence 27.5 27.5
-wall 35.98757560000013
-Windows peak job counter: 4.596 GiB (can include refused allocations).

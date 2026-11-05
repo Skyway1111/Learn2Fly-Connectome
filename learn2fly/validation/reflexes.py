@@ -20,7 +20,7 @@ from learn2fly.olfaction import operating
 from learn2fly.vision import encoders
 
 # The frozen model: the class defaults with nothing fitted at the network gain, the grid point
-# the gate is greenest at (research/olfaction/routes-and-atlases.md "The full graph", "At the frozen model").
+# the gate is greenest at.
 PARAMS = lif.Params(gain=lif.NETWORK_GAIN)
 
 SUGAR = ["LB3a", "LB3b", "LB3c", "LB3d"]
@@ -73,7 +73,7 @@ SECOND_ORDER = {
 }
 
 # key, label, (low, high): a check passes when low <= value <= high, and the table is the fit's
-# objective. Rates are over the unforced neurons (research/olfaction/physiology-sources.md "Baseline").
+# objective. Rates are over the unforced neurons.
 RETURN_HZ = 0.5  # quiescence is the return to within this of rest, Hz
 # The unforced network's mean rate above which the brain is ignited: twice the highest recorded
 # rest rate in `operating.TARGET_HZ`, in place of the silent-rest reads the class had before 9c.
@@ -127,8 +127,8 @@ CHECKS = [
     ("odour_net_hz", "odour: unforced network Hz during and 300 ms after",
      (-np.inf, IGNITED_HZ)),
 ]  # fmt: skip
-# Printed, not gated: whether MN9 fired through the Shiu 2022 relays (TRAPS.md), and the PN
-# and LN rest rates against the recordings (research/olfaction/physiology-sources.md "Baseline").
+# Printed, not gated: whether MN9 fired through the Shiu 2022 relays, and the PN
+# and LN rest rates against the recordings.
 MEASURED = [
     ("wall_s", "measure wall s per simulated s per candidate"),
     ("unforced_n", "unforced neurons, every rate's denominator"),
@@ -184,15 +184,15 @@ def trials(c: connectome.Connectome, p: lif.Params, seed: int) -> list[lif.Job]:
     ]
 
 
+# Bhandawat 2007's early epoch: "a 100-ms time window beginning 100 ms after odor onset", Fig. 6
+# with no baseline subtraction (PMC2838615). A best sliding window, read before 2026-11-04, is not it.
+EARLY_MS = (100.0, 200.0)
+
+
 def odour_peaks(c: connectome.Connectome, s: lif.Spikes) -> dict[str, float]:
-    """Per Bhandawat glomerulus, its PNs' peak PEAK_MS rate inside the odour, `transform`'s read."""
-    t0, t1 = operating.ODOUR_MS
-    starts = np.arange(t0, t1 - operating.PEAK_MS + 1, 10)
-    out = {}
-    for g in ODOUR_TARGETS:
-        pn = c.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"])
-        out[g] = max(s.rate(pn, t, t + operating.PEAK_MS) for t in starts)
-    return out
+    """Per Bhandawat glomerulus, its PNs' rate over the early epoch after odour onset."""
+    a, z = (operating.ODOUR_MS[0] + t for t in EARLY_MS)
+    return {g: s.rate(c.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"]), a, z) for g in ODOUR_TARGETS}
 
 
 _relays: dict[int, dict[str, np.ndarray]] = {}  # graph identity -> RELAYS selectors, built once
@@ -210,8 +210,10 @@ def relays(c: connectome.Connectome) -> dict[str, np.ndarray]:
     return _relays[id(c)]
 
 
-def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -> dict[str, float]:
-    """Every number the gate reads, from the seven trials' spikes in `trials` order."""
+def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes],
+            drive_mv: np.ndarray | None = None) -> dict[str, float]:  # fmt: skip
+    """Every number the gate reads, from the seven trials' spikes in `trials` order; `drive_mv`
+    is the loom's direct drive into the GF where the caller computed it once for its seeds."""
     mn9, gf = c.select(MN9), c.select(GF)
     unforced = np.flatnonzero(~lif.terminals(c))
     ipsi = np.array([encoders.gf(c)])
@@ -219,7 +221,7 @@ def numbers(c: connectome.Connectome, p: lif.Params, spikes: list[lif.Spikes]) -
     rest, s, sb, b, weak, lo, q, od = spikes
     sugar_mn9, weak_mn9 = s.rate(mn9, 250, 800), weak.rate(mn9, 250, 800)
     rest_net = rest.rate(unforced, 0, 500)
-    drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0])
+    drive = encoders.direct_drive_mv(c, p, encoders.stimuli(c, LOOM, p), ipsi[0]) if drive_mv is None else drive_mv
     peaks = odour_peaks(c, od)
     miss = np.array([peaks[g] - curve for g, (_, curve, _) in ODOUR_TARGETS.items()])
     spread = np.array([spread for _, _, spread in ODOUR_TARGETS.values()])

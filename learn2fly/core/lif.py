@@ -27,187 +27,39 @@ CHUNKS = 256
 # else stalls all of them. Two cores free: 0.38 s per simulated s against 0.59 with all 16.
 set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 
-# Synapses are conductances with reversal potentials; each constant's recording and the
-# reasons for it are in research/olfaction/physiology-sources.md "Conductances".
-E_E, E_I = 0.0, -60.0  # mV: nicotinic and GABA-A reversal
-# The GABA-A reversal per postsynaptic family, mV, the network's E_I elsewhere: a recorded
-# preparation's own chloride, read per neuron by `rules` so both kernels take the cell's.
-E_I_FAMILY = {
-    # Inada 2017 Fig 5D's -10 mV saturation solved at the model's APL conductance, uncorrected,
-    # -91.4 corrected; the pipette's -109.3 is the declared alternative (kc-reversal.md).
-    ("class", "Kenyon_Cell"): -78.4,
-}
-# mV: the slow GABA-B route's reversal, potassium, by calculation for the recording solutions
-# (Gouwens and Wilson 2009); no fly GABA-B reversal has been measured.
-E_K = -97.0
-G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
-# R_X_N / in_synapses is the input resistance of every family R_IN does not record: R x N is
-# near-invariant over the recorded families, the geometric mean pinned by `r_x_n` (gain-wall.md).
-R_X_N = 4294.63
-TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m until step 2's rule
-# mV of a graded cell's rectified drive per block event, a declared unit. Both kernels read it
-# at launch (`launch`'s consts, `gpu.launch`), so a block under `representation.graded` moves
-# them; a pool worker imports its own copy and takes the parent's through `parallel.run_many`.
-V_GRADED = 10.0
-# The least a run spends under SPONTANEOUS before its stimuli (`baseline_ms`), so a trial
-# begins at the network's operating point; `Spikes.t_ms` is negative during it.
-BASELINE_MS = 1000.0
-# Spontaneous rate in Hz per sensory family, (neurons column, value) -> Hz, each from a
-# recording (physiology-sources.md "Baseline"); a central neuron gets no forced rate.
-SPONTANEOUS = {
-    ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
-    ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
-    ("type", "TRN_VP2"): 37.0,  # Budelli 2019, arista hot cells at 25 C
-}
-# The rate per ORN type, Dweck and Carlson 2023 Fig 2D with Hallem's `sfr` for the four types it
-# lacks (build_spontaneous.py); a type without a row keeps the class mean above.
-SPONTANEOUS_TABLE = f"{DATA}/spontaneous.parquet"
-# The ORN synapse's two release resources: K's fast one on Kazama and Wilson 2008's own prep
-# (`operating.kazama_synapse`) with Nagel 2015's slow one; A and B Nagel's Fig 2d and Supp Fig 5.
-ORN_SYNAPSE = {
-    "K": (0.2243, 3507.5, 0.09, 629.0),
-    "A": (0.23, 1006.0, 0.09, 629.0),
-    "B": (0.23, 1006.0, 0.0073, 33247.0),
-}
-# Presynaptic depression per family, (column, value) -> (release, tau_rec ms, release2, tau_rec2),
-# `x` riding the fast route and `x2` the slow one; other families take Params' with no `x2`.
-DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["K"]}
-# The slow excitatory conductance `gs`'s decay in ms per postsynaptic family, fed by a positive
-# slow-route weight at E_E: Nagel 2015's refit tau_g for the PN (inhibition-by-receptor.md "15a").
-GS = {("class", "ALPN"): 80.0}
-TAU_GS = 80.0
-# The fast synaptic decay in ms per postsynaptic family, `ge` and `gi` alike: Nagel 2015's tau_g
-# for the PN's nicotinic current, the faster exponential of the IMI EPSC; others take Params'.
-TAU_S = {("class", "ALPN"): 9.3}
-# The GABA-A decay in ms per postsynaptic family where a source or an experiment names one; a
-# family without a row keeps its TAU_S value, so `gi` decays as `ge` does (antennal-lobe.md).
-TAU_I: dict[tuple, float] = {}
-# The share of a first ORN spike's charge the slow, curare-resistant component carries, Nagel
-# 2015 Fig 2f's curare remainder (build_nagel.py); `orn_shares` turns it into increment shares.
-ORN_SLOW_CHARGE = 0.198
-# The gain the network runs at (reflexes.PARAMS, 1/2 of 9e's physiological 0.1130) and the
-# ORN-to-PN route's own: Kazama's 6.19 mV EPSP on the PN's 9.3 ms decay (`operating.print_pins`).
-NETWORK_GAIN = 0.0565
-ORN_PN_GAIN = 0.07844
+# The model's tables live in learn2fly/model.py; lif reads them under the same names.
+from learn2fly import model as _model  # noqa: E402
+from learn2fly.model import (  # noqa: E402, F401 - re-exported: the kernels and experiments read lif.X
+    _KC, BASELINE_MS, DEPRESSION, E_E, E_I, E_I_FAMILY, E_K, ELN, FAMILIES, G_SYN, GABA_B,
+    GABA_B_ROUTES, GRADED, GS, IN_VIVO, JUNCTION_MV, NETWORK_GAIN, ORN_PN_GAIN, ORN_SLOW_CHARGE,
+    ORN_SYNAPSE, PRE_HALF, PRESYNAPTIC, R_IN, R_X_N, ROUTES, SPONTANEOUS, TAU_GB, TAU_GS, TAU_I,
+    TAU_S, THRESHOLD_ABOVE_REST, V_GRADED,
+)
+
+TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m
+SPONTANEOUS_TABLE = f"{DATA}/{_model.SPONTANEOUS_TABLE}"
 
 
 def orn_shares(tau_s: float | None = None) -> tuple[float, float]:
-    """The ORN-to-PN row of ROUTES: the fast and slow shares that put the route at ORN_PN_GAIN."""
-    # A charge share is not an increment share: on decays tau_s and GS's the slow increment b
-    # carries b GS of charge against (1 - b) tau_s, solved for ORN_SLOW_CHARGE at the PN's tau_s.
-    q, tau_gs = ORN_SLOW_CHARGE, GS[("class", "ALPN")]
-    tau_s = TAU_S[("class", "ALPN")] if tau_s is None else tau_s
-    b = q * tau_s / (q * tau_s + (1 - q) * tau_gs)
-    scale = ORN_PN_GAIN / NETWORK_GAIN
-    return scale * (1 - b), scale * b
-
-
-# The operating point per family from one study in one frame, junction potential uncorrected:
-# rest, threshold, reset (mV), tau_m (ms); None takes `Params`' (inhibition-by-receptor.md).
-JUNCTION_MV = 13.0  # mV, Gouwens and Wilson 2009's solutions; a corrected study shifts by it
-THRESHOLD_ABOVE_REST = 20.0  # mV, a family with a rest and no threshold sits this far above it
-_KC = {
-    # Chen 2026 Fig 3, ex vivo, corrected: rest, the ramp threshold and the constant of a -1 pA
-    # step, n 11, 7 and 25 per class; Groschner 2018's in vivo constants, 190 and 118, agree.
-    "a/b": (-65.0 + JUNCTION_MV, -33.0 + JUNCTION_MV, -65.0 + JUNCTION_MV, 187.0),
-    "a'/b'": (-55.0 + JUNCTION_MV, -45.0 + JUNCTION_MV, -55.0 + JUNCTION_MV, 130.0),
-    "g": (-61.0 + JUNCTION_MV, -21.0 + JUNCTION_MV, -61.0 + JUNCTION_MV, 127.0),
-}
-FAMILIES = {  # sightline-ok: 26 - the three KC classes share one row each
-    **{("type", t): _KC["a/b"] for t in ("KCab-c", "KCab-m", "KCab-p", "KCab-s")},
-    **{("type", t): _KC["a'/b'"] for t in ("KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m")},
-    **{("type", t): _KC["g"] for t in ("KCg-d", "KCg-m", "KCg-s1", "KCg-s2", "KCg-s3", "KCg-s4")},
-    # Gouwens and Wilson 2009, in vivo, corrected: rest under ORN input -57.8 +- 1.5 (n 12), the
-    # assumed threshold -40, Table 1's median R_m C_m 21.6 ms (inhibition-by-receptor.md "15a").
-    ("class", "ALPN"): (-57.8 + JUNCTION_MV, -40.0 + JUNCTION_MV, -57.8 + JUNCTION_MV, 21.6),
-    # Wilson and Laurent 2005, in vivo, uncorrected: held at -55 to -60 to match the
-    # cell-attached rate, threshold -39 +- 1, n 10.
-    ("class", "ALLN"): (-57.5, -39.0, -57.5, None),
-    # Hafez 2023, ex vivo, corrected (13 mV stated): rest -56.7 +- 2.0, tau 16.06 +- 2.3, n 5.
-    ("type", "MBON14"): (-56.7 + JUNCTION_MV, None, -56.7 + JUNCTION_MV, 16.06),
-    # Currier 2020 Table 1, in vivo, uncorrected: rest -29.4 +- 1.5, n 4.
-    ("type", "EPG"): (-29.4, None, -29.4, None),
-    # constants alone: Moreno-Sanchez 2024's passive fit of the GF, R_m 2,299 Ohm cm2 x C_m
-    # 0.7 uF/cm2; Cuntz 2013 Table 3, HS, n 14.
-    ("type", "DNp01"): (None, None, None, 1.6),
-    **{("type", t): (None, None, None, 4.9) for t in ("HSE", "HSN", "HSS")},
-}
-# The FAMILIES rows recorded in vivo under the spontaneous sensory drive: the rest is an output
-# of that drive, so the leak is the rest minus the drive's steady depolarisation (`depolarisation`).
-IN_VIVO = {("class", "ALPN"), ("class", "ALLN"), ("type", "EPG")}
-# Graded cells: no threshold, one factor event per delay block.
-GRADED = {("type", "APL"): 1.0}
-# Recorded somatic input resistance in MOhm per family with its MaleCNS selector: read as its
-# own R and R_X_N's anchor, all calibration (gain-wall.md "The resistance rule's anchor").
-R_IN = {
-    "GF": (("type", "DNp01"), 75.0),  # Lehnert 2013, 50 to 100, no n
-    "PN DM1": (("type", "DM1_lPN"), 598.0),  # Gouwens and Wilson 2009, n 14
-    # Inada 2017 Fig 2A: 10.9, 11.5 and 9.4 GOhm over a/b, a'/b' and g, no class difference
-    # (p 0.30, n 24, 19, 33); Turner 2008 about 10 GOhm. One number for the class.
-    "KC": (("class", "Kenyon_Cell"), 10000.0),
-    "APL": (("type", "APL"), 120.0),  # Chen 2026 Fig S2B, the first whole-cell recording
-    "T4": (("type", "T4a"), 5280.0),  # Groschner 2022, +- 0.12 GOhm
-    "HS": (("type", "HSE"), 205.0),  # Cuntz 2013 Table 3, n 14
-    "E-PG": (("type", "EPG"), 2300.0),  # Currier 2020 Table 1, n 4
-    "P-EN1": (("type", "PEN_a(PEN1)"), 2520.0),  # Currier 2020, n 4
-    "P-EN2": (("type", "PEN_b(PEN2)"), 3300.0),  # Currier 2020, n 6
-    "MBON-a3": (("type", "MBON14"), 926.0),  # Hafez 2023, n 5
-    "DNp03": (("type", "DNp03"), 281.0),  # Croke 2026, n 3
-    "LN": (("class", "ALLN"), 2000.0),  # Wilson and Laurent 2005, 1 to 4 GOhm, n 7
-}
-# Effective transmission per (pre family, post family): the fraction of an edge's conductance on
-# the fast route and on the slow GABA-B one; other edges are (1, 0), a null reads its own edges.
-ELN = (("class", "ALLN"), ("nt", "acetylcholine"))  # the cholinergic antennal-lobe local neurons
-ROUTES = {
-    # KC axons carry no nicotinic receptor (Manoim 2022): no fast excitation; the anatomy stays.
-    (("class", "Kenyon_Cell"), ("class", "Kenyon_Cell")): (0.0, 0.0),
-    # eLN-to-PN is electrical (Yaksi and Wilson 2010: Cd2+ and mecamylamine leave it, shakB2 ends
-    # it, n 37); eLN-to-eLN is Huang 2010's, mechanism unstated: zero, open in routes.py.
-    (ELN, ("class", "ALPN")): (0.0, 0.0),
-    (ELN, ELN): (0.0, 0.0),
-    # The ORN synapse at its own gain, the fast component on ge and the slow one on gs (15a);
-    # ORN-to-LN edges stay (1, 0): no EPSP pins them.
-    (("class", "olfactory"), ("class", "ALPN")): orn_shares(),
-}
-# The GABA-B rows a mechanism adds to ROUTES (operating.py, 9b): the slow route's share of a
-# spike's increment per postsynaptic family, the recording's protocol through the model (9e).
-GABA_B_ROUTES = {
-    # Wilson and Laurent 2005's pulse: picrotoxin blocks 46 +- 5% of the peak, n 14; the slow
-    # component's 5.9 mV needs 0.24 nS at 563 ms, the fast's 8.2 nS at the PN's 9.3 ms.
-    (("nt", "gaba"), ("class", "ALPN")): (1 - 0.0283987, 0.0283987),
-    (("nt", "gaba"), ("class", "ALLN")): (1 - 7.40543e-05, 7.40543e-05),  # 98 +- 3%, n 6
-    # Inada 2017's light, Fig 5C: picrotoxin leaves 0.61 of APL's dip, both antagonists 0.26, n 10,
-    # solved at his -60 mV hold with the class's own reversal, E_I_FAMILY (kc-reversal.md).
-    (("nt", "gaba"), ("class", "Kenyon_Cell")): (1 - 0.00831522, 0.00831522),
-    # A forced ORN terminal has no fast route to read (Root 2008): its LN input is all slow.
-    (("nt", "gaba"), ("class", "olfactory")): (0.0, 1.0),
-}
-# The slow route's decay in ms per postsynaptic family, one exponential per recorded trace
-# (build_receptors.py); LNs, the ORN terminal and every other family take the PN's, TAU_GB.
-GABA_B = {("class", "ALPN"): 563.0, ("class", "Kenyon_Cell"): 279.6}
-TAU_GB = 563.0
-# Where gb divides release instead of shunting the membrane: ORN axon terminals carry the
-# GABA-B receptor (Root 2008), and a forced terminal's spikes are the raster's anyway.
-PRESYNAPTIC = {("class", "olfactory"): 1.0}
-# nS per unit gain of terminal gb at which release halves, x / (1 + gb / (PRE_HALF gain)): the
-# median terminal's slow conductance under the LN rest rate, Nagel 2015's division (`pre_half`).
-PRE_HALF = 9.712
+    """`model.orn_shares` at lif's tables as they stand: a context may have moved the PN's gain."""
+    alpn = ("class", "ALPN")
+    return _model.orn_shares(TAU_S[alpn] if tau_s is None else tau_s, GS[alpn], ORN_PN_GAIN,
+                             NETWORK_GAIN, ORN_SLOW_CHARGE)  # fmt: skip
 
 
 @dataclass(frozen=True)
 class Params:
     gain: float
     inh_ratio: float = 1.0  # inhibitory conductances scale by gain * inh_ratio
-    dt: float = 0.1  # ms
-    # The operating point of the families FAMILIES does not read: Shiu's rest and reset, the
-    # threshold THRESHOLD_ABOVE_REST above the rest, Shiu's membrane constant.
-    v_rest: float = -52.0  # mV
-    v_th: float = -52.0 + THRESHOLD_ABOVE_REST
-    v_reset: float = -52.0
-    tau_m: float = 20.0  # ms
-    tau_s: float = 5.0
-    refractory: float = 2.2
-    delay: float = 1.8
+    dt: float = _model.DT  # ms
+    # The operating point of the families FAMILIES does not read (model.py).
+    v_rest: float = _model.V_REST  # mV
+    v_th: float = _model.V_REST + _model.THRESHOLD_ABOVE_REST
+    v_reset: float = _model.V_REST
+    tau_m: float = _model.TAU_M  # ms
+    tau_s: float = _model.TAU_SYN
+    refractory: float = _model.REFRACTORY
+    delay: float = _model.DELAY
     # Refractory neurons hold v with the conductances decaying, and "drop" the input that lands
     # meanwhile (Brian2's `unless refractory` gate on the synaptic write) or "accumulate" it.
     refractory_input: str = "drop"
@@ -282,11 +134,23 @@ class Spikes:
     v: np.ndarray | None = None  # (probes, trial steps) mV, the probed neurons from 0 ms
     # (probes, 4, trial steps) nS: ge, gi, gs and gb beside v, a clamp current at any hold
     g: np.ndarray | None = None
+    # A run recorded for some cells: t_ms and neuron hold only `recorded`'s spikes, `counts`
+    # every cell's over `span`, the trial's [start, end) on t_ms's clock. None: every cell recorded.
+    counts: np.ndarray | None = None
+    recorded: np.ndarray | None = None
+    span: tuple[float, float] = (0.0, 0.0)
 
     def _window(self, t0: float, t1: float) -> np.ndarray:
         return (self.t_ms >= t0) & (self.t_ms < t1)
 
+    def _covered(self, sel: np.ndarray | None) -> bool:
+        return self.recorded is None or (sel is not None and bool(self.recorded[sel].all()))
+
     def count(self, sel: np.ndarray, t0: float, t1: float) -> int:
+        if not self._covered(sel):
+            if t0 > self.span[0] or t1 < self.span[1]:
+                raise ValueError("a window over unrecorded cells needs the whole trial")
+            return int(self.counts[sel].sum())
         member = np.zeros(self.n, bool)
         member[sel] = True
         return int((self._window(t0, t1) & member[self.neuron]).sum())
@@ -297,6 +161,8 @@ class Spikes:
 
     def active_fraction(self, t0: float, t1: float, sel: np.ndarray | None = None) -> float:
         """Fraction of `sel` (everyone when None) with a spike in [t0, t1)."""
+        if not self._covered(sel):
+            raise ValueError("cells outside the run's record")
         nrn = self.neuron[self._window(t0, t1)]
         if sel is None:
             return np.unique(nrn).size / self.n
@@ -306,6 +172,8 @@ class Spikes:
 
     def first(self, i: int) -> float:
         """Time in ms of neuron i's first spike, inf if it never fires."""
+        if not self._covered(np.array([i])):
+            raise ValueError("a cell outside the run's record")
         t = self.t_ms[self.neuron == i]
         return float(t.min()) if t.size else np.inf
 
@@ -332,11 +200,26 @@ def _rank(key: tuple) -> tuple[int, int]:
     return max(SPECIFICITY.index(col) if col in SPECIFICITY else -1 for col, _ in terms), len(terms)
 
 
+_equal: dict[int, dict[tuple, np.ndarray]] = {}  # neurons identity -> (column, value) -> bool column
+
+
+def _column_is(neurons: pd.DataFrame, column: str, value: object) -> np.ndarray:
+    if id(neurons) not in _equal:
+        _equal[id(neurons)] = {}
+        weakref.finalize(neurons, _equal.pop, id(neurons), None)
+    seen = _equal[id(neurons)]
+    if (column, value) not in seen:
+        hit = (neurons[column] == value).to_numpy(bool, na_value=False) if column in neurons else np.zeros(len(neurons), bool)
+        hit.setflags(write=False)
+        seen[column, value] = hit
+    return seen[column, value]
+
+
 def family(c: Connectome, key: tuple) -> np.ndarray:
     """Bool per neuron: every term of `key` holds (a column absent from the table matches none)."""
     mask = np.ones(c.n, bool)
     for column, value in _terms(key):
-        mask &= (c.neurons[column] == value).to_numpy() if column in c.neurons else False
+        mask &= _column_is(c.neurons, column, value)
     return mask
 
 
@@ -362,15 +245,26 @@ def spontaneous_rows() -> dict[tuple, float]:
     return _spontaneous_rows
 
 
+_spontaneous: dict[int, tuple[tuple, np.ndarray]] = {}  # graph identity -> (its tables, its rates)
+
+
 def spontaneous(c: Connectome) -> np.ndarray:
-    """Spontaneous rate in Hz per neuron: its type's row, else its family's, 0 for a central one."""
+    """Spontaneous rate in Hz per neuron: its type's row, else its family's, 0 for a central one.
+    Built once per graph and tables: every run's raster reads it, and the per-type rows match
+    thousands of types against every cell."""
     # A `spontaneous_hz` column on the neurons table overrides a cell's rate where it is not
     # nan: the EPSP probe's ORN, silent so its resources start full.
-    out = by_family(c, SPONTANEOUS | spontaneous_rows(), 0.0)
-    if "spontaneous_hz" in c.neurons:
-        own = c.neurons.spontaneous_hz.to_numpy(float)
-        out = np.where(np.isnan(own), out, own)
-    return out
+    key = (repr(SPONTANEOUS), id(spontaneous_rows()), id(c.neurons))
+    if id(c) not in _spontaneous or _spontaneous[id(c)][0] != key:
+        if id(c) not in _spontaneous:
+            weakref.finalize(c, _spontaneous.pop, id(c), None)
+        out = by_family(c, SPONTANEOUS | spontaneous_rows(), 0.0)
+        if "spontaneous_hz" in c.neurons:
+            own = c.neurons.spontaneous_hz.to_numpy(float)
+            out = np.where(np.isnan(own), out, own)
+        out.setflags(write=False)  # shared by every caller
+        _spontaneous[id(c)] = key, out
+    return _spontaneous[id(c)][1]
 
 
 _terminal: dict[int, np.ndarray] = {}  # graph identity -> its terminal mask, built once
@@ -379,7 +273,7 @@ _terminal: dict[int, np.ndarray] = {}  # graph identity -> its terminal mask, bu
 def terminals(c: Connectome) -> np.ndarray:
     """Bool per neuron: a cell the run forces, whose own inputs never fire it."""
     # A sensory neuron's spikes come from its receptor: every sensory superclass is a terminal
-    # at its SPONTANEOUS rate where one is recorded and silent otherwise (TRAPS.md).
+    # at its SPONTANEOUS rate where one is recorded and silent otherwise.
     if id(c) not in _terminal:
         sensory = c.neurons.get("superclass")
         mask = spontaneous(c) > 0
@@ -409,7 +303,10 @@ def steady_release(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
 
 
 def resistance(c: Connectome) -> np.ndarray:
-    """Input resistance in GOhm per neuron: R_IN's recording for its families, else R_X_N / N."""
+    """Input resistance in GOhm per neuron: R_IN's recording for its families, else R_X_N / N;
+    a graph carrying its own rule table (`rules`) reads its own."""
+    if hasattr(c, "rule_values"):
+        return rules(c, None)["r"]
     out = by_family(c, {key: mohm / 1000 for key, mohm in R_IN.values()}, np.nan)
     rule = np.isnan(out)
     out[rule] = R_X_N / np.maximum(c.in_synapses[rule], 1.0)  # a cell without inputs never matters
@@ -444,11 +341,11 @@ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
     # route, and the kernel's update settles at the leak plus R sum g (E - v); solved at v = rest.
     hz = spontaneous(c) / 1000
     x0, x20 = steady_release(c, p)
-    pre, post = c.pre, c.post
-    sel = (hz[pre] > 0) & ~c.modulatory[pre]
-    fast, slow = conductances(c, p)
-    per_ms, per_ms2 = (hz * x0)[pre[sel]], (hz * x20)[pre[sel]]  # spikes per ms times x
-    fast, slow, post = fast[sel], slow[sel], post[sel]
+    senders = np.flatnonzero((hz > 0) & ~c.modulatory)
+    sel, pre = c.out_edges(senders), np.repeat(senders, np.diff(c.ptr)[senders])
+    fast, slow = (_scaled(w[sel], p) for w in routed(c))
+    per_ms, per_ms2 = (hz * x0)[pre], (hz * x20)[pre]  # spikes per ms times x
+    post = c.post[sel]
     tau_s, tau_i = fast_decays(c, p)
     ge = np.bincount(post, np.maximum(fast, 0) * per_ms, c.n) * tau_s
     gi = np.bincount(post, np.maximum(-fast, 0) * per_ms, c.n) * tau_i
@@ -493,7 +390,11 @@ def reference_leak(c: Connectome, p: Params) -> np.ndarray:
 
 
 def operating_point(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
-    """Per neuron, leak, threshold, reset and membrane constant: FAMILIES' read or `p`'s."""
+    """Per neuron, leak, threshold, reset and membrane constant: FAMILIES' read or `p`'s, or a
+    graph's own rule table where it carries one."""
+    if hasattr(c, "rule_values"):
+        t = rules(c, p)
+        return t["v_rest"], t["v_th"], t["v_reset"], p.dt / t["dt_tau"]
     # The leak is the recorded rest for every family but IN_VIVO's, whose rest is an output of
     # the spontaneous drive; the threshold and the reset sit on the recorded rest either way.
     columns = []
@@ -554,6 +455,11 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         "ag": np.exp(-p.dt / tau_s),
         "e_i": by_family(c, E_I_FAMILY, E_I),
         "agi": np.exp(-p.dt / tau_i),
+        # spike-frequency adaptation: R x dg each spike adds to the cell's own gb (slow K+ at E_K,
+        # decaying with agb); 0 everywhere unless a model sets it
+        "adapt": np.zeros(c.n),
+        # synaptic efficacy: a factor on every event the cell transmits, its depletion unchanged
+        "gain": np.ones(c.n),
     }
 
 
@@ -630,67 +536,22 @@ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarra
     return idx, g
 
 
-SPARSE = 0.05  # a per-step probability under this draws counts then positions, else every step
-_RASTER_BYTES = 32 << 20  # random values, probabilities and mask per dense draw
-
-
-def _sparse(
-    rng: np.random.Generator, prob: np.ndarray, steps: int
-) -> tuple[np.ndarray, np.ndarray]:
-    """Each neuron's binomial spike count at distinct steps, collisions redrawn."""
-    counts = rng.binomial(steps, prob)
-    keys = np.empty(0, np.int64)
-    while (short := counts - np.bincount(keys // steps, minlength=prob.size)).sum() > 0:
-        k = np.repeat(np.arange(prob.size, dtype=np.int64), short)
-        keys = np.unique(np.concatenate((keys, k * steps + rng.integers(0, steps, short.sum()))))
-    return keys % steps, keys // steps
+class _Draw(NamedTuple):  # what `inputs.draw` reads of a run
+    stimuli: Sequence[Stimulus]
+    seed: int
+    steps: int
 
 
 def _raster(
     n: int, stimuli: Sequence[Stimulus], steps: int, dt: float, seed: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Forced spikes as a CSR over steps, plus the mask of stimulated neurons."""
-    # A constant rate takes the sparse draw (the spontaneous drive is 4,000 cells over a whole
-    # run), a per-ms array the dense one; a neuron spikes once per step, so duplicates go.
-    rng = np.random.default_rng(seed)
-    stimulated = np.zeros(n, bool)
-    step, nrn = [np.empty(0, np.int64)], [np.empty(0, np.int32)]
-    for s in stimuli:
-        if s.conductance_ns is not None:
-            continue
-        neurons = np.asarray(s.neurons, np.int32)
-        if not neurons.size:
-            continue
-        if not s.driven:
-            stimulated[neurons] = True
-        a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
-        if b <= a:  # a window outside the run draws nothing, as `drive`'s does
-            continue
-        rate = s.rate_per_step(dt)[: b - a]
-        scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
-        constant = np.ptp(rate) == 0
-        prob = rate[:1, None] * (dt / 1000) * scale[None, :]
-        if constant and prob.max() < SPARSE:
-            hit_t, hit_k = _sparse(rng, prob[0], b - a)
-        else:
-            hits = []
-            chunk = max(1, _RASTER_BYTES // (17 * neurons.size))
-            for start in range(0, b-a, chunk):
-                stop = min(start+chunk, b-a)
-                threshold = prob if constant else rate[start:stop, None] * (dt/1000) * scale[None, :]
-                times, cells = np.nonzero(rng.random((stop-start, neurons.size)) < threshold)
-                hits.append((times+start, cells))
-            hit_t, hit_k = (np.concatenate(items) for items in zip(*hits, strict=True))
-        keep = np.ones(hit_t.size, bool)
-        for cells, t0, t1 in s.cut:  # the draw is the same; the window's hits go
-            inside = (hit_t + a >= round(t0 / dt)) & (hit_t + a < round(t1 / dt))
-            keep &= ~(inside & np.isin(neurons[hit_k], cells))
-        step.append(hit_t[keep] + a)
-        nrn.append(neurons[hit_k[keep]])
-    key = np.unique(np.concatenate(step) * n + np.concatenate(nrn))
-    step, nrn = key // n, (key % n).astype(np.int32)
-    ptr = np.concatenate(([0], np.cumsum(np.bincount(step, minlength=steps))))
-    return ptr.astype(np.int64), nrn, stimulated
+    """Forced spikes as a CSR over steps, plus the mask of stimulated neurons: the GPU's own
+    streams (`inputs.draw`), drawn on the CPU."""
+    from learn2fly.core import inputs  # noqa: PLC0415 - torch's import waits for a draw
+
+    run = _Draw(tuple(stimuli), seed, steps)
+    ptr, nrn = inputs.draw(n, [run], steps, dt, device="cpu")
+    return ptr[0].numpy().astype(np.int64), nrn.numpy(), inputs.stimulated(n, [run])[:, 0]
 
 
 _routed: dict[int, tuple] = {}  # graph identity -> (the ROUTES it was built under, its weights)
@@ -705,9 +566,9 @@ def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
     key = tuple(sorted(ROUTES.items(), key=repr))
     if id(c) not in _routed or _routed[id(c)][0] != key:
         fast, slow = np.ones(c.post.size, np.float32), np.zeros(c.post.size, np.float32)
-        pre = c.pre
         for (src, dst), (on_fast, on_slow) in ROUTES.items():
-            hit = family(c, src)[pre] & family(c, dst)[c.post]
+            edges = c.out_edges(np.flatnonzero(family(c, src)))
+            hit = edges[family(c, dst)[c.post[edges]]]
             fast[hit], slow[hit] = on_fast, on_slow
         if id(c) not in _routed:
             weakref.finalize(c, _routed.pop, id(c), None)
@@ -736,7 +597,11 @@ def conductances(
         edges, factor = plastic
         fast = fast.copy()
         fast[edges] = fast[edges] * np.asarray(factor, np.float32)
-    return tuple(w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0) for w in (fast, slow))
+    return _scaled(fast, p), _scaled(slow, p)
+
+
+def _scaled(w: np.ndarray, p: Params) -> np.ndarray:
+    return w * (p.gain * G_SYN) * np.where(w < 0, p.inh_ratio, 1.0)
 
 
 class Run(NamedTuple):
@@ -753,6 +618,10 @@ class Run(NamedTuple):
     drive_g: np.ndarray | None = None  # nS, (driven cells, steps), at E_E
     # (edges, factor): a float32 efficacy on those edges' fast weight, the session's rule's
     plastic: tuple[np.ndarray, np.ndarray] | None = None
+    # The GPU's form: no host raster or drive (force_ptr None), the forced stimulus list on kernel
+    # time and the seed it is drawn from on the device (`inputs.draw`)
+    stimuli: tuple = ()
+    seed: int = 0
 
 
 @dataclass
@@ -797,6 +666,17 @@ def prepare(  # noqa: PLR0913 - a Job's fields
                np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
 
 
+def spec(  # noqa: PLR0913 - a Job's fields
+    c: Connectome, p: Params, stimuli: Sequence[Stimulus], duration_ms: float, seed: int,
+    probe: Sequence[int] = (),
+) -> Run:  # fmt: skip
+    """A job as the GPU takes it: the baseline prepended, its raster and lights left to the device."""
+    baseline = baseline_ms(c, p)
+    stimuli, total = forced(c, stimuli, duration_ms, baseline)
+    return Run(p, p.steps(total), p.steps(baseline), None, None, None, np.asarray(probe, np.int32),
+               stimuli=tuple(stimuli), seed=seed)  # fmt: skip
+
+
 def run(  # noqa: PLR0913 - the graph, its params, the trial and what to record
     c: Connectome, p: Params, duration_ms: float, *, stimuli: Sequence[Stimulus] = (),
     seed: int = 0, probe: Sequence[int] = (),
@@ -839,6 +719,9 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
     `v_graded` is this process's V_GRADED unless a pool worker carries its parent's.
     """
     p = run.p
+    if getattr(c, "edge_x", None) is not None:
+        msg = "edge_x (a fixed per-edge release factor) runs on the GPU only"
+        raise NotImplementedError(msg)
     if p.refractory_input not in ("drop", "accumulate"):
         msg = f"refractory_input must be 'drop' or 'accumulate', got {p.refractory_input!r}"
         raise ValueError(msg)
@@ -948,17 +831,15 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
     # block's end, as the modulatory input does; a negative slow weight feeds gb, a positive gs.
     for q in range(senders.size):
         i, f, f2 = senders[q], factors[q], factors2[q]
-        if modulatory[i]:
-            for e in range(ptr[i], ptr[i + 1]):
-                pending[post[e]] += w[e] * f
-            continue
         for e in range(ptr[i], ptr[i + 1]):
             j = post[e]
             if w_slow[e] < 0.0:
                 pending_b[j] -= w_slow[e] * f2
             elif w_slow[e] > 0.0:
                 pending_s[j] += w_slow[e] * f2
-            if accumulate or ref[j] == 0:
+            if modulatory[i]:
+                pending[j] += w[e] * f
+            elif accumulate or ref[j] == 0:
                 if w[e] < 0:
                     gi[j] -= w[e] * f
                 else:
@@ -1021,13 +902,17 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             v[i] = table[i, 10]  # the reset leaves ge and gi: a spike closes no receptor
             ref[i] = frozen[i]
             queue[fut, qn[fut]] = i
-            # A terminal's slow conductance scales its release probability (PRESYNAPTIC): each
-            # component carries less and depletes less, Nagel 2015's division of the rate.
-            f = 1.0 / (1.0 + gb[i] / pre_half) if table[i, 8] > 0.0 else 1.0
-            queue_x[fut, qn[fut]] = x[i] * f
-            queue_x2[fut, qn[fut]] = x2[i] * f
+            # A terminal's gb, at the field's strength, divides its release probability (PRESYNAPTIC):
+            # each component carries less and depletes less, Nagel 2015's division of the rate. Its
+            # gs multiplies the event alone, as efficacy does, so the resource stays in [0, 1].
+            f, up = 1.0, 1.0
+            if table[i, 8] > 0.0:
+                f, up = 1.0 / (1.0 + table[i, 8] * gb[i] / pre_half), 1.0 + gs[i] / pre_half
+            queue_x[fut, qn[fut]] = x[i] * f * up * table[i, 20]  # efficacy scales the event, not the depletion
+            queue_x2[fut, qn[fut]] = x2[i] * f * up * table[i, 20]
             x[i] *= 1.0 - table[i, 4] * f
             x2[i] *= 1.0 - table[i, 11] * f
+            gb[i] += table[i, 19] / table[i, 0]  # adapt over r: the spike's own slow K+ conductance
             qn[fut] += 1
             if nsp < out_step.size:
                 out_step[nsp] = t

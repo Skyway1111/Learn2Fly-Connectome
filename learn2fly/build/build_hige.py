@@ -54,7 +54,7 @@ TRIAL_PX = 3  # ticks within this many rows share a trial
 BAR_TOLERANCE = 0.10  # the scale bar's 200 ms against the pulse spacing's calibration
 CELLS_PER_DRIVER, G1PEDC_CELLS = 9, 4  # S2D's legend: n 9 per driver; the magenta markers
 # Fig 4E and 4H: spike count and EPSC charge from the same six cells, the observation map's
-# pin (transduction-audit.md). Per entry: the CS+ box, the CS- box, the y ticks bottom to top.
+# pin. Per entry: the CS+ box, the CS- box, the y ticks bottom to top.
 FIG4 = {
     "spikes": ((880, 700, 1070, 900), (1090, 700, 1280, 900), (0.0, 50.0, 100.0, 150.0)),
     "charge pC": ((1505, 700, 1750, 900), (1765, 700, 2000, 900), (0.0, 100.0, 200.0, 300.0)),

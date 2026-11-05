@@ -1,7 +1,7 @@
 """9R's M1 and M2: receptor-coupled causal induction, then a local protective or latent state."""
 
-# The record is research/learning/causal-induction.md. A rule dict with a "form" key reaches
-# this rule through `plasticity.Rule.new`; cuda/causal.cuh runs it in the kernel.
+# A rule dict with a "form" key reaches this rule through `plasticity.Rule.new`;
+# cuda/causal.cuh runs it in the kernel.
 
 # file-length-ok: the constants, the numba event loop and the rule it advances are one
 

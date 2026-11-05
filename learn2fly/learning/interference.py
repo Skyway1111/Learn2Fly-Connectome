@@ -1,8 +1,5 @@
 """Interference and selective writing on the silent background: A, B, reversal, the gate."""
 
-# The record is research/learning/interference.md, the plan
-# docs/plans/2026-09-16-interference.md.
-
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the cue seam, the protocol and the report's blocks share one home
 
@@ -34,14 +31,14 @@ SEEDS = learning.SEEDS
 OVERLAPS = (0.0, 1 / 3, 2 / 3)  # of B's cells shared with A's: 0, Hige's CS- and 2/3
 REVERSAL_MS = -1200.0  # learning.reversal_block's convention: the potentiating arm
 # Unintended KCs through the trial. Turner 2008 and Honegger 2011 put a weak responder at one
-# to two spikes on a fifth to two fifths of trials over a 1 s cue (research/learning/gate.md).
-# Step 5 ran this axis at 2.0 with no source; its record keeps that rate.
+# to two spikes on a fifth to two fifths of trials over a 1 s cue.
+# Step 5 ran this axis at 2.0 with no source.
 WEAK_HZ = 0.5
 WEAK_SWEEP = (0.5, 2.0, 5.0)  # the roadmap's declared sensitivity around it
 GROUPS = ("a_only", "shared", "b_only", "untouched")
 BRANCH_TOL = 0.05  # of A's change: how far B's may sit from its shared share of it
 # The gate's constants, all assumptions: Manoim Wolkovitz 2026 Fig 3A pins only a 2.85-fold
-# EC50 shift and fits no Boltzmann; 1.0 cannot be matched at all (the record has the reason).
+# EC50 shift and fits no Boltzmann; 1.0 cannot be matched at all.
 GATE_A, GATE_N = 0.9, 2.0
 GATE_K = 7.0  # midway between an isolated spike's calcium trace 1.0 and the cue's 13.0
 ARMS = {
@@ -226,13 +223,13 @@ def arm_rule(arm: str, *, match: bool, k_half: float = GATE_K) -> tuple[dict, fl
     return {**rule, "eta_a": rule["eta_a"] * scale, "eta_e": rule["eta_e"] * scale}, scale
 
 
-# The gate as a rule form (docs/plans/2026-09-16-gate.md): the off-target write on the one-KC
+# The gate as a rule form: the off-target write on the one-KC
 # toy, and the (gate_n, gate_k) sensitivity around the roadmap's steep gate. Both off the card.
 
 WEAK_LEAD, WEAK_READ, WEAK_DRAWS = 7000.0, 10000.0, 48
 # (gate_n, gate_k) at ceiling 1.0: the roadmap's half-point 7, the two pins' admissible band
 # below it, and its edge. Handler's -1.2 s pin fires its burst while the cued trace is still
-# zero, so a half-point near the cue's own peak refits at no gains (research/learning/gate.md).
+# zero, so a half-point near the cue's own peak refits at no gains.
 GATE_CROSS = ((8.0, 3.0), (4.0, 3.0), (12.0, 3.0), (8.0, 2.0), (8.0, 4.0), (8.0, 5.0), (8.0, 7.0))
 GATE_FORMS = {"absent": {}} | {
     f"a 1 n {n:g} k {k:g}": {"gate_a": 1.0, "gate_n": n, "gate_k": k} for n, k in GATE_CROSS
@@ -269,14 +266,14 @@ VOLTAGE_CELLS, VOLTAGE_MS, VOLTAGE_CUE_AT = 20, 1400.0, 200.0
 # no synapse, so `v - v_rest` is zero on this instrument whatever the receptor would read.
 VOLTAGE_SCOPE = (
     "voltage form: a commanded cue delivers no depolarization, so no instrument here "
-    "can decide it; its test is an odour-driven cue (research/learning/gate.md)"
+    "can decide it; its test is an odour-driven cue"
 )
 
 
 def voltage_probe(circ: conditioning.Circuit, p: Params) -> pd.DataFrame:
     """Each probed KC's membrane against rest under the commanded cue: the voltage gate's read."""
     # `conditioning.commanded` forces the cue on KC terminals and drives no synapse, so this is
-    # what a voltage gate could see on the deciding instrument (gate.md "The voltage form").
+    # what a voltage gate could see on the deciding instrument.
     cue = learning.cue_cells(circ)
     weak = np.setdiff1d(circ.kcs, cue)
     probe = np.concatenate([cue[:VOLTAGE_CELLS], weak[:VOLTAGE_CELLS]])

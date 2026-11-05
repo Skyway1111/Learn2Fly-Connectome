@@ -1,5 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-2 1000 (0, 1000) 1610 events; host/current median seconds [0.00022669999816571362, 0.0007667999998375308] exact parity
-24 1000 (20, 40) 385 events; host/current median seconds [0.00029240000003483146, 0.0017125000013038516] exact parity
-6 1200000 (0, 1200000) 5756784 events; host/current median seconds [0.22468129999833764, 0.004616700000042329] exact parity
-Windows peak job counter: 2.909 GiB (can include refused allocations).

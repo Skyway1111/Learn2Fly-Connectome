@@ -1,5 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-runs 2 steps 1000 window (0, 1000) spikes 1635 old/new seconds [0.00022749399999156595, 0.0006362259999878006] exact parity
-runs 24 steps 1000 window (20, 40) spikes 366 old/new seconds [0.0003161539999564411, 0.000662573999943561] exact parity
-runs 6 steps 1200000 window (0, 1200000) spikes 5760291 old/new seconds [0.24325556666735793, 0.005315333333176871] exact parity
-Windows peak job counter: 2.764 GiB (can include refused allocations).

@@ -20,8 +20,8 @@ D = f"{DATA}/"
 TRAINS = D + "kazama-2008/trains.parquet"  # build_trains.py
 NAGEL = D + "nagel-2015/charge.parquet"  # build_nagel.py
 OUT = D + "synapse-step11.parquet"
-# The forms, each an exact event recursion on the fast component's peak over its rested value
-# (docs/plans/2026-09-17-orn-transmission.md): the parameters in order.
+# The forms, each an exact event recursion on the fast component's peak over its rested value:
+# the parameters in order.
 S1, S2, S3, S4, S5 = 0, 1, 2, 3, 4
 FORMS = {
     "S1": (S1, ("u", "tau")),

@@ -1,8 +1,0 @@
-Limits: 8 GiB job commit, 8 GiB RAM reserve, 10 GiB GPU allocator, 2 CPU workers.
-Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
-Native KC frame: Chen rest, reset and starting thresholds; 0 probed cells held at -60 mV
-model: revision=e1c4b24ec8cc0fc008f62ade61b18f91b56b76f1+dirty code=a2f4a8ddec3b8c85 graph=80d3235f83c14b64 rules=e98aa280960c7853
-rule: dfacca024c1686ca {'w_max': 8.0, 'tau_k': 1000.0, 'tau_d': 1899.03, 'tau_i': 500.0, 'eta_a': 5.51015e-05, 'eta_e': 0.0403542, 'tau_a': 2576.75, 'tau_e': 6425.63, 'beta': 5.12516, 'km': 0.152084, 'vmax': 0.00152084, 'n_hill': 0.0, 'k_hill': 0.0}
-Complete native naive cohort: 1200 read rows
-Native probe preflight passed in 111.992s; no reinforcement
-Windows peak job counter: 6.482 GiB (can include refused allocations).

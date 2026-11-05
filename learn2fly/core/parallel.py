@@ -24,10 +24,10 @@ if TYPE_CHECKING:
 # Bound concurrent raster draws and CPU simulations; larger pools are explicit opt-ins.
 WORKERS, THREADS = int(os.environ.get("L2F_WORKERS", "2")), 2
 # GPU state precision. f32 is production, 2.9x the throughput of f64 on a consumer GPU; f64 is
-# spike-identical to lif.run and what the parity tests set. benchmarks.md.
+# spike-identical to lif.run and what the parity tests set.
 PRECISION = "f32"
 # Who advances the plasticity rule: None lets `session.Session.run` decide, True and False
-# force it. The host path is the parity oracle and the only one without a card. benchmarks.md.
+# force it. The host path is the parity oracle and the only one without a card.
 RULE_ON_DEVICE = None
 MAPPED = 16  # graphs a worker keeps mapped; a mapping holds the parent's block open
 
@@ -55,7 +55,7 @@ class Graph(NamedTuple):
 
 
 # Parent: array identity -> its block, copied once and unlinked when the array dies, so the
-# graphs `silenced` and `rewired` derive share the arrays they keep. architecture.md "Pool".
+# graphs `silenced` and `rewired` derive share the arrays they keep.
 _blocks: dict[int, Block] = {}
 _pool: ProcessPoolExecutor | None = None
 _mapped: dict[tuple[Block, ...], Graph] = {}  # worker side
@@ -123,7 +123,7 @@ def run_many(jobs: Sequence[Job], batch: int = gpu.MAX_RUNS) -> list[lif.Spikes]
 
 def prepare(
     c: Connectome, runs: Sequence[lif.Run], state: object = None, rule: object = None, *,
-    bulk: bool = False,
+    bulk: bool = False, record: Sequence[int] | None = None,
 ) -> object:  # fmt: skip
     """An experience's launch context on the GPU, built once for its launches; None on the CPU."""
     # The table, raster, drive, efficacy and pools land once per experience and a launch slices
@@ -132,7 +132,11 @@ def prepare(
     if not gpu.available():
         return None
     resident = None if rule is None else gpu.prepare_rule(rule, len(runs), bulk=bulk)
-    return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident)
+    return gpu.prepare(c, runs, state=state, precision=PRECISION, rule=resident, record=record)
+
+
+def on_gpu() -> bool:
+    return gpu.available()
 
 
 def max_runs(c: Connectome) -> int:

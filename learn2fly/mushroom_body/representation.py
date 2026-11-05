@@ -34,7 +34,7 @@ DROPPED = {"pentenal": "1576-87-0", "phenylethanol": "98-85-1"}
 BANK = (*TURNER_PANEL, *kenyon.MIXTURES)  # sightline-ok: #26 - TURNER_PANEL then MIXTURES
 SEEDS = 6  # Turner's six trials per odour; a seed is a trial of one preparation, not a fly
 # Turner 2008's response criterion and sample, quoted in `responded`; his 6 +- 5% is a mean
-# and SD across odours over 71 cells (research/mushroom-body/odour-representation.md).
+# and SD across odours over 71 cells.
 TURNER_SD, TURNER_BIN_MS, TURNER_KCS = 3.5, 200.0, 71
 # Chen 2026's calcium axis: one ROI is one KC soma, about 150 to 200 per imaging plane, its
 # response a dF/F over 6 s after a 250 ms pulse, every ROI in the correlation vector.
@@ -46,7 +46,7 @@ KC_ROUTE = (("nt", "gaba"), ("class", "Kenyon_Cell"))  # the KC row of lif.GABA_
 JITTER_MS, LATENCY_GROUPS = 50.0, 10  # the PN timing control's spread and its onset bins
 CORRELATED_CV = 0.5  # the shared gain's coefficient of variation, gamma distributed, mean 1
 # Each protocol's delivered log10 dilution, liquid dilution times odour-flow fraction: Turner
-# 2008's "1:1,000 effective", Chen 2026's 1:50, 1:37.5 and 1:1,000 in a tenth (dose-model.md).
+# 2008's "1:1,000 effective", Chen 2026's 1:50, 1:37.5 and 1:1,000 in a tenth.
 TURNER_DELIVERED = -3.0
 CHEN_DELIVERED = {"OCT": -2.699, "MCH": -2.574, "PA": -4.0}
 # Hige 2015 STAR Methods: saturated headspace diluted in two air steps "down to 2%", his OCT and MCH.
@@ -230,7 +230,7 @@ def reliability(got: dict, kc: np.ndarray, labels: tuple[str, ...], seeds: int,
 
 def reuse(called: pd.DataFrame) -> dict[str, float]:
     """Each KC's share of the bank, and the shared-cell excess over the equal-usage null."""
-    # representation.md: for independent odours, expected shared cells are N q^2 + N Var(p_i).
+    # For independent odours, expected shared cells are N q^2 + N Var(p_i).
     p = called.to_numpy().mean(1)
     n, q = float(p.size), float(p.mean())
     return {
@@ -277,8 +277,7 @@ def report(sub: connectome.Connectome, p: lif.Params, arm: str, labels: tuple[st
           f"KCs; Turner's bar {kenyon.TURNER_RECRUITMENT[0]:.0%} +- "
           f"{kenyon.TURNER_RECRUITMENT[1]:.0%} across odours")  # fmt: skip
     print("  " + rec.round(4).to_string(index=False).replace("\n", "\n  "))
-    # Per class: the operating points differ by class and a plastic readout is class-specific
-    # (research-review-2026-09-16.md "The odour pathway").
+    # Per class: the operating points differ by class and a plastic readout is class-specific.
     by_class = pd.DataFrame({k: called.loc[idx].sum() for k, idx in kenyon.kcs(sub).items()})
     print(f"  {arm}: recruited per KC class on Turner's criterion, cells\n  "
           + by_class.to_string().replace("\n", "\n  "))  # fmt: skip
@@ -472,8 +471,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--seeds", type=int, default=SEEDS)
     ap.add_argument("--odours", type=int, default=len(BANK), help="the first N of the bank")
-    # The reference 120 MOhm whole cell leaves under 0.03% of KCs recruited on every arm
-    # (apl-controls.md), so the bank, claw and PN arms run at the loading control by default.
+    # The reference 120 MOhm whole cell leaves under 0.03% of KCs recruited on every arm,
+    # so the bank, claw and PN arms run at the loading control by default.
     ap.add_argument("--apl-mohm", type=float, default=APL_MOHM[1], help="these arms' APL cell")
     ap.add_argument("--dilution", action="append", help="repeatable: a log10 dilution through "
                     "the dose model, or one of " + ", ".join(PROTOCOLS))  # fmt: skip

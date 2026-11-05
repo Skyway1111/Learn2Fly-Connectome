@@ -1,0 +1,155 @@
+# Findings
+
+What the model does against each body of data, as of 2026-11-05. Observations are the
+papers'; model values are this repository's. Older experiment logs are in git history
+(`git log -- research/`).
+
+## Feeding: proboscis extension (the active front)
+
+**Data.** Shiu, Sterne 2022 PER counts over 213 conditions (Figs 1D/E, 2D/E, 4, S2B/C),
+Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required silencing
+(Supp Table 2), grooming and Ir94e calls, relay calcium (Shiu, Sterne 2022 Fig 3).
+
+**Model.** `learn2fly/model.py` (values from joint-4a trial 0):
+- Feeding-scoped base: male-specific central excitation halved; 40 ms equal-area excitation on
+  the 424 cells with at least 20% gustatory input; Ir94e relays' inhibition x2; AN08B113
+  self-loop x0.75 (breaks a latch); descending, central, SEZ cholinergic, MN9 and premotor drives
+  and thresholds as knobs.
+- A spike-triggered slow K+ (adaptation about 0.04) on the 668-cell excitatory SEZ latch
+  component; without it sugar leaves that network firing indefinitely.
+- Hunger raises efficacy at the sugar receptors and at G2N-1 and Clavicle; all GABA onto the LB3
+  sweet terminals rides the slow GABA-B route (Chu 2014); dopamine, serotonin and octopamine act
+  through six slow-route coefficients scoped to GNG and PRW; Usnea gets a slow peptide route;
+  bristle touch drives `BM_Taste`; resting drive on the 108 MN9/MN4 inhibitors.
+- Readout: a Weibull in the peak 200 ms rate of MN9 and MN4a/b, guess and lapse bounded by
+  measurement, each line log-normal over dose ladders, fitted by marginal likelihood per read.
+
+**Scores.**
+
+| Row | Model | Data / Shiu's model on MaleCNS |
+|---|---|---|
+| PER log-likelihood, 213 conditions | -5,544 (model.py, 2 seeds); joint-3's best -5,841 | saturated -4,396 |
+| Screen balanced accuracy (`check`) | 0.60 at model.py, 1 seed; 0.829 for the earlier `feeding-pair` | Shiu 0.818 |
+| Required | 0.407-0.417 (`feeding-pair`) | 0.417 |
+| Grooming, Ir94e calls | 1.0, 0.5 at model.py | 1.0, 1.0 |
+| Activation of Zorro, Rattle, Usnea, Phantom, Bract | MN9 silent at 20 nS although they fire 170-440 Hz | flies extend 76-100% |
+| Silencing Rattle, Usnea at 50 mM | no change; Phantom raises MN9 x2.7 | 47 -> 13/60, 32/40 -> 6/44; Phantom none |
+| Relay calcium, 1 M sucrose | Usnea 225, Phantom 218, G2N-1 86 Hz s (order inverted) | G2N-1 +10.2, Clavicle +2.0, Usnea 0 |
+
+**Open.** Necessity is inverted: the second-order relays act net suppressive through
+feedforward inhibition (GNG130, GNG041, GNG029), and Roundup is a false bottleneck in every model,
+Shiu's included. Recruiting the relays costs 300-600 nats or ignites. Usnea is water-driven in
+flies (29 of 77 LB3 cells, all LB3a, are water cells by output fingerprint) but the model's top
+sugar relay; joint-6 was testing five receptor-boundary arms when stopped. Without its fitted
+offsets the SEZ is a switch: MN9 0 Hz below 30 Hz input, 109 Hz at 100.
+
+**Traps.**
+- Ignition: under about an 18 mV threshold the SEZ premotor network ignites under sugar within
+  10-30 ms and the brain follows by 300 ms. Read per-cell persistence, not network means: a
+  679-cell component can keep firing under a 0.1 Hz mean.
+- Names: Shiu's types live in `synonyms`/`flywireType` (Clavicle ANXXX462a, G2N-1 GNG232, Zorro
+  GNG215, Rattle GNG132, Usnea GNG175, Phantom GNG229, FMIn GNG197, Roundup GNG108, Fdg GNG588,
+  Bract DNge173/174, Fudog DNg67, MN9 = v783 CB0701). Shiu 2022's source data mistypes SS43877.
+- Dopamine, serotonin and octopamine spikes reach no membrane outside the joint's scoped routes.
+- MN9's two cells have 6,012 and 556 inputs; the size rule makes the truncated one 11x as
+  excitable. Under-traced cells are hyperexcitable.
+- Seed noise moves MN9 by 1-2 spikes, the size of most feeding margins: read against a paired
+  blank on the same seed, at 6 or more seeds.
+- The readout absorbs misfit: three presentations each with one MN9 spike read 0.82 PER at
+  beta 0.46; keep guess, lapse and line spread bounded.
+
+## Olfaction: ORN -> PN -> LN
+
+**Model.** ORNs are forced terminals at Dweck and Carlson 2023 per-type rates (0.4-28.4 Hz);
+odours from DoOR on Hallem's scale through one Hill slope (0.68 per decade). The ORN->PN synapse
+has two release resources (u 0.2243, tau 3,507 ms on ge; u 0.09, tau 629 ms on gs, 19.8% of the
+charge) at gain 0.07844, set so the median DM6 connection gives Kazama's 6.19 mV uEPSP. PNs are
+point LIF (rest -44.8, threshold -27 assumed, tau 21.6 ms), leak solved as rest minus the
+mean-field ORN drive. eLN->PN and eLN->eLN are zeroed (electrical, not modelled); GABA-B rows
+exist but are off.
+
+| Row | Model | Data |
+|---|---|---|
+| Rested uEPSC DM6/VM2/DL5/DM4 (Kazama 2008 Fig 4A) | 14.3/20.4/41.3/39.8 pA | 13.0/12.8/36.9/41.0 |
+| VM2 20 Hz train, 10th/1st (Fig 8F) | 0.47 | 0.35 +- 0.1 |
+| Train plateau at 50 Hz (Fig 9B) | 0.45 pA | 4.5 pA |
+| DM1 input resistance (Gouwens Fig 1C) | 0.34 GOhm | 0.88 |
+| PN rest (Kazama 2009; Turner 2008) | median 0 Hz | 1-5 Hz |
+| ORN->PN transform, 7 glomeruli (Bhandawat 2007) | r 0.52, PN 0-80 Hz | r > 0.8, PN 68-187 Hz |
+| `check` lobe rows | 0 of 9 | |
+
+**Open.** PNs sit 16-17 mV under threshold; the DM1 resting ORN conductance reads about 3x too
+high on three readings; above 20 Hz the recorded plateau falls with rate, which no release form
+here produces. **Traps:** the PN rest is an input (the leak absorbs drive excess);
+`ORN_SYNAPSE["K"]` is DM4's synapse joined to VM2's train; corrected potentials shift +13 mV but
+reversals do not; `kazama.detect` saturates near 100 events/s.
+
+## Mushroom body: KC, APL, MBON, DAN
+
+**Model.** Bounded circuit (`kenyon.mushroom_body`): 4,064 KCs, 97 MBONs, 340 DANs, graded APL
+(no spikes, one factor per delay block). KC rows from Chen 2026 (+13 mV); declared frame
+`kenyon.FRAME = "inada"` (rest -60, Inada's thresholds). KC E_I -78.4 mV; KC->KC fast route zero.
+APL 120 MOhm in the reference, 15 MOhm for odour rows. DPM is GABAergic (Haynes 2015).
+
+| Row | Model | Data |
+|---|---|---|
+| APL-light saturation (Inada 2017 Fig 5D) | -9.76 mV | -10 |
+| KC rate at -20 mV, a/b a'/b' g (Fig 2B) | 7.1, 14.6, 8.4 Hz | 20, 22, 17 |
+| Recruitment (Turner 2008) | 15.0% (20.6, 11.1, 10.3) | 6 +- 5% (4.1, 10.7, 2.3) |
+| Similar/dissimilar overlap ratio (Chen 2026) | 2.01 | 1.24 |
+| Huang 2024 PPL1/MBON rates | all 11 within 5% | |
+
+**Open.** Class order (a/b over a'/b' where Turner reverses it, tracking APL synapses per KC);
+similar-odour overlap inherited from the PN-rate correlation of 0.96. **Traps:** take hold and
+thresholds from one study (mixing gives 0.9% recruitment); always state the APL arm (it moves
+recruitment 0.35% to 69%); model KCs have no spontaneous rate.
+
+## Learning: the KC->MBON rule
+
+**Model.** `plasticity.RULE`: bounded strength per KC->MBON pair and compartment in [0, 8], start
+1; depression `w *= exp(-eta_a int k D)`, potentiation of the headroom by IP3 at each KC spike
+(dopamine must lead). tau_k 1 s, eta_a 5.51e-5/ms, eta_e 0.0404. Dopamine: a pulse is 16 spikes
+over 240 ms (Hige S2D), saturable clearance (100 ms low-level constant). Tonic KC 0.1 Hz, DAN
+0.889 Hz; resting strength 3.27. Runs on the host (reference) or in the kernel's rule phase.
+
+| Row | Model | Data |
+|---|---|---|
+| Handler 2019 Fig 6E forward/backward ratio (fit) | 0.358 / 2.24 | 0.356 / 2.350 |
+| Handler Fig 2E timing curve (held out) | Spearman 1.00 | |
+| Hige 2015 gamma1pedc forward LTD | 35% of charge | 70-90% |
+| Hige backward pairing | 4.4-fold potentiation | no change |
+| Aso & Rubin 2016 relief at 20-60 s | 0 | appetitive memory |
+| Yang 2026 reminder recovery | impossible (affine updates) | 0.118 -> 0.537 |
+| 19A old/new/lure: acquisition | 0.608 [0.41, 0.86] | |
+| 19A: A minus lure; A kept after B | 0.099; 0.08 | bound 0.5; 0.8 |
+
+**Open.** One pairing writes about 5% of MBON05's response against Hige's 80-90%; no store that
+reads leave intact; the lure failure belongs to the KC code (all comparators fail it too); the
+MBON->DAN loop's sign (Cohn excitation vs the GluClalpha route). **Traps:** under tonic activity
+every cue-only read is a write (1.2% contrast per read); pins depend on the strength they were
+solved at; a commanded KC cue never depolarizes KCs, so voltage gates are inert by construction;
+`Connectome.silenced` removes every output, `Connectome.cut` one pathway.
+
+## Vision and escape
+
+Ache 2019 loom (r/v 10-80 ms) through LC4 and LPLC2 rates deconvolved from the GF voltage
+(calibration only: no paper reports their spike rates). GF R^2 0.52 at r/v 40 against 0.83 for
+Ache's own component fit; LC4 decay 10 ms against 9. No escape readout: GF->TTMn and GF->PSI are
+electrical and the graph is chemical. Optic lobe: signed 4-hop polarity matches 32/43 of Currier
+and Clandinin 2025's types; the spiking network passes nothing beyond the forced photoreceptors;
+the separate graded rate model (`graded.py`) is not coupled to the kernel.
+
+## Whole brain
+
+Franconville 2018 propagation: balanced accuracy 0.723 against the synapse-count model's 0.589,
+rho 0.529 against 0.496; inhibitory pairs read 0 and picrotoxin censors 6 of 13 pairs.
+
+## Body and behaviour (not started)
+
+MaleCNS includes the VNC (13,161 intrinsic, 6,365 sensory, 708 motor neurons), so descending
+neurons reach motor neurons without a hand-written VNC. MN9 is the only motor readout in use.
+Candidates: FlyGym / NeuroMechFly v2 (42 position-controlled leg DoFs, MuJoCo, Apache-2.0) and
+flybody (102 DoF, MuJoCo). Two lessons from other projects: a trained decoder carries behaviour on
+its own (67.5% of rewired connectomes hover as well in one project), so run null-connectome
+controls; and motor output from 2-3 hand-picked descending neurons is a controller, not a brain.
+Dallmann 2025's proprioceptor recordings are the natural first replay test.

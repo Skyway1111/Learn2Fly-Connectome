@@ -17,18 +17,18 @@ constexpr unsigned long long M_PEND_S = 1ull << (3 * KBITS), M_PEND_B = 1ull << 
 constexpr unsigned long long M_INPUT = M_PEND_B | (M_PEND_B - 1);
 constexpr unsigned long long M_AWAKE = 1ull << 56, M_ALWAYS = 1ull << 57;
 constexpr unsigned long long M_GTARGET = 1ull << 58, M_FULL = 1ull << 59;
-constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL;
 constexpr unsigned long long M_BOXED = 1ull << 60;  // the scan's own: the bitmap flagged the lane
+constexpr unsigned long long M_RECORD = 1ull << 61;  // the lane's spikes go to the record
+constexpr unsigned long long M_STATIC = M_ALWAYS | M_GTARGET | M_FULL | M_RECORD;
 constexpr int SLOTS = 6;  // keys a lane's inbox line holds; a seventh spills to the dense entry
-constexpr int LINE = 8;   // words a lane's line holds: the keys, SLOTS sums and a pad, 64 B
 
 // Per-neuron rules, split by what varies: four constants per (cell, column) and a family row
 // per (cell, column) of the decays, reversal and release terms, 8 to 11 distinct rows a graph
-// (gpu.families); a run reads its column. lif.rules' 19 fields stay the host's table.
+// (gpu.families); a run reads its column. lif.rules' 21 fields stay the host's table.
 enum CellField { C_R, C_V_TH, C_V_REST, C_V_RESET, CELL_FIELDS };
 enum FamField {
     F_AM, F_DT_TAU, F_AG, F_AGI, F_AGB, F_AGS, F_AD, F_AD2, F_E_I, F_RELEASE, F_RELEASE2,
-    F_GRADED, F_PRESYN, NFAM
+    F_GRADED, F_PRESYN, F_ADAPT, F_GAIN, NFAM
 };
 // A lane's kind (M_FULL): PLAIN holds v, ge, gi and ref; FULL adds gs, gb, x, x2, the drive,
 // the probe and the graded push.
@@ -39,6 +39,26 @@ enum FamField {
 template <typename T> struct Sum { using type = double; };
 template <> struct Sum<float> { using type = int64_t; };
 constexpr float FIX = 1099511627776.0f;  // 2^40 units per nS
+// The inbox's sums: under f32 int32 at 2^21 units per nS (+-1,024 nS a lane, step and route; a sum
+// past it censors the run), so a lane's line is the keys word and SLOTS sums in one 32 B sector;
+// under f64 doubles in a 64 B line.
+template <typename T> struct Inbox { using type = double; static constexpr int LINE = 8; };
+template <> struct Inbox<float> { using type = int32_t; static constexpr int LINE = 4; };
+constexpr float FIX_IN = 2097152.0f;
+
+// A lane's state in two records, so an active lane reads and writes one aligned record where
+// it touched five arrays: the membrane, the fast conductances, the refractory count and the
+// context's refractory length (0 on a forced terminal); then a FULL lane's slow conductances and
+// release resources. Index = neuron * B + run.
+template <typename T>
+struct alignas(4 * sizeof(T)) Hot {
+    T v, ge, gi;
+    short ref, frozen;
+};
+template <typename T>
+struct alignas(4 * sizeof(T)) Slow {
+    T gs, gb, x, x2;
+};
 
 template <typename T>
 struct Consts {
@@ -173,20 +193,12 @@ struct Batch {
     const T* fam;
     int F, C;
     int force_awake;  // L2F_AWAKE: every lane integrates every block, the sleep's check
-    // state, index = neuron * B + run
-    T* v;
-    T* ge;
-    T* gi;
-    T* gs;  // the slow excitatory route's conductance
-    T* gb;  // the slow GABA-B route's conductance
+    Hot<T>* hot;
+    Slow<T>* slow;  // gs the slow excitatory route's, gb the GABA-B route's; x, x2 in 0-1
     // slow inputs waiting for their delay block's end, [2][n * B] by that block's parity
     typename Sum<T>::type* pending_b;
     typename Sum<T>::type* pending_s;
-    T* x;   // release resources in 0-1: x rides the fast route, x2 the slow one
-    T* x2;
-    short* ref;
     unsigned long long* mask;  // [2][n * B] by the block's parity, the M_ bits above
-    const short* frozen;
     // the forced raster by delay block: force_ptr [blocks + 1] into the lanes and their forced
     // bits, so the block before ORs them in one pass
     const int* force_ptr;
@@ -199,7 +211,7 @@ struct Batch {
     T* ring_x2;
     int* ring_n;
     int cap_ring;
-    // The inbox, by the block's parity. front [2][n * B][LINE] is a lane's 64 B line: the
+    // The inbox, by the block's parity. front [2][n * B][Inbox<T>::LINE] is a lane's line: the
     // first word holds SLOTS six-bit keys, 2 k + s + 1 for step k of the block on route s (0 e,
     // 1 i) and 0 empty, claimed by CAS in arrival order, with a sum behind each, summed as
     // batch.h's Sum by atomic adds, so they are order-free and an event and its lane touch one
@@ -210,11 +222,24 @@ struct Batch {
     // then FULL, gather in alist [2][n * B] behind acount [2 parities][2 kinds], so every CTA
     // integrates an equal slice.
     unsigned long long* front;
+    // bitmap [2][bwords]: a lane's bit is set by everything that can make it integrate next in
+    // that parity (an inbox key, a pending slow sum, a forced step, its own awake verdict), so
+    // the scan reads only flagged lanes' masks; sbits [bwords] the lanes active by role or as a
+    // graded target, fixed per context
     unsigned long long* bitmap;
+    const unsigned long long* sbits;
     int bwords;
-    typename Sum<T>::type* acc;
+    typename Inbox<T>::type* acc;
     int* alist;
-    int* acount;
+    int* acount;  // then [4 + parity] the scan's next 32-word chunk
+    // The block's hub spikes, a fan-out of HUB edges or more, queued grid-wide so every CTA shares
+    // their edges instead of the CTA whose lane fired: hub [6] by the inbox parity holds the
+    // queue's entries << 40 | pairs, the drain's cursor and the CTAs whose lanes are done; hubq
+    // [hubcap] the entries (kernel.cu's Spike), hubp [hubcap] each entry's first pair
+    unsigned long long* hub;
+    void* hubq;
+    long long* hubp;
+    int hubcap;
     // probes: probe_col[neuron] is its row in v_out or -1; v_out [P][t_out][B], t_out the
     // longest trial in steps; g_out [P][4][t_out][B], ge, gi, gs and gb at the same write,
     // runs fastest so the lanes over one cell's runs write contiguous words
@@ -227,7 +252,8 @@ struct Batch {
     int* out_nrn;
     int* out_n;
     int cap_out;
-    int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap
+    int* overflow;  // per run: bit 0 spike cap, bit 1 ring cap, bit 2 an inbox sum's range
+    int* count;     // [n * B] spikes per lane from its run's trial start; null when not kept
     const int* drive_col;
     const T* drive_g;  // [driven cells][T_max][B], direct conductance at e_e in nS
     // graded senders, gathered by their targets instead of fanned out through the inbox:
@@ -250,6 +276,9 @@ struct Batch {
     const int* plastic_col;
     float* eff;  // the rule phase rewrites a composed row's edges here
     const int* pushed_of_eff;
+    // edge_x [pushed edge]: a fast edge's release factor, fixed where >= 0, the sender's second
+    // resource x2 at -2, its own x at -1; null when the graph sets none (Connectome.edge_x)
+    const float* edge_x;
     // CTA 0's nanoseconds per phase over the launch, summed per block (gpu_probe --split):
     // the scan, the first barrier, the lanes, the scatter, the second barrier, the rule, then
     // the blocks, the prologue and the block's active lanes

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import weakref
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,8 @@ from learn2fly import DATA
 
 D = f"{DATA}/malecns-v1.0/"
 _keys: dict[int, str] = {}  # graph identity -> its wiring key, hashed once
+_pre: dict[int, np.ndarray] = {}  # ptr identity -> each edge's sender
+_by_type: dict[int, dict] = {}  # neurons identity -> type -> its sorted rows
 # Shiu convention over `neurons.nt` (consensus_nt, else FlyWire's per-type call; build_graph.py).
 # Everything else (dopamine, octopamine, serotonin, the 2,221 still without a call) is +1.
 SIGN = {"acetylcholine": 1, "gaba": -1, "glutamate": -1, "histamine": -1}
@@ -36,6 +39,9 @@ class Connectome:
     # Intrinsic properties belong to the reference cell; interventions keep these row indices.
     reference: Connectome | None = field(default=None, repr=False, compare=False)
     reference_rows: np.ndarray | None = field(default=None, repr=False, compare=False)
+    # float32 [m] or None: a fast edge's release factor, fixed where >= 0, the sender's second
+    # resource (x2) at -2, its own (x) at -1. A declared intervention; GPU only.
+    edge_x: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.in_synapses is None:
@@ -57,7 +63,7 @@ class Connectome:
         """Sixteen hex digits naming this wiring: the hash of ptr, post and weight."""
         if id(self) not in _keys:
             h = hashlib.blake2b(digest_size=8)
-            for a in (self.ptr, self.post, self.weight):
+            for a in (self.ptr, self.post, self.weight) + (() if self.edge_x is None else (self.edge_x,)):
                 h.update(np.ascontiguousarray(a).tobytes())
             _keys[id(self)] = h.hexdigest()
             weakref.finalize(self, _keys.pop, id(self), None)
@@ -65,11 +71,30 @@ class Connectome:
 
     @property
     def pre(self) -> np.ndarray:
-        """Presynaptic index per edge (int32 [m])."""
-        return np.repeat(np.arange(self.n, dtype=np.int32), np.diff(self.ptr))
+        """Presynaptic index per edge (int32 [m]), built once per CSR."""
+        if id(self.ptr) not in _pre:
+            _pre[id(self.ptr)] = np.repeat(np.arange(self.n, dtype=np.int32), np.diff(self.ptr))
+            _pre[id(self.ptr)].setflags(write=False)
+            weakref.finalize(self.ptr, _pre.pop, id(self.ptr), None)
+        return _pre[id(self.ptr)]
 
     def select(self, types: list[str]) -> np.ndarray:
-        return np.flatnonzero(self.neurons.type.isin(types)).astype(np.int32)
+        """The cells of `types`, sorted (int32)."""
+        key = id(self.neurons)
+        if key not in _by_type:
+            t = self.neurons.type.to_numpy(object)
+            known = np.flatnonzero(pd.notna(t))
+            order = known[np.argsort(t[known].astype(str), kind="stable")]
+            names, first = np.unique(t[order].astype(str), return_index=True)
+            _by_type[key] = dict(zip(names, np.split(order.astype(np.int32), first[1:]), strict=True))
+            weakref.finalize(self.neurons, _by_type.pop, key, None)
+        hits = [_by_type[key][t] for t in set(types) if t in _by_type[key]]
+        return np.sort(np.concatenate(hits)) if hits else np.zeros(0, np.int32)
+
+    def out_edges(self, rows: np.ndarray) -> np.ndarray:
+        """The edges leaving `rows`, concatenated in row order (int64)."""
+        start, count = self.ptr[rows], np.diff(self.ptr)[rows]
+        return np.repeat(start - np.cumsum(count) + count, count) + np.arange(count.sum())
 
     def synapses(self, src: np.ndarray, dst: np.ndarray) -> int:
         """Total synapse count from neurons `src` onto neurons `dst`."""
@@ -84,7 +109,7 @@ class Connectome:
     def rewired(self, seed: int, within: np.ndarray | pd.Series | None = None) -> Connectome:
         """Strength-preserving null: `post` shuffled within rank blocks of BLOCK edges."""
         # Sorted by (pre label, post label, sign, weight, random key); blocks never cross a label
-        # pair or a sign, so degrees and per-sign in-edge counts are exact. architecture.md.
+        # pair or a sign, so degrees and per-sign in-edge counts are exact.
         rng = np.random.default_rng(seed)
         m = self.post.size
         w = self.weight.astype(np.int64)
@@ -200,7 +225,19 @@ def null_report(c: Connectome, null: Connectome) -> dict[str, float]:
 
 
 def load(min_weight: int = 1) -> Connectome:
+    """The traced graph; its CSR is cached beside the parquets, rebuilt when either is newer."""
     neurons = pd.read_parquet(D + "neurons.parquet")
+    src = [Path(D + f) for f in ("neurons.parquet", "graph.parquet")]
+    cache = Path(D + f"csr-{min_weight}.npz")
+    if cache.exists() and cache.stat().st_mtime > max(f.stat().st_mtime for f in src):
+        with np.load(cache) as z:
+            return Connectome(z["ptr"], z["post"], z["weight"], neurons)
+    c = _build(neurons, min_weight)
+    np.savez(cache, ptr=c.ptr, post=c.post, weight=c.weight)
+    return c
+
+
+def _build(neurons: pd.DataFrame, min_weight: int) -> Connectome:
     g = pd.read_parquet(D + "graph.parquet")
     if min_weight > 1:
         g = g[g.weight >= min_weight]

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 TARGETS = f"{DATA}/inada-2017/kenyon.parquet"
 # 10a: the circuit alone, its boundary's uniglomerular PNs at Turner 2008 Fig 3F's rest and
-# Olsen 2010 Eq 1 under an odour, Rmax, sigma and the exponent (kenyon-cell-benchmark.md "10a").
+# Olsen 2010 Eq 1 under an odour, Rmax, sigma and the exponent.
 PN_REST_HZ = 4.6
 OLSEN = (165.0, 12.0, 1.5)
 # Olsen 2010 Eq 2 and 6, population model; zero retains step 14's Eq 1.
@@ -54,17 +54,17 @@ DOOR_CAS = {
     "isoamyl acetate": "123-92-2",
     "propionic acid": "79-09-4",
 }
-# `dose_rates`' model (dose-model.md): a pair's DoOR rate sits on one saturating curve per
+# `dose_rates`' model: a pair's DoOR rate sits on one saturating curve per
 # receptor, and a decade of dilution shifts it DOSE_HILL in logit10 of its share of the ceiling.
 DOSE_HILL = 0.68  # per decade, what leave-one-odorant-out picks; Si 2019 Fig 3A reads ~0.7
 DOSE_PIN = -2.0  # DoOR's merged matrix is Hallem's 1:100, so its rates pin this dilution
 DOSE_EPS = 0.002  # the normalised rate is clipped into (DOSE_EPS, 1 - DOSE_EPS) before the logit
 # Hallem's own air dilution in decades, 5.9 of 29.9 ml/s by Turner 2008's Fig 5 match: a
-# protocol's model dilution is its delivered log10 dilution plus this term (dose-model.md).
+# protocol's model dilution is its delivered log10 dilution plus this term.
 HALLEM_FLOW = 0.705
 ODOUR_MS = 500.0  # Turner 2008: the valve open 500 ms
 RESPONSE_MS = 2000.0  # Turner 2008: a response is read 0 to 2 s after odour onset
-# Withheld, committed in kenyon-cell-benchmark.md "10a" before the run: Turner 2008's KCs
+# Withheld, committed before the run: Turner 2008's KCs
 # recruited per odour; Chen 2026 Fig 2D to 2F's sparseness and pair correlations (Fisher z).
 TURNER_RECRUITMENT = (0.06, 0.05)
 CHEN = {"sparseness": 0.94, "similar_z": 0.52, "dissimilar_z": 0.42}
@@ -100,8 +100,7 @@ APL_NS = (1.0, operating.APL_NS, 16.0, 64.0)  # effective conductance; nS-to-mW 
 PROBES = 20  # KCs per class probed per condition
 T0 = 200.0
 PTX = {"gaba": propagation.GABA_B_SHARE}  # Fig 5C's picrotoxin; plus CGP is every GABA weight
-# Inada's preparation, two protocol facts of the recording, never the network's defaults
-# (research/mushroom-body/odour-representation.md "Inada's preparation").
+# Inada's preparation, two protocol facts of the recording, never the network's defaults.
 INADA_HOLD_MV = -60.0  # "Cells were held at around -60 mV by injecting a hyperpolarizing current"
 # Nernst for the pipette's 1 mM KCl against 117 mM outside, -122.3 mV, in the uncorrected frame:
 # the declared arm, where `lif.E_I_FAMILY` carries the KC reversal Fig 5D pins.
@@ -109,13 +108,7 @@ INADA_E_I_MV = -109.3
 KC_FAMILY = ("class", "Kenyon_Cell")  # `lif.E_I_FAMILY`'s KC row, the one `--e-i` sweeps
 # Inada 2017 Fig 2C's firing thresholds, mV uncorrected, ex vivo at his -60 mV hold, current
 # steps, n 15, 10, 8. Turner 2008 in vivo reads -36.3 from -58 mV with no class split.
-INADA_TH = {"a/b": -39.0, "a'/b'": -44.0, "g": -36.0}
-# A KC frame is one study's hold under its thresholds (kc-frame.md): `inada` the declared
-# candidate, `mixed` the reference arm, his hold at Chen 2026's `lif._KC` thresholds.
-FRAMES: dict[str, Mapping[str, float] | None] = {
-    "inada": INADA_TH, "mixed": None, "native": None,
-}
-FRAME = "inada"
+from learn2fly.model import FRAME, FRAMES, INADA_TH  # noqa: E402, F401 - model.py
 
 
 @contextlib.contextmanager
@@ -234,7 +227,7 @@ def _door() -> tuple[dict[str, str], pd.DataFrame, pd.DataFrame]:
     mapping = pd.read_csv(DOOR + "door_mappings.csv", sep=";").dropna(subset=["glomerulus"])
     mapping = mapping[~mapping.glomerulus.str.contains(r"\+")]
     # DoOR names the ac3A glomerulus `DL2d/v`, "separation unclear"; MaleCNS types its PNs DL2d
-    # and DL2v, so the one label reaches both (research/mushroom-body/kc-frame.md).
+    # and DL2v, so the one label reaches both.
     mapping["glomerulus"] = mapping.glomerulus.map(_split)
     return keys, matrix, mapping.explode("glomerulus")
 
@@ -274,7 +267,7 @@ def _by_glomerulus(hz: pd.Series) -> pd.Series:
 def _ceilings() -> pd.Series:
     """Per receptor, DoOR's own largest rate: the ceiling `dose_rates` normalises against."""
     # The matrix that supplies a rate supplies its ceiling, DOSE_EPS above DoOR's maximum, so a
-    # rate at the pin comes back out of `dose_rates` unchanged (dose-model.md, the screen maxima).
+    # rate at the pin comes back out of `dose_rates` unchanged.
     _, matrix, _ = _door()
     lo, hi = DOOR_SCALE
     return (matrix.max() * (hi - lo) + lo).fillna(1.0).clip(lower=1.0) / (1 - DOSE_EPS)
@@ -418,7 +411,7 @@ def apl_split(sub: connectome.Connectome) -> connectome.Connectome:
 def apl_compartments(sub: connectome.Connectome, c: connectome.Connectome) -> connectome.Connectome:
     """`sub` with each APL as one graded node per MB_NEUROPILS holding that neuropil's contacts."""
     # Independent nodes (Amin 2020), each of type APL so it reads R_IN and GRADED, the contacts
-    # placed by build_mb_synapses.py's parquet and the other neuropils pooled: architecture.md.
+    # placed by build_mb_synapses.py's parquet and the other neuropils pooled.
     syn = pd.read_parquet(build_mb_synapses.OUT)
     body = pd.Index(sub.neurons.bodyId)
     full = c.neurons.bodyId.to_numpy()

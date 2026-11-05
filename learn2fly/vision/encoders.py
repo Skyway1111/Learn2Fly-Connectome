@@ -15,7 +15,7 @@ from learn2fly.core.lif import Stimulus
 LOOM_TYPES = ["LC4", "LPLC2"]
 SIDE = "R"  # the eye the disc sits in; the GF the checks read is on the same side
 # Disc-to-GF latency per type in ms: LC4 as Ache 2019 Fig 3A measured; LPLC2 0, since the
-# recorded LPLC2 component peaks at the undelayed 42-degree time (TRAPS.md).
+# recorded LPLC2 component peaks at the undelayed 42-degree time.
 DELAY_MS = {"LC4": 19.0, "LPLC2": 0.0}
 # Ache 2019 eq 3, 4 and 7, the weighted GF components in mV: LC4 per deg/s of angular velocity
 # (C1 x W1), LPLC2 a Gaussian in log angular size peaking at K (C2 x W2). Never fit.

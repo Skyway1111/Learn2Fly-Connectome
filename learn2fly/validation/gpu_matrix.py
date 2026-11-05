@@ -1,7 +1,7 @@
 """Part B's tier-2 matrix: f32 record and probe hashes per workload, bit for bit against a reference."""
 
 # Widths, windows, the whole brain, a capped grid, continued launches, and a 300-run fork under
-# a cue, wider than the CTA's threads (gpu-findings.md). The reference is this matrix run from a
+# a cue, wider than the CTA's threads. The reference is this matrix run from a
 # worktree at the kernel compared against: `python -m learn2fly.validation.gpu_matrix TAG
 # [--against REF]`, about 6 min.
 

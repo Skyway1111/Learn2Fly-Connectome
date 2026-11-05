@@ -1,5 +1,0 @@
-model: revision=662c89a23aa233bc737cc6ccb987360ade385f47+dirty code=5ec098f597e0c2cb graph=58341e48b057d6d5 rules=e7b895e993d83e89
-ORN synapse setting K, the PN's tau_m 21.6 ms
-the ORN synapse's fast resource on Kazama's prep: release 0.2243 per spike, recovering over 3507.5 ms (lif.ORN_SYNAPSE['K'] (0.2243, 3507.5)); DM4 at 4 Hz rests at 0.248 against 0.261 +- 0.068; Fig 8F's 20 Hz train 1.00 0.86 0.74 0.66 0.59 0.55 0.51 0.48 0.46 0.44 against 0.86 0.78 0.70 0.47 0.52 0.45 0.46 0.42 0.36; checks: the 7 Hz steady state 0.16 (the text: about 0.6), the 15 Hz eighth 0.58, the release probability 0.22 against Fig 5C's 0.79
-the ORN synapse: unitary EPSP 6.19 mV in a DM6 PN at the route gain 0.07844 (lif.ORN_PN_GAIN 0.07844), 1.388 times the network's 0.0565; the slow component's charge share 0.198 on 80 ms puts the increments at 0.9721 fast and 0.0279 slow, the ROUTES row (1.3496, 0.0387); PRE_HALF 9.712 (9.712 from the median terminal)
-  pins match

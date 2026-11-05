@@ -1,6 +1,6 @@
 """CUDA timing rows and deterministic comparisons on the pinned learning-circuit slices."""
 
-# The plan is docs/plans/2026-09-15-gpu-design.md; the numbers go to benchmarks.md.
+# The numbers go to benchmarks.md.
 
 # ruff: noqa: T201 - the printed tables are the report
 

@@ -18,6 +18,7 @@ from learn2fly.validation import reflexes
 TRUTH = f"{DATA}/shiu-2024/heldout.parquet"
 XLSX = f"{DATA}/shiu-2024/supp_tables.xlsx"
 V783 = f"{DATA}/flywire-v783/Supplemental_file1_neuron_annotations.tsv"
+MALECNS = f"{DATA}/matched-24/his-contract.parquet"  # `matched contract --seeds 6` writes it
 DRIVE_HZ = {"screen": 50, "grooming": 150, "ir94e": 100}  # rate of the condition's `types`
 REQUIRED_BELOW = 0.8  # Shiu's rule: silencing leaves MN9 at or under 80% of control
 HALVED_BELOW = 0.5
@@ -27,6 +28,16 @@ BATCH = 32
 
 def load() -> pd.DataFrame:
     return pd.read_parquet(TRUTH)
+
+
+DRIVEN_MS = (100, 600)  # a screen or grooming condition's drive and readout window
+
+
+def fires(run: lif.Spikes, blank: lif.Spikes, readout: np.ndarray) -> bool:
+    """A screen or grooming call: the readout outspikes a blank run on the same seed, whose
+    background raster it shares. Shiu's any-spike rule wherever the blank is silent; one
+    spontaneous spike in both is no response."""
+    return run.count(readout, *DRIVEN_MS) > blank.count(readout, *DRIVEN_MS)
 
 
 def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
@@ -39,12 +50,13 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
         return len(jobs) - 1
 
     control = {hz: job(c, 1000, Stimulus(sugar, hz, 200, 800)) for hz in (20, 100)}
+    blank = job(c, 600)
     quiet = {}
     plan = []  # (row, readout, run, control run or None, threshold on the ratio)
     for row in load().itertuples():
         types, readout = c.select(list(row.types)), c.select(list(row.readout))
         if row.assay in ("screen", "grooming"):
-            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], 100, 600, driven=True))
+            k = job(c, 600, Stimulus(types, DRIVE_HZ[row.assay], *DRIVEN_MS, driven=True))
             plan.append((row, readout, k, None, None))
         elif row.assay == "required":
             k = job(c, 1000, Stimulus(sugar, 100, 200, 800))
@@ -73,14 +85,21 @@ def score(c: connectome.Connectome, p: lif.Params, seed: int) -> pd.DataFrame:
     rows = []
     for row, readout, k, ref, below in plan:
         if ref is None:
-            value = spikes[k].rate(readout, 100, 600)
-            predicted = value > 0
+            value = spikes[k].rate(readout, *DRIVEN_MS)
+            predicted = fires(spikes[k], spikes[blank], readout)
         else:
             base = spikes[ref].rate(readout, 250, 800) or np.nan
             value = spikes[k].rate(readout, 250, 800) / base
             predicted = value <= below
         rows.append((row.assay, row.condition, row.expected, bool(predicted), float(value)))
     return pd.DataFrame(rows, columns=["assay", "condition", "expected", "predicted", "value"])
+
+
+def criterion() -> dict[str, float]:
+    """Step 24's comparison per assay: Shiu's model on MaleCNS under this set's protocol, its
+    seeds averaged. It shares the reference's graph and mapping; his v630 column does not."""
+    df = pd.read_parquet(MALECNS)
+    return pd.DataFrame([summary(d) for _, d in df.groupby(level=0)]).mean().to_dict()
 
 
 def shiu() -> pd.DataFrame:

@@ -1,8 +1,5 @@
 """Step 9R: nested candidates at matched acquisition, M1's transduction first."""
 
-# The records are research/learning/causal-induction.md and
-# research/learning/persistence-candidates.md, the plan docs/plans/2026-09-18-model-selection.md.
-
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the candidates, their rows and the selection share one verdict
 
@@ -17,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, sparse
 
+from learn2fly import DATA
 from learn2fly.core import connectome, lif, session
 from learn2fly.learning import (
     benchmark,
@@ -50,7 +48,7 @@ REACH_GRID = (1e-3, 1e3, 40)  # eta_e over which a refused form's backward pin i
 # print, with the two pins themselves: they select. Every other row is held out.
 DEVELOPMENT = ("a read at rest moves", "half the pairing's depression", "wild-type cAMP shape",
                "wild-type ER release shape")  # fmt: skip
-M0_OFF_TARGET = 0.298  # candidate b's weak cell at 0.5 Hz over its cued write (gate.md)
+M0_OFF_TARGET = 0.298  # candidate b's weak cell at 0.5 Hz over its cued write
 # Handler's DopR1 rows, which branch 1 needs held together.
 DOPR1 = ("DopR1 forward plasticity", "DopR1 backward plasticity", "DopR1 forward cAMP",
          "DopR1 backward cAMP", "DopR1 backward ER", "the DopR1 arm writes at all")  # fmt: skip
@@ -70,9 +68,9 @@ GATE_SHIFT = 0.9  # weak responders' EC50 over the called cells' at most this, f
 # on both gains matching the called cells' MBON05 write to M0's, solved in this bracket.
 LEVEL_SPAN = (0.25, 0.5, 1.0, 2.0)
 MATCH_BRACKET, MATCH_TOL = (0.05, 20.0), 1e-3
-M0_SUMMARY = "research/assets/bundles/benchmark-19a/data/benchmark-19a-summary.parquet"
-# M2's constants, declared before any row reads them; research/learning/persistence-candidates.md
-# derives each: Zhao Fig 2B pins the protection, one record read's half gap the latent.
+M0_SUMMARY = f"{DATA}/benchmark-19a-summary.parquet"
+# M2's constants, declared before any row reads them: Zhao Fig 2B pins the protection, one
+# record read's half gap the latent.
 ZHAO_LOSS = 0.3493333333333334  # 1 - 48.8 / 75, persistence.ZHAO_PI
 TAU_P = 1326105.4550059803  # ms: 20 min over ln(0.349333 / 0.141333), 0.141333 = 1 - 64.4 / 75
 M2_LATENT = {"rho": 0.046209812037329684, "k_r": 5.0, "tau_t": 60000.0, "theta": 0.1}  # ln 2 / 15

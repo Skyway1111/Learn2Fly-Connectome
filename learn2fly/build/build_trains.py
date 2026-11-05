@@ -91,7 +91,7 @@ INKS = {  # an ink's red, green and blue bounds
 }
 ONSET = 0.1  # the stimulus starts where the 200 Hz trace first passes this share of its peak
 # The traces' charge ratios are gated on Fig 9D alone, inside its 2 SEM, and printed on Fig 9C,
-# which averages per-cell ratios where the traces are averaged first (digitization.md).
+# which averages per-cell ratios where the traces are averaged first.
 FIG9B_GATE = "9D charge 500 ms"
 
 
@@ -168,7 +168,7 @@ def s8c() -> pd.DataFrame:
     cols = np.round((pts[:, 0] - pts[:, 0].min()) * 4).astype(int)
     low = pd.Series(pts[:, 1]).groupby(cols).max()
     at, depth = events(low.index.to_numpy() / 4, low.to_numpy(), EVENT_PX / 4)
-    # time comes from the stimulus and the hand-drawn bar is the check (digitization.md)
+    # time comes from the stimulus and the hand-drawn bar is the check
     gaps = np.diff(at)
     per_ms = gaps[gaps < 2 * np.median(gaps)].mean() * STIMULUS_HZ / 1000  # the pause left out
     pa = depth / corner["rect"].height * bar_pa
@@ -302,7 +302,7 @@ def fig8g(pen: ImageDraw.ImageDraw) -> pd.DataFrame:
     rows, cols = np.nonzero(grey)
     line = (to_x(cols) > LINE_SPAN[0]) & (to_x(cols) < LINE_SPAN[1]) & (to_y(rows) > LINE_SPAN[0])
     slope, intercept = np.polyfit(to_x(cols[line]), to_y(rows[line]), 1)
-    # the dots overlap, so the cloud is read as ink: a centroid, never a count (digitization.md)
+    # the dots overlap, so the cloud is read as ink: a centroid, never a count
     cloud = opened(dark)
     cloud[:, : col0 + DOT_PX], cloud[row0 - DOT_PX :] = False, False
     cr, cc = np.nonzero(cloud & (to_x(np.arange(dark.shape[1]))[None, :] < CLOUD_X))

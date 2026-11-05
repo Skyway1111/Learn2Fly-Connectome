@@ -1,6 +1,5 @@
 """Step 13A: the learning loop's physiology, Cohn's sign and Hige's gain on one identity."""
 
-# The record is research/learning/loop-physiology.md, the plan docs/plans/2026-09-17-loop.md.
 # teaching.py holds step 8's instruments; this module holds the arms 13A declares.
 
 # ruff: noqa: T201 - the printed tables are the report
@@ -70,9 +69,8 @@ APL_LOADINGS = {"loading control": retention.ODOUR_APL_MOHM, "reference": lif.R_
 THRESHOLDS = (CURRENT_CLAMP_MV + lif.THRESHOLD_ABOVE_REST, -32.0, -45.0, -50.0)
 HELD_SEM = 2.0  # a held-out row holds within this many of its bar's SEM
 # The declared candidate: the APL weight whose solved level holds the most held-out rows, 0.5,
-# and that level, Fig 4H's CS+ at -60 mV (loop-physiology.md). The frozen circuit is the reference.
-LEVEL: float | None = 6.381
-APL_AT = 0.5
+# and that level, Fig 4H's CS+ at -60 mV. The frozen circuit is the reference.
+from learn2fly.model import APL_AT, LEVEL  # noqa: E402, F401 - model.py
 SILENCED = {"none": (), **DRIVERS}  # the roadmap's arms, each type's both cells
 # The output's range over MBON05's unrecorded resistance: the rule's, and the recorded MBON's.
 OUTPUT_RESISTANCES = {"anatomy rule": None, "Hafez 2023": lif.R_IN["MBON-a3"][1]}

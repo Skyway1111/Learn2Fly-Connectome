@@ -18,7 +18,7 @@ from learn2fly.olfaction import operating, pn, siz
 
 OUT = pn.D + "generator-step12.parquet"
 DT, STEP_MS, SETTLE_MS = 0.1, 500.0, 200.0
-# Step 10's fitted threshold distances per generator, mV above the SIZ's rest (pn-measurement.md).
+# Step 10's fitted threshold distances per generator, mV above the SIZ's rest.
 FITTED_MV = {"hard": 10.5, "soft 2 mV": 10.0, "soft TTX pin": 9.0, "soft whole pin": 7.0}
 HOLD_PA = (0.0, 4000.0)  # the step's current is solved inside this, to the first rate at or over
 # Persistent sodium at the SIZ, I = g m(h) (E_NA - h) with m a Boltzmann in h: the sodium

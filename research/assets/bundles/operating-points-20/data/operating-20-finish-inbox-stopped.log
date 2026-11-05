@@ -1,5 +1,0 @@
-Starting reflexes-20
-{'gate': 'reflexes-20', 'exit': 1, 'wall_s': 119.53620979999687}
-Starting physiology-20
-{'gate': 'physiology-20', 'exit': 1, 'wall_s': 32.28110630000447}
-Execution failure in data\physiology-20.log; subsequent gates were not started.

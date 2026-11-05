@@ -52,7 +52,7 @@ def main() -> None:
     ]
     neurons = neurons.merge(nt, left_on="bodyId", right_on="body", how="left").drop(columns="body")
     # `nt`, the transmitter the model signs by: consensus_nt where MaleCNS has a call, else FlyWire's
-    # per-type majority through flywireType. Why: research/validation/taste-path.md.
+    # per-type majority through flywireType.
     no_call = neurons.consensus_nt.isna() | (neurons.consensus_nt == "unclear")
     neurons["nt"] = neurons.consensus_nt.where(~no_call, flywire_nt(neurons.flywireType))
     neurons["nt"] = neurons.type.map(NT_OVERRIDE).fillna(neurons.nt)
@@ -77,7 +77,7 @@ def main() -> None:
     # Receptive field per neuron: synapse-weighted centroid and spread of its hex-assigned inputs in
     # the column plane. The hex axes sit at 120 degrees (each eye is round in that plane, 3.3:1 in
     # the other), so x = hex1 - hex2 / 2, y = hex2 * sqrt(3) / 2 puts neighbouring columns one apart.
-    # Anatomy of the real wiring, so a rewired null keeps it. research/vision/loom-input.md.
+    # Anatomy of the real wiring, so a rewired null keeps it.
     column = pd.DataFrame(
         {
             "pre": neurons.bodyId,

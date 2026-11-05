@@ -1,7 +1,5 @@
 """Bounded timing rule: Handler refit, resting point, kinetic scan, and network report."""
 
-# The record is research/learning/bounded-rule.md.
-
 # ruff: noqa: T201 - the printed tables are the report
 # file-length-ok: the fit, the protocol runner and the report's blocks share one home
 
@@ -53,7 +51,7 @@ OVERLAP = 1 / 3  # the CS- shares this of the CS+'s cells
 # own block; at 2 ms that moved MBON05's charge 0.23% and a spike on step 20's loop (14R).
 FINE_MS = 1.8
 FIT_WINDOW_MS = (-7000.0, 10000.0)  # the fit's raster window around the cue onset
-# The declared bounds (docs/plans/2026-09-15-local-learning-rule.md)
+# The declared bounds
 EDGE_SHARE = 0.15  # the change at -6 and +6 s, of the largest magnitude, at most
 SPEARMAN = 0.8  # over the six intervals against Fig 2E, at least
 CROSSING = (-1200.0, 0.0)  # the zero crossing lies in here
@@ -65,7 +63,7 @@ ALPHA2 = {"outputs": ("MBON18",), "dans": ("PPL105",), "classes": ("a/b",)}
 MINUTE_MS, MINUTE_PULSES = 60000.0, 120  # Hige's 1 min pairing: 120 pulses at 2 Hz
 # Hige supplement p5, S4C: approximate bar heights on its normalized spike-count axis.
 HIGE_S4 = {"cs+": (0.18, 0.19, 0.21, 0.35), "cs-": (0.71, 0.75, 0.85, 0.98)}
-# Step 4 (docs/plans/2026-09-15-tonic-phasic.md): a commanded pulse is Hige S2D's burst per
+# Step 4: a commanded pulse is Hige S2D's burst per
 # cell in both preparations, an assumption for Handler's ATP pulses (build_hige.py).
 PULSE_SPIKES, BURST_MS = 16, 240.0
 DELIVERED = 0.5  # spikes per cell per pulse the kernel may add or drop against PULSE_SPIKES
@@ -75,7 +73,7 @@ RETAINED = 0.5  # of a pairing's depression left at the first post read; S4's CS
 ONE_PULSE_CS = (0.07, 0.33)  # Hige S6I: the CS- falls 20 +/- 6.3% under one pulse
 SCAN_K = 1000.0  # the step 3 scan's calcium trace: the only tau_k with unpaired under 1e-3
 # The step 3 rule every candidate starts from: linear clearance, the frozen calcium trace and
-# the bounded refit's gains (bounded-rule.md, f2b7d5b8990682a9), one spike per pulse.
+# the bounded refit's gains (f2b7d5b8990682a9), one spike per pulse.
 STEP3 = {**plasticity.RULE, "tau_k": 3000.0, "eta_a": 2.15428e-05, "eta_e": 0.0277321,
          "km": 0.0, "vmax": 0.0, "n_hill": 0.0, "k_hill": 0.0}  # fmt: skip
 TILINGS = (31, 1)  # gamma4's PAM cells on the cued side, and gamma1pedc's one PPL1 cell
@@ -142,8 +140,8 @@ def stimuli(  # noqa: PLR0913 - the cue, the shot, the interval and the clock
     out = [conditioning.commanded(cells, geometry.hz, cue_at, cue_ms or geometry.cue_ms)]
     if isi is not None:
         at = cue_at + isi + np.add.outer(np.array(geometry.pulses), burst(geometry)).ravel()
-        # On the step grid: a one-step window off it rounds to zero or two steps
-        # (numerical-findings.md), and the kernel then records 12 of the burst's 16 spikes.
+        # On the step grid: a one-step window off it rounds to zero or two steps,
+        # and the kernel then records 12 of the burst's 16 spikes.
         at = np.round(at / p.dt) * p.dt
         out += [lif.Stimulus(dans, p.force_rate(), t, t + p.dt, driven=True) for t in at]
     return out
@@ -201,7 +199,7 @@ class Runner:
 
     def fork(self, branches: int) -> None:
         """Run `branches` side by side from here, each at the batch's longest lead and head."""
-        # A continued state carries one block phase for all its rows (gpu-design.md).
+        # A continued state carries one block phase for all its rows.
         self.brain = self.brain.fork(branches)
         self.branches = branches
 
@@ -434,7 +432,7 @@ def branches(
 ) -> list[list]:  # fmt: skip
     """Every interval from the runner's state; one batch where their timelines agree."""
     # Unequal leads or heads would pad every row to the longest, costing more than the batch
-    # saves, so they stay sequential (benchmarks.md, milestone 6). One sample list per branch.
+    # saves, so they stay sequential. One sample list per branch.
     geometry = runner.geometry
     shapes = {(lead_ms(i), head_ms(geometry, i, geometry.cue_ms)) for i in isis}
     if len(shapes) > 1:
@@ -544,14 +542,8 @@ def cued_edges(circ: conditioning.Circuit) -> np.ndarray:
 
 
 FROZEN_GAINS = {"eta_a": 3.15117e-5, "eta_e": 0.0836971}
-FIT_START = plasticity.W_START  # the silent fits' start (transduction-audit.md, item 5)
-TONIC = {
-    "kc_hz": 0.1,
-    "dan_hz": 0.888657,
-    "kc_source": "Turner 2008: 0.1 +/- 0.4 Hz, n=71, held at -58 mV",
-    "dan_source": "Vrontou 2021 Fig 4Q CS- before training, -1 to 0 s; build_vrontou.py",
-    "assumption": "gamma1pedc rate applied per cell to every tiling DAN, including PAM",
-}
+FIT_START = plasticity.W_START  # the silent fits' start (audit item 5)
+from learn2fly.model import TONIC  # noqa: E402, F401 - model.py
 BOUNDARY: dict | None = None  # None keeps the forced reference; constants name the membrane drive
 NORMALIZE_REST = False
 REST_FILE = "data/learning-rest.json"
@@ -563,8 +555,8 @@ def tonic_identity() -> dict:
 
 
 SCAN = {"tau_d": (700.0, 1000.0, 1400.0, 1899.0), "tau_k": (1000.0, 1500.0, 2000.0, 3000.0, 5000.0)}
-# Step 4's audit (docs/plans/2026-09-16-step4-audit.md). Each item is one change from candidate
-# b, read at its frozen gains and after the two-gain refit; the record is transduction-audit.md.
+# Step 4's audit: each item is one change from candidate b, read at its frozen gains and after
+# the two-gain refit.
 AUDIT_KEYS = ("spikes", "counts", "rates", "start", "map", "gains")  # not rule constants
 AUDIT_COUNTS = (12, 16, 19)  # S2D's 12.4, 16.2 and 18.5 spikes per 1 ms pulse, rounded
 AUDIT_TRAIN = (13, 11, 11, 10)  # S2A's 13.3, 11.2, 10.6 and 9.9 across the train, rounded
@@ -575,7 +567,7 @@ SENSOR_K = (0.05, 10.0)  # its half-saturating dopamine in pulse units: saturate
 SENSOR_MS = 1.0  # the sensor's forward integration step
 AUDIT_GAIN_GRID = (1e-6, 3e-3, 5e-3, 50.0, 30)  # eta_a low and high, eta_e low and high, points
 # A row's verdict: True holds, False misses, UNSUPPORTED names an experiment whose operations the
-# model lacks, so no number of its own can pass or fail it (research/methods/evidence.md).
+# model lacks, so no number of its own can pass or fail it.
 UNSUPPORTED = "unsupported"
 Bounds = list[tuple[str, bool | str]]
 
@@ -677,7 +669,7 @@ class Replay:
             ts = np.repeat(np.arange(400000), np.diff(ptr)) * 0.1 - 7000
             self.drawn[11000.0].append(lif.Spikes(ts, nrn, self.circ.sub.n))
         # The read edges' pairs, and the stored replay per kinetics and interval: the traces
-        # never depend on the gains, so one event loop serves every solve (gpu-design.md).
+        # never depend on the gains, so one event loop serves every solve.
         n_c = len(plasticity.COMPARTMENTS)
         self.pair_of = self.comp.kc_row[self.read] * n_c + self.col
         self.pairs = np.unique(self.pair_of)
@@ -820,7 +812,7 @@ def gamma_rates(
     rng: np.random.Generator, hz: float, n: int, cv: float, shared: float
 ) -> np.ndarray:
     """Per-cell rates at mean `hz`: a shared gamma factor times a per-cell one, both mean 1."""
-    # Audit item 2: cv spreads the pool, shared modulates it together (transduction-audit.md).
+    # Audit item 2: cv spreads the pool, shared modulates it together.
     draw = [rng.gamma(1 / c**2, c**2, size) if c > 0 else np.ones(size)
             for c, size in ((shared, 1), (cv, n))]  # fmt: skip
     return hz * draw[0] * draw[1]
@@ -1172,7 +1164,7 @@ def one_kc(dans: int, spikes: int) -> plasticity.Compartments:
 
 def whole_cell(strength_ratio: float, rest: float = 1.0) -> float:
     """MBON11's whole-cell ratio for a dosed strength ratio: the undosed share stays at one."""
-    # Rest 1 weighs anatomy, the dosed rest weighs baseline current (transduction-audit.md).
+    # Rest 1 weighs anatomy, the dosed rest weighs baseline current.
     undosed, dosed = 1 - DOSED_SHARE, DOSED_SHARE * rest
     return (undosed + dosed * strength_ratio) / (undosed + dosed)
 
@@ -1444,7 +1436,7 @@ def candidates() -> pd.DataFrame:
 
 
 def audit_declared() -> dict[str, dict]:
-    """The audit's variants by item (docs/plans/2026-09-16-step4-audit.md)."""
+    """The audit's variants by item."""
     b = {"tau_k": SCAN_K, **clearance(100.0)}
     pinned = OneKC({**STEP3, **b}).solve()  # candidate b's own gains: the frozen control
     frozen = {"gains": "frozen", **{k: pinned[k] for k in ("eta_a", "eta_e")}}
@@ -2071,7 +2063,7 @@ def launch_block(
     print(f"\n== launch: 5% KC cue at 100 Hz, TONIC {TONIC}, one shared raster")
     print(f"selected FINE_MS {FINE_MS:g} ms; the declared 50 ms bounds remain in the verdict")
     # The launch lengths compare the host rule against itself, so those arms run on that path;
-    # `block` is the kernel advancing the rule at its own 1.8 ms block (gpu-design.md).
+    # `block` is the kernel advancing the rule at its own 1.8 ms block.
     was, parallel.RULE_ON_DEVICE = parallel.RULE_ON_DEVICE, False
     on_card = was is not False and gpu.available()
     runner = tonic_runner(c, circ, p, seeds, RECORD._replace(hz=100.0), "launch")

@@ -1,7 +1,5 @@
 """Bounded strengths per KC-to-MBON pair and compartment from KC and DAN spike times."""
 
-# The rule and its sources: research/learning/bounded-rule.md.
-
 # file-length-ok: the compartment map, the numba event loop and the state it advances are one
 
 from __future__ import annotations
@@ -26,36 +24,19 @@ if TYPE_CHECKING:
 COMPARTMENTS = build_mb_synapses.COMPARTMENTS
 ARMS = ("wt", "dopr1", "dopr2", "gq")  # each receptor arm deletes its branch and nothing else
 DOSES = ("uniform", "anatomical")
-# Time constants from step 2 and step 4's candidate b (docs/plans/2026-09-15-tonic-phasic.md);
+# Time constants from step 2 and step 4's candidate b;
 # the bounded gains from data/learning-fit-step4.log.
-W_MAX = 8.0  # declared ceiling, checked against the fitted backward point's floor
-W_START = 1.0  # every strength's start, a declared parameter of the gains (transduction-audit.md)
-RULE = {
-    "w_max": W_MAX,
-    "tau_k": 1000.0,  # the KC calcium trace's decay: the step 3 scan's candidate, Fig 5E 0.23
-    "tau_d": 1899.03,  # the sensor's decay, Fig 5C: the train's e-fold that pins vmax
-    "tau_i": 500.0,  # the two-stage IP3 cascade's one constant: the Fig 5E shapes
-    "eta_a": 5.51015e-05,  # depression per ms of coincidence, Fig 6E forward on g4 contacts
-    "eta_e": 0.0403542,  # potentiation per IP3 unit, Fig 6E backward on g4 contacts
-    "tau_a": 2576.75,  # cAMP's decay, an observable: Fig 5D's 0 s trace
-    "tau_e": 6425.63,  # ER calcium's return, an observable: Fig 5D's -1.2 s trace
-    "beta": 5.12516,  # the DAN-alone cAMP drive, an observable: Fig 5E's level at 6 s
-    # Step 4's transduction, off at zero (tonic-writing.md): candidate b, the low-level
-    # constant km / vmax 100 ms and vmax from Handler's train e-fold (learning.clearance).
-    "km": 0.152084,  # saturable clearance dD/dt = -vmax D / (km + D), pulse units per ms
-    "vmax": 0.00152084,
-    "n_hill": 0.0,  # the cooperative read a(D) = D^n / (K^n + D^n) on every branch; 0 reads D
-    "k_hill": 0.0,
-}
+from learn2fly.model import RULE, W_MAX, W_START  # noqa: E402, F401 - the rule's constants live in model.py
+
 TRANSDUCTION = ("km", "vmax", "n_hill", "k_hill")
 # Step 5's mAChR-B gate, a setting a caller hands `Rule.new` and never a `RULE` key, so a gated
-# arm carries its own hash (docs/plans/2026-09-16-interference.md). `gate_a` 0 is the absent arm.
+# arm carries its own hash. `gate_a` 0 is the absent arm.
 GATE = ("gate_a", "gate_k", "gate_n")
 T_START = -1e9  # ms, every trace's stamp before its first event: finite, so no inf arithmetic
 MAJORITY = 0.5  # a DAN sits on the right when this share of its KC targets' somas do
 FLUSH = 1e-10  # pulse units: below this a dopamine trace on the transduction path is spent
 # Between sweeps a pair without events keeps its stamp, so its factor reaches the kernel at
-# most this late; a run's last launch always sweeps (numerical-findings.md).
+# most this late; a run's last launch always sweeps.
 SWEEP_MS = 50.0
 # Gauss-Legendre on [-1, 1] for the transduction path: five nodes on a sub-interval over half
 # the width h, three over a sixteenth, two under it (a 2 ms launch's sweep), each inside 1e-9.
@@ -138,7 +119,7 @@ def compartments(
 ) -> Compartments:
     """From the synapse file: shares per edge, and per DAN cell its compartments, side and dose."""
     # A DAN doses the compartments its type tiles on its KC targets' majority soma side; both
-    # doses put one unit per full pulse of `spikes` on the compartment's KCs (timing-rule.md).
+    # doses put one unit per full pulse of `spikes` on the compartment's KCs.
     sub, table = circ.sub, circ.plastic
     kcs, kc_row = np.unique(table.pre.to_numpy(), return_inverse=True)
     share = table[list(COMPARTMENTS)].to_numpy(float) / table.synapses.to_numpy()[:, None]
@@ -283,7 +264,7 @@ def _transduced(  # noqa: PLR0913 - numba takes flat arrays
 ):  # fmt: skip
     """(i, c) over dt with D exact at every node and the drives by composite Gauss-Legendre."""
     # The coincidence integral, the cascade and cAMP are linear functionals of the read
-    # a(D(s)), integrated on sub-intervals of half the shortest constant (numerical-findings.md).
+    # a(D(s)), integrated on sub-intervals of half the shortest constant.
     cs = consts[c]  # this compartment's column of the constants table (`Rule.per_compartment`)
     tau_k, tau_d, tau_i, tau_a, tau_e, camp_d, eta_a = (
         cs[0], cs[1], cs[2], cs[3], cs[4], cs[5], cs[6],
@@ -359,7 +340,7 @@ def _advance(  # noqa: PLR0913 - numba takes flat arrays
     a_d, a_i = np.exp(-dt * d), np.exp(-dt * r)
     acc = k0 * d0 * -np.expm1(-dt * kd) / kd  # the coincidence integral over the interval
     # The gate at the interval's start: a no-op under a transducing rule, which spends `d0`
-    # above, and the linear path's declared approximation (research/learning/interference.md).
+    # above, and the linear path's declared approximation.
     acc *= _gate(k0, cs[13], cs[14], cs[15])
     coin[i, c] += acc
     f = np.exp(-eta_a * acc)
@@ -578,7 +559,7 @@ class Rule:
     # coincidence so far), so `eta_e` times the second column is the update's own exponent
     reads: list = field(default_factory=list)
     # (C, 16) the constants by compartment column, `consts` on every column until
-    # `per_compartment` gives a column its own (research/learning/bank.md)
+    # `per_compartment` gives a column its own
     _by_col: np.ndarray | None = field(default=None, repr=False, compare=False)
     _csr: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False)
     _view: DeviceView | None = field(default=None, repr=False, compare=False)
@@ -631,7 +612,7 @@ class Rule:
     @property
     def nbytes(self) -> int:
         """Bytes per replicate a backend carries: every DEVICE_STATE array and the factor."""
-        # The memory account beside `states`, the information one (experiments.md "Two accounts").
+        # The memory account beside `states`, the information one.
         b = self.w.shape[0]
         return sum(getattr(self, name).nbytes for name in (*DEVICE_STATE, "factors")) // b
 
@@ -733,7 +714,7 @@ class Rule:
 
     def per_compartment(self, rules: dict[str, dict]) -> None:
         """Give each named compartment column its own constants, `Rule.new`'s keys and arm."""
-        # One rule form, different constants per compartment (research/learning/bank.md). The
+        # One rule form, different constants per compartment. The
         # KC calcium trace is the cell's own and the ceiling bounds `apply`, so both are shared.
         table = np.tile(np.array(self.consts), (self.dop.shape[2], 1))
         for name, rule in rules.items():
@@ -805,7 +786,7 @@ class Rule:
         )
 
     def device_view(self) -> DeviceView:
-        """This rule for a backend that advances it in the launch (gpu-design.md, milestone 5)."""
+        """This rule for a backend that advances it in the launch."""
         # The maps follow the compartments and the arm, both fixed for a rule's life, and the
         # state entries are the rule's own arrays, so one view serves every experience.
         if self.gated or self.varied:

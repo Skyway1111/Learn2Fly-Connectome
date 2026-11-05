@@ -5,11 +5,12 @@
 #include "batch.h"
 
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
-    torch::Tensor ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
-        gs, gb, pending_b, pending_s, x, x2, ref, mask, frozen, force_ptr, force_lane, force_bit,
+    torch::Tensor ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow,
+        pending_b, pending_s, mask, force_ptr, force_lane, force_bit,
         ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
-        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, clocks, alist, acount;
+        grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount,
+        count, sbits, hub, hubq, hubp;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -171,7 +172,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.weight = x.weight.data_ptr<float>();
     p.weight_slow = x.weight_slow.data_ptr<float>();
     p.n = (int)(x.ptr.size(0) - 1);
-    p.B = (int)x.v.size(1);
+    p.B = (int)x.hot.size(1);
     p.consts = reinterpret_cast<const Consts<T>*>(x.consts.data_ptr());
     p.live = x.live.data_ptr<int>();
     p.delay = delay;
@@ -186,19 +187,12 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.F = (int)x.fam.size(0);
     p.C = (int)x.cell.size(1);
     p.force_awake = force_awake;
-    p.v = x.v.data_ptr<T>();
-    p.ge = x.ge.data_ptr<T>();
-    p.gi = x.gi.data_ptr<T>();
-    p.gs = x.gs.data_ptr<T>();
-    p.gb = x.gb.data_ptr<T>();
+    p.hot = reinterpret_cast<Hot<T>*>(x.hot.data_ptr<T>());
+    p.slow = reinterpret_cast<Slow<T>*>(x.slow.data_ptr<T>());
     using S = typename Sum<T>::type;  // int64 under f32 (batch.h)
     p.pending_b = x.pending_b.data_ptr<S>();
     p.pending_s = x.pending_s.data_ptr<S>();
-    p.x = x.x.data_ptr<T>();
-    p.x2 = x.x2.data_ptr<T>();
-    p.ref = x.ref.data_ptr<short>();
     p.mask = reinterpret_cast<unsigned long long*>(x.mask.data_ptr<int64_t>());
-    p.frozen = x.frozen.data_ptr<short>();
     p.force_ptr = x.force_ptr.data_ptr<int>();
     p.force_lane = x.force_lane.data_ptr<int>();
     p.force_bit = x.force_bit.data_ptr<int64_t>();
@@ -207,9 +201,15 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.ring_x2 = x.ring_x2.data_ptr<T>();
     p.ring_n = x.ring_n.data_ptr<int>();
     p.cap_ring = (int)x.ring.size(2);
-    p.acc = x.acc.data_ptr<S>();
+    p.acc = x.acc.data_ptr<typename Inbox<T>::type>();
     p.front = reinterpret_cast<unsigned long long*>(x.front.data_ptr<int64_t>());
     p.bitmap = reinterpret_cast<unsigned long long*>(x.bitmap.data_ptr<int64_t>());
+    p.sbits = reinterpret_cast<const unsigned long long*>(x.sbits.data_ptr<int64_t>());
+    p.hub = reinterpret_cast<unsigned long long*>(x.hub.data_ptr<int64_t>());
+    p.hubq = x.hubq.data_ptr();
+    p.hubp = reinterpret_cast<long long*>(x.hubp.data_ptr<int64_t>());
+    p.hubcap = (int)x.hubp.numel();
+    TORCH_CHECK(x.hub.numel() == 6 && x.hubq.nbytes() >= (size_t)p.hubcap * 32, "hub queue layout");
     p.alist = x.alist.data_ptr<int>();
     p.acount = x.acount.data_ptr<int>();
     p.probe_col = x.probe_col.data_ptr<int>();
@@ -234,7 +234,10 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
     p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
     p.pushed_of_eff = x.pushed_of_eff.numel() ? x.pushed_of_eff.data_ptr<int>() : nullptr;
+    p.edge_x = x.edge_x.numel() ? x.edge_x.data_ptr<float>() : nullptr;
     p.clocks = reinterpret_cast<unsigned long long*>(x.clocks.data_ptr<int64_t>());
+    p.count = x.count.numel() ? x.count.data_ptr<int>() : nullptr;
+    TORCH_CHECK(x.count.numel() == 0 || x.count.numel() == (int64_t)p.n * p.B, "count layout");
     p.rule = rule;
     const int64_t nB = (int64_t)p.n * p.B;
     p.bwords = (int)((nB + 63) / 64);
@@ -245,26 +248,28 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
                                              && x.eff.size(1) == p.B
                                              && x.pushed_of_eff.numel() == x.eff.size(0))),
                 "plastic layout");
+    TORCH_CHECK(p.edge_x == nullptr || x.edge_x.numel() == x.weight.numel(), "edge_x layout");
     TORCH_CHECK(p.B <= MAX_B && x.live.size(0) == T_max, "batch too wide or live mismatch");
     TORCH_CHECK(step0 >= 0, "step0 must be a step count");
     TORCH_CHECK(p.K >= 1 && p.K <= KBITS, "delay must be 1..KBITS steps");
     TORCH_CHECK(x.ring.size(1) == p.R_ring, "ring layout");
     const int nblocks = (step0 % delay + T_max + delay - 1) / delay;
     TORCH_CHECK(x.acc.numel() == 2 * nB * 2 * delay && x.mask.numel() == 2 * nB
-                    && x.front.numel() == 2 * nB * LINE && x.bitmap.numel() == 2 * p.bwords,
+                    && x.front.numel() == 2 * nB * Inbox<T>::LINE && x.bitmap.numel() == 2 * p.bwords
+                    && x.sbits.numel() == p.bwords,
                 "inbox layout");
     TORCH_CHECK(x.force_ptr.numel() == nblocks + 1 && x.force_lane.numel() == x.force_bit.numel(),
                 "forced raster layout");
     TORCH_CHECK(x.cell.size(0) == p.n && x.cell.size(2) == CELL_FIELDS && x.fam_id.size(0) == p.n
                     && x.fam_id.size(1) == p.C && x.fam.size(1) == NFAM && p.F >= 1 && p.F <= 64,
                 "per-neuron rule layout");
-    TORCH_CHECK(x.x.sizes() == x.v.sizes() && x.x2.sizes() == x.v.sizes() && x.ge.sizes() == x.v.sizes()
-                    && x.gi.sizes() == x.v.sizes() && x.gs.sizes() == x.v.sizes()
-                    && x.gb.sizes() == x.v.sizes()
+    TORCH_CHECK(x.hot.is_contiguous() && x.hot.numel() == nB * 4 && x.hot.size(2) == 4
+                    && sizeof(Hot<T>) == 4 * sizeof(T) && sizeof(Slow<T>) == 4 * sizeof(T)
+                    && x.slow.is_contiguous() && x.slow.sizes() == x.hot.sizes()
                     && x.pending_b.numel() == 2 * nB && x.pending_s.numel() == 2 * nB
                     && x.ring_x.sizes() == x.ring.sizes() && x.ring_x2.sizes() == x.ring.sizes(), "state layout");
     TORCH_CHECK(x.weight_slow.numel() == x.weight.numel(), "the two route weights differ in length");
-    TORCH_CHECK(x.clocks.numel() == CL_FIELDS && x.alist.numel() == 2 * nB && x.acount.numel() == 4,
+    TORCH_CHECK(x.clocks.numel() == CL_FIELDS && x.alist.numel() == 2 * nB && x.acount.numel() == 6,
                 "clocks or active list layout");
     TORCH_CHECK(x.probe_col.numel() == p.n && (x.v_out.numel() == 0 || (x.v_out.size(1) == t_out
                     && x.v_out.size(2) == p.B)), "probe layout");
@@ -290,9 +295,8 @@ void run(
     torch::Tensor ptr, torch::Tensor post, torch::Tensor weight, torch::Tensor weight_slow,
     torch::Tensor consts, torch::Tensor live, int delay, int T_max, int t_out, double v_graded,
     int step0, int force_awake, torch::Tensor cell, torch::Tensor fam_id, torch::Tensor fam,
-    torch::Tensor v, torch::Tensor ge, torch::Tensor gi, torch::Tensor gs, torch::Tensor gb,
-    torch::Tensor pending_b, torch::Tensor pending_s, torch::Tensor x_, torch::Tensor x2,
-    torch::Tensor ref, torch::Tensor mask, torch::Tensor frozen, torch::Tensor force_ptr,
+    torch::Tensor hot, torch::Tensor slow, torch::Tensor pending_b, torch::Tensor pending_s,
+    torch::Tensor mask, torch::Tensor force_ptr,
     torch::Tensor force_lane, torch::Tensor force_bit, torch::Tensor ring, torch::Tensor ring_x,
     torch::Tensor ring_x2, torch::Tensor ring_n, torch::Tensor acc, torch::Tensor front,
     torch::Tensor bitmap, torch::Tensor probe_col, torch::Tensor v_out,
@@ -300,19 +304,22 @@ void run(
     torch::Tensor overflow, torch::Tensor drive_col, torch::Tensor drive_g, torch::Tensor grad_col,
     torch::Tensor grad_ptr, torch::Tensor grad_pre, torch::Tensor grad_w, torch::Tensor grad_ws,
     torch::Tensor grad_pc, torch::Tensor gdrive, torch::Tensor plastic_col, torch::Tensor eff,
-    torch::Tensor pushed_of_eff, torch::Tensor clocks, torch::Tensor alist, torch::Tensor acount,
+    torch::Tensor pushed_of_eff, torch::Tensor edge_x, torch::Tensor clocks, torch::Tensor alist,
+    torch::Tensor acount, torch::Tensor count, torch::Tensor sbits, torch::Tensor hub,
+    torch::Tensor hubq, torch::Tensor hubp,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
-    const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, v, ge, gi,
-                    gs, gb, pending_b, pending_s, x_, x2, ref, mask, frozen, force_ptr,
+    const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow,
+                    pending_b, pending_s, mask, force_ptr,
                     force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, front, bitmap,
                     probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
                     drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
-                    plastic_col, eff, pushed_of_eff, clocks, alist, acount};
+                    plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount, count, sbits,
+                    hub, hubq, hubp};
     const RuleIn in =
-        rule_in(rule, (int)v.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
+        rule_in(rule, (int)hot.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);
-    if (v.scalar_type() == torch::kFloat64)
+    if (hot.scalar_type() == torch::kFloat64)
         run_typed<double>(x, delay, T_max, t_out, v_graded, step0, force_awake, in);
     else run_typed<float>(x, delay, T_max, t_out, v_graded, step0, force_awake, in);
 }
