@@ -70,6 +70,7 @@ HIDDEN = {k for k, v in TYPES.items() if _WITHHELD & ({v} if isinstance(v, str) 
 # The receptor boundary (receptor-boundary.md), frozen per study: which LB3 cells are water receptors
 # and their total rate per stimulus, Hz. Natural sucrose drives sugar and water cells, the sugar-
 # receptor driver the sugar cells alone; "none" keeps every LB3 cell as sugar.
+# A rate is the water cells' total while stimulated; 0 leaves their background, a zero evoked increment.
 ENCODING = {"tip": {"water": 12.0, "50 mM": 12.0, "100 mM": 12.0, "1 M": 0.0},  # Cameron 2010, L-type tips
             "base": {"water": 37.0, "50 mM": 26.0, "100 mM": 23.0, "1 M": 0.0}}  # Dweck and Carlson 2023 base, wild type less ppk28; 3 mM as water  # fmt: skip
 ARMS = {"water": "none", "encoding": "tip", "shared": False, "beta_min": 0.3}  # set per study by main
@@ -282,6 +283,8 @@ def calcium_area(runs, ids: np.ndarray) -> np.ndarray:
     k = np.arange(0, 6000) / 1000
     kern = (1 - np.exp(-k / CA_RISE)) * np.exp(-k / CA_DECAY)
     kern /= kern.sum()
+    if any(s.censored for s in runs):
+        raise ValueError("a censored calcium run has no complete record")
     pad, out = 20000, []
     at = (pad + CA_ON + (np.arange(9, 26) - 20) * CA_FRAME).astype(int)  # frames 9 to 25
     for s in runs:
@@ -558,6 +561,12 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
                       "water": wet(water, wr["water"]) + wet(touch[0], touch[1])}  # fmt: skip
             runs = [r for launch in matched.branches(base, CA_END, list(tastes.values())) for r in launch]
             parallel.release_gpu_cache()
+            for k, rr in zip(tastes, runs, strict=True):  # ignition and the motor pools' return, as every condition's
+                late = peaks(rr, motor, [(CA_END - 700.0, CA_END)]).max(axis=(1, 2))
+                reads.append((state, "calcium", k, None, 0.0, late, sum(matched.ignited(r, bench.free, CA_END) for r in rr), 0.0))
+            if any(r.censored for rr in runs for r in rr):
+                bench.wire = None
+                return {"failure": "a calcium run is censored", "seconds": time.time() - t_start}
             ca = {k: {t: calcium_area(rr, cells(g, t)) for t in obs} for k, rr in zip(tastes, runs, strict=True)}
     rows, ladders, positions, families, inten, lines = [], [], [], [], [], []  # rows: (assay, condition, extended, n)
 
@@ -646,6 +655,10 @@ def model(bench: solver.Bench) -> solver.Model:
     under the 20 onto MN9 its own premotor group takes) and on MN4: Phantom, GABAergic, extends the
     proboscis, which needs an inhibitor of extension active at rest (Shiu 2022's disinhibition)."""
     m = solver.BUILT["feeding-scoped"](bench)
+    sweet = ("type", tuple(reflexes.SUGAR))
+    if ARMS["water"] != "none":  # sugar physiology on the sugar cells; the water cells keep LB3's arm defaults
+        sweet = ("bodyId", tuple(str(i) for i in bench.g.neurons.bodyId.iloc[receptors(bench.g)[0]]))
+        m = dataclasses.replace(m, knobs=tuple(dataclasses.replace(k, select=sweet) if k.select == ("type", tuple(reflexes.SUGAR)) else k for k in m.knobs))
     scope = ("bodyId", tuple(str(i) for i in json.load(open(SCOPE))["scope"]))
     a, g = solver.anatomy(bench), bench.g
     onto, onto9 = (np.asarray(a[:, g.select(list(t))].sum(1)).ravel() for t in ((*POOLS["rostrum"], *POOLS["haustellum"]), reflexes.MN9))
@@ -655,10 +668,10 @@ def model(bench: solver.Bench) -> solver.Model:
         solver.Knob(f"extension inhibitor drive ({other.size})", "drive", ("bodyId", tuple(str(i) for i in g.neurons.bodyId.iloc[other])), 0.0, (0.0, 30.0)),
         solver.Knob("MN4 drive", "drive", ("type", POOLS["haustellum"]), 0.0, (0.0, 40.0)),
         solver.Knob("adaptation, stabilizer scope", "adaptation", scope, 0.01, (0.0, 0.05)),
-        solver.Knob("sugar receptor efficacy", "efficacy", ("type", tuple(reflexes.SUGAR)), 1.0, (0.2, 4.0)),
+        solver.Knob("sugar receptor efficacy", "efficacy", sweet, 1.0, (0.2, 4.0)),
         solver.Knob("G2N-1 and Clavicle efficacy", "efficacy", ("type", ("GNG232", "ANXXX462a")), 1.0, (0.2, 4.0)),
         # Chu 2014's GABA-B on the sweet terminals, at the arm's @presyn routing (every GABA synapse slow)
-        solver.Knob("sweet terminal GABA-B", "presynaptic", ("type", tuple(reflexes.SUGAR)), 1.0, (0.05, 5.0))))
+        solver.Knob("sweet terminal GABA-B", "presynaptic", sweet, 1.0, (0.05, 5.0))))
 
 
 # The fit: every knob, boundary and mechanism parameter at once (Matthew, 2026-11-04), scored on
