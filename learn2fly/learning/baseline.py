@@ -546,7 +546,7 @@ def stream(c, arm, seeds, selected=("pins", "setpoint", "result")):
                     parallel.RULE_ON_DEVICE, benchmark.LAUNCH_MS = old_launch
                 learning.verdict(checks)
                 if name == "pins" and kind == "clamp":
-                    reference = pd.read_parquet("research/assets/bundles/teacher-14/data/teacher-14-summary.parquet")
+                    reference = pd.read_parquet(f"{DATA}/teacher-14-summary.parquet")
                     reference = reference[reference.learner == "clamped, inhibitory"].set_index("metric")
                     actual = summary.set_index("metric").value.reindex(reference.index)
                     gap = float(abs(actual-reference.value).max())

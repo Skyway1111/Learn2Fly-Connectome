@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, sparse
 
+from learn2fly import DATA
 from learn2fly.core import connectome, lif, session
 from learn2fly.learning import (
     benchmark,
@@ -70,7 +71,7 @@ GATE_SHIFT = 0.9  # weak responders' EC50 over the called cells' at most this, f
 # on both gains matching the called cells' MBON05 write to M0's, solved in this bracket.
 LEVEL_SPAN = (0.25, 0.5, 1.0, 2.0)
 MATCH_BRACKET, MATCH_TOL = (0.05, 20.0), 1e-3
-M0_SUMMARY = "research/assets/bundles/benchmark-19a/data/benchmark-19a-summary.parquet"
+M0_SUMMARY = f"{DATA}/benchmark-19a-summary.parquet"
 # M2's constants, declared before any row reads them; research/learning/persistence-candidates.md
 # derives each: Zhao Fig 2B pins the protection, one record read's half gap the latent.
 ZHAO_LOSS = 0.3493333333333334  # 1 - 48.8 / 75, persistence.ZHAO_PI

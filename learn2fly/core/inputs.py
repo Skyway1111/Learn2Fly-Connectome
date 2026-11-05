@@ -105,16 +105,16 @@ def _walk(base: torch.Tensor, p: torch.Tensor, a: torch.Tensor, b: torch.Tensor)
     return tuple(torch.cat(x) for x in zip(*out, strict=True))
 
 
-def draw(n: int, runs: Sequence[Run], t_max: int, dt: float) -> tuple[torch.Tensor, torch.Tensor]:
+def draw(n: int, runs: Sequence[Run], t_max: int, dt: float, device: str = "cuda") -> tuple[torch.Tensor, torch.Tensor]:
     """The forced raster as the kernel's CSR: (B, t_max + 1) global offsets into one cell list
-    sorted by run, step and cell."""
+    sorted by run, step and cell. On "cpu" it is the CPU kernel's raster, the same streams."""
     flat = _entries(runs, dt)
     b_ = len(runs)
     if not flat["cell"].size:
-        return (torch.zeros((b_, t_max + 1), dtype=torch.int32, device="cuda"),
-                torch.zeros(0, dtype=torch.int32, device="cuda"))  # fmt: skip
-    t = {k: torch.from_numpy(np.ascontiguousarray(v)).cuda() for k, v in flat.items()}
-    seeds = torch.tensor([r.seed for r in runs], dtype=torch.int64, device="cuda")
+        return (torch.zeros((b_, t_max + 1), dtype=torch.int32, device=device),
+                torch.zeros(0, dtype=torch.int32, device=device))  # fmt: skip
+    t = {k: torch.from_numpy(np.ascontiguousarray(v)).to(device) for k, v in flat.items()}
+    seeds = torch.tensor([r.seed for r in runs], dtype=torch.int64, device=device)
     base = _mix(_mix(_mix(seeds[t["run"]] + _G) + t["pos"] * _G) + t["cell"] * _M1)
     stream, step, k = _walk(base, t["p"].double(), t["a"], t["b"])
     varying = t["vary"][stream]
@@ -125,7 +125,7 @@ def draw(n: int, runs: Sequence[Run], t_max: int, dt: float) -> tuple[torch.Tens
     cut = ((step[:, None] >= t["cut_a"][stream]) & (step[:, None] < t["cut_b"][stream])).any(1)
     stream, step = stream[~cut], step[~cut]
     key = torch.unique((t["run"][stream] * t_max + step) * n + t["cell"][stream])  # a spike per cell and step
-    at = torch.arange(b_, device="cuda")[:, None] * t_max + torch.arange(t_max + 1, device="cuda")
+    at = torch.arange(b_, device=device)[:, None] * t_max + torch.arange(t_max + 1, device=device)
     return torch.searchsorted(key, at * n).to(torch.int32), (key % n).to(torch.int32)
 
 

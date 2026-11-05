@@ -685,67 +685,22 @@ def drive(stimuli: Sequence[Stimulus], steps: int, dt: float) -> tuple[np.ndarra
     return idx, g
 
 
-SPARSE = 0.05  # a per-step probability under this draws counts then positions, else every step
-_RASTER_BYTES = 32 << 20  # random values, probabilities and mask per dense draw
-
-
-def _sparse(
-    rng: np.random.Generator, prob: np.ndarray, steps: int
-) -> tuple[np.ndarray, np.ndarray]:
-    """Each neuron's binomial spike count at distinct steps, collisions redrawn."""
-    counts = rng.binomial(steps, prob)
-    keys = np.empty(0, np.int64)
-    while (short := counts - np.bincount(keys // steps, minlength=prob.size)).sum() > 0:
-        k = np.repeat(np.arange(prob.size, dtype=np.int64), short)
-        keys = np.unique(np.concatenate((keys, k * steps + rng.integers(0, steps, short.sum()))))
-    return keys % steps, keys // steps
+class _Draw(NamedTuple):  # what `inputs.draw` reads of a run
+    stimuli: Sequence[Stimulus]
+    seed: int
+    steps: int
 
 
 def _raster(
     n: int, stimuli: Sequence[Stimulus], steps: int, dt: float, seed: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Forced spikes as a CSR over steps, plus the mask of stimulated neurons."""
-    # A constant rate takes the sparse draw (the spontaneous drive is 4,000 cells over a whole
-    # run), a per-ms array the dense one; a neuron spikes once per step, so duplicates go.
-    rng = np.random.default_rng(seed)
-    stimulated = np.zeros(n, bool)
-    step, nrn = [np.empty(0, np.int64)], [np.empty(0, np.int32)]
-    for s in stimuli:
-        if s.conductance_ns is not None:
-            continue
-        neurons = np.asarray(s.neurons, np.int32)
-        if not neurons.size:
-            continue
-        if not s.driven:
-            stimulated[neurons] = True
-        a, b = round(s.t0_ms / dt), min(round(s.t1_ms / dt), steps)
-        if b <= a:  # a window outside the run draws nothing, as `drive`'s does
-            continue
-        rate = s.rate_per_step(dt)[: b - a]
-        scale = np.ones(neurons.size) if s.scale is None else np.asarray(s.scale, float)
-        constant = np.ptp(rate) == 0
-        prob = rate[:1, None] * (dt / 1000) * scale[None, :]
-        if constant and prob.max() < SPARSE:
-            hit_t, hit_k = _sparse(rng, prob[0], b - a)
-        else:
-            hits = []
-            chunk = max(1, _RASTER_BYTES // (17 * neurons.size))
-            for start in range(0, b-a, chunk):
-                stop = min(start+chunk, b-a)
-                threshold = prob if constant else rate[start:stop, None] * (dt/1000) * scale[None, :]
-                times, cells = np.nonzero(rng.random((stop-start, neurons.size)) < threshold)
-                hits.append((times+start, cells))
-            hit_t, hit_k = (np.concatenate(items) for items in zip(*hits, strict=True))
-        keep = np.ones(hit_t.size, bool)
-        for cells, t0, t1 in s.cut:  # the draw is the same; the window's hits go
-            inside = (hit_t + a >= round(t0 / dt)) & (hit_t + a < round(t1 / dt))
-            keep &= ~(inside & np.isin(neurons[hit_k], cells))
-        step.append(hit_t[keep] + a)
-        nrn.append(neurons[hit_k[keep]])
-    key = np.unique(np.concatenate(step) * n + np.concatenate(nrn))
-    step, nrn = key // n, (key % n).astype(np.int32)
-    ptr = np.concatenate(([0], np.cumsum(np.bincount(step, minlength=steps))))
-    return ptr.astype(np.int64), nrn, stimulated
+    """Forced spikes as a CSR over steps, plus the mask of stimulated neurons: the GPU's own
+    streams (`inputs.draw`), drawn on the CPU."""
+    from learn2fly.core import inputs  # noqa: PLC0415 - torch's import waits for a draw
+
+    run = _Draw(tuple(stimuli), seed, steps)
+    ptr, nrn = inputs.draw(n, [run], steps, dt, device="cpu")
+    return ptr[0].numpy().astype(np.int64), nrn.numpy(), inputs.stimulated(n, [run])[:, 0]
 
 
 _routed: dict[int, tuple] = {}  # graph identity -> (the ROUTES it was built under, its weights)

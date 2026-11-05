@@ -4,6 +4,7 @@
     python -m learn2fly.check --watch        read again whenever a source file is saved
     python -m learn2fly.check --full         add the joint PER likelihood (about a minute)
     python -m learn2fly.check --at joint-4a:0   a fit's trial instead of current.json
+    python -m learn2fly.check --kernel       the GPU kernel against the CPU one, after a kernel edit
 
 The current model is `joint.model` at the values in learn2fly/current.json. The rows are
 `solver.read`'s: the reflex gate, Shiu 2024's held-out calls, the silenced relays and the
@@ -68,6 +69,48 @@ def read(a: argparse.Namespace) -> int:
             for assay, ll in out.get("per assay", {}).items():
                 print(f"  {assay:28s} {ll:9.1f}")
     return 0
+
+
+def kernel() -> int:
+    """f64 GPU against the CPU kernel, spike for spike, on the sugar receptors' 5,000-cell
+    subgraph under several rule sets, a ramped stimulus and release; and both draws' rasters."""
+    import numpy as np  # noqa: PLC0415
+
+    from learn2fly.core import connectome, gpu, inputs, lif  # noqa: PLC0415
+    from learn2fly.validation import reflexes  # noqa: PLC0415
+
+    t0 = time.perf_counter()
+    full = connectome.load()
+    sugar = full.select(reflexes.SUGAR)
+    first = np.zeros(full.n)
+    for i in sugar:
+        np.add.at(first, full.post[full.ptr[i] : full.ptr[i + 1]], np.abs(full.weight[full.ptr[i] : full.ptr[i + 1]]))
+    first[sugar] = np.inf
+    c = full.subgraph(np.argsort(-first)[:5000])
+    sugar = c.select(reflexes.SUGAR)
+    sweet = lif.Stimulus(sugar, 100.0, 20.0, 300.0)
+    ramp = lif.Stimulus(sugar, np.linspace(0, 150, 280), 20.0, 300.0, np.linspace(0.2, 1, sugar.size))
+    p = lif.Params(gain=lif.NETWORK_GAIN)
+    jobs = [lif.Job(c, p, 300.0, [sweet], 1),
+            lif.Job(c, lif.Params(gain=p.gain, refractory_input="accumulate"), 300.0, [sweet], 1),
+            lif.Job(c, lif.Params(gain=p.gain, inh_ratio=2.0, tau_m=15.0, tau_s=7.0, refractory=4.9), 300.0, [ramp], 2),
+            lif.Job(c, lif.Params(gain=p.gain, v_th=-40.0, release=0.8), 300.0, [ramp], 2),
+            lif.Job(c, lif.Params(gain=2 * p.gain, release=0.1, tau_rec=100.0), 300.0, [sweet], 1)]  # fmt: skip
+    runs = [lif.spec(c, j.p, j.stimuli, j.duration_ms, j.seed) for j in jobs]
+    for r in runs:  # the two devices draw one raster
+        dev = [x.cpu() for x in inputs.draw(c.n, [r], r.steps, r.p.dt)]
+        cpu = inputs.draw(c.n, [r], r.steps, r.p.dt, device="cpu")
+        assert all(np.array_equal(a.numpy(), b.numpy()) for a, b in zip(dev, cpu, strict=True)), "rasters differ"
+    got = gpu.run_many(c, jobs, precision="f64")
+    bad = 0
+    for k, (j, s) in enumerate(zip(jobs, got, strict=True)):
+        ref = lif.run(c, j.p, j.duration_ms, stimuli=j.stimuli, seed=j.seed)
+        same = sorted(zip(np.rint(s.t_ms / p.dt).astype(int).tolist(), s.neuron.tolist(), strict=True)) == sorted(
+            zip(np.rint(ref.t_ms / p.dt).astype(int).tolist(), ref.neuron.tolist(), strict=True))
+        bad += not same
+        print(f"  job {k}: {ref.neuron.size} spikes on the CPU, {s.neuron.size} on the GPU, {'identical' if same else 'DIFFERENT'}")
+    print(f"kernel {'matches' if not bad else 'DIFFERS'}; grid {gpu.ext().blocks(False)} blocks; {time.perf_counter() - t0:.1f} s")
+    return int(bad > 0)
 
 
 def show(table, reading) -> None:  # noqa: ANN001
@@ -156,10 +199,13 @@ def main() -> int:
     ap.add_argument("--at", help="STUDY:TRIAL, a fit's values instead of current.json")
     ap.add_argument("--seeds", type=int, default=1)
     ap.add_argument("--seed0", type=int, default=87)
+    ap.add_argument("--kernel", action="store_true", help="the GPU kernel against the CPU one")
     ap.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.watch:
         return watch([x for x in sys.argv[1:] if x != "--watch"])
+    if a.kernel:
+        return kernel()
     if a.worker:
         return worker(a)
     return read(a)
