@@ -79,6 +79,23 @@ them. The KC native frame and the APL at the 15 MOhm loading control then hold f
 brain. The reference's whole brain keeps the APL's recorded 120 MOhm. This preparation
 difference sits beside the candidate's declared changes, and 13B owns it.
 
+## Hard criteria and plausibility
+
+Matthew, 2026-11-04: only observed values are hard criteria. A quantity with no observation is
+bounded for biological plausibility alone: no runaway, no forced silence, no impossible rate or
+voltage.
+- **Observed, binding:** the held-out assays, Shiu 2024 Table 9A's extension counts, the loom rows
+  (Ache 2019), propagation and picrotoxin (Franconville 2018), the recorded rest rates and
+  Bhandawat's PN rates.
+- **Plausibility only:** the stability, ignition and return rows, sugar's GF and loom's MN9
+  specificity, and a local persistence bound. Persistence counts motor neurons or any cell
+  sustained after the stimulus, which the network-mean return row cannot see.
+- **Reported, no longer binding:** `bitter_margin`, `dose_margin` and `weak_mn9`, whose bounds were
+  unobserved.
+- **Model parameters, not criteria:** the commanded receptor rate for a sucrose concentration lies
+  within the literature bracket ([sugar input](sugar-input.md)), and the extension readout's
+  threshold is fitted with the model.
+
 ## Verdicts
 
 A row holds when its value meets its bound and stands at or above its comparison. For a score
@@ -125,10 +142,10 @@ never passed. Exit 1 carries the scientific misses.
 | `gate.sugar_mn9` | taste | LB3 at 100 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | Shiu 2024 Fig 1 |
 | `gate.sugar_net_hz` | taste | LB3 at 100 Hz | M | unforced network Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | stability bound |
 | `gate.sugar_gf` | taste | LB3 at 100 Hz | M | GF Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | specificity bound |
-| `gate.bitter_margin` | taste | LB3 and LB1 at 100 Hz | M | MN9 under half its sugar-alone rate | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | engineering target, binding (Matthew, 2026-11-04): the 0.5 factor has no derivation; Shiu Table 9A's PER fractions are reported beside it through a declared readout ([PER fractions](per-readout.md)) |
+| `gate.bitter_margin` | taste | LB3 and LB1 at 100 Hz | M | MN9 under half its sugar-alone rate | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | reported only (Matthew, 2026-11-04): the 0.5 factor is unobserved; bitter's observed suppression binds through Table 9A ([PER fractions](per-readout.md)) |
 | `gate.bitter_mn9` | taste | LB1 at 100 Hz | M | MN9 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | Shiu 2024 Fig 3 |
-| `gate.weak_mn9` | taste | LB3 at 20 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | dose bound |
-| `gate.dose_margin` | taste | LB3 at 20 and 100 Hz | M | MN9 at 20 Hz under 0.9 of 100 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | engineering target, binding (Matthew, 2026-11-04): the 0.9 factor has no derivation |
+| `gate.weak_mn9` | taste | LB3 at 20 Hz | M | MN9 Hz, 250 to 800 ms | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, misses 5/6 | reported only (Matthew, 2026-11-04): unobserved; 20 Hz has no sourced concentration ([sugar input](sugar-input.md)) |
+| `gate.dose_margin` | taste | LB3 at 20 and 100 Hz | M | MN9 at 20 Hz under 0.9 of 100 Hz | `reflexes.CHECKS`, every seed | Shiu 2024 on MaleCNS, holds 6/6 | reported only (Matthew, 2026-11-04): the 0.9 factor is unobserved; dose dependence binds through Table 9A's 50 mM and 1 M |
 | `gate.loom_gf_drive_mv` | vision | LC4 and LPLC2 encoder rates | P6 | encoder drive into GF, peak mV | `reflexes.CHECKS`, every seed | none named | Ache 2019 |
 | `gate.loom_gf_spikes` | vision | LC4 and LPLC2 encoder rates | P6 | GF spikes over the trial | `reflexes.CHECKS`, every seed | none named | Ache 2019 |
 | `gate.loom_gf_stray` | vision | LC4 and LPLC2 encoder rates | P6 | GF spikes outside `GF_WINDOW` | `reflexes.CHECKS`, every seed | none named | Ache 2019 |
