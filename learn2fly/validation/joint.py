@@ -15,8 +15,10 @@ Mechanisms on the graph, rebuilt per candidate on one appended wiring (`Wiring`)
   the sweet terminals, whose GABA is all slow (`@presyn`).
 
 The readout: an extension movement's pool (rostrum MN9, haustellum MN4) at its peak 200 ms rate,
-one shared logistic, the pools OR'ed; a fly extends when any presentation does. theta and width
-are fitted inside each read by likelihood, so they cost no simulation.
+through a Weibull with guess and lapse; a fly extends when any read does. Flies are a population:
+an individual's effector level is log-normal around its line's, a line's around the light's, so
+each effector runs on a dose ladder. The readout, light maps and spreads are profiled inside each
+read by marginal likelihood, so they cost no simulation.
 """
 
 # ruff: noqa: T201 - the report
@@ -31,7 +33,7 @@ import time
 
 import numpy as np
 import pandas as pd
-from scipy import optimize
+from scipy import optimize, special
 
 from learn2fly import DATA
 from learn2fly.core import lif, parallel, session
@@ -50,7 +52,6 @@ USNEA = "GNG175"
 # haustellum; Shiu 2022 names MN4, 6, 7 and 9 as extending segments, 6 and 7 the labella's).
 POOLS = {"rostrum": ("MN9",), "haustellum": ("MN4a", "MN4b")}
 BIN_MS, STEP_MS = 200.0, 50.0
-WIDTH = (0.5, 200.0)  # Hz: the readout logistic's width, fitted and scored inside these bounds
 CONTACT = ("BM_Taste",)  # labellar taste-bristle mechanosensory neurons, touched by a presentation
 # Shiu 2024 Supp Table 9A (per-readout.md): (sucrose, line) -> ((off extended, n), (on extended, n))
 TABLE_9A = {("50 mM", "Gr66a"): ((26, 30), (3, 30)), ("1 M", "Gr66a"): ((30, 30), (5, 30)),
@@ -71,6 +72,24 @@ SILENCING = {"50 mM": ("Figure 1E", "Figure 2E"), "100 mM": ("Figure 1- Suppleme
 # control at 0 or 1: a probable column swap, kept out of the likelihood and recorded.
 EXCLUDED = ("SS44877/+", "SS44877>CsChrimson")
 MOTOR = r"^MN\d"  # every proboscis motor pool, read for the blank and the return
+# The population: an individual's effector level is its line's dose times a log-normal factor, so
+# each effector runs on a dose ladder and an individual reads between rungs (log-linear), under
+# the first rung as the unstimulated reference. family -> rungs
+LADDERS = {"chrimson": 0.05 * 10 ** (0.25 * np.arange(11)),  # nS of CsChrimson on the type
+           "grn": 3.0 * 10 ** (0.25 * np.arange(9)),  # Hz commanded on the receptors
+           "gtacr": 0.5 * 2.0 ** np.arange(6)}  # nS of GtACR1's inhibitory light  # fmt: skip
+FAMILIES = (None, "chrimson", "grn", "gtacr")
+NODES = 12  # Gauss-Hermite nodes over an individual's and a line's log-normal factors
+# The readout, profiled per read by marginal likelihood: (name, low, high, start), all but the
+# log-sds fitted in log. A read extends by a Weibull in its pool's peak rate (scale lam, shape
+# beta), so a silent pool never does; a fly by guess + (1 - guess - lapse) times its individual
+# probability over every read. Each line's expression is log-normal at sd tau, integrated out.
+READOUT = (("lam", 1.0, 400.0, 60.0), ("beta", 0.3, 20.0, 3.0), ("guess", 1e-4, 0.2, 0.01), ("lapse", 1e-4, 0.3, 0.05),
+           ("gmax", 0.05, 30.0, 2.0), ("ihalf", 1.0, 3000.0, 100.0),  # nS: CsChrimson, c(I) = gmax I / (I + ihalf)
+           ("rmax", 10.0, 400.0, 150.0), ("ihalf_r", 1.0, 3000.0, 30.0),  # Hz: a receptor's light-driven rate
+           ("gtacr", 0.3, 30.0, 4.0),  # nS: GtACR1 at the silencing light
+           ("sigma_a", 0.05, 2.0, 0.6), ("sigma_s", 0.05, 2.0, 0.6), ("tau", 0.01, 2.0, 0.5))  # fmt: skip
+LINEAR = ("sigma_a", "sigma_s", "tau")
 
 
 @dataclasses.dataclass
@@ -80,11 +99,6 @@ class Boundary:
     r50: float = 75.0  # commanded sugar Hz for 50 mM, 100 mM and 1 M (sugar-input.md)
     r100: float = 110.0
     r1m: float = 150.0
-    gmax: float = 2.0  # nS: central light c(I) = gmax I / (I + ihalf)
-    ihalf: float = 20.0
-    rmax: float = 150.0  # Hz: a receptor's light-driven rate, rmax I / (I + ihalf_r)
-    ihalf_r: float = 20.0
-    gtacr: float = 5.0  # nS: GtACR1's inhibitory light
     s24: float = 0.5  # hunger state levels, fed 0
     s48: float = 1.0
     a_grn: float = 0.5  # efficacy per unit state at the sugar receptors and at G2N-1 and Clavicle
@@ -169,10 +183,6 @@ def cells(g, name: str) -> np.ndarray:
     return g.select(list(t) if isinstance(t, tuple) else [t])
 
 
-def light(i: float, b: Boundary) -> float:
-    return b.gmax * i / (i + b.ihalf)
-
-
 def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple = ()) -> tuple[tuple, list[tuple[float, float]]]:
     """Three sugar presentations, each touching the bristles at `touch` (cells, Hz), the extra
     stimuli on throughout, and the read windows."""
@@ -202,21 +212,80 @@ def peaks(runs, pools: dict, wins) -> np.ndarray:
     return out
 
 
-def p_any(rates: np.ndarray, theta: float, width: float) -> float:
-    """The fraction of individuals extending on any presentation through any pool, over seeds."""
-    p = 1 / (1 + np.exp(-(rates - theta) / max(width, 1e-3)))
-    return float(np.mean(1 - np.prod(1 - p, axis=(1, 2))))
+def extend(rates: np.ndarray, z: dict) -> np.ndarray:
+    """An individual's extension probability over its reads, the last two axes (windows, pools)."""
+    return 1 - np.exp(-np.sum((np.maximum(rates, 0.0) / z["lam"]) ** z["beta"], axis=(-2, -1)))
 
 
-def loglik(k: int, n: int, p: float) -> float:
-    p = min(max(p, 1e-3), 1 - 1e-3)
+def loglik(k, n, p):
+    p = np.clip(p, 1e-6, 1 - 1e-6)
     return k * np.log(p) + (n - k) * np.log(1 - p)
+
+
+class Population:
+    """Rows' ladders padded into one array (rows, rungs + 1, seeds, windows, pools), the reference
+    first; the fly-level extension probability over individuals and lines, and the counts' marginal
+    log-likelihood with each line's expression integrated out."""
+
+    def __init__(self, ladders: list[np.ndarray], families: list, intensity: list[float], lines: list, k, n):
+        top_l, top_w = max(a.shape[0] for a in ladders), max(a.shape[2] for a in ladders)
+        self.r = np.zeros((len(ladders), top_l, ladders[0].shape[1], top_w, ladders[0].shape[3]))  # a missing read is silent
+        for i, a in enumerate(ladders):
+            self.r[i, : a.shape[0], :, : a.shape[2]] = a
+            self.r[i, a.shape[0] :, :, : a.shape[2]] = a[-1]
+        self.fam, self.i = np.array([FAMILIES.index(f) for f in families]), np.array(intensity, float)
+        rungs = [np.array([1.0, np.e]), *(LADDERS[f] for f in FAMILIES[1:])]  # no ladder: position 0
+        self.first, self.step = np.log([r[0] for r in rungs])[self.fam], np.log([r[1] / r[0] for r in rungs])[self.fam]
+        self.rungs = np.array([0, *(r.size for r in rungs[1:])])[self.fam]
+        names = sorted({ln for ln in lines if ln is not None})
+        self.line, self.names = np.array([-1 if ln is None else names.index(ln) for ln in lines]), names
+        self.k, self.n = np.asarray(k, float), np.asarray(n, float)
+        x, w = np.polynomial.hermite.hermgauss(NODES)
+        self.x, self.w = np.sqrt(2) * x, w / np.sqrt(np.pi)
+
+    def position(self, z: dict, shift: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Rung index and fraction at log-dose offsets `shift` (rows, ...)."""
+        light, rate = z["gmax"] * self.i / (self.i + z["ihalf"]), z["rmax"] * self.i / (self.i + z["ihalf_r"])
+        dose = np.select([self.fam == 1, self.fam == 2, self.fam == 3], [light, rate, np.full(self.i.size, z["gtacr"])], 1.0)
+        ex = (slice(None),) + (None,) * (shift.ndim - 1)
+        pos = np.clip((np.log(dose)[ex] + shift - self.first[ex]) / self.step[ex] + 1, 0, self.rungs[ex])
+        lo = np.minimum(np.floor(pos), np.maximum(self.rungs - 1, 0)[ex]).astype(np.int64)
+        return lo, pos - lo
+
+    def p(self, z: dict, u: np.ndarray) -> np.ndarray:
+        """Fly-level extension at line offsets `u` (rows, lines' nodes), over individuals."""
+        per = extend(self.r, z).mean(axis=2)  # (rows, rungs + 1): each rung's fraction over seeds
+        sigma = np.where(self.fam == 3, z["sigma_s"], z["sigma_a"])
+        lo, f = self.position(z, u[:, :, None] + sigma[:, None, None] * self.x)
+        flat = lo.reshape(len(per), -1)
+        a = np.take_along_axis(per, flat, 1).reshape(lo.shape)
+        b = np.take_along_axis(per, np.minimum(flat + 1, per.shape[1] - 1), 1).reshape(lo.shape)
+        return z["guess"] + (1 - z["guess"] - z["lapse"]) * ((a + (b - a) * f) @ self.w)
+
+    def loglik(self, z: dict) -> tuple[float, np.ndarray]:
+        """The marginal log-likelihood and each line's posterior mean log offset."""
+        grouped = self.line >= 0
+        ll = loglik(self.k[:, None], self.n[:, None], self.p(z, z["tau"] * self.x[None] * grouped[:, None]))
+        s = np.zeros((len(self.names), NODES))
+        np.add.at(s, self.line[grouped], ll[grouped])
+        s += np.log(self.w)
+        post = np.exp(s - special.logsumexp(s, axis=1, keepdims=True)) @ (z["tau"] * self.x)
+        return float(ll[~grouped, 0].sum() + special.logsumexp(s, axis=1).sum()), post
+
+    def median(self, z: dict, u: np.ndarray) -> np.ndarray:
+        """The median individual's pool peaks at line offsets `u` (rows,): (rows, pools)."""
+        lo, f = self.position(z, u)
+        idx = lo[:, None, None, None, None]
+        a = np.take_along_axis(self.r, idx, 1)[:, 0]
+        b = np.take_along_axis(self.r, np.minimum(idx + 1, self.r.shape[1] - 1), 1)[:, 0]
+        return (a + (b - a) * f[:, None, None, None]).max(axis=2).mean(axis=1)
 
 
 def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundary, seeds: list[int],
              wiring: Wiring) -> dict:  # fmt: skip
-    """Every observable's simulated pool peaks, the fitted readout, the log-likelihood per assay and
-    the plausibility reads: a blank per state, and every motor pool a second after each stimulus."""
+    """Every observable's pool peaks on its dose ladder, the population readout fitted by likelihood,
+    the log-likelihood per assay and the plausibility reads: a blank per state, and every motor pool
+    a second after each stimulus, at the rungs the fitted population reaches."""
     t_start = time.time()
     bench.wire = lambda g: wiring.graphs([g], b)[0]
     counts = pd.read_parquet(COUNTS)
@@ -229,98 +298,138 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
         xs = np.array(x, float)
         xs[i_grn], xs[i_g2] = 1 + b.a_grn * s, 1 + b.a_g2 * s
         built.append(bench.build(model.at(xs)))
-    sim, plaus = {}, {"ignited": 0, "late": [], "blank": []}  # (state, kind, label) -> pool peaks
-    ms = 6200.0  # the activation light's end and a second of return
+    sim, reads = {}, []  # (state, kind, label) -> pool peaks, a ladder's as its rungs; plausibility reads
+    ms, on = 6200.0, [(250.0, 5200.0)]  # the activation light's end and a second of return; its read
     for (state, _), (g, p) in zip(states, built, strict=True):
         pools = {k: g.select(list(v)) for k, v in POOLS.items()}
         motor = {t: g.select([t]) for t in sorted(set(g.neurons.type.dropna()[g.neurons.type.dropna().str.match(MOTOR)]))}
         sugar, touch = g.select(reflexes.SUGAR), (g.select(list(CONTACT)), b.touch)
-        groups, keys = [(),], [("blank", None, [(250.0, 6000.0)])]
+        conds = [("blank", None, None, 0, (), on)]  # (kind, label, family, rung, stimuli, read windows)
         if state == "deprived 24 h":
             for conc, hz in (("50 mM", b.r50), ("100 mM", b.r100)):
                 exp = counts[counts.panel.isin(SILENCING[conc]) & (counts.role == "experimental")]
-                for t in [None, *sorted(set(exp.type.dropna()) & set(TYPES))]:
-                    extra = () if t is None else (lif.Stimulus(cells(g, t), 0.0, 0.0, 6000.0, conductance_ns=b.gtacr, inhibitory=True),)
-                    stim, wins = presentations(sugar, hz, extra, touch)
-                    groups.append(stim)
-                    keys.append(("silencing " + conc, t, wins))
+                stim, w = presentations(sugar, hz, (), touch)
+                conds.append(("silencing " + conc, None, None, 0, stim, w))
+                for t in sorted(set(exp.type.dropna()) & set(TYPES)):
+                    for k, gn in enumerate(LADDERS["gtacr"]):
+                        extra = (lif.Stimulus(cells(g, t), 0.0, 0.0, 6000.0, conductance_ns=gn, inhibitory=True),)
+                        conds.append(("silencing " + conc, t, "gtacr", k, presentations(sugar, hz, extra, touch)[0], w))
         else:
             fig4 = "fed" if state == "fed" else "food-deprived 48 h"
-            rows = counts[(counts.panel == "Figure 4") & (counts.state == fig4)]
-            want = {(t, LIGHT[int(k) - 1]) for t, k in zip(rows.type, rows.light, strict=True)}
+            types = set(counts[(counts.panel == "Figure 4") & (counts.state == fig4)].type)
             if state == "fed":
-                std = counts[counts.panel.isin(STANDARD) & (counts.role == "experimental")].type.dropna()
-                want |= {(t, 153.0) for t in std if t in TYPES}
-            for t, i in sorted(want):
-                if t == "Sugar GRNs":
-                    stim = (lif.Stimulus(sugar, b.rmax * i / (i + b.ihalf_r), 200.0, 5200.0),)
-                else:
-                    stim = (lif.Stimulus(cells(g, t), 0.0, 200.0, 5200.0, conductance_ns=light(i, b)),)
-                groups.append(stim)
-                keys.append(("activation", (t, i), [(250.0, 5200.0)]))
+                types |= set(counts[counts.panel.isin(STANDARD) & (counts.role == "experimental")].type.dropna()) & set(TYPES)
+            for t in sorted(types):
+                fam = "grn" if t == "Sugar GRNs" else "chrimson"
+                for k, d in enumerate(LADDERS[fam]):
+                    on_t = cells(g, t) if fam == "chrimson" else sugar
+                    stim = lif.Stimulus(on_t, 0.0, 200.0, 5200.0, conductance_ns=d) if fam == "chrimson" else lif.Stimulus(on_t, d, 200.0, 5200.0)
+                    conds.append(("activation", t, fam, k, (stim,), on))
             if state == "fed":  # Table 9A, water-satiated, food state unstated: read in the fed state
                 bitter, ir94e = g.select(reflexes.BITTER), g.select(list(heldout.load().query("assay == 'ir94e'").types.iloc[0]))
                 for conc, hz in (("50 mM", b.r50), ("1 M", b.r1m)):
-                    for line, sel in (("none", None), ("Gr66a", bitter), ("Ir94e", ir94e)):
-                        extra = () if sel is None else (lif.Stimulus(sel, b.rmax * 153 / (153 + b.ihalf_r), 0.0, 6000.0),)
-                        stim, wins = presentations(sugar, hz, extra, touch)
-                        groups.append(stim)
-                        keys.append(("table 9A", (conc, line), wins))
+                    stim, w = presentations(sugar, hz, (), touch)
+                    conds.append(("table 9A", (conc, "none"), None, 0, stim, w))
+                    for line, sel in (("Gr66a", bitter), ("Ir94e", ir94e)):
+                        for k, d in enumerate(LADDERS["grn"]):
+                            conds.append(("table 9A", (conc, line), "grn", k, presentations(sugar, hz, (lif.Stimulus(sel, d, 0.0, 6000.0),), touch)[0], w))
         base = session.Session(g, p, seeds)
         if any(r.censored for r in base.run(solver.SETTLE_MS)):  # nothing forks from an ignited rest
             bench.wire = None
             return {"failure": f"ignites while settling, {state}", "seconds": time.time() - t_start}
-        results = [r for launch in matched.branches(base, ms, groups) for r in launch]
+        results = [r for launch in matched.branches(base, ms, [c[4] for c in conds]) for r in launch]
         parallel.release_gpu_cache()
-        plaus["ignited"] += sum(matched.ignited(r, bench.free, ms) for runs in results for r in runs)
-        for (kind, label, wins), runs in zip(keys, results, strict=True):
-            sim[(state, kind, label)] = peaks(runs, pools, wins)
-            late = peaks(runs, motor, [(ms - 700.0, ms)] if kind != "blank" else wins).max(axis=(1, 2))  # per seed
-            plaus["blank" if kind == "blank" else "late"].append(late)
-            if kind != "blank" and late.max() > LATE_HZ:
-                plaus.setdefault("late conditions", []).append(f"{state} {kind} {label}")
-    rows = []  # (assay, condition, extended, n, simulated pool peaks)
+        for (kind, label, fam, k, _, w), runs in zip(conds, results, strict=True):
+            pk = peaks(runs, pools, w)
+            if fam is None:
+                sim[(state, kind, label)] = pk
+            else:
+                sim.setdefault((state, kind, label), [None] * LADDERS[fam].size)[k] = pk
+            late = peaks(runs, motor, [(ms - 700.0, ms)] if kind != "blank" else [(250.0, 6000.0)]).max(axis=(1, 2))  # per seed
+            hot = np.mean([(np.bincount(r.neuron, minlength=g.n)[bench.free] > HOT_HZ * ms / 1000).sum() for r in runs])
+            reads.append((state, kind, label, fam, LADDERS[fam][k] if fam else 0.0, late, sum(matched.ignited(r, bench.free, ms) for r in runs), hot))
+    rows, ladders, families, inten, lines = [], [], [], [], []  # rows: (assay, condition, extended, n)
+
+    def add(assay, cond, k, n, ref, key=None, fam=None, i=0.0, line=None):
+        if key is None or key in sim:
+            rows.append((assay, cond, k, n))
+            ladders.append(ref[None] if key is None else np.stack([ref, *sim[key]]))
+            families.append(fam)
+            inten.append(i)
+            lines.append(None if key is None else (line, fam))  # a line's expression, per effector
+
     for r in counts.itertuples():
+        cond = f"{r.type if isinstance(r.type, str) else 'control'} {r.label}"
         if r.panel in SILENCING["50 mM"] or r.panel in SILENCING["100 mM"]:
-            conc = "50 mM" if r.panel in SILENCING["50 mM"] else "100 mM"
-            key = ("deprived 24 h", "silencing " + conc, None if r.role == "control" else r.type)
-            label = f"silencing {conc}"
-        elif r.panel == "Figure 4":
-            key = ("fed" if r.state == "fed" else "deprived 48 h", "activation", (r.type, LIGHT[int(r.light) - 1]))
-            label = f"activation {key[0]}"
+            kind = "silencing " + ("50 mM" if r.panel in SILENCING["50 mM"] else "100 mM")
+            key = None if r.role == "control" else ("deprived 24 h", kind, r.type)
+            add(kind, cond, r.extended, r.n, sim[("deprived 24 h", kind, None)], key, key and "gtacr", line=f"{r.type} {r.line}")
+        elif r.panel == "Figure 4":  # its line per type is unstated: one line, fed and deprived alike
+            st = "fed" if r.state == "fed" else "deprived 48 h"
+            fam = "grn" if r.type == "Sugar GRNs" else "chrimson"
+            add(f"activation {st}", cond, r.extended, r.n, sim[(st, "blank", None)], (st, "activation", r.type), fam,
+                LIGHT[int(r.light) - 1], f"{r.type} Fig 4")  # fmt: skip
         elif r.role == "control":  # light, no channel: the fed blank
-            key, label = ("fed", "blank", None), "activation controls"
+            add("activation controls", cond, r.extended, r.n, sim[("fed", "blank", None)])
         else:
-            key, label = ("fed", "activation", (r.type, 153.0)), "activation standard"
-        if key in sim:
-            rows.append((label, f"{r.type if isinstance(r.type, str) else 'control'} {r.label}", r.extended, r.n, sim[key]))
-    for (conc, line), (off, on) in TABLE_9A.items():
-        rows.append(("table 9A", f"{conc} {line} off", *off, sim[("fed", "table 9A", (conc, "none"))]))
-        rows.append(("table 9A", f"{conc} {line} on", *on, sim[("fed", "table 9A", (conc, line))]))
+            add("activation standard", cond, r.extended, r.n, sim[("fed", "blank", None)], ("fed", "activation", r.type),
+                "chrimson", 153.0, f"{r.type} {r.line}")  # fmt: skip
+    for (conc, line), (off, lit) in TABLE_9A.items():
+        ref = sim[("fed", "table 9A", (conc, "none"))]
+        add("table 9A", f"{conc} {line} off", *off, ref)
+        add("table 9A", f"{conc} {line} on", *lit, ref, ("fed", "table 9A", (conc, line)), "grn", 153.0, line)
+    pop = Population(ladders, families, inten, lines, [r[2] for r in rows], [r[3] for r in rows])
+    bounds = [(lo, hi) if nm in LINEAR else (np.log(lo), np.log(hi)) for nm, lo, hi, _ in READOUT]
 
-    def nll(z):
-        return -sum(loglik(k, n, p_any(rt, z[0], z[1])) for _, _, k, n, rt in rows)
+    def unpack(y) -> dict:
+        return {nm: float(v) if nm in LINEAR else float(np.exp(v)) for (nm, *_), v in zip(READOUT, y, strict=True)}
 
-    top = max(float(rt.max()) for *_, rt in rows) + 1.0
-    starts = [(q, w) for q in np.percentile([rt.max() for *_, rt in rows], (25, 50, 75)) for w in (3.0, 15.0)]
-    fit = min((optimize.minimize(nll, z0, method="L-BFGS-B", bounds=[(0.0, top), WIDTH]) for z0 in starts), key=lambda r: r.fun)
-    theta, width = (float(v) for v in fit.x)
-    table = pd.DataFrame([(a, lab, k, n, k / n, p_any(rt, theta, width), loglik(k, n, p_any(rt, theta, width)), *rt.max(axis=1).mean(axis=0))
-                          for a, lab, k, n, rt in rows], columns=["assay", "condition", "extended", "n", "observed", "predicted", "loglik", *POOLS])  # fmt: skip
-    late, blank = np.concatenate(plaus.pop("late")), np.concatenate(plaus.pop("blank"))
-    plaus |= {"persist": float(np.maximum(late - LATE_HZ, 0).sum() / LATE_HZ / len(seeds)),
-              "blank excess": float(np.maximum(blank - LATE_HZ, 0).sum() / LATE_HZ / len(seeds)),
-              "blank PER": p_any(sim[("fed", "blank", None)], theta, width)}  # fmt: skip
-    return {"table": table, "theta": theta, "width": width, "loglik": float(table.loglik.sum()), "converged": bool(fit.success),
-            "per assay": table.groupby("assay").loglik.sum().to_dict(), "plausibility": plaus, "seconds": time.time() - t_start}
+    def nll(y) -> float:
+        return -pop.loglik(unpack(y))[0]
+
+    tops = pop.r.max(axis=(1, 2, 3, 4))
+    base = {nm: s0 for nm, _, _, s0 in READOUT}
+    starts = [[v if nm in LINEAR else np.log(v) for nm, v in (base | {"lam": float(np.clip(q, 2.0, 390.0)), "beta": bt}).items()]
+              for q in np.percentile(tops[tops > 0] if (tops > 0).any() else [60.0], (25, 50, 75)) for bt in (2.0, 6.0)]  # fmt: skip
+    fit = min((optimize.minimize(nll, y0, method="L-BFGS-B", bounds=bounds) for y0 in starts), key=lambda o: o.fun)
+    z = unpack(fit.x)
+    total, post = pop.loglik(z)
+    u = np.where(pop.line >= 0, post[np.maximum(pop.line, 0)], 0.0)  # each row's line at its posterior mean
+    pred, median = pop.p(z, u[:, None])[:, 0], pop.median(z, u)
+    table = pd.DataFrame([(*r, r[2] / r[3], pr, loglik(r[2], r[3], pr), np.exp(ui), *m) for r, pr, ui, m in zip(rows, pred, u, median, strict=True)],
+                         columns=["assay", "condition", "extended", "n", "observed", "predicted", "loglik", "line", *POOLS])  # fmt: skip
+    spread = np.exp(2 * np.hypot(z["sigma_a"], z["tau"]))
+    reach = {"chrimson": z["gmax"] * 153 / (153 + z["ihalf"]) * spread, "grn": z["rmax"] * 153 / (153 + z["ihalf_r"]) * spread,
+             "gtacr": z["gtacr"] * np.exp(2 * np.hypot(z["sigma_s"], z["tau"]))}  # fmt: skip
+    used = [rd for rd in reads if rd[3] is None or rd[4] <= reach[rd[3]] * 10**0.25]  # the rungs flies reach, and one more
+    late = np.concatenate([rd[5] for rd in used if rd[1] != "blank"])
+    blank = np.concatenate([rd[5] for rd in used if rd[1] == "blank"])
+    plaus = {"ignited": int(sum(rd[6] for rd in used)), "ignited anywhere": int(sum(rd[6] for rd in reads)),
+             "persist": float(np.maximum(late - LATE_HZ, 0).sum() / LATE_HZ / len(seeds)),
+             "blank excess": float(np.maximum(blank - LATE_HZ, 0).sum() / LATE_HZ / len(seeds)),
+             "hot": float(sum(rd[7] for rd in reads if rd[1] == "blank")),
+             "blank PER": float(z["guess"] + (1 - z["guess"] - z["lapse"]) * extend(sim[("fed", "blank", None)], z).mean()),
+             "late conditions": [f"{rd[0]} {rd[1]} {rd[2]} {rd[4]:.3g}" for rd in used if rd[1] != "blank" and rd[5].max() > LATE_HZ]}  # fmt: skip
+    # The score is the marginal log-likelihood; per assay, each row at its line's posterior mean.
+    return {"table": table, "readout": z, "loglik": total, "converged": bool(fit.success), "plausibility": plaus,
+            "per assay": table.groupby("assay").loglik.sum().to_dict(), "lines": dict(zip(pop.names, np.exp(post).round(3).tolist(), strict=True)),
+            "seconds": time.time() - t_start}  # fmt: skip
 
 
 def model(bench: solver.Bench) -> solver.Model:
-    """`feeding-scoped` with native adaptation on the stabilizer scope and the hunger efficacies."""
+    """`feeding-scoped` with native adaptation on the stabilizer scope, the hunger efficacies, and
+    resting drive on the extension pools' other inhibitors (5 or more net synapses onto MN9 and MN4,
+    under the 20 onto MN9 its own premotor group takes) and on MN4: Phantom, GABAergic, extends the
+    proboscis, which needs an inhibitor of extension active at rest (Shiu 2022's disinhibition)."""
     m = solver.BUILT["feeding-scoped"](bench)
     scope = ("bodyId", tuple(str(i) for i in json.load(open(SCOPE))["scope"]))
+    a, g = solver.anatomy(bench), bench.g
+    onto, onto9 = (np.asarray(a[:, g.select(list(t))].sum(1)).ravel() for t in ((*POOLS["rostrum"], *POOLS["haustellum"]), reflexes.MN9))
+    other = np.flatnonzero((onto <= -5) & (onto9 > -20) & ~g.neurons.superclass.astype(str).str.contains("sensory").to_numpy())
     return dataclasses.replace(m, name="joint", knobs=(
         *m.knobs,
+        solver.Knob(f"extension inhibitor drive ({other.size})", "drive", ("bodyId", tuple(str(i) for i in g.neurons.bodyId.iloc[other])), 0.0, (0.0, 30.0)),
+        solver.Knob("MN4 drive", "drive", ("type", POOLS["haustellum"]), 0.0, (0.0, 40.0)),
         solver.Knob("adaptation, stabilizer scope", "adaptation", scope, 0.01, (0.0, 0.05)),
         solver.Knob("sugar receptor efficacy", "efficacy", ("type", tuple(reflexes.SUGAR)), 1.0, (0.2, 4.0)),
         solver.Knob("G2N-1 and Clavicle efficacy", "efficacy", ("type", ("GNG232", "ANXXX462a")), 1.0, (0.2, 4.0)),
@@ -332,16 +441,15 @@ def model(bench: solver.Bench) -> solver.Model:
 # the counts' likelihood, every fly one observation; the solver rows that are recordings or
 # plausibility bounds, read in the fed state; and plausibility where nothing is observed: ignition,
 # a blank's motor pools, and every motor pool a second after its stimulus, per seed.
-W_SOLVER, W_LATE, LATE_HZ = 50.0, 5.0, 20.0
+W_SOLVER, W_LATE, LATE_HZ, HOT_HZ = 50.0, 5.0, 20.0, 100.0  # HOT_HZ: an unforced cell's implausible resting rate
 # Not scored, reported: the proxies Matthew retired; the rows whose observations the counts carry
 # (sugar_mn9, required, ir94e); the held-out screen and grooming calls; Shiu's model's aggregates.
 UNSCORED = ("gate.bitter_margin", "gate.weak_mn9", "gate.dose_margin", "gate.sugar_mn9")
 SCORED_KINDS = ("stability", "gate", "lobe", "rest")
 HUNGER = ("sugar receptor efficacy", "G2N-1 and Clavicle efficacy")  # set by the state, not sampled
+PLAUSIBLE = ("persist", "blank excess", "hot", "blank PER", "ignited", "ignited anywhere")
 SPACE = {  # name: (low, high, log)
-    "r50": (55.0, 100.0, False), "d100": (0.0, 60.0, False), "d1m": (0.0, 150.0, False),
-    "gmax": (0.3, 10.0, True), "ihalf": (2.0, 200.0, True), "rmax": (50.0, 300.0, False),
-    "ihalf_r": (2.0, 200.0, True), "gtacr": (1.0, 20.0, True), "s24": (0.0, 1.0, False),
+    "r50": (55.0, 100.0, False), "d100": (0.0, 60.0, False), "d1m": (0.0, 150.0, False), "s24": (0.0, 1.0, False),
     "a_grn": (0.0, 3.0, False), "a_g2": (0.0, 3.0, False), "touch": (0.0, 100.0, False),
     "peptide": (0.0, 0.5, False), **{f"{t}_{g}": (-0.3, 0.3, False) for t in SHORT.values() for g in GROUPS},
 }
@@ -357,8 +465,8 @@ def boundary(v: dict) -> Boundary:
 def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seeds: list[int], wiring: Wiring) -> dict:
     out = evaluate(bench, m, x, b, seeds, wiring)
     if "failure" in out:  # scored worse than any read that settles
-        return out | {"score": 1e6, "loglik": np.nan, "solver": np.nan, "theta": np.nan, "width": np.nan,
-                      "per assay": {}, "heldout": {}, "plausibility": dict.fromkeys(("persist", "blank excess", "blank PER", "ignited"), np.nan)}
+        return out | {"score": 1e6, "loglik": np.nan, "solver": np.nan, "readout": {},
+                      "per assay": {}, "heldout": {}, "plausibility": dict.fromkeys(PLAUSIBLE, np.nan)}
     fed = np.array(x, float)
     for name in HUNGER:
         fed[[k.name for k in m.knobs].index(name)] = 1.0
@@ -368,7 +476,7 @@ def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seed
     pl = out["plausibility"]
     out |= {"solver": float(table.violation[scored].sum()), "failure": reading.failure, "rows": table,
             "heldout": table[table.kind.isin(("call", "aggregate"))].groupby(table.key.str.split(".").str[0]).violation.sum().to_dict()}
-    out["score"] = (-out["loglik"] + W_SOLVER * out["solver"] + W_LATE * (pl["persist"] + pl["blank excess"])
+    out["score"] = (-out["loglik"] + W_SOLVER * out["solver"] + W_LATE * (pl["persist"] + pl["blank excess"] + pl["hot"])
                     + 1e4 * pl["ignited"])  # fmt: skip
     return out
 
@@ -380,7 +488,10 @@ def main() -> int:
     ap.add_argument("--trials", type=int, default=200)
     ap.add_argument("--seeds", type=int, default=2)
     ap.add_argument("--seed0", type=int, default=87)
-    ap.add_argument("--study", default="joint-2")
+    ap.add_argument("--study", default="joint-3")
+    ap.add_argument("--sampler", choices=("tpe", "cmaes"), default="tpe")
+    ap.add_argument("--start", help="STUDY:TRIAL whose params start the search, missing ones at their defaults")
+    ap.add_argument("--x0", default="{}", help="JSON overrides on the start")
     a = ap.parse_args()
     from learn2fly.core import connectome  # noqa: PLC0415
 
@@ -389,29 +500,36 @@ def main() -> int:
         m = dataclasses.replace(model(bench), arm=bench.arm)
         wiring = Wiring.of(bench.g)
         free = [k for k in m.knobs if k.name not in HUNGER]
-        study = optuna.create_study(study_name=a.study, storage=f"sqlite:///{DATA}/solver/{a.study}.db", load_if_exists=True,
-                                    sampler=optuna.samplers.TPESampler(multivariate=True, group=True, n_startup_trials=24, seed=0))  # fmt: skip
+        x0 = {k.name: k.value for k in free} | {k: v for k, v in dataclasses.asdict(Boundary()).items() if k in SPACE} | {"d100": 35.0, "d1m": 40.0}
+        if a.start:
+            name, num = a.start.split(":")
+            x0 |= {k: v for k, v in optuna.load_study(study_name=name, storage=f"sqlite:///{DATA}/solver/{name}.db").trials[int(num)].params.items() if k in x0}
+        x0 |= json.loads(a.x0)
+        sampler = (optuna.samplers.CmaEsSampler(x0=x0, seed=0) if a.sampler == "cmaes"
+                   else optuna.samplers.TPESampler(multivariate=True, group=True, n_startup_trials=24, seed=0))  # fmt: skip
+        study = optuna.create_study(study_name=a.study, storage=f"sqlite:///{DATA}/solver/{a.study}.db", load_if_exists=True, sampler=sampler)
         if not study.trials:
-            study.enqueue_trial({k.name: k.value for k in free} | {k: v for k, v in dataclasses.asdict(Boundary()).items() if k in SPACE}
-                                | {"d100": 35.0, "d1m": 40.0})  # fmt: skip
+            study.enqueue_trial(x0)
 
         def objective(trial) -> float:
             x = np.array([1.0 if k.name in HUNGER else trial.suggest_float(k.name, *k.limits()) for k in m.knobs])
             b = boundary({n: trial.suggest_float(n, lo, hi, log=log) for n, (lo, hi, log) in SPACE.items()})
             out = score(bench, m, x, b, seeds, wiring)
             pl = out["plausibility"]
-            for k in ("loglik", "solver", "theta", "width", "seconds"):
+            for k in ("loglik", "solver", "seconds"):
                 trial.set_user_attr(k, float(out[k]))
-            for k in ("persist", "blank excess", "blank PER", "ignited"):
+            for k in PLAUSIBLE:
                 trial.set_user_attr(k, float(pl[k]))
             trial.set_user_attr("per assay", out["per assay"])
+            trial.set_user_attr("readout", out["readout"])
             trial.set_user_attr("heldout", out["heldout"])
             if "failure" in out:
                 print(f"trial {trial.number}: {out['failure']}", flush=True)
                 return out["score"]
             print(f"trial {trial.number}: score {out['score']:.1f} = -loglik {-out['loglik']:.1f} + solver {out['solver']:.2f}"
-                  f" + persist {pl['persist']:.1f} + blank {pl['blank excess']:.1f}; ignited {pl['ignited']}; blank PER"
-                  f" {pl['blank PER']:.2f}; theta {out['theta']:.0f} width {out['width']:.1f}; {out['seconds']:.0f} s", flush=True)  # fmt: skip
+                  f" + persist {pl['persist']:.1f} + blank {pl['blank excess']:.1f} + hot {pl['hot']:.1f}; ignited {pl['ignited']}"
+                  f" ({pl['ignited anywhere']} on any rung); blank PER {pl['blank PER']:.2f}; readout "
+                  + ", ".join(f"{k} {v:.3g}" for k, v in out["readout"].items()) + f"; {out['seconds']:.0f} s", flush=True)  # fmt: skip
             return out["score"]
 
         study.optimize(objective, n_trials=a.trials, gc_after_trial=True)
