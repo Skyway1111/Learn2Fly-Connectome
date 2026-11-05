@@ -105,7 +105,13 @@ cells. Water cells favour Fudog (7.1% against 0.6%), Phantom (7.9 against 2.1) a
 against 4.0); sugar cells favour G2N-1 (5.1 against 1.9).
 - **The calls:** all 17 LB3a cells call water (median 0.27 nats per synapse), and 12 of LB3b–d's 60
   do so weakly (within ±0.17). That is 29 of 77, against 18 of 39 labelled cells.
-- **Status:** a derived mapping, not adopted. Every sugar stimulus still drives all of LB3a–d.
+- **Checks** (one of Shiu's 21 sugar ids is absent from v783): leave-one-out on the 38 labelled
+  cells calls 36 right, pooled or equal-weight. Without the Usnea, Phantom and Fudog features it
+  calls 21 (pooled) and 30 (equal-weight), and the calls spread across LB3b–d, so the split rests
+  on the destinations under test. A bootstrap over labelled neurons keeps all 17 LB3a calls stable
+  and leaves 7 of LB3c–d unstable. MaleCNS's 5 LB2d cells call sugar. No MaleCNS annotation names
+  a modality. LB3a alone and the full calls are an uncertainty arm, not a choice.
+- **Status:** a derived mapping, not adopted ([receptor boundary](receptor-boundary.md)). Every sugar stimulus still drives all of LB3a–d.
   Until one is adopted, no stimulation of LB3 is an independent water test.
 The model's quoted JO rates in Supp Table 8 are not recorded firing rates.
 

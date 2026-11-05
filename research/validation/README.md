@@ -39,6 +39,7 @@ Historical stage labels identify the experiment sequence at the time. The
 - [The network stabilizer](feeding-stabilizer.md): scoped adaptation against internal-edge depression for the persistent state.
 - [The sugar input in biological units](sugar-input.md): sugar-neuron firing against sucrose concentration, bounding the commanded rates.
 - [The joint model](joint-model.md): required mechanisms, the observed and plausibility constraints, and the joint fit.
+- [The receptor boundary](receptor-boundary.md): water receptors inside the sucrose stimulus, their sourced rates, and the read with central parameters fixed.
 - [Bitter and Ir94e as PER fractions](per-readout.md): Shiu Table 9A through a declared MN9 readout, three presentations per individual.
 - [Candidate missing mechanisms](mechanisms.md): the agreed ranking and the tests that could falsify each.
 
