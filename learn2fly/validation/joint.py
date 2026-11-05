@@ -712,7 +712,7 @@ SPACE = {k: (lo, hi, False) for k, (_, lo, hi) in model_file.BOUNDARY.items()}  
 
 def boundary_defaults() -> dict[str, float]:
     """The sampled boundary's values in learn2fly/model.py, by SPACE name."""
-    return {k: v for k, (v, _, _) in model_file.BOUNDARY.items()}
+    return model_file.boundary()
 
 
 def boundary(v: dict) -> Boundary:
@@ -766,8 +766,9 @@ def main() -> int:
     with solver.Bench(connectome.load(), model_file.arm(), a.seeds, a.seed0) as bench:
         m = dataclasses.replace(model(bench), arm=bench.arm)
         wiring = Wiring.of(bench.g)
-        free = [k for k in m.knobs if k.name not in HUNGER]
-        x0 = {k.name: k.value for k in free} | boundary_defaults()
+        pins = model_file.pinned()  # switched-off mechanisms' values: held, not sampled
+        free = [k for k in m.knobs if k.name not in HUNGER and k.name not in pins]
+        x0 = {k.name: k.value for k in free} | {k: v for k, v in boundary_defaults().items() if k not in pins}
         if a.start:
             name, num = a.start.split(":")
             x0 |= {k: v for k, v in optuna.load_study(study_name=name, storage=f"sqlite:///{DATA}/solver/{name}.db").trials[int(num)].params.items() if k in x0}
@@ -783,8 +784,9 @@ def main() -> int:
         study.set_user_attr("arms", arms)
 
         def objective(trial) -> float:
-            x = np.array([1.0 if k.name in HUNGER else trial.suggest_float(k.name, *k.limits()) for k in m.knobs])
-            b = boundary({n: trial.suggest_float(n, lo, hi, log=log) for n, (lo, hi, log) in SPACE.items()})
+            x = np.array([1.0 if k.name in HUNGER else pins[k.name] if k.name in pins else trial.suggest_float(k.name, *k.limits())
+                          for k in m.knobs])  # fmt: skip
+            b = boundary({n: pins[n] if n in pins else trial.suggest_float(n, lo, hi, log=log) for n, (lo, hi, log) in SPACE.items()})
             out = score(bench, m, x, b, seeds, wiring)
             pl = out["plausibility"]
             for k in ("loglik", "solver", "seconds"):

@@ -94,7 +94,7 @@ def anatomy(bench: Bench) -> sp.csr_matrix:
 
 def current(bench: Bench) -> Model:
     """The model in learn2fly/model.py on the bench's arm."""
-    return Model("current", bench.arm, model_file.KNOBS)
+    return Model("current", bench.arm, model_file.knobs())
 
 
 def receptors(g: connectome.Connectome) -> tuple[np.ndarray, np.ndarray]:

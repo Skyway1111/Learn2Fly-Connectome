@@ -11,8 +11,222 @@ Units: mV, ms, nS, GOhm, Hz. A row's comment names its source; "unsourced" means
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+
+# ---- Mechanisms: what a fly brain does, and what this model does of it --------------------------
+#
+# Every brain-level mechanism known in flies, by level. `modeled` ones run in the whole brain and
+# switch: off drops their arm feature or ARM option, or pins their knobs and boundary values at
+# neutral (the fit then leaves them alone). `experiment` ones run in a circuit module (the
+# mushroom body, the PN cable, the optic lobe), not in the whole brain the checks read. `absent`
+# ones are not modeled; `needs` says what it would take. Switching on anything not `modeled` is
+# a config failure in `python -m learn2fly.check`.
+
+
+@dataclass(frozen=True)
+class Mechanism:
+    status: str  # "modeled", "experiment" or "absent"
+    on: bool
+    what: str  # the mechanism and its evidence in flies
+    needs: str = ""  # what modeling it would take
+    feature: str = ""  # the arm feature it is (matched.FEATURES)
+    option: str = ""  # the ARM option it is
+    neutral: tuple = ()  # (knob or BOUNDARY name, value) pinned while off
+
+
+M, E, A = "modeled", "experiment", "absent"
+MECHANISMS = {
+    # -- neurons --
+    "conductance synapses": Mechanism(M, True, "synaptic input as conductances with reversal potentials "
+        "(off: Shiu 2024's current synapses)", feature="conductance"),
+    "recorded cell families": Mechanism(M, True, "per-family rest, threshold, reset and membrane constant "
+        "from recordings (FAMILIES, R_IN)", feature="families"),
+    "recorded thresholds": Mechanism(M, True, "thresholds THRESHOLD_ABOVE_REST over rest (off: Shiu's 7 mV)",
+        feature="threshold"),
+    "size-dependent resistance": Mechanism(M, True, "input resistance R_X_N / input synapses, larger cells "
+        "less excitable (off: one resistance)", feature="size"),
+    "graded transmission": Mechanism(M, True, "non-spiking release graded with voltage: APL only here; in "
+        "flies also photoreceptors, lamina LMCs, many optic-lobe neurons, HS/VS, and a nonspiking population "
+        "of antennal-lobe LNs (Schenk and Gaudry 2023; most LNs spike, Seki 2010)",
+        "a graded unit class for every non-spiking type, with release curves", feature="graded"),
+    "spike-frequency adaptation": Mechanism(M, True, "a spike-triggered slow K+ conductance: on the SEZ "
+        "latch component only", "per-type adaptation from recordings", neutral=(("adaptation, stabilizer scope", 0.0),)),
+    "voltage-gated channel diversity": Mechanism(A, False, "per-type Na (para), K (Shaker, Shab, Shaw, Shal, "
+        "slowpoke BK, SK), Ca (cacophony, Dmca1D) and Ih conductances shaping firing", "conductance-based "
+        "units per type, constrained by RNA-seq (Davie 2018, Ozel 2021) and recordings"),
+    "intrinsic bursting and rebound": Mechanism(A, False, "bursting and post-inhibitory rebound, e.g. the "
+        "l-LNv clock neurons' bursts (Sheeba 2008)", "a bursting unit class per recorded type"),
+    "dendritic compartments": Mechanism(E, False, "dendrites as cables with the spike initiated in the axon "
+        "of a unipolar cell (Gouwens and Wilson 2009); the PN's cable and its star reduction run offline "
+        "(olfaction/pn.py, siz.py)", "multi-compartment units where location matters (PNs, LPTCs, T4)"),
+    "intracellular calcium": Mechanism(A, False, "calcium dynamics and calcium-activated K+ currents",
+        "a calcium state per cell; also what calcium imaging observes"),
+    "central spontaneous activity": Mechanism(A, False, "intrinsic and noise-driven firing of central cells "
+        "(only sensory cells fire spontaneously here)", "channel noise or per-type tonic drive from recordings"),
+    "excitability homeostasis": Mechanism(E, False, "compensation for a changed inhibitory drive: after "
+        "days of extra APL inhibition KCs regain excitation and APL activation falls (Apostolopoulou and Lin "
+        "2020); the connectome keeps the MB's excitation-to-inhibition ratio as total excitation varies "
+        "(Schlegel 2024); frozen per-KC offsets in mushroom_body/setpoint.py",
+        "a slow per-cell controller in the kernel"),
+    # -- synapses --
+    "transmitter signs": Mechanism(M, True, "each synapse's sign from its sender's transmitter: "
+        "acetylcholine excites; GABA, glutamate and histamine inhibit", feature="signs"),
+    "sensory terminals": Mechanism(M, True, "sensory cells fire only as driven; central input moves their "
+        "voltage, never their spikes", feature="terminals"),
+    "route exceptions": Mechanism(M, True, "edges zeroed: KC-to-KC (no nicotinic response on KC axons, "
+        "Barnstedt 2016), the cholinergic LNs onto PNs (electrical)", feature="routes"),
+    "KC-to-KC muscarinic inhibition": Mechanism(A, False, "KCs inhibit one another through mAChR-B, "
+        "sharpening odour-specific learning (Manoim 2022); the routes zero these edges",
+        "a slow inhibitory route on KC-to-KC edges"),
+    "muscarinic transmission": Mechanism(A, False, "metabotropic acetylcholine receptors: mAChR-A in KC "
+        "dendrites is needed for KC-to-MBON plasticity (Bielopolski 2019)", "mAChR routes per target"),
+    "short-term depression": Mechanism(M, True, "release resources that deplete and recover: ORN synapses "
+        "(Kazama and Wilson 2008, Nagel 2015) with ORN-terminal presynaptic inhibition, and the SEZ "
+        "cholinergic knob", "depression measured at more synapse types",
+        feature="depression", neutral=(("SEZ cholinergic depression", 0.0),)),
+    "short-term facilitation": Mechanism(A, False, "release that grows over a train at some synapses",
+        "a facilitation variable where recordings show it"),
+    "presynaptic inhibition, sweet terminals": Mechanism(M, True, "GABA-B on the sugar receptors' "
+        "terminals dividing their release (Chu 2014)", option="presyn"),
+    "slow GABA-B inhibition": Mechanism(E, False, "metabotropic GABA-B currents onto PNs (Wilson and "
+        "Laurent 2005), ORN terminals (Olsen and Wilson 2008) and KCs (Inada 2017); GABA_B_ROUTES, off in "
+        "the whole brain",
+        "GABA_B_ROUTES on brain-wide with receptor atlases as priors"),
+    "receptor kinetics": Mechanism(A, False, "per-receptor decays and reversals: nicotinic subunits, Rdl "
+        "GABA-A, GluCl-alpha, histamine-gated chloride (ort, HisCl1); here one decay per family",
+        "receptor identity per synapse from transcriptomes, kinetics per receptor"),
+    "excitatory glutamate": Mechanism(A, False, "glutamate exciting through ionotropic receptors at some "
+        "central synapses; every glutamatergic synapse inhibits here (GluCl-alpha, Liu and Wilson 2013)",
+        "per-target glutamate sign from receptor expression"),
+    "electrical synapses": Mechanism(A, False, "gap junctions (innexins, shakB): the giant fiber onto "
+        "TTMn and PSI (Phelan 2008; GF-to-TTMn is mixed, its cholinergic part is in the graph, Allen and "
+        "Murphey 2007), eLNs onto PNs (Yaksi and Wilson 2010), APL with DPM "
+        "(Wu 2011), clock neurons; absent from the chemical connectome", "a coupling list per type pair and "
+        "a coupling conductance in the kernel"),
+    "co-transmission": Mechanism(A, False, "cells releasing several transmitters or a transmitter with "
+        "peptides; a subset of mushroom-body DANs also releases nitric oxide (Aso 2019)", "a transmitter set per cell"),
+    "stochastic release": Mechanism(A, False, "probabilistic vesicle release and quantal variability "
+        "(here every event delivers its full weight)", "a release probability per synapse type"),
+    "conduction delays": Mechanism(A, False, "delays that grow with axon length (here one 1.8 ms "
+        "delay)", "per-edge delays from arbor geometry; the kernel's block is the delay"),
+    "synapse location": Mechanism(A, False, "a synapse's effect depending on where it sits on the arbor",
+        "synapse coordinates (in MaleCNS) feeding compartmental units"),
+    "ephaptic coupling": Mechanism(A, False, "non-synaptic inhibition between ORNs sharing a sensillum "
+        "(Su 2012)", "pairing ORNs by sensillum"),
+    "receptor desensitization": Mechanism(A, False, "receptors desensitizing under sustained transmitter",
+        "a desensitization state per synapse type"),
+    "uncalled transmitters": Mechanism(A, False, "2,221 neurons without a transmitter call default to "
+        "excitatory (an assumption)", "transmitter predictions from MaleCNS synapse classifiers"),
+    "slow relay excitation": Mechanism(M, True, "the first gustatory relays' excitation decaying over 40 ms "
+        "at equal area (a model choice)", option="relay"),
+    # -- neuromodulation and peptides --
+    "feeding neuromodulation": Mechanism(M, True, "dopamine, serotonin and octopamine acting on slow routes "
+        "within GNG and PRW, one coefficient per transmitter and target group", "receptor-specific action",
+        neutral=tuple((f"{t}_{g}", 0.0) for t in ("da", "se", "oa") for g in ("cholinergic", "inhibitory"))),
+    "brain-wide monoamines": Mechanism(A, False, "dopamine, octopamine, tyramine and serotonin changing "
+        "excitability across the brain through their receptors (Dop1R1, Dop1R2, Dop2R, DopEcR, OAMB, "
+        "Oct-beta, tyramine receptors, 5-HT1A, 1B, 2A, 2B and 7); outside the feeding territory their spikes reach no membrane",
+        "receptor atlases per type and an effect per receptor"),
+    "Usnea's peptide": Mechanism(M, True, "a slow excitatory route from Usnea to its targets (a hypothesis)",
+        neutral=(("peptide", 0.0),)),
+    "neuropeptides": Mechanism(A, False, "about 50 peptide genes (NPF, sNPF, DH44, DH31, tachykinin, "
+        "leucokinin, SIFamide, PDF, allatostatins, corazonin, hugin, insulin-like peptides) acting by "
+        "volume transmission (Nassel and Zandawala 2019); sNPF raises ORN output under hunger (Root 2011)",
+        "release cells, receptor-bearing targets and their effects; not in the connectome"),
+    "nitric oxide": Mechanism(A, False, "diffusible NO, a co-transmitter of a subset of mushroom-body DANs "
+        "that shapes memory (Aso 2019)", "a diffusing messenger"),
+    "hormones": Mechanism(A, False, "systemic signals: adipokinetic hormone, insulin-like peptides, "
+        "juvenile hormone, ecdysone", "a hemolymph state read by receptor-bearing cells"),
+    # -- plasticity and memory --
+    "KC-to-MBON plasticity": Mechanism(E, False, "dopamine-gated bidirectional plasticity at Kenyon-cell "
+        "outputs (Handler 2019, Hige 2015), plasticity.RULE on the mushroom-body circuit",
+        "the rule in the whole brain's sessions"),
+    "memory phases": Mechanism(A, False, "short-, middle-, anesthesia-resistant and protein-synthesis-"
+        "dependent long-term memory (Tully 1994; CREB, Yin 1994)", "slow molecular states per compartment"),
+    "active forgetting": Mechanism(A, False, "dopamine through Dop1R2 and Rac1 erasing memories (Berry 2012, "
+        "Shuai 2010)", "a forgetting pathway in the rule"),
+    "other mushroom-body plasticity": Mechanism(A, False, "APL's odour responses change with learning (Liu "
+        "and Davis 2009); DPM is needed for retention (Waddell 2000) during a consolidation window (Keene "
+        "2004)", "rules at those synapses"),
+    "compartment-specific learning": Mechanism(A, False, "MB compartments learn and forget at their own "
+        "rates and thresholds (Aso and Rubin 2016)", "per-compartment constants in the rule"),
+    "memory re-evaluation": Mechanism(A, False, "extinction and reconsolidation through MBON-to-DAN feedback "
+        "(Felsenberg 2017)", "the feedback loop live in the rule's sessions"),
+    "state-gated memory": Mechanism(A, False, "hunger gates appetitive memory expression through NPF on MB "
+        "DANs (Krashes 2009); starvation switches off costly aversive long-term memory (Placais and Preat "
+        "2013)", "state routes onto the DANs"),
+    "central-complex map plasticity": Mechanism(A, False, "ring-neuron to E-PG plasticity mapping visual "
+        "scenes onto the heading (Fisher 2019, Kim 2019)", "a Hebbian rule on those edges"),
+    "fan-shaped-body pattern memory": Mechanism(A, False, "visual pattern memory stored in fan-shaped-body "
+        "layers, outside the mushroom body (Liu 2006)", "a plastic site in those layers"),
+    "habituation": Mechanism(A, False, "olfactory habituation through potentiated LN-to-PN inhibition (Das "
+        "2011)", "a slow potentiation at LN synapses"),
+    "synaptic homeostasis": Mechanism(A, False, "a PN's unitary ORN input matched to its arbor and input "
+        "resistance (Kazama and Wilson 2008); cutting ORN axons triggers compensation that silencing them "
+        "does not (Kazama 2011)", "a homeostatic rule per synapse class"),
+    "spike-timing plasticity": Mechanism(A, False, "spike-timing-dependent plasticity at KC outputs, shown in "
+        "the locust (Cassenaer and Laurent 2007)", "an STDP rule where shown in flies"),
+    "operant learning": Mechanism(A, False, "learning from one's own actions outside the mushroom body "
+        "(PKC-dependent motor learning)", "a closed loop with the body"),
+    # -- structural change --
+    "synapse formation and loss": Mechanism(A, False, "adult synapses form and retract: synapse numbers rise "
+        "with waking and fall with sleep (Bushey 2011), calyx microglomeruli reorganize with long-term "
+        "memory (Baltruschat 2021), early-adult odour exposure resizes glomeruli (Devaud 2001, Sachse "
+        "2007); wiring is stereotyped across individuals (Schlegel 2024), though its stability over one fly's "
+        "life is unmeasured", "an edge-weight dynamics on hours to days"),
+    "daily arbor remodeling": Mechanism(A, False, "clock neurons' terminals expand and retract each day "
+        "(s-LNv, Fernandez 2008)", "clock-driven edge weights"),
+    "adult neurogenesis": Mechanism(A, False, "new neurons in the adult brain: a low rate in the uninjured "
+        "medulla cortex, raised by injury (Fernandez-Hernandez 2013), and injury-induced in the central "
+        "brain (Crocker 2021)", "none for now"),
+    "sex differences": Mechanism(A, False, "sexually dimorphic wiring of fruitless lineages (Cachero 2010); "
+        "this model is a male's", "a female connectome or its dimorphic edits"),
+    "individual variability": Mechanism(A, False, "idiosyncratic wiring and physiology that make individual "
+        "behaviour (Linneweber 2020); this model is one male's connectome", "variance on the tables"),
+    "aging": Mechanism(A, False, "age-dependent decline in memory and physiology", "age-dependent parameters"),
+    # -- internal states and rhythms --
+    "hunger": Mechanism(M, True, "deprivation raising sugar-receptor and relay efficacy",
+        "the neural routes of hunger (NPF, sNPF, AKH, insulin)", neutral=(("a_grn", 0.0), ("a_g2", 0.0))),
+    "thirst": Mechanism(A, False, "water deprivation shaping water and sugar responses (interoceptive ISNs, "
+        "Jourjine 2016)", "a water state acting on its routes"),
+    "internal nutrient sensing": Mechanism(A, False, "brain neurons sensing circulating sugar (Gr43a fructose "
+        "sensor, Miyamoto 2012) and insulin-producing cells", "a hemolymph sugar state"),
+    "circadian clock": Mechanism(A, False, "about 240 clock neurons (Reinhard 2024) with PER/TIM feedback and PDF signaling "
+        "rhythmically changing excitability", "a clock state and its outputs on the clock neurons"),
+    "sleep": Mechanism(A, False, "sleep pressure and its circuits (dorsal fan-shaped body, Donlea 2011; "
+        "R5 ring neurons, R2 in Liu 2016)", "a sleep-drive state and its effectors"),
+    "persistent internal states": Mechanism(A, False, "states held for minutes by an integrator network "
+        "(pCd neurons, Jung 2020)", "recurrent persistence in the kernel's slow routes or a state variable"),
+    "locomotor state": Mechanism(A, False, "walking and flight raising visual gain through octopamine "
+        "(Chiappe 2010, Maimon 2010, Suver 2012)", "a behavioural state from the body loop"),
+    "mating and social state": Mechanism(A, False, "mating state (sex peptide in females, Yapici 2008), "
+        "courtship (P1, fruitless) and aggression states", "state variables on their circuits"),
+    "temperature": Mechanism(A, False, "flies are poikilotherms: kinetics and rates change with temperature",
+        "temperature-scaled time constants"),
+    "attention and oscillations": Mechanism(A, False, "selective attention with 20-30 Hz local field "
+        "potentials (van Swinderen and Greenspan 2003)", "a field readout and its sources"),
+    # -- glia --
+    "glial transmitter uptake": Mechanism(A, False, "astrocytes clearing GABA (GAT, Muthukumar 2014) and "
+        "glutamate (EAAT1, Rival 2004)", "transmitter clearance per synapse"),
+    "glial modulation": Mechanism(A, False, "astrocytes responding to octopamine and tyramine and releasing "
+        "adenosine onto neurons (Ma 2016, larva)", "astrocyte units; glia are excluded from the graph"),
+    "blood-brain barrier and ions": Mechanism(A, False, "surface glia controlling the brain's ionic and "
+        "metabolic milieu", "extracellular ion state"),
+    # -- the periphery and the body --
+    "spontaneous sensory input": Mechanism(M, True, "receptor neurons' spontaneous firing (Dweck and "
+        "Carlson 2023, Budelli 2019)", feature="spontaneous"),
+    "bristle touch": Mechanism(M, True, "labellar mechanosensory bristles touched with each presentation",
+        neutral=(("touch", 0.0),)),
+    "sensory transduction": Mechanism(A, False, "receptor dynamics and adaptation in photoreceptors, ORNs "
+        "and GRNs; here receptor neurons fire commanded Poisson rates", "transduction models per modality"),
+    "efference copy": Mechanism(A, False, "motor commands suppressing expected visual input during saccades "
+        "(Kim 2015, 2017)", "the body loop's motor commands"),
+    "body feedback": Mechanism(A, False, "proprioception and the body's mechanics closing the loop through "
+        "the VNC", "a body model (FlyGym) coupled at the VNC"),
+    "energy limits": Mechanism(A, False, "metabolic limits on firing and release", "an energy budget"),
+}  # fmt: skip
+
 
 # ---- Cells ------------------------------------------------------------------------------------
 
@@ -167,7 +381,7 @@ PRE_HALF = 9.712
 SPONTANEOUS = {
     ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
-    ("type", "TRN_VP2"): 37.0,  # Budelli 2019, arista hot cells at 25 C
+    ("type", "TRN_VP2"): 37.0,  # Budelli 2019, arista hot cells at 25 C, recorded in Ir93a mutants
 }
 # Per ORN type (Dweck and Carlson 2023 Fig 2D, Hallem's sfr for four), under data/.
 SPONTANEOUS_TABLE = "spontaneous.parquet"
@@ -192,8 +406,34 @@ ARM = {
 
 
 def arm() -> str:
-    """ARM as `matched.spec` reads it."""
-    return ARM["base"] + "".join(f"@{k}={v}" for k, v in ARM.items() if k != "base")
+    """ARM as `matched.spec` reads it, without the features and options of switched-off mechanisms."""
+    off = [m for m in MECHANISMS.values() if m.status == M and not m.on]
+    base = ARM["base"] + "".join(f"-{m.feature}" for m in off if m.feature)
+    dropped = {m.option for m in off if m.option}
+    return base + "".join(f"@{k}={v}" for k, v in ARM.items() if k != "base" and k not in dropped)
+
+
+def pinned() -> dict[str, float]:
+    """The knob and BOUNDARY values switched-off mechanisms hold at neutral."""
+    return {name: v for m in MECHANISMS.values() if m.status == M and not m.on for name, v in m.neutral}
+
+
+def knobs() -> tuple:
+    """KNOBS with switched-off mechanisms' values pinned."""
+    pins = pinned()
+    return tuple(replace(k, value=pins.get(k.name, k.value)) for k in KNOBS)
+
+
+def boundary() -> dict[str, float]:
+    """BOUNDARY's values with switched-off mechanisms' pinned."""
+    pins = pinned()
+    return {k: pins.get(k, v) for k, (v, _, _) in BOUNDARY.items()}
+
+
+def misconfigured() -> list[str]:
+    """Mechanisms switched on that the whole brain does not implement."""
+    return [f"{name}: switched on, but {'only a circuit experiment runs it' if m.status == E else 'not modeled'}"
+            for name, m in MECHANISMS.items() if m.on and m.status != M]
 
 
 # ---- Knobs: fitted dials on named cell groups -------------------------------------------------

@@ -17,9 +17,12 @@ empirical papers. Then connect it to a digital fly body and watch it behave.
 
 ## Change something, see what it does
 
-Everything that defines the model is in **[learn2fly/model.py](learn2fly/model.py)**: the cell
-and synapse tables with their sources, the edits to the graph, every fitted knob with its cell
-group, value and bounds, and the stimulus boundary. Edit it, then:
+Everything that defines the model is in **[learn2fly/model.py](learn2fly/model.py)**. It opens
+with `MECHANISMS`, every brain-level mechanism known in flies (76: cells, synapses,
+neuromodulation, plasticity, structural change, internal states, glia, the periphery), each
+marked modeled (a working switch), run only in a circuit experiment, or absent with what modeling
+it would take. Then the cell and synapse tables with their sources, the edits to the graph, every
+fitted knob with its cell group, value and bounds, and the stimulus boundary. Edit it, then:
 
 ```
 python -m learn2fly.check --watch      # the fast check on every save, about 5 s from save to report

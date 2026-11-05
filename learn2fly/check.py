@@ -67,11 +67,22 @@ class Problems:
 
 
 def configuration(bench, m, problems: Problems) -> None:  # noqa: ANN001
-    """Knobs inside their bounds and every rule finite: a config error, before any run."""
+    """Mechanisms switched on only where implemented, knobs inside their bounds, every rule
+    finite: config errors, before any run."""
+    from collections import Counter
+
     import numpy as np
 
-    out = [f"{k.name} = {k.value:g} outside {k.limits()}" for k in m.knobs
-           if not k.limits()[0] <= k.value <= k.limits()[1]]  # fmt: skip
+    from learn2fly import model as model_file
+
+    mech = model_file.MECHANISMS
+    count = Counter(mm.status for mm in mech.values())
+    off = [name for name, mm in mech.items() if mm.status == "modeled" and not mm.on]
+    print(f"{'mechanisms':12s} {count['modeled']} modeled{f' ({len(off)} off: ' + ', '.join(off) + ')' if off else ''}, "
+          f"{count['experiment']} in circuit experiments, {count['absent']} absent (model.MECHANISMS)")  # fmt: skip
+    out = model_file.misconfigured()
+    out += [f"{k.name} = {k.value:g} outside {k.limits()}" for k in m.knobs
+            if not k.limits()[0] <= k.value <= k.limits()[1]]  # fmt: skip
     g, _ = bench.build(m)
     for name, col in zip(g.rule_names, g.rule_values.T, strict=True):
         if not np.isfinite(col).all():
@@ -212,14 +223,15 @@ def run(a: argparse.Namespace) -> int:
     from learn2fly.core import connectome
     from learn2fly.validation import joint, solver
 
-    values = trial(a.at) if a.at else {}
-    knobs = tuple(dataclasses.replace(k, value=values.get(k.name, k.value)) for k in model_file.KNOBS)
+    pins = model_file.pinned()
+    values = {k: v for k, v in (trial(a.at) if a.at else {}).items() if k not in pins}
+    knobs = tuple(dataclasses.replace(k, value=values.get(k.name, k.value)) for k in model_file.knobs())
     seeds = a.seeds or (2 if a.full else 1)
     problems = Problems()
     with solver.Bench(connectome.load(), model_file.arm(), seeds, a.seed0) as bench:
         m = solver.Model("current", bench.arm, knobs)
         fed = m.at(np.array([1.0 if k.name in model_file.HUNGER else k.value for k in m.knobs]))
-        b = joint.boundary({k: values.get(k, v) for k, v in joint.boundary_defaults().items()})
+        b = joint.boundary({k: values.get(k, v) for k, v in model_file.boundary().items()})
         wiring = joint.Wiring.of(bench.g)
         bench.wire = lambda g: wiring.graphs([g], b)[0]
         configuration(bench, fed, problems)

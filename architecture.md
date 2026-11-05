@@ -15,7 +15,8 @@ data/ (connectome, digitized recordings)
 
 | To change | Edit |
 |---|---|
-| Any model number or choice: cell families, resistances, routes, decays, release, spontaneous rates, the graph's edits, the knobs and their values, the boundary | `learn2fly/model.py` |
+| Any model number or choice: which mechanisms are on, cell families, resistances, routes, decays, release, spontaneous rates, the graph's edits, the knobs and their values, the boundary | `learn2fly/model.py` |
+| A mechanism from absent to modeled: its kernel or table support, then its `MECHANISMS` entry's status, switch and neutral values | the module it needs, then `learn2fly/model.py` |
 | What a knob field does to a cell (threshold, drive, efficacy, ...) | `solver.FIELDS`, `Bench.build` |
 | A new cell-group selector for knobs | `solver.cells` |
 | A new graph edit for `model.ARM` | `matched.spec` |
