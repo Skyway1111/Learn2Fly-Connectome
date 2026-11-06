@@ -92,7 +92,10 @@ operating point by CMA-ES, eLN-eLN chemical recurrence on or off and ORN-to-LN d
 of the 10 lobe rows; DL1 stays at 0 Hz (Bhandawat: 91) and DM3 at 4-28 (156). Fig S2 shows DL1 PN onset
 transients under flat ORNs for most odours. The model's eLNs barely move at onset (-51.2 to -51.8 mV,
 0.1 to 1.4 Hz): they take 25% of their input from ORNs, behind release depleted to 11% at rest, while
-DL1 PNs hyperpolarize 8 mV. GAP stays 0 until a fit holds rows.
+DL1 PNs hyperpolarize 8 mV. Coupling strong enough to matter (1e-2 nS per contact) clamps PNs to the
+eLN population's voltage, so even VM2 stops firing: a passive junction sampled once a block shunts, and
+this LIF has no spike waveform to pass as a spikelet, which is how eLN spikes excite PNs. GAP stays 0
+until a spikelet term exists. With eLN-specific ORN drive at 4x the lobe fit holds 5 of 10 rows.
 
 **Open.** PNs sit 16-17 mV under threshold; the DM1 resting ORN conductance reads about 3x too
 high on three readings; above 20 Hz the recorded plateau falls with rate, which no release form
