@@ -702,9 +702,9 @@ def model(bench: solver.Bench) -> solver.Model:
 # a blank's motor pools, and every motor pool a second after its stimulus, per seed.
 W_SOLVER, W_LATE, LATE_HZ, HOT_HZ = 50.0, 5.0, 20.0, 100.0  # HOT_HZ: an unforced cell's implausible resting rate
 # A condition whose observed count is this unlikely under the model (two-sided binomial) is a miss,
-# `check`'s criterion; the fit adds W_MISS nats per decade past it, so the likelihood cannot buy a better
-# total by giving up a few conditions entirely.
-MISS_P, W_MISS = 0.01, 20.0
+# `check`'s criterion; the fit adds W_COUNT nats per miss and W_MISS per decade past it, so the likelihood
+# cannot buy a better total by giving up a few conditions entirely.
+MISS_P, W_MISS, W_COUNT = 0.01, 20.0, 100.0
 
 
 def tails(t: pd.DataFrame) -> np.ndarray:
@@ -751,7 +751,7 @@ def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seed
     out["misses"] = int((tail < MISS_P).sum())
     past = np.maximum(np.log10(MISS_P) - np.log10(np.maximum(tail, 1e-300)), 0.0).sum()
     out["score"] = (-out["loglik"] + W_SOLVER * out["solver"] + W_LATE * (pl["persist"] + pl["blank excess"] + pl["hot"])
-                    + pl["silencing penalty"] + 1e4 * pl["ignited"] + W_MISS * past)  # fmt: skip
+                    + pl["silencing penalty"] + 1e4 * pl["ignited"] + W_MISS * past + W_COUNT * out["misses"])  # fmt: skip
     return out
 
 
