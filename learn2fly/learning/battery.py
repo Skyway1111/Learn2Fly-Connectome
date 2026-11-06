@@ -119,9 +119,15 @@ def sharpening(r: Reads) -> tuple[bool, str]:
 
 
 def extinction(r: Reads) -> tuple[bool, str]:
+    """CS+ re-exposure extinguishes; the paper's control, CS- re-exposure, does not."""
     kept = m(r["control A"] - r["control B"])
     drop = m(r["extinguished A"] - r["extinguished B"]) - kept
-    return kept < 0 and above(drop, -kept), f"re-exposure undoes {drop / -kept:.2f} of the fear"
+    other = m(r["cs- A"] - r["cs- B"]) - kept
+    ok = kept < 0 and above(drop, -kept) and not above(other, -kept)
+    return (
+        ok,
+        f"CS+ re-exposure undoes {drop / -kept:.2f} of the fear, CS- re-exposure {other / -kept:.2f}",
+    )
 
 
 def reversal(r: Reads) -> tuple[bool, str]:
@@ -185,8 +191,10 @@ ROWS = (
     Row("extinction", "Felsenberg et al. 2018: 30 min after shock training, 5 massed CS+ "
         "re-exposures extinguish about half",
         {"ext": [*shock("A", after_s=1800.0), *odour("A", times=5)],
+         "cs-": [*shock("A", after_s=1800.0), *odour("C", times=5)],
          "control": [*shock("A", after_s=1800.0), *rest(600.0)]},
-        {"extinguished A": ("ext", "A"), "extinguished B": ("ext", "B"),
+        {"extinguished A": ("ext", "A"), "extinguished B": ("ext", "B"), "cs- A": ("cs-", "A"),
+         "cs- B": ("cs-", "B"),
          "control A": ("control", "A"), "control B": ("control", "B")}, extinction),
     Row(
         "reversal",
