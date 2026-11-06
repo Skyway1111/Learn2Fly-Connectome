@@ -33,7 +33,6 @@ MODEL = ROOT / "model.py"
 WATCHED = ("*.py", "*.cu", "*.cuh", "*.h", "*.cpp", "*.json")
 HOT_HZ = 100.0  # an unforced cell at rest above this is implausible
 SATURATED_HZ = 400.0  # near 1 / refractory: a cell firing every refractory period
-P_MISS = 0.01  # a PER condition whose count is this unlikely under the model is a miss
 Z_MISS = 2.0  # a calcium area this many sd from the data is a miss
 
 
@@ -135,7 +134,6 @@ def joint_rows(out: dict, problems: Problems) -> None:
     """The PER likelihood: every condition whose observed count is unlikely under the model, the
     calcium areas off the data, and the readout's plausibility."""
     import numpy as np
-    from scipy import stats
 
     from learn2fly.validation import joint
 
@@ -143,10 +141,8 @@ def joint_rows(out: dict, problems: Problems) -> None:
         problems.section("PER", [f"no likelihood: {out['failure']}"])
         return
     t = out["table"]
-    p = np.clip(t.predicted.to_numpy(float), 1e-6, 1 - 1e-6)
-    k, n = t.extended.to_numpy(int), t.n.to_numpy(int)
-    tail = np.minimum(stats.binom.cdf(k, n, p), stats.binom.sf(k - 1, n, p)) * 2
-    bad = t.assign(p_value=tail)[tail < P_MISS].sort_values("p_value")
+    tail = joint.tails(t)
+    bad = t.assign(p_value=tail)[tail < joint.MISS_P].sort_values("p_value")
     print(f"{'PER':12s} loglik {out['loglik']:.1f}; by assay "
           + ", ".join(f"{a} {v:.0f}" for a, v in out["per assay"].items()))  # fmt: skip
     problems.section("", [f"{r.assay:24s} {r.condition:40s} {r.extended:3d}/{r.n:<3d} observed {r.observed:.2f}, "

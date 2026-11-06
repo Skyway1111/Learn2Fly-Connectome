@@ -701,6 +701,17 @@ def model(bench: solver.Bench) -> solver.Model:
 # plausibility bounds, read in the fed state; and plausibility where nothing is observed: ignition,
 # a blank's motor pools, and every motor pool a second after its stimulus, per seed.
 W_SOLVER, W_LATE, LATE_HZ, HOT_HZ = 50.0, 5.0, 20.0, 100.0  # HOT_HZ: an unforced cell's implausible resting rate
+# A condition whose observed count is this unlikely under the model (two-sided binomial) is a miss,
+# `check`'s criterion; the fit adds W_MISS nats per decade past it, so the likelihood cannot buy a better
+# total by giving up a few conditions entirely.
+MISS_P, W_MISS = 0.01, 20.0
+
+
+def tails(t: pd.DataFrame) -> np.ndarray:
+    """Each row's two-sided binomial tail of its observed count under the model's prediction."""
+    p = np.clip(t.predicted.to_numpy(float), 1e-6, 1 - 1e-6)
+    k, n = t.extended.to_numpy(int), t.n.to_numpy(int)
+    return np.minimum(np.minimum(stats.binom.cdf(k, n, p), stats.binom.sf(k - 1, n, p)) * 2, 1.0)
 # Not scored, reported: the proxies Matthew retired; the rows whose observations the counts carry
 # (sugar_mn9, required, ir94e); the held-out screen and grooming calls; Shiu's model's aggregates.
 UNSCORED = ("gate.bitter_margin", "gate.weak_mn9", "gate.dose_margin", "gate.sugar_mn9")
@@ -725,7 +736,7 @@ def boundary(v: dict) -> Boundary:
 def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seeds: list[int], wiring: Wiring) -> dict:
     out = evaluate(bench, m, x, b, seeds, wiring)
     if "failure" in out:  # scored worse than any read that settles
-        return out | {"score": 1e6, "loglik": np.nan, "solver": np.nan, "readout": {}, "relays": {},
+        return out | {"score": 1e6, "loglik": np.nan, "solver": np.nan, "misses": -1, "readout": {}, "relays": {},
                       "per assay": {}, "heldout": {}, "plausibility": dict.fromkeys(PLAUSIBLE, np.nan)}
     fed = np.array(x, float)
     for name in HUNGER:
@@ -736,8 +747,11 @@ def score(bench: solver.Bench, m: solver.Model, x: np.ndarray, b: Boundary, seed
     pl = out["plausibility"]
     out |= {"solver": float(table.violation[scored].sum()), "failure": reading.failure, "rows": table,
             "heldout": table[table.kind.isin(("call", "aggregate"))].groupby(table.key.str.split(".").str[0]).violation.sum().to_dict()}
+    tail = tails(out["table"])
+    out["misses"] = int((tail < MISS_P).sum())
+    past = np.maximum(np.log10(MISS_P) - np.log10(np.maximum(tail, 1e-300)), 0.0).sum()
     out["score"] = (-out["loglik"] + W_SOLVER * out["solver"] + W_LATE * (pl["persist"] + pl["blank excess"] + pl["hot"])
-                    + pl["silencing penalty"] + 1e4 * pl["ignited"])  # fmt: skip
+                    + pl["silencing penalty"] + 1e4 * pl["ignited"] + W_MISS * past)  # fmt: skip
     return out
 
 
@@ -789,7 +803,7 @@ def main() -> int:
             b = boundary({n: pins[n] if n in pins else trial.suggest_float(n, lo, hi, log=log) for n, (lo, hi, log) in SPACE.items()})
             out = score(bench, m, x, b, seeds, wiring)
             pl = out["plausibility"]
-            for k in ("loglik", "solver", "seconds"):
+            for k in ("loglik", "solver", "seconds", "misses"):
                 trial.set_user_attr(k, float(out[k]))
             for k in PLAUSIBLE:
                 trial.set_user_attr(k, float(pl[k]))
@@ -803,7 +817,7 @@ def main() -> int:
             if out.get("failure"):
                 print(f"trial {trial.number}: {out['failure']}", flush=True)
                 return out["score"]
-            print(f"trial {trial.number}: score {out['score']:.1f} = -loglik {-out['loglik']:.1f} + solver {out['solver']:.2f}"
+            print(f"trial {trial.number}: score {out['score']:.1f}, {out['misses']} misses = -loglik {-out['loglik']:.1f} + solver {out['solver']:.2f}"
                   f" + persist {pl['persist']:.1f} + blank {pl['blank excess']:.1f} + hot {pl['hot']:.1f}; ignited {pl['ignited']}"
                   f" ({pl['ignited anywhere']} on any rung); blank PER {pl['blank PER']:.2f}; readout "
                   + ", ".join(f"{k} {v:.3g}" for k, v in out["readout"].items()) + f"; {out['seconds']:.0f} s", flush=True)  # fmt: skip
