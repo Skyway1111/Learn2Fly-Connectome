@@ -18,27 +18,43 @@ from typing import NamedTuple, Protocol
 import numpy as np
 
 FORWARD_S = 0.2  # reinforcer onset after cue onset in an ordinary pairing (conditioning.FORWARD_MS)
-EFFECT = 0.25  # an effect counts at a quarter of the learner's own acquisition
+EFFECT = 0.25  # an effect counts at a quarter of the learner's own reference memory
 SEEDS = 12
+GAP_S = 60.0  # between steps unless a protocol says otherwise
 
 
 class Step(NamedTuple):
-    cues: tuple[str, ...] = ()  # presented together; empty is the reinforcer alone
+    """One episode: cues together for `cue_s`, the reinforcer's `us` over each (start, end) of
+    `pulses` on the cue's clock, then `after_s` before the next step. No cues and no pulses is
+    a rest of `after_s`."""
+
+    cues: tuple[str, ...] = ()
+    cue_s: float = 0.0
     us: int = 0
-    isi_s: float = FORWARD_S
-    rest_s: float = 0.0  # a rest step has no cues and no reinforcer
+    pulses: tuple[tuple[float, float], ...] = ()
+    after_s: float = GAP_S
 
 
-def pair(*cues: str, us: int = 1, isi_s: float = FORWARD_S, times: int = 1) -> list[Step]:
-    return [Step(tuple(cues), us, isi_s)] * times
+def train(n: int, every: float, on: float = 1.25, start: float = 0.0) -> tuple:
+    return tuple((start + k * every, start + k * every + on) for k in range(n))
 
 
-def expose(*cues: str, times: int = 1) -> list[Step]:
-    return [Step(tuple(cues), 0)] * times
+def sugar(*cues: str, s: float = 120.0, after_s: float = GAP_S) -> list[Step]:
+    """Krashes and Waddell 2008: the CS+ for 2 min on dried sucrose."""
+    return [Step(cues, s, 1, ((0.0, s),), after_s)]
+
+
+def shock(*cues: str, s: float = 60.0, after_s: float = GAP_S) -> list[Step]:
+    """Tully and Quinn 1985's standard: the CS+ for 1 min with 12 1.25 s shocks every 5 s."""
+    return [Step(cues, s, -1, train(12, 5.0), after_s)]
+
+
+def odour(*cues: str, s: float = 60.0, after_s: float = GAP_S, times: int = 1) -> list[Step]:
+    return [Step(cues, s, 0, (), after_s)] * times
 
 
 def rest(s: float) -> list[Step]:
-    return [Step(rest_s=s)]
+    return [Step(after_s=s)]
 
 
 Reads = dict[str, np.ndarray]  # read name -> one value per individual
@@ -68,37 +84,65 @@ def above(effect: float, scale: float) -> bool:
 # The rows. A is trained, B and C are other odours, L is A's similar lure; values are approach.
 
 ACQ = {"acquired": ("acq", "A"), "naive": ("acq", "B")}
-
-
-def acquisition(r: Reads) -> tuple[bool, str]:
-    d = m(r["acquired"] - r["naive"])
-    return d > 0, f"A over an untrained odour {d:+.3f}"
+AVERSIVE = {"avoided": ("shocked", "A"), "untrained": ("shocked", "B")}
 
 
 def scale(r: Reads) -> float:
     return m(r["acquired"] - r["naive"])
 
 
+def fear(r: Reads) -> float:
+    return m(r["untrained"] - r["avoided"])
+
+
+def acquisition(r: Reads) -> tuple[bool, str]:
+    d, a = scale(r), fear(r)
+    return (
+        d > 0 and a > 0,
+        f"sugar: A over an untrained odour {d:+.3f}; shock: A avoided by {a:+.3f}",
+    )
+
+
 def generalization(r: Reads) -> tuple[bool, str]:
     a, lure, s = m(r["acquired"]), m(r["lure"]), scale(r)
     ok = above(lure - m(r["naive"]), s) and lure < a
-    return ok, f"the lure reads {lure / a if a else np.nan:.2f} of A, partial generalization"
+    return ok, f"the lure reads {(lure - m(r['naive'])) / s:.2f} of A's learning"
 
 
 def sharpening(r: Reads) -> tuple[bool, str]:
     absolute, differential = m(r["abs L"] - r["abs A"]), m(r["diff L"] - r["diff A"])
-    ok = above(differential - absolute, scale(r))
-    return ok, f"L over the shocked A: differential {differential:+.3f}, absolute {absolute:+.3f}"
+    return above(differential - absolute, fear(r)), (
+        f"L over the shocked A: differential {differential:+.3f}, absolute {absolute:+.3f}"
+    )
 
 
 def extinction(r: Reads) -> tuple[bool, str]:
-    drop = m(r["acquired"] - r["extinguished"])
-    return above(drop, scale(r)), f"cue-alone exposures lower A by {drop / scale(r):.2f}"
+    kept = m(r["control A"] - r["control B"])
+    drop = m(r["extinguished A"] - r["extinguished B"]) - kept
+    return kept < 0 and above(drop, -kept), f"re-exposure undoes {drop / -kept:.2f} of the fear"
 
 
 def reversal(r: Reads) -> tuple[bool, str]:
-    d = m(r["rev B"] - r["rev A"])
-    return d > 0, f"after reversal B over A {d:+.3f}"
+    d = m(r["rev A"] - r["rev B"])
+    return d > 0, f"after reversal A (now safe) over B (now shocked) {d:+.3f}"
+
+
+def trace(r: Reads) -> tuple[bool, str]:
+    delay, gap = m(r["delay B"] - r["delay A"]), m(r["trace B"] - r["trace A"])
+    return delay > 0 and above(gap, delay) and gap < delay, (
+        f"a 5 s gap keeps {gap / delay if delay else np.nan:.2f} of delay learning"
+    )
+
+
+def relief(r: Reads) -> tuple[bool, str]:
+    fwd, bwd = m(r["forward A"] - r["forward B"]), m(r["backward A"] - r["backward B"])
+    return fwd < 0 < bwd, f"odour 20 s after shock onset {bwd:+.3f}, during shock {fwd:+.3f}"
+
+
+def latent_inhibition(r: Reads) -> tuple[bool, str]:
+    d = m(r["control A"] - r["preexposed A"])
+    s = m(r["control A"] - r["control B"])
+    return above(d, s), f"pre-exposure costs {d / s if s else np.nan:+.2f} of the sugar memory"
 
 
 def second_order(r: Reads) -> tuple[bool, str]:
@@ -107,85 +151,80 @@ def second_order(r: Reads) -> tuple[bool, str]:
 
 
 def preconditioning(r: Reads) -> tuple[bool, str]:
-    d = m(r["separate B"] - r["compound B"])
-    return above(
-        d, scale(r)
-    ), f"B avoided past its separate control {d / scale(r):+.2f} of acquisition"
+    d = m(r["separate B"] - r["paired B"])
+    return above(d, fear(r)), f"B avoided past its unpaired control {d / fear(r):+.2f} of the fear"
 
 
 def no_blocking(r: Reads) -> tuple[bool, str]:
-    control, blocked = m(r["control B"]), m(r["blocked B"])
-    learned = above(control - m(r["naive"]), scale(r))
-    ok = learned and blocked >= 0.5 * control
+    control, blocked = m(r["untrained"] - r["control B"]), m(r["untrained"] - r["blocked B"])
+    ok = above(control, fear(r)) and blocked >= 0.5 * control
     return (
         ok,
-        f"B learned in compound {control / scale(r):+.2f}; after A alone {blocked / scale(r):+.2f}",
+        f"B avoided after AB {control / fear(r):+.2f}; after A then AB {blocked / fear(r):+.2f}",
     )
 
 
-def relief(r: Reads) -> tuple[bool, str]:
-    fwd, bwd = m(r["forward"] - r["naive"]), m(r["backward"] - r["naive"])
-    return fwd < 0 < bwd, f"punishment before A {bwd:+.3f}, after A {fwd:+.3f}"
-
-
-def trace(r: Reads) -> tuple[bool, str]:
-    t, s_ = m(r["trace A"] - r["naive"]), scale(r)
-    return above(t, s_) and t < s_, f"a 5 s trace keeps {t / s_:.2f} of delay learning"
-
-
-def latent_inhibition(r: Reads) -> tuple[bool, str]:
-    d = m(r["acquired"] - r["preexposed"])
-    return above(d, scale(r)), f"pre-exposure costs {d / scale(r):+.2f} of acquisition"
-
-
+GALILI = train(4, 5.0)  # Galili 2011: a 10 s odour, four 1.25 s shocks every 5 s from the ISI
 ROWS = (
-    Row("acquisition", "Krashes and Waddell 2008; Tully and Quinn 1985", {"acq": pair("A")}, ACQ,
-        acquisition),
+    Row("acquisition", "Krashes and Waddell 2008 (sugar); Tully and Quinn 1985 (shock)",
+        {"acq": sugar("A"), "shocked": shock("A")}, {**ACQ, **AVERSIVE}, acquisition),
     Row("generalization", "Campbell et al. 2013: generalization tracks KC overlap",
-        {"acq": pair("A")}, {**ACQ, "lure": ("acq", "L")}, generalization),
-        Row(
-        "sharpening",
-        "Barth et al. 2014: shock, CS+ then CS- a minute later; differential training "
-        "generalizes less than absolute",
-        {"acq": pair("A"), "abs": pair("A", us=-1),
-         "diff": [*pair("A", us=-1), *rest(35.0), *expose("L")]},
-        {**ACQ, "abs A": ("abs", "A"), "abs L": ("abs", "L"), "diff A": ("diff", "A"),
-         "diff L": ("diff", "L")},
-        sharpening,
-    ),
-    Row("extinction", "Felsenberg et al. 2018: 5 massed CS+ re-exposures extinguish about half",
-        {"acq": pair("A"), "ext": [*pair("A"), *expose("A", times=5)]},
-        {**ACQ, "extinguished": ("ext", "A")}, extinction),
-    Row("reversal", "Wu et al. 2012; McCurdy et al. 2021",
-        {"acq": pair("A"), "rev": [*pair("A"), *pair("B", us=-1), *pair("A", us=-1), *pair("B")]},
-        {**ACQ, "rev A": ("rev", "A"), "rev B": ("rev", "B")}, reversal),
-    Row("trace", "Galili et al. 2011: learning falls with the gap but holds at 5 to 25 s",
-        {"acq": pair("A"), "trace": pair("A", isi_s=5.0)},
-        {**ACQ, "trace A": ("trace", "A")}, trace),
-    Row("relief", "Tanimoto et al. 2004; Yarali et al. 2012: odour 20 to 40 s after shock onset "
-        "is approached", {"acq": pair("A"), "fwd": pair("A", us=-1),
-                          "bwd": pair("A", us=-1, isi_s=-20.0)},
-        {**ACQ, "forward": ("fwd", "A"), "backward": ("bwd", "A")}, relief),
-    Row("latent inhibition", "Jacob et al. 2021: two CS pre-exposures 15 min apart impair "
-        "appetitive learning", {"acq": pair("A"),
-                                "pre": [*expose("A"), *rest(900), *expose("A"), *rest(900),
-                                        *pair("A")]},
-        {**ACQ, "preexposed": ("pre", "A")}, latent_inhibition),
-    Row("second-order", "Tabone and de Belle 2011; Yamada et al. 2023: present, weak",
-        {"acq": pair("A"), "paired": [*pair("A"), *pair("B", "A", us=0, times=3)],
-         "unpaired": [*pair("A"), *expose("B", times=3), *expose("A", times=3)]},
+        {"acq": sugar("A")}, {**ACQ, "lure": ("acq", "L")}, generalization),
+    Row("sharpening", "Barth et al. 2014: CS+ 1 min with 12 shocks, 1 min break, CS- 1 min; "
+        "differential training generalizes less than absolute",
+        {"shocked": shock("A"), "abs": shock("A"), "diff": [*shock("A"), *odour("L")]},
+        {**AVERSIVE, "abs A": ("abs", "A"), "abs L": ("abs", "L"), "diff A": ("diff", "A"),
+         "diff L": ("diff", "L")}, sharpening),
+    Row("extinction", "Felsenberg et al. 2018: 30 min after shock training, 5 massed CS+ "
+        "re-exposures extinguish about half",
+        {"ext": [*shock("A", after_s=1800.0), *odour("A", times=5)],
+         "control": [*shock("A", after_s=1800.0), *rest(600.0)]},
+        {"extinguished A": ("ext", "A"), "extinguished B": ("ext", "B"),
+         "control A": ("control", "A"), "control B": ("control", "B")}, extinction),
+    Row("reversal", "Wu et al. 2012; McCurdy et al. 2021: A shocked with B safe, then reversed",
+        {"rev": [*shock("A"), *odour("B"), *shock("B"), *odour("A")]},
+        {"rev A": ("rev", "A"), "rev B": ("rev", "B")}, reversal),
+    Row("trace", "Galili et al. 2011: a 10 s odour, shocks from 5 s (delay) or 15 s (a 5 s gap), "
+        "two trials 210 s apart; learning falls with the gap but holds",
+        {"delay": [Step(("A",), 10.0, -1, GALILI)] * 2,
+         "trace": [Step(("A",), 10.0, -1, tuple((a + 10.0, b + 10.0) for a, b in GALILI))] * 2},
+        {"delay A": ("delay", "A"), "delay B": ("delay", "B"), "trace A": ("trace", "A"),
+         "trace B": ("trace", "B")}, trace),
+    Row("relief", "Tanimoto et al. 2004; Yarali et al. 2012: an odour 20 s after shock onset is "
+        "approached",
+        {"fwd": [Step(("A",), 10.0, -1, tuple((a + 5.0, b + 5.0) for a, b in GALILI))],
+         "bwd": [Step(("A",), 10.0, -1, tuple((a - 20.0, b - 20.0) for a, b in GALILI))]},
+        {"forward A": ("fwd", "A"), "forward B": ("fwd", "B"), "backward A": ("bwd", "A"),
+         "backward B": ("bwd", "B")}, relief),
+    Row("latent inhibition", "Jacob et al. 2021: two 2 min CS pre-exposures 15 min apart impair "
+        "appetitive learning",
+        {"pre": [*odour("A", s=120.0, after_s=900.0, times=2), *sugar("A")],
+         "control": [*rest(2 * 120.0 + 1800.0), *sugar("A")]},
+        {"preexposed A": ("pre", "A"), "control A": ("control", "A"),
+         "control B": ("control", "B")}, latent_inhibition),
+    Row("second-order", "Yamada et al. 2023: S1 with sugar 5 min, then 5 x (S2 20 s then S1 10 s); "
+        "present, weak",
+        {"acq": sugar("A"),
+         "paired": [*sugar("A", s=300.0), *[x for _ in range(5) for x in
+                                            (*odour("B", s=20.0, after_s=0.0), *odour("A", s=10.0))]],
+         "unpaired": [*sugar("A", s=300.0), *odour("B", s=20.0, times=5), *odour("A", s=10.0, times=5)]},
         {**ACQ, "paired B": ("paired", "B"), "unpaired B": ("unpaired", "B")}, second_order,
         weak=True),
-    Row("sensory preconditioning", "Martinez-Cervantes et al. 2022, aversive, 10 pairings; "
-        "absent appetitively (Yamada et al. 2023)",
-        {"acq": pair("A"), "compound": [*expose("A", "B", times=10), *pair("A", us=-1)],
-         "separate": [*expose("A", times=10), *expose("B", times=10), *pair("A", us=-1)]},
-        {**ACQ, "compound B": ("compound", "B"), "separate B": ("separate", "B")},
+    Row("sensory preconditioning", "Martinez-Cervantes et al. 2022: 10 x (S1 5 s, 1 s gap, S2 5 s), "
+        "then S1 shocked; absent appetitively (Yamada et al. 2023)",
+        {"shocked": shock("A"),
+         "paired": [*[x for _ in range(10) for x in (*odour("A", s=5.0, after_s=1.0),
+                                                       *odour("B", s=5.0, after_s=30.0))],
+                    *shock("A")],
+         "separate": [*[x for _ in range(10) for x in (*odour("A", s=5.0, after_s=30.0),
+                                                         *odour("B", s=5.0, after_s=1.0))],
+                      *shock("A")]},
+        {**AVERSIVE, "paired B": ("paired", "B"), "separate B": ("separate", "B")},
         preconditioning, weak=True),
     Row("no blocking", "Young et al. 2011; Brembs and Heisenberg 2001 (vision)",
-        {"acq": pair("A"), "blocked": [*pair("A", times=3), *pair("A", "B", times=3)],
-         "control": pair("A", "B", times=3)},
-        {**ACQ, "blocked B": ("blocked", "B"), "control B": ("control", "B")}, no_blocking,
+        {"shocked": shock("A"), "blocked": [*shock("A"), *shock("A"), *shock("A", "B")],
+         "control": [*rest(2 * (60.0 + GAP_S)), *shock("A", "B")]},
+        {**AVERSIVE, "blocked B": ("blocked", "B"), "control B": ("control", "B")}, no_blocking,
         weak=True),
 )  # fmt: skip
 
@@ -205,7 +244,9 @@ class Simple:
             for arm, steps in row.arms.items():
                 ind = self.new(seed)
                 for s in steps:
-                    ind.rest(s.rest_s) if s.rest_s else ind.train(s.cues, s.us, s.isi_s)
+                    if s.cues:
+                        ind.train(s.cues, s.us, 0.0)
+                    ind.rest(s.after_s)
                 for k, (a, cue) in row.reads.items():
                     if a == arm:
                         out[k].append(ind.value(cue))
@@ -327,41 +368,46 @@ def stimuli(rows: Sequence[Row]) -> dict[str, str]:
     return out
 
 
+def timeline(steps: Sequence[Step]) -> list:
+    """An arm's steps as `mbrate.Event`s on its own clock, ending GAP_S after its last step."""
+    from learn2fly.learning.mbrate import Event  # noqa: PLC0415
+
+    out, t = [], 0.0
+    for s in steps:
+        if s.cues:
+            out.append(Event(t, t + s.cue_s, "+".join(sorted(s.cues))))
+        out += [Event(t + a, t + b, us=s.us) for a, b in s.pulses]
+        t += max([s.cue_s, *(b for _, b in s.pulses)]) + s.after_s
+    return [*out, Event(0.0, t)]
+
+
 class RateFly:
-    """`mbrate`'s whole mushroom body: deterministic, so one individual stands for the cohort;
-    a value is the cue's approach less the naive network's."""
+    """`mbrate`'s whole mushroom body: deterministic, so one individual stands for the cohort.
+    Every arm of every row runs in one batch; a value is the cue's approach less the naive
+    network's."""
 
     def __init__(self, **params: float) -> None:
-        self.params, self.arms, self.make = params, {}, None
+        self.params, self.arms = params, None
 
-    def setup(self) -> None:
+    def setup(self, rows: Sequence[Row]) -> None:
         from learn2fly.learning import mbrate  # noqa: PLC0415
 
         g = mbrate.graph()
-        code = mbrate.codes(stimuli(ROWS), g)
-        p = mbrate.calibrate(g, code, mbrate.Params(**self.params))
-        self.p = p
-        print(f"rate model: g_kc {p.g_kc:.3g}, eta_dep {p.eta_dep:.3g}, eta_pot {p.eta_pot:.3g}; "
-              f"Handler forward {mbrate.pairing_ratio(g, p, code, 0.5):.3f} (0.356), backward "
-              f"{mbrate.pairing_ratio(g, p, code, -1.2):.3f} (2.350)")  # fmt: skip
-        self.make = lambda: mbrate.Net(g, p, code)
-        net = self.make()
-        self.naive = {c: net.approach(c) for c in ODOURS}
-
-    def arm(self, steps: tuple[Step, ...]) -> dict[str, float]:
-        if steps not in self.arms:
-            net = self.make()
-            for s in steps:
-                net.rest_s(s.rest_s) if s.rest_s else net.trial(s.cues, s.us, s.isi_s)
-            self.arms[steps] = {c: net.approach(c) - self.naive[c] for c in ODOURS}
-        return self.arms[steps]
+        code = mbrate.codes(stimuli(rows), g)
+        self.p = p = mbrate.calibrate(g, code, mbrate.Params(**self.params))
+        arms = list(dict.fromkeys(tuple(a) for row in rows for a in row.arms.values()))
+        naive = mbrate.Net(g, p, code)
+        net = mbrate.Net(g, p, code, len(arms))
+        net.run([timeline(a) for a in arms])
+        values = {c: net.approach(c) - naive.approach(c)[0] for c in ODOURS}
+        self.arms = {a: {c: float(values[c][i]) for c in ODOURS} for i, a in enumerate(arms)}
 
     def run(self, row: Row, seeds: int) -> Reads:
         del seeds
-        if self.make is None:
-            self.setup()
+        if self.arms is None:
+            self.setup(ROWS)
         return {
-            k: np.array([self.arm(tuple(row.arms[a]))[cue]]) for k, (a, cue) in row.reads.items()
+            k: np.array([self.arms[tuple(row.arms[a])][cue]]) for k, (a, cue) in row.reads.items()
         }
 
 
@@ -440,15 +486,16 @@ class FlyModel:
         runner = bm.individuals(e["circ"], e["p"], rule, e["presented"], seeds, 0, "arm")
         n = e["circ"].sub.n
         for k, s in enumerate(steps):
-            if s.rest_s:
-                ms = 1000.0 * s.rest_s
+            if not s.cues:
+                ms = 1000.0 * s.after_s
                 runner.brain.run(ms, runner.background(comp, n, ms),
                                  launch_ms=runner.background_resolution)  # fmt: skip
                 continue
             key = "+".join(sorted(s.cues))
             if s.us:
                 runner.dans = e["dans"][self.OUTCOME[s.us]]
-            runner.trial(key, "pairing" if s.us else "test", 1000.0 * s.isi_s if s.us else None,
+            isi = 1000.0 * s.pulses[0][0] if s.pulses else None
+            runner.trial(key, "pairing" if s.us else "test", isi if s.us else None,
                          cells=code.cells[key], fine=True, launch_ms=runner.launch_ms,
                          label=f"step {k}", outcome=self.OUTCOME.get(s.us, "none"))  # fmt: skip
         frame = bm.run(runner, [bm.Step("probe", tuple(self.ODOURS), "end")], code, e["dans"], None)

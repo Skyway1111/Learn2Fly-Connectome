@@ -11,7 +11,9 @@ point by its bias.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from typing import NamedTuple
 from pathlib import Path
 
 import numpy as np
@@ -36,22 +38,30 @@ class Params:
     mbon_rest_hz: float = 2.0
     dan_rest_hz: float = 0.9  # the spiking model's tonic DAN rate
     tau_s: float = 0.02  # rate time constant
-    tau_k: float = 1.0  # KC eligibility, the spiking rule's tau_k (step 2's Handler fit)
-    tau_d: float = 1.9  # dopamine trace, the spiking rule's tau_d
-    eta_dep: float = 0.01  # solved by `calibrate` from Handler 2019 Fig 6E
+    # the rule: depression by dopamine on the KC trace, potentiation by the delayed dopamine
+    # trace on a KC's onset; the five in FIT solved by `calibrate` to Handler Fig 2E's six points
+    tau_k: float = 2.0  # KC eligibility (residual KC calcium; Galili 2011)
+    tau_1: float = 0.5  # dopamine to the potentiation pathway's rise (Handler Fig 5E's ER calcium)
+    tau_2: float = 2.0
+    # potentiation reads a KC's onset, its rate over this trailing mean: Handler Fig 6D's ER
+    # calcium falls only when KC activity follows dopamine; KC odour responses peak at onset
+    tau_on: float = 0.5
+    # a write needs a burst: Hill 2, half at this phasic rate, so spontaneous 1-5 Hz drift
+    # writes over hours (Berry 2012) and a reinforcer's burst within seconds (assumption)
+    da_half_hz: float = 10.0
+    eta_dep: float = 0.04
     eta_pot: float = 0.01
     w_max: float = 8.0  # model.W_MAX
     us_hz: float = 20.0  # a reinforcer's drive onto its DANs (assumption)
-    us_s: float = 0.6  # Handler's five ATP pulses over 0.58 s
-    cue_s: float = 0.5  # Turner's and Handler's 500 ms valve
     iti_s: float = 25.0
     dt_fine: float = 0.01
-    dt_coarse: float = 0.1
+    dt_coarse: float = 0.2
 
 
-# Handler 2019 Fig 6E: dopamine onset against odour onset, s, and the gamma4 MBON's response
-# after one pairing over before; the rule's two gains are solved to these and nothing else.
-HANDLER = {"forward": (0.5, 0.356), "backward": (-1.2, 2.350)}
+CALIBRATION = f"{DATA}/mbrate-calibration.json"
+HANDLER_CUE_S, HANDLER_US_S = 0.5, 0.58  # Handler 2019: the odour, the five ATP pulses' span
+READ_S = 1.0  # a test's read window from cue onset
+EDGE_S = 3.0  # fine steps this long after any onset or offset
 MBON_ODOUR_HZ = 10.0  # a typical MBON's odour response, Hz: an assumption, sets g_kc
 
 
@@ -216,131 +226,186 @@ def sparse(drive: np.ndarray, fraction: float) -> np.ndarray:
     return out
 
 
-class Net:
-    """One individual: rates, plastic strengths and the two traces, on torch."""
+class Event(NamedTuple):
+    """One stimulus on an individual's clock: a cue's key, or a reinforcer's sign."""
 
-    def __init__(self, g: Graph, p: Params, code: dict[str, np.ndarray], device: str = "cpu"):
-        self.g, self.p, self.dev = g, p, device
+    start: float
+    end: float
+    cue: str = ""
+    us: int = 0
+
+
+class Net:
+    """A batch of individuals on one clock: rates, plastic strengths and the rule's traces."""
+
+    def __init__(self, g: Graph, p: Params, code: dict[str, np.ndarray], batch: int = 1,
+                 device: str | None = None) -> None:  # fmt: skip
+        device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.g, self.p, self.dev, self.b = g, p, device, batch
         n = g.types.size
-        t = lambda x, d=torch.float64: torch.as_tensor(x, dtype=d, device=device)  # noqa: E731
-        self.W = torch.sparse_coo_tensor(np.stack([g.post, g.pre]), g.w, (n, n),
-                                         dtype=torch.float64, device=device).to_sparse_csr()  # fmt: skip
-        self.ek, self.em, self.et = (
-            t(g.e_kc, torch.long),
-            t(g.e_mbon, torch.long),
-            t(g.e_terr, torch.long),
-        )
+        f64 = torch.float64
+
+        def t(x: object, d: torch.dtype = f64) -> torch.Tensor:
+            return torch.as_tensor(x, dtype=d, device=device)
+
+        live = g.post >= g.kcs  # KCs are clamped: their inputs never act
+        self.W = torch.sparse_coo_tensor(np.stack([g.post[live], g.pre[live]]), g.w[live], (n, n),
+                                         dtype=f64, device=device).to_sparse_csr()  # fmt: skip
+        self.ek, self.em, self.et = (t(x, torch.long) for x in (g.e_kc, g.e_mbon, g.e_terr))
         self.ew = t(g.e_w)
-        self.code = {k: t(sparse(v, p.kc_fraction)) for k, v in code.items()}
+        self.keys = list(code)
+        self.codes = t(np.stack([sparse(v, p.kc_fraction) for v in code.values()]))
         self.dan_t = t(g.dan_territory, torch.long)
         self.dan_n = torch.bincount(self.dan_t, minlength=len(TERRITORIES)).clamp(min=1)
         self.dan = t(g.dan, torch.long)
-        self.gain = torch.full((n,), p.g_rec, dtype=torch.float64, device=device)
-        self.w = torch.ones(self.ek.numel(), dtype=torch.float64, device=device)
-        self.rest = torch.full((n,), p.mbon_rest_hz, dtype=torch.float64, device=device)
-        self.rest[: g.kcs] = p.kc_rest_hz
-        self.rest[self.dan] = p.dan_rest_hz
-        self.bias = torch.zeros(n, dtype=torch.float64, device=device)
-        self.bias = self.rest - self.drive(self.rest, self.w)
-        self.r = self.rest.clone()
-        self.da_rest = self.territory(self.rest)
-        self.xk = torch.zeros(g.kcs, dtype=torch.float64, device=device)
-        self.yd = torch.zeros(len(TERRITORIES), dtype=torch.float64, device=device)
+        pam = t([x.startswith("PAM") for x in TERRITORIES], torch.bool)
+        self.reward, self.punish = self.dan[pam[self.dan_t]], self.dan[~pam[self.dan_t]]
+        rest = torch.full((n,), p.mbon_rest_hz, dtype=f64, device=device)
+        rest[: g.kcs] = p.kc_rest_hz
+        rest[self.dan] = p.dan_rest_hz
+        self.bias = torch.zeros(n, dtype=f64, device=device)
+        self.w = torch.ones(1, self.ek.numel(), dtype=f64, device=device)
+        self.bias = rest - self.drive(rest[None], self.w)[0]
+        self.da_rest = self.territory(rest[None])[0]
+        self.w = self.w.repeat(batch, 1)
+        self.r = rest.repeat(batch, 1)
+        self.xk = torch.zeros(batch, g.kcs, dtype=f64, device=device)
+        self.ks = torch.full((batch, g.kcs), p.kc_rest_hz, dtype=f64, device=device)
+        self.y1 = torch.zeros(batch, len(TERRITORIES), dtype=f64, device=device)
+        self.y2 = torch.zeros_like(self.y1)
 
     def drive(self, r: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
-        rec = self.p.g_rec * (self.W @ r.unsqueeze(1)).squeeze(1)
-        kc = torch.zeros_like(r).index_add_(0, self.em, w * self.ew * r[self.ek])
-        return rec + self.p.g_kc * kc + self.bias
+        rec = (self.W @ r.T).T
+        kc = torch.zeros_like(r).index_add_(1, self.em, w * self.ew * r[:, self.ek])
+        return self.p.g_rec * rec + self.p.g_kc * kc + self.bias
 
     def territory(self, r: torch.Tensor) -> torch.Tensor:
-        return torch.zeros(len(TERRITORIES), dtype=r.dtype, device=r.device).index_add_(
-            0, self.dan_t, r[self.dan]) / self.dan_n  # fmt: skip
+        out = torch.zeros(r.shape[0], len(TERRITORIES), dtype=r.dtype, device=r.device)
+        return out.index_add_(1, self.dan_t, r[:, self.dan]) / self.dan_n
 
-    def step(self, dt: float, kc: torch.Tensor | None, us: int, learn: bool = True) -> None:
-        p, g = self.p, self.g
-        r = self.r
-        r[: g.kcs] = kc if kc is not None else p.kc_rest_hz
-        target = torch.relu(self.drive(r, self.w))
-        if us:
-            pam = torch.tensor([t.startswith("PAM") for t in TERRITORIES], device=self.dev)
-            hit = pam[self.dan_t] if us > 0 else ~pam[self.dan_t]
-            target[self.dan[hit]] += p.us_hz
-        a = 1.0 - np.exp(-dt / p.tau_s)
-        r[g.kcs :] += a * (target[g.kcs :] - r[g.kcs :])
+    def step(self, dt: float, cue: torch.Tensor, us: torch.Tensor, learn: bool = True) -> None:
+        """`cue` (B,) an index into the codes or -1; `us` (B,) the reinforcer's sign or 0."""
+        p, k = self.p, self.g.kcs
+        on = (cue >= 0)[:, None]
+        self.r[:, :k] = torch.where(on, self.codes[cue.clamp(min=0)] * p.kc_hz, p.kc_rest_hz)
+        target = torch.relu(self.drive(self.r, self.w))
+        target[:, self.reward] += p.us_hz * (us > 0)[:, None]
+        target[:, self.punish] += p.us_hz * (us < 0)[:, None]
+        self.r[:, k:] += (1.0 - np.exp(-dt / p.tau_s)) * (target[:, k:] - self.r[:, k:])
         if not learn:
             return
-        da = torch.relu(self.territory(r) - self.da_rest)
-        kcr = r[: g.kcs]
-        self.xk += (1.0 - np.exp(-dt / p.tau_k)) * (kcr - self.xk)
-        self.yd += (1.0 - np.exp(-dt / p.tau_d)) * (da - self.yd)
-        dep = p.eta_dep * self.xk[self.ek] * da[self.et] * self.w
-        pot = p.eta_pot * self.yd[self.et] * kcr[self.ek] * (p.w_max - self.w)
+        da = torch.relu(self.territory(self.r) - self.da_rest)
+        da = da * da**2 / (da**2 + p.da_half_hz**2)  # receptor-to-cAMP cooperativity
+        kcr = self.r[:, :k]
+        onset = torch.relu(kcr - self.ks)  # a KC's rise over its recent rate: calcium influx
+        self.ks += (1.0 - np.exp(-dt / p.tau_on)) * (kcr - self.ks)
+        evoked = torch.relu(kcr - p.kc_rest_hz)  # spontaneous spikes leave no trace (Bilz 2020)
+        self.xk += (1.0 - np.exp(-dt / p.tau_k)) * (evoked - self.xk)
+        self.y1 += (1.0 - np.exp(-dt / p.tau_1)) * (da - self.y1)
+        self.y2 += (1.0 - np.exp(-dt / p.tau_2)) * (self.y1 - self.y2)
+        dep = p.eta_dep * self.xk[:, self.ek] * da[:, self.et] * self.w
+        pot = p.eta_pot * self.y2[:, self.et] * onset[:, self.ek] * (p.w_max - self.w)
         self.w = (self.w + dt * (pot - dep)).clamp(0.0, p.w_max)
 
-    def trial(self, cues: tuple[str, ...], us: int, isi_s: float) -> None:
-        """Cue on [0, cue_s), reinforcer on [isi_s, isi_s + us_s), then the ITI's remainder."""
+    def run(self, timelines: list[list[Event]]) -> None:
+        """Each individual's events from its own zero, the batch aligned to end together (the
+        rule is still at rest, so a lead-in changes nothing); fine steps within EDGE_S of any
+        onset or offset, coarse elsewhere."""
         p = self.p
-        kc = self.code["+".join(sorted(cues))] * p.kc_hz if cues else None
-        t0 = min(0.0, isi_s) - 1.0 if us else -1.0
-        t1 = max(p.cue_s, isi_s + p.us_s if us else 0.0) + p.iti_s
-        t = t0
-        while t < t1:
-            busy = (0.0 <= t < p.cue_s + 3.0) or (us and isi_s <= t < isi_s + p.us_s + 3.0)
-            dt = p.dt_fine if busy else p.dt_coarse
-            on = kc if (cues and 0.0 <= t < p.cue_s) else None
-            self.step(dt, on, us if (us and isi_s <= t < isi_s + p.us_s) else 0)
+        ends = [max((e.end for e in tl), default=0.0) for tl in timelines]
+        span = max(ends)
+        shifted = [[e._replace(start=e.start + span - d, end=e.end + span - d) for e in tl]
+                   for tl, d in zip(timelines, ends, strict=True)]  # fmt: skip
+        edges = np.unique([x for tl in shifted for e in tl for x in (e.start, e.end)])
+        index = {k: i for i, k in enumerate(self.keys)}
+        t = 0.0
+        while t < span:
+            near = edges[(edges <= t + 0.05) & (edges > t - EDGE_S)]
+            dt = p.dt_fine if near.size else min(p.dt_coarse, max(p.dt_fine, float(
+                edges[edges > t].min() - t) if (edges > t).any() else p.dt_coarse))  # fmt: skip
+            cue = [-1] * self.b
+            us = [0] * self.b
+            for i, tl in enumerate(shifted):
+                for e in tl:
+                    if e.start <= t < e.end:
+                        if e.cue:
+                            cue[i] = index[e.cue]
+                        us[i] = us[i] or e.us
+            self.step(dt, torch.tensor(cue, device=self.dev), torch.tensor(us, device=self.dev))
             t += dt
 
-    def rest_s(self, s: float) -> None:
-        t, dt = 0.0, 1.0
-        while t < s:
-            self.step(dt, None, 0)
-            t += dt
-
-    def approach(self, cue: str) -> float:
-        """The cue's mean MBON change over its window, each MBON signed by its valence."""
+    def approach(self, cue: str) -> np.ndarray:
+        """Per individual, the cue's mean MBON change over READ_S, each MBON by its valence."""
         saved = self.r.clone()
         acc = torch.zeros_like(self.r)
-        steps = round(self.p.cue_s / self.p.dt_fine)
+        steps = round(READ_S / self.p.dt_fine)
+        c = torch.full((self.b,), self.keys.index(cue), device=self.dev)
+        none = torch.zeros(self.b, dtype=torch.long, device=self.dev)
         for _ in range(steps):
-            self.step(self.p.dt_fine, self.code[cue] * self.p.kc_hz, 0, learn=False)
+            self.step(self.p.dt_fine, c, none, learn=False)
             acc += self.r
-        change = (acc / steps - saved)[self.g.mbon].cpu().numpy()
+        change = (acc / steps - saved)[:, self.g.mbon].cpu().numpy()
         self.r = saved
-        return float(change @ self.g.valence)
+        return change @ self.g.valence
 
 
-def pairing_ratio(g: Graph, p: Params, code: dict[str, np.ndarray], isi_s: float) -> float:
-    """One reward pairing of A at `isi_s`: PAM08's (gamma4) A-driven strengths after over before."""
-    net = Net(g, replace(p, iti_s=3.0), code)
-    on = (net.code["A"] > 0.5)[net.ek] & (net.et == TERRITORIES.index("PAM08"))
-    before = float(net.w[on].mean())
-    net.trial(("A",), 1, isi_s)
-    return float(net.w[on].mean()) / before
+def handler_ratios() -> pd.Series:
+    """Handler 2019 Fig 2E: the gamma4 MBON's response change after one pairing, by dopamine
+    onset against odour onset (s), as after over before with Fig 6E's wild-type before."""
+    from learn2fly.learning import learning  # noqa: PLC0415
+
+    h = learning.handler()
+    pre = h[(h.panel == "6E") & h.x.astype(str).str.endswith("pre")].value.mean()
+    e = h[h.panel == "2E"].set_index("isi_s").value
+    return 1.0 + e / pre
+
+
+def pairing_ratios(g: Graph, p: Params, code: dict[str, np.ndarray],
+                   isis: Sequence[float]) -> np.ndarray:  # fmt: skip
+    """Handler's protocol on A, one individual per interval: a 0.5 s odour, the reward's
+    0.58 s train at each `isi`; gamma4's (PAM08's) A-driven strengths after over before."""
+    net = Net(g, p, code, len(isis))
+    on = (net.codes[net.keys.index("A")] > 0.5)[net.ek] & (net.et == TERRITORIES.index("PAM08"))
+    net.run([[Event(0.0, HANDLER_CUE_S, "A"), Event(isi, isi + HANDLER_US_S, us=1),
+              Event(0.0, max(HANDLER_CUE_S, isi + HANDLER_US_S) + 8.0)] for isi in isis])  # fmt: skip
+    return net.w[:, on].mean(1).cpu().numpy()
 
 
 def odour_hz(g: Graph, p: Params, code: dict[str, np.ndarray]) -> float:
     net = Net(g, p, code)
     rest = net.r.clone()
-    steps = round(p.cue_s / p.dt_fine)
+    steps = round(READ_S / p.dt_fine)
     acc = torch.zeros_like(rest)
+    c, none = (torch.tensor([x], device=net.dev) for x in (net.keys.index("A"), 0))
     for _ in range(steps):
-        net.step(p.dt_fine, net.code["A"] * p.kc_hz, 0, learn=False)
+        net.step(p.dt_fine, c, none, learn=False)
         acc += net.r
-    return float((acc / steps - rest)[g.mbon].mean())
+    return float((acc / steps - rest)[0, g.mbon].mean())
+
+
+FIT = ("tau_k", "tau_1", "tau_2", "eta_dep", "eta_pot")
 
 
 def calibrate(g: Graph, code: dict[str, np.ndarray], p: Params | None = None) -> Params:
-    """g_kc to MBON_ODOUR_HZ, then eta_dep and eta_pot to HANDLER's two points."""
+    """g_kc to MBON_ODOUR_HZ, then the rule's FIT to Handler's six points, cached by inputs."""
+    import json  # noqa: PLC0415
+
     from scipy.optimize import least_squares  # noqa: PLC0415
 
     p = p or Params()
     for _ in range(3):  # threshold-linear above rest: a rescale converges in a few
         p = replace(p, g_kc=p.g_kc * MBON_ODOUR_HZ / odour_hz(g, p, code))
+    target = handler_ratios()
+    key = repr((sorted((k, v) for k, v in vars(p).items() if k not in FIT), target.round(6).tolist(),
+                Path(GRAPH).stat().st_mtime))  # fmt: skip
+    cache = json.loads(Path(CALIBRATION).read_text()) if Path(CALIBRATION).exists() else {}
+    if key not in cache:
 
-    def residual(x: np.ndarray) -> list[float]:
-        q = replace(p, eta_dep=float(np.exp(x[0])), eta_pot=float(np.exp(x[1])))
-        return [np.log(pairing_ratio(g, q, code, isi) / target) for isi, target in HANDLER.values()]
+        def residual(x: np.ndarray) -> np.ndarray:
+            q = replace(p, **dict(zip(FIT, np.exp(x).tolist(), strict=True)))
+            return np.log(pairing_ratios(g, q, code, list(target.index)) / target.to_numpy())
 
-    fit = least_squares(residual, np.log([p.eta_dep, p.eta_pot]), x_scale=1.0, diff_step=1e-3)
-    return replace(p, eta_dep=float(np.exp(fit.x[0])), eta_pot=float(np.exp(fit.x[1])))
+        fit = least_squares(residual, np.log([getattr(p, f) for f in FIT]), diff_step=1e-2)
+        cache[key] = dict(zip(FIT, np.exp(fit.x).tolist(), strict=True))
+        Path(CALIBRATION).write_text(json.dumps(cache))
+    return replace(p, **cache[key])
