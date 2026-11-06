@@ -1,6 +1,6 @@
 # Findings
 
-What the model does against each body of data, as of 2026-11-05. Observations are the
+What the model does against each body of data, as of 2026-11-06. Observations are the
 papers'; model values are this repository's. Older experiment logs are in git history
 (`git log -- research/`).
 
@@ -158,33 +158,47 @@ each scored by a margin against the learner's own reference memory. Eight core r
 |---|---|---|---|
 | lookup table, Rescorla-Wagner | 2/8 | 0/3 | <1 s |
 | sparse KC (Shen 2023) | 2/8 | 1/3 | <1 s |
-| whole-MB rate model (`learning/mbrate.py`) | 5/8 | 1/3 | 100 s |
+| whole-MB rate model (`learning/mbrate.py`) | 6/8 | 0/3 | 35 s, 130 s recalibrating |
 
 **Rate model.** Every KC, MBON, MB DAN, APL, DPM and the 742 MBON-to-DAN interneurons on MaleCNS;
 each KC-to-MBON synapse takes its dopamine from the nearest single DAN. Anchored: KC codes
 (Olsen, Turner, homeostasis); gains and rest rates (Huang 2024 spike rates); PPL1 reinforcer
 drives (Huang 2024), PAM sugar profile (Siju 2020, Zolin 2021, Yamagata 2016), PAM shock signs
-(Cohn 2015); readout from Aso 2014b's activation screen with 41 MBON-silencing results (Aso,
-Owald, Sejourne, Bouzaiane, Perisse, Berry, Pai); restoration (Berry 2018); relief cascade only
-in gamma1pedc and alpha3 (Konig 2018, Hige 2015); alpha3 sensitization (Jacob 2021, 5.4-fold);
-sensory adaptation (Huang 2024). Chosen by the battery within physiological ranges (`search`):
-the rule's rates and time constants, adaptation depth, sugar scale, Felsenberg's M4/M6-to-gamma5
-and gamma1pedc-to-M4/M6 strengths. Passes acquisition (sugar 0.56, shock 0.28), generalization,
-sharpening, reversal, relief.
+(Cohn 2015, Jacob 2020; PAM-beta'2mp's drive bounded by M4's CS+ response staying above its CS-
+response after shock training, Owald 2015, Felsenberg 2018 Fig 6B); readout from Aso 2014b's
+activation screen and 46 MBON-silencing results (Aso, Owald, Sejourne, Bouzaiane, Perisse, Berry,
+Pai, Jacob 2021's pre-exposure and latent-inhibition blocks); restoration (Berry 2018); relief
+cascade only in gamma1pedc and alpha3 (Konig 2018, Hige 2015); sensory adaptation (Huang 2024);
+MVP2's inhibition shunting M6's KC drive (Felsenberg 2018 Figs 3, 6: M6 CS+ over CS- 1.49
+after training, data 1.6). Alpha3: PPL1-alpha3's odour response sensitized by odour (Jacob 2021
+Fig 4, 5.4-fold), its synapses writable only once primed by a KC's earlier odour response (a
+proposed metaplasticity that gives Aso and Rubin 2016's repetition requirement and Jacob's odour
+specificity), its rate calibrated to Jacob Fig 5A (the pre-exposed odour keeps 0.30 of MBON-alpha3's
+response), no restoration (Aso and Rubin Fig 3D). Felsenberg's row runs on dilute odours (his
+10^-4 to 10^-6, chosen so re-exposure alone writes nothing), KCs at half rate (an assumption).
+Passes acquisition (sugar 0.23, shock 0.28), generalization, reversal, trace (a 5 s gap keeps
+0.81), relief, latent inhibition (two spaced pre-exposures cost 0.29 of the sugar memory, one
+4 min exposure 0.05).
 
-**Open.** Extinction: Felsenberg's pathway runs (M4/M6 answer the CS+ more after training; single
-gamma5 DANs burst on omission and depress KC-to-M6) but undoes at most 0.13 of the fear, and two
-massed re-exposures equal two spaced: one re-exposure reaches the circuit's own prediction-error
-equilibrium, and nothing in the rule recovers over minutes. Latent inhibition: alpha3
-sensitization writes, but Pai 2013's shock-memory blocks give MBON-alpha3 no readout weight while
-Jacob 2021 finds its output necessary for the pre-exposure memory; expression differs by memory
-type. Trace: a 5 s gap keeps 1.14 of delay learning.
+**Open.** Extinction: CS+ re-exposure now writes gamma5 specifically (two CS- undo 0.02) but
+spaced and massed undo 0.02 alike: every above-threshold gamma5 burst writes to the circuit's
+equilibrium within about a second, so neither a dopamine release pool (Shin 2020: release
+plateaus by 20 pulses, stable at 5 min spacing) nor slower PAM learning (Aso and Rubin Fig 2B,
+2.5-fold) leaves room for a spacing effect; the battery tests 30 min after the last
+re-exposure where Felsenberg tests every arm at 60 min after training (13 min after the
+spaced, 27 after the massed). Sharpening: absolute training discriminates A from L more than
+differential (0.36 against 0.29 of the fear). The readout refits sharply with each mechanism
+(MBON-gamma5beta'2a's weight has moved from -0.012 to -0.002): Aso 2014b gives MBON-alpha3 no
+activation valence where Jacob's blocks need it to carry about 0.1 PI.
 
 **Traps.** Every plain odour drives some DANs at 2-13 Hz (Huang); a write threshold between the
 odour and reinforcer rates keeps exposure from writing (Berry, Hattori), checked for every odour.
 Dopamine restores only synapses of KCs not active (Berry); ungated, every re-exposure extinguished.
-A shared loop gain spread extinction into compartments Felsenberg never implicated. Synapse counts
-do not predict functional MBON-to-DAN weights (Huang's imply gains over 5-2300x).
+Non-specific alpha3 sensitization with ungated, restoring alpha3 synapses makes alpha3 a record of
+the last odour presented. Sensory adaptation recovers over 792 s (Huang's fitted model, not a KC
+measurement; Stahl 2022 finds KC release flat), so reads within minutes of an odour carry its
+adaptation into the readout. Synapse counts do not predict functional MBON-to-DAN weights
+(Huang's imply gains over 5-2300x).
 
 ## Vision and escape
 

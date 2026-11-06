@@ -153,8 +153,8 @@ def sharpening(r: Reads) -> tuple[float, str]:
 def extinction(r: Reads) -> tuple[float, str]:
     """Two spaced CS+ re-exposures extinguish; two massed do not, nor two CS- (the paper's
     controls)."""
-    kept = pi(r, "kept")
-    spaced, massed, other = (of(kept - pi(r, k), kept) for k in ("ext", "massed", "cs-"))
+    kept = pi(r, "kept", "a", "b")
+    spaced, massed, other = (of(kept - pi(r, k, "a", "b"), kept) for k in ("ext", "massed", "cs-"))
     return min(spaced - EFFECT, EFFECT - massed, EFFECT - other), (
         f"of the fear, two spaced CS+ undo {spaced:.2f}, two massed {massed:.2f}, "
         f"two CS- {other:.2f}"
@@ -231,7 +231,8 @@ def yarali(isi: float, trials: int = 6) -> list[Step]:
 BARTH = Step(("A",), 60.0, -1, train(12, 5.0), 60.0)  # each odour 1 min, 1 min apart
 SHUAI = [*tully("A", "B", on=1.5, after_s=90.0), *tully("B", "A", on=1.5)]
 JACOB = odour("A", s=120.0, after_s=900.0) + odour("A", s=120.0, after_s=30.0)
-FELSENBERG = tully("A", "B", after_s=1800.0)
+# Felsenberg 2018 used dilute odours throughout so that re-exposure alone writes nothing (Fig S1A)
+FELSENBERG = tully("a", "b", after_s=1800.0)
 ROWS = (
     Row("acquisition", "Krashes and Waddell 2008 (sugar); Tully and Quinn 1985 (shock)",
         {**SUGAR, **SHOCK}, {**SCALE, **FEAR}, acquisition),
@@ -247,12 +248,13 @@ ROWS = (
         sharpening),
     Row("extinction", "Felsenberg et al. 2018: 30 min after training, two 1 min CS+ "
         "re-exposures 15 min apart extinguish; two 1 min apart do not, nor two CS-; tested 30 "
-        "min later",
-        {**recip("kept", [*FELSENBERG, *rest(60.0 + 900.0 + 60.0 + 1800.0)]),
-         **recip("ext", [*FELSENBERG, *odour("A", after_s=900.0), *odour("A", after_s=1800.0)]),
-         **recip("massed", [*FELSENBERG, *odour("A"), *odour("A", after_s=1800.0)]),
-         **recip("cs-", [*FELSENBERG, *odour("B", after_s=900.0), *odour("B", after_s=1800.0)])},
-        {**both("kept"), **both("ext"), **both("massed"), **both("cs-")}, extinction),
+        "min later; dilute odours throughout",
+        {**recip("kept", [*FELSENBERG, *rest(60.0 + 900.0 + 60.0 + 1800.0)], "a", "b"),
+         **recip("ext", [*FELSENBERG, *odour("a", after_s=900.0), *odour("a", after_s=1800.0)], "a", "b"),
+         **recip("massed", [*FELSENBERG, *odour("a"), *odour("a", after_s=1800.0)], "a", "b"),
+         **recip("cs-", [*FELSENBERG, *odour("b", after_s=900.0), *odour("b", after_s=1800.0)], "a", "b")},
+        {**both("kept", "a", "b"), **both("ext", "a", "b"), **both("massed", "a", "b"),
+         **both("cs-", "a", "b")}, extinction),
     Row("reversal", "Shuai et al. 2010: A shocked with B safe, then B shocked with A safe, 90 s "
         "apart, tested at once; the reversed index about 0.7 of the first",
         {**SHOCK, **recip("rev", SHUAI)}, {**FEAR, **both("rev")}, reversal),
@@ -371,7 +373,7 @@ def synthetic_codes(seed: int, kcs: int = 2000, active: int = 100,
     keep = rng.choice(a, int(lure_shared * active), replace=False)
     rest_ = rng.choice(np.setdiff1d(np.arange(kcs), a), active - keep.size, replace=False)
     codes["L"] = np.isin(np.arange(kcs), np.concatenate([keep, rest_])).astype(float)
-    return codes
+    return {**codes, "a": codes["A"] / 2, "b": codes["B"] / 2}
 
 
 class Sparse:
@@ -415,14 +417,18 @@ COMPARATORS: dict[str, Learner] = {
 
 # The fly: the connectome model, as the whole mushroom body's rates or 19A's spiking circuit.
 
-# A, B and C trained and tested; L, A's lure; OCT, the odour Huang 2024 recorded (calibration)
+# A, B and C trained and tested; L, A's lure; OCT, the odour Huang 2024 recorded (calibration);
+# a and b, A and B dilute (DILUTE)
 ODOURS = {
     "A": "4O:1M",
     "L": "1O:4M",
     "B": "pentyl acetate",
     "C": "ethyl acetate",
     "OCT": "3-octanol",
+    "a": "4O:1M",
+    "b": "pentyl acetate",
 }
+DILUTE = ("a", "b")
 
 
 def stimuli(rows: Sequence[Row]) -> dict[str, str]:
@@ -472,12 +478,12 @@ def evaluate(
     code = mbrate.codes(stimuli(rows), g)
     p = p or mbrate.calibrate(g, code)
     arms = list(dict.fromkeys(tuple(a) for row in rows for a in row.arms.values()))
-    net = mbrate.Net(g, p, code, len(arms) * len(candidates))
+    net = mbrate.Net(g, p, code, len(arms) * len(candidates), dilute=DILUTE)
     for name in {k for c in candidates for k in c}:
         net.q[name] = torch.tensor(np.repeat([c.get(name, getattr(p, name)) for c in candidates],
                                              len(arms)), dtype=net.w.dtype, device=net.dev)[:, None]  # fmt: skip
     net.run([timeline(a) for a in arms] * len(candidates))
-    naive = mbrate.Net(g, p, code)
+    naive = mbrate.Net(g, p, code, dilute=DILUTE)
     values = {c: net.approach(c) - naive.approach(c)[0] for c in ODOURS}
     return [{a: {c: float(values[c][k * len(arms) + i]) for c in ODOURS} for i, a in enumerate(arms)}
             for k in range(len(candidates))]  # fmt: skip
