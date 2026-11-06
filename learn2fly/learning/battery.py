@@ -110,7 +110,9 @@ def generalization(r: Reads) -> tuple[bool, str]:
 
 
 def sharpening(r: Reads) -> tuple[bool, str]:
-    absolute, differential = m(r["abs L"] - r["abs A"]), m(r["diff L"] - r["diff A"])
+    """Reciprocal groups averaged: A shocked with L safe, and L shocked with A safe."""
+    absolute = (m(r["abs L"] - r["abs A"]) + m(r["abs' A"] - r["abs' L"])) / 2
+    differential = (m(r["diff L"] - r["diff A"]) + m(r["diff' A"] - r["diff' L"])) / 2
     return above(differential - absolute, fear(r)), (
         f"L over the shocked A: differential {differential:+.3f}, absolute {absolute:+.3f}"
     )
@@ -123,8 +125,11 @@ def extinction(r: Reads) -> tuple[bool, str]:
 
 
 def reversal(r: Reads) -> tuple[bool, str]:
-    d = m(r["rev A"] - r["rev B"])
-    return d > 0, f"after reversal A (now safe) over B (now shocked) {d:+.3f}"
+    """Reciprocal groups averaged, as every T-maze index is (Tully and Quinn 1985)."""
+    d = (m(r["rev A"] - r["rev B"]) + m(r["swap B"] - r["swap A"])) / 2
+    return above(d, fear(r)), (
+        f"after reversal the now-safe odour over the now-shocked one {d / fear(r):+.2f} of the fear"
+    )
 
 
 def trace(r: Reads) -> tuple[bool, str]:
@@ -172,18 +177,27 @@ ROWS = (
         {"acq": sugar("A")}, {**ACQ, "lure": ("acq", "L")}, generalization),
     Row("sharpening", "Barth et al. 2014: CS+ 1 min with 12 shocks, 1 min break, CS- 1 min; "
         "differential training generalizes less than absolute",
-        {"shocked": shock("A"), "abs": shock("A"), "diff": [*shock("A"), *odour("L")]},
+        {"shocked": shock("A"), "abs": shock("A"), "diff": [*shock("A"), *odour("L")],
+         "abs'": shock("L"), "diff'": [*shock("L"), *odour("A")]},
         {**AVERSIVE, "abs A": ("abs", "A"), "abs L": ("abs", "L"), "diff A": ("diff", "A"),
-         "diff L": ("diff", "L")}, sharpening),
+         "diff L": ("diff", "L"), "abs' A": ("abs'", "A"), "abs' L": ("abs'", "L"),
+         "diff' A": ("diff'", "A"), "diff' L": ("diff'", "L")}, sharpening),
     Row("extinction", "Felsenberg et al. 2018: 30 min after shock training, 5 massed CS+ "
         "re-exposures extinguish about half",
         {"ext": [*shock("A", after_s=1800.0), *odour("A", times=5)],
          "control": [*shock("A", after_s=1800.0), *rest(600.0)]},
         {"extinguished A": ("ext", "A"), "extinguished B": ("ext", "B"),
          "control A": ("control", "A"), "control B": ("control", "B")}, extinction),
-    Row("reversal", "Wu et al. 2012; McCurdy et al. 2021: A shocked with B safe, then reversed",
-        {"rev": [*shock("A"), *odour("B"), *shock("B"), *odour("A")]},
-        {"rev A": ("rev", "A"), "rev B": ("rev", "B")}, reversal),
+    Row(
+        "reversal",
+        "Wu et al. 2012; McCurdy et al. 2021: one odour shocked with the other safe, then reversed; "
+        "reciprocal groups",
+        {"shocked": shock("A"), "rev": [*shock("A"), *odour("B"), *shock("B"), *odour("A")],
+         "swap": [*shock("B"), *odour("A"), *shock("A"), *odour("B")]},
+        {**AVERSIVE, "rev A": ("rev", "A"), "rev B": ("rev", "B"), "swap A": ("swap", "A"),
+         "swap B": ("swap", "B")},
+        reversal,
+    ),
     Row("trace", "Galili et al. 2011: a 10 s odour, shocks from 5 s (delay) or 15 s (a 5 s gap), "
         "two trials 210 s apart; learning falls with the gap but holds",
         {"delay": [Step(("A",), 10.0, -1, GALILI)] * 2,

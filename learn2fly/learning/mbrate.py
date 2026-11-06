@@ -24,6 +24,7 @@ from learn2fly import DATA
 from learn2fly.build import build_mb_synapses
 
 GRAPH = f"{DATA}/mbrate-graph.npz"
+NOS = ("PPL101", "PAM01")  # Aso 2019: NOS in PPL1-gamma1pedc and PAM-gamma5
 HOP = 20  # synapses from MBONs and onto MB DANs that make a cell an MBON-to-DAN interneuron
 TERRITORIES = (*(f"PAM{k:02d}" for k in range(1, 16)), *(f"PPL10{k}" for k in range(1, 7)))
 
@@ -49,6 +50,11 @@ class Params:
     # a write needs a burst: Hill 2, half at this phasic rate, so spontaneous 1-5 Hz drift
     # writes over hours (Berry 2012) and a reinforcer's burst within seconds (assumption)
     da_half_hz: float = 10.0
+    # nitric oxide: rises over minutes (Aso 2019: significant at 10 min, not 5), lasts hours
+    # (over half at 6 h); eta_no from `calibrate`: dopamine memory's half-life 2.5 h with NO
+    tau_no: float = 300.0
+    tau_tag: float = 6 * 3600.0
+    eta_no: float = 0.0
     eta_dep: float = 0.04
     eta_pot: float = 0.01
     w_max: float = 8.0  # model.W_MAX
@@ -273,6 +279,10 @@ class Net:
         self.ks = torch.full((batch, g.kcs), p.kc_rest_hz, dtype=f64, device=device)
         self.y1 = torch.zeros(batch, len(TERRITORIES), dtype=f64, device=device)
         self.y2 = torch.zeros_like(self.y1)
+        nos = torch.tensor([x in NOS for x in TERRITORIES], device=device)
+        self.nos = nos[self.et].to(f64)
+        self.tag = torch.zeros_like(self.w)
+        self.no = torch.zeros_like(self.w)
 
     def drive(self, r: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
         rec = (self.W @ r.T).T
@@ -303,8 +313,14 @@ class Net:
         self.xk += (1.0 - np.exp(-dt / p.tau_k)) * (evoked - self.xk)
         self.y1 += (1.0 - np.exp(-dt / p.tau_1)) * (da - self.y1)
         self.y2 += (1.0 - np.exp(-dt / p.tau_2)) * (self.y1 - self.y2)
-        dep = p.eta_dep * self.xk[:, self.ek] * da[:, self.et] * self.w
+        coincidence = self.xk[:, self.ek] * da[:, self.et]
+        dep = p.eta_dep * coincidence * self.w
         pot = p.eta_pot * self.y2[:, self.et] * onset[:, self.ek] * (p.w_max - self.w)
+        # nitric oxide (Aso 2019): the same pairing tags NOS+ territories' synapses, and a slow
+        # potentiation follows the tag, opposing dopamine's depression over minutes to hours
+        self.tag += dt * (coincidence * self.nos - self.tag / p.tau_tag)
+        self.no += (1.0 - np.exp(-dt / p.tau_no)) * (self.tag - self.no)
+        pot = pot + getattr(self, "eta", p.eta_no) * self.no * (p.w_max - self.w)
         self.w = (self.w + dt * (pot - dep)).clamp(0.0, p.w_max)
 
     def run(self, timelines: list[list[Event]]) -> None:
@@ -407,5 +423,36 @@ def calibrate(g: Graph, code: dict[str, np.ndarray], p: Params | None = None) ->
 
         fit = least_squares(residual, np.log([getattr(p, f) for f in FIT]), diff_step=1e-2)
         cache[key] = dict(zip(FIT, np.exp(fit.x).tolist(), strict=True))
+        q = replace(p, **cache[key])
+        etas = np.geomspace(1e-12, 1e-4, 33)
+        back = no_half(g, q, code, list(etas))
+        rising = np.maximum.accumulate(back)
+        cache[key]["eta_no"] = float(np.exp(np.interp(0.5, rising, np.log(etas))))
+        print(f"eta_no: the way back at 2.5 h by eta {dict(zip(etas.round(14), back.round(3)))}")
         Path(CALIBRATION).write_text(json.dumps(cache))
     return replace(p, **cache[key])
+
+
+NO_HALF_LIFE_S = 2.5 * 3600.0  # Aso 2019: dopamine memory's half-life with NO, 2 to 3 h
+
+
+def no_half(g: Graph, p: Params, code: dict[str, np.ndarray], etas: Sequence[float]) -> np.ndarray:
+    """Per eta_no, gamma1pedc's (PPL101's) A strengths 2.5 h after one shock pairing of A
+    (1 min, 12 pulses), as a share of the way back to 1 from the same pairing's depression
+    without NO (the first individual, eta 0)."""
+    etas = [0.0, *etas]
+    net = Net(g, replace(p, eta_no=0.0), code, len(etas))
+    net.eta = torch.tensor(etas, dtype=torch.float64, device=net.dev)[:, None]
+    on = (net.codes[net.keys.index("A")] > 0.5)[net.ek] & (net.et == TERRITORIES.index("PPL101"))
+    pulses = [Event(5.0 * k, 5.0 * k + 1.25, us=-1) for k in range(12)]
+    net.run([[Event(0.0, 60.0, "A"), *pulses, Event(0.0, 61.0)]] * len(etas))
+    low = float(net.w[0, on].mean())
+    t = 0.0
+    while t < NO_HALF_LIFE_S:
+        net.step(
+            5.0,
+            torch.full((net.b,), -1, device=net.dev),
+            torch.zeros(net.b, dtype=torch.long, device=net.dev),
+        )
+        t += 5.0
+    return ((net.w[1:, on].mean(1) - low) / (1.0 - low)).cpu().numpy()
