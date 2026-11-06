@@ -149,6 +149,37 @@ every cue-only read is a write (1.2% contrast per read); pins depend on the stre
 solved at; a commanded KC cue never depolarizes KCs, so voltage gates are inert by construction;
 `Connectome.silenced` removes every output, `Connectome.cut` one pathway.
 
+## Learning battery (`learning/battery.py`)
+
+Adult-fly learning as rows, each scored against the learner's own acquisition; sources in the
+code. Eight core rows, three weak (thin or split literature, reported, not counted).
+
+| Learner | Core | Weak | Wall |
+|---|---|---|---|
+| lookup table, Rescorla-Wagner | 3/8 | 0/3 | <1 s |
+| sparse KC (Shen 2023) | 2/8 | 1/3 | <1 s |
+| 19A's spiking circuit (gamma4 and gamma1pedc readout, three commanded DAN types), draft rows | 1/10 | | 507 s, 4 seeds |
+| whole-MB rate model (`learning/mbrate.py`), loop gain 4 | 5/8 | 1/3 | 71 s |
+
+**Rate model.** Every KC, MBON, MB DAN (PAM01-15, PPL101-106), APL, DPM and the 742 cells with 20+
+synapses from MBONs and 20+ onto MB DANs (SMP108 among them), inputs by the size rule; KC-to-MBON
+synapses split into the 21 DAN territories by the nearest DAN-to-KC synapse. KC codes: Olsen's PN
+rates through the wiring over each KC's mean across the bank (excitability homeostasis), then the
+top 6% (Turner). Rule gains solved to Handler 2019 Fig 6E (0.356 forward, 2.350 backward,
+exactly); g_kc to a 10 Hz MBON odour response (assumed); loop gain unanchored (stable below 9.6).
+Passes acquisition, generalization (the lure keeps 0.65), extinction (0.28 of acquisition, from
+the loops alone: 0.17 at gain 2, 0.30 at 8; flies about 0.5), reversal and relief (sign only).
+
+**Open.** Trace (5 s: 0.01 of delay), sharpening (a CS- a minute after shock writes nothing) and
+relief beyond seconds share one gap: the Handler-fit traces last 1-2 s, and flies learn across
+5-60 s. Latent inhibition: none at gain 4, the wrong sign at 8. Second-order and sensory
+preconditioning: none. Loop gain needs a physiological anchor.
+
+**Traps.** The spiking model's KC codes are 16-20% of KCs (Turner 6%) and share their most-driven
+cells across unrelated odours (A and B, Jaccard 0.46; 3.5x chance): under-traced KCs dominate any
+top-k, so its codes cannot carry odour-specific learning. With wiring and homeostasis unrelated
+odours overlap at chance (0.03) and the bank's median pair at 0.034.
+
 ## Vision and escape
 
 Ache 2019 loom (r/v 10-80 ms) through LC4 and LPLC2 rates deconvolved from the GF voltage

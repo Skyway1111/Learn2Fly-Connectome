@@ -86,9 +86,9 @@ def generalization(r: Reads) -> tuple[bool, str]:
 
 
 def sharpening(r: Reads) -> tuple[bool, str]:
-    absolute, differential = m(r["abs A"] - r["abs L"]), m(r["diff A"] - r["diff L"])
+    absolute, differential = m(r["abs L"] - r["abs A"]), m(r["diff L"] - r["diff A"])
     ok = above(differential - absolute, scale(r))
-    return ok, f"A over L: differential {differential:+.3f} against absolute {absolute:+.3f}"
+    return ok, f"L over the shocked A: differential {differential:+.3f}, absolute {absolute:+.3f}"
 
 
 def extinction(r: Reads) -> tuple[bool, str]:
@@ -143,10 +143,16 @@ ROWS = (
         acquisition),
     Row("generalization", "Campbell et al. 2013: generalization tracks KC overlap",
         {"acq": pair("A")}, {**ACQ, "lure": ("acq", "L")}, generalization),
-    Row("sharpening", "Barth et al. 2014: differential training generalizes less than absolute",
-        {"acq": pair("A"), "diff": [*pair("A"), *expose("L")]},
-        {**ACQ, "abs A": ("acq", "A"), "abs L": ("acq", "L"), "diff A": ("diff", "A"),
-         "diff L": ("diff", "L")}, sharpening),
+        Row(
+        "sharpening",
+        "Barth et al. 2014: shock, CS+ then CS- a minute later; differential training "
+        "generalizes less than absolute",
+        {"acq": pair("A"), "abs": pair("A", us=-1),
+         "diff": [*pair("A", us=-1), *rest(35.0), *expose("L")]},
+        {**ACQ, "abs A": ("abs", "A"), "abs L": ("abs", "L"), "diff A": ("diff", "A"),
+         "diff L": ("diff", "L")},
+        sharpening,
+    ),
     Row("extinction", "Felsenberg et al. 2018: 5 massed CS+ re-exposures extinguish about half",
         {"acq": pair("A"), "ext": [*pair("A"), *expose("A", times=5)]},
         {**ACQ, "extinguished": ("ext", "A")}, extinction),
@@ -296,7 +302,67 @@ COMPARATORS: dict[str, Learner] = {
 }
 
 
-# The fly: the connectome model under 19A's candidate configuration.
+# The fly: the connectome model, as the whole mushroom body's rates or 19A's spiking circuit.
+
+ODOURS = {"A": "4O:1M", "L": "1O:4M", "B": "pentyl acetate", "C": "ethyl acetate"}
+
+
+def stimuli(rows: Sequence[Row]) -> dict[str, str]:
+    """Every presented stimulus and single odour: key (sorted names joined by +) to its blend
+    label, each compound registered in `kenyon.MIXTURES` at every part's full dose."""
+    from learn2fly.mushroom_body import kenyon  # noqa: PLC0415
+
+    shown = {s.cues for row in rows for arm in row.arms.values() for s in arm if s.cues}
+    shown |= {(x,) for x in ODOURS}
+    out = {}
+    for cues in shown:
+        key = "+".join(sorted(cues))
+        out[key] = "+".join(ODOURS[x] for x in sorted(cues))
+        if len(cues) > 1:
+            parts: dict[str, float] = {}
+            for x in cues:
+                for part, share in kenyon.MIXTURES.get(ODOURS[x], {ODOURS[x]: 1.0}).items():
+                    parts[part] = parts.get(part, 0.0) + share
+            kenyon.MIXTURES[out[key]] = parts
+    return out
+
+
+class RateFly:
+    """`mbrate`'s whole mushroom body: deterministic, so one individual stands for the cohort;
+    a value is the cue's approach less the naive network's."""
+
+    def __init__(self, **params: float) -> None:
+        self.params, self.arms, self.make = params, {}, None
+
+    def setup(self) -> None:
+        from learn2fly.learning import mbrate  # noqa: PLC0415
+
+        g = mbrate.graph()
+        code = mbrate.codes(stimuli(ROWS), g)
+        p = mbrate.calibrate(g, code, mbrate.Params(**self.params))
+        self.p = p
+        print(f"rate model: g_kc {p.g_kc:.3g}, eta_dep {p.eta_dep:.3g}, eta_pot {p.eta_pot:.3g}; "
+              f"Handler forward {mbrate.pairing_ratio(g, p, code, 0.5):.3f} (0.356), backward "
+              f"{mbrate.pairing_ratio(g, p, code, -1.2):.3f} (2.350)")  # fmt: skip
+        self.make = lambda: mbrate.Net(g, p, code)
+        net = self.make()
+        self.naive = {c: net.approach(c) for c in ODOURS}
+
+    def arm(self, steps: tuple[Step, ...]) -> dict[str, float]:
+        if steps not in self.arms:
+            net = self.make()
+            for s in steps:
+                net.rest_s(s.rest_s) if s.rest_s else net.trial(s.cues, s.us, s.isi_s)
+            self.arms[steps] = {c: net.approach(c) - self.naive[c] for c in ODOURS}
+        return self.arms[steps]
+
+    def run(self, row: Row, seeds: int) -> Reads:
+        del seeds
+        if self.make is None:
+            self.setup()
+        return {
+            k: np.array([self.arm(tuple(row.arms[a]))[cue]]) for k, (a, cue) in row.reads.items()
+        }
 
 
 class FlyModel:
@@ -305,7 +371,7 @@ class FlyModel:
     compare paired; a read is a snapshot probe at the arm's end, the individual's approach d
     less its twin's (`benchmark.learned`). Arms with equal steps run once."""
 
-    ODOURS = {"A": "4O:1M", "L": "1O:4M", "B": "pentyl acetate", "C": "ethyl acetate"}
+    ODOURS = ODOURS
     OUTCOME = {1: "reward", -1: "punishment"}
 
     def __init__(self) -> None:
@@ -333,17 +399,8 @@ class FlyModel:
         comp = learning.comps(c, circ)
         dans = {k: circ.sub.select(list(v)) for k, v in benchmark.OUTCOMES.items()}
         named = kenyon.glomeruli(c)
-        shown = {s.cues for row in rows for arm in row.arms.values() for s in arm if s.cues}
-        shown |= {(x,) for x in self.ODOURS}
-        keys = {cues: "+".join(sorted(cues)) for cues in shown}
-        for cues, key in keys.items():  # a compound is a blend at each part's full dose
-            if len(cues) > 1:
-                parts: dict[str, float] = {}
-                for x in cues:
-                    for part, share in kenyon.MIXTURES.get(self.ODOURS[x],
-                                                           {self.ODOURS[x]: 1.0}).items():  # fmt: skip
-                        parts[part] = parts.get(part, 0.0) + share
-                kenyon.MIXTURES[self.label(key)] = parts
+        self.odours = stimuli(rows)
+        keys = {tuple(k.split("+")): k for k in self.odours}
         at = representation.protocol("turner")
         labels = tuple(self.label(k) for k in keys.values())
         got = representation.run_bank(circ.sub, p, labels, representation.SEEDS, "independent", at)
@@ -371,7 +428,7 @@ class FlyModel:
                         benchmark=benchmark, plasticity=plasticity)  # fmt: skip
 
     def label(self, key: str) -> str:
-        return "+".join(self.ODOURS[x] for x in key.split("+"))
+        return self.odours[key]
 
     def arm(self, steps: tuple[Step, ...]) -> dict[str, np.ndarray]:
         """Per single cue, each individual's Delta d after `steps`."""
@@ -388,7 +445,7 @@ class FlyModel:
                 runner.brain.run(ms, runner.background(comp, n, ms),
                                  launch_ms=runner.background_resolution)  # fmt: skip
                 continue
-            key = e["keys"][s.cues]
+            key = "+".join(sorted(s.cues))
             if s.us:
                 runner.dans = e["dans"][self.OUTCOME[s.us]]
             runner.trial(key, "pairing" if s.us else "test", 1000.0 * s.isi_s if s.us else None,
@@ -430,9 +487,11 @@ def main(names: Sequence[str] | None = None, rows: Sequence[str] | None = None,
          seeds: int = SEEDS, *, verbose: bool = False) -> int:  # fmt: skip
     import time  # noqa: PLC0415
 
-    every = {**COMPARATORS, "fly": FlyModel()}
+    every = {**COMPARATORS, "fly": RateFly(), "fly spiking": FlyModel()}
     learners = {
-        k: v for k, v in every.items() if (names is None and k != "fly") or (names and k in names)
+        k: v
+        for k, v in every.items()
+        if (names is None and not k.startswith("fly")) or (names and k in names)
     }
     chosen = [r for r in ROWS if rows is None or r.name in rows]
     for name, learner in learners.items():
