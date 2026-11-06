@@ -37,7 +37,7 @@ RELIEF = ("PPL101", "PPL106")
 MODULATORY = ("dopamine", "octopamine", "serotonin", "tyramine")
 # A glutamatergic MBON excites a DAN: MBON-alpha1 drives PAM-alpha1 (Ichinose 2015), M4/M6 drive
 # the gamma5 DANs (Felsenberg 2018); elsewhere glutamate inhibits (GluClalpha)
-M46, GAMMA5 = ("MBON01", "MBON03", "MBON04"), 0  # Felsenberg's M4/M6; PAM01's territory index
+GAMMA5 = 0  # PAM01's territory index
 HOP = 20  # synapses from MBONs and onto MB DANs that make a cell an MBON-to-DAN interneuron
 ALPHA3 = "PPL106"
 RULE = (
@@ -59,12 +59,25 @@ RULE = (
 )  # per individual in a batch
 TERRITORIES = (*(f"PAM{k:02d}" for k in range(1, 16)), *(f"PPL10{k}" for k in range(1, 7)))
 # A reinforcer's drive per DAN type, Hz above rest. PPL1: Huang et al. 2024's voltage-imaged
-# spike rates during shock and sucrose (gamma1 unrecorded: its group's, Vrontou 2021). PAM: sugar
-# drives every type at Params.sugar_hz but gamma3 (PAM12), which sucrose inhibits (Cohn 2015).
+# spike rates during shock and sucrose (gamma1 unrecorded: its group's, Vrontou 2021).
 SHOCK_HZ = {"PPL101": 27.8, "PPL102": 28.6, "PPL103": 29.4, "PPL104": 0.8, "PPL105": 0.3,
             "PPL106": 11.4}  # fmt: skip
 SUCROSE_HZ = {"PPL101": -3.8, "PPL102": -6.25, "PPL103": -8.7, "PPL104": 2.4, "PPL105": -3.0,
-              "PPL106": -6.6, "PAM12": 0.0}  # fmt: skip
+              "PPL106": -6.6}  # fmt: skip
+# PAM: no spike rates exist. Sugar's drive is Params.sugar_hz (an unmeasured scale) times each
+# type's share of gamma5's response, from Siju 2020 Fig 4B's taste coefficients (gamma5 .064,
+# beta2 .040, beta'2 .027, gamma4 .019 (Zolin 2021: 1.0 of gamma5's 2.3), alpha1 .011, beta1
+# .011, beta'1 about 0); gamma4<gamma1gamma2's upper-commissure cells answer locomotion, not
+# reward (Zolin); gamma3's are silenced by sugar (Yamagata 2016: None here); beta1ped and
+# gamma5beta'2a are unrecorded, given beta1's and the mean of gamma5's and beta'2's
+SUGAR_SHARE = {"PAM01": 1.0, "PAM02": 0.42, "PAM03": 0.42, "PAM04": 0.63, "PAM05": 0.42,
+               "PAM06": 0.42, "PAM07": 0.0, "PAM08": 0.30, "PAM09": 0.17, "PAM10": 0.17,
+               "PAM11": 0.17, "PAM12": None, "PAM13": 0.0, "PAM14": 0.0, "PAM15": 0.71}  # fmt: skip
+# Shock on PAM (signs: Cohn 2015, gamma3 excited, gamma4 and gamma5 inhibited; Jacob 2020,
+# beta'2mp excited, beta'1 not): unmeasured magnitudes, gamma3 at PPL1-gamma2alpha'1's rate,
+# beta'2mp at half that, inhibition halving the rest rate (PAM_SHOCK_INHIBITED)
+PAM_SHOCK_HZ = {"PAM12": 29.4, "PAM05": 14.7, "PAM06": 14.7}
+PAM_SHOCK_INHIBITED = ("PAM01", "PAM07", "PAM08")
 
 
 @dataclass
@@ -107,16 +120,19 @@ class Params:
     # sensory adaptation (Huang 2024 Eq. 3.1): a driven KC's input availability falls toward
     # 1 - adapt_depth with tau_adapt (Murmu 2011) and recovers with tau_recover (Huang's fit);
     # the depth is unmeasured, chosen by the battery
-    adapt_depth: float = 0.191
+    adapt_depth: float = 0.5
     tau_adapt: float = 20.0
     tau_recover: float = 792.0
-    # alpha3 sensitization (Jacob 2021 Fig 4: PPL1-alpha3's odour response grows between two
-    # 2 min exposures 15 min apart, gamma2alpha'1's does not): a gain on each alpha3 DAN's KC
-    # input rising toward sens_max at sens_rate per Hz of its phasic rate, back to 1 over
-    # tau_sens (the memory it writes lasts 2 h, not 4); ceiling and rate chosen by the battery
-    sens_max: float = 1.25
-    sens_rate: float = 0.0118
+    # alpha3 sensitization (Jacob 2021 Fig 4: PPL1-alpha3's odour response grows 5.4-fold from
+    # a first 2 min exposure to a second 15 min later, not within the first, not at 10^-6 odour;
+    # gamma2alpha'1's does not): each alpha3 DAN's phasic rate charges an induction trace (back
+    # over tau_sens: the memory it writes lasts 2 h, not 4), and the gain on its KC input follows
+    # 1 plus that trace over tau_express (unmeasured, between 2 and 15 min); sens_rate from
+    # `network` to the 5.4-fold
+    sens_max: float = 10.0
+    sens_rate: float = 0.001
     tau_sens: float = 5400.0
+    tau_express: float = 300.0
     # a write needs a burst: dopamine transduced by a steep Hill curve, half between the largest
     # odour-evoked PPL1 response (9.3 Hz) and the reinforcers' (sugar's 20, shock's 28; Huang 2024),
     # so odour alone leaves gamma2alpha'1 and beta'2 unwritten (Berry 2018; Hattori 2017)
@@ -138,7 +154,7 @@ class Params:
     eta_dep: float = 0.0428
     eta_pot: float = 0.0355
     w_max: float = 8.0  # model.W_MAX
-    sugar_hz: float = 20.0  # sugar's drive onto PAM DANs (assumption: no PAM spike data)
+    sugar_hz: float = 40.0  # sugar's drive onto PAM-gamma5, the scale of SUGAR_SHARE (unmeasured)
     readout: dict | None = None  # per MBON type, approach per Hz: `readout`, else the sign
     iti_s: float = 25.0
     dt_fine: float = 0.01
@@ -400,6 +416,8 @@ class Net:
                                           (self.a3.numel(), n), dtype=ft,
                                           device=device).to_sparse_csr()  # fmt: skip
         self.sens = torch.ones(1, self.a3.numel(), dtype=ft, device=device)  # for the rest
+        self.induced = torch.zeros(batch, self.a3.numel(), dtype=ft, device=device)
+        self.mute = torch.ones(1, n, dtype=ft, device=device)  # 0 where output is blocked (shibire)
         self.ek, self.em, self.et, self.ed = (t(x, torch.long) for x in (g.e_kc, g.e_mbon,
                                                                           g.e_terr, g.e_dan))  # fmt: skip
         self.ew = t(g.e_w)
@@ -408,12 +426,13 @@ class Net:
         self.dan_t = t(g.dan_territory, torch.long)
         self.dan_n = torch.bincount(self.dan_t, minlength=len(TERRITORIES)).clamp(min=1)
         self.dan = t(g.dan, torch.long)
-        sugar = {
-            t: SUCROSE_HZ.get(t, p.sugar_hz if t.startswith("PAM") else 0.0) for t in TERRITORIES
-        }
+        rest_of = {t: REST_HZ.get(t, p.dan_rest_hz) for t in TERRITORIES}
+        sugar = {**SUCROSE_HZ, **{t: -rest_of[t] if x is None else p.sugar_hz * x
+                                  for t, x in SUGAR_SHARE.items()}}  # fmt: skip
+        shock = {**SHOCK_HZ, **PAM_SHOCK_HZ, **{t: -rest_of[t] / 2 for t in PAM_SHOCK_INHIBITED}}
         light = {"PPL101": SHOCK_HZ["PPL101"]}
         self.us_drive = torch.zeros(5, n, dtype=ft, device=device)  # by us + 2
-        for row, hz in ((LIGHT + 2, light), (1, SHOCK_HZ), (3, sugar)):
+        for row, hz in ((LIGHT + 2, light), (1, shock), (3, sugar)):
             self.us_drive[row, self.dan] = t([hz.get(TERRITORIES[k], 0.0) for k in g.dan_territory])
         rest = torch.full((n,), p.mbon_rest_hz, dtype=ft, device=device)
         rest[: g.kcs] = p.kc_rest_hz
@@ -431,6 +450,7 @@ class Net:
         )
         self.w = self.w.repeat(batch, 1)
         self.sens = self.sens.repeat(batch, 1)
+        self.mute = self.mute.repeat(batch, 1)
         self.r = rest.repeat(batch, 1)
         self.xk = torch.zeros(batch, g.kcs, dtype=ft, device=device)
         self.xk2 = torch.zeros_like(self.xk)
@@ -454,8 +474,9 @@ class Net:
         self.avail = torch.ones(batch, g.kcs, dtype=ft, device=device)  # KC input availability
 
     def drive(self, r: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
-        rec = (self.W @ r.T).T
-        rec[:, self.a3] += (self.sens - 1.0) * (self.W3 @ r.T).T
+        out = r * self.mute  # a blocked cell still fires but releases nothing
+        rec = (self.W @ out.T).T
+        rec[:, self.a3] += (self.sens - 1.0) * (self.W3 @ out.T).T
         return rec + self.p.g_kc * _compiled(_kc)(w, self.ew, r, self.ek, self.em) + self.bias
 
     def territory(self, r: torch.Tensor) -> torch.Tensor:
@@ -483,8 +504,9 @@ class Net:
         self.avail = torch.where(code > 0, floor + (self.avail - floor) * torch.exp(-dt * code / p.tau_adapt),
                                  1.0 - (1.0 - self.avail) * torch.exp(-dt / p.tau_recover))  # fmt: skip
         phasic3 = torch.relu(self.r[:, self.a3] - self.dan_rest[self.dan_index3])
-        self.sens += dt * (q["sens_rate"] * phasic3 * (q["sens_max"] - self.sens)
-                           - (self.sens - 1.0) / p.tau_sens)  # fmt: skip
+        self.induced += dt * (q["sens_rate"] * phasic3 - self.induced / p.tau_sens)
+        aim = (1.0 + self.induced).clamp(max=q["sens_max"])
+        self.sens += (1.0 - torch.exp(-dt / p.tau_express)) * (aim - self.sens)
         da = torch.relu(self.r[:, self.dan] - self.dan_rest)  # each DAN's own phasic rate
         da = da / (1.0 + (q["da_half_hz"] / da.clamp(min=1e-9)) ** q["hill"])  # receptor to cAMP
 
@@ -563,8 +585,9 @@ class Net:
         return change
 
     def approach(self, cue: str) -> np.ndarray:
-        """Per individual, the cue's MBON changes, each by its valence."""
-        return self.read(cue) @ self.valence
+        """Per individual, the cue's MBON changes, each by its valence; a blocked MBON's reach
+        behaviour no more than its targets."""
+        return (self.read(cue) * self.mute[:, self.g.mbon].cpu().numpy()) @ self.valence
 
     def response(self, cue: str, types: Sequence[str]) -> np.ndarray:
         """Per individual, the mean change of `types`' MBONs to `cue` (an imaged response)."""
@@ -779,40 +802,164 @@ ACTIVATION = {
     "MB242A": (("MBON22",), 0.01),
 }  # fmt: skip
 ACTIVATION_CONTROL, ACTIVATION_SEM = 0.06, 0.05
-DRIVE_HZ = 20.0  # CsChrimson's drive on a line's MBONs (assumption; the solve is linear in it)
+DRIVE_HZ = 20.0  # CsChrimson's drive on a line's MBONs, a nominal value
+RELATIVE_DRIVE = 2.0  # each line's actual drive within this factor of it (unmeasured)
+CONTROL_SD = 0.15  # the spread of control memory indices across labs and odours
+# Necessity (shibire blocks of MBON output): (types blocked, training, test delay s, block span,
+# memory left over the controls', its SD, the controls' index or None). Read from the papers'
+# figures (+-0.02); SDs from their SEMs, 0.2 where only medians are shown (Aso 2014b's box
+# plots). Line to type: Aso 2014b Table 2
+M46, V2 = ("MBON01", "MBON03", "MBON04"), ("MBON18", "MBON16", "MBON17")
+_H = 3600.0
+NECESSITY: tuple[tuple, ...] = (
+    # aversive, Tully training
+    (("MBON11",), "shock", 2 * _H, "both", 0.57, 0.10, 0.52),  # Aso 2014b Fig 6C, MB112C and MB085C
+    (
+        ("MBON02", "MBON03", "MBON01"),
+        "shock",
+        180.0,
+        "both",
+        0.52,
+        0.09,
+        0.63,
+    ),  # Owald 2015 2A3 R21D02
+    (("MBON03", "MBON01"), "shock", 180.0, "both", 0.12, 0.20, 0.41),  # Owald 2B3, VT1211
+    (("MBON01",), "shock", 180.0, "both", 0.65, 0.08, 0.645),  # Owald 2C3, R66C08
+    (("MBON03", "MBON01"), "shock", 2 * _H, "test", 0.0, 0.15, 0.145),  # Owald 3F, VT1211
+    (V2, "shock", 2 * _H, "test", 0.41, 0.15, 0.335),  # Sejourne 2011 2a, NP2492
+    (("MBON18",), "shock", 2 * _H, "test", 0.58, 0.16, 0.39),  # Sejourne 2a, MZ160
+    (("MBON18",), "shock", 300.0, "both", 0.58, 0.11, 0.475),  # Bouzaiane 2015 2A, MZ160
+    (V2, "shock", 300.0, "both", 0.59, 0.10, 0.58),  # Bouzaiane 2B, R71D08
+    (("MBON01", "MBON02", "MBON03"), "shock", 300.0, "both", 0.63, 0.10, 0.55),  # Bouzaiane 3C, 3D
+    (("MBON01",), "shock", 300.0, "both", 1.06, 0.15, 0.52),  # Bouzaiane 3I, VT46095 (n.s.)
+    (("MBON03",), "shock", 300.0, "both", 0.99, 0.15, 0.52),  # Bouzaiane 3J, R12C11 (n.s.)
+    (("MBON03", "MBON01"), "shock", 300.0, "both", 0.52, 0.08, 0.42),  # Bouzaiane S3I
+    (("MBON11",), "shock", 1800.0, "test", 0.58, 0.10, 0.285),  # Perisse 2016 2G, MB112C and R83A12
+    (("MBON12",), "shock", 90.0, "both", 0.33, 0.08, 0.61),  # Berry 2018 1E, MB077B
+    (("MBON12",), "shock", 300.0, "test", 0.55, 0.09, 0.59),  # Berry 1F
+    (("MBON05", "MBON06"), "shock", 2 * _H, "both", 0.80, 0.2, 0.48),  # Aso 6B medians: MB434B
+    (M46, "shock", 2 * _H, "both", 0.76, 0.2, 0.48),  # MB011B
+    (("MBON01", "MBON03"), "shock", 2 * _H, "both", 0.81, 0.2, 0.48),  # MB210B
+    (("MBON07",), "shock", 2 * _H, "both", 1.08, 0.2, 0.48),  # MB310C
+    (("MBON13",), "shock", 2 * _H, "both", 0.64, 0.2, 0.48),  # MB018B
+    (("MBON19", "MBON15"), "shock", 2 * _H, "both", 1.03, 0.2, 0.48),  # MB542B
+    (("MBON18", "MBON16", "MBON15"), "shock", 2 * _H, "both", 0.77, 0.2, 0.48),  # MB052B
+    (("MBON22",), "shock", 2 * _H, "both", 1.03, 0.2, 0.48),  # MB242A
+    (("MBON14",), "shock", 3 * _H, "test", 0.92, 0.12, 0.29),  # Pai 2013 2B, G0239
+    # appetitive, Krashes training
+    (M46, "sugar", 2 * _H, "both", 0.38, 0.2, 0.45),  # Aso 7B medians: MB011B
+    (("MBON07",), "sugar", 2 * _H, "both", 0.40, 0.2, 0.45),  # MB310C
+    (("MBON14", "MBON13"), "sugar", 2 * _H, "both", 0.21, 0.2, 0.45),  # MB082C
+    (("MBON14",), "sugar", 2 * _H, "both", 0.28, 0.2, 0.45),  # MB093C
+    (("MBON13",), "sugar", 2 * _H, "both", 0.55, 0.2, 0.45),  # MB018B
+    (("MBON12",), "sugar", 2 * _H, "both", 0.21, 0.2, 0.45),  # MB051B, MB077B
+    (("MBON18", "MBON15"), "sugar", 2 * _H, "both", 0.41, 0.2, 0.45),  # MB050B
+    (("MBON01", "MBON03"), "sugar", 2 * _H, "both", 0.89, 0.2, 0.45),  # MB210B
+    (("MBON03",), "sugar", 2 * _H, "both", 0.87, 0.2, 0.45),  # MB002B
+    (("MBON11",), "sugar", 2 * _H, "both", 0.67, 0.2, 0.45),  # MB112C
+    (("MBON18", "MBON16", "MBON15"), "sugar", 2 * _H, "both", 1.02, 0.2, 0.45),  # MB052B
+    (("MBON02", "MBON03", "MBON01"), "sugar", 180.0, "both", 0.46, 0.12, 0.41),  # Owald 2A1, R21D02
+    (("MBON03", "MBON01"), "sugar", 180.0, "both", 0.10, 0.12, 0.395),  # Owald 2B1, VT1211
+    (("MBON01",), "sugar", 180.0, "both", 0.64, 0.10, 0.4),  # Owald 2C1, R66C08
+    (("MBON11",), "sugar", 1800.0, "test", 0.25, 0.10, None),  # Perisse 2016 6B
+    (("MBON07",), "sugar", 300.0, "both", 0.90, 0.2, None),  # Ichinose 2015 3G, MB310C and MB323B
+)
+
+
+def silenced(g: Graph, p: Params, code: dict[str, np.ndarray],
+             experiments: Sequence[tuple]) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """Per experiment (MBON types blocked, 'shock' or 'sugar', test delay s, 'test' or 'both'
+    for the block's span), each MBON type's summed CS+ less CS- response (reciprocal groups;
+    shock's sign flipped, so memory reads positive), blocked and intact: the memory left is
+    their readout-weighted ratio."""
+
+    def train(kind: str, plus: str, minus: str, delay: float) -> list[Event]:
+        if kind == "shock":  # Tully and Quinn 1985 as these labs run it
+            out = [Event(0.0, 60.0, plus), *(Event(5.0 * k, 5.0 * k + 1.25, us=-1) for k in range(12)),
+                   Event(105.0, 165.0, minus)]  # fmt: skip
+        else:  # Krashes and Waddell 2008
+            out = [Event(0.0, 120.0, minus), Event(150.0, 270.0, plus), Event(150.0, 270.0, us=1)]
+        return [*out, Event(0.0, max(e.end for e in out) + delay)]
+
+    types = sorted(set(g.types[g.mbon]))
+    if not experiments:
+        return np.zeros((0, len(types))), np.zeros((0, len(types)))
+    rows = [(e, blocked, pair) for e in experiments for blocked in (True, False)
+            for pair in (("A", "B"), ("B", "A"))]  # fmt: skip
+    net = Net(g, p, code, len(rows))
+    cells = [np.flatnonzero(np.isin(g.types, e[0])) for e, _, _ in rows]
+    for b, ((_, _, _, when), blocked, _) in enumerate(rows):
+        if blocked and when == "both":
+            net.mute[b, cells[b]] = 0.0
+    net.run([train(e[1], plus, minus, e[2]) for e, _, (plus, minus) in rows])
+    for b, ((_, _, _, when), blocked, _) in enumerate(rows):
+        if blocked:
+            net.mute[b, cells[b]] = 0.0
+    none = torch.zeros(net.b, dtype=torch.long, device=net.dev)
+    for _ in range(round(2.0 / p.dt_fine)):  # the block settles before the test
+        net.step(p.dt_fine, none - 1, none, learn=False)
+    mute = net.mute[:, g.mbon].cpu().numpy()
+    a, b_ = net.read("A") * mute, net.read("B") * mute
+    cell = pd.Index(types).get_indexer(g.types[g.mbon])
+    diff = np.zeros((len(rows), len(types)))
+    for r, ((_, kind, _, _), _, (plus, _)) in enumerate(rows):
+        d = (a[r] - b_[r]) if plus == "A" else (b_[r] - a[r])  # CS+ less CS-
+        np.add.at(diff[r], cell, -d if kind == "shock" else d)
+    diff = diff.reshape(len(experiments), 2, 2, len(types)).mean(2)  # reciprocal groups
+    return diff[:, 0], diff[:, 1]
 
 
 def readout(g: Graph, p: Params, code: dict[str, np.ndarray]) -> dict[str, float]:
-    """Per MBON type, its approach weight: the transmitter's sign (Aso 2014b) times a magnitude
-    solved, nonnegative and pulled to 1 at one unit per SEM, so that driving each line's MBONs
-    in this network, every downstream MBON answering, reproduces Aso 2014b's screen."""
-    from scipy.optimize import lsq_linear  # noqa: PLC0415
+    """Per MBON type, its approach weight per Hz: the transmitter's sign (Aso 2014b) times a
+    magnitude, fitted jointly to two kinds of evidence. Sufficiency: driving each line's MBONs
+    in this network (every downstream MBON answering) reproduces Aso 2014b's activation screen,
+    each line's drive a free factor within RELATIVE_DRIVE of DRIVE_HZ (CsChrimson expression and
+    the firing it buys differ by line). Necessity: blocking each tested type's output for its
+    experiment's span leaves NECESSITY's fraction of the memory, and the intact memory matches
+    the controls' index. Magnitudes are pulled weakly to a common value; each residual in its
+    data's SEM."""
+    from scipy.optimize import least_squares  # noqa: PLC0415
 
     types = sorted(set(g.types[g.mbon]))
     cell = pd.Index(types).get_indexer(g.types[g.mbon])
-    net = Net(g, replace(p, readout=None), code, len(ACTIVATION))
+    base = replace(p, readout=None)
+    net = Net(g, base, code, len(ACTIVATION))
     for i, (line, _) in enumerate(ACTIVATION.values()):
         net.held[i, g.mbon[np.isin(g.types[g.mbon], line)]] = DRIVE_HZ
     rest = net.r.clone()
     none = torch.zeros(net.b, dtype=torch.long, device=net.dev)
     for _ in range(round(READ_S / p.dt_fine)):
         net.step(p.dt_fine, none - 1, none, learn=False)
-    change = (net.r - rest)[:, g.mbon].cpu().numpy()
     resp = np.zeros((len(ACTIVATION), len(types)))
-    np.add.at(resp, (slice(None), cell), change)
+    np.add.at(resp, (slice(None), cell), (net.r - rest)[:, g.mbon].cpu().numpy())
     sign = np.array([g.valence[cell == k][0] for k in range(len(types))])
     pi = np.array([v for _, v in ACTIVATION.values()]) - ACTIVATION_CONTROL
-    prior = resp @ sign
-    c = (prior @ pi) / (pi @ pi)  # the network's Hz per unit index under the prior
-    a = np.vstack([resp * sign / (c * ACTIVATION_SEM), np.eye(len(types))])
-    b = np.concatenate([pi / ACTIVATION_SEM, np.ones(len(types))])
-    u = lsq_linear(a, b, bounds=(0.0, np.inf)).x
-    fit = (resp * sign) @ u / c
-    print(
-        f"readout: Hz per index {c:.1f}; Aso's screen against the prior's and the solve's: "
-        f"r {np.corrcoef(prior, pi)[0, 1]:.2f} -> {np.corrcoef(fit, pi)[0, 1]:.2f}"
-    )
-    return {t: float(sign[k] * u[k] / c) for k, t in enumerate(types)}
+    blocked, intact = silenced(g, base, code, [e[:4] for e in NECESSITY])
+    left = np.array([e[4] for e in NECESSITY])
+    left_sd = np.array([e[5] for e in NECESSITY])
+    has = np.array([e[6] is not None for e in NECESSITY])
+    index = np.array([e[6] or 0.0 for e in NECESSITY])[has]
+    scale = (resp @ sign) @ pi / (pi @ pi)  # Hz per index under equal magnitudes
+    n_t, n_l = len(types), len(ACTIVATION)
+
+    def residual(x: np.ndarray) -> np.ndarray:
+        w, drive = sign * x[:n_t] / scale, np.exp(x[n_t:])
+        act = (drive * (resp @ w) - pi) / ACTIVATION_SEM
+        need = (
+            (blocked @ w) / np.where(np.abs(intact @ w) > 1e-9, intact @ w, 1e-9) - left
+        ) / left_sd
+        size = ((intact @ w)[has] - index) / CONTROL_SD  # the intact memory, in T-maze units
+        return np.concatenate([act, need, size, x[n_t:] / np.log(RELATIVE_DRIVE),
+                               (x[:n_t] - 1.0) / 3.0])  # fmt: skip
+
+    lo = np.concatenate([np.zeros(n_t), np.full(n_l, -2 * np.log(RELATIVE_DRIVE))])
+    hi = np.concatenate([np.full(n_t, np.inf), np.full(n_l, 2 * np.log(RELATIVE_DRIVE))])
+    fit = least_squares(residual, np.concatenate([np.ones(n_t), np.zeros(n_l)]), bounds=(lo, hi))
+    r = residual(fit.x)
+    print(f"readout: status {fit.status}; activation residuals {r[:n_l].round(1).tolist()}; "
+          f"necessity {r[n_l:n_l + len(left)].round(1).tolist()}; intact "
+          f"{r[n_l + len(left):n_l + len(left) + has.sum()].round(1).tolist()}")  # fmt: skip
+    return {t: float(sign[k] * fit.x[k] / scale) for k, t in enumerate(types)}
 
 
 def digest(code: dict[str, np.ndarray]) -> str:
@@ -861,6 +1008,43 @@ def pam_odour_gain(g: Graph, p: Params, code: dict[str, np.ndarray]) -> float:
     return p.g_kdp
 
 
+# Jacob 2021 Fig 4A: PPL1-alpha3's response to OCT over a second 2 min exposure, 15 min after the
+# first, against the first (areas under the curve, 215 against 40)
+JACOB_RISE = 215.0 / 40.0
+
+
+def sensitized(
+    g: Graph, p: Params, code: dict[str, np.ndarray], rates: Sequence[float]
+) -> np.ndarray:
+    """Per sens_rate, the alpha3 DANs' summed phasic rate over the second 2 min OCT exposure (15
+    min after the first) over the first's."""
+    net = Net(g, p, code, len(rates))
+    net.q["sens_rate"] = torch.tensor(rates, dtype=net.w.dtype, device=net.dev)[:, None]
+    oct_ = torch.full((net.b,), net.keys.index("OCT"), device=net.dev)
+    none = torch.zeros(net.b, dtype=torch.long, device=net.dev)
+    sums = []
+    for exposure in range(2):
+        acc = torch.zeros(net.b, dtype=net.w.dtype, device=net.dev)
+        for _ in range(round(120.0 / p.dt_mid)):
+            net.step(p.dt_mid, oct_, none)
+            acc += torch.relu(net.r[:, net.a3] - net.dan_rest[net.dan_index3]).sum(1)
+        sums.append(acc)
+        if exposure == 0:
+            for _ in range(round(900.0 / p.dt_rest)):
+                net.step(p.dt_rest, none - 1, none)
+    return (sums[1] / sums[0].clamp(min=1e-9)).cpu().numpy()
+
+
+def sensitization_rate(g: Graph, p: Params, code: dict[str, np.ndarray]) -> float:
+    """sens_rate at which the alpha3 DANs' second exposure reaches JACOB_RISE, on a log grid."""
+    rates = np.geomspace(1e-6, 1.0, 25)
+    rise = np.maximum.accumulate(sensitized(g, p, code, list(rates)))
+    if not rise[0] <= JACOB_RISE <= rise[-1]:
+        msg = f"sensitization_rate: {JACOB_RISE} outside {rise.round(2).tolist()}"
+        raise ValueError(msg)
+    return float(np.exp(np.interp(JACOB_RISE, rise, np.log(rates))))
+
+
 def network(g: Graph, code: dict[str, np.ndarray], p: Params | None = None) -> Params:
     """`p` with the network's own calibration, which no plasticity touches: the gains to
     Huang 2024's spike rates and the readout to Aso 2014b's screen, cached by inputs."""
@@ -868,7 +1052,8 @@ def network(g: Graph, code: dict[str, np.ndarray], p: Params | None = None) -> P
 
     p = p or Params()
     key = repr(("network", sorted((k, float(f"{v:.6g}")) for k, v in vars(p).items()
-                                  if k not in (*GAINS, "g_kdp", "readout", *RULE)
+                                  if (k not in (*GAINS, "g_kdp", "readout", *RULE)
+                                      or k in ("adapt_depth", "sens_max"))
                                   and not isinstance(v, dict)),
                 digest(code), Path(GRAPH).stat().st_mtime))  # fmt: skip
     path = Path(CALIBRATION)
@@ -876,7 +1061,9 @@ def network(g: Graph, code: dict[str, np.ndarray], p: Params | None = None) -> P
     if key not in cache:
         q = gains(g, p, code)
         q = replace(q, g_kdp=pam_odour_gain(g, q, code))
-        cache[key] = {**{k: getattr(q, k) for k in (*GAINS, "g_kdp")},
+        q = replace(q, sens_rate=sensitization_rate(g, q, code))
+        print(f"sensitization_rate: {q.sens_rate:.3g}")
+        cache[key] = {**{k: getattr(q, k) for k in (*GAINS, "g_kdp", "sens_rate")},
                       "readout": readout(g, q, code)}  # fmt: skip
         path.write_text(json.dumps(cache))
     return replace(p, **cache[key])
