@@ -10,7 +10,14 @@ papers'; model values are this repository's. Older experiment logs are in git hi
 Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required silencing
 (Supp Table 2), grooming and Ir94e calls, relay calcium (Shiu, Sterne 2022 Fig 3).
 
-**Model.** `learn2fly/model.py` (values from joint-4a trial 0):
+**Model.** `learn2fly/model.py` (values from joint-4a trial 0, refit by a development compass on
+the fast read; `check --full` 79 problems, from 99):
+- The sugar pathway's forward edges (Zorro, Clavicle, G2N-1, FMIn -> Rattle, Fdg -> Bract -> Roundup
+  -> MN9, each stage onto every later one) at 8x efficacy (`PATHWAY_GAIN`); every unforced central cell
+  adapts (spike-triggered slow K+, 0.05). Without the gain no single stage reaches MN9 under the size
+  rule (Roundup at 40 Hz drove MN9 to 3.5 Hz); with it the premotor excitability offsets the earlier fits
+  needed (-11.5 mV threshold, +7 mV drive) go to zero, which ends the spontaneous premotor volleys that
+  fired MN9 under unrelated stimuli. Gain 8 and 12 read alike.
 - Feeding-scoped base: male-specific central excitation halved; 40 ms equal-area excitation on
   the 424 cells with at least 20% gustatory input; Ir94e relays' inhibition x2; AN08B113
   self-loop x0.75 (breaks a latch); descending, central, SEZ cholinergic, MN9 and premotor drives
@@ -28,11 +35,11 @@ Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required si
 
 | Row | Model | Data / Shiu's model on MaleCNS |
 |---|---|---|
-| PER log-likelihood, 213 conditions | -5,544 (model.py, 2 seeds); joint-3's best -5,841 | saturated -4,396 |
-| Screen balanced accuracy (`check`) | 0.60 at model.py, 1 seed; 0.829 for the earlier `feeding-pair` | Shiu 0.818 |
+| PER log-likelihood, 213 conditions | -5,805, 168 of 218 rows inside p 0.01 (model.py, 2 seeds) | saturated -4,396 |
+| Screen balanced accuracy (`check`) | 0.769 at model.py, 1 seed, no false positive; 0.829 for the earlier `feeding-pair` | Shiu 0.818 |
 | Required | 0.407-0.417 (`feeding-pair`) | 0.417 |
 | Grooming, Ir94e calls | 1.0, 0.5 at model.py | 1.0, 1.0 |
-| Activation of Zorro, Rattle, Usnea, Phantom, Bract | MN9 silent at 20 nS although they fire 170-440 Hz | flies extend 76-100% |
+| Activation of Phantom | Scapula 3.7 -> 2.3 Hz, GNG120 stays 2.7 mV under threshold: no PER | flies extend 68-93% |
 | Silencing Rattle, Usnea at 50 mM | no change; Phantom raises MN9 x2.7 | 47 -> 13/60, 32/40 -> 6/44; Phantom none |
 | Relay calcium, 1 M sucrose | Usnea 225, Phantom 218, G2N-1 86 Hz s (order inverted) | G2N-1 +10.2, Clavicle +2.0, Usnea 0 |
 

@@ -50,8 +50,9 @@ MECHANISMS = {
         "flies also photoreceptors, lamina LMCs, many optic-lobe neurons, HS/VS, and a nonspiking population "
         "of antennal-lobe LNs (Schenk and Gaudry 2023; most LNs spike, Seki 2010)",
         "a graded unit class for every non-spiking type, with release curves", feature="graded"),
-    "spike-frequency adaptation": Mechanism(M, True, "a spike-triggered slow K+ conductance: on the SEZ "
-        "latch component only", "per-type adaptation from recordings", neutral=(("adaptation, stabilizer scope", 0.0),)),
+    "spike-frequency adaptation": Mechanism(M, True, "a spike-triggered slow K+ conductance on every unforced "
+        "central cell, stronger on the SEZ latch component", "per-type adaptation from recordings",
+        neutral=(("brain adaptation", 0.0), ("adaptation, stabilizer scope", 0.0))),
     "voltage-gated channel diversity": Mechanism(A, False, "per-type Na (para), K (Shaker, Shab, Shaw, Shal, "
         "slowpoke BK, SK), Ca (cacophony, Dmca1D) and Ih conductances shaping firing", "conductance-based "
         "units per type, constrained by RNA-seq (Davie 2018, Ozel 2021) and recordings"),
@@ -110,7 +111,8 @@ MECHANISMS = {
         "(here every event delivers its full weight)", "a release probability per synapse type"),
     "conduction delays": Mechanism(A, False, "delays that grow with axon length (here one 1.8 ms "
         "delay)", "per-edge delays from arbor geometry; the kernel's block is the delay"),
-    "synapse location": Mechanism(A, False, "a synapse's effect depending on where it sits on the arbor",
+    "synapse location": Mechanism(A, False, "a synapse's effect depending on where it sits on the arbor; "
+        "here only PATHWAY_GAIN, one fitted efficacy on the sugar pathway's forward edges",
         "synapse coordinates (in MaleCNS) feeding compartmental units"),
     "ephaptic coupling": Mechanism(A, False, "non-synaptic inhibition between ORNs sharing a sensillum "
         "(Su 2012)", "pairing ORNs by sensillum"),
@@ -393,6 +395,13 @@ ENCODING = "tip"  # Cameron 2010's L-type tips; "base", Dweck and Carlson 2023
 
 # ---- The whole brain's arm: edits to the graph and its routing --------------------------------
 
+# Shiu, Sterne 2022's sugar pathway in stages, each activation sufficient for PER: second-order
+# (Zorro, Clavicle, G2N-1, FMIn), Rattle and Fdg, Bract, Roundup, MN9. Each stage's excitatory edges
+# onto every later stage share one fitted efficacy multiplier, standing in for unresolved differences in
+# synaptic efficacy and electrotonic transfer the uniform size rule cannot carry (recurrent and
+# within-stage edges keep theirs); under the size rule alone no single stage reaches MN9.
+PATHWAY = ("GNG215|ANXXX462a|GNG232|GNG197", "GNG132|GNG588", "DNge17[34]", "GNG108", "MN9")
+PATHWAY_GAIN = 8.0
 ARM = {
     "base": "ref",  # every reference feature: signs, terminals, spontaneous input, conductances,
     # thresholds, the size rule, the families, the routes, graded APL, depression
@@ -400,7 +409,9 @@ ARM = {
     "damp": r".*\d+m:0.5",  # excitation among the male-specific central types halved
     "relay": "40",  # the first gustatory relays' excitation decays over 40 ms at equal area
     "scalei": "GNG592|GNG147>.*:2",  # the Ir94e relays' inhibition doubled
-    "scale": "AN08B113>AN08B113:0.75",  # the AN08B113 self-loop weakened: it breaks a latch
+    # the AN08B113 self-loop weakened (it breaks a latch); the sugar pathway's forward edges x PATHWAY_GAIN
+    "scale": ",".join(["AN08B113>AN08B113:0.75", *(f"({s})>({'|'.join(PATHWAY[k + 1:])}):{PATHWAY_GAIN}"
+                                                   for k, s in enumerate(PATHWAY[:-1]))]),
     "presyn": "1:563",  # every GABA synapse onto the sweet terminals on the slow GABA-B route
 }
 
@@ -475,22 +486,24 @@ STABILIZER = ("bodyId", tuple(str(i) for i in json.loads(
 SWEET = ("sweet",)
 
 KNOBS = (
+    # every unforced central cell adapts (the kernel's spike-triggered slow K+); scoped rows below override
+    Knob("brain adaptation", "adaptation", ("not", ("contains", "superclass", "sensory")), 0.05, (0.0, 0.1)),
     Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 6.695005216807363, (-5.0, 12.0)),
     Knob("central drive", "drive", ("superclass", "cb_intrinsic"), 0.36081987934907406, (0.0, 10.0)),
-    Knob("inhibition", "inhibition", ("all",), 0.3624226526162631, (-0.3, 1.0)),
-    Knob("MN9 excitatory premotor drive", "drive", MN9_EXCITE, 7.19996714204064, (0.0, 30.0)),
+    Knob("inhibition", "inhibition", ("all",), 0.2324226526162631, (-0.3, 1.0)),
+    Knob("MN9 excitatory premotor drive", "drive", MN9_EXCITE, 0.0, (0.0, 30.0)),
     Knob("MN9 inhibitory premotor drive", "drive", MN9_INHIBIT, 20.89251202912142, (0.0, 30.0)),
     Knob("premotor gate drive", "drive", PREMOTOR_GATE, 10.160068480456259, (0.0, 30.0)),
-    Knob("MN9 drive", "drive", MN9, 9.074830994026135, (0.0, 40.0)),
-    Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.030102676307355303, (0.0, 0.8)),
-    Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 420.3409055813238, (50.0, 1500.0)),
-    Knob("MN9 excitatory premotor threshold", "threshold", MN9_EXCITE, -11.49082807500938, (-15.0, 5.0)),
+    Knob("MN9 drive", "drive", MN9, 5.074830994026135, (0.0, 40.0)),
+    Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.0, (0.0, 0.8)),
+    Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 565.3409055813238, (50.0, 1500.0)),
+    Knob("MN9 excitatory premotor threshold", "threshold", MN9_EXCITE, 0.0, (-15.0, 5.0)),
     Knob("LN drive", "drive", ("class", "ALLN"), 6.823995228393022, (-5.0, 10.0)),
     Knob("SEZ cholinergic threshold", "threshold", SEZ_CHOLINERGIC, -1.8412280889312287, (-6.0, 3.0)),
     # an effective gain on the sweet receptors' every output, their commanded rates unchanged
     Knob("sweet-GRN output efficacy", "static", SWEET, 0.5191133758255215, (0.2, 1.0)),
-    Knob("GNG117 drive", "drive", ("type", "GNG117"), -0.6632136667450635, (-1.0, 1.0)),
-    Knob("MN9 descending premotor threshold", "threshold", DESCENDING_PREMOTOR, -8.705715925398941, (-15.0, 5.0)),
+    Knob("GNG117 drive", "drive", ("type", "GNG117"), -0.8757136667450636, (-1.0, 1.0)),
+    Knob("MN9 descending premotor threshold", "threshold", DESCENDING_PREMOTOR, 0.0, (-15.0, 5.0)),
     # Phantom, GABAergic, extends the proboscis: an inhibitor of extension must be active at rest
     Knob("extension inhibitor drive", "drive", EXTENSION_INHIBITORS, 14.324286956556373, (0.0, 30.0)),
     Knob("MN4 drive", "drive", ("type", ("MN4a", "MN4b")), 4.662062444456724, (0.0, 40.0)),
@@ -499,7 +512,9 @@ KNOBS = (
     Knob("sugar receptor efficacy", "efficacy", SWEET, 1.0, (0.2, 4.0)),
     Knob("G2N-1 and Clavicle efficacy", "efficacy", ("type", ("GNG232", "ANXXX462a")), 1.0, (0.2, 4.0)),
     # Chu 2014's GABA-B on the sweet terminals, at the arm's presyn routing
-    Knob("sweet terminal GABA-B", "presynaptic", SWEET, 1.349560739091069, (0.05, 5.0)),
+    Knob("sweet terminal GABA-B", "presynaptic", SWEET, 1.4733107390910691, (0.05, 5.0)),
+    # the bitter receptors' every output, their commanded rates unchanged
+    Knob("bitter GRN efficacy", "efficacy", ("type", ("LB1a", "LB1b", "LB1c", "LB1d")), 1.0, (0.5, 4.0)),
 )  # fmt: skip
 HUNGER = ("sugar receptor efficacy", "G2N-1 and Clavicle efficacy")
 
