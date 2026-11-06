@@ -82,22 +82,21 @@ PAM_SHOCK_INHIBITED = ("PAM01", "PAM07", "PAM08")
 
 @dataclass
 class Params:
-    # gains on KC-to-MBON, KC-to-DAN, other-to-PPL1, other-to-PAM and every other input: all
-    # but g_pam from `gains` (Huang 2024's spike rates; the loops run away near g_rec 9.6), g_pam
-    # from `calibrate` (Felsenberg 2018's five massed re-exposures; Huang recorded no PAM)
+    # gains on KC-to-MBON, KC-to-DAN and other-to-DAN inputs and every other input, from `gains`
+    # (Huang 2024's spike rates; the loops run away near g_rec 9.6); other inputs reach PAM DANs
+    # with PPL1's gain (no PAM spike data say otherwise)
     g_kc: float = 40.0
     g_kd: float = 4.0
-    g_kdp: float = 4.0  # KC-to-PAM: from `network`, the PPL1 odour-to-reinforcer bound
     g_fb: float = 4.0
+    g_kdp: float = 4.0  # KC-to-PAM: from `network`, the PPL1 odour-to-reinforcer bound
+    g_rec: float = 4.0
     # M4/M6 (MBON-beta'2mp, gamma5beta'2a) onto the gamma5 DANs: Felsenberg 2018 Fig 2 shows
     # their activation excites gamma5 (not gamma4); its strength in Hz is unmeasured, so the
     # battery chooses it (`search`)
-    g_m46: float = 500.0
+    g_m46: float = 100.0
     # MBON-gamma1pedc>a/b's GABAergic feedforward inhibition of M4/M6 (Perisse 2016; Owald 2015:
     # M4/M6's CS+ responses rise after aversive training as it lifts); strength unmeasured
     g_ff: float = 100.0
-    g_pam: float = 40.0
-    g_rec: float = 4.0
     kc_hz: float = 10.0  # a called KC's rate at reliability 1
     kc_rest_hz: float = 0.1  # tonic KC rate (Turner 2008)
     kc_fraction: float = 0.06  # an odour's active KCs, Turner 2008's 6 +- 5% (APL's sparseness)
@@ -357,16 +356,19 @@ def _plastic(w: torch.Tensor, tag: torch.Tensor, no: torch.Tensor, x: torch.Tens
              da: torch.Tensor, late: torch.Tensor, onset: torch.Tensor, ek: torch.Tensor,
              et: torch.Tensor, nos: torch.Tensor, eta_dep: torch.Tensor, eta_rest: torch.Tensor,
              eta_no: torch.Tensor, dt: torch.Tensor, a_no: torch.Tensor, w_max: float,
-             tau_tag: float) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:  # fmt: skip
+             tau_tag: float, x_on: float) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:  # fmt: skip
     """The rule on every plastic synapse, one fused pass: depression by dopamine on the KC
-    trace `x`, restoration by dopamine alone, potentiation by the late traces on a KC's onset,
+    trace `x`, restoration by dopamine on the synapses of KCs not active (Berry 2018: paired,
+    dopamine depresses; unpaired, it restores; any trace above `x_on` counts as paired), potentiation by
+    the late traces on a KC's onset,
     and nitric oxide (Aso 2019): the same pairing tags NOS+ territories' synapses, and a slow
     potentiation follows the tag, opposing dopamine's depression over minutes to hours.
     `da` and `late` are per DAN, `et` each entry's nearest DAN; `dt` (B, 1) each individual's
     step, `a_no` nitric oxide's relaxation over it."""
     d = da[:, et]
     coincidence = x[:, ek] * d
-    dep = eta_dep * coincidence * w - eta_rest * d * torch.relu(1.0 - w)
+    idle = torch.relu(1.0 - x[:, ek] / x_on)
+    dep = eta_dep * coincidence * w - eta_rest * d * idle * torch.relu(1.0 - w)
     tag = tag + dt * (coincidence * nos - tag / tau_tag)
     no = no + a_no * (tag - no)
     pot = (late[:, et] * onset[:, ek] + eta_no * no) * (w_max - w)
@@ -402,7 +404,7 @@ class Net:
         pam = np.isin(g.post, g.dan[[TERRITORIES[k].startswith("PAM") for k in g.dan_territory]])
         kd = np.where(pam, p.g_kdp, p.g_kd)
         m46 = np.isin(g.types[g.pre], M46) & np.isin(g.post, g.dan[g.dan_territory == GAMMA5])
-        other = np.where(m46, p.g_m46, np.where(pam, p.g_pam, p.g_fb))
+        other = np.where(m46, p.g_m46, p.g_fb)
         ff = np.isin(g.types[g.pre], ("MBON11",)) & np.isin(g.types[g.post], M46)
         gain = np.where(to_dan, np.where(g.pre < g.kcs, kd, other),
                         np.where(ff, p.g_ff, p.g_rec))  # fmt: skip
@@ -528,7 +530,7 @@ class Net:
             q["eta_pot"] * self.y2 * (1.0 - self.relief) + q["eta_z"] * self.z2, onset, self.ek,
             self.ed, self.nos,
             q["eta_dep"], q["eta_rest"], q["eta_no"], dt, 1.0 - torch.exp(-dt / p.tau_no),
-            p.w_max, p.tau_tag)  # fmt: skip
+            p.w_max, p.tau_tag, 0.1 * p.kc_hz)  # fmt: skip
 
     def run(self, timelines: list[list[Event]]) -> None:
         """Each individual on its own clock from its first event (or zero) to its last, in

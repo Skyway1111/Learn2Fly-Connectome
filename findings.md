@@ -151,34 +151,40 @@ solved at; a commanded KC cue never depolarizes KCs, so voltage gates are inert 
 
 ## Learning battery (`learning/battery.py`)
 
-Adult-fly learning as rows, each scored against the learner's own acquisition; sources in the
-code. Eight core rows, three weak (thin or split literature, reported, not counted).
+Adult-fly learning as rows on each paper's own protocol, CS- and reciprocal groups included,
+each scored by a margin against the learner's own reference memory. Eight core rows, three weak.
 
 | Learner | Core | Weak | Wall |
 |---|---|---|---|
-| lookup table, Rescorla-Wagner | 3/8 | 0/3 | <1 s |
+| lookup table, Rescorla-Wagner | 2/8 | 0/3 | <1 s |
 | sparse KC (Shen 2023) | 2/8 | 1/3 | <1 s |
-| 19A's spiking circuit (gamma4 and gamma1pedc readout, three commanded DAN types), draft rows | 1/10 | | 507 s, 4 seeds |
-| whole-MB rate model (`learning/mbrate.py`), loop gain 4 | 5/8 | 1/3 | 71 s |
+| whole-MB rate model (`learning/mbrate.py`) | 5/8 | 1/3 | 100 s |
 
-**Rate model.** Every KC, MBON, MB DAN (PAM01-15, PPL101-106), APL, DPM and the 742 cells with 20+
-synapses from MBONs and 20+ onto MB DANs (SMP108 among them), inputs by the size rule; KC-to-MBON
-synapses split into the 21 DAN territories by the nearest DAN-to-KC synapse. KC codes: Olsen's PN
-rates through the wiring over each KC's mean across the bank (excitability homeostasis), then the
-top 6% (Turner). Rule gains solved to Handler 2019 Fig 6E (0.356 forward, 2.350 backward,
-exactly); g_kc to a 10 Hz MBON odour response (assumed); loop gain unanchored (stable below 9.6).
-Passes acquisition, generalization (the lure keeps 0.65), extinction (0.28 of acquisition, from
-the loops alone: 0.17 at gain 2, 0.30 at 8; flies about 0.5), reversal and relief (sign only).
+**Rate model.** Every KC, MBON, MB DAN, APL, DPM and the 742 MBON-to-DAN interneurons on MaleCNS;
+each KC-to-MBON synapse takes its dopamine from the nearest single DAN. Anchored: KC codes
+(Olsen, Turner, homeostasis); gains and rest rates (Huang 2024 spike rates); PPL1 reinforcer
+drives (Huang 2024), PAM sugar profile (Siju 2020, Zolin 2021, Yamagata 2016), PAM shock signs
+(Cohn 2015); readout from Aso 2014b's activation screen with 41 MBON-silencing results (Aso,
+Owald, Sejourne, Bouzaiane, Perisse, Berry, Pai); restoration (Berry 2018); relief cascade only
+in gamma1pedc and alpha3 (Konig 2018, Hige 2015); alpha3 sensitization (Jacob 2021, 5.4-fold);
+sensory adaptation (Huang 2024). Chosen by the battery within physiological ranges (`search`):
+the rule's rates and time constants, adaptation depth, sugar scale, Felsenberg's M4/M6-to-gamma5
+and gamma1pedc-to-M4/M6 strengths. Passes acquisition (sugar 0.56, shock 0.28), generalization,
+sharpening, reversal, relief.
 
-**Open.** Trace (5 s: 0.01 of delay), sharpening (a CS- a minute after shock writes nothing) and
-relief beyond seconds share one gap: the Handler-fit traces last 1-2 s, and flies learn across
-5-60 s. Latent inhibition: none at gain 4, the wrong sign at 8. Second-order and sensory
-preconditioning: none. Loop gain needs a physiological anchor.
+**Open.** Extinction: Felsenberg's pathway runs (M4/M6 answer the CS+ more after training; single
+gamma5 DANs burst on omission and depress KC-to-M6) but undoes at most 0.13 of the fear, and two
+massed re-exposures equal two spaced: one re-exposure reaches the circuit's own prediction-error
+equilibrium, and nothing in the rule recovers over minutes. Latent inhibition: alpha3
+sensitization writes, but Pai 2013's shock-memory blocks give MBON-alpha3 no readout weight while
+Jacob 2021 finds its output necessary for the pre-exposure memory; expression differs by memory
+type. Trace: a 5 s gap keeps 1.14 of delay learning.
 
-**Traps.** The spiking model's KC codes are 16-20% of KCs (Turner 6%) and share their most-driven
-cells across unrelated odours (A and B, Jaccard 0.46; 3.5x chance): under-traced KCs dominate any
-top-k, so its codes cannot carry odour-specific learning. With wiring and homeostasis unrelated
-odours overlap at chance (0.03) and the bank's median pair at 0.034.
+**Traps.** Every plain odour drives some DANs at 2-13 Hz (Huang); a write threshold between the
+odour and reinforcer rates keeps exposure from writing (Berry, Hattori), checked for every odour.
+Dopamine restores only synapses of KCs not active (Berry); ungated, every re-exposure extinguished.
+A shared loop gain spread extinction into compartments Felsenberg never implicated. Synapse counts
+do not predict functional MBON-to-DAN weights (Huang's imply gains over 5-2300x).
 
 ## Vision and escape
 
