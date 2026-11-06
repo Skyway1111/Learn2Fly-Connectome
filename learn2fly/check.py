@@ -321,6 +321,17 @@ def kernel() -> int:
             zip(np.rint(ref.t_ms / p.dt).astype(int).tolist(), ref.neuron.tolist(), strict=True))
         bad += not same
         print(f"  job {k}: {ref.neuron.size} spikes on the CPU, {s.neuron.size} on the GPU, {'identical' if same else 'DIFFERENT'}")
+    kept, lif.GAP = lif.GAP, {(("nt", "acetylcholine"), ("nt", "gaba")): 0.01}  # every such pair coupled
+    try:  # electrical coupling, a graph's own: its two jobs on a coupled copy of the subgraph
+        for k, (j, s) in enumerate(zip(jobs[:2], gpu.run_many(c, jobs[:2], precision="f64"), strict=True)):
+            ref = lif.run(c, j.p, j.duration_ms, stimuli=j.stimuli, seed=j.seed)
+            same = sorted(zip(np.rint(s.t_ms / p.dt).astype(int).tolist(), s.neuron.tolist(), strict=True)) == sorted(
+                zip(np.rint(ref.t_ms / p.dt).astype(int).tolist(), ref.neuron.tolist(), strict=True))
+            bad += not same
+            print(f"  coupled job {k}: {ref.neuron.size} spikes on the CPU, {s.neuron.size} on the GPU, "
+                  f"{'identical' if same else 'DIFFERENT'}")
+    finally:
+        lif.GAP = kept
     f32 = gpu.run_many(c, jobs * 4, precision="f32")  # f32 diverges chaotically: compare its spike counts
     for k, s in enumerate(got):
         n32 = [x.neuron.size for x in f32[k :: len(jobs)]]

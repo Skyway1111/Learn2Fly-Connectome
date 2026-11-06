@@ -174,6 +174,7 @@ class State:
     ring_x2: torch.Tensor  # (B, delay, CAP_RING) T
     ring_n: torch.Tensor  # (B, delay) int32
     gdrive: torch.Tensor  # (2, G, B) T, each graded sender's drive by delay-block parity
+    vgap: torch.Tensor  # (2, Gc, B) T, each coupled cell's voltage at its block's first step (lif.gap)
     order: np.ndarray  # (B,) caller's run index per state row; rows are sorted by length
     # kernel steps run so far by every row, the ring's phase and the delay blocks' (`step0`);
     # -1 after a launch a row censored or whose runs differed in length: no launch continues it
@@ -403,7 +404,7 @@ def _rasters(
 
 def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and row order
     n: int, runs: Sequence[Run], precision: str, table: torch.Tensor, table_col: Sequence[int],
-    order: np.ndarray, graded: int = 0,
+    order: np.ndarray, graded: int = 0, coupled: np.ndarray | None = None,
 ) -> State:  # fmt: skip
     """Every cell at its rest with its resources at their steady state, over `runs` (sorted)."""
     b = len(runs)
@@ -422,7 +423,9 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
         mask=torch.full((2, n, b), M_AWAKE, dtype=torch.int64, device="cuda"),
         ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
-        ring_n=zeros(b, ring), gdrive=zeros(2, graded, b, dt=dtype), order=order,
+        ring_n=zeros(b, ring), gdrive=zeros(2, graded, b, dt=dtype),
+        vgap=hot[np.zeros(0, np.int64) if coupled is None else coupled, :, 0][None].repeat(2, 1, 1).contiguous(),
+        order=order,
     )  # fmt: skip
 
 
@@ -434,7 +437,7 @@ def tile(state: State, branches: int) -> State:
     rep = lambda name, axis: torch.cat([getattr(state, name)] * branches, dim=axis)  # noqa: E731 - a local alias
     return replace(
         state, **{k: rep(k, 1) for k in wide},
-        **{k: rep(k, 2) for k in ("pending_b", "pending_s", "gdrive", "mask")},
+        **{k: rep(k, 2) for k in ("pending_b", "pending_s", "gdrive", "vgap", "mask")},
         **{k: rep(k, 0) for k in ("ring", "ring_x", "ring_x2", "ring_n")},
         order=np.arange(branches * state.hot.shape[1]),
     )  # fmt: skip
@@ -697,6 +700,7 @@ class Context:
     hubq: torch.Tensor | None = None
     hubp: torch.Tensor | None = None
     launches: int = 0
+    gap: tuple = ()  # lif.gap per cell: its row in vgap or -1, ptr, the partners' rows, nS
 
 
 def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
@@ -729,8 +733,15 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     dtype = torch.float64 if precision == "f64" else torch.float32
     table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
     senders, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, _ = graded_gather(c)
+    gap_ptr, gap_partner, gap_g = lif.gap(c)
+    coupled = np.flatnonzero(np.diff(gap_ptr))
+    gap_col = np.full(n, -1, np.int32)
+    gap_col[coupled] = np.arange(coupled.size, dtype=np.int32)
     if state is None:
-        state = new_state(n, runs, precision, table, table_col, order, senders.size)
+        state = new_state(n, runs, precision, table, table_col, order, senders.size, coupled)
+    if state.vgap.shape[1] != coupled.size:
+        msg = f"a state with {state.vgap.shape[1]} coupled cells on a graph with {coupled.size}"
+        raise ValueError(msg)
     lengths, trial0 = lengths[order], np.array([r.trial0 for r in runs])
     t_max = int(lengths.max())
     live = np.searchsorted(-lengths, -np.arange(t_max), side="left").astype(np.int32)
@@ -789,7 +800,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
             memo[id(table)] = families(table)
         cell, fam_id, fam, full = memo[id(table)]
     always = np.zeros(n, bool)  # a probe, a driven cell or a graded sender is active always
-    always[probes] = always[driven] = always[senders] = True
+    always[probes] = always[driven] = always[senders] = always[coupled] = True
     kind = full[fam_id.long()] | torch.from_numpy(slow_targets(c) | always).cuda()[:, None]
     # A carried state off a PLAIN lane's fixed values (a slow conductance without a route, a
     # resource below one) keeps its cell FULL, whatever the table says.
@@ -808,7 +819,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     state.mask &= ~M_STATIC
     state.mask |= static[None]
     delay = runs[0].p.steps(runs[0].p.delay)
-    return Context(
+    ctx = Context(
         c, [r.p for r in runs], [r.probe for r in runs], order, precision, state, lengths,
         trial0, t_max, list(table_col), cell, fam_id,
         fam, kind, torch.from_numpy(live).cuda(), force_ptr, force_nrn, probes, probe_col,
@@ -829,6 +840,9 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         torch.empty(HUB_CAP * 32, dtype=torch.uint8, device="cuda"),
         torch.empty(HUB_CAP, dtype=torch.int64, device="cuda"),
     )  # fmt: skip
+    ctx.gap = (torch.from_numpy(gap_col).cuda(), torch.from_numpy(gap_ptr).cuda(),
+               torch.from_numpy(gap_col[gap_partner]).cuda(), torch.from_numpy(gap_g).cuda())  # fmt: skip
+    return ctx
 
 
 def bits(flags: torch.Tensor) -> torch.Tensor:
@@ -960,7 +974,8 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.drive_col, drive_g, ctx.grad_col, ctx.grad_ptr, ctx.grad_pre, ctx.grad_w,
         ctx.grad_ws, ctx.grad_pc,
         state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.edge_x, ctx.clocks, ctx.alist,
-        ctx.acount, ctx.count, ctx.sbits, ctx.hub, ctx.hubq, ctx.hubp, ctx.rule.tensors if inside else [],
+        ctx.acount, ctx.count, ctx.sbits, ctx.hub, ctx.hubq, ctx.hubp, *ctx.gap, state.vgap,
+        ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,
         0.0 if ctx.rule is None else ctx.rule.sweep_ms,

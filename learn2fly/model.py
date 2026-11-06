@@ -100,11 +100,11 @@ MECHANISMS = {
     "excitatory glutamate": Mechanism(A, False, "glutamate exciting through ionotropic receptors at some "
         "central synapses; every glutamatergic synapse inhibits here (GluCl-alpha, Liu and Wilson 2013)",
         "per-target glutamate sign from receptor expression"),
-    "electrical synapses": Mechanism(A, False, "gap junctions (innexins, shakB): the giant fiber onto "
-        "TTMn and PSI (Phelan 2008; GF-to-TTMn is mixed, its cholinergic part is in the graph, Allen and "
-        "Murphey 2007), eLNs onto PNs (Yaksi and Wilson 2010), APL with DPM "
-        "(Wu 2011), clock neurons; absent from the chemical connectome", "a coupling list per type pair and "
-        "a coupling conductance in the kernel"),
+    "electrical synapses": Mechanism(M, True, "gap junctions (innexins, shakB) as reciprocal coupling "
+        "currents on GAP's family pairs, the partner voltage held per delay block: eLNs with PNs (Yaksi and "
+        "Wilson 2010). In flies also the giant fiber onto TTMn and PSI (Phelan 2008), APL with DPM (Wu "
+        "2011), clock neurons; absent from the chemical connectome", "GAP rows for those pairs, and "
+        "junction conductances measured rather than contact counts", feature="gap"),
     "co-transmission": Mechanism(A, False, "cells releasing several transmitters or a transmitter with "
         "peptides; a subset of mushroom-body DANs also releases nitric oxide (Aso 2019)", "a transmitter set per cell"),
     "stochastic release": Mechanism(A, False, "probabilistic vesicle release and quantal variability "
@@ -357,6 +357,12 @@ ROUTES = {
     (("class", "olfactory"), ("class", "ALPN")): orn_shares(
         TAU_S[("class", "ALPN")], GS[("class", "ALPN")], ORN_PN_GAIN, NETWORK_GAIN, ORN_SLOW_CHARGE),
 }
+# Electrical coupling per (family, family): nS per chemical contact between their cells, both
+# directions' contacts summed into one reciprocal junction, I = g (V_partner - V) with the partner's
+# voltage held over each delay block. Contact counts are an anatomical proxy: no junction conductance
+# is measured. eLN-to-PN coupling survives Cd2+ and mecamylamine and ends in shakB2 (Yaksi and Wilson
+# 2010); 0 leaves a pair uncoupled.
+GAP = {(ELN, ("class", "ALPN")): 0.0}
 # GABA-B rows a mechanism may add to ROUTES: the slow route's share of a spike's increment.
 GABA_B_ROUTES = {
     # Wilson and Laurent 2005's pulse: picrotoxin blocks 46 +- 5% of the peak, n 14; the slow

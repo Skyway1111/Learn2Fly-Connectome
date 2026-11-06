@@ -335,15 +335,16 @@ REF_DRIVE = lif.E_E - lif.Params.v_rest  # 52 mV, the reference's excitatory dri
 ANCHOR_N = lif.R_X_N * lif.G_SYN * G_REF * REF_DRIVE / W_SYN  # 4,588 synapses
 DELTA = 1e5  # mV from the rest to both reversals: his current synapse as the conductance limit
 FEATURES = ("signs", "terminals", "spontaneous", "conductance", "threshold", "size", "families",
-            "routes", "graded", "depression")  # fmt: skip
+            "routes", "graded", "depression", "gap")  # fmt: skip
 TABLES = ("FAMILIES", "IN_VIVO", "SPONTANEOUS", "DEPRESSION", "GS", "TAU_S", "TAU_I", "GRADED",
-          "R_IN", "ROUTES", "E_I_FAMILY", "PRESYNAPTIC")  # fmt: skip
+          "R_IN", "ROUTES", "E_I_FAMILY", "PRESYNAPTIC", "GAP")  # fmt: skip
 GROUPS = {  # the lif tables each feature restores
     "spontaneous": ("SPONTANEOUS",),
     "families": ("FAMILIES", "IN_VIVO", "R_IN", "E_I_FAMILY", "TAU_S", "GS"),
     "routes": ("ROUTES",),
     "graded": ("GRADED",),
     "depression": ("DEPRESSION", "PRESYNAPTIC"),
+    "gap": ("GAP",),
 }
 
 

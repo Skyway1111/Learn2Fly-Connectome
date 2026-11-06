@@ -269,6 +269,16 @@ struct Batch {
     const int* grad_pc;  // null when no run is plastic
     int G;
     T* gdrive;
+    // electrical coupling (lif.gap): gap_col[neuron] is its row in vgap or -1, gap_ptr/gap_row/gap_g
+    // each coupled cell's partners by their row with the pair's nS, and vgap [2][Gc][B] each coupled
+    // cell's voltage at its delay block's first step, by the block's parity; its partners hold
+    // sum g and sum g V of the block before through their own block
+    const int* gap_col;
+    const int* gap_ptr;
+    const int* gap_row;
+    const float* gap_g;
+    int Gc;
+    T* vgap;
     // plastic edges: plastic_col[pushed edge] is its row in eff or -1, eff [P][B] the run's float32
     // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic.
     // pushed_of_eff [P] is the pushed edge of each row, or -1: the rule phase scatters a KC

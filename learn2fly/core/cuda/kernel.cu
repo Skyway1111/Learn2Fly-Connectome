@@ -440,6 +440,18 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         p.pending_b[at()] = acc_b;
         p.pending_s[at()] = acc_s;
     }
+    // Electrical coupling: the partners' voltages at the block before's first step, held as a
+    // conductance sum g at its reversal through this block (lif._kernel's order: g, then g V).
+    T gc = 0, gcv = 0;
+    const int gap_row = FULL && p.Gc > 0 ? p.gap_col[j] : -1;
+    if (gap_row >= 0) {
+        const T* vprev = p.vgap + (int64_t)(par ^ 1) * p.Gc * B;
+        for (int q = p.gap_ptr[j]; q < p.gap_ptr[j + 1]; q++) {
+            const T gq = (T)p.gap_g[q];
+            gc += gq;
+            gcv += gq * vprev[(int64_t)p.gap_row[q] * B + b];
+        }
+    }
     unsigned fired_at = 0;
     // Where each key's sum sits, 3 bits per step and route: its slot, 6 for the dense spill
     // the mask's low bits name, 7 for none; a step shifts both tables down by one field.
@@ -503,8 +515,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         }
         T total, v_inf;
         if (FULL) {
-            total = rin * (ge_now + gi_now + gb_now + gs_now);
-            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi_now * e_i + gb_now * e_k))
+            total = rin * (ge_now + gi_now + gb_now + gs_now + gc);
+            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi_now * e_i + gb_now * e_k + gcv))
                     / ((T)1 + total);
         } else {
             total = rin * (ge_now + gi);
@@ -519,6 +531,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
             probe_write(p, probe, t - r.trial0, b, v, ge, gi, gs, gb);
         if (FULL && graded && ka == 0)  // what this cell's targets gather one block on
             graded_push(p, j, b, par, v, v_rest);
+        if (gap_row >= 0 && ka == 0)  // what its partners hold through the next block
+            p.vgap[((int64_t)par * p.Gc + gap_row) * B + b] = v;
         // the reset precedes the step's inputs: a spiking cell is refractory to the
         // input landing on its spike step (lif._kernel, Brian2's slot order)
         if (crossed || ((forced_at >> ka) & 1u)) {

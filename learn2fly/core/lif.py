@@ -30,7 +30,7 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 # The model's tables live in learn2fly/model.py; lif reads them under the same names.
 from learn2fly import model as _model  # noqa: E402
 from learn2fly.model import (  # noqa: E402, F401 - re-exported: the kernels and experiments read lif.X
-    _KC, BASELINE_MS, DEPRESSION, E_E, E_I, E_I_FAMILY, E_K, ELN, FAMILIES, G_SYN, GABA_B,
+    _KC, BASELINE_MS, DEPRESSION, E_E, E_I, E_I_FAMILY, E_K, ELN, FAMILIES, G_SYN, GABA_B, GAP,
     GABA_B_ROUTES, GRADED, GS, IN_VIVO, JUNCTION_MV, NETWORK_GAIN, ORN_PN_GAIN, ORN_SLOW_CHARGE,
     ORN_SYNAPSE, PRE_HALF, PRESYNAPTIC, R_IN, R_X_N, ROUTES, SPONTANEOUS, TAU_GB, TAU_GS, TAU_I,
     TAU_S, THRESHOLD_ABOVE_REST, V_GRADED,
@@ -578,6 +578,38 @@ def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
     return _routed[id(c)][1]
 
 
+_gaps: dict[int, tuple] = {}
+
+
+def gap(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """GAP's coupling as a CSR over the cells: ptr, partner, nS (float32), reciprocal: a pair's
+    conductance is its two directions' contacts times the row's nS per contact."""
+    key = tuple(sorted(GAP.items(), key=repr))
+    if id(c) not in _gaps or _gaps[id(c)][0] != key:
+        pairs: dict[tuple[int, int], float] = {}
+        for (a, b), per in GAP.items():
+            if not per:
+                continue
+            fa, fb = family(c, a), family(c, b)
+            for src, dst in ((fa, fb), (fb, fa)):
+                edges = c.out_edges(np.flatnonzero(src))
+                hit = edges[dst[c.post[edges]]]
+                pre = np.repeat(np.arange(c.n), np.diff(c.ptr))[hit]
+                for i, j, w in zip(pre.tolist(), c.post[hit].tolist(), np.abs(c.weight[hit]).tolist(), strict=True):
+                    if i != j:
+                        k = (min(i, j), max(i, j))
+                        pairs[k] = pairs.get(k, 0.0) + per * w
+        i = np.array([k[0] for k in pairs] + [k[1] for k in pairs], np.int64)
+        j = np.array([k[1] for k in pairs] + [k[0] for k in pairs], np.int64)
+        g = np.array(list(pairs.values()) * 2, np.float32)
+        order = np.lexsort((j, i))
+        ptr = np.searchsorted(i[order], np.arange(c.n + 1)).astype(np.int32)
+        if id(c) not in _gaps:
+            weakref.finalize(c, _gaps.pop, id(c), None)
+        _gaps[id(c)] = key, (ptr, j[order].astype(np.int32), g[order])
+    return _gaps[id(c)][1]
+
+
 def slow_routes(c: Connectome) -> tuple[bool, bool]:
     """Whether any edge feeds the slow inhibitory route (gb) and the slow excitatory one (gs)."""
     if hasattr(c, "w_slow"):
@@ -644,6 +676,11 @@ class State:
     queue_x: np.ndarray
     queue_x2: np.ndarray
     qn: np.ndarray
+    # the coupled cells' voltage at their last delay block's first step, and the block's coupling
+    # (sum g, sum g V_partner) every cell holds through it (`gap`)
+    vsnap: np.ndarray
+    gc: np.ndarray
+    gcv: np.ndarray
     # kernel steps run so far: the ring's phase and the delay blocks' (`step0`); -1 after a
     # censored launch, which stopped early, so no launch continues it
     step: int
@@ -708,7 +745,7 @@ def new_state(c: Connectome, p: Params) -> State:
         zeros(), zeros(), zeros(),
         table["x0"].copy(), table["x20"].copy(), np.zeros(n, np.int32),
         np.empty((ring, n), np.int32), np.empty((ring, n)), np.empty((ring, n)),
-        np.zeros(ring, np.int32), 0,
+        np.zeros(ring, np.int32), table["v_rest"].copy(), zeros(), zeros(), 0,
     )  # fmt: skip
 
 
@@ -750,6 +787,7 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
         out_nrn, run.probe, run.trial0, v_out, g_out, s.v, s.ge, s.gi, s.gs, s.gb, s.m,
         s.pending, s.pending_b, s.pending_s, s.x, s.x2,
         s.ref, s.queue, s.queue_x, s.queue_x2, s.qn, s.step, drive_col, drive_g,
+        *gap(c), s.vsnap, s.gc, s.gcv,
     )  # fmt: skip
     censored = nsp > SPIKE_CAP
     s.step = -1 if censored else s.step + run.steps  # a censored state stopped early: dead
@@ -771,7 +809,7 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
 @njit(parallel=True, cache=True)
 def _integrate(  # noqa: PLR0913 - numba takes flat arrays
     v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
-    drive_col, drive_g, t,
+    drive_col, drive_g, t, gc, gcv,
 ):  # fmt: skip
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
@@ -801,9 +839,9 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             r = table[i, 0]
             light = drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0
             ge_now, gi_now = ge[i] + max(light, 0.0), gi[i] + max(-light, 0.0)
-            total = r * (ge_now + gi_now + gb_now + gs_now)
+            total = r * (ge_now + gi_now + gb_now + gs_now + gc[i])
             v_inf = (
-                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi_now * table[i, 17] + gb_now * e_k)
+                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi_now * table[i, 17] + gb_now * e_k + gcv[i])
             ) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
             ge[i] *= ag
@@ -852,6 +890,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
     force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, g_out, v, ge, gi, gs, gb, m,
     pending, pending_b, pending_s, x, x2, ref,
     queue, queue_x, queue_x2, qn, step0, drive_col, drive_g,
+    gap_ptr, gap_idx, gap_g, vsnap, gc, gcv,
 ):  # fmt: skip
     """Brian2's step order on kernel time step0 + t: integrate, threshold, deliver, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt) with g decaying; without
@@ -862,13 +901,26 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
     crossed = np.zeros(n, np.bool_)
     cnt = np.zeros(CHUNKS, np.int32)
     graded = np.flatnonzero(table[:, 6])
+    coupled = np.flatnonzero(np.diff(gap_ptr))
     ring = delay + 1
     nsp = 0
     for t in range(steps):
         if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
             return nsp
+        now = step0 + t
+        if now % delay == 0:  # a block's coupling: its partners' voltages at the block before's start
+            for i in coupled:
+                a, b = 0.0, 0.0
+                for q in range(gap_ptr[i], gap_ptr[i + 1]):
+                    gq = np.float64(gap_g[q])
+                    a += gq
+                    b += gq * vsnap[gap_idx[q]]
+                gc[i], gcv[i] = a, b
         ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
-                        drive_col, drive_g, t)  # fmt: skip
+                        drive_col, drive_g, t, gc, gcv)  # fmt: skip
+        if now % delay == 0:  # read before the reset, as the graded push reads
+            for i in coupled:
+                vsnap[i] = v[i]
         for q in range(ns):
             crossed[spk[q]] = True
         for q in range(force_ptr[t], force_ptr[t + 1]):
@@ -886,7 +938,6 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
                 g_out[q, 1, t - trial0] = gi[i]
                 g_out[q, 2, t - trial0] = gs[i]
                 g_out[q, 3, t - trial0] = gb[i]
-        now = step0 + t
         fut = (now + delay) % ring
         if now % delay == 0:
             for q in range(graded.size):

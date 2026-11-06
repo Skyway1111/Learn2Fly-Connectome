@@ -48,6 +48,9 @@ from the repository root as `python -m learn2fly.<package>.<module>`.
 - **Terminals:** sensory cells and any forced cell spike only when forced (Poisson, drawn on
   the device); `driven` cells keep their threshold. Light is a conductance at E_E or E_I.
 - **Graded:** APL only, pushing max(v - v_rest, 0) / 10 mV once per block.
+- **Electrical:** `model.GAP`'s family pairs couple reciprocally, I = sum g (V_j - V): each coupled
+  cell's voltage at its block's first step is what its partners hold, as a conductance at that
+  mean voltage, through the next block (`lif.gap`; `vgap` in the GPU state).
 - **Baseline:** at least 1 s of spontaneous input before a trial; trial time starts at 0.
 - **GPU precision:** f32 state, events summed as int64 fixed point, so a run is bit-identical
   whatever the batch; f64 is the parity mode against `lif`'s numba kernel.
