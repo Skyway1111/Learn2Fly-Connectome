@@ -63,8 +63,10 @@ MECHANISMS = {
         "(olfaction/pn.py, siz.py)", "multi-compartment units where location matters (PNs, LPTCs, T4)"),
     "intracellular calcium": Mechanism(A, False, "calcium dynamics and calcium-activated K+ currents",
         "a calcium state per cell; also what calcium imaging observes"),
-    "central spontaneous activity": Mechanism(A, False, "intrinsic and noise-driven firing of central cells "
-        "(only sensory cells fire spontaneously here)", "channel noise or per-type tonic drive from recordings"),
+    "central spontaneous activity": Mechanism(M, True, "tonic firing of central cells where a recording "
+        "names the rate and finds it unmodulated: DSOG1, a SPONTANEOUS terminal (Pool 2014); other central "
+        "cells fire only as their inputs drive them", "resting rates for more types, or channel noise",
+        feature="spontaneous"),
     "excitability homeostasis": Mechanism(E, False, "compensation for a changed inhibitory drive: after "
         "days of extra APL inhibition KCs regain excitation and APL activation falls (Apostolopoulou and Lin "
         "2020); the connectome keeps the MB's excitation-to-inhibition ratio as total excitation varies "
@@ -385,8 +387,10 @@ PRE_HALF = 9.712
 
 # ---- Sensory input ----------------------------------------------------------------------------
 
-# Spontaneous rate per sensory family, Hz; central cells get none.
+# Spontaneous rate per sensory family, Hz, and per central type whose tonic rate is recorded and
+# unmodulated (a terminal: its inputs never fire it); other central cells get none.
 SPONTANEOUS = {
+    ("type", "DNg70"): 17.0,  # DSOG1, GABAergic: Pool 2014, cell-attached in live flies, 17 +- 6 Hz, unchanged by taste or hunger
     ("class", "olfactory"): 10.7,  # Dweck and Carlson 2023 Fig 2D, the 32 ORN classes' mean
     ("class", "gustatory"): 1.5,  # Dweck and Carlson 2023 Fig 2B, 2E, labellar GRNs
     ("type", "TRN_VP2"): 37.0,  # Budelli 2019, arista hot cells at 25 C, recorded in Ir93a mutants
