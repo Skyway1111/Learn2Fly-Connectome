@@ -17,7 +17,6 @@ from typing import NamedTuple, Protocol
 
 import numpy as np
 
-FORWARD_S = 0.2  # reinforcer onset after cue onset in an ordinary pairing (conditioning.FORWARD_MS)
 EFFECT = 0.25  # an effect counts at a quarter of the learner's own reference memory
 SEEDS = 12
 GAP_S = 60.0  # between steps unless a protocol says otherwise
@@ -39,22 +38,38 @@ def train(n: int, every: float, on: float = 1.25, start: float = 0.0) -> tuple:
     return tuple((start + k * every, start + k * every + on) for k in range(n))
 
 
-def sugar(*cues: str, s: float = 120.0, after_s: float = GAP_S) -> list[Step]:
-    """Krashes and Waddell 2008: the CS+ for 2 min on dried sucrose."""
-    return [Step(cues, s, 1, ((0.0, s),), after_s)]
-
-
-def shock(*cues: str, s: float = 60.0, after_s: float = GAP_S) -> list[Step]:
-    """Tully and Quinn 1985's standard: the CS+ for 1 min with 12 1.25 s shocks every 5 s."""
-    return [Step(cues, s, -1, train(12, 5.0), after_s)]
-
-
 def odour(*cues: str, s: float = 60.0, after_s: float = GAP_S, times: int = 1) -> list[Step]:
     return [Step(cues, s, 0, (), after_s)] * times
 
 
 def rest(s: float) -> list[Step]:
     return [Step(after_s=s)]
+
+
+def tully(plus: str, minus: str, *, on: float = 1.25, after_s: float = GAP_S) -> list[Step]:
+    """Tully and Quinn 1985 as Felsenberg 2018 runs it: the CS+ 1 min with 12 shocks every 5 s,
+    45 s of air, the CS- 1 min. A compound is its odours joined by +."""
+    cs = tuple(plus.split("+"))
+    return [Step(cs, 60.0, -1, train(12, 5.0, on), 45.0), *odour(minus, after_s=after_s)]
+
+
+def krashes(plus: str, minus: str, after_s: float = GAP_S) -> list[Step]:
+    """Krashes and Waddell 2008: the CS- 2 min, 30 s of air, the CS+ 2 min on dried sucrose."""
+    return [*odour(minus, s=120.0, after_s=30.0), Step((plus,), 120.0, 1, ((0.0, 120.0),), after_s)]
+
+
+def swap(steps: list[Step], a: str, b: str) -> list[Step]:
+    other = {a: b, b: a}
+    return [s._replace(cues=tuple(other.get(c, c) for c in s.cues)) for s in steps]
+
+
+def recip(name: str, steps: list[Step], a: str = "A", b: str = "B") -> dict[str, list[Step]]:
+    """An arm and its reciprocal group, the odours' roles swapped (Tully and Quinn 1985)."""
+    return {name: steps, f"{name}'": swap(steps, a, b)}
+
+
+def both(name: str, a: str = "A", b: str = "B") -> dict[str, tuple[str, str]]:
+    return {f"{n} {c}": (n, c) for n in (name, f"{name}'") for c in (a, b)}
 
 
 Reads = dict[str, np.ndarray]  # read name -> one value per individual
@@ -65,7 +80,7 @@ class Row(NamedTuple):
     source: str
     arms: dict[str, list[Step]]
     reads: dict[str, tuple[str, str]]  # read name -> (arm, cue)
-    criterion: Callable[[Reads], tuple[bool, str]]
+    criterion: Callable[[Reads], tuple[float, str]]  # margin (passes above 0), report
     weak: bool = False  # the literature is thin or split: reported, not counted
 
 
@@ -81,173 +96,200 @@ def above(effect: float, scale: float) -> bool:
     return scale > 0 and effect > EFFECT * scale
 
 
-# The rows. A is trained, B and C are other odours, L is A's similar lure; values are approach.
+def pi(r: Reads, name: str, plus: str = "A", minus: str = "B") -> float:
+    """A T-maze index over reciprocal groups: the CS- chosen over the CS+, as approach."""
+    return (
+        m(r[f"{name} {minus}"] - r[f"{name} {plus}"])
+        + m(r[f"{name}' {plus}"] - r[f"{name}' {minus}"])
+    ) / 2
 
-ACQ = {"acquired": ("acq", "A"), "naive": ("acq", "B")}
-AVERSIVE = {"avoided": ("shocked", "A"), "untrained": ("shocked", "B")}
+
+# The rows. A and B are a CS+ and CS- (swapped in each reciprocal group), C another odour, L
+# A's similar lure; a value is learned approach.
+
+SUGAR, SHOCK = recip("sugar", krashes("A", "B")), recip("shock", tully("A", "B"))
+SCALE, FEAR = both("sugar"), both("shock")
 
 
 def scale(r: Reads) -> float:
-    return m(r["acquired"] - r["naive"])
+    return -pi(r, "sugar")
 
 
 def fear(r: Reads) -> float:
-    return m(r["untrained"] - r["avoided"])
+    return pi(r, "shock")
 
 
-def acquisition(r: Reads) -> tuple[bool, str]:
+# Each criterion returns its margin, positive exactly when it passes, in units of the learner's
+# own reference memory (so a search can climb it), and a line for the report.
+
+
+def of(x: float, ref: float) -> float:
+    return x / ref if ref > 0 else -np.inf
+
+
+def acquisition(r: Reads) -> tuple[float, str]:
     d, a = scale(r), fear(r)
-    return (
-        d > 0 and a > 0,
-        f"sugar: A over an untrained odour {d:+.3f}; shock: A avoided by {a:+.3f}",
+    return min(d, a) / max(abs(d), abs(a), 1e-12), (
+        f"sugar: the CS+ over the CS- {d:+.3f}; shock: avoided by {a:+.3f}"
     )
 
 
-def generalization(r: Reads) -> tuple[bool, str]:
-    a, lure, s = m(r["acquired"]), m(r["lure"]), scale(r)
-    ok = above(lure - m(r["naive"]), s) and lure < a
-    return ok, f"the lure reads {(lure - m(r['naive'])) / s:.2f} of A's learning"
+def generalization(r: Reads) -> tuple[float, str]:
+    a, lure, b = m(r["sugar A"]), m(r["lure"]), m(r["sugar B"])
+    k = of(lure - b, a - b)
+    return min(k - EFFECT, 1.0 - k), f"the lure keeps {k:.2f} of A's"
 
 
-def sharpening(r: Reads) -> tuple[bool, str]:
-    """Reciprocal groups averaged: A shocked with L safe, and L shocked with A safe."""
-    absolute = (m(r["abs L"] - r["abs A"]) + m(r["abs' A"] - r["abs' L"])) / 2
-    differential = (m(r["diff L"] - r["diff A"]) + m(r["diff' A"] - r["diff' L"])) / 2
-    return above(differential - absolute, fear(r)), (
-        f"L over the shocked A: differential {differential:+.3f}, absolute {absolute:+.3f}"
+def sharpening(r: Reads) -> tuple[float, str]:
+    """Each order of CS+ and CS- averaged, each over reciprocal groups."""
+    diff = (pi(r, "diff", "A", "L") + pi(r, "diff-", "A", "L")) / 2
+    absolute = (pi(r, "abs", "A", "L") + pi(r, "abs-", "A", "L")) / 2
+    f = fear(r)
+    return of(diff - absolute, f) - EFFECT, (
+        f"A over L: differential {of(diff, f):+.2f}, absolute {of(absolute, f):+.2f} of the fear"
     )
 
 
-def extinction(r: Reads) -> tuple[bool, str]:
-    """CS+ re-exposure extinguishes; the paper's control, CS- re-exposure, does not."""
-    kept = m(r["control A"] - r["control B"])
-    drop = m(r["extinguished A"] - r["extinguished B"]) - kept
-    other = m(r["cs- A"] - r["cs- B"]) - kept
-    ok = kept < 0 and above(drop, -kept) and not above(other, -kept)
-    return (
-        ok,
-        f"CS+ re-exposure undoes {drop / -kept:.2f} of the fear, CS- re-exposure {other / -kept:.2f}",
+def extinction(r: Reads) -> tuple[float, str]:
+    """Two spaced CS+ re-exposures extinguish; two massed do not, nor two CS- (the paper's
+    controls)."""
+    kept = pi(r, "kept")
+    spaced, massed, other = (of(kept - pi(r, k), kept) for k in ("ext", "massed", "cs-"))
+    return min(spaced - EFFECT, EFFECT - massed, EFFECT - other), (
+        f"of the fear, two spaced CS+ undo {spaced:.2f}, two massed {massed:.2f}, "
+        f"two CS- {other:.2f}"
     )
 
 
-def reversal(r: Reads) -> tuple[bool, str]:
-    """Reciprocal groups averaged, as every T-maze index is (Tully and Quinn 1985)."""
-    d = (m(r["rev A"] - r["rev B"]) + m(r["swap B"] - r["swap A"])) / 2
-    return above(d, fear(r)), (
-        f"after reversal the now-safe odour over the now-shocked one {d / fear(r):+.2f} of the fear"
+def reversal(r: Reads) -> tuple[float, str]:
+    d = of(pi(r, "rev", "B", "A"), fear(r))
+    return d - EFFECT, f"after reversal the new CS+ is avoided by {d:+.2f} of the fear"
+
+
+def trace(r: Reads) -> tuple[float, str]:
+    """Galili's index: avoidance of A against the explicitly unpaired group's."""
+    delay, gap = (m(r["unpaired"] - r[k]) for k in ("delay", "trace"))
+    k = of(gap, delay)
+    return min(k - EFFECT, 1.0 - k), f"a 5 s gap keeps {k:.2f} of delay learning"
+
+
+def relief(r: Reads) -> tuple[float, str]:
+    fwd, bwd = -pi(r, "fwd"), -pi(r, "bwd")
+    return min(-fwd, bwd) / max(abs(fwd) + abs(bwd), 1e-12), (
+        f"odour 40 s after shock onset {bwd:+.3f}, 15 s before {fwd:+.3f}"
     )
 
 
-def trace(r: Reads) -> tuple[bool, str]:
-    delay, gap = m(r["delay B"] - r["delay A"]), m(r["trace B"] - r["trace A"])
-    return delay > 0 and above(gap, delay) and gap < delay, (
-        f"a 5 s gap keeps {gap / delay if delay else np.nan:.2f} of delay learning"
+def latent_inhibition(r: Reads) -> tuple[float, str]:
+    control, pre = -pi(r, "oil"), -pi(r, "pre")
+    k = of(control - pre, control)
+    return k - EFFECT, f"pre-exposure costs {k:+.2f} of the sugar memory"
+
+
+def second_order(r: Reads) -> tuple[float, str]:
+    d = of(m(r["paired C"] - r["unpaired C"]), scale(r))
+    return d - EFFECT, f"C over its unpaired control {d:+.2f} of acquisition"
+
+
+def preconditioning(r: Reads) -> tuple[float, str]:
+    d = of(m(r["separate C"] - r["paired C"]), fear(r))
+    return d - EFFECT, f"C avoided past its unpaired control {d:+.2f} of the fear"
+
+
+def no_blocking(r: Reads) -> tuple[float, str]:
+    control, blocked = (of(m(r[f"{k} B"] - r[f"{k} C"]), fear(r)) for k in ("control", "blocked"))
+    return min(control - EFFECT, blocked - 0.5 * control), (
+        f"C avoided after AC {control:+.2f}; after A then AC {blocked:+.2f}"
     )
 
 
-def relief(r: Reads) -> tuple[bool, str]:
-    fwd, bwd = m(r["forward A"] - r["forward B"]), m(r["backward A"] - r["backward B"])
-    return fwd < 0 < bwd, f"odour 20 s after shock onset {bwd:+.3f}, during shock {fwd:+.3f}"
+def galili(isi: float, trials: int = 2) -> list[Step]:
+    """Galili 2011: a 10 s odour, four 1.25 s shocks every 5 s from `isi` after odour onset,
+    trials 210 s apart; one odour, tested against solvent."""
+    pulses = train(4, 5.0, start=isi)
+    return [Step(("A",), 10.0, -1, pulses, 210.0 - max(10.0, pulses[-1][1]))] * trials
 
 
-def latent_inhibition(r: Reads) -> tuple[bool, str]:
-    d = m(r["control A"] - r["preexposed A"])
-    s = m(r["control A"] - r["control B"])
-    return above(d, s), f"pre-exposure costs {d / s if s else np.nan:+.2f} of the sugar memory"
+def yarali(isi: float, trials: int = 6) -> list[Step]:
+    """Yarali and Gerber 2010: the control odour 15 s at 210 s before shock onset, the trained
+    odour 15 s at `isi` from shock onset, four 1.2 s pulses every 5 s; trials 16 min apart,
+    tested after 5 min."""
+    pulses = train(4, 5.0, 1.2, start=-isi)
+    a = Step(("A",), 15.0, -1, pulses, 0.0)
+    span = max(15.0, pulses[-1][1])
+    out = []
+    for k in range(trials):
+        out += [*odour("B", s=15.0, after_s=210.0 + isi - 15.0),
+                a._replace(after_s=300.0 if k == trials - 1 else 960.0 - 210.0 - isi - span)]  # fmt: skip
+    return out
 
 
-def second_order(r: Reads) -> tuple[bool, str]:
-    d = m(r["paired B"] - r["unpaired B"])
-    return above(d, scale(r)), f"B over its unpaired control {d / scale(r):+.2f} of acquisition"
-
-
-def preconditioning(r: Reads) -> tuple[bool, str]:
-    d = m(r["separate B"] - r["paired B"])
-    return above(d, fear(r)), f"B avoided past its unpaired control {d / fear(r):+.2f} of the fear"
-
-
-def no_blocking(r: Reads) -> tuple[bool, str]:
-    control, blocked = m(r["untrained"] - r["control B"]), m(r["untrained"] - r["blocked B"])
-    ok = above(control, fear(r)) and blocked >= 0.5 * control
-    return (
-        ok,
-        f"B avoided after AB {control / fear(r):+.2f}; after A then AB {blocked / fear(r):+.2f}",
-    )
-
-
-GALILI = train(4, 5.0)  # Galili 2011: a 10 s odour, four 1.25 s shocks every 5 s from the ISI
+BARTH = Step(("A",), 60.0, -1, train(12, 5.0), 60.0)  # each odour 1 min, 1 min apart
+SHUAI = [*tully("A", "B", on=1.5, after_s=90.0), *tully("B", "A", on=1.5)]
+JACOB = odour("A", s=120.0, after_s=900.0) + odour("A", s=120.0, after_s=30.0)
+FELSENBERG = tully("A", "B", after_s=1800.0)
 ROWS = (
     Row("acquisition", "Krashes and Waddell 2008 (sugar); Tully and Quinn 1985 (shock)",
-        {"acq": sugar("A"), "shocked": shock("A")}, {**ACQ, **AVERSIVE}, acquisition),
+        {**SUGAR, **SHOCK}, {**SCALE, **FEAR}, acquisition),
     Row("generalization", "Campbell et al. 2013: generalization tracks KC overlap",
-        {"acq": sugar("A")}, {**ACQ, "lure": ("acq", "L")}, generalization),
-    Row("sharpening", "Barth et al. 2014: CS+ 1 min with 12 shocks, 1 min break, CS- 1 min; "
-        "differential training generalizes less than absolute",
-        {"shocked": shock("A"), "abs": shock("A"), "diff": [*shock("A"), *odour("L")],
-         "abs'": shock("L"), "diff'": [*shock("L"), *odour("A")]},
-        {**AVERSIVE, "abs A": ("abs", "A"), "abs L": ("abs", "L"), "diff A": ("diff", "A"),
-         "diff L": ("diff", "L"), "abs' A": ("abs'", "A"), "abs' L": ("abs'", "L"),
-         "diff' A": ("diff'", "A"), "diff' L": ("diff'", "L")}, sharpening),
-    Row("extinction", "Felsenberg et al. 2018: 30 min after shock training, 5 massed CS+ "
-        "re-exposures extinguish about half",
-        {"ext": [*shock("A", after_s=1800.0), *odour("A", times=5)],
-         "cs-": [*shock("A", after_s=1800.0), *odour("C", times=5)],
-         "control": [*shock("A", after_s=1800.0), *rest(600.0)]},
-        {"extinguished A": ("ext", "A"), "extinguished B": ("ext", "B"), "cs- A": ("cs-", "A"),
-         "cs- B": ("cs-", "B"),
-         "control A": ("control", "A"), "control B": ("control", "B")}, extinction),
-    Row(
-        "reversal",
-        "Wu et al. 2012; McCurdy et al. 2021: one odour shocked with the other safe, then reversed; "
-        "reciprocal groups",
-        {"shocked": shock("A"), "rev": [*shock("A"), *odour("B"), *shock("B"), *odour("A")],
-         "swap": [*shock("B"), *odour("A"), *shock("A"), *odour("B")]},
-        {**AVERSIVE, "rev A": ("rev", "A"), "rev B": ("rev", "B"), "swap A": ("swap", "A"),
-         "swap B": ("swap", "B")},
-        reversal,
-    ),
+        SUGAR, {**SCALE, "lure": ("sugar", "L")}, generalization),
+    Row("sharpening", "Barth et al. 2014: each odour 1 min, 1 min apart, the CS+ with 12 shocks; "
+        "a diluent for the CS- in absolute training; differential training generalizes less",
+        {**SHOCK, **recip("diff", [BARTH, *odour("L")], "A", "L"),
+         **recip("diff-", [*odour("L"), BARTH], "A", "L"),
+         **recip("abs", [BARTH, *rest(60.0 + GAP_S)], "A", "L"),
+         **recip("abs-", [*rest(120.0), BARTH], "A", "L")},
+        {**FEAR, **{k: v for n in ("diff", "diff-", "abs", "abs-") for k, v in both(n, "A", "L").items()}},
+        sharpening),
+    Row("extinction", "Felsenberg et al. 2018: 30 min after training, two 1 min CS+ "
+        "re-exposures 15 min apart extinguish; two 1 min apart do not, nor two CS-; tested 30 "
+        "min later",
+        {**recip("kept", [*FELSENBERG, *rest(60.0 + 900.0 + 60.0 + 1800.0)]),
+         **recip("ext", [*FELSENBERG, *odour("A", after_s=900.0), *odour("A", after_s=1800.0)]),
+         **recip("massed", [*FELSENBERG, *odour("A"), *odour("A", after_s=1800.0)]),
+         **recip("cs-", [*FELSENBERG, *odour("B", after_s=900.0), *odour("B", after_s=1800.0)])},
+        {**both("kept"), **both("ext"), **both("massed"), **both("cs-")}, extinction),
+    Row("reversal", "Shuai et al. 2010: A shocked with B safe, then B shocked with A safe, 90 s "
+        "apart, tested at once; the reversed index about 0.7 of the first",
+        {**SHOCK, **recip("rev", SHUAI)}, {**FEAR, **both("rev")}, reversal),
     Row("trace", "Galili et al. 2011: a 10 s odour, shocks from 5 s (delay) or 15 s (a 5 s gap), "
-        "two trials 210 s apart; learning falls with the gap but holds",
-        {"delay": [Step(("A",), 10.0, -1, GALILI)] * 2,
-         "trace": [Step(("A",), 10.0, -1, tuple((a + 10.0, b + 10.0) for a, b in GALILI))] * 2},
-        {"delay A": ("delay", "A"), "delay B": ("delay", "B"), "trace A": ("trace", "A"),
-         "trace B": ("trace", "B")}, trace),
-    Row("relief", "Tanimoto et al. 2004; Yarali et al. 2012: an odour 20 s after shock onset is "
-        "approached",
-        {"fwd": [Step(("A",), 10.0, -1, tuple((a + 5.0, b + 5.0) for a, b in GALILI))],
-         "bwd": [Step(("A",), 10.0, -1, tuple((a - 20.0, b - 20.0) for a, b in GALILI))]},
-        {"forward A": ("fwd", "A"), "forward B": ("fwd", "B"), "backward A": ("bwd", "A"),
-         "backward B": ("bwd", "B")}, relief),
-    Row("latent inhibition", "Jacob et al. 2021: two 2 min CS pre-exposures 15 min apart impair "
-        "appetitive learning",
-        {"pre": [*odour("A", s=120.0, after_s=900.0, times=2), *sugar("A")],
-         "control": [*rest(2 * 120.0 + 1800.0), *sugar("A")]},
-        {"preexposed A": ("pre", "A"), "control A": ("control", "A"),
-         "control B": ("control", "B")}, latent_inhibition),
+        "against an explicitly unpaired group (90 s); learning falls with the gap but holds",
+        {"delay": galili(5.0), "trace": galili(15.0), "unpaired": galili(90.0)},
+        {"delay": ("delay", "A"), "trace": ("trace", "A"), "unpaired": ("unpaired", "A")}, trace),
+    Row("relief", "Tanimoto et al. 2004; Yarali and Gerber 2010: an odour 15 s before shock onset "
+        "is avoided, one 40 s after is approached",
+        {**recip("fwd", yarali(-15.0)), **recip("bwd", yarali(40.0))},
+        {**both("fwd"), **both("bwd")}, relief),
+    Row("latent inhibition", "Jacob et al. 2021: two 2 min CS+ pre-exposures 15 min apart, then "
+        "sugar training at once, against mineral oil",
+        {**recip("pre", [*JACOB, *krashes("A", "B")]),
+         **recip("oil", [*rest(120.0 + 900.0 + 120.0 + 30.0), *krashes("A", "B")])},
+        {**both("pre"), **both("oil")}, latent_inhibition),
     Row("second-order", "Yamada et al. 2023: S1 with sugar 5 min, then 5 x (S2 20 s then S1 10 s); "
         "present, weak",
-        {"acq": sugar("A"),
-         "paired": [*sugar("A", s=300.0), *[x for _ in range(5) for x in
-                                            (*odour("B", s=20.0, after_s=0.0), *odour("A", s=10.0))]],
-         "unpaired": [*sugar("A", s=300.0), *odour("B", s=20.0, times=5), *odour("A", s=10.0, times=5)]},
-        {**ACQ, "paired B": ("paired", "B"), "unpaired B": ("unpaired", "B")}, second_order,
+        {**SUGAR,
+         "paired": [Step(("A",), 300.0, 1, ((0.0, 300.0),), GAP_S),
+                    *[x for _ in range(5) for x in (*odour("C", s=20.0, after_s=0.0), *odour("A", s=10.0))]],
+         "unpaired": [Step(("A",), 300.0, 1, ((0.0, 300.0),), GAP_S), *odour("C", s=20.0, times=5),
+                      *odour("A", s=10.0, times=5)]},
+        {**SCALE, "paired C": ("paired", "C"), "unpaired C": ("unpaired", "C")}, second_order,
         weak=True),
     Row("sensory preconditioning", "Martinez-Cervantes et al. 2022: 10 x (S1 5 s, 1 s gap, S2 5 s), "
         "then S1 shocked; absent appetitively (Yamada et al. 2023)",
-        {"shocked": shock("A"),
+        {**SHOCK,
          "paired": [*[x for _ in range(10) for x in (*odour("A", s=5.0, after_s=1.0),
-                                                       *odour("B", s=5.0, after_s=30.0))],
-                    *shock("A")],
+                                                       *odour("C", s=5.0, after_s=30.0))],
+                    *tully("A", "B")],
          "separate": [*[x for _ in range(10) for x in (*odour("A", s=5.0, after_s=30.0),
-                                                         *odour("B", s=5.0, after_s=1.0))],
-                      *shock("A")]},
-        {**AVERSIVE, "paired B": ("paired", "B"), "separate B": ("separate", "B")},
+                                                         *odour("C", s=5.0, after_s=1.0))],
+                      *tully("A", "B")]},
+        {**FEAR, "paired C": ("paired", "C"), "separate C": ("separate", "C")},
         preconditioning, weak=True),
     Row("no blocking", "Young et al. 2011; Brembs and Heisenberg 2001 (vision)",
-        {"shocked": shock("A"), "blocked": [*shock("A"), *shock("A"), *shock("A", "B")],
-         "control": [*rest(2 * (60.0 + GAP_S)), *shock("A", "B")]},
-        {**AVERSIVE, "blocked B": ("blocked", "B"), "control B": ("control", "B")}, no_blocking,
-        weak=True),
+        {**SHOCK, "blocked": [*tully("A", "B"), *tully("A", "B"), *tully("A+C", "B")],
+         "control": [*rest(2 * (165.0 + GAP_S)), *tully("A+C", "B")]},
+        {**FEAR, **{f"{k} {c}": (k, c) for k in ("blocked", "control") for c in "BC"}},
+        no_blocking, weak=True),
 )  # fmt: skip
 
 
@@ -367,7 +409,14 @@ COMPARATORS: dict[str, Learner] = {
 
 # The fly: the connectome model, as the whole mushroom body's rates or 19A's spiking circuit.
 
-ODOURS = {"A": "4O:1M", "L": "1O:4M", "B": "pentyl acetate", "C": "ethyl acetate"}
+# A, B and C trained and tested; L, A's lure; OCT, the odour Huang 2024 recorded (calibration)
+ODOURS = {
+    "A": "4O:1M",
+    "L": "1O:4M",
+    "B": "pentyl acetate",
+    "C": "ethyl acetate",
+    "OCT": "3-octanol",
+}
 
 
 def stimuli(rows: Sequence[Row]) -> dict[str, str]:
@@ -403,25 +452,67 @@ def timeline(steps: Sequence[Step]) -> list:
     return [*out, Event(0.0, t)]
 
 
-class RateFly:
-    """`mbrate`'s whole mushroom body: deterministic, so one individual stands for the cohort.
-    Every arm of every row runs in one batch; a value is the cue's approach less the naive
-    network's."""
+def evaluate(
+    candidates: Sequence[dict[str, float]], rows: Sequence[Row] = ROWS, p: object = None
+) -> list[dict[tuple[Step, ...], dict[str, float]]]:
+    """Per candidate (values for `mbrate.RULE`'s per-individual parameters over `p`, the
+    calibrated rate fly by default), each arm's value per single odour: every arm of every
+    candidate in one batch, each individual on its own clock."""
+    import torch  # noqa: PLC0415
 
-    def __init__(self, **params: float) -> None:
-        self.params, self.arms = params, None
+    from learn2fly.learning import mbrate  # noqa: PLC0415
+
+    g = mbrate.graph()
+    code = mbrate.codes(stimuli(rows), g)
+    p = p or mbrate.calibrate(g, code)
+    arms = list(dict.fromkeys(tuple(a) for row in rows for a in row.arms.values()))
+    net = mbrate.Net(g, p, code, len(arms) * len(candidates))
+    for name in {k for c in candidates for k in c}:
+        net.q[name] = torch.tensor(np.repeat([c.get(name, getattr(p, name)) for c in candidates],
+                                             len(arms)), dtype=net.w.dtype, device=net.dev)[:, None]  # fmt: skip
+    net.run([timeline(a) for a in arms] * len(candidates))
+    naive = mbrate.Net(g, p, code)
+    values = {c: net.approach(c) - naive.approach(c)[0] for c in ODOURS}
+    return [{a: {c: float(values[c][k * len(arms) + i]) for c in ODOURS} for i, a in enumerate(arms)}
+            for k in range(len(candidates))]  # fmt: skip
+
+
+class RateFly:
+    """`mbrate`'s whole mushroom body: deterministic, so one individual stands for the cohort;
+    a value is the cue's approach less the naive network's."""
+
+    def __init__(self, arms: dict | None = None) -> None:
+        self.arms = arms
+
+    def run(self, row: Row, seeds: int) -> Reads:
+        del seeds
+        if self.arms is None:
+            self.arms = evaluate([{}])[0]
+        return {
+            k: np.array([self.arms[tuple(row.arms[a])][cue]]) for k, (a, cue) in row.reads.items()
+        }
+
+
+class Distilled:
+    """`general.Learner`: the fly's design and rule distilled from `mbrate`, on the fly's
+    odour codes; what the generalization keeps of the fly, scored on the same rows."""
+
+    def __init__(self) -> None:
+        self.arms = None
 
     def setup(self, rows: Sequence[Row]) -> None:
-        from learn2fly.learning import mbrate  # noqa: PLC0415
+        from learn2fly.learning import general, mbrate  # noqa: PLC0415
 
+        design, rule = general.distill()
         g = mbrate.graph()
         code = mbrate.codes(stimuli(rows), g)
-        self.p = p = mbrate.calibrate(g, code, mbrate.Params(**self.params))
+        keys = list(code)
+        codes = np.stack([mbrate.sparse(v, mbrate.Params().kc_fraction) for v in code.values()])
         arms = list(dict.fromkeys(tuple(a) for row in rows for a in row.arms.values()))
-        naive = mbrate.Net(g, p, code)
-        net = mbrate.Net(g, p, code, len(arms))
-        net.run([timeline(a) for a in arms])
-        values = {c: net.approach(c) - naive.approach(c)[0] for c in ODOURS}
+        net = general.Learner(design, rule, codes, len(arms))
+        net.run([[(e.start, e.end, keys.index(e.cue) if e.cue else -1, e.us)
+                  for e in timeline(a)] for a in arms])  # fmt: skip
+        values = {c: net.value(keys.index(c)) for c in ODOURS}
         self.arms = {a: {c: float(values[c][i]) for c in ODOURS} for i, a in enumerate(arms)}
 
     def run(self, row: Row, seeds: int) -> Reads:
@@ -538,17 +629,21 @@ class FlyModel:
 
 class Scored(NamedTuple):
     row: Row
-    ok: bool
+    margin: float
     detail: str
     means: dict[str, float]
+
+    @property
+    def ok(self) -> bool:
+        return bool(self.margin > 0)
 
 
 def score(learner: Learner, rows: Sequence[Row] = ROWS, seeds: int = SEEDS) -> list[Scored]:
     out = []
     for row in rows:
         reads = learner.run(row, seeds)
-        ok, detail = row.criterion(reads)
-        out.append(Scored(row, bool(ok), detail, {k: m(v) for k, v in reads.items()}))
+        margin, detail = row.criterion(reads)
+        out.append(Scored(row, float(margin), detail, {k: m(v) for k, v in reads.items()}))
     return out
 
 
@@ -556,7 +651,8 @@ def main(names: Sequence[str] | None = None, rows: Sequence[str] | None = None,
          seeds: int = SEEDS, *, verbose: bool = False) -> int:  # fmt: skip
     import time  # noqa: PLC0415
 
-    every = {**COMPARATORS, "fly": RateFly(), "fly spiking": FlyModel()}
+    every = {**COMPARATORS, "fly": RateFly(), "fly distilled": Distilled(),
+             "fly spiking": FlyModel()}  # fmt: skip
     learners = {
         k: v
         for k, v in every.items()
@@ -572,7 +668,7 @@ def main(names: Sequence[str] | None = None, rows: Sequence[str] | None = None,
               f"({time.perf_counter() - t0:.0f} s)")  # fmt: skip
         for g in got:
             mark = ("pass" if g.ok else "FAIL") + ("?" if g.row.weak else " ")
-            print(f"  {mark} {g.row.name:24s} {g.detail}")
+            print(f"  {mark} {g.row.name:24s} {g.margin:+6.2f}  {g.detail}")
             if verbose:
                 print("        " + ", ".join(f"{k} {v:+.3f}" for k, v in g.means.items()))
     return 0
