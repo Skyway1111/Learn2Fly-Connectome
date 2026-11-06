@@ -102,8 +102,8 @@ class Params:
     g_ff: float = 100.0
     # on M6 that inhibition shunts the KC-driven excitation on its way to the axon (Felsenberg 2018
     # Figs 3, 6: after shock training M6's dendrites answer the CS+ and CS- alike, its axon the
-    # CS+ more): M6's KC input divided by 1 plus this times its MVP2 input, at rest normalized to 1
-    g_shunt: float = 300.0  # M6 CS+ over CS- after training 1.49 (Felsenberg 2018 Fig 6C: 1.6)
+    # CS+ more): M6's KC input divided by 1 plus this times its MVP2 input above rest
+    g_shunt: float = 30.0  # M6 CS+ over CS- after training 1.58 (Felsenberg 2018 Fig 6C: 1.6)
     kc_hz: float = 10.0  # a called KC's rate at reliability 1
     kc_rest_hz: float = 0.1  # tonic KC rate (Turner 2008)
     kc_fraction: float = 0.06  # an odour's active KCs, Turner 2008's 6 +- 5% (APL's sparseness)
@@ -162,10 +162,12 @@ class Params:
     da_half_hz: float = 16.6
     hill: float = 13.3
     # nitric oxide: rises over minutes (Aso 2019: significant at 10 min, not 5), lasts hours
-    # (over half at 6 h); eta_no from `calibrate`: dopamine memory's half-life 2.5 h with NO
+    # (over half at 6 h), and restores the tagged synapses toward their naive strength, not past
+    # it (two hours after sugar training M4/M6 still carry the memory, Aso 2014b Fig 7B); eta_no
+    # from `no_half`: dopamine memory's half-life 2.5 h with NO
     tau_no: float = 300.0
     tau_tag: float = 6 * 3600.0
-    eta_no: float = 1.3e-9
+    eta_no: float = 2.5e-8
     # dopamine without KC activity restores depressed synapses toward their naive strength, so
     # new learning erases old (Berry 2018); from `calibrate`: Fig 6I's three unpaired bursts
     eta_rest: float = 0.00336
@@ -387,7 +389,7 @@ def _plastic(w: torch.Tensor, tag: torch.Tensor, no: torch.Tensor, x: torch.Tens
     dopamine depresses; unpaired, it restores; any trace above `x_on` counts as paired), potentiation by
     the late traces on a KC's onset,
     and nitric oxide (Aso 2019): the same pairing tags NOS+ territories' synapses, and a slow
-    potentiation follows the tag, opposing dopamine's depression over minutes to hours. In
+    restoration toward the naive strength follows the tag over minutes to hours. In
     alpha3 (`slow`) both writes run at a3_rate times each KC's priming (`ready`), and nothing
     restores.
     `da` and `late` are per DAN, `et` each entry's nearest DAN; `dt` (B, 1) each individual's
@@ -399,7 +401,7 @@ def _plastic(w: torch.Tensor, tag: torch.Tensor, no: torch.Tensor, x: torch.Tens
     dep = eta_dep * rate * coincidence * w - eta_rest * d * idle * ~slow * torch.relu(1.0 - w)
     tag = tag + dt * (coincidence * nos - tag / tau_tag)
     no = no + a_no * (tag - no)
-    pot = (rate * late[:, et] * onset[:, ek] + eta_no * no) * (w_max - w)
+    pot = rate * late[:, et] * onset[:, ek] * (w_max - w) + eta_no * no * torch.relu(1.0 - w)
     return (w + dt * (pot - dep)).clamp(0.0, w_max), tag, no
 
 
@@ -525,7 +527,7 @@ class Net:
         rec = (self.W @ out.T).T
         rec[:, self.a3] += (self.sens - 1.0) * (self.W3 @ out[:, : self.g.kcs].T).T
         kc = self.p.g_kc * _compiled(_kc)(w, self.ew, r, self.ek, self.em)
-        gate = (1.0 + self.p.g_shunt * self.s_rest) / (1.0 + self.p.g_shunt * (self.S @ out.T).T)
+        gate = 1.0 / (1.0 + self.p.g_shunt * torch.relu((self.S @ out.T).T - self.s_rest))
         kc[:, self.m6] *= gate
         return rec + kc + self.bias
 
@@ -856,6 +858,10 @@ ACTIVATION = {
     "MB242A": (("MBON22",), 0.01),
 }  # fmt: skip
 ACTIVATION_CONTROL, ACTIVATION_SEM = 0.06, 0.05
+# The spread of MBON types' readout magnitudes about a common value: a prior of parsimony, not a
+# measurement, chosen by leaving each study out of the fit (held-out error 167 at 1, 273 at 3,
+# 170 at 0.5, 189 at 0.3)
+MAGNITUDE_SD = 1.0
 DRIVE_HZ = 20.0  # CsChrimson's drive on a line's MBONs, a nominal value
 RELATIVE_DRIVE = 2.0  # each line's actual drive within this factor of it (unmeasured)
 CONTROL_SD = 0.15  # the spread of control memory indices across labs and odours
@@ -920,11 +926,12 @@ NECESSITY: tuple[tuple, ...] = (
     (("MBON07",), "sugar", 300.0, "both", 0.90, 0.2, None),  # Ichinose 2015 3G, MB310C and MB323B
     # Jacob 2021: the pre-exposure memory (two 2 min exposures 15 min apart, tested at once
     # against a novel odour; aversive) and latent inhibition (the same, then Krashes training)
-    (("MBON14",), "exposure", 60.0, "both", -0.20, 0.20, 0.23),  # Fig 5B, G0239
-    (("MBON12",), "exposure", 60.0, "both", 0.05, 0.20, 0.185),  # Fig 5D, MB077B
-    (("MBON14",), "exposure", 60.0, "test", 0.32, 0.25, 0.155),  # Fig 5E, G0239 GtACR1
-    (("MBON12",), "exposure", 60.0, "test", -0.13, 0.20, 0.155),  # Fig 5E, MB077B GtACR1
-    (("MBON14",), "li", 60.0, "test", 2.25, 0.95, 0.08),  # Fig 5F, G0239 GtACR1
+    # (SDs propagated from the figures' SEMs, the two controls averaged)
+    (("MBON14",), "exposure", 60.0, "both", -0.22, 0.15, 0.23),  # Fig 5B, G0239
+    (("MBON12",), "exposure", 60.0, "both", 0.05, 0.22, 0.185),  # Fig 5D, MB077B
+    (("MBON14",), "exposure", 60.0, "test", 0.32, 0.26, 0.155),  # Fig 5E, G0239 GtACR1
+    (("MBON12",), "exposure", 60.0, "test", -0.13, 0.17, 0.155),  # Fig 5E, MB077B GtACR1
+    (("MBON14",), "li", 60.0, "test", 2.25, 0.76, 0.08),  # Fig 5F, G0239 GtACR1
 )
 
 
@@ -983,8 +990,9 @@ def readout(g: Graph, p: Params, code: dict[str, np.ndarray]) -> dict[str, float
     each line's drive a free factor within RELATIVE_DRIVE of DRIVE_HZ (CsChrimson expression and
     the firing it buys differ by line). Necessity: blocking each tested type's output for its
     experiment's span leaves NECESSITY's fraction of the memory, and the intact memory matches
-    the controls' index. Magnitudes are pulled weakly to a common value; each residual in its
-    data's SEM."""
+    the controls' index. Magnitudes are pulled to a common value (MAGNITUDE_SD); each residual in
+    its data's SEM, under a soft-L1 loss, so a few results the model cannot place do not decide
+    which pathways carry memory."""
     from scipy.optimize import least_squares  # noqa: PLC0415
 
     types = sorted(set(g.types[g.mbon]))
@@ -1009,20 +1017,25 @@ def readout(g: Graph, p: Params, code: dict[str, np.ndarray]) -> dict[str, float
     scale = (resp @ sign) @ pi / (pi @ pi)  # Hz per index under equal magnitudes
     n_t, n_l = len(types), len(ACTIVATION)
 
-    def residual(x: np.ndarray) -> np.ndarray:
+    def data(x: np.ndarray) -> np.ndarray:
         w, drive = sign * x[:n_t] / scale, np.exp(x[n_t:])
         act = (drive * (resp @ w) - pi) / ACTIVATION_SEM
         need = (
             (blocked @ w) / np.where(np.abs(intact @ w) > 1e-9, intact @ w, 1e-9) - left
         ) / left_sd
         size = ((intact @ w)[has] - index) / CONTROL_SD  # the intact memory, in T-maze units
-        return np.concatenate([act, need, size, x[n_t:] / np.log(RELATIVE_DRIVE),
-                               (x[:n_t] - 1.0) / 3.0])  # fmt: skip
+        return np.concatenate([act, need, size])
+
+    def residual(x: np.ndarray) -> np.ndarray:
+        r = data(x)
+        soft = np.sign(r) * np.sqrt(2.0 * (np.sqrt(1.0 + r * r) - 1.0))  # its square: soft-L1
+        return np.concatenate([soft, x[n_t:] / np.log(RELATIVE_DRIVE),
+                               (x[:n_t] - 1.0) / MAGNITUDE_SD])  # fmt: skip
 
     lo = np.concatenate([np.zeros(n_t), np.full(n_l, -2 * np.log(RELATIVE_DRIVE))])
     hi = np.concatenate([np.full(n_t, np.inf), np.full(n_l, 2 * np.log(RELATIVE_DRIVE))])
     fit = least_squares(residual, np.concatenate([np.ones(n_t), np.zeros(n_l)]), bounds=(lo, hi))
-    r = residual(fit.x)
+    r = data(fit.x)
     print(f"readout: status {fit.status}; activation residuals {r[:n_l].round(1).tolist()}; "
           f"necessity {r[n_l:n_l + len(left)].round(1).tolist()}; intact "
           f"{r[n_l + len(left):n_l + len(left) + has.sum()].round(1).tolist()}")  # fmt: skip

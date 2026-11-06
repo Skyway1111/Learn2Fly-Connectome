@@ -246,13 +246,13 @@ ROWS = (
          **recip("abs-", [*rest(120.0), BARTH], "A", "L")},
         {**FEAR, **{k: v for n in ("diff", "diff-", "abs", "abs-") for k, v in both(n, "A", "L").items()}},
         sharpening),
-    Row("extinction", "Felsenberg et al. 2018: 30 min after training, two 1 min CS+ "
-        "re-exposures 15 min apart extinguish; two 1 min apart do not, nor two CS-; tested 30 "
-        "min later; dilute odours throughout",
-        {**recip("kept", [*FELSENBERG, *rest(60.0 + 900.0 + 60.0 + 1800.0)], "a", "b"),
-         **recip("ext", [*FELSENBERG, *odour("a", after_s=900.0), *odour("a", after_s=1800.0)], "a", "b"),
-         **recip("massed", [*FELSENBERG, *odour("a"), *odour("a", after_s=1800.0)], "a", "b"),
-         **recip("cs-", [*FELSENBERG, *odour("b", after_s=900.0), *odour("b", after_s=1800.0)], "a", "b")},
+    Row("extinction", "Felsenberg et al. 2018 Fig 1A, B: 30 min after training, two 1 min CS+ "
+        "re-exposures 15 min apart extinguish; two 1 min apart do not, nor two CS-; every arm "
+        "tested 60 min after training; dilute odours throughout",
+        {**recip("kept", [*FELSENBERG, *rest(1800.0)], "a", "b"),
+         **recip("ext", [*FELSENBERG, *odour("a", after_s=900.0), *odour("a", after_s=780.0)], "a", "b"),
+         **recip("massed", [*FELSENBERG, *odour("a"), *odour("a", after_s=1620.0)], "a", "b"),
+         **recip("cs-", [*FELSENBERG, *odour("b", after_s=900.0), *odour("b", after_s=780.0)], "a", "b")},
         {**both("kept", "a", "b"), **both("ext", "a", "b"), **both("massed", "a", "b"),
          **both("cs-", "a", "b")}, extinction),
     Row("reversal", "Shuai et al. 2010: A shocked with B safe, then B shocked with A safe, 90 s "
