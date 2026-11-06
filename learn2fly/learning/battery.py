@@ -181,9 +181,13 @@ def relief(r: Reads) -> tuple[float, str]:
 
 
 def latent_inhibition(r: Reads) -> tuple[float, str]:
-    control, pre = -pi(r, "oil"), -pi(r, "pre")
-    k = of(control - pre, control)
-    return k - EFFECT, f"pre-exposure costs {k:+.2f} of the sugar memory"
+    """Two spaced pre-exposures inhibit; one continuous 4 min does not (Jacob 2021 Fig 2A: it
+    forms no aversion, the memory that inhibits)."""
+    control = -pi(r, "oil")
+    spaced, cont = (of(control + pi(r, k), control) for k in ("pre", "cont"))
+    return min(spaced - EFFECT, EFFECT - cont), (
+        f"two spaced pre-exposures cost {spaced:+.2f} of the sugar memory, one 4 min {cont:+.2f}"
+    )
 
 
 def second_order(r: Reads) -> tuple[float, str]:
@@ -261,10 +265,12 @@ ROWS = (
         {**recip("fwd", yarali(-15.0)), **recip("bwd", yarali(40.0))},
         {**both("fwd"), **both("bwd")}, relief),
     Row("latent inhibition", "Jacob et al. 2021: two 2 min CS+ pre-exposures 15 min apart, then "
-        "sugar training at once, against mineral oil",
+        "sugar training at once, against mineral oil; one continuous 4 min exposure forms no "
+        "aversion",
         {**recip("pre", [*JACOB, *krashes("A", "B")]),
+         **recip("cont", [*rest(900.0), *odour("A", s=240.0, after_s=30.0), *krashes("A", "B")]),
          **recip("oil", [*rest(120.0 + 900.0 + 120.0 + 30.0), *krashes("A", "B")])},
-        {**both("pre"), **both("oil")}, latent_inhibition),
+        {**both("pre"), **both("cont"), **both("oil")}, latent_inhibition),
     Row("second-order", "Yamada et al. 2023: S1 with sugar 5 min, then 5 x (S2 20 s then S1 10 s); "
         "present, weak",
         {**SUGAR,

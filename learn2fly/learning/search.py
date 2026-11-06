@@ -24,11 +24,12 @@ from learn2fly.learning import battery, mbrate
 SPACE = {"tau_k": (0.1, 1.0), "tau_k2": (1.0, 20.0), "k2": (0.05, 2.0), "tau_1": (0.3, 6.0),
          "eta_dep": (0.01, 0.1), "eta_pot": (0.005, 0.1), "tau_z": (20.0, 400.0),
          "eta_z": (1e-3, 0.2), "da_half_hz": (9.3, 20.0), "hill": (2.0, 16.0),
-         "eta_rest": (2e-4, 0.03)}  # fmt: skip
+         "eta_rest": (2e-4, 0.03), "adapt_depth": (0.01, 0.95), "sens_max": (1.01, 4.0),
+         "sens_rate": (1e-4, 1.0)}  # fmt: skip
 CAP, TOLERANCE, PENALTY = 0.2, 2.0, 0.05
 
 
-def main(generations: int, population: int = 16, elite: int = 4, seed: int = 0) -> int:
+def main(generations: int, population: int = 8, elite: int = 3, seed: int = 0) -> int:
     names = list(SPACE)
     lo, hi = (np.log([SPACE[n][i] for n in names]) for i in (0, 1))
     core = [r for r in battery.ROWS if not r.weak]

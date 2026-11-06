@@ -37,7 +37,9 @@ RELIEF = ("PPL101", "PPL106")
 MODULATORY = ("dopamine", "octopamine", "serotonin", "tyramine")
 # A glutamatergic MBON excites a DAN: MBON-alpha1 drives PAM-alpha1 (Ichinose 2015), M4/M6 drive
 # the gamma5 DANs (Felsenberg 2018); elsewhere glutamate inhibits (GluClalpha)
+M46, GAMMA5 = ("MBON01", "MBON03", "MBON04"), 0  # Felsenberg's M4/M6; PAM01's territory index
 HOP = 20  # synapses from MBONs and onto MB DANs that make a cell an MBON-to-DAN interneuron
+ALPHA3 = "PPL106"
 RULE = (
     "tau_k",
     "tau_k2",
@@ -51,6 +53,9 @@ RULE = (
     "hill",
     "eta_rest",
     "eta_no",
+    "adapt_depth",
+    "sens_max",
+    "sens_rate",
 )  # per individual in a batch
 TERRITORIES = (*(f"PAM{k:02d}" for k in range(1, 16)), *(f"PPL10{k}" for k in range(1, 7)))
 # A reinforcer's drive per DAN type, Hz above rest. PPL1: Huang et al. 2024's voltage-imaged
@@ -71,6 +76,13 @@ class Params:
     g_kd: float = 4.0
     g_kdp: float = 4.0  # KC-to-PAM: from `network`, the PPL1 odour-to-reinforcer bound
     g_fb: float = 4.0
+    # M4/M6 (MBON-beta'2mp, gamma5beta'2a) onto the gamma5 DANs: Felsenberg 2018 Fig 2 shows
+    # their activation excites gamma5 (not gamma4); its strength in Hz is unmeasured, so the
+    # battery chooses it (`search`)
+    g_m46: float = 500.0
+    # MBON-gamma1pedc>a/b's GABAergic feedforward inhibition of M4/M6 (Perisse 2016; Owald 2015:
+    # M4/M6's CS+ responses rise after aversive training as it lifts); strength unmeasured
+    g_ff: float = 100.0
     g_pam: float = 40.0
     g_rec: float = 4.0
     kc_hz: float = 10.0  # a called KC's rate at reliability 1
@@ -82,21 +94,34 @@ class Params:
     tau_s: float = 0.02  # rate time constant
     # the rule: depression by dopamine on the KC trace, potentiation by the delayed dopamine
     # trace on a KC's onset; every rate and time constant here a start for `calibrate`
-    tau_k: float = 0.268  # KC eligibility, fast
+    tau_k: float = 0.2  # KC eligibility, fast
     # and slow: a low-pass of KC activity that only long odours charge, so a 0.5 s odour leaves
     # none 6 s on (Handler) while a 10 s odour pairs with dopamine 10 s after it (Aso and Rubin;
     # Galili 2011: trace learning to a 15 s gap); k2 its weight against the fast
-    tau_k2: float = 5.93
-    k2: float = 0.351
-    tau_1: float = 1.64  # each of two stages from dopamine to potentiation (Handler Fig 5E ER Ca)
+    tau_k2: float = 5.52
+    k2: float = 0.313
+    tau_1: float = 1.51  # each of two stages from dopamine to potentiation (Handler Fig 5E ER Ca)
     # potentiation reads a KC's onset, its rate over this trailing mean: Handler Fig 6D's ER
     # calcium falls only when KC activity follows dopamine; KC odour responses peak at onset
     tau_on: float = 0.5
+    # sensory adaptation (Huang 2024 Eq. 3.1): a driven KC's input availability falls toward
+    # 1 - adapt_depth with tau_adapt (Murmu 2011) and recovers with tau_recover (Huang's fit);
+    # the depth is unmeasured, chosen by the battery
+    adapt_depth: float = 0.191
+    tau_adapt: float = 20.0
+    tau_recover: float = 792.0
+    # alpha3 sensitization (Jacob 2021 Fig 4: PPL1-alpha3's odour response grows between two
+    # 2 min exposures 15 min apart, gamma2alpha'1's does not): a gain on each alpha3 DAN's KC
+    # input rising toward sens_max at sens_rate per Hz of its phasic rate, back to 1 over
+    # tau_sens (the memory it writes lasts 2 h, not 4); ceiling and rate chosen by the battery
+    sens_max: float = 1.25
+    sens_rate: float = 0.0118
+    tau_sens: float = 5400.0
     # a write needs a burst: dopamine transduced by a steep Hill curve, half between the largest
     # odour-evoked PPL1 response (9.3 Hz) and the reinforcers' (sugar's 20, shock's 28; Huang 2024),
     # so odour alone leaves gamma2alpha'1 and beta'2 unwritten (Berry 2018; Hattori 2017)
-    da_half_hz: float = 18.0
-    hill: float = 12.0
+    da_half_hz: float = 16.6
+    hill: float = 13.3
     # nitric oxide: rises over minutes (Aso 2019: significant at 10 min, not 5), lasts hours
     # (over half at 6 h); eta_no from `calibrate`: dopamine memory's half-life 2.5 h with NO
     tau_no: float = 300.0
@@ -104,14 +129,14 @@ class Params:
     eta_no: float = 1.3e-9
     # dopamine without KC activity restores depressed synapses toward their naive strength, so
     # new learning erases old (Berry 2018); from `calibrate`: Fig 6I's three unpaired bursts
-    eta_rest: float = 0.00292
+    eta_rest: float = 0.00336
     # relief: in RELIEF territories a slow dopamine cascade, rising over a minute and gone by six,
     # potentiates the KCs that start firing within it (Konig 2018 Fig 1B; Aso and Rubin 2016 Fig
     # 1F: 20 to 60 s); tau_z and eta_z from `calibrate`
-    tau_z: float = 108.0
-    eta_z: float = 0.0184
-    eta_dep: float = 0.0302
-    eta_pot: float = 0.0221
+    tau_z: float = 168.0
+    eta_z: float = 0.0395
+    eta_dep: float = 0.0428
+    eta_pot: float = 0.0355
     w_max: float = 8.0  # model.W_MAX
     sugar_hz: float = 20.0  # sugar's drive onto PAM DANs (assumption: no PAM spike data)
     readout: dict | None = None  # per MBON type, approach per Hz: `readout`, else the sign
@@ -360,11 +385,21 @@ class Net:
         to_dan = np.isin(g.post, g.dan)
         pam = np.isin(g.post, g.dan[[TERRITORIES[k].startswith("PAM") for k in g.dan_territory]])
         kd = np.where(pam, p.g_kdp, p.g_kd)
-        gain = np.where(to_dan, np.where(g.pre < g.kcs, kd, np.where(pam, p.g_pam, p.g_fb)),
-                        p.g_rec)  # fmt: skip
+        m46 = np.isin(g.types[g.pre], M46) & np.isin(g.post, g.dan[g.dan_territory == GAMMA5])
+        other = np.where(m46, p.g_m46, np.where(pam, p.g_pam, p.g_fb))
+        ff = np.isin(g.types[g.pre], ("MBON11",)) & np.isin(g.types[g.post], M46)
+        gain = np.where(to_dan, np.where(g.pre < g.kcs, kd, other),
+                        np.where(ff, p.g_ff, p.g_rec))  # fmt: skip
         self.W = torch.sparse_coo_tensor(np.stack([g.post[live], g.pre[live]]),
                                          (g.w * gain)[live], (n, n), dtype=ft,
                                          device=device).to_sparse_csr()  # fmt: skip
+        self.a3 = t(g.dan[g.dan_territory == TERRITORIES.index(ALPHA3)], torch.long)
+        k3 = (g.pre < g.kcs) & np.isin(g.post, g.dan[g.dan_territory == TERRITORIES.index(ALPHA3)])
+        row = pd.Index(g.dan[g.dan_territory == TERRITORIES.index(ALPHA3)]).get_indexer(g.post[k3])
+        self.W3 = torch.sparse_coo_tensor(np.stack([row, g.pre[k3]]), (g.w * gain)[k3],
+                                          (self.a3.numel(), n), dtype=ft,
+                                          device=device).to_sparse_csr()  # fmt: skip
+        self.sens = torch.ones(1, self.a3.numel(), dtype=ft, device=device)  # for the rest
         self.ek, self.em, self.et, self.ed = (t(x, torch.long) for x in (g.e_kc, g.e_mbon,
                                                                           g.e_terr, g.e_dan))  # fmt: skip
         self.ew = t(g.e_w)
@@ -391,7 +426,11 @@ class Net:
         self.bias = rest - self.drive(rest[None], self.w)[0]
         self.da_rest = self.territory(rest[None])[0]
         self.dan_rest = rest[self.dan]
+        self.dan_index3 = t(
+            np.flatnonzero(g.dan_territory == TERRITORIES.index(ALPHA3)), torch.long
+        )
         self.w = self.w.repeat(batch, 1)
+        self.sens = self.sens.repeat(batch, 1)
         self.r = rest.repeat(batch, 1)
         self.xk = torch.zeros(batch, g.kcs, dtype=ft, device=device)
         self.xk2 = torch.zeros_like(self.xk)
@@ -412,9 +451,11 @@ class Net:
         self.valence = (np.array([p.readout.get(x, 0.0) for x in types]) if p.readout
                         else g.valence)  # fmt: skip
         self.held = torch.zeros(batch, n, dtype=ft, device=device)  # a commanded drive, Hz
+        self.avail = torch.ones(batch, g.kcs, dtype=ft, device=device)  # KC input availability
 
     def drive(self, r: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
         rec = (self.W @ r.T).T
+        rec[:, self.a3] += (self.sens - 1.0) * (self.W3 @ r.T).T
         return rec + self.p.g_kc * _compiled(_kc)(w, self.ew, r, self.ek, self.em) + self.bias
 
     def territory(self, r: torch.Tensor) -> torch.Tensor:
@@ -431,12 +472,19 @@ class Net:
         on = (cue >= 0)[:, None]
         # a cue adds its code to every KC's tonic rate: a KC outside the code neither falls
         # silent nor, when the cue ends, starts again
-        self.r[:, :k] = p.kc_rest_hz + on * self.codes[cue.clamp(min=0)] * p.kc_hz
+        code = on * self.codes[cue.clamp(min=0)]
+        self.r[:, :k] = p.kc_rest_hz + code * self.avail * p.kc_hz
         target = torch.relu(self.drive(self.r, self.w) + self.us_drive[us + 2] + self.held)
         self.r[:, k:] += (1.0 - torch.exp(-dt / p.tau_s)) * (target[:, k:] - self.r[:, k:])
         if not learn:
             return
         q = self.q
+        floor = 1.0 - q["adapt_depth"]
+        self.avail = torch.where(code > 0, floor + (self.avail - floor) * torch.exp(-dt * code / p.tau_adapt),
+                                 1.0 - (1.0 - self.avail) * torch.exp(-dt / p.tau_recover))  # fmt: skip
+        phasic3 = torch.relu(self.r[:, self.a3] - self.dan_rest[self.dan_index3])
+        self.sens += dt * (q["sens_rate"] * phasic3 * (q["sens_max"] - self.sens)
+                           - (self.sens - 1.0) / p.tau_sens)  # fmt: skip
         da = torch.relu(self.r[:, self.dan] - self.dan_rest)  # each DAN's own phasic rate
         da = da / (1.0 + (q["da_half_hz"] / da.clamp(min=1e-9)) ** q["hill"])  # receptor to cAMP
 
