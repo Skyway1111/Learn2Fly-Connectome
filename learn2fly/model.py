@@ -112,7 +112,7 @@ MECHANISMS = {
     "conduction delays": Mechanism(A, False, "delays that grow with axon length (here one 1.8 ms "
         "delay)", "per-edge delays from arbor geometry; the kernel's block is the delay"),
     "synapse location": Mechanism(A, False, "a synapse's effect depending on where it sits on the arbor; "
-        "here only PATHWAY_GAIN, one fitted efficacy on the sugar pathway's forward edges",
+        "here only PATHWAY_GAIN and PATHWAY_INHIBITION, fitted efficacies on the sugar pathway's edges",
         "synapse coordinates (in MaleCNS) feeding compartmental units"),
     "ephaptic coupling": Mechanism(A, False, "non-synaptic inhibition between ORNs sharing a sensillum "
         "(Su 2012)", "pairing ORNs by sensillum"),
@@ -401,23 +401,29 @@ ENCODING = "tip"  # Cameron 2010's L-type tips; "base", Dweck and Carlson 2023
 
 # ---- The whole brain's arm: edits to the graph and its routing --------------------------------
 
-# Shiu, Sterne 2022's sugar pathway in stages, each activation sufficient for PER: second-order
-# (Zorro, Clavicle, G2N-1, FMIn), Rattle and Fdg, Bract, Roundup, MN9. Each stage's excitatory edges
-# onto every later stage share one fitted efficacy multiplier, standing in for unresolved differences in
-# synaptic efficacy and electrotonic transfer the uniform size rule cannot carry (recurrent and
-# within-stage edges keep theirs); under the size rule alone no single stage reaches MN9.
-PATHWAY = ("GNG215|ANXXX462a|GNG232|GNG197", "GNG132|GNG588", "DNge17[34]", "GNG108", "MN9")
-PATHWAY_GAIN = 8.0
+# Shiu, Sterne 2022's sugar pathway, each stage's activation sufficient for PER: the second-order
+# relays (Zorro, Clavicle, G2N-1, FMIn); Rattle, Fdg and Bract; and MN9's whole excitatory premotor
+# population (PREMOTOR: 20 or more synapses onto MN9 in the unscaled graph, Roundup among them). The
+# relays' edges onto the later stages, the middle stage's onto Bract and the premotor cells, and the
+# premotor cells' onto MN9 share one fitted efficacy multiplier, standing in for differences in
+# synaptic efficacy and electrotonic transfer the uniform size rule cannot carry; every inhibitory
+# edge onto the pathway's cells shares another. Recurrent and within-stage excitation keep theirs.
+# Under the size rule alone no stage reaches MN9 (Roundup at 40 Hz drove it to 3.5 Hz).
+RELAYS = "GNG215|ANXXX462a|GNG232|GNG197"
+MIDDLE = "GNG132|GNG588|DNge17[34]"
+PREMOTOR = "DNge059|DNge062|DNge080|GNG108|GNG117|GNG120|GNG134|GNG142|GNG159|GNG234|GNG513|GNG537|GNG654"
+PATHWAY_GAIN, PATHWAY_INHIBITION = 8.0, 2.0
 ARM = {
     "base": "ref",  # every reference feature: signs, terminals, spontaneous input, conductances,
     # thresholds, the size rule, the families, the routes, graded APL, depression
     "excite": "GNG642+GNG643",  # these modulatory types transmit as fast synapses at their sign
     "damp": r".*\d+m:0.5",  # excitation among the male-specific central types halved
     "relay": "40",  # the first gustatory relays' excitation decays over 40 ms at equal area
-    "scalei": "GNG592|GNG147>.*:2",  # the Ir94e relays' inhibition doubled
-    # the AN08B113 self-loop weakened (it breaks a latch); the sugar pathway's forward edges x PATHWAY_GAIN
-    "scale": ",".join(["AN08B113>AN08B113:0.75", *(f"({s})>({'|'.join(PATHWAY[k + 1:])}):{PATHWAY_GAIN}"
-                                                   for k, s in enumerate(PATHWAY[:-1]))]),
+    # the Ir94e relays' inhibition doubled; every inhibitory edge onto the sugar pathway x PATHWAY_INHIBITION
+    "scalei": f"GNG592|GNG147>.*:2,.*>({RELAYS}|{MIDDLE}|GNG108|MN9):{PATHWAY_INHIBITION}",
+    # the AN08B113 self-loop weakened (it breaks a latch); the sugar pathway's forward edges
+    "scale": ",".join(["AN08B113>AN08B113:0.75", f"({RELAYS})>({MIDDLE}|{PREMOTOR}):{PATHWAY_GAIN}",
+                       f"({MIDDLE})>(DNge17[34]|{PREMOTOR}):{PATHWAY_GAIN}", f"({PREMOTOR})>(MN9):{PATHWAY_GAIN}"]),
     "presyn": "1:563",  # every GABA synapse onto the sweet terminals on the slow GABA-B route
 }
 
