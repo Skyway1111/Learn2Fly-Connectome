@@ -15,7 +15,7 @@ measurements are in git history.
 | Extension import while its sources are unchanged | 0.1 s |
 | Poisson input, 64 runs x 7.2 s x 4,000 cells, on the device | 0.1 s |
 | Joint readout fit (L-BFGS-B, exact gradients) | 0.9 s |
-| Learning battery, whole-MB rate model (`battery --learners fly`), CPU | 71 s |
+| Learning battery, whole-MB rate model (`battery --learners fly`), GPU | 35 s (133 s with the calibration) |
 | Learning battery, 19A's spiking circuit, 4 seeds, draft rows | 507 s |
 
 Kernel phases per 1.8 ms block on the joint workload at 18 runs (CTA 0's clock), before and after
