@@ -28,13 +28,15 @@ pass-based scan on the bitmap (its cost was pass latency), an L2 prefetch of the
 
 ## The Lobe (`learn2fly/lobe/`, design.md)
 
-One enwik8 training step, 64 x 256 bytes, d 128, 4 layers, carried state, 2026-11-07; compiled steps
-are the median of ten interleaved rounds of 20:
+One enwik8 training step, 64 x 256 bytes, d 128, 4 layers, carried state, 2026-11-07.
+Compiled models with fused AdamW and gradient clipping, median of ten interleaved rounds of 20,
+with no concurrent training jobs:
 
 | What | Eager | Compiled |
 |---|---|---|
-| Lobe, text layer (fast compartment in layers 2-3, 16-bit selection, slow code 448) | | 6.69 ms |
-| transformer | | 7.07 ms |
+| Lobe, sparse slow code 448, fast compartment in layers 2-3, 827,144 parameters | | 6.60 ms |
+| Lobe, dense squared slow code, same parameters and recurrent state | | 6.45 ms |
+| transformer, 859,136 parameters | | 7.27 ms |
 | sparse delta rule, one layer, forward and backward (`sparse_delta`, Triton) | 0.42 ms | the chunked solve 1.76 ms |
 | linear scan `lscan`, 64 x 256 x 128, forward and backward | 0.49 ms | |
 | top k 28 of 448 over 64 x 256 rows (`top`, any N) | 0.122 ms; 16-bit 0.076 ms | `torch.topk` 0.456 ms |
@@ -42,6 +44,32 @@ are the median of ten interleaved rounds of 20:
 | `structure` parity, mod 5, S3; one learner x 3 seeds, 3 workers | 2.1 min | |
 | `structure` recall256, 2 learners, 2 workers | 3.2 min | |
 | `tasks text` enwik8, 2,500 steps | 1.0 min | |
+
+Peak extra allocated memory per compiled training step is 574 MiB for the sparse Lobe,
+614 MiB for dense squared, and 655 MiB for the transformer. This excludes resident parameters,
+optimizer state and recurrent inputs. The activation changes quality without adding parameters.
+
+Forgotten use counts, warmed GPU calls, including their final state and scratch allocations:
+
+| B, T, N_f, k | dense scan | event counts | dense peak scratch | event peak scratch |
+|---|---|---|---|---|
+| 64, 256, 256, 8 | 0.153 ms | 0.111 ms | 48 MiB | 0.75 MiB |
+| 128, 768, 1,024, 8 | 6.00 ms | 0.159 ms | 1,152 MiB | 5.00 MiB |
+| 4, 4,096, 4,096, 8 | 3.32 ms | 0.799 ms | 768 MiB | 0.75 MiB |
+
+`counts` applies decay only when a unit is touched, then decays the final N_f values once.
+Scratch is O(B N_f + B T k), not O(B T N_f). Maximum count error against the dense scan is
+8e-6 in these cases. Forward values and every sparse-delta gradient agree with a direct
+float64 recurrence to 8e-6 on the checked shapes. The shifted kernel now supports unequal write
+weights, so forgotten counts retain its register reuse. These are component timings, not full
+training speedups. Full-bank F copies remain.
+
+One actor step, 256 environments, d 64, two layers, median of ten interleaved rounds of 100:
+eager 2.36 ms, `tasks.Actor` CUDA graph 0.188 ms, 12.5 times faster. The graph adds 36.8 MiB
+of allocated tensors and 88 MiB of reserved device memory to 16.55 MiB of recurrent state for
+the batch. This is an execution-cache tradeoff, not smaller model state. Input strides are
+preserved for exact TF32 parity. Episodes start eagerly, and graph kernels read updated weights.
+Quaternion and Boolean-register configurations retain eager stepping because they copy CPU tables.
 
 The sparse delta rule steps through a sequence one program per (sequence, 32 values): a step
 gathers and scatters the k columns its key and read select, so its cost is independent of N_f; in
@@ -59,21 +87,19 @@ the dense code's 182.3 and the transformer's 174.7, and cost 0.05 bits at d 128 
 copy a step and non-contiguous slices into `top`); a CUDA kernel with each lane owning one value
 column in shared memory (2.2 ms against 0.42 without software-pipelined index loads, and nvcc 12.8
 on sm_120 faulted unless a never-taken bounds check guarded the indices); and, earlier, chunks of
-64 or 128 and CUDA graphs.
+64 or 128 and full text-training CUDA graphs.
 
-Step time against width (4 layers, 64 x 256 bytes, eager fp32 with TF32, median of five rounds;
-the text Lobe with its slow code 4d wide and d/4 active against a transformer with heads of 64):
+Step time against width, four layers and 64 x 256 bytes, eager fp32 with TF32 and fused AdamW.
+The slow code is 4d wide. Five interleaved rounds of 20, after pruning unused readouts.
+Dense squared saves memory but is about 3.5% slower than sparse at these widths:
 
-| d | transformer | Lobe | ratio |
-|---|---|---|---|
-| 128 (0.86M, 0.93M) | 9.1 ms | 11.5 ms | 1.26 |
-| 256 (3.3M, 3.4M) | 17.4 | 19.7 | 1.13 |
-| 512 (12.9M, 13.1M) | 48.8 | 53.0 | 1.09 |
-| 1,024 (50.9M, 51.4M) | 152.3 | 162.3 | 1.07 |
+| d | parameters, Lobe / transformer | sparse Lobe | dense squared Lobe | transformer |
+|---|---|---|---|---|
+| 512 | 12.61M / 12.87M | 57.27 ms | 59.22 ms | 52.99 ms |
+| 1,024 | 49.34M / 50.91M | 155.80 ms | 161.34 ms | 150.64 ms |
 
-Before the latch's own map the ratios read 1.04-1.07 (and 1.15, 0.95, 0.99, 1.05 another day):
-eager steps vary 5-10% between runs on this card, so the compiled median at equal parameters
-decides.
+Peak extra allocations at d 1,024 are 5,234, 4,977 and 4,835 MiB respectively. Large-width
+compiled timing is unmeasured. Raw measurements are in `data/lobe/research-nov7/`.
 
 At d 1,024 the slow code's dense (B, T, 4d) tensor and the top k over 4,096 units lead. Under TF32
 a sequence read in pieces of other lengths changes the GEMMs' rounding (1e-4), and a code's
