@@ -37,6 +37,9 @@ One enwik8 training step, 64 x 256 bytes, d 128, 4 layers, carried state, 2026-1
 | Lobe, predict and recall | 33.3 ms | |
 | transformer | 10.0 ms | 7.5 ms |
 | top k 32 of 512 over 64 x 256 rows | 0.115 ms (Triton bisection) | `torch.topk` 0.465 ms |
+| Lobe, predict, 8 quaternion rings added | 22.2 ms | |
+| quaternion prefix product, 64 x 256 x 8, forward and backward | 0.36 ms (Triton scan, closed-form gradient) | 13.65 ms as torch doubling steps |
+| `structure` S3, 2 quaternion learners x 3 seeds, 5 workers | 1.2 min | |
 | `structure` combine, rename, increment; 3 learners, 5 workers | 2.2 min | |
 | `structure` parity, mod 5, S3; 4 learners x 3 seeds, 5 workers | 5.2 min | |
 

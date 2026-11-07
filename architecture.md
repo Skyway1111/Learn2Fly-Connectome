@@ -29,6 +29,7 @@ data/ (connectome, digitized recordings)
 | The whole-MB rate model: a mechanism, its numbers, its readout | `learning/mbrate.py` (`Params`, `Net.step`, `_plastic`, `readout_fit`) |
 | The fly's design and rule as a learner on raw bits; the bit task | `learning/general.py`, `learning/bits.py` |
 | The Lobe layer (design.md) and its comparators: transformer, Transformer-XL, LSTM | `lobe/layer.py` |
+| The Lobe's GPU kernels: top k, quaternion prefix product | `lobe/kernels.py` |
 | The Lobe's text, persistence, image and agent runs | `lobe/tasks.py` |
 | The Lobe's structure tests (design.md section 8) | `lobe/structure.py` |
 
