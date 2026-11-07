@@ -250,30 +250,34 @@ Not a fly task: 24-bit random patterns, half good, half bad, each seen once with
 10 s with the outcome, then 10 s of nothing), answered by the sign of the value; against a
 linear unit, a two-layer network (256 hidden) and a two-layer transformer over the bits as
 tokens (width 32, pre-norm), each trained by Adam on the squared error with one or ten steps per
-presentation. Three seeds, chance 0.50.
+presentation. Every learner sees one stream per seed and block size. Three seeds, chance 0.50.
 
 | learner (params) | P=4 | P=8 | P=16 | P=32 | P=32, a tenth of bits flipped |
 |---|---|---|---|---|---|
-| distilled fly (42,000 strengths) | 0.75 | 0.79 | 0.75 | 0.66 | 0.65 |
-| linear, 1 step (25) | 0.58 | 0.54 | 0.62 | 0.59 | 0.55 |
-| two-layer, 1 step (6,657) | 0.83 | 0.62 | 0.92 | 0.75 | 0.68 |
-| transformer, 1 step (18,017) | 0.50 | 0.54 | 0.52 | 0.50 | 0.50 |
-| linear, 10 steps | 0.83 | 0.79 | 0.75 | 0.69 | 0.67 |
-| two-layer, 10 steps | 0.83 | 0.75 | 0.77 | 0.65 | 0.55 |
+| distilled fly (42,000 strengths) | 0.83 | 0.75 | 0.71 | 0.71 | 0.68 |
+| linear, 1 step (25) | 0.67 | 0.54 | 0.65 | 0.59 | 0.59 |
+| two-layer, 1 step (6,657) | 0.75 | 0.71 | 0.90 | 0.83 | 0.78 |
+| transformer, 1 step (18,017) | 0.50 | 0.58 | 0.50 | 0.54 | 0.55 |
+| linear, 10 steps | 0.83 | 0.83 | 0.88 | 0.72 | 0.70 |
+| two-layer, 10 steps | 0.75 | 0.75 | 0.71 | 0.62 | 0.60 |
 | transformer, 10 steps | 0.50 | 0.50 | 0.50 | 0.50 | 0.50 |
 
 At P=8, after half the outcomes are reversed and that half seen once more: the fly answers the
-reversed half 0.92 and the other 0.75 (the two-layer network at one step 0.33 and 0.92, at ten
-0.67 and 0.83; the transformer 0.42 and 0.67). After a second block of 8 the fly keeps 0.54 of
-the first (the two-layer network 0.71 at one step). Offline, the two-layer network needs 4-6
-passes over the block of 32 to answer every pattern, the transformer 58-121, the linear unit
-never (24 dimensions). What the fly's rule is: one pairing writes a full-strength memory and
-one reverses it (a trial's dopamine depresses the active units' strengths in seconds), and
-the same dopamine restores the strengths of units not active (Berry 2018), so every new
-outcome erases a share of every earlier memory of the same sign: a recency-weighted store
-whose capacity under a stream is a handful of patterns, which is what its rows measure (a
-single conditioning, a reversal, an extinction), not a classifier. Its generalization to noisy
-copies tracks its memory (the sparse code's overlap), where the gradient learners lose more.
+reversed half 0.83 and the other 1.00 (the two-layer network at one step 0.17 and 0.92, at ten
+0.67 and 0.67; the transformer 0.33 and 0.58). After a second block of 8 the fly keeps 0.67 of
+the first (the two-layer network 0.58 at one step, 0.71 at ten). Offline, the two-layer network
+needs 4-6 passes over the block of 32 to answer every pattern, the transformer 58-121, the
+linear unit none within 200, though every block is linearly separable (a linear program finds a
+separator at seeds 0-2) and the squared-error optimum classifies 0.97, 1.00 and 0.91 of them:
+the loss stops it, not the 24 dimensions. What the fly's rule is: one pairing writes a
+full-strength memory and one reverses it (a trial's dopamine depresses the active units'
+strengths in seconds), and the same dopamine restores the strengths of units not active (Berry
+2018), so every new outcome erases a share of every earlier memory of the same sign: a
+recency-weighted store whose capacity under a stream is a handful of patterns, which is what its
+rows measure (a single conditioning, a reversal, an extinction), not a classifier. Its
+noisy-copy accuracy tracks its memory (0.03 lost at P=32, as the gradient learners lose 0.02 to
+0.05). A nearest-neighbour memory answers this task's rows near 1.00, so the task shows one-shot
+memory, not learning; [design.md](design.md) checks the successor proposals on harder streams.
 
 ## Vision and escape
 

@@ -189,6 +189,7 @@ def main(seeds: int = SEEDS) -> int:
             rng = np.random.default_rng(1000 * seed + size)
             block = Block.make(rng, size)
             for name, agent in learners(design, rule, block.x, seed).items():
+                rng = np.random.default_rng([seed, size])  # every learner the same stream
                 t0 = time.perf_counter()
                 one_pass(agent, block, rng)
                 row.setdefault(name, {})[f"P={size}"] = accuracy(agent, block.x, block.sign)

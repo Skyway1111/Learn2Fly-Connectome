@@ -2,7 +2,8 @@
 
 Goal, state and the run loop: [README.md](README.md). Where things live and the model's
 equations: [architecture.md](architecture.md). What matches the data: [findings.md](findings.md).
-Speed: [benchmarks.md](benchmarks.md).
+Speed: [benchmarks.md](benchmarks.md). The general learner after `learning/general.py` and its
+build order: [design.md](design.md).
 
 ## Working rules
 
