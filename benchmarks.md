@@ -33,9 +33,8 @@ are the median of ten interleaved rounds of 20:
 
 | What | Eager | Compiled |
 |---|---|---|
-| Lobe, text layer (fast compartment in layers 2-3, 16-bit selection) | 10.5 ms | 7.17 ms |
-| the same, 32-bit selection | | 7.47 ms |
-| transformer | 9.1 ms | 7.30 ms |
+| Lobe, text layer (fast compartment in layers 2-3, 16-bit selection) | 10.7 ms | 6.98 ms |
+| transformer | 10.3 ms | 7.36 ms |
 | sparse delta rule, one layer, forward and backward (`sparse_delta`, Triton) | 0.42 ms | the chunked solve 1.76 ms |
 | linear scan `lscan`, 64 x 256 x 128, forward and backward | 0.49 ms | |
 | top k 28 of 448 over 64 x 256 rows (`top`, any N) | 0.122 ms; 16-bit 0.076 ms | `torch.topk` 0.456 ms |
@@ -50,8 +49,9 @@ predict mode the key is the last read, so the write's columns and prediction car
 The backward walks back from F_T, undoing each write. 2.7 us a step at one program per sequence,
 0.4 forward and 1.2 backward per step at blocks of 32 values and one warp. The text layer's step
 went from 17.9 ms: the kernel for the chunked solve (16.9 to 12.5), `top` for any N (the slow code
-at N 448 had fallen back to `torch.topk`, 12.0), the fast compartment in two of four layers and
-16-bit selection. What did not pay: the input projections fused into one GEMM (slower: a weight
+at N 448 had fallen back to `torch.topk`, 12.0), the fast compartment in two of four layers,
+16-bit selection (7.47 to 7.17 compiled), and the slow code kept in place by its k-th value
+(`kth`: `where(a >= kth, relu(a), 0)`, no indices, scatter or gather; 6.98). What did not pay: the input projections fused into one GEMM (slower: a weight
 copy a step and non-contiguous slices into `top`); a CUDA kernel with each lane owning one value
 column in shared memory (2.2 ms against 0.42 without software-pipelined index loads, and nvcc 12.8
 on sm_120 faulted unless a never-taken bounds check guarded the indices); and, earlier, chunks of
@@ -62,10 +62,13 @@ the text Lobe with its slow code 4d wide and d/4 active against a transformer wi
 
 | d | transformer | Lobe | ratio |
 |---|---|---|---|
-| 128 (0.86M, 0.86M) | 9.1 ms | 10.5 ms | 1.15 |
-| 256 (3.3M, 3.2M) | 19.1 | 18.2 | 0.95 |
-| 512 (12.9M, 12.1M) | 51.5 | 51.0 | 0.99 |
-| 1,024 (50.9M, 47.2M) | 153.5 | 161.6 | 1.05 |
+| 128 (0.86M, 0.86M) | 10.3 ms | 10.7 ms | 1.04 |
+| 256 (3.3M, 3.2M) | 18.3 | 19.5 | 1.07 |
+| 512 (12.9M, 12.1M) | 51.1 | 53.2 | 1.04 |
+| 1,024 (50.9M, 47.2M) | 156.4 | 161.6 | 1.03 |
+
+The same table an hour earlier read 9.1 and 10.5, 19.1 and 18.2, 51.5 and 51.0, 153.5 and 161.6
+ms: eager steps vary 5-10% between runs on this card, so compiled medians decide.
 
 At d 1,024 the slow code's dense (B, T, 4d) tensor and the top k over 4,096 units lead. Under TF32
 a sequence read in pieces of other lengths changes the GEMMs' rounding (1e-4), and a code's
