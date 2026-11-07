@@ -25,3 +25,25 @@ cheapest at 18 to 26 runs a launch (10: 5.08, 18: 4.64, 26: 4.76, 34: 5.12), so 
 hold 20 (`matched.LAUNCH_RUNS`). What did not pay: int32 inbox sums alone (2%), wider launches
 alone (3%), fast f32 `exp` (0%), more scan chunks a pass (spills doubled the scan), gating the old
 pass-based scan on the bitmap (its cost was pass latency), an L2 prefetch of the next lane.
+
+## The Lobe (`learn2fly/lobe/`, design.md)
+
+One enwik8 training step, 64 x 256 bytes, d 128, 4 layers, carried state, 2026-11-07:
+
+| What | Eager | Compiled (warm cache) |
+|---|---|---|
+| Lobe, predict only | 17.9 ms | 14.0 ms (2.4 s warm-up; 38 s cold) |
+| Lobe, two codes, N_f 256 | 20.2 ms | 12.3 ms |
+| Lobe, predict and recall | 33.3 ms | |
+| transformer | 10.0 ms | 7.5 ms |
+| top k 32 of 512 over 64 x 256 rows | 0.115 ms (Triton bisection) | `torch.topk` 0.465 ms |
+| `structure` combine, rename, increment; 3 learners, 5 workers | 2.2 min | |
+| `structure` parity, mod 5, S3; 4 learners x 3 seeds, 5 workers | 5.2 min | |
+
+From the prototype's 36 ms (predict, eager): per-unit arithmetic on the k active values rather
+than the dense code, 27.5 to 20.4 ms; the Triton top k and in-place scatter, 19.5; predict's
+key is the read a step back, so its A and key-state products are the reads' a row down, 17.9.
+What did not pay at 256 bytes: chunks of 64 or 128 (30.8 and 23.3 ms: more, smaller kernels);
+the chunk's explicit inverse (23.2 ms at one chunk); CUDA graphs (`reduce-overhead`) overwrite
+the carried state between chunks. The eager step is GPU-bound: the T x T x N products, the
+triangular solve and its backward (2.3 ms), and dense (B, T, N) gradient accumulation lead.

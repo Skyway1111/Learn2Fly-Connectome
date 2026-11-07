@@ -28,9 +28,13 @@ data/ (connectome, digitized recordings)
 | The learning battery's rows and criteria | `learning/battery.py` (`ROWS`) |
 | The whole-MB rate model: a mechanism, its numbers, its readout | `learning/mbrate.py` (`Params`, `Net.step`, `_plastic`, `readout_fit`) |
 | The fly's design and rule as a learner on raw bits; the bit task | `learning/general.py`, `learning/bits.py` |
+| The Lobe layer (design.md) and its comparators: transformer, Transformer-XL, LSTM | `lobe/layer.py` |
+| The Lobe's text, persistence, image and agent runs | `lobe/tasks.py` |
+| The Lobe's structure tests (design.md section 8) | `lobe/structure.py` |
 
 Packages: `build/` turns sources into `data/`; `olfaction/`, `mushroom_body/`, `learning/` and
-`vision/` hold each circuit's experiments; `validation/` the whole-brain reads. Run any module
+`vision/` hold each circuit's experiments; `validation/` the whole-brain reads; `lobe/` the
+general learner of design.md, its data in `data/lobe/`. Run any module
 from the repository root as `python -m learn2fly.<package>.<module>`.
 
 ## The model
