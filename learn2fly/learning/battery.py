@@ -521,7 +521,9 @@ class Distilled:
         keys = list(code)
         codes = np.stack([mbrate.sparse(v, mbrate.Params().kc_fraction) for v in code.values()])
         arms = list(dict.fromkeys(tuple(a) for row in rows for a in row.arms.values()))
-        net = general.Learner(design, rule, codes, len(arms))
+        net = general.Learner(
+            design, rule, codes, len(arms), strong=[k not in DILUTE for k in keys]
+        )
         net.run([[(e.start, e.end, keys.index(e.cue) if e.cue else -1, e.us)
                   for e in timeline(a)] for a in arms])  # fmt: skip
         values = {c: net.value(keys.index(c)) for c in ODOURS}

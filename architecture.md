@@ -25,6 +25,9 @@ data/ (connectome, digitized recordings)
 | The PER readout and its likelihood | `joint.Population`, `joint.evaluate` |
 | The neuron update or spike delivery | `core/cuda/kernel.cu` (`lane`), and `lif._kernel` for the CPU |
 | The plasticity rule | `learning/plasticity.py`, `core/cuda/rule.cuh` |
+| The learning battery's rows and criteria | `learning/battery.py` (`ROWS`) |
+| The whole-MB rate model: a mechanism, its numbers, its readout | `learning/mbrate.py` (`Params`, `Net.step`, `_plastic`, `readout_fit`) |
+| The fly's design and rule as a learner on raw bits; the bit task | `learning/general.py`, `learning/bits.py` |
 
 Packages: `build/` turns sources into `data/`; `olfaction/`, `mushroom_body/`, `learning/` and
 `vision/` hold each circuit's experiments; `validation/` the whole-brain reads. Run any module

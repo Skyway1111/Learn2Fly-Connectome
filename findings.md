@@ -159,6 +159,7 @@ each scored by a margin against the learner's own reference memory. Eight core r
 | lookup table, Rescorla-Wagner | 2/8 | 0/3 | <1 s |
 | sparse KC (Shen 2023) | 2/8 | 1/3 | <1 s |
 | whole-MB rate model (`learning/mbrate.py`) | 7/8 | 0/3 | 35 s, 133 s recalibrating |
+| the fly distilled (`learning/general.py`), on the fly's odour codes | 6/8 | 1/3 | 199 s |
 
 **Rate model.** Every KC, MBON, MB DAN, APL, DPM and the 742 MBON-to-DAN interneurons on MaleCNS;
 dopamine is a volume signal, each KC-to-MBON synapse reading its territory's pooled release.
@@ -217,6 +218,19 @@ familiarity write of a few percent a minute. The Owald M4/M6 necessities stay 1-
 model's M4/M6 blocks remove less than the fly's) and MBON-alpha2sc's (Sejourne, Bouzaiane) are
 unfit, PPL1-alpha2alpha'2 answering shock at 0.3 Hz (Huang).
 
+**Distilled.** `general.Learner` keeps the fly's design and rule under functional names and
+drops the connectome: 21 modules, each an output whose drive is every active unit's plastic
+strength, with a valence and a teacher; the design measured from the rate model as its linear
+response to each module's strengths depressed to a quarter (valence, output-to-teacher
+feedback), the teachers' drives from the units (the fly's KC-to-DAN synapses pooled per
+compartment, or random wiring for other units), their naive feedback, and sugar's and shock's
+signed drives (sugar inhibits PPL1); every mechanism of `mbrate` in module space (adaptation,
+priming, sensitization, familiarity, forgetting, silencing, the saturating relief cascade, the
+tag, the slow reward writes, the idle gate on restoration). On the fly's odour codes it passes
+the same rows but extinction: two spaced CS+ undo 0.19 of the fear, two massed 0.16, two CS-
+0.00, against the fly's 0.26, 0.23, 0.00. The missing quarter is MVP2's shunt, a product the
+linear design carries only as a slope.
+
 **Traps.** Every plain odour drives some DANs at 2-13 Hz (Huang); a write threshold between the
 odour and reinforcer rates keeps exposure from writing (Berry, Hattori), checked for every odour,
 and a PAM odour bound above it (18 Hz) let odour A alone depress its gamma3 synapses 90%, a fear
@@ -228,6 +242,38 @@ unmeasured gain made M4's CS- response vanish on a 14% MVP2 rise. Adaptation rec
 soft-L1 fit has several basins: one start put M6 and alpha3 at zero and inverted the sugar
 memory. Synapse counts do not predict functional MBON-to-DAN weights (Huang's imply gains over
 5-2300x).
+
+## Raw bits (`learning/bits.py`)
+
+Not a fly task: 24-bit random patterns, half good, half bad, each seen once with its outcome
+(the distilled fly: the pattern through its random expansion, 2,000 units at 6% active, for
+10 s with the outcome, then 10 s of nothing), answered by the sign of the value; against a
+linear unit, a two-layer network (256 hidden) and a two-layer transformer over the bits as
+tokens (width 32, pre-norm), each trained by Adam on the squared error with one or ten steps per
+presentation. Three seeds, chance 0.50.
+
+| learner (params) | P=4 | P=8 | P=16 | P=32 | P=32, a tenth of bits flipped |
+|---|---|---|---|---|---|
+| distilled fly (42,000 strengths) | 0.75 | 0.79 | 0.75 | 0.66 | 0.65 |
+| linear, 1 step (25) | 0.58 | 0.54 | 0.62 | 0.59 | 0.55 |
+| two-layer, 1 step (6,657) | 0.83 | 0.62 | 0.92 | 0.75 | 0.68 |
+| transformer, 1 step (18,017) | 0.50 | 0.54 | 0.52 | 0.50 | 0.50 |
+| linear, 10 steps | 0.83 | 0.79 | 0.75 | 0.69 | 0.67 |
+| two-layer, 10 steps | 0.83 | 0.75 | 0.77 | 0.65 | 0.55 |
+| transformer, 10 steps | 0.50 | 0.50 | 0.50 | 0.50 | 0.50 |
+
+At P=8, after half the outcomes are reversed and that half seen once more: the fly answers the
+reversed half 0.92 and the other 0.75 (the two-layer network at one step 0.33 and 0.92, at ten
+0.67 and 0.83; the transformer 0.42 and 0.67). After a second block of 8 the fly keeps 0.54 of
+the first (the two-layer network 0.71 at one step). Offline, the two-layer network needs 4-6
+passes over the block of 32 to answer every pattern, the transformer 58-121, the linear unit
+never (24 dimensions). What the fly's rule is: one pairing writes a full-strength memory and
+one reverses it (a trial's dopamine depresses the active units' strengths in seconds), and
+the same dopamine restores the strengths of units not active (Berry 2018), so every new
+outcome erases a share of every earlier memory of the same sign: a recency-weighted store
+whose capacity under a stream is a handful of patterns, which is what its rows measure (a
+single conditioning, a reversal, an extinction), not a classifier. Its generalization to noisy
+copies tracks its memory (the sparse code's overlap), where the gradient learners lose more.
 
 ## Vision and escape
 
