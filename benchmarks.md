@@ -52,3 +52,17 @@ What did not pay at 256 bytes: chunks of 64 or 128 (30.8 and 23.3 ms: more, smal
 the chunk's explicit inverse (23.2 ms at one chunk); CUDA graphs (`reduce-overhead`) overwrite
 the carried state between chunks. The eager step is GPU-bound: the T x T x N products, the
 triangular solve and its backward (2.3 ms), and dense (B, T, N) gradient accumulation lead.
+
+Step time against width (4 layers, 64 x 256 bytes, eager; the text Lobe with its slow code 4d
+wide and d/4 active against a transformer with heads of 64):
+
+| d (parameters) | transformer fp32 / bf16 | Lobe fp32 / bf16 | ratio fp32 / bf16 |
+|---|---|---|---|
+| 128 (0.9M) | 9.0 / 10.6 ms | 17.4 / 21.2 ms | 1.93 / 2.00 |
+| 256 (3M) | 17.2 / 11.6 | 24.6 / 24.4 | 1.43 / 2.10 |
+| 512 (11-13M) | 47.9 / 28.7 | 55.0 / 50.6 | 1.15 / 1.76 |
+| 1,024 (44-51M) | 143.5 / 88.6 | 148.5 / 126.1 | 1.03 / 1.42 |
+
+The compartments' overhead amortizes with width; in bf16 the Lobe's fp32 selection and dense
+4d-wide code tensor stay behind. Recall at 256 pairs (length 768): the Lobe 162 s (N_f 256) and
+284 s (N_f 1,024) for 3,000 steps at d 64.
