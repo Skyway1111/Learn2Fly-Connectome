@@ -34,6 +34,7 @@ One enwik8 training step, 64 x 256 bytes, d 128, 4 layers, carried state, 2026-1
 |---|---|---|
 | Lobe, predict only | 17.9 ms | 14.0 ms (2.4 s warm-up; 38 s cold) |
 | Lobe, two codes, N_f 256 | 20.2 ms | 12.3 ms |
+| Lobe, text layer (two codes, 8 active fast units, no rings) | 17.7 ms | 11.5 ms |
 | Lobe, predict and recall | 33.3 ms | |
 | transformer | 10.0 ms | 7.5 ms |
 | bf16 autocast (`--amp`): Lobe, two codes, transformer | 20.8, 23.8, 10.8 ms (slower at d 128) | |

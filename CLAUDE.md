@@ -11,6 +11,10 @@ build order: [design.md](design.md).
   `--full` before calling a change done. Report results as observation
   (the paper's) or model value, with the source.
 - A finding goes in findings.md, replacing what it supersedes. History lives in git.
+- Every part, width and number is on trial for size and speed: before a choice is kept, ask why
+  it cannot be smaller or faster (a width halved, a precision lowered, a part removed, a step
+  fused) and run the cheapest test that answers. A choice not yet tried stays listed as untried
+  where it is documented (for the Lobe, design.md's trials).
 - Ad hoc scripts go outside the repository.
 
 ## Graph invariants
