@@ -277,7 +277,7 @@ recency-weighted store whose capacity under a stream is a handful of patterns, w
 rows measure (a single conditioning, a reversal, an extinction), not a classifier. Its
 noisy-copy accuracy tracks its memory (0.03 lost at P=32, as the gradient learners lose 0.02 to
 0.05). A nearest-neighbour memory answers this task's rows near 1.00, so the task shows one-shot
-memory, not learning; [design.md](design.md) checks the successor proposals on harder streams.
+memory, not learning; its successor, the Lobe, is in [design.md](design.md).
 
 ## Vision and escape
 
