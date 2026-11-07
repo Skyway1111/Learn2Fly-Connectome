@@ -2,8 +2,8 @@
 
 Goal, state and the run loop: [README.md](README.md). Where things live and the model's
 equations: [architecture.md](architecture.md). What matches the data: [findings.md](findings.md).
-Speed: [benchmarks.md](benchmarks.md). The general learner after `learning/general.py` and its
-build order: [design.md](design.md).
+Speed: [benchmarks.md](benchmarks.md). The Lobe, the general learner after `learning/general.py`,
+is its own repository: [Lobe](https://github.com/Skyway1111/Lobe) (`../Lobe`).
 
 ## Working rules
 
@@ -14,7 +14,7 @@ build order: [design.md](design.md).
 - Every part, width and number is on trial for size and speed: before a choice is kept, ask why
   it cannot be smaller or faster (a width halved, a precision lowered, a part removed, a step
   fused) and run the cheapest test that answers. A choice not yet tried stays listed as untried
-  where it is documented (for the Lobe, design.md's trials).
+  where it is documented.
 - Ad hoc scripts go outside the repository.
 
 ## Graph invariants
