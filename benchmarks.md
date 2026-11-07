@@ -36,6 +36,7 @@ One enwik8 training step, 64 x 256 bytes, d 128, 4 layers, carried state, 2026-1
 | Lobe, two codes, N_f 256 | 20.2 ms | 12.3 ms |
 | Lobe, predict and recall | 33.3 ms | |
 | transformer | 10.0 ms | 7.5 ms |
+| bf16 autocast (`--amp`): Lobe, two codes, transformer | 20.8, 23.8, 10.8 ms (slower at d 128) | |
 | top k 32 of 512 over 64 x 256 rows | 0.115 ms (Triton bisection) | `torch.topk` 0.465 ms |
 | Lobe, predict, 8 quaternion rings added | 22.2 ms | |
 | quaternion prefix product, 64 x 256 x 8, forward and backward | 0.36 ms (Triton scan, closed-form gradient) | 13.65 ms as torch doubling steps |
