@@ -91,3 +91,6 @@ moves a spike.
   array in place leaves the device copy stale. Build a new array.
 - A censored run hit a cap; it is not a firing rate. Ignition is `matched.ignited`'s 10 Hz bound.
 - Select cells by synaptic partner, not soma side (MBON05's soma is opposite its dendrites).
+- A process pool's workers outlive a killed parent on Windows; run pools under `core.limited`,
+  whose job object ends them together. A CUDA process commits about 3.3 GB of host memory and GPU
+  allocations count against a job's commit: budget about 3.5 GB a worker under its `--ram-gb`.
