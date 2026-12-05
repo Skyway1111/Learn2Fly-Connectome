@@ -1,21 +1,18 @@
-"""Run a Python command inside Windows memory limits, with a system-RAM reserve."""
+"""Run a Python command inside memory limits, with a system-RAM reserve."""
 
 from __future__ import annotations
 
 import argparse
 import math
 import os
+import signal
 import subprocess
 import sys
+import time
 
 
 def run(args, *, ram_gb=8., reserve_gb=8., vram_gb=10., workers=2):
     import psutil
-    import win32api
-    import win32con
-    import win32event
-    import win32job
-    import win32process
 
     if (not all(math.isfinite(v) for v in (ram_gb, reserve_gb, vram_gb))
             or ram_gb <= 0 or reserve_gb < 0 or vram_gb <= 0 or workers < 1 or not args):
@@ -25,14 +22,47 @@ def run(args, *, ram_gb=8., reserve_gb=8., vram_gb=10., workers=2):
     if limit <= 0:
         print(f"Not started: keeping {reserve_gb:g} GiB of system RAM available.", file=sys.stderr)
         return 75
+    env = os.environ | {"L2F_WORKERS": str(workers), "L2F_VRAM_GB": str(vram_gb),
+                        "OMP_NUM_THREADS": "2", "MKL_NUM_THREADS": "2"}
+    if sys.platform != "win32":
+        proc = subprocess.Popen([sys.executable, *args], env=env, start_new_session=True)
+        print(f"Limits: {limit/(1 << 30):g} GiB RSS, {reserve_gb:g} GiB RAM reserve, "
+              f"{vram_gb:g} GiB GPU allocator, {workers} CPU workers.", file=sys.stderr, flush=True)
+        peak = 0
+        try:
+            while proc.poll() is None:
+                try:
+                    p = psutil.Process(proc.pid)
+                    rss = p.memory_info().rss + sum(
+                        c.memory_info().rss for c in p.children(recursive=True)
+                    )
+                    peak = max(peak, rss)
+                    if rss > limit or psutil.virtual_memory().available < reserve_gb * (1 << 30):
+                        print("Stopped: memory limit reached.", file=sys.stderr, flush=True)
+                        os.killpg(proc.pid, signal.SIGTERM)
+                        proc.wait(timeout=5)
+                        return 75
+                except psutil.NoSuchProcess:
+                    break
+                time.sleep(0.5)
+            print(f"Peak RSS: {peak / (1 << 30):.3f} GiB.", file=sys.stderr)
+            return proc.returncode
+        finally:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+
+    import win32api
+    import win32con
+    import win32event
+    import win32job
+    import win32process
+
     job = win32job.CreateJobObject(None, "")
     limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
     limits["BasicLimitInformation"]["LimitFlags"] = (
         win32job.JOB_OBJECT_LIMIT_JOB_MEMORY | win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
     limits["JobMemoryLimit"] = limit
     win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
-    env = os.environ | {"L2F_WORKERS": str(workers), "L2F_VRAM_GB": str(vram_gb),
-                        "OMP_NUM_THREADS": "2", "MKL_NUM_THREADS": "2"}
     startup = win32process.STARTUPINFO()
     startup.dwFlags = win32con.STARTF_USESTDHANDLES
     startup.hStdInput = win32api.GetStdHandle(win32api.STD_INPUT_HANDLE)

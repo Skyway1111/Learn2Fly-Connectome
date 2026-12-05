@@ -192,7 +192,7 @@ EARLY_MS = (100.0, 200.0)
 def odour_peaks(c: connectome.Connectome, s: lif.Spikes) -> dict[str, float]:
     """Per Bhandawat glomerulus, its PNs' rate over the early epoch after odour onset."""
     a, z = (operating.ODOUR_MS[0] + t for t in EARLY_MS)
-    return {g: s.rate(c.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"]), a, z) for g in ODOUR_TARGETS}
+    return {g: s.rate(c.select([f"{g}_adPN", f"{g}_lPN"]), a, z) for g in ODOUR_TARGETS}
 
 
 _relays: dict[int, dict[str, np.ndarray]] = {}  # graph identity -> RELAYS selectors, built once

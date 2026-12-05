@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
-import re
 import functools
 import gc
 import json
+import re
 import time
 import weakref
+
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
@@ -795,7 +796,7 @@ def matched_rows(g: connectome.Connectome, runs: list[lif.Spikes]) -> list[tuple
     pn = _psth()[lambda d: (d.cell == "PN") & (d.t_s >= reflexes.EARLY_MS[0] / 1000) & (d.t_s < reflexes.EARLY_MS[1] / 1000)]
     rows = []
     for glom, d in pn.groupby("glomerulus"):
-        cells = g.select([f"{glom}_adPN", f"{glom}_lPN", f"{glom}_vPN"])
+        cells = g.select([f"{glom}_adPN", f"{glom}_lPN"])  # excitatory GH146+ uPNs (excludes GABAergic vPN)
         if not cells.size:
             continue
         mean, band = d.hz.mean(), max(2 * ((d.sem_hi - d.sem_lo) / 2).mean(), 10.0)

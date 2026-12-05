@@ -213,7 +213,7 @@ receptors = solver.receptors  # the sugar and water cells among LB3 under model.
 def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple = (), water: tuple = ()) -> tuple[tuple, list[tuple[float, float]]]:
     """Three sugar presentations, each touching the bristles at `touch` and wetting the water cells
     at `water` (cells, Hz), the extra stimuli on throughout, and the read windows."""
-    stim, wins = list(extra), []
+    stim, wins = [], []
     for k in range(3):
         a = 200.0 + k * (PRESENT_MS + GAP_MS)
         stim.append(lif.Stimulus(sugar, hz, a, a + PRESENT_MS))
@@ -221,6 +221,7 @@ def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple 
             if cells_hz and cells_hz[1] > 0 and cells_hz[0].size:
                 stim.append(lif.Stimulus(cells_hz[0], cells_hz[1], a, a + PRESENT_MS))
         wins.append((a + 50.0, a + PRESENT_MS))
+    stim.extend(extra)  # after the sugar/touch/water stimuli so paired branches share their Poisson streams
     return tuple(stim), wins
 
 

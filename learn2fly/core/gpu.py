@@ -8,8 +8,10 @@ import functools
 import hashlib
 import importlib.util
 import os
+import shutil
 import struct
 import subprocess
+import sys
 import weakref
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -27,12 +29,19 @@ if TYPE_CHECKING:
     from learn2fly.core.connectome import Connectome
     from learn2fly.core.lif import Job, Run
 
-CUDA = "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8"
+_WIN = sys.platform == "win32"
+_NVCC = shutil.which("nvcc")
+CUDA = (
+    os.environ.get("CUDA_HOME")
+    or ("C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v12.8" if _WIN else (
+        str(Path(_NVCC).resolve().parent.parent) if _NVCC else "/usr/local/cuda"
+    ))
+)
 VCVARS = (
     "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
 )
 SRC = Path(__file__).with_name("cuda")
-FLAGS = (["/O2"], ["-O3", "-fmad=false", "-std=c++17"])  # host, nvcc
+FLAGS = (["/O2"] if _WIN else ["-O3"], ["-O3", "-fmad=false", "-std=c++17"])  # host, nvcc
 MAX_RUNS = 512  # one batch; the state is one object, so a bigger job list is the caller's to chunk
 FIELDS = (
     "r",
@@ -90,7 +99,8 @@ CAP_OUT = (
 @functools.cache
 def available() -> bool:
     """Whether this machine can launch the kernel; asked once per launch, so answered once."""
-    ready = torch.cuda.is_available() and (Path(CUDA) / "bin" / "nvcc.exe").exists()
+    nvcc = "nvcc.exe" if _WIN else "nvcc"
+    ready = torch.cuda.is_available() and (Path(CUDA) / "bin" / nvcc).exists()
     if ready and "L2F_VRAM_GB" in os.environ:
         free, total = torch.cuda.mem_get_info()
         limit = min(float(os.environ["L2F_VRAM_GB"]) * (1 << 30), free - (2 << 30))
@@ -104,7 +114,7 @@ _ext = None
 
 
 def build(name: str, sources: Sequence[str]) -> types.ModuleType:
-    """One extension from `sources` under cuda/, built by nvcc 12.8 and MSVC in torch's cache;
+    """One extension from `sources` under cuda/, built by nvcc in torch's cache;
     imported directly while its sources' digest matches the build's stamp."""
     os.environ["CUDA_HOME"] = CUDA
     os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "12.0")
@@ -113,9 +123,10 @@ def build(name: str, sources: Sequence[str]) -> types.ModuleType:
     digest = hashlib.blake2b(repr((sources, FLAGS)).encode()
                              + b"".join(p.read_bytes() for p in sorted(SRC.iterdir()) if p.is_file())).hexdigest()
     out = Path(cpp_extension._get_build_directory(name, False))  # noqa: SLF001
-    stamp, pyd = out / "sources.digest", out / f"{name}.pyd"
-    if pyd.exists() and stamp.exists() and stamp.read_text() == digest:
-        spec = importlib.util.spec_from_file_location(name, pyd)
+    ext_suffix = ".pyd" if _WIN else ".so"
+    stamp, lib = out / "sources.digest", out / f"{name}{ext_suffix}"
+    if lib.exists() and stamp.exists() and stamp.read_text() == digest:
+        spec = importlib.util.spec_from_file_location(name, lib)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
@@ -125,7 +136,7 @@ def build(name: str, sources: Sequence[str]) -> types.ModuleType:
 
 
 def _compile(name: str, sources: Sequence[str]) -> types.ModuleType:
-    if "VCToolsInstallDir" not in os.environ:  # import the MSVC environment vcvars64 sets
+    if _WIN and "VCToolsInstallDir" not in os.environ:  # import the MSVC environment vcvars64 sets
         out = subprocess.run(  # noqa: S603 - our own vcvars path, no user input
             f'cmd /c "call "{VCVARS}" >nul && set"',
             capture_output=True,

@@ -426,8 +426,10 @@ def adapted(c: connectome.Connectome, p: lif.Params, a: float, cells: np.ndarray
 
 
 def axonal(c: connectome.Connectome, signs: str) -> connectome.Connectome:
-    """`c` with each contact onto a PN scaled by its antennal-lobe share, inhibitory ones alone
-    ("inh") or every one ("both"); a declared approximation, not a compartment model."""
+    """`c` with axonal-compartment inputs attenuated to dendritic counts and weights: each contact
+    onto an ALPN scaled by its antennal-lobe share (and its `in_synapses` set to AL dendritic
+    inputs), and FB tangential (`FB\\d*`) inputs onto `PFN*` axon terminals zeroed and removed from
+    PFN `in_synapses`; a declared point-neuron approximation, not a multi-compartment model."""
     from learn2fly.build import build_pn_roi  # noqa: PLC0415 - read only by this option
 
     roi = pd.read_parquet(build_pn_roi.OUT)
@@ -437,7 +439,18 @@ def axonal(c: connectome.Connectome, signs: str) -> connectome.Connectome:
     share = (by.al / by.n).reindex(pd.MultiIndex.from_arrays([c.pre.astype(np.int64), c.post.astype(np.int64)])).to_numpy()
     scaled = ~np.isnan(share) & ((c.weight < 0) if signs == "inh" else True)
     weight = np.where(scaled, c.weight * np.nan_to_num(share, nan=1.0), c.weight).astype(np.float32)
-    return connectome.Connectome(c.ptr, c.post, weight, c.neurons, c.in_synapses, c.modulatory)
+    in_syn = c.in_synapses.astype(np.float64, copy=True)
+    if signs == "both":
+        alpn = lif.family(c, ("class", "ALPN"))
+        al_in = np.bincount(c.post, weights=np.where(~np.isnan(share), np.abs(weight), 0.0), minlength=c.n)
+        in_syn[alpn] = np.maximum(al_in[alpn], 1.0)
+        types = c.neurons.type.fillna("").astype(str)
+        fb_to_pfn = types.str.match(r"^FB\d").to_numpy()[c.pre] & types.str.startswith("PFN").to_numpy()[c.post]
+        fb_in = np.bincount(c.post[fb_to_pfn], weights=np.abs(weight[fb_to_pfn]), minlength=c.n)
+        is_pfn = types.str.startswith("PFN").to_numpy()
+        in_syn[is_pfn] = np.maximum(in_syn[is_pfn] - fb_in[is_pfn], 1.0)
+        weight = np.where(fb_to_pfn, np.float32(0.0), weight)
+    return connectome.Connectome(c.ptr, c.post, weight, c.neurons, in_syn.astype(c.in_synapses.dtype), c.modulatory)
 
 
 def premotor_core(g: connectome.Connectome) -> np.ndarray:

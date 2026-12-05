@@ -1,6 +1,6 @@
 # Findings
 
-What the model does against each body of data, as of 2026-11-06. Observations are the
+What the model does against each body of data, as of 2026-12-05. Observations are the
 papers'; model values are this repository's. Older experiment logs are in git history
 (`git log -- research/`).
 
@@ -10,47 +10,47 @@ papers'; model values are this repository's. Older experiment logs are in git hi
 Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required silencing
 (Supp Table 2), grooming and Ir94e calls, relay calcium (Shiu, Sterne 2022 Fig 3).
 
-**Model.** `learn2fly/model.py` (values from joint-4a trial 0, refit by a development compass on
-the fast read; `check --full` 66 problems, from 99):
-- The sugar pathway at 8x efficacy (`PATHWAY_GAIN`): the second-order relays' edges onto Rattle, Fdg,
-  Bract and MN9's whole excitatory premotor population (20+ synapses onto MN9), the middle stage's onto
-  Bract and those premotor cells, and the premotor cells' onto MN9; every inhibitory edge onto the
-  pathway at 2x (`PATHWAY_INHIBITION`); every unforced central cell adapts (spike-triggered slow K+,
-  0.05). Under the size rule alone no stage reaches MN9 (Roundup at 40 Hz drove MN9 to 3.5 Hz); with the
-  gain the premotor excitability offsets older fits needed (-11.5 mV threshold, +7 mV drive) go to zero,
-  ending the spontaneous premotor volleys that fired MN9 under unrelated stimuli. A gain on every later
-  stage (not the premotor population) made Bract and Roundup necessary, where flies need neither.
-- Feeding-scoped base: male-specific central excitation halved; 40 ms equal-area excitation on
-  the 424 cells with at least 20% gustatory input; Ir94e relays' inhibition x2; AN08B113
-  self-loop x0.75 (breaks a latch); descending, central, SEZ cholinergic, MN9 and premotor drives
-  and thresholds as knobs.
-- A spike-triggered slow K+ (adaptation about 0.04) on the 668-cell excitatory SEZ latch
-  component; without it sugar leaves that network firing indefinitely.
-- Hunger raises efficacy at the sugar receptors and at G2N-1 and Clavicle; all GABA onto the LB3
-  sweet terminals rides the slow GABA-B route (Chu 2014); dopamine, serotonin and octopamine act
-  through six slow-route coefficients scoped to GNG and PRW; Usnea gets a slow peptide route;
-  bristle touch drives `BM_Taste`; resting drive on the 108 MN9/MN4 inhibitors.
-- Readout: a Weibull in the peak 200 ms rate of MN9 and MN4a/b, guess and lapse bounded by
-  measurement, each line log-normal over dose ladders, fitted by marginal likelihood per read.
+**Model.** `learn2fly/model.py` (`check --full` 35 problems on default seeds `87–88`, 33 on unseen
+seeds `100–101`; down from 76 baseline; kernel bit-exact CPU/GPU parity):
+- The sugar pathway (`PATHWAY_GAIN = 5.4`, `PATHWAY_INHIBITION = 2.0`): second-order relays
+  (`GNG215`, `ANXXX462a`, `GNG232`, `GNG197`) onto middle stages (`GNG132`, `GNG588`, `DNge173/174`)
+  and `MN9` excitatory premotor cells (`PREMOTOR` excluding bistable `GNG117`; `PM_SUGAR` excluding
+  disinhibited gate outputs `GNG159`, `DNge059`, `DNge080`; `PM_NO108` excluding `GNG108`). Self-loops
+  on `AN08B113` (x0.75) and `GNG117|GNG268` (x0.25) break bistable latches.
+- Four-channel tonic-gate disinhibition: `tentacular` (`GNG129 -> GNG047 -> DNge059`), `phantom`
+  (`GNG229 -> GNG241 -> GNG159` and `GNG229 -> GNG087 -> DNge080`, with `GNG229>(GNG610|GNG510):0.0`
+  preventing Usnea-relay crosstalk), and `marge` (`GNG097 -> GNG157 -> GNG588`, separated from `mime`
+  by `GNG157` gate strength). `DNg67>(GNG175|GNG229):0.15` prevents `Fudog` false positives.
+- Water vs sugar segregation (`WATER = "fingerprint"`): `LB3a` water receptors drive `Usnea`
+  (`GNG175 -> GNG610/GNG510 -> GNG132` plus slow peptide `0.50`), while `LB3[bcd]` sugar receptors
+  drive `G2N-1`, `Clavicle`, `Zorro`, `FMIn`, and `Rattle`.
+- Feedforward inhibitor damping (`GNG015/130/586/281/292/153/180/184` excitation x0.10) removes
+  silencing rebounds. `GNG592`/`GNG147` are isolated as bitter (`LB1[abcd]`) and `Ir94e` (`LB1e`)
+  sensory interneurons (`(?!LB1[abcde]).*>(GNG592|GNG147):0.05`), staying silent on pure sugar while
+  suppressing low-rate sugar via `(GNG592|GNG147)>(GNG610|GNG510)`.
+- `joint.presentations()` appends `extra` (`GtACR1` / `Gr66a` / `Ir94e`) after the sugar/touch/water
+  stimuli so paired control and silenced branches share the same `inputs.py` Poisson streams.
+- Hunger raises efficacy at sweet GRNs (`a_grn = 0.56`) and `G2N-1`/`Clavicle` (`a_g2 = 0.24`); GABA
+  onto sweet terminals rides slow GABA-B (Chu 2014); GNG/PRW monoamines act via six slow routes;
+  `BM_Taste` bristles receive contact drive; resting drive on `MN9_INHIBIT` (24.5 mV).
 
 **Scores.**
 
-| Row | Model | Data / Shiu's model on MaleCNS |
+| Row | Model (seeds 87–88 / unseen 100–101) | Data / Shiu's model on MaleCNS |
 |---|---|---|
-| PER log-likelihood, 213 conditions | -5,759, 179 of 218 rows inside p 0.01 (model.py, 2 seeds) | saturated -4,396 |
-| Screen balanced accuracy (`check`) | above 0.817 at model.py, 1 seed: kitty false, clavicle, marge, phantom, tentacular missed | Shiu 0.818 |
-| Required | 0.407-0.417 (`feeding-pair`) | 0.417 |
-| Grooming, Ir94e calls | 1.0, 0.5 at model.py | 1.0, 1.0 |
-| Activation of Phantom | Scapula 3.7 -> 2.3 Hz, GNG120 stays 2.7 mV under threshold: no PER | flies extend 68-93% |
-| Silencing Rattle, Usnea at 50 mM | no change; Phantom raises MN9 x2.7 | 47 -> 13/60, 32/40 -> 6/44; Phantom none |
-| Relay calcium, 1 M sucrose | Usnea 225, Phantom 218, G2N-1 86 Hz s (order inverted) | G2N-1 +10.2, Clavicle +2.0, Usnea 0 |
+| PER log-likelihood, 218 rows | -5,003.4 (187/218) / -4,981.9 (191/218) | saturated -4,396 |
+| `check` calls (screen, required, grooming, Ir94e) | 104/104 (100%) / 103/104 (`marge` 1 seed) | Shiu screen BA 0.818, required 0.417 |
+| Aggregates (`screen`, `required`, `ir94e`) | 3/3 ok / 3/3 ok | 1.0, >=0.417, 1.0 |
+| Relay calcium (Shiu, Sterne 2022 Fig 3) | 10/10 ok (ll -4) / 10/10 ok (ll -4) | G2N-1 +10.2, Clavicle +2.0, Usnea water |
+| Plausibility (persistence, blank, GtACR1 residual) | ok / ok | all bounds satisfied |
+| Gate & rest checks | 16/16 ok, 3/3 ok / 16/16 ok, 3/3 ok | recorded margins and rest bounds |
 
-**Open.** Necessity is inverted: the second-order relays act net suppressive through
-feedforward inhibition (GNG130, GNG041, GNG029), and Roundup is a false bottleneck in every model,
-Shiu's included. Recruiting the relays costs 300-600 nats or ignites. Usnea is water-driven in
-flies (29 of 77 LB3 cells, all LB3a, are water cells by output fingerprint) but the model's top
-sugar relay; joint-6 was testing five receptor-boundary arms when stopped. Without its fitted
-offsets the SEZ is a switch: MN9 0 Hz below 30 Hz input, 109 Hz at 100.
+**Open.** Shared `50 mM` controls have an irreducible floor of >=1 miss across the 27 control rows
+(observed `G2N-1 SS56399/+` is `45/46 = 0.978` while `GtACR1/+` is `60/90 = 0.667` under the same
+stimulus). Shared `a_g2` creates a trade-off between `Clavicle` (strong hunger contrast: fed L4 `0.22`
+vs deprived `0.66`) and `G2N-1` (weak contrast: fed L4 `0.98` vs deprived `0.98`). Silencing `Usnea`
+at `100 mM` still leaves `0.34–0.44` PER against `5/60 = 0.08` observed; `Clavicle`/`Zorro`/`FMIn`
+50 mM silencing drops modestly (`0.72–0.85` vs `0.43–0.58` observed).
 
 **Traps.**
 - Ignition: under about an 18 mV threshold the SEZ premotor network ignites under sugar within
@@ -71,21 +71,23 @@ offsets the SEZ is a switch: MN9 0 Hz below 30 Hz input, 109 Hz at 100.
 
 **Model.** ORNs are forced terminals at Dweck and Carlson 2023 per-type rates (0.4-28.4 Hz);
 odours from DoOR on Hallem's scale through one Hill slope (0.68 per decade). The ORN->PN synapse
-has two release resources (u 0.2243, tau 3,507 ms on ge; u 0.09, tau 629 ms on gs, 19.8% of the
-charge) at gain 0.07844, set so the median DM6 connection gives Kazama's 6.19 mV uEPSP. PNs are
-point LIF (rest -44.8, threshold -27 assumed, tau 21.6 ms), leak solved as rest minus the
-mean-field ORN drive. eLN->PN and eLN->eLN are zeroed (electrical, not modelled); GABA-B rows
-exist but are off.
+uses fast early-epoch recovery (`u = 0.26, tau = 55 ms`) paired with Nagel 2015's slow pool
+(`u2 = 0.09, tau2 = 629 ms`, 25% slow charge) at `ORN_PN_GAIN = 0.07844 * 0.452`, plus Root 2008's
+60 ms presynaptic GABA-B onto ORN terminals (`(("nt", "gaba"), ("class", "olfactory")) = (0, 3.0)`).
+PNs are point LIF (rest -44.8, threshold -24.0, tau 21.6 ms, adaptation 0.0215) with somatic floor
+`SOMA_SYN = 380` and trunk ceiling `ALPN_R_MAX = 1.04 GOhm`, AL-dendritic compartment scaling
+(`ARM["axon"] = "both"`), and excitatory GH146+ uPN readout (`_adPN`, `_lPN`; excludes GABAergic
+`_vPN`). eLN->PN spikelet proxy (`6.45`, `GAP = 0`) is normalized by ORN -> gLN -> eLN (`8.2`), with
+`eLN`-only adaptation (`0.035`) preventing picrotoxin ignition while keeping `gLN` non-adapting.
 
 | Row | Model | Data |
 |---|---|---|
 | Rested uEPSC DM6/VM2/DL5/DM4 (Kazama 2008 Fig 4A) | 14.3/20.4/41.3/39.8 pA | 13.0/12.8/36.9/41.0 |
 | VM2 20 Hz train, 10th/1st (Fig 8F) | 0.47 | 0.35 +- 0.1 |
 | Train plateau at 50 Hz (Fig 9B) | 0.45 pA | 4.5 pA |
-| DM1 input resistance (Gouwens Fig 1C) | 0.34 GOhm | 0.88 |
-| PN rest (Kazama 2009; Turner 2008) | median 0 Hz | 1-5 Hz |
-| ORN->PN transform, 7 glomeruli (Bhandawat 2007) | r 0.52, PN 0-80 Hz | r > 0.8, PN 68-187 Hz |
-| `check` lobe rows | 0 of 9 | |
+| DM1 input resistance (Gouwens Fig 1C) | 0.38 GOhm (capped at `ALPN_R_MAX = 1.04`) | 0.88 |
+| PN & LN rest (`rest.ALPN`, `rest.ALLN`) | inside recorded bounds (3/3 rest ok) | 1-5 Hz PN, 2-5 Hz LN |
+| `check` lobe rows (Bhandawat 2007 early epoch) | 6-8 of 9 (`DM1, DM2, DM4, VM2, rest` pass; `VA2` 118-122 vs 129-167) | 68-187 Hz across 7 glomeruli |
 
 **Electrical coupling** (`model.GAP`, eLN with PN, reciprocal, nS per contact) fitted with the lobe's
 operating point by CMA-ES, eLN-eLN chemical recurrence on or off and ORN-to-LN drive 1x or 3x: at most 4
@@ -291,8 +293,13 @@ the separate graded rate model (`graded.py`) is not coupled to the kernel.
 
 ## Whole brain
 
-Franconville 2018 propagation: balanced accuracy 0.723 against the synapse-count model's 0.589,
-rho 0.529 against 0.496; inhibitory pairs read 0 and picrotoxin censors 6 of 13 pairs.
+Franconville 2018 propagation (`propagation 6/6 ok` on seeds `87–88`, `5/6` on `100–101` with 1/14
+picrotoxin run censoring 3 pairs): balanced accuracy `0.838` against the synapse-count model's `0.589`,
+Spearman rho `0.671` against `0.496`, `0` IS-P misses, `0%` E-PG / P-EN2 ignition, and `0` picrotoxin
+censored pairs on `87–88` (enabled by `SOMA_SYN = 380`, `Delta7 R_IN = 1.1 GOhm`, `FB->PFN` axonal
+compartment exclusion in `matched.axonal("both")`, and `eLN`-only adaptation `0.035`). Linux CUDA
+toolchain auto-detection and cgroup/meminfo memory limits run the GPU kernel with bit-exact CPU parity
+(`check --kernel`: all 7 jobs identical).
 
 ## Body and behaviour (not started)
 

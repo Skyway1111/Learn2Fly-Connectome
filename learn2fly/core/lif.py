@@ -30,10 +30,10 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 # The model's tables live in learn2fly/model.py; lif reads them under the same names.
 from learn2fly import model as _model  # noqa: E402
 from learn2fly.model import (  # noqa: E402, F401 - re-exported: the kernels and experiments read lif.X
-    _KC, BASELINE_MS, DEPRESSION, E_E, E_I, E_I_FAMILY, E_K, ELN, FAMILIES, G_SYN, GABA_B, GAP,
-    GABA_B_ROUTES, GRADED, GS, IN_VIVO, JUNCTION_MV, NETWORK_GAIN, ORN_PN_GAIN, ORN_SLOW_CHARGE,
-    ORN_SYNAPSE, PRE_HALF, PRESYNAPTIC, R_IN, R_X_N, ROUTES, SPONTANEOUS, TAU_GB, TAU_GS, TAU_I,
-    TAU_S, THRESHOLD_ABOVE_REST, V_GRADED,
+    _KC, ALPN_R_MAX, BASELINE_MS, DEPRESSION, E_E, E_I, E_I_FAMILY, E_K, ELN, FAMILIES, G_SYN,
+    GABA_B, GABA_B_ROUTES, GAP, GRADED, GS, IN_VIVO, JUNCTION_MV, NETWORK_GAIN, ORN_PN_GAIN,
+    ORN_SLOW_CHARGE, ORN_SYNAPSE, PRE_HALF, PRESYNAPTIC, R_IN, R_X_N, ROUTES, SOMA_SYN,
+    SPONTANEOUS, TAU_GB, TAU_GS, TAU_I, TAU_S, THRESHOLD_ABOVE_REST, V_GRADED,
 )
 
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m
@@ -303,13 +303,16 @@ def steady_release(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
 
 
 def resistance(c: Connectome) -> np.ndarray:
-    """Input resistance in GOhm per neuron: R_IN's recording for its families, else R_X_N / N;
-    a graph carrying its own rule table (`rules`) reads its own."""
+    """Input resistance in GOhm per neuron: R_IN's recording for its families, else
+    R_X_N / (N + SOMA_SYN), with uniglomerular ALPNs capped at ALPN_R_MAX; a graph carrying its
+    own rule table (`rules`) reads its own."""
     if hasattr(c, "rule_values"):
         return rules(c, None)["r"]
     out = by_family(c, {key: mohm / 1000 for key, mohm in R_IN.values()}, np.nan)
     rule = np.isnan(out)
-    out[rule] = R_X_N / np.maximum(c.in_synapses[rule], 1.0)  # a cell without inputs never matters
+    out[rule] = R_X_N / (np.maximum(c.in_synapses[rule], 1.0) + SOMA_SYN)
+    alpn = family(c, ("class", "ALPN")) & rule
+    out[alpn] = np.minimum(out[alpn], ALPN_R_MAX)
     return out
 
 

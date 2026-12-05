@@ -503,7 +503,7 @@ def transform(c: connectome.Connectome, p: lif.Params, seeds: int = SEEDS) -> pd
     model_identity.print_identity(sub, p)
     plan, jobs = [], []
     for g in TRANSFORM_GLOMERULI:
-        orn, pn = sub.select([f"ORN_{g}"]), sub.select([f"{g}_adPN", f"{g}_lPN", f"{g}_vPN"])
+        orn, pn = sub.select([f"ORN_{g}"]), sub.select([f"{g}_adPN", f"{g}_lPN"])
         for hz in TRANSFORM_HZ:
             for seed in range(seeds):
                 plan.append((g, hz, seed, pn))
