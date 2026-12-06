@@ -3,14 +3,17 @@
 ```text
 data/ (connectome, digitized recordings)
   -> core/connectome.py        the traced graph as a signed CSR (cached csr-1.npz) + uncalled-NT inference
+  -> core/compartments.py      real 3D EM multi-compartment cable expansion (+4,407 neuropil arbors via GAP)
+  -> core/transcriptomics.py   Davie 2018 + Ozel 2021 scRNA-seq receptor/channel/neuropeptide biophysics
   -> model.py                  every model number and choice: 76/76 mechanisms, tables, graph edits, knobs
   -> core/lif.py               per-cell tables, stimuli, calcium/LFP/homeostasis helpers, CPU reference kernel
   -> core/plasticity_engine.py whole-brain vectorized plasticity & memory engine (14 mechanisms, 356k edges)
   -> core/physiology.py        internal states, hormones, circadian clock, sleep, persistence, social, ephaptic
   -> core/session.py           replicate brains carrying state & live plasticity across experiences; forks
   -> core/body.py              closed-loop VNC proprioception, efference copy & motor bridge
+  -> vision/em_optic_lobe.py   live 103k-neuron GPU MaleCNS EM optic lobe (R1-R8 -> L/Mi/Tm/T4/T5 -> HS/VS/TuBu)
   -> vision/retina.py          hemispherical compound-eye renderer + MaleCNS visual transducer
-  -> embodiment/               fast rigid-body arena + behavioral suite; 42-DOF FlyGym / MuJoCo bridge
+  -> embodiment/               arena, CX compass, appetitive foraging, 24h agency, development, 42-DOF FlyGym
   -> core/gpu.py + cuda/       the batched kernel; core/inputs.py draws its input on the device
   -> validation/               the model (solver, joint, matched) and its reads against the papers
   -> check.py                  fast (under 10 s), kernel parity, and full checks against data and physiology
@@ -33,6 +36,10 @@ data/ (connectome, digitized recordings)
 | Internal states, hormones, circadian clock, sleep, social state, ephaptic coupling | `core/physiology.py` (`Physiology`, `PhysiologyState`, `ephaptic_rates`) |
 | Closed-loop proprioception / efference copy / motor readout | `core/body.py` (`BodyBridge`) |
 | Compound-eye vision frontend (`HSE`/`VS`, `LC4`/`LPLC2`, `TuBu`/`ER` -> `EPG`, `graded.py` hook) | `vision/retina.py` (`CompoundEye`, `VisualEncoder`) |
+| Live 103k-neuron GPU EM optic lobe (`R1-R8` photoreceptors -> `T4/T5`/`HS`/`VS`/`TuBu`) | `vision/em_optic_lobe.py` (`EMOpticLobe`) |
+| Real 3D EM multi-compartment cable expansion (`DNa02`, `EPG`, `PEN1`, `ALPN`, `KCg-m`, `MN9`) | `build/build_compartments.py`, `core/compartments.py` (`expand_compartments`) |
+| Davie 2018 + Ozel 2021 scRNA-seq receptor/channel biophysics & wireless neuropeptides | `build/build_transcriptomics.py`, `core/transcriptomics.py` (`TranscriptomicAtlas`) |
+| Developmental self-organization (homeostasis, unsupervised `ER -> EPG`, MuJoCo motor babbling) | `embodiment/development.py` (`grow_homeostasis`, `grow_visual_compass`, `grow_vnc_reflexes`) |
 | Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
 | Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
 | Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |

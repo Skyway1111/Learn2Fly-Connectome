@@ -392,3 +392,43 @@ closed-loop embodiments through `core/body.py`, `core/physiology.py`, `vision/re
     `hunger 0.55 -> 0.00` vs `rewired_s1`: crossed onto patch at `5.0 mm` yet `MN9 20 Hz`, `eaten 0.00`,
     `hunger 0.55 -> 0.92`), and selective sparse MB plasticity (`plast_kc_mbon 0.00032` unfed /
     `0.00837` fed vs catastrophic `0.9075` synaptic runaway across `32,553` edges in the rewired null).
+
+## Biological microcircuit (EM optic lobe, 3D cables, transcriptomics, development)
+
+Four standalone microcircuit modules replace hand-engineered shortcuts with real MaleCNS anatomy,
+gene expression, and developmental self-organization:
+- **Live 103k-Neuron EM Optic Lobe (`vision/em_optic_lobe.py`):** runs all `103,268` MaleCNS optic-lobe
+  neurons (`12,474,698` EM synapses) + `OL -> TuBu01–10` (`156` cells) live on CUDA (`12.4 ms` per
+  `20 ms` step) from `4,107` real `R1–R8` photoreceptors (`98.5%` retinotopy via `rf_x`/`rf_y`), with
+  zero Python HRC math. Reproduces `12/12` ON/OFF polarity (`L1/L2/L3`, `Mi1/Mi4/Tm3/T4a` ON,
+  `Mi9/Tm1/Tm2/Tm9/T5a` OFF), emergent direction selectivity (`T4a` DSI `+0.31/+0.26`, `T4b`
+  `+0.56/+0.39`, `HSE` `+0.56/+1.00`, `HSN` `+0.36/+0.95`, `VS` Up/Down `+1.49 mV`), retinotopic
+  `TuBu` bar shift (`-45° -> -43.3°`, `+45° -> +51.1°`), and closed-loop CW/CCW optomotor turning
+  (`-11.98°` vs `+15.31°`, `DNp15 ±40 Hz`) with Python shortcut vision disabled.
+- **Real 3D EM Multi-Compartment Cable Neurons (`build/build_compartments.py`, `core/compartments.py`):**
+  expands `165,122 -> 169,529` nodes (`+4,407` real 3D EM neuropil compartments across `2,489`
+  multi-arbor neurons and `4,407` ohmic axial `GAP` links, conserving all `124,025,046` contacts to
+  `0.0` diff) directly on the unmodified CUDA kernel (`max|V_cpu - V_gpu| = 0.000e+00 mV` f64 parity;
+  whole-brain rest `0.461 Hz`, `censored=False`). Naturally de-shunts `DNa02@LAL` at 1× raw weights
+  (`0.0 Hz` 1-comp → `25.0 Hz` multi-comp under 100 Hz `PFL3`; cable gradient `LAL +9.29 -> VNC
+  +0.33 mV`) and isolates `PEN1` PB dendrites from EB axons (`3.06×` stronger PB SIZ drive, zero
+  manual EB zeroing).
+- **scRNA-seq Receptor, Ion-Channel & Neuropeptide Atlas (`build/build_transcriptomics.py`,
+  `core/transcriptomics.py`):** parses Davie 2018 (57k whole-brain) + Özel 2021 (adult optic-lobe)
+  across `117` genes × `321` cell types (cross-atlas Pearson `r = 0.945`), mapping `77,518` MaleCNS
+  neurons across `648` specific cell types (`98.7%` with NT-class fallback) and `5,698` wireless
+  neuropeptide-receptor pairs across `14` active peptides. Derives cell-type biophysics (`ga`, `bk`,
+  `ih`, `tau_e/i/gs/gb`, `gain`, `gpcr`) from `12` universal global constants (`+29` GPU families,
+  whole-brain CUDA rest `0.040 Hz`, `censored=False`).
+- **Developmental Self-Organization (`embodiment/development.py`):** grows calibrated microcircuits
+  without hand-stamping (`39.0 s` total on CUDA + MuJoCo, strictly benign protocols):
+  - *Intrinsic homeostasis (`grow_homeostasis`):* self-tunes `EPG`, `Delta7`, `KCg-m`, `ALPN`, `DNa02`,
+    and `vnc_motor` from `9.75 -> 0.97 Hz` mean target error (`rest 0.237 Hz`, `censored=False`).
+  - *Unsupervised `ER_vis -> EPG` visual compass (`grow_visual_compass`):* from uniform juvenile
+    weights (`r = 0.000`, `mean R = 0.143`, `MAE = 55.6°`), anti-Hebbian GABAergic LTD during gentle
+    rotation grows a map with template `r = 0.787`, **`mean R = 0.937`**, **`circ_r = 0.939`**, and
+    **`MAE = 12.5°`** (zero stamped cosine matrix).
+  - *Motor-babbling VNC reflexes (`grow_vnc_reflexes`):* `0.72 s` of gentle spontaneous leg twitches
+    in 3D MuJoCo refines `266,674` real `FeCO -> IN -> MN` synapses, lifting ipsilateral `FeCO_T1L ->
+    LF MN` from `2.06 -> 32.75 Hz` (`41.1×` selectivity), `P9/Bolt -> leg MN` `0.14 -> 2.66 Hz`, and
+    closed-loop MuJoCo `FeCO -> leg MN` gain `0.014 -> 0.567` (`4.90/6` upright contacts).
