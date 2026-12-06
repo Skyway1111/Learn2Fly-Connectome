@@ -111,11 +111,12 @@ class FlyGymConfig:
     """Configuration for a closed-loop NeuroMechFly v2 + MaleCNS simulation."""
 
     mode: ControlMode = "direct_mn"
-    dt_ms: float = 20.0
+    dt_ms: float = 10.0
     kp: float = 50.0
     adhesion_gain: float = 1.0
     spawn_position: tuple[float, float, float] = (0.0, 0.0, 0.8)
     warmup_s: float = 0.05
+    calibrate_vnc: bool = True
     enable_vision: bool = True
     enable_olfaction: bool = True
     enable_physiology: bool = True
@@ -149,6 +150,9 @@ class StepMetrics:
     vision_flow: tuple[float, float]
     vision_loom: float
     odor_lr: tuple[float, float]
+    contacts_per_leg: tuple[bool, ...] = ()
+    leg_femur_pitch: tuple[float, ...] = ()
+    leg_coxa_roll: tuple[float, ...] = ()
 
 
 @dataclass
@@ -244,9 +248,11 @@ class FlyGymBridge:
         from flygym.compose.world import FlatGroundWorld
         from flygym.utils.math import Rotation3D
 
+        self.cfg = FlyGymConfig() if cfg is None else cfg
+        if self.cfg.calibrate_vnc:
+            c = vnc.calibrate_vnc(c, p)
         self.c = c
         self.p = p
-        self.cfg = FlyGymConfig() if cfg is None else cfg
         self.seed = seed
         self._actuator_type = ActuatorType.POSITION
 
@@ -584,11 +590,12 @@ class FlyGymBridge:
         self._prev_targets = targets.copy()
         self._step_count += 1
 
-        # 6. Read updated 3D thorax pose & contacts for telemetry
+        # 6. Read updated 3D thorax pose, leg joint angles, & contacts for telemetry
         body_pos_after = self.sim.get_body_positions(self.fly.name)
         body_rot_after = self.sim.get_body_rotations(self.fly.name)
         thorax_after = body_pos_after[self._thorax_idx]
         found_after, forces_after, *_ = self.sim.get_ground_contact_info(self.fly.name)
+        q_after = self.sim.get_joint_angles(self.fly.name).astype(np.float64) - self.rest_angles
         xy_after = np.array([float(thorax_after[0]), float(thorax_after[1])], np.float64)
         disp = float(np.linalg.norm(xy_after - self._origin_xy))
         yaw = _quat_to_yaw(body_rot_after[self._thorax_idx])
@@ -610,6 +617,9 @@ class FlyGymBridge:
             vision_flow=vis_flow,
             vision_loom=vis_loom,
             odor_lr=odor_lr,
+            contacts_per_leg=tuple(bool(v > 0) for v in found_after),
+            leg_femur_pitch=tuple(float(q_after[i * 7 + 3]) for i in range(len(vnc.LEGS))),
+            leg_coxa_roll=tuple(float(q_after[i * 7 + 2]) for i in range(len(vnc.LEGS))),
         )
 
     def rollout(
@@ -647,6 +657,43 @@ class FlyGymBridge:
                 pass
 
 
+def _forward_walk_stimulus(
+    t_s: float, atlas: vnc.VNCAtlas, dt_ms: float
+) -> tuple[lif.Stimulus, ...]:
+    """Forward walking drive via bilateral `DNp09` (P9) + `BDN1-4`."""
+    del t_s
+    walk_dns = _union(atlas.dns["p9"].all, atlas.dns["bdn_all"].all)
+    return (lif.Stimulus(walk_dns, 180.0, 0.0, dt_ms),)
+
+
+def _steer_stimulus(
+    side: Literal["left", "right"],
+) -> Callable[[float, vnc.VNCAtlas, float], tuple[lif.Stimulus, ...]]:
+    """Forward walking drive paired with unilateral `DNa01`+`DNa02` steering."""
+
+    def _fn(t_s: float, atlas: vnc.VNCAtlas, dt_ms: float) -> tuple[lif.Stimulus, ...]:
+        del t_s
+        walk_dns = _union(atlas.dns["p9"].all, atlas.dns["bdn_all"].all)
+        if side == "left":
+            steer_dns = _union(atlas.dns["dna01"].left, atlas.dns["dna02"].left)
+        else:
+            steer_dns = _union(atlas.dns["dna01"].right, atlas.dns["dna02"].right)
+        return (
+            lif.Stimulus(walk_dns, 170.0, 0.0, dt_ms),
+            lif.Stimulus(steer_dns, 200.0, 0.0, dt_ms),
+        )
+
+    return _fn
+
+
+def _backward_walk_stimulus(
+    t_s: float, atlas: vnc.VNCAtlas, dt_ms: float
+) -> tuple[lif.Stimulus, ...]:
+    """Backward walking drive via bilateral `MDN` (DNp50)."""
+    del t_s
+    return (lif.Stimulus(atlas.dns["mdn"].all, 200.0, 0.0, dt_ms),)
+
+
 def _default_walk_stimulus(
     t_s: float, atlas: vnc.VNCAtlas, dt_ms: float
 ) -> tuple[lif.Stimulus, ...]:
@@ -658,26 +705,37 @@ def _default_walk_stimulus(
     return tuple(stims)
 
 
+def _safe_corr(a: np.ndarray, b: np.ndarray) -> float:
+    if a.size < 3 or a.std() <= 1e-6 or b.std() <= 1e-6:
+        return 0.0
+    return float(np.corrcoef(a, b)[0, 1])
+
+
 def summarize_rollout(mode: str, history: list[StepMetrics]) -> dict[str, float]:
-    """Compute concise summary statistics over a closed-loop rollout."""
+    """Compute concise summary statistics and gait metrics over a closed-loop rollout."""
+    del mode
     start = history[0].thorax_xyz
     end = history[-1].thorax_xyz
     dx = end[0] - start[0]
     dy = end[1] - start[1]
     dz = end[2] - start[2]
-    heading_deg = math.degrees(history[-1].yaw_rad - history[0].yaw_rad)
+    yaws = np.unwrap([m.yaw_rad for m in history])
+    heading_deg = math.degrees(float(yaws[-1] - yaws[0]))
+    dur_s = max(history[-1].t_s - history[0].t_s, 1e-6) if len(history) > 1 else 1e-6
     all_finite = all(
         math.isfinite(x)
         for m in history
         for x in (*m.thorax_xyz, m.yaw_rad, m.displacement_mm, m.mean_contact_force, m.feco_input_hz, m.leg_mn_hz)
     )
-    return {
+    out: dict[str, float] = {
         "steps": float(len(history)),
+        "duration_s": dur_s,
         "finite": 1.0 if all_finite else 0.0,
         "dx_mm": dx,
         "dy_mm": dy,
         "dz_mm": dz,
         "disp_mm": history[-1].displacement_mm,
+        "speed_mm_s": history[-1].displacement_mm / dur_s,
         "heading_deg": heading_deg,
         "mean_contacts": float(np.mean([m.contacts_n for m in history])),
         "mean_force": float(np.mean([m.mean_contact_force for m in history])),
@@ -693,13 +751,39 @@ def summarize_rollout(mode: str, history: list[StepMetrics]) -> dict[str, float]
         ),
     }
 
+    if history[0].contacts_per_leg:
+        plc = np.array([m.contacts_per_leg for m in history], np.int32)
+        duties = plc.mean(axis=0)
+        lifts = (
+            np.sum((plc[:-1] == 1) & (plc[1:] == 0), axis=0)
+            if plc.shape[0] > 1
+            else np.zeros(len(vnc.LEGS), np.int32)
+        )
+        for i, leg in enumerate(vnc.LEGS):
+            out[f"duty_{leg}"] = float(duties[i])
+            out[f"lifts_{leg}"] = float(lifts[i])
+        out["duty_min"] = float(duties.min())
+        out["duty_max"] = float(duties.max())
+
+    if history[0].leg_femur_pitch and history[0].leg_coxa_roll and len(history) >= 3:
+        fp = np.array([m.leg_femur_pitch for m in history], np.float64)
+        cr = np.array([m.leg_coxa_roll for m in history], np.float64)
+        dt_tick = dur_s / max(len(history) - 1, 1)
+        quads = [_safe_corr(fp[:, i], np.gradient(cr[:, i], dt_tick)) for i in range(len(vnc.LEGS))]
+        out["quadrature"] = float(np.mean(quads))
+        out["tripod_lflm"] = _safe_corr(fp[:, 0], fp[:, 1])
+        out["tripod_lfrf"] = _safe_corr(fp[:, 0], fp[:, 3])
+        out["tripod_lfrm"] = _safe_corr(fp[:, 0], fp[:, 4])
+    return out
+
 
 def _print_rollout(mode: str, summary: dict[str, float]) -> None:
     print(f"\n=== FlyGym 3D Closed-Loop Rollout ({mode}) ===")
     print(
         f"  steps={int(summary['steps'])} finite={bool(summary['finite'])} | "
         f"dxyz=({summary['dx_mm']:+.3f}, {summary['dy_mm']:+.3f}, {summary['dz_mm']:+.3f}) mm | "
-        f"disp={summary['disp_mm']:.3f} mm | d_yaw={summary['heading_deg']:+.2f} deg"
+        f"disp={summary['disp_mm']:.3f} mm ({summary['speed_mm_s']:.2f} mm/s) | "
+        f"d_yaw={summary['heading_deg']:+.2f} deg"
     )
     print(
         f"  contacts={summary['mean_contacts']:.2f}/6 | force={summary['mean_force']:.3f} | "
@@ -707,6 +791,16 @@ def _print_rollout(mode: str, summary: dict[str, float]) -> None:
         f"(max {summary['max_leg_mn_hz']:.2f} Hz) | MN9={summary['mean_mn9_hz']:.2f} Hz | "
         f"TTMn_max={summary['max_ttmn_hz']:.1f} Hz"
     )
+    if "duty_LF" in summary:
+        duties = " ".join(f"{leg}:{summary[f'duty_{leg}']:.2f}" for leg in vnc.LEGS)
+        lifts = " ".join(f"{leg}:{int(summary[f'lifts_{leg}'])}" for leg in vnc.LEGS)
+        print(f"  duty=[{duties}] | lifts=[{lifts}]")
+    if "quadrature" in summary:
+        print(
+            f"  quadrature={summary['quadrature']:+.2f} | "
+            f"tripod=(LF-LM:{summary['tripod_lflm']:+.2f}, LF-RF:{summary['tripod_lfrf']:+.2f}, "
+            f"LF-RM:{summary['tripod_lfrm']:+.2f})"
+        )
     print(
         f"  vision_max_flow={summary['max_abs_flow']:.4f} | "
         f"odor_L={summary['mean_odor_l']:.4f} odor_R={summary['mean_odor_r']:.4f}"
@@ -717,15 +811,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Headless FlyGym 2.1 + MaleCNS closed-loop bridge.")
     ap.add_argument(
         "--mode",
-        choices=("both", "direct_mn", "dn_hybrid", "vnc_audit"),
-        default="both",
-        help="Rollout mode (default: run both direct_mn and dn_hybrid).",
+        choices=("suite", "both", "direct_mn", "dn_hybrid", "vnc_audit"),
+        default="suite",
+        help="Rollout mode (default: suite running direct_mn fwd/steerL/steerR/bwd + dn_hybrid).",
     )
-    ap.add_argument("--duration", type=float, default=0.5, help="Simulated rollout duration (s).")
-    ap.add_argument("--dt-ms", type=float, default=20.0, help="Closed-loop brain-body tick (ms).")
+    ap.add_argument("--duration", type=float, default=1.0, help="Forward rollout duration (s).")
+    ap.add_argument("--dt-ms", type=float, default=10.0, help="Closed-loop brain-body tick (ms).")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-vision", action="store_true")
     ap.add_argument("--no-olfaction", action="store_true")
+    ap.add_argument("--uncalibrated", action="store_true", help="Skip VNC circuit calibration.")
     ap.add_argument("--plasticity", action="store_true", help="Attach live WholeBrainPlasticity.")
     ap.add_argument("--save-video", type=str, default=None, help="Optional output mp4 path (off by default).")
     args = ap.parse_args()
@@ -735,11 +830,63 @@ def main() -> int:
 
     c = connectome.infer_uncalled_nt(connectome.load())
     p = lif.Params(gain=lif.NETWORK_GAIN)
+    if not args.uncalibrated:
+        c = vnc.calibrate_vnc(c, p)
 
     if args.mode == "vnc_audit":
         atlas = vnc.VNCAtlas.of(c)
-        audit = vnc.audit_vnc(c, p, seed=args.seed)
+        audit = vnc.audit_vnc(c, p, seed=args.seed, calibrated=not args.uncalibrated)
         vnc._print_report(atlas, audit)
+        return 0
+
+    if args.mode == "suite":
+        steer_dur = min(args.duration, 0.8)
+        bwd_dur = min(args.duration, 0.8)
+        hyb_dur = min(args.duration, 0.6)
+        trials: list[
+            tuple[
+                str,
+                ControlMode,
+                float,
+                Callable[[float, vnc.VNCAtlas, float], Sequence[lif.Stimulus]],
+            ]
+        ] = [
+            ("direct_mn:forward", "direct_mn", args.duration, _forward_walk_stimulus),
+            ("direct_mn:steer_left", "direct_mn", steer_dur, _steer_stimulus("left")),
+            ("direct_mn:steer_right", "direct_mn", steer_dur, _steer_stimulus("right")),
+            ("direct_mn:mdn_backward", "direct_mn", bwd_dur, _backward_walk_stimulus),
+            ("dn_hybrid:baseline", "dn_hybrid", hyb_dur, _default_walk_stimulus),
+        ]
+        summaries: dict[str, dict[str, float]] = {}
+        for label, m, dur, stim_fn in trials:
+            video_path = None
+            if args.save_video:
+                vp = Path(args.save_video)
+                tag = label.replace(":", "_")
+                video_path = str(vp.with_stem(f"{vp.stem}_{tag}"))
+            cfg = FlyGymConfig(
+                mode=m,
+                dt_ms=args.dt_ms,
+                calibrate_vnc=not args.uncalibrated,
+                enable_vision=not args.no_vision,
+                enable_olfaction=not args.no_olfaction,
+                enable_plasticity=args.plasticity,
+                save_video=video_path,
+            )
+            bridge = FlyGymBridge(c, p, cfg=cfg, seed=args.seed)
+            try:
+                history = bridge.rollout(duration_s=dur, stimulus_fn=stim_fn)
+                summaries[label] = summarize_rollout(label, history)
+                _print_rollout(label, summaries[label])
+            finally:
+                bridge.close()
+        yl = summaries["direct_mn:steer_left"]["heading_deg"]
+        yr = summaries["direct_mn:steer_right"]["heading_deg"]
+        print(
+            f"\n=== Loop 1 Steering Separation ===\n"
+            f"  d_yaw_left={yl:+.2f} deg | d_yaw_right={yr:+.2f} deg | "
+            f"separation={yl - yr:+.2f} deg"
+        )
         return 0
 
     modes: tuple[ControlMode, ...] = ("direct_mn", "dn_hybrid") if args.mode == "both" else (args.mode,)
@@ -751,6 +898,7 @@ def main() -> int:
         cfg = FlyGymConfig(
             mode=m,
             dt_ms=args.dt_ms,
+            calibrate_vnc=not args.uncalibrated,
             enable_vision=not args.no_vision,
             enable_olfaction=not args.no_olfaction,
             enable_plasticity=args.plasticity,

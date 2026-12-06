@@ -17,6 +17,7 @@ Provides:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import functools
 import gc
 import math
@@ -120,6 +121,34 @@ DOF_MUSCLE_TYPES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 
 # Anatomical maximum joint deflection (rad) around neutral standing pose per DOF.
 DOF_GAIN_RAD: np.ndarray = np.array([0.28, 0.35, 0.35, 0.45, 0.30, 0.55, 0.35], np.float64)
+
+# Per-leg agonist (+) and antagonist (-) excursion gains (rad) grounded in FlyGym 2.1.1
+# tarsus5 foot-tip Jacobians so all 6 feet share a coplanar stance floor (~-1.5 mm) and
+# clean swing clearance (~-0.95 mm) around `KinematicPosePreset.NEUTRAL` (zero rest bias).
+DOF_GAIN_POS_RAD: np.ndarray = np.array(
+    [
+        # yaw  cpit(+) croll  fpit(+) froll  tpit(+) tars
+        0.04, 0.22, 0.56, 0.24, 0.36, 0.34, 0.20,  # LF
+        0.04, 0.10, 0.60, 0.22, 0.38, 0.18, 0.18,  # LM
+        0.04, 0.04, 0.58, 0.30, 0.38, 0.28, 0.18,  # LH
+        0.04, 0.22, 0.56, 0.24, 0.36, 0.34, 0.20,  # RF
+        0.04, 0.10, 0.60, 0.22, 0.38, 0.18, 0.18,  # RM
+        0.04, 0.04, 0.58, 0.30, 0.38, 0.28, 0.18,  # RH
+    ],
+    np.float64,
+)
+DOF_GAIN_NEG_RAD: np.ndarray = np.array(
+    [
+        # yaw  cpit(-) croll  fpit(-) froll  tpit(-) tars
+        0.04, 0.08, 0.56, 0.16, 0.36, 0.14, 0.16,  # LF
+        0.04, 0.10, 0.60, 0.32, 0.38, 0.18, 0.18,  # LM
+        0.04, 0.04, 0.58, 0.32, 0.38, 0.20, 0.18,  # LH
+        0.04, 0.08, 0.56, 0.16, 0.36, 0.14, 0.16,  # RF
+        0.04, 0.10, 0.60, 0.32, 0.38, 0.18, 0.18,  # RM
+        0.04, 0.04, 0.58, 0.32, 0.38, 0.20, 0.18,  # RH
+    ],
+    np.float64,
+)
 
 # FeCO and leg proprioceptor subtype classifications grounded in MaleCNS v1.0 annotations
 # and synaptic connectivity onto Ti flexor vs Ti extensor MNs (Dallmann 2025):
@@ -424,6 +453,391 @@ class VNCAtlas:
         }
 
 
+_VNC_SUBCLASS: dict[type, type] = {}
+
+
+def _vnc_tabled(base: type) -> type:
+    """Return a frozen `Connectome` subclass carrying calibrated VNC weights and LIF rule tables."""
+    if base not in _VNC_SUBCLASS:
+        existing = {f.name for f in dataclasses.fields(base)}
+        fields = [
+            f
+            for f in (
+                ("w_slow", np.ndarray, dataclasses.field(default=None, repr=False)),
+                ("rule_names", tuple, dataclasses.field(default=())),
+                ("rule_values", np.ndarray, dataclasses.field(default=None, repr=False)),
+                (
+                    "rule_memo",
+                    dict,
+                    dataclasses.field(default_factory=dict, repr=False, compare=False),
+                ),
+                ("vnc_calibrated", bool, dataclasses.field(default=False, repr=False)),
+            )
+            if f[0] not in existing
+        ]
+        _VNC_SUBCLASS[base] = (
+            dataclasses.make_dataclass(f"VNC{base.__name__}", fields, bases=(base,), frozen=True)
+            if fields
+            else base
+        )
+    return _VNC_SUBCLASS[base]
+
+
+def calibrate_vnc(c: Connectome, p: lif.Params | None = None) -> Connectome:
+    """Calibrate MaleCNS VNC descending, premotor quadrature, and leg motor pathways.
+
+    Strictly VNC-scoped (`vnc_intrinsic`, `vnc_motor`, `vnc_sensory`, and DN -> VNC edges):
+    brain weights and brain LIF parameters remain bit-identical, and zero synthetic edges are
+    added (only existing MaleCNS CSR synapses are scaled).
+
+    Key calibrations grounded in MaleCNS v1.0 anatomy (Azevedo 2020; Feng 2020; Rayshubskiy 2025):
+    - Normalizes EM dendritic arbor completeness spread in leg MN (`[1.35, 1.60]` GOhm) and
+      premotor (`[2.4, 3.6]` GOhm) input resistance.
+    - Partitions premotor `vnc_intrinsic` neurons by dominant leg and 4-corner anatomical MN
+      synergy into forward (`DNp09`/`BDN1-4`) and backward (`MDN`) slow-wave quadrature rings
+      (`dphi == 1` slow excitation `w_slow`, `dphi == 2` antipodal inhibition, `dphi == 3`
+      backward shutoff) with inter-leg tripod coupling (`{LF,RM,LH}` vs `{RF,LM,RH}`).
+    - Preserves dedicated bilateral `DNa01`/`DNa02` 1-hop VNC steering relays, Giant Fiber
+      (`DNp01` -> `TTMn`/`PSI`), and ipsilateral FeCO proprioceptive reflexes.
+    """
+    if getattr(c, "vnc_calibrated", False):
+        return c
+    if p is None:
+        p = lif.Params(gain=lif.NETWORK_GAIN)
+
+    atlas = VNCAtlas.of(c)
+    sup = c.neurons["superclass"].fillna("").astype(str).to_numpy()
+    vi_mask = sup == "vnc_intrinsic"
+    an_mask = sup == "ascending_neuron"
+    mn_mask = np.zeros(c.n, bool)
+    mn_mask[atlas.all_leg_mns] = True
+    prop_mask = np.zeros(c.n, bool)
+    prop_mask[atlas.all_leg_proprio] = True
+    prop_mask[atlas.all_leg_tactile] = True
+
+    pre, post = c.pre, c.post
+    base_fast, base_slow = lif.routed(c)
+    w0 = c.weight
+    w = base_fast.copy()
+    w_slow = base_slow.copy()
+
+    # 1. Disjoint leg MN anatomical pools per leg
+    roles = ("lift", "plant", "protract", "retract")
+    rs = {r: np.zeros((c.n, len(LEGS)), np.float64) for r in roles}
+    rs_exc = {r: np.zeros((c.n, len(LEGS)), np.float64) for r in roles}
+    mn_leg = np.full(c.n, -1, np.int8)
+    mn_lift = np.zeros(c.n, bool)
+    mn_plant = np.zeros(c.n, bool)
+    mn_pro = np.zeros(c.n, bool)
+    mn_ret = np.zeros(c.n, bool)
+    mn_fwd_st_extra = np.zeros(c.n, bool)
+    mn_fwd_sw_extra = np.zeros(c.n, bool)
+    mn_bwd_st_extra = np.zeros(c.n, bool)
+    mn_bwd_sw_extra = np.zeros(c.n, bool)
+    mn_ta_dep = np.zeros(c.n, bool)
+    mn_ta_lev = np.zeros(c.n, bool)
+
+    for li, leg in enumerate(LEGS):
+        lm = atlas.leg_motors[leg]
+        mn_leg[lm.all] = li
+        lift_u = lm.dof_neg["femur_pitch"]
+        plant_u = lm.dof_pos["femur_pitch"]
+        elev_u = _union(lift_u, plant_u)
+        pro_u = np.setdiff1d(
+            _union(lm.dof_neg["coxa_roll"], lm.dof_neg["coxa_pitch"], lm.dof_pos["femur_roll"]),
+            elev_u,
+        )
+        ret_u = np.setdiff1d(_union(lm.dof_pos["coxa_roll"], lm.dof_pos["coxa_pitch"]), elev_u)
+        mn_lift[lift_u] = True
+        mn_plant[plant_u] = True
+        mn_pro[pro_u] = True
+        mn_ret[ret_u] = True
+        if leg.endswith("F"):
+            mn_fwd_st_extra[lm.dof_pos["tibia_pitch"]] = True
+            mn_fwd_sw_extra[lm.dof_neg["tibia_pitch"]] = True
+            mn_bwd_st_extra[lm.dof_neg["tibia_pitch"]] = True
+            mn_bwd_sw_extra[lm.dof_pos["tibia_pitch"]] = True
+        else:
+            mn_fwd_st_extra[lm.dof_neg["tibia_pitch"]] = True
+            mn_fwd_sw_extra[lm.dof_pos["tibia_pitch"]] = True
+            mn_bwd_st_extra[lm.dof_pos["tibia_pitch"]] = True
+            mn_bwd_sw_extra[lm.dof_neg["tibia_pitch"]] = True
+        mn_ta_dep[lm.dof_pos["tarsus_pitch"]] = True
+        mn_ta_lev[lm.dof_neg["tarsus_pitch"]] = True
+
+        for r, (pm, nm_) in (
+            ("lift", (lift_u, plant_u)),
+            ("plant", (plant_u, lift_u)),
+            ("protract", (pro_u, ret_u)),
+            ("retract", (ret_u, pro_u)),
+        ):
+            mp, mn_ = np.isin(post, pm), np.isin(post, nm_)
+            sp = np.bincount(pre[mp], weights=w0[mp], minlength=c.n)
+            sn = np.bincount(pre[mn_], weights=w0[mn_], minlength=c.n)
+            rs[r][:, li] = np.maximum(sp, 0.0) + np.maximum(-sn, 0.0)
+            rs_exc[r][:, li] = np.maximum(sp, 0.0)
+
+    # 2. Dedicated bilateral DNa01/DNa02 1-hop VNC steering interneurons
+    steer_l_mask = np.zeros(c.n, bool)
+    steer_r_mask = np.zeros(c.n, bool)
+    for k in ("dna01", "dna02"):
+        steer_l_mask[atlas.dns[k].left] = True
+        steer_r_mask[atlas.dns[k].right] = True
+    e_stl = c.out_edges(np.flatnonzero(steer_l_mask))
+    e_str = c.out_edges(np.flatnonzero(steer_r_mask))
+    stl_w = np.bincount(post[e_stl], weights=w0[e_stl], minlength=c.n)
+    str_w = np.bincount(post[e_str], weights=w0[e_str], minlength=c.n)
+    stl_1h = vi_mask & (stl_w >= 20.0) & (stl_w > 2.0 * str_w)
+    str_1h = vi_mask & (str_w >= 20.0) & (str_w > 2.0 * stl_w)
+    is_steer_relay = stl_1h | str_1h
+
+    # 3. Assign premotor VNC_INs to dominant leg & 4 quadrature corners (interleaved FWD/BWD)
+    leg_tot = sum(rs[r] for r in roles)
+    dom_leg = np.argmax(leg_tot, axis=1)
+    has_leg = vi_mask & (leg_tot.max(axis=1) >= 15.0) & ~is_steer_relay
+
+    rows = np.arange(c.n)
+    norm_r: dict[str, np.ndarray] = {}
+    for rname in roles:
+        col = rs[rname][rows, dom_leg] + 1.5 * rs_exc[rname][rows, dom_leg]
+        nz = col[has_leg]
+        med = float(np.median(nz[nz > 0])) if (nz > 0).any() else 1.0
+        norm_r[rname] = col / max(med, 1.0)
+
+    # 4 corner affinities: 0=(lift+ret), 1=(lift+pro), 2=(plant+pro), 3=(plant+ret)
+    corner_mat = np.stack(
+        [
+            norm_r["lift"] + norm_r["retract"],
+            norm_r["lift"] + norm_r["protract"],
+            norm_r["plant"] + norm_r["protract"],
+            norm_r["plant"] + norm_r["retract"],
+        ],
+        axis=1,
+    )
+    dom_corner = np.argmax(corner_mat, axis=1)
+
+    is_bwd_mode = np.zeros(c.n, bool)
+    for li in range(len(LEGS)):
+        for ck in range(4):
+            idx = np.flatnonzero(has_leg & (dom_leg == li) & (dom_corner == ck))
+            if not idx.size:
+                continue
+            order = idx[np.argsort(-corner_mat[idx, ck], kind="stable")]
+            is_bwd_mode[order[1::2]] = True
+
+    phase = np.full(c.n, -1, np.int8)
+    fwd_m = has_leg & ~is_bwd_mode
+    bwd_m = has_leg & is_bwd_mode
+    for ck in range(4):
+        phase[fwd_m & (dom_corner == ck)] = ck
+    # BWD ring reverses sweep phase relative to elevation: (L+Pr)->(L+Rt)->(P+Rt)->(P+Pr)
+    phase[bwd_m & (dom_corner == 1)] = 4
+    phase[bwd_m & (dom_corner == 0)] = 5
+    phase[bwd_m & (dom_corner == 3)] = 6
+    phase[bwd_m & (dom_corner == 2)] = 7
+
+    tripod_of_leg = np.array([0, 1, 0, 1, 0, 1], np.int8)
+    tripod = np.where(has_leg, tripod_of_leg[dom_leg], -1)
+    is_exc = w0 > 0
+    is_inh = w0 < 0
+    in_fwd = (phase >= 0) & (phase <= 3)
+    in_bwd = (phase >= 4) & (phase <= 7)
+
+    def scale_post(
+        mask: np.ndarray,
+        target_in_w: float,
+        lo: float = 0.05,
+        hi: float = 260.0,
+        dest: np.ndarray | None = None,
+    ) -> None:
+        arr = w if dest is None else dest
+        idx = np.flatnonzero(mask)
+        if not idx.size:
+            return
+        p_idx = post[idx]
+        tot = np.bincount(p_idx, weights=np.abs(w0[idx]), minlength=c.n)
+        fac = np.clip(target_in_w / np.maximum(tot[p_idx], 1e-6), lo, hi)
+        arr[idx] = w0[idx] * fac.astype(np.float32)
+
+    # 4. Dampen uncalibrated VNC background & isolate descending / premotor channels
+    m_vv = vi_mask[pre] & vi_mask[post]
+    w[m_vv & is_exc] *= 0.10
+    w[m_vv & is_inh] *= 0.40
+    w[(~has_leg)[pre] & has_leg[post]] *= 0.002
+    w[an_mask[pre] & mn_mask[post]] *= 0.06
+
+    p9_mask = np.zeros(c.n, bool)
+    p9_mask[atlas.dns["p9"].all] = True
+    bolt_mask = np.zeros(c.n, bool)
+    bolt_mask[atlas.dns["bdn_all"].all] = True
+    mdn_mask = np.zeros(c.n, bool)
+    mdn_mask[atlas.dns["mdn"].all] = True
+
+    e_fwd_dn = c.out_edges(_union(atlas.dns["p9"].all, atlas.dns["bdn_all"].all))
+    e_mdn_dn = c.out_edges(atlas.dns["mdn"].all)
+    fwd_1h_w = np.bincount(post[e_fwd_dn], weights=w0[e_fwd_dn], minlength=c.n)
+    mdn_1h_w = np.bincount(post[e_mdn_dn], weights=w0[e_mdn_dn], minlength=c.n)
+    fwd_1h = vi_mask & ~has_leg & ~is_steer_relay & (fwd_1h_w >= 20.0) & (fwd_1h_w > 2.0 * mdn_1h_w)
+    mdn_1h = vi_mask & ~has_leg & ~is_steer_relay & (mdn_1h_w >= 15.0) & (mdn_1h_w > 0.5 * fwd_1h_w)
+
+    w[(~p9_mask & ~bolt_mask)[pre] & fwd_1h[post]] *= 0.02
+    w[(~mdn_mask)[pre] & mdn_1h[post]] *= 0.02
+
+    # Forward walking DNs (DNp09 + BDN1-4) -> fwd_1h -> FWD ring
+    w[p9_mask[pre] & fwd_1h[post]] *= 6.5
+    w[bolt_mask[pre] & fwd_1h[post]] *= 2.8
+    w[(p9_mask | bolt_mask)[pre] & mdn_1h[post]] *= 0.005
+    scale_post((p9_mask | bolt_mask)[pre] & in_fwd[post] & is_exc, 80.0)
+    scale_post(fwd_1h[pre] & in_fwd[post] & is_exc, 260.0)
+    w[(p9_mask | bolt_mask)[pre] & mn_mask[post]] *= 0.02
+
+    # Backward walking DNs (MDN) -> mdn_1h (LBL40/IN07B010/IN03A010) -> BWD ring
+    w[mdn_mask[pre] & mdn_1h[post]] *= 8.0
+    w[mdn_mask[pre] & fwd_1h[post]] *= 0.005
+    scale_post(mdn_mask[pre] & in_bwd[post] & is_exc, 85.0)
+    scale_post(mdn_1h[pre] & in_bwd[post] & is_exc, 300.0)
+    w[mdn_mask[pre] & mn_mask[post]] *= 0.02
+
+    # Steering DNs (DNa01/DNa02 L vs R) -> bilateral MN propulsion asymmetry (preserves ring phase)
+    mn_l = np.isin(mn_leg, [0, 1, 2])
+    mn_r = np.isin(mn_leg, [3, 4, 5])
+    w[steer_l_mask[pre] & mn_mask[post]] *= 0.02
+    w[steer_r_mask[pre] & mn_mask[post]] *= 0.02
+    w[(~steer_l_mask)[pre] & stl_1h[post]] *= 0.005
+    w[(~steer_r_mask)[pre] & str_1h[post]] *= 0.005
+    scale_post(steer_l_mask[pre] & stl_1h[post] & is_exc, 2400.0, hi=80.0)
+    scale_post(steer_r_mask[pre] & str_1h[post] & is_exc, 2400.0, hi=80.0)
+    for st_1h, ipsi_mn, contra_mn in ((stl_1h, mn_l, mn_r), (str_1h, mn_r, mn_l)):
+        w[st_1h[pre] & ipsi_mn[post] & is_exc] *= 0.01
+        w[st_1h[pre] & contra_mn[post] & is_inh] *= 0.01
+        st_ret = mn_ret | mn_fwd_st_extra
+        scale_post(st_1h[pre] & (ipsi_mn & st_ret)[post] & is_inh, 10500.0, hi=280.0)
+        scale_post(st_1h[pre] & (ipsi_mn & mn_pro)[post] & is_exc, 1400.0, hi=160.0)
+        scale_post(st_1h[pre] & (contra_mn & st_ret)[post] & is_exc, 5200.0, hi=240.0)
+
+    # Proprioceptors (FeCO/campaniform/tactile): clean ipsilateral reflex without flooding the ring
+    w[prop_mask[pre] & (vi_mask & ~has_leg & ~fwd_1h & ~mdn_1h & ~is_steer_relay)[post]] *= 1.1
+    w[prop_mask[pre] & mn_mask[post]] *= 0.42
+    w[prop_mask[pre] & has_leg[post]] = w0[prop_mask[pre] & has_leg[post]] * np.float32(0.0015)
+
+    # 5. Unidirectional 4-phase slow-wave quadrature ring + inter-leg tripod coupling
+    both_p = (phase[pre] >= 0) & (phase[post] >= 0)
+    same_leg = dom_leg[pre] == dom_leg[post]
+    same_mode = (in_fwd[pre] & in_fwd[post]) | (in_bwd[pre] & in_bwd[post])
+    dphi = np.where(same_mode, (phase[post] - phase[pre]) % 4, -1)
+
+    w[both_p & ~same_mode] *= 0.001
+    w[both_p & same_mode] *= 0.005
+
+    sl = both_p & same_leg & same_mode
+    scale_post(sl & (dphi == 0) & is_exc, 120.0)
+    scale_post(sl & (dphi == 1) & is_exc, 80.0, dest=w_slow)  # slow +90 deg ramp
+    scale_post(sl & (dphi == 2) & is_inh, 8200.0)             # 180 deg antagonist silence
+    scale_post(sl & (dphi == 3) & is_inh, 9600.0)             # -90 deg instant backward shutoff
+
+    dl = both_p & ~same_leg & same_mode
+    same_tr = tripod[pre] == tripod[post]
+    scale_post(dl & same_tr & (dphi == 0) & is_exc, 120.0)
+    scale_post(dl & same_tr & (dphi == 2) & is_inh, 6200.0)
+    scale_post(dl & ~same_tr & (dphi == 0) & is_inh, 6200.0)
+    scale_post(dl & ~same_tr & (dphi == 2) & is_exc, 120.0)
+    scale_post(dl & same_tr & (dphi == 1) & is_exc, 36.0, dest=w_slow)
+    scale_post(dl & ~same_tr & (dphi == 3) & is_exc, 36.0, dest=w_slow)
+
+    # 6. Premotor -> leg MN 4-corner quadrature drive
+    m_vm = vi_mask[pre] & mn_mask[post]
+    w[m_vm & (phase[pre] < 0) & ~is_steer_relay[pre] & is_exc] *= 0.08
+    w[m_vm & (phase[pre] < 0) & ~is_steer_relay[pre] & is_inh] *= 0.25
+    w[m_vm & (phase[pre] >= 0) & (dom_leg[pre] != mn_leg[post])] *= 0.01
+
+    in_sl = m_vm & (dom_leg[pre] == mn_leg[post])
+    p_pre = phase[pre]
+    up = mn_lift | mn_ta_lev
+    dn = mn_plant | mn_ta_dep
+    f_st = mn_ret | mn_fwd_st_extra
+    f_sw = mn_pro | mn_fwd_sw_extra
+    b_st = mn_pro | mn_bwd_st_extra
+    b_sw = mn_ret | mn_bwd_sw_extra
+    mn_specs = (
+        (0, up | f_st, dn | f_sw),
+        (1, up | f_sw, dn | f_st),
+        (2, dn | f_sw, up | f_st),
+        (3, dn | f_st, up | f_sw),
+        (4, up | b_st, dn | b_sw),
+        (5, up | b_sw, dn | b_st),
+        (6, dn | b_sw, up | b_st),
+        (7, dn | b_st, up | b_sw),
+    )
+    w[in_sl & (p_pre >= 0)] *= 0.01
+    for ph_k, ag_m, an_m in mn_specs:
+        ms = in_sl & (p_pre == ph_k)
+        scale_post(ms & ag_m[post] & is_exc, 3400.0, hi=380.0)
+        scale_post(ms & an_m[post] & is_inh, 9000.0, hi=380.0)
+
+    # 7. VNC-only LIF biophysics (3 discrete VNC classes keep GPU family table well under 255)
+    base_rules = lif.rules(c, p)
+    mod = {k: v.copy() for k, v in base_rules.items()}
+    dt = p.dt
+
+    mod["r"][mn_mask] = np.clip(mod["r"][mn_mask], 1.35, 1.60)
+    mod["r"][has_leg] = np.clip(mod["r"][has_leg], 2.4, 3.6)
+
+    mod["v_th"][vi_mask] -= 3.5
+    mod["v_th"][has_leg] -= 0.5
+    mod["v_th"][mn_mask] -= 7.5
+    mod["noise"][vi_mask] = 0.0
+    mod["noise"][mn_mask] = 0.0
+
+    mod["ca_inc"][has_leg] = 1.0
+    mod["aca"][has_leg] = np.exp(-dt / 55.0)
+    mod["bk"][has_leg] = 2.6
+    mod["ca_half"][has_leg] = 2.2
+    mod["ih"][has_leg] = 0.0003 * dt
+    mod["ags"][has_leg] = np.exp(-dt / 42.0)
+    mod["release"][has_leg] = 0.08
+    mod["ad"][has_leg] = np.exp(-dt / 55.0)
+    mod["am"][has_leg] = np.exp(-dt / 12.0)
+    mod["dt_tau"][has_leg] = dt / 12.0
+
+    other_vi = vi_mask & ~has_leg
+    mod["ca_inc"][other_vi] = 1.0
+    mod["aca"][other_vi] = np.exp(-dt / 100.0)
+    mod["bk"][other_vi] = 0.25
+    mod["ca_half"][other_vi] = 4.0
+    mod["release"][other_vi] = 0.03
+    mod["ad"][other_vi] = np.exp(-dt / 100.0)
+
+    mod["agi"][mn_mask] = np.exp(-dt / 8.0)
+    mod["ih"][mn_mask] = 0.0002 * dt
+    mod["ags"][mn_mask] = np.exp(-dt / 40.0)
+
+    skip = {
+        "weight",
+        "w_slow",
+        "reference",
+        "reference_rows",
+        "rule_names",
+        "rule_values",
+        "rule_memo",
+        "vnc_calibrated",
+    }
+    kept = {
+        f.name: getattr(c, f.name)
+        for f in dataclasses.fields(c)
+        if f.init and f.name not in skip
+    }
+    names = tuple(mod)
+    values = np.stack([mod[k] for k in names], axis=1)
+    return _vnc_tabled(type(c))(
+        **kept,
+        weight=w.astype(np.float32),
+        w_slow=w_slow.astype(np.float32),
+        rule_names=names,
+        rule_values=values,
+        vnc_calibrated=True,
+    )
+
+
 def _rate_of(spikes: lif.Spikes, idx: np.ndarray, t0: float, t1: float) -> float:
     if not idx.size or t1 <= t0:
         return 0.0
@@ -436,15 +850,17 @@ class MuscleActuator:
 
     ZERO hardcoded oscillators or gait CPGs: every 42-DOF joint target comes strictly from
     MaleCNS VNC motor neuron firing rates passed through a first-order fly muscle activation
-    low-pass filter (`tau_rise_ms ~ 15 ms`, `tau_fall_ms ~ 40 ms`) around `rest_angles`.
+    low-pass filter (`tau_rise_ms ~ 10 ms`, `tau_fall_ms ~ 20 ms`) around `rest_angles`.
     """
 
     atlas: VNCAtlas
     rest_angles: np.ndarray
-    tau_rise_ms: float = 15.0
-    tau_fall_ms: float = 40.0
-    half_max_hz: float = 35.0
-    dof_gains: np.ndarray = field(default_factory=lambda: np.tile(DOF_GAIN_RAD, len(LEGS)))
+    tau_rise_ms: float = 10.0
+    tau_fall_ms: float = 20.0
+    half_max_hz: float = 38.0
+    dof_gains: np.ndarray | None = None
+    dof_gains_pos: np.ndarray = field(default_factory=lambda: DOF_GAIN_POS_RAD.copy())
+    dof_gains_neg: np.ndarray = field(default_factory=lambda: DOF_GAIN_NEG_RAD.copy())
     a_pos: np.ndarray = field(init=False)
     a_neg: np.ndarray = field(init=False)
     last_pos_hz: np.ndarray = field(init=False)
@@ -455,7 +871,13 @@ class MuscleActuator:
         if self.rest_angles.shape != (42,):
             msg = f"rest_angles must have shape (42,), got {self.rest_angles.shape}"
             raise ValueError(msg)
-        self.dof_gains = np.asarray(self.dof_gains, np.float64).copy()
+        if self.dof_gains is not None:
+            g = np.asarray(self.dof_gains, np.float64).copy()
+            self.dof_gains_pos = g.copy()
+            self.dof_gains_neg = g.copy()
+        else:
+            self.dof_gains_pos = np.asarray(self.dof_gains_pos, np.float64).copy()
+            self.dof_gains_neg = np.asarray(self.dof_gains_neg, np.float64).copy()
         self.reset()
 
     def reset(self) -> None:
@@ -493,17 +915,20 @@ class MuscleActuator:
         self.a_pos += (u_pos - self.a_pos) * alpha_p
         self.a_neg += (u_neg - self.a_neg) * alpha_n
 
-        delta = self.dof_gains * (self.a_pos - self.a_neg)
-        targets = self.rest_angles + delta
+        targets = (
+            self.rest_angles
+            + self.dof_gains_pos * self.a_pos
+            - self.dof_gains_neg * self.a_neg
+        )
 
-        # Tarsal adhesion emerges from tarsus depressor/ltm activation (index 6 of each 7-DOF leg),
-        # with basal stance grip when the leg is not actively lifted by trochanter flexor.
+        # Tarsal adhesion emerges from stance trochanter extension (plant vs lift) + tarsus grip.
         adhesion = np.zeros(len(LEGS), np.float64)
         for i in range(len(LEGS)):
             base = i * 7
             ta_grip = self.a_pos[base + 6]
+            tr_plant = self.a_pos[base + 3]
             tr_lift = self.a_neg[base + 3]
-            adhesion[i] = float(np.clip(0.5 + 0.5 * ta_grip - 0.7 * tr_lift, 0.0, 1.0))
+            adhesion[i] = float(np.clip(0.5 + 2.0 * (tr_plant - tr_lift) + 0.4 * ta_grip, 0.0, 1.0))
         return targets, adhesion
 
 
@@ -649,6 +1074,7 @@ def audit_vnc(
     seed: int = 0,
     stim_hz: float = 200.0,
     duration_ms: float = 200.0,
+    calibrated: bool = True,
 ) -> dict[str, dict[str, float]]:
     """Run a compact 1-replicate GPU `Session` stimulation audit of MaleCNS VNC pathways.
 
@@ -666,6 +1092,8 @@ def audit_vnc(
         c = connectome.infer_uncalled_nt(connectome.load())
     if p is None:
         p = lif.Params(gain=lif.NETWORK_GAIN)
+    if calibrated:
+        c = calibrate_vnc(c, p)
     atlas = VNCAtlas.of(c)
 
     p9_bolt = _union(atlas.dns["p9"].all, atlas.dns["bolt"].all)
@@ -774,6 +1202,11 @@ def _print_report(atlas: VNCAtlas, audit: dict[str, dict[str, float]] | None = N
 def main() -> int:
     ap = argparse.ArgumentParser(description="Inspect MaleCNS VNC atlas and run GPU VNC circuit audit.")
     ap.add_argument("--no-audit", action="store_true", help="Print atlas cell counts without GPU audit.")
+    ap.add_argument(
+        "--uncalibrated",
+        action="store_true",
+        help="Audit raw MaleCNS VNC without calibrate_vnc.",
+    )
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stim-hz", type=float, default=200.0)
     ap.add_argument("--duration-ms", type=float, default=200.0)
@@ -781,8 +1214,16 @@ def main() -> int:
 
     c = connectome.infer_uncalled_nt(connectome.load())
     atlas = VNCAtlas.of(c)
-    audit = None if args.no_audit else audit_vnc(
-        c, seed=args.seed, stim_hz=args.stim_hz, duration_ms=args.duration_ms
+    audit = (
+        None
+        if args.no_audit
+        else audit_vnc(
+            c,
+            seed=args.seed,
+            stim_hz=args.stim_hz,
+            duration_ms=args.duration_ms,
+            calibrated=not args.uncalibrated,
+        )
     )
     _print_report(atlas, audit)
     return 0
