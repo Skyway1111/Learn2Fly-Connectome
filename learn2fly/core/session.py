@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from learn2fly.core.connectome import Connectome
     from learn2fly.core.lif import Params, Spikes, Stimulus
+    from learn2fly.core.plasticity_engine import WholeBrainPlasticity
     from learn2fly.learning.plasticity import Rule
 
 
@@ -37,7 +38,7 @@ class Session:
 
     def __init__(
         self, c: Connectome, p: Params, seeds: Sequence[int], rule: Rule | None = None,
-        branches: int = 1,
+        branches: int = 1, plasticity: WholeBrainPlasticity | None = None,
     ) -> None:  # fmt: skip
         self.c, self.p, self.seeds = c, p, tuple(seeds)
         # Runs are branch-major: run `g * len(seeds) + k` is branch g on seed k. One branch is
@@ -48,9 +49,16 @@ class Session:
         self.experiences = 0
         # The session's plastic efficacy: the rule reads each launch's spikes and hands the next
         # launch its factor per replicate, so `launch_ms` is the resolution of efficacy changes.
+        if rule is not None and plasticity is not None:
+            msg = "pass either `rule` or `plasticity`, not both"
+            raise ValueError(msg)
         self.rule = rule
         if rule is not None and rule.w.shape[0] != self.runs:
             msg = f"the rule holds {rule.w.shape[0]} replicates, the session {self.runs}"
+            raise ValueError(msg)
+        self.plasticity = plasticity
+        if plasticity is not None and plasticity.replicates != self.runs:
+            msg = f"the plasticity engine holds {plasticity.replicates} replicates, the session {self.runs}"
             raise ValueError(msg)
 
     @property
@@ -64,6 +72,7 @@ class Session:
         out.t_ms, out.experiences = self.t_ms, self.experiences
         out.state = parallel.tile(self.state, branches)
         out.rule = None if self.rule is None else self.rule.tile(branches)
+        out.plasticity = None if self.plasticity is None else self.plasticity.tile(branches)
         return out
 
     def run(
@@ -90,7 +99,7 @@ class Session:
         probe = np.asarray(probe, np.int32)
         chunk = steps if launch_ms is None else max(p.steps(launch_ms), 1)
         pieces: list[list[Spikes]] = []
-        rule = self.rule
+        rule, plasticity = self.rule, self.plasticity
         rasters, drives = [], []
         if not parallel.on_gpu():  # the host draws; the GPU draws its own (`inputs.draw`)
             drives = [lif.drive(f, steps, p.dt) for f, _ in per]
@@ -98,9 +107,14 @@ class Session:
                 rasters = list(pool.map(lambda gs: lif._raster(c.n, per[gs[0]][0], steps, p.dt, gs[1]), seeds))  # noqa: SLF001
 
         def run_of(r: int, a: int, b: int) -> lif.Run:
+            plastic = (
+                None if rule is None and plasticity is None
+                else (rule.comp.edges, rule.factor(r)) if rule is not None
+                else (plasticity.edges, plasticity.factor(r))
+            )
             if not rasters:
                 return lif.Run(p, steps, trial0, None, None, None, probe, stimuli=tuple(per[seeds[r][0]][0]),
-                               seed=seeds[r][1], plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
+                               seed=seeds[r][1], plastic=plastic)  # fmt: skip
             ptr, nrn, stimulated = rasters[r]
             drive_idx, drive_g = drives[r // len(self.seeds)]
             window = ptr[a : b + 1]
@@ -108,7 +122,7 @@ class Session:
                 window = window - ptr[a]
             return lif.Run(p, b - a, int(np.clip(trial0 - a, 0, b - a)), window,
                            nrn[ptr[a] : ptr[b]], stimulated, probe, drive_idx, drive_g[:, a:b],
-                           plastic=None if rule is None else (rule.comp.edges, rule.factor(r)))  # fmt: skip
+                           plastic=plastic)  # fmt: skip
 
         # The GPU's context holds the whole experience once and each launch hands it the rule's
         # changes since (`Rule.updates`); a backend advancing the rule needs no chunking at all.
@@ -131,7 +145,11 @@ class Session:
         resident = on_device or (context is not None and rule is not None and rule.frozen)
         if resident:
             chunk = steps if bulk else min(steps, max(p.steps(_DEVICE_WINDOW_MS), p.steps(p.delay)))
-        updates = None if rule is None else [rule.updates(k) for k in range(self.runs)]
+        updates = (
+            None if rule is None and plasticity is None
+            else [rule.updates(k) for k in range(self.runs)] if rule is not None
+            else [plasticity.updates(k) for k in range(self.runs)]
+        )
         if context is not None:  # the GPU owns its inputs; release the uploaded host arrays
             whole.clear()
             rasters.clear()
@@ -165,6 +183,11 @@ class Session:
                     rule.observe(pieces[-1], (b - trial0) * p.dt + self.t_ms, sweep=b == steps)
                     rule.apply()
                 updates = [rule.updates(k) for k in range(self.runs)]
+            elif plasticity is not None:
+                plasticity.observe(
+                    pieces[-1], (a - trial0) * p.dt + self.t_ms, (b - trial0) * p.dt + self.t_ms
+                )
+                updates = [plasticity.updates(k) for k in range(self.runs)]
             a = b
         if on_device:  # the kernel's state back where the report reads it
             parallel.download_rule(context)
@@ -198,18 +221,25 @@ class Session:
             ))  # fmt: skip
         return out[::-1]
 
-    def snapshot(self) -> tuple[object, float, int, Rule | None]:
-        """A copy of the session's state and its rule's, for a probe that could change memory."""
+    def snapshot(self) -> tuple:
+        """A copy of the session's state and its rule/plasticity, for a probe that could change memory."""
         self._check_continuable()
         rule = None if self.rule is None else self.rule.copy()
-        return parallel.snapshot(self.state), self.t_ms, self.experiences, rule
+        if self.plasticity is None:
+            return parallel.snapshot(self.state), self.t_ms, self.experiences, rule
+        return parallel.snapshot(self.state), self.t_ms, self.experiences, rule, self.plasticity.copy()
 
     def _check_continuable(self) -> None:
         if not parallel.continuable(self.state):
             msg = "the last launch censored a replicate: restore a snapshot before continuing"
             raise ValueError(msg)
 
-    def restore(self, snapshot: tuple[object, float, int, Rule | None]) -> None:
-        state, self.t_ms, self.experiences, rule = snapshot
+    def restore(self, snapshot: tuple) -> None:
+        if len(snapshot) == 5:
+            state, self.t_ms, self.experiences, rule, plasticity = snapshot
+        else:
+            state, self.t_ms, self.experiences, rule = snapshot
+            plasticity = None
         self.state = parallel.snapshot(state)
         self.rule = None if rule is None else rule.copy()
+        self.plasticity = None if plasticity is None else plasticity.copy()
