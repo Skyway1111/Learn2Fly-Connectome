@@ -8,10 +8,11 @@ routed through `lif.gap` — running natively and bit-identically on both CPU (`
 
 from __future__ import annotations
 
+import dataclasses
 import gc
 import time
 import weakref
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -324,6 +325,8 @@ def expand_compartments(
     s_pre = old_pre[split_mask]
     s_post = old_post[split_mask]
     s_w = old_w[split_mask]
+    old_ws = getattr(c, "w_slow", None)
+    s_ws = old_ws[split_mask] if old_ws is not None else None
 
     if s_pre.size and len(edges_df):
         e_pre = bid_to_idx.reindex(edges_df["body_pre"].to_numpy()).to_numpy()
@@ -343,6 +346,7 @@ def expand_compartments(
         c_order = np.argsort(c_keys)
         c_keys_s = c_keys[c_order]
         s_w_s = s_w[c_order]
+        s_ws_s = s_ws[c_order] if s_ws is not None else None
 
         e_keys = e_pre.astype(np.int64) * stride + e_post.astype(np.int64)
         pos = np.searchsorted(c_keys_s, e_keys)
@@ -351,7 +355,9 @@ def expand_compartments(
 
         # Normalize per (pre, post) key so total weight matches `c.weight` even on scaled graphs.
         tot_per_c = np.bincount(pos, weights=e_n, minlength=c_keys_s.size)
-        e_w = (s_w_s[pos] * (e_n / np.maximum(tot_per_c[pos], 1.0))).astype(np.float32)
+        frac = e_n / np.maximum(tot_per_c[pos], 1.0)
+        e_w = (s_w_s[pos] * frac).astype(np.float32)
+        e_ws = (s_ws_s[pos] * frac).astype(np.float32) if s_ws_s is not None else None
 
         # Any edge in `c` absent from parquet falls back safely to Compartment 0 (`s_post`).
         missed = tot_per_c == 0
@@ -360,19 +366,84 @@ def expand_compartments(
             new_pre = np.concatenate([old_pre[untouched], e_pre, s_pre[m_idx]])
             new_post = np.concatenate([old_post[untouched], e_dst, s_post[m_idx]])
             new_w = np.concatenate([old_w[untouched], e_w, s_w[m_idx]])
+            new_ws = (
+                np.concatenate([old_ws[untouched], e_ws, s_ws[m_idx]])
+                if (old_ws is not None and e_ws is not None and s_ws is not None)
+                else None
+            )
         else:
             new_pre = np.concatenate([old_pre[untouched], e_pre])
             new_post = np.concatenate([old_post[untouched], e_dst])
             new_w = np.concatenate([old_w[untouched], e_w])
+            new_ws = (
+                np.concatenate([old_ws[untouched], e_ws])
+                if (old_ws is not None and e_ws is not None)
+                else None
+            )
     else:
-        new_pre, new_post, new_w = old_pre, old_post, old_w
+        new_pre, new_post, new_w, new_ws = old_pre, old_post, old_w, old_ws
 
     order = np.lexsort((new_post, new_pre))
     new_pre = new_pre[order]
     new_post = new_post[order].astype(np.int32)
     new_w = new_w[order].astype(np.float32)
+    new_ws = new_ws[order].astype(np.float32) if new_ws is not None else None
     ptr = np.concatenate(([0], np.cumsum(np.bincount(new_pre, minlength=n_mc)))).astype(np.int64)
-    c_mc = connectome.Connectome(ptr, new_post, new_w, neurons_mc)
+
+    # Preserve exact `in_synapses` on untouched cells (so scaled weights on TabledConnectomes never
+    # corrupt `R_in` or `v_rest`), and split each multi-arbor neuron's `in_synapses` by its real EM
+    # compartment contact fraction.
+    in_syn_mc = np.zeros(n_mc, dtype=np.float64)
+    in_syn_mc[: c.n] = c.in_synapses.astype(np.float64)
+    if len(nodes_df):
+        p_idx_n = nodes_df["parent_idx"].to_numpy(np.int32)
+        n_idx_n = nodes_df["node_idx"].to_numpy(np.int32)
+        n_syn_n = nodes_df["n_syn"].to_numpy(np.float64)
+        tot_p = np.bincount(p_idx_n, weights=n_syn_n, minlength=c.n)
+        share = n_syn_n / np.maximum(tot_p[p_idx_n], 1.0)
+        in_syn_mc[n_idx_n] = c.in_synapses[p_idx_n].astype(np.float64) * share
+    in_syn_mc = in_syn_mc.astype(c.in_synapses.dtype)
+    mod_mc = np.concatenate([c.modulatory, np.zeros(n_sec, dtype=bool)])
+
+    base_c_mc = connectome.Connectome(ptr, new_post, new_w, neurons_mc, in_syn_mc, mod_mc)
+
+    # Preserve `rule_names`/`rule_values` (e.g. `load_brain()`, `apply_transcriptomics()`) and
+    # `w_slow` when expanding a derived `TabledConnectome`, updating `r` on split compartments.
+    has_rules = hasattr(c, "rule_names") and getattr(c, "rule_values", None) is not None
+    if has_rules or new_ws is not None:
+        extra_fields: list[tuple] = []
+        extra_kw: dict[str, object] = {}
+        if has_rules:
+            rn = tuple(c.rule_names)
+            rv_old = np.asarray(c.rule_values)
+            rv_mc = np.empty((n_mc, rv_old.shape[1]), dtype=rv_old.dtype)
+            rv_mc[: c.n] = rv_old
+            rv_mc[c.n :] = rv_old[sec_parents]
+            if "r" in rn and len(nodes_df):
+                ri = rn.index("r")
+                r_new = lif.resistance(base_c_mc)
+                split_nodes = nodes_df["node_idx"].to_numpy(np.int32)
+                rv_mc[split_nodes, ri] = r_new[split_nodes].astype(rv_mc.dtype)
+            if passive_secondary and "v_th" in rn and "v_rest" in rn and n_sec:
+                ti = rn.index("v_th")
+                vi = rn.index("v_rest")
+                rv_mc[c.n :, ti] = rv_mc[c.n :, vi] + PASSIVE_VTH_OFFSET_MV
+            extra_fields.extend([
+                ("rule_names", tuple, field(default=())),
+                ("rule_values", np.ndarray, field(default=None, repr=False)),
+                ("rule_memo", dict, field(default_factory=dict, repr=False, compare=False)),
+            ])
+            extra_kw["rule_names"] = rn
+            extra_kw["rule_values"] = rv_mc
+        if new_ws is not None:
+            extra_fields.append(("w_slow", np.ndarray, field(default=None, repr=False)))
+            extra_kw["w_slow"] = new_ws
+        mc_cls = dataclasses.make_dataclass(
+            "MCConnectome", extra_fields, bases=(connectome.Connectome,), frozen=True
+        )
+        c_mc = mc_cls(ptr, new_post, new_w, neurons_mc, in_syn_mc, mod_mc, **extra_kw)
+    else:
+        c_mc = base_c_mc
 
     # Build bidirectional ohmic axial conductance edges from the real 3D MST cable tree.
     ax_u_list: list[int] = []

@@ -1029,10 +1029,10 @@ class Physiology:
         names = tuple(mod_rules)
         values = np.stack([mod_rules[k] for k in names], axis=1)
         g = _tabled(type(c))(**kept, rule_names=names, rule_values=values)
-        # Populate `c`'s route cache once so `g` shares `c`'s CSR & GPU pushed buffers (prevents
-        # recomputing & leaking ~300 MB/step of device CSR memory across live physiological updates).
+        # Populate `c`'s route cache once so `g` shares `c`'s CSR, GPU pushed buffers, gaps
+        # (including 3D multi-compartment axial couplings), and delay caches.
         lif.routed(c)
-        for cache in (lif._routed, lif._terminal):
+        for cache in (lif._routed, lif._terminal, lif._gaps, lif._delays):
             if id(c) in cache:
                 cache[id(g)] = cache[id(c)]
                 weakref.finalize(g, cache.pop, id(g), None)
