@@ -33,8 +33,10 @@ data/ (connectome, digitized recordings)
 | Internal states, hormones, circadian clock, sleep, social state, ephaptic coupling | `core/physiology.py` (`Physiology`, `PhysiologyState`, `ephaptic_rates`) |
 | Closed-loop proprioception / efference copy / motor readout | `core/body.py` (`BodyBridge`) |
 | Compound-eye vision frontend (`HSE`/`VS`, `LC4`/`LPLC2`, `TuBu`/`ER` -> `EPG`, `graded.py` hook) | `vision/retina.py` (`CompoundEye`, `VisualEncoder`) |
-| Fast rigid-body arena & 5 closed-loop behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
-| MaleCNS VNC leg/proprioceptor atlas & 42-DOF FlyGym 2.1 / MuJoCo 3D bridge | `embodiment/vnc_locomotion.py` (`VNCAtlas`, `MuscleActuator`), `embodiment/flygym_bridge.py` (`FlyGymBridge`) |
+| Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
+| Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
+| Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |
+| MaleCNS VNC locomotion calibration & 42-DOF FlyGym 2.1 / MuJoCo 3D bridge | `embodiment/vnc_locomotion.py` (`VNCAtlas`, `MuscleActuator`, `calibrate_vnc`), `embodiment/flygym_bridge.py` (`FlyGymBridge`) |
 | 3D MaleCNS synapse electrotonic proximity | `build/build_geometry.py`, `matched.proximity` (`@prox`) |
 | The MB-only on-device plasticity rule | `learning/plasticity.py`, `core/cuda/rule.cuh` |
 | The learning battery's rows and criteria | `learning/battery.py` (`ROWS`) |

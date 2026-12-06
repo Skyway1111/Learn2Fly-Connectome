@@ -1,4 +1,4 @@
-"""Closed-loop embodiment: compound-eye rigid-body arena and 3D articulated FlyGym / MuJoCo bridge."""
+"""Closed-loop embodiment: compound-eye arena, CX compass, appetitive foraging, and FlyGym 3D VNC bridge."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ _EXPORTS: dict[str, str] = {
     "FoodPatch": "learn2fly.embodiment.arena",
     "MovingLoom": "learn2fly.embodiment.arena",
     "OdourPlume": "learn2fly.embodiment.arena",
+    "calibrate_compass": "learn2fly.embodiment.compass",
+    "appetitive_plasticity_config": "learn2fly.embodiment.foraging",
+    "calibrate_foraging": "learn2fly.embodiment.foraging",
     "CompoundEyeEncoder": "learn2fly.embodiment.flygym_bridge",
     "FlyGymBridge": "learn2fly.embodiment.flygym_bridge",
     "FlyGymConfig": "learn2fly.embodiment.flygym_bridge",
@@ -20,6 +23,7 @@ _EXPORTS: dict[str, str] = {
     "DNHybridController": "learn2fly.embodiment.vnc_locomotion",
     "MuscleActuator": "learn2fly.embodiment.vnc_locomotion",
     "VNCAtlas": "learn2fly.embodiment.vnc_locomotion",
+    "calibrate_vnc": "learn2fly.embodiment.vnc_locomotion",
 }
 
 __all__ = list(_EXPORTS)

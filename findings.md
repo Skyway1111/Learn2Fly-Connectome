@@ -337,29 +337,44 @@ closed-loop embodiments through `core/body.py`, `core/physiology.py`, `vision/re
   (`ER5`/`dFB` Process S + downscaling), persistent states (`pCd`/`pC1`), mating/social state
   (`SAG`/`P1`/`aIPg`), 17-sensilla ORN ephaptic coupling (`ephaptic_rates`), and hemisphere-split
   `HSE`/`HSN`/`HSS`/`VS` LPTC efference copy (`100%` suppression of reafferent turning).
-- **Compound-Eye Vision & Fast Rigid-Body Arena (`vision/retina.py`, `embodiment/arena.py`,
-  `embodiment/experiments.py`):** 2x720-ommatidia renderer driving real MaleCNS LPTCs (`6` HS, `18`
-  VS), looming VPNs (`126` LC4, `185` LPLC2), and compass ring neurons (`67` TuBu, `78` visual ER ->
-  `46` EPG) with zero hardcoded behavioral policies:
-  - `optomotor`: CW/CCW striped drum drives `-60.0°` / `+59.0°` turning (`DNp15 ~ 100 Hz`);
-    efference copy suppresses reafferent steering `32.3 -> 0.0 Hz`.
-  - `compass`: landmark bar shifts the real `EPG` population vector (`58.2°` / `71.6°`) and drives
-    `cx_map_plasticity` (`ER -> EPG` mean `|Δw| = 0.0221`, max `0.3954`).
-  - `loom`: approaching dark sphere drives `DNp01 25 Hz -> TTMn 100 Hz -> 180 mm/s` jump (`25.5 mm`,
-    vs `0.0 Hz` / `0.0 mm/s` static control).
-  - `foraging`: starved fly on odour + sucrose fires `MN9 300.8 Hz`, ingests `1.385` sugar
-    (`Δfructose +0.0411`), and updates `KC -> MBON`; satiated fly stays at `MN9 0.0 Hz`.
-  - `agency`: unprompted free-roaming connectome explores `55.03 mm` (`2.33 bits` turning entropy,
-    `19` unique tiles, live plasticity `|Δw| = 0.0234`) vs `0.00 mm` / `0.00 bits` for DN-silenced
-    control.
+- **Compound-Eye Vision, CX Compass & Menotaxis (`vision/retina.py`, `embodiment/compass.py`):**
+  2×720-ommatidia renderer driving MaleCNS LPTCs (`6` HS, `18` VS), looming VPNs (`126` LC4, `185`
+  LPLC2), and the true 16-node alternating L/R `EPG` EB ring (`L1, R1, L8, R2, ..., L2, R8`; `46`
+  EPG, `42` Delta7, `20` PEN1, `67` TuBu, `78` visual ER, `92` FC2, `24` PFL3 -> contralateral
+  `DNa02`). Under CX-only `calibrate_compass` (`python -m learn2fly.embodiment.compass --exp all`):
+  - **360° `EPG` bump (8 azimuths):** `mean R = 0.920` (`min 0.810`), circular `r = 0.924`, circular
+    MAE `16.8°`.
+  - **600 ms complete darkness + `PEN1` integration:** static `R = 0.954`, **`0.5°` drift**; `PEN1_L`
+    shifts `+32.2°` CCW (`R = 0.89`), `PEN1_R` shifts `-120.7°` CW (`R = 0.69`).
+  - **Closed-loop `EPG + FC2 -> PFL3 -> DNa02` menotaxis:** `±60°` perturbations converge to `3.7°`
+    and `6.6°` (`5.2°` mean guided vs `73.0°` no-landmark control; `cx_map_plasticity |Δw| = 0.0728`).
+- **Spatial Chemotaxis, Satiety & Appetitive Associative Memory (`embodiment/arena.py`,
+  `embodiment/foraging.py`, `embodiment/experiments.py`):** strictly appetitive/neutral protocols
+  under `calibrate_foraging` (`python -m learn2fly.embodiment.foraging --exp all`):
+  - **Cross-arena spatial chemotaxis** (`14.0 mm` start, 4 symmetric headings, bilateral `ORN -> ALPN
+    -> LH -> LAL011/CRE015/LAL083 -> DNa02/DNb02`): gradient reaches `min 6.58 / end 8.64 mm`
+    (`ΔDist +7.42 mm`, `DNa02 align +10.0 Hz`) vs uniform-odour control (`min 10.57 / end 19.04 mm`,
+    `DNa02 align +2.9 Hz`).
+  - **Hunger & thirst satiety shutoff:** sucrose `MN9 90.0 -> 0.0 Hz` (`hunger 0.65 -> 0.03`,
+    `treh 1.46`, `fruc 0.48`); water `MN9 60.0 -> 0.0 Hz` (`thirst 0.60 -> 0.20`).
+  - **Closed-loop strictly appetitive memory** (`3-octanol` vs `4-methylcyclohexanol`, sucrose +
+    `PAM` LTD on `KCg-m -> MBON01/MBON27`, zero shock): `OCT+` (`active|Δw| = 0.413`, `1,812` edges,
+    `PI_A = +0.403`), reciprocal `MCH+` (`active|Δw| = 0.542`, `1,367` edges, `PI_A = -0.090`), naive
+    `PI_A = +0.128` -> **Reciprocal Learning Index `+0.247`**.
+  - **Arena baseline (`experiments.py`):** optomotor `-60.0° / +59.0°` (`100%` efference-copy
+    suppression), unprompted free-roaming `55.03 mm` (`2.33 bits` turning entropy, `19` tiles).
 - **Full 3D Articulated FlyGym 2.1 / NeuroMechFly v2 (`embodiment/vnc_locomotion.py`,
   `embodiment/flygym_bridge.py`):** 381 leg MNs mapped across all 42 MuJoCo leg DOFs (6 legs x 7
   antagonistic joints), 650 leg proprioceptors (FeCO subtypes verified against direct `Ti flexor`/
-  `Ti extensor` synapses), and 1,903 leg tactile afferents.
-  - GPU VNC audit (`audit_vnc`): `feco_t1l` drives pure ipsilateral `LF` reflex (`4.49 Hz` vs
-    `RF 0.00 Hz`, `T2/T3 0.00 Hz`), `DNa01`/`DNa02` L vs R drive contralateral/ipsilateral coxa
-    asymmetry, `P9+BDN` recruits `T1/T2/T3` (`3.22 Hz`), and `DNp01` drives `TTMn 180 Hz / PSI 30 Hz`.
-  - Headless MuJoCo (`MUJOCO_GL=egl`, CUDA MaleCNS, 0.6 s): pure-connectome `direct_mn` (zero CPG)
-    maintains stable stance & turning (`3.97/6` contacts, `FeCO 58.2 Hz`, `leg_MN 6.51 Hz`,
-    `+10.3°` yaw, `disp 0.355 mm`, finite); `dn_hybrid` walks `3.17 mm` (`+33.5°` yaw, vision +
-    3D odour plume + live `WholeBrainPlasticity` verified).
+  `Ti extensor` synapses), and 1,903 leg tactile afferents. Under VNC-only `calibrate_vnc`
+  (zero Python CPGs; real MaleCNS VNC quadrature interneurons + FeCO feedback):
+  - **GPU VNC audit (`audit_vnc`):** `p9_bolt 107.2 Hz`, `p9_bdn 103.5 Hz`, `steer_left` (`coxaL/R
+    80.9/186.8 Hz`) vs `steer_right` (`184.6/94.3 Hz`), `mdn 113.3 Hz`, `feco_t1l` pure ipsilateral
+    (`LF 9.04 Hz` vs `RF 0.00 Hz`), `gf_escape` (`TTMn 180 / PSI 30 Hz`).
+  - **Headless 3D MuJoCo (`MUJOCO_GL=egl`, CUDA MaleCNS, `mode="direct_mn"`, ZERO CPG):**
+    - Forward (`1.0 s`): **`dx = +6.10 mm` (`6.19 mm/s`)**, `d_yaw = +0.59°`, `contacts = 2.97/6`,
+      `12–15` lifts/leg (`duty 0.495`), real tripod alternation `(LF-LM -0.42, LF-RF -0.63, LF-RM +0.71)`.
+    - Steering (`0.8 s`): `steer_left +18.06°` vs `steer_right -34.68°` (`52.74°` opposite-sign
+      separation).
+    - Backward (`0.8 s`, `MDN`): **`dx = -2.22 mm` (`2.82 mm/s`)**, `contacts = 3.04/6`.
+    - `dn_hybrid` comparison (`0.6 s`): `+3.21 mm` (`5.71 mm/s`), `+48.26°` yaw, `3.03/6` contacts.
