@@ -8,7 +8,9 @@ data/ (connectome, digitized recordings)
   -> core/plasticity_engine.py whole-brain vectorized plasticity & memory engine (14 mechanisms, 356k edges)
   -> core/physiology.py        internal states, hormones, circadian clock, sleep, persistence, social, ephaptic
   -> core/session.py           replicate brains carrying state & live plasticity across experiences; forks
-  -> core/body.py              closed-loop FlyGym / VNC proprioception, efference copy & motor bridge
+  -> core/body.py              closed-loop VNC proprioception, efference copy & motor bridge
+  -> vision/retina.py          hemispherical compound-eye renderer + MaleCNS visual transducer
+  -> embodiment/               fast rigid-body arena + behavioral suite; 42-DOF FlyGym / MuJoCo bridge
   -> core/gpu.py + cuda/       the batched kernel; core/inputs.py draws its input on the device
   -> validation/               the model (solver, joint, matched) and its reads against the papers
   -> check.py                  fast (under 10 s), kernel parity, and full checks against data and physiology
@@ -30,15 +32,18 @@ data/ (connectome, digitized recordings)
 | Whole-brain plasticity & memory (14 mechanisms over 356,026 edges) | `core/plasticity_engine.py` (`WholeBrainPlasticity`), `core/session.py` |
 | Internal states, hormones, circadian clock, sleep, social state, ephaptic coupling | `core/physiology.py` (`Physiology`, `PhysiologyState`, `ephaptic_rates`) |
 | Closed-loop proprioception / efference copy / motor readout | `core/body.py` (`BodyBridge`) |
+| Compound-eye vision frontend (`HSE`/`VS`, `LC4`/`LPLC2`, `TuBu`/`ER` -> `EPG`, `graded.py` hook) | `vision/retina.py` (`CompoundEye`, `VisualEncoder`) |
+| Fast rigid-body arena & 5 closed-loop behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
+| MaleCNS VNC leg/proprioceptor atlas & 42-DOF FlyGym 2.1 / MuJoCo 3D bridge | `embodiment/vnc_locomotion.py` (`VNCAtlas`, `MuscleActuator`), `embodiment/flygym_bridge.py` (`FlyGymBridge`) |
 | 3D MaleCNS synapse electrotonic proximity | `build/build_geometry.py`, `matched.proximity` (`@prox`) |
 | The MB-only on-device plasticity rule | `learning/plasticity.py`, `core/cuda/rule.cuh` |
 | The learning battery's rows and criteria | `learning/battery.py` (`ROWS`) |
 | The whole-MB rate model: a mechanism, its numbers, its readout | `learning/mbrate.py` (`Params`, `Net.step`, `_plastic`, `readout_fit`) |
 | The fly's design and rule as a learner on raw bits; the bit task | `learning/general.py`, `learning/bits.py` |
 
-Packages: `build/` turns sources into `data/`; `olfaction/`, `mushroom_body/`, `learning/` and
-`vision/` hold each circuit's experiments; `validation/` the whole-brain reads. Run any module
-from the repository root as `python -m learn2fly.<package>.<module>`.
+Packages: `build/` turns sources into `data/`; `olfaction/`, `mushroom_body/`, `learning/`,
+`vision/`, and `embodiment/` hold each circuit's and closed-loop body's experiments; `validation/`
+the whole-brain reads. Run any module from the repository root as `python -m learn2fly.<package>.<module>`.
 
 ## The model
 

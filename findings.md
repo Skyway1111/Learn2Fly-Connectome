@@ -328,15 +328,38 @@ Whole-brain plasticity (`core/plasticity_engine.py`, `WholeBrainPlasticity`) run
 
 ## Body, physiology and behaviour
 
-MaleCNS includes the VNC (13,161 intrinsic, 6,365 sensory, 708 motor neurons), coupled through
-`learn2fly/core/body.py` (`BodyBridge`) and `learn2fly/core/physiology.py` (`Physiology`):
-- `BodyBridge`: encodes VNC proprioceptors (1,030 cells), tactile afferents (2,558 cells),
-  locomotor octopamine arousal (`OA-*`, 37 cells), and hemisphere-split `HSE`/`HSN`/`HSS`/`VS`
-  LPTC efference-copy suppression into `session.Session` steps, and decodes escape (`TTMn`/`PSI`),
-  proboscis (`MN9`/`MN4a/b`), turning, and leg motor pools (`Ti`/`Tr`/coxa).
-- `Physiology`: models thirst (`ISN`/`LB3a`/`Usnea`), internal nutrient sensing (`Gr43a`/`IPC`),
-  systemic hormones (`AKH`/`ILP`/`JH`/`ecdysone`), the 225-cell circadian clock (7 Reinhard 2024
-  classes + 24 h PER/TIM/PDF oscillator), sleep (`ER5`/`dFB` Process S + synaptic downscaling),
-  minute-scale persistent states (`pCd`/`pC1`), mating/social state (`SAG`/`P1`/`aIPg`), and
-  17-sensilla co-housed ORN ephaptic coupling (`ephaptic_rates`, live in `olfaction/operating.py`).
-Closed-loop FlyGym / NeuroMechFly v2 and Dallmann 2025 proprioceptor replay are next.
+MaleCNS includes the VNC (13,161 intrinsic, 6,365 sensory, 708 motor neurons), coupled to two
+closed-loop embodiments through `core/body.py`, `core/physiology.py`, `vision/retina.py`, and
+`embodiment/`:
+- **Physiology & Efference Copy (`core/physiology.py`, `core/body.py`):** thirst (`ISN`/`LB3a`/
+  `Usnea`), internal nutrient sensing (`Gr43a`/`IPC`), systemic hormones (`AKH`/`ILP`/`JH`/
+  `ecdysone`), 225-cell circadian clock (7 Reinhard 2024 classes + 24 h PER/TIM/PDF), sleep
+  (`ER5`/`dFB` Process S + downscaling), persistent states (`pCd`/`pC1`), mating/social state
+  (`SAG`/`P1`/`aIPg`), 17-sensilla ORN ephaptic coupling (`ephaptic_rates`), and hemisphere-split
+  `HSE`/`HSN`/`HSS`/`VS` LPTC efference copy (`100%` suppression of reafferent turning).
+- **Compound-Eye Vision & Fast Rigid-Body Arena (`vision/retina.py`, `embodiment/arena.py`,
+  `embodiment/experiments.py`):** 2x720-ommatidia renderer driving real MaleCNS LPTCs (`6` HS, `18`
+  VS), looming VPNs (`126` LC4, `185` LPLC2), and compass ring neurons (`67` TuBu, `78` visual ER ->
+  `46` EPG) with zero hardcoded behavioral policies:
+  - `optomotor`: CW/CCW striped drum drives `-60.0°` / `+59.0°` turning (`DNp15 ~ 100 Hz`);
+    efference copy suppresses reafferent steering `32.3 -> 0.0 Hz`.
+  - `compass`: landmark bar shifts the real `EPG` population vector (`58.2°` / `71.6°`) and drives
+    `cx_map_plasticity` (`ER -> EPG` mean `|Δw| = 0.0221`, max `0.3954`).
+  - `loom`: approaching dark sphere drives `DNp01 25 Hz -> TTMn 100 Hz -> 180 mm/s` jump (`25.5 mm`,
+    vs `0.0 Hz` / `0.0 mm/s` static control).
+  - `foraging`: starved fly on odour + sucrose fires `MN9 300.8 Hz`, ingests `1.385` sugar
+    (`Δfructose +0.0411`), and updates `KC -> MBON`; satiated fly stays at `MN9 0.0 Hz`.
+  - `agency`: unprompted free-roaming connectome explores `55.03 mm` (`2.33 bits` turning entropy,
+    `19` unique tiles, live plasticity `|Δw| = 0.0234`) vs `0.00 mm` / `0.00 bits` for DN-silenced
+    control.
+- **Full 3D Articulated FlyGym 2.1 / NeuroMechFly v2 (`embodiment/vnc_locomotion.py`,
+  `embodiment/flygym_bridge.py`):** 381 leg MNs mapped across all 42 MuJoCo leg DOFs (6 legs x 7
+  antagonistic joints), 650 leg proprioceptors (FeCO subtypes verified against direct `Ti flexor`/
+  `Ti extensor` synapses), and 1,903 leg tactile afferents.
+  - GPU VNC audit (`audit_vnc`): `feco_t1l` drives pure ipsilateral `LF` reflex (`4.49 Hz` vs
+    `RF 0.00 Hz`, `T2/T3 0.00 Hz`), `DNa01`/`DNa02` L vs R drive contralateral/ipsilateral coxa
+    asymmetry, `P9+BDN` recruits `T1/T2/T3` (`3.22 Hz`), and `DNp01` drives `TTMn 180 Hz / PSI 30 Hz`.
+  - Headless MuJoCo (`MUJOCO_GL=egl`, CUDA MaleCNS, 0.6 s): pure-connectome `direct_mn` (zero CPG)
+    maintains stable stance & turning (`3.97/6` contacts, `FeCO 58.2 Hz`, `leg_MN 6.51 Hz`,
+    `+10.3°` yaw, `disp 0.355 mm`, finite); `dn_hybrid` walks `3.17 mm` (`+33.5°` yaw, vision +
+    3D odour plume + live `WholeBrainPlasticity` verified).
