@@ -27,7 +27,14 @@ HS_TYPES = ("HSE", "HSN", "HSS")
 VS_TYPES = ("VS",)
 TUBU_VISUAL_TYPES = ("TuBu01", "TuBu08", "TuBu09", "TuBu10")
 ER_VISUAL_RE = re.compile(r"^(?:ER2_[a-d]|ER4d|ER4m)$")
-_EPG_WEDGE_RE = re.compile(r"_[LR](\d+)$")
+_EPG_GLOM_RE = re.compile(r"_([LR]\d+)$")
+# True 16-node EB ring order verified from MaleCNS EPG<->EPG, Delta7, PEN1, and PFL3 wiring.
+# Angle increases with body-frame landmark azimuth (CCW turn -> +az -> +EPG angle).
+EPG_RING_ORDER: tuple[str, ...] = (
+    "L1", "R1", "L8", "R2", "L7", "R3", "L6", "R4",
+    "L5", "R5", "L4", "R6", "L3", "R7", "L2", "R8",
+)
+_EPG_RING_MAP: dict[str, int] = {lab: i for i, lab in enumerate(EPG_RING_ORDER)}
 
 
 @dataclass(frozen=True)
@@ -276,17 +283,24 @@ class VisualReadout:
     landmark_contrast: float          # azimuthal contrast strength in [0, 1]
 
 
-def _parse_epg_wedges(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
-    """Return `(epg_indices, wedge_0_to_7)` parsed from MaleCNS `EPG(PB08)_[LR][1-8]` instances."""
+def parse_epg_ring(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return `(epg_indices, ring_0_to_15, wedge_0_to_7)` in true MaleCNS EB ring order."""
     epg = c.select(["EPG"])
     if not epg.size:
-        return epg, np.zeros(0, np.int32)
+        empty = np.zeros(0, np.int32)
+        return epg, empty, empty
     inst = c.neurons["instance"].iloc[epg].fillna("").astype(str).to_numpy()
-    wedges = np.zeros(epg.size, np.int32)
+    ring = np.zeros(epg.size, np.int32)
     for k, name in enumerate(inst):
-        m = _EPG_WEDGE_RE.search(name)
-        wedges[k] = (int(m.group(1)) - 1) % 8 if m else (k % 8)
-    return epg.astype(np.int32), wedges
+        m = _EPG_GLOM_RE.search(name)
+        ring[k] = _EPG_RING_MAP.get(m.group(1), k % 16) if m else (k % 16)
+    return epg.astype(np.int32), ring, (ring // 2).astype(np.int32)
+
+
+def _parse_epg_wedges(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
+    """Return `(epg_indices, wedge_0_to_7)` parsed from MaleCNS `EPG(PB08)_[LR][1-8]` instances."""
+    epg, _, wedges = parse_epg_ring(c)
+    return epg, wedges
 
 
 def _assign_retinotopic_sectors(
@@ -294,61 +308,87 @@ def _assign_retinotopic_sectors(
     er_idx: np.ndarray,
     tubu_idx: np.ndarray,
     epg_idx: np.ndarray,
-    epg_wedges: np.ndarray,
+    epg_ring: np.ndarray,
     n_sectors: int = 8,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Assign each visual `ER` and `TuBu` cell an azimuthal sector in `[0, n_sectors)`.
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Assign each visual `ER` and `TuBu` cell a continuous azimuth and discrete sector.
 
-    Uses the real MaleCNS `ER -> EPG` inhibitory weight matrix normalized per EPG wedge cell count
-    (the biological imprint of Fisher/Kim 2019 Hebbian compass anchoring: each ER inhibits its
-    preferred EPG wedge least), then assigns balanced sectors across the 8 wedges and propagates
-    post-synaptic ER sectors upstream to `TuBu` via real `TuBu -> ER` synapses.
+    Reads the real MaleCNS GABAergic `ER -> EPG` inhibitory weight matrix on the 16-node EPG ring,
+    removing anatomical per-node arbor-size bias so each `ER`'s inhibitory dipole points straight
+    toward its least-inhibited (disinhibited) EPG angle (Fisher/Kim 2019), then propagates
+    postsynaptic `ER` azimuths upstream to `TuBu` via real cholinergic `TuBu -> ER` synapses.
     """
     if not er_idx.size:
-        return np.zeros(0, np.int32), np.zeros(tubu_idx.size, np.int32)
+        z_i = np.zeros(0, np.int32)
+        z_f = np.zeros(0, np.float64)
+        return (
+            z_i,
+            np.zeros(tubu_idx.size, np.int32),
+            z_f,
+            np.zeros(tubu_idx.size, np.float64),
+        )
 
-    epg_map = {int(cid): int(epg_wedges[k]) for k, cid in enumerate(epg_idx)}
-    wedge_counts = np.maximum(np.bincount(epg_wedges, minlength=n_sectors).astype(float), 1.0)
-    w_mat = np.zeros((er_idx.size, n_sectors), np.float64)
+    n_ring = 16
+    epg_map = {int(cid): int(epg_ring[k]) for k, cid in enumerate(epg_idx)}
+    node_counts = np.maximum(np.bincount(epg_ring, minlength=n_ring).astype(float), 1.0)
+    w_mat = np.zeros((er_idx.size, n_ring), np.float64)
     for r, cid in enumerate(er_idx):
         e = slice(c.ptr[cid], c.ptr[cid + 1])
         for post_i, w in zip(c.post[e], c.weight[e], strict=False):
-            w_id = epg_map.get(int(post_i))
-            if w_id is not None:
-                w_mat[r, w_id] += abs(float(w))
-    # Mean inhibitory synapse weight per EPG cell in each wedge
-    w_norm = w_mat / wedge_counts[None, :]
+            r_id = epg_map.get(int(post_i))
+            if r_id is not None:
+                w_mat[r, r_id] += abs(float(w))
 
-    # Real MaleCNS inhibitory dipole per ER: points toward least-inhibited EPG wedges
-    angles = np.arange(n_sectors, dtype=np.float64) * (2.0 * math.pi / n_sectors)
-    dx = -(w_norm * np.cos(angles)[None, :]).sum(axis=1)
-    dy = -(w_norm * np.sin(angles)[None, :]).sum(axis=1)
-    dip_ang = np.mod(np.arctan2(dy, dx), 2.0 * math.pi)
-    er_sector = np.floor(dip_ang / (2.0 * math.pi / n_sectors) + 0.5).astype(np.int32) % n_sectors
+    # Mean inhibitory weight per EPG cell, column-normalized to remove EPG arbor-size bias
+    w_node = w_mat / node_counts[None, :]
+    w_col = w_node / np.maximum(w_node.mean(axis=0, keepdims=True), 1e-6)
+    w_rel = w_col / np.maximum(w_col.mean(axis=1, keepdims=True), 1e-6)
 
-    # Ensure every sector has at least one ER cell when er_idx.size >= n_sectors
+    # Real MaleCNS inhibitory dipole per ER: points toward least-inhibited EPG angle
+    angles = np.arange(n_ring, dtype=np.float64) * (2.0 * math.pi / n_ring)
+    dx = -(w_rel * np.cos(angles)[None, :]).sum(axis=1)
+    dy = -(w_rel * np.sin(angles)[None, :]).sum(axis=1)
+    er_az = np.mod(np.arctan2(dy, dx), 2.0 * math.pi)
+    step = 2.0 * math.pi / n_sectors
+    er_sector = np.floor(er_az / step + 0.5).astype(np.int32) % n_sectors
+
+    # Ensure every sector has at least one ER cell when raw dipoles are weak
     if er_idx.size >= n_sectors:
-        rel_inh = w_norm / np.maximum(w_norm.mean(axis=1, keepdims=True), 1.0)
+        sec_angles = np.arange(n_sectors, dtype=np.float64) * step
+        sec_inh = np.zeros((er_idx.size, n_sectors), np.float64)
+        for s in range(n_sectors):
+            k_w = np.exp(4.0 * np.cos(angles - sec_angles[s]))
+            sec_inh[:, s] = (w_rel * k_w[None, :]).sum(axis=1) / k_w.sum()
         for s in range(n_sectors):
             if not np.any(er_sector == s):
-                order = np.argsort(rel_inh[:, s])
-                for cand in order:
+                for cand in np.argsort(sec_inh[:, s]):
                     if np.sum(er_sector == er_sector[cand]) > 1:
                         er_sector[cand] = s
+                        er_az[cand] = sec_angles[s]
                         break
 
-    # Map upstream TuBu cells to their dominant postsynaptic ER sector
-    er_map = {int(cid): int(er_sector[k]) for k, cid in enumerate(er_idx)}
+    # Map upstream TuBu cells to synapse-weighted circular mean of postsynaptic ER azimuths
+    er_idx_map = {int(cid): k for k, cid in enumerate(er_idx)}
+    tubu_az = np.zeros(tubu_idx.size, np.float64)
     tubu_sector = np.zeros(tubu_idx.size, np.int32)
     for k, cid in enumerate(tubu_idx):
-        scores = np.zeros(n_sectors, np.float64)
+        sx, sy, sw = 0.0, 0.0, 0.0
         e = slice(c.ptr[cid], c.ptr[cid + 1])
         for post_i, w in zip(c.post[e], c.weight[e], strict=False):
-            sec = er_map.get(int(post_i))
-            if sec is not None:
-                scores[sec] += abs(float(w))
-        tubu_sector[k] = int(np.argmax(scores)) if scores.sum() > 0 else (k % n_sectors)
-    return er_sector, tubu_sector
+            er_k = er_idx_map.get(int(post_i))
+            if er_k is not None:
+                aw = abs(float(w))
+                sx += aw * math.cos(er_az[er_k])
+                sy += aw * math.sin(er_az[er_k])
+                sw += aw
+        if sw > 0.0 and math.hypot(sx, sy) > 1e-9:
+            ang = math.atan2(sy, sx) % (2.0 * math.pi)
+            tubu_az[k] = ang
+            tubu_sector[k] = math.floor(ang / step + 0.5) % n_sectors
+        else:
+            tubu_sector[k] = k % n_sectors
+            tubu_az[k] = tubu_sector[k] * step
+    return er_sector, tubu_sector, er_az, tubu_az
 
 
 @dataclass
@@ -473,6 +513,9 @@ class VisualEncoder:
     tubu_sector: np.ndarray
     er_sector: np.ndarray
     n_sectors: int = 8
+    epg_ring: np.ndarray = field(default_factory=lambda: np.zeros(0, np.int32))
+    er_az_rad: np.ndarray = field(default_factory=lambda: np.zeros(0, np.float64))
+    tubu_az_rad: np.ndarray = field(default_factory=lambda: np.zeros(0, np.float64))
     # Channel gains & time constants
     hrc_tau_ms: float = 35.0
     hs_gain_ns: float = 600.0
@@ -503,8 +546,10 @@ class VisualEncoder:
         if not tubu_vis.size:
             tubu_vis = np.flatnonzero(types.str.startswith("TuBu")).astype(np.int32)
         er_vis = np.flatnonzero(types.str.match(ER_VISUAL_RE)).astype(np.int32)
-        epg, epg_wedges = _parse_epg_wedges(c)
-        er_sec, tubu_sec = _assign_retinotopic_sectors(c, er_vis, tubu_vis, epg, epg_wedges, n_sectors)
+        epg, epg_ring, epg_wedges = parse_epg_ring(c)
+        er_sec, tubu_sec, er_az, tubu_az = _assign_retinotopic_sectors(
+            c, er_vis, tubu_vis, epg, epg_ring, n_sectors
+        )
 
         return cls(
             c=c,
@@ -528,6 +573,9 @@ class VisualEncoder:
             tubu_sector=tubu_sec,
             er_sector=er_sec,
             n_sectors=n_sectors,
+            epg_ring=epg_ring,
+            er_az_rad=er_az,
+            tubu_az_rad=tubu_az,
         )
 
     def reset(self) -> None:
@@ -572,22 +620,23 @@ class VisualEncoder:
     def decode_epg_heading(
         self, spikes: lif.Spikes, t0: float, t1: float
     ) -> tuple[float, float]:
-        """Population-vector heading `(angle_rad, vector_strength)` from MaleCNS `EPG` wedges."""
+        """Population-vector heading `(angle_rad, vector_strength)` on the 16-node MaleCNS EPG ring."""
         if not self.epg.size or t1 <= t0:
             return float("nan"), 0.0
+        use_ring = self.epg_ring.size == self.epg.size
+        bins = self.epg_ring if use_ring else self.epg_wedges
+        n_bins = 16 if use_ring else 8
         rates = np.array(
             [
-                spikes.rate(self.epg[self.epg_wedges == w], t0, t1)
-                if np.any(self.epg_wedges == w)
-                else 0.0
-                for w in range(8)
+                spikes.rate(self.epg[bins == b], t0, t1) if np.any(bins == b) else 0.0
+                for b in range(n_bins)
             ],
             dtype=np.float64,
         )
         total = float(rates.sum())
         if total <= 1e-9:
             return float("nan"), 0.0
-        angles = np.arange(8, dtype=np.float64) * (2.0 * math.pi / 8.0)
+        angles = np.arange(n_bins, dtype=np.float64) * (2.0 * math.pi / n_bins)
         cx = float((rates * np.cos(angles)).sum())
         cy = float((rates * np.sin(angles)).sum())
         return math.atan2(cy, cx), math.hypot(cx, cy) / total
@@ -732,32 +781,44 @@ class VisualEncoder:
         if peak_sal < 0.08:
             return [], float("nan"), peak_sal
 
-        # Bin azimuthal visual salience into `n_sectors` compass sectors around [-pi, pi)
-        centers = np.arange(self.n_sectors, dtype=np.float64) * (2.0 * math.pi / self.n_sectors)
-        # Sharp circular von Mises receptive field per sector (kappa = 10.0)
-        diff = az_all[:, None] - centers[None, :]
-        kern = np.exp(10.0 * np.cos(diff))
-        sector_sal = (salience[:, None] * kern).sum(axis=0) / np.maximum(kern.sum(axis=0), 1e-6)
-        s_min, s_max = float(sector_sal.min()), float(sector_sal.max())
+        # Continuous azimuthal salience profile (32 bins) for landmark peak & normalization
+        grid = np.arange(32, dtype=np.float64) * (2.0 * math.pi / 32.0)
+        g_kern = np.exp(10.0 * np.cos(az_all[:, None] - grid[None, :]))
+        g_sal = (salience[:, None] * g_kern).sum(axis=0) / np.maximum(g_kern.sum(axis=0), 1e-6)
+        s_min, s_max = float(g_sal.min()), float(g_sal.max())
         if s_max - s_min < 0.03:
             return [], float("nan"), peak_sal
 
-        # Normalized sector activation in [0, 1] sharpened onto the landmark sector
-        act = np.clip((sector_sal - s_min) / max(s_max - s_min, 1e-6), 0.0, 1.0) ** 2
         strength = float(np.clip(peak_sal / 0.45, 0.0, 1.0))
-        act *= strength
-        best_az = float(math.atan2((act * np.sin(centers)).sum(), (act * np.cos(centers)).sum()))
+        g_act = np.clip((g_sal - s_min) / max(s_max - s_min, 1e-6), 0.0, 1.0) ** 2 * strength
+        best_az = float(math.atan2((g_act * np.sin(grid)).sum(), (g_act * np.cos(grid)).sum()))
+
+        def _rf_rates(cell_az: np.ndarray, peak_hz: float) -> np.ndarray:
+            kern = np.exp(10.0 * np.cos(az_all[:, None] - cell_az[None, :]))
+            c_sal = (salience[:, None] * kern).sum(axis=0) / np.maximum(kern.sum(axis=0), 1e-6)
+            c_act = np.clip((c_sal - s_min) / max(s_max - s_min, 1e-6), 0.0, 1.0) ** 2
+            return (c_act * strength * peak_hz).astype(np.float32)
 
         stims: list[lif.Stimulus] = []
         if self.tubu_vis.size:
-            rates_t = act[self.tubu_sector] * self.tubu_peak_hz
+            t_az = (
+                self.tubu_az_rad
+                if self.tubu_az_rad.size == self.tubu_vis.size
+                else self.tubu_sector * (2.0 * math.pi / self.n_sectors)
+            )
+            rates_t = _rf_rates(t_az, self.tubu_peak_hz)
             keep = rates_t > 1.0
             if keep.any():
                 stims.append(
                     lif.Stimulus(self.tubu_vis[keep], 1.0, 0.0, dt_ms, scale=rates_t[keep], driven=True)
                 )
         if self.er_vis.size:
-            rates_e = act[self.er_sector] * self.er_peak_hz
+            e_az = (
+                self.er_az_rad
+                if self.er_az_rad.size == self.er_vis.size
+                else self.er_sector * (2.0 * math.pi / self.n_sectors)
+            )
+            rates_e = _rf_rates(e_az, self.er_peak_hz)
             keep = rates_e > 1.0
             if keep.any():
                 stims.append(
