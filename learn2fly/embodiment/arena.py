@@ -25,7 +25,7 @@ from learn2fly import model as model_file
 from learn2fly.core import lif
 from learn2fly.core.body import BodyBridge
 from learn2fly.core.physiology import Physiology, PhysiologyState, ephaptic_rates
-from learn2fly.core.plasticity_engine import WholeBrainPlasticity
+from learn2fly.core.plasticity_engine import PlasticityConfig, WholeBrainPlasticity
 from learn2fly.core.session import Session
 from learn2fly.olfaction import operating
 from learn2fly.vision.retina import (
@@ -303,7 +303,9 @@ class EmbodiedFly:
         state: ArenaFlyState | None = None,
         phys_state: PhysiologyState | None = None,
         plasticity: bool = True,
+        plasticity_cfg: PlasticityConfig | None = None,
         physiology: bool = True,
+        phys_time_scale: float = 1.0,
         efference_copy: bool = True,
         efference_gain_ns: float | None = None,
         seed: int = 0,
@@ -340,6 +342,7 @@ class EmbodiedFly:
         self.max_speed_mm_s = float(max_speed_mm_s)
         self.max_turn_rad_s = float(max_turn_rad_s)
         self.antenna_span_mm = float(antenna_span_mm)
+        self.phys_time_scale = float(phys_time_scale)
 
         # Optional connectome lesion (silences real out-edges cleanly for materialism controls)
         self.lesion_idx = _resolve_lesion(c, lesion)
@@ -361,7 +364,7 @@ class EmbodiedFly:
         self.vision = VisualEncoder.of(active_c, eye=eye)
         init_hunger = 0.5 if self.phys is None else self.phys.state.hunger
         self.plast: WholeBrainPlasticity | None = (
-            WholeBrainPlasticity.of(active_c, replicates=1, hunger=init_hunger)
+            WholeBrainPlasticity.of(active_c, replicates=1, cfg=plasticity_cfg, hunger=init_hunger)
             if plasticity and not self.null_brain
             else None
         )
@@ -686,7 +689,7 @@ class EmbodiedFly:
         if self.phys is not None:
             wake_act = max(abs(s.speed_mm_s) / max(self.max_speed_mm_s, 1e-3), 0.25)
             new_ps = self.phys.step(
-                dt_s,
+                dt_s * self.phys_time_scale,
                 spikes,
                 water_intake=water_intake,
                 sugar_intake=sugar_intake,
