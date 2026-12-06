@@ -13,6 +13,9 @@ DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "synth_brain"
 TINYSHAKESPEARE_URL = (
     "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
 )
+TINYSTORIES_URL = (
+    "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStories-valid.txt"
+)
 
 
 def load_tinyshakespeare() -> str:
@@ -22,6 +25,18 @@ def load_tinyshakespeare() -> str:
     if not path.exists():
         urllib.request.urlretrieve(TINYSHAKESPEARE_URL, path)
     return path.read_text(encoding="utf-8")
+
+
+def load_tinystories(max_chars: int = 12_000_000) -> str:
+    """Load Microsoft TinyStories validation corpus (~22 MB clean stories), cached once locally."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    path = DATA_DIR / "tinystories_valid.txt"
+    if not path.exists():
+        urllib.request.urlretrieve(TINYSTORIES_URL, path)
+    txt = path.read_text(encoding="utf-8", errors="ignore")
+    # Clean story separator tokens into clean double newlines
+    txt = txt.replace("<|endoftext|>", "\n\n")
+    return txt[:max_chars]
 
 
 def load_python_corpus(max_chars: int = 1_100_000) -> str:
@@ -329,3 +344,48 @@ def make_generative_curriculum(
     stage1_eval = "".join(_stage1(250))
     stage4_eval = "".join(_stage4(250))
     return ordered_stages, uniform_chunks, stage1_eval, stage4_eval
+
+
+def make_multifact_oneshot_suite(
+    n_episodes: int = 8,
+    facts_per_episode: int = 5,
+    distractor_chars: int = 800,
+    seed: int = 99,
+) -> list[tuple[str, list[tuple[str, str, str]]]]:
+    """Multi-entity simultaneous 1-shot recall test (5 unseen entities + 800-char distractor).
+
+    Returns a list of `(study_passage, [(verbatim_query, paraphrased_query, target_answer), ...])`.
+    Because all 5 agents in an episode share the EXACT same trailing 19 characters
+    (`" guards vault code "`), pure n-gram hashes CANNOT distinguish them—only CA3 entity-binding
+    memory can bind each agent's name to their unique 4-digit code across an 800-char gap.
+    """
+    rng = np.random.default_rng(seed)
+    names = [
+        "Zorath", "Kaelen", "Vexira", "Mordai", "Lyrion", "Telsin", "Qorvax", "Syrith",
+        "Braxon", "Nymira", "Drelik", "Faelor", "Calyx", "Orrin", "Prynn", "Vaelis",
+        "Xylar", "Ysora", "Haldor", "Jevik", "Kovra", "Lumen", "Myrra", "Noxis",
+        "Orvex", "Pylar", "Quell", "Riven", "Solen", "Tavor", "Ulric", "Vesper",
+        "Wrynn", "Xanthe", "Yorik", "Zephra", "Alden", "Beryl", "Corin", "Daria",
+    ]
+    filler = (
+        "The wind crossed the stone courtyard while lamps flickered along the quiet road. "
+        "Travelers traded news of harvest wagons, copper lanterns, and ships at anchor. "
+    )
+    pad = (filler * ((distractor_chars // len(filler)) + 2))[:distractor_chars]
+
+    episodes: list[tuple[str, list[tuple[str, str, str]]]] = []
+    idx = 0
+    for _ in range(n_episodes):
+        lines: list[str] = []
+        queries: list[tuple[str, str, str]] = []
+        for _ in range(facts_per_episode):
+            nm = names[idx % len(names)]
+            idx += 1
+            code = f"{int(rng.integers(1000, 9999))}"
+            lines.append(f"Record: agent {nm} guards vault code {code}.\n")
+            q_verb = f"Record: agent {nm} guards vault code "
+            q_para = f"What code does {nm} keep? Code: code "
+            queries.append((q_verb, q_para, code))
+        study = "".join(lines) + pad + "\n"
+        episodes.append((study, queries))
+    return episodes
