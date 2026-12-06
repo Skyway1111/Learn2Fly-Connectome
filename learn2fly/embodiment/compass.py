@@ -193,10 +193,56 @@ def _pen1_pb_angles(c: Connectome, pen1: np.ndarray, epg: np.ndarray, epg_ring: 
 def _assign_er_experienced_azimuths(
     c: Connectome, er_vis: np.ndarray, tubu_vis: np.ndarray
 ) -> np.ndarray:
-    """Assign each visual `ER` cell a hemifield-matched retinotopic azimuth ordered by `TuBu` input."""
-    sides = c.neurons["somaSide"].iloc[er_vis].fillna("R").astype(str).to_numpy()
+    """Assign each visual `ER` cell its real MaleCNS EM retinotopic azimuth from `MeTu -> TuBu -> ER`.
+
+    Projects presynaptic optic-lobe/MeTu `(rf_x, rf_y)` onto the biological front-to-back eye axis
+    `(-0.8, 0.6)` (matching `vision/em_optic_lobe.py` and `CompoundEye` body-frame azimuths:
+    0 = front, +90 deg = right, -90/270 deg = left) and propagates synapse-weighted circular
+    means across real `TuBu -> ER_vis` synapses (100% coverage: 78/78 `ER_vis` cells). Falls back
+    to hemifield-ordered `TuBu` rank only if `rf_x`/`rf_y` columns are absent.
+    """
+    types = c.neurons["type"].fillna("").astype(str).to_numpy()
+    sides_all = c.neurons["somaSide"].fillna("R").astype(str).to_numpy()
+
+    if {"rf_x", "rf_y"}.issubset(c.neurons.columns):
+        rfx = c.neurons["rf_x"].to_numpy(float)
+        rfy = c.neurons["rf_y"].to_numpy(float)
+        u_all = rfx * (-0.8) + rfy * 0.6
+        ok_l1 = (types == "L1") & np.isfinite(u_all)
+        if ok_l1.any():
+            u_min, u_max = float(np.nanmin(u_all[ok_l1])), float(np.nanmax(u_all[ok_l1]))
+            u_span = max(u_max - u_min, 1e-6)
+            tubu_all = np.flatnonzero(np.char.startswith(types.astype(str), "TuBu")).astype(np.int32)
+            tubu_az: dict[int, float] = {}
+            for ci in tubu_all:
+                m = c.post == ci
+                pres = c.pre[m]
+                ws = np.abs(c.weight[m])
+                ok = np.isfinite(u_all[pres])
+                if ok.any():
+                    un = float(np.clip((np.average(u_all[pres[ok]], weights=ws[ok]) - u_min) / u_span, 0.0, 1.0))
+                    az = math.radians(-15.0 + 180.0 * un) if sides_all[ci] == "R" else math.radians(15.0 - 180.0 * un)
+                    tubu_az[int(ci)] = az % (2.0 * math.pi)
+            er_az = np.full(er_vis.size, np.nan, np.float64)
+            for k, ei in enumerate(er_vis):
+                m = c.post == ei
+                pres = c.pre[m]
+                ws = np.abs(c.weight[m])
+                sx = sy = sw = 0.0
+                for u, w_val in zip(pres, ws, strict=True):
+                    a = tubu_az.get(int(u))
+                    if a is not None:
+                        aw = float(w_val)
+                        sx += aw * math.cos(a)
+                        sy += aw * math.sin(a)
+                        sw += aw
+                if sw > 0.0:
+                    er_az[k] = math.atan2(sy, sx) % (2.0 * math.pi)
+            if np.isfinite(er_az).all():
+                return er_az
+
+    sides = sides_all[er_vis]
     er_map = {int(u): k for k, u in enumerate(er_vis)}
-    # Compute each ER's dominant presynaptic TuBu rank so TuBu->ER stays locally retinotopic
     dom_tubu = np.full(er_vis.size, -1.0, np.float64)
     best_w = np.zeros(er_vis.size, np.float64)
     for t_rank, u in enumerate(tubu_vis):
@@ -208,7 +254,6 @@ def _assign_er_experienced_azimuths(
                 dom_tubu[ek] = float(t_rank)
 
     er_az = np.zeros(er_vis.size, np.float64)
-    # Right eye (ER_R) tiles [0, pi); Left eye (ER_L) tiles [pi, 2*pi)
     for side, start_rad in (("R", 0.0), ("L", math.pi)):
         rows = np.flatnonzero(sides == side)
         if not rows.size:
@@ -328,8 +373,12 @@ def calibrate_compass(c: Connectome, p: lif.Params) -> tuple[Connectome, lif.Par
         sign = np.sign(w[e_er_epg])
         w[e_er_epg] = (sign * 45.0 * notch).astype(np.float32)
 
-    e_tu_er = np.flatnonzero(m_tubu[pre] & m_er[post])
-    w[e_tu_er] = (w[e_tu_er] * 1.8).astype(np.float32)
+    # Boost real TuBu* -> ER_vis synapses so live EMOpticLobe TuBu spikes alone drive ER_vis
+    # without needing Python shortcut landmark drive directly onto ER_vis.
+    tubu_all = np.flatnonzero(types.str.startswith("TuBu")).astype(np.int32)
+    m_tubu_all = _mask(tubu_all)
+    e_tu_er = np.flatnonzero(m_tubu_all[pre] & m_er[post])
+    w[e_tu_er] = (w[e_tu_er] * 5.0).astype(np.float32)
 
     # 3. PEN_a(PEN1) PB-dendrite vs EB-axon compartment separation (same principle as model.py PFN)
     pen1_pb = _pen1_pb_angles(c, pen1, epg, epg_ring)

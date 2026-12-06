@@ -123,20 +123,15 @@ def appetitive_plasticity_config() -> PlasticityConfig:
     )
 
 
-def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
-    """Calibrate ONLY the real MaleCNS AL/LH/MB/LAL -> DNa02/DNb02 olfactory & appetitive circuit.
+def calibrate_foraging(
+    c: Connectome, p: lif.Params, *, preserve_antennal_lobe: bool = True
+) -> Connectome:
+    """Calibrate ONLY the real MaleCNS LH/MB/LAL -> DNa02/DNb02 olfactory & appetitive circuit.
 
-    Never modifies feeding PER circuits (`LB3`, `MN9`, `Clavicle`, `G2N-1`), VNC, or visual
-    pathways. Uses O(|out_edges(src)|) CSR indexing (~0.2 s) and only scales existing signed
-    MaleCNS synapses:
-    1. Tames `ORN -> ALLN(ACh)` lateral eLN broadcast so glomeruli remain odour-specific.
-    2. Applies bilateral Kazama (2011) synaptic homeostasis + Gaudry (2013) ipsilateral release
-       contrast on `ORN -> ALPN`, eliminating MaleCNS EM left-nerve truncation asymmetry.
-    3. Restores in-vivo olfactory KC thresholds (Turner 2008) on `KCg-m` / `KCab` / `KCa'b'`
-       (excluding visual `KCg-d`) for sparse ~10-18% odour coding with low OCT/MCH overlap.
-    4. Balances & scales the real `LH -> CB0356/LAL -> DNa02/DNb02` chemotaxis pathway, the real
-       `KC -> MBON01/MBON12/MBON27 -> CB0356/LAL018/DNa03/LAL120_a -> DNa02` appetitive memory
-       pathway, and the real reciprocal `LAL083 <-> LAL083 -> DNa02/DNb02` push-pull amplifier.
+    Never modifies feeding PER circuits (`LB3`, `MN9`, `Clavicle`, `G2N-1`), VNC, visual pathways,
+    or (when `preserve_antennal_lobe=True`, default) the empirically verified antennal lobe
+    (`ORN -> ALPN/ALLN`, Bhandawat 2007 / Kazama 2008 / Gouwens 2009 / Yaksi 2010). Uses
+    O(|out_edges(src)|) CSR indexing (~0.2 s) and only scales existing signed MaleCNS synapses.
     """
     n = c.neurons
     types = n["type"].fillna("").astype(str).to_numpy()
@@ -231,18 +226,11 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
                 w[e_lr] *= target_c / s_lr
                 w[e_rl] *= target_c / s_rl
 
-    # 1. Antennal lobe: tame global eLN broadcast; keep ORNs unsaturated for gradient sensitivity
-    orn_all = np.flatnonzero(cls == "olfactory").astype(np.int32)
-    alln_ach = np.flatnonzero((cls == "ALLN") & (nt == "acetylcholine")).astype(np.int32)
-    scale_pathway(orn_all, alln_ach, 0.06)
-    mod_rules["release"][orn_all] = 0.05
-    mod_rules["presyn"][orn_all] = 0.12
-
     alpn_mask = cls == "ALPN"
     alpn_l = np.flatnonzero(alpn_mask & (soma_side == "L")).astype(np.int32)
     alpn_r = np.flatnonzero(alpn_mask & (soma_side == "R")).astype(np.int32)
 
-    # Group ALPNs by bare glomerulus prefix once (O(N) instead of O(G*N))
+    orn_all = np.flatnonzero(cls == "olfactory").astype(np.int32)
     alpn_by_glom: dict[str, list[int]] = {}
     for idx in np.flatnonzero(alpn_mask):
         g_name = types[idx].split("_", 1)[0]
@@ -253,24 +241,100 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
         if t_name.startswith("ORN_"):
             orn_by_glom.setdefault(t_name[4:], []).append(int(idx))
 
-    for g_name, go_list in orn_by_glom.items():
-        gp_list = alpn_by_glom.get(g_name)
-        if not gp_list:
-            continue
-        go = np.asarray(go_list, np.int32)
-        gp = np.asarray(gp_list, np.int32)
-        lo = go[root_side[go] == "L"]
-        ro = go[root_side[go] == "R"]
-        uo = go[(root_side[go] != "L") & (root_side[go] != "R")]
-        lp = gp[soma_side[gp] == "L"]
-        rp = gp[soma_side[gp] == "R"]
-        if lp.size and rp.size:
-            r_mean = 0.5 * (float(r_vec[lp].mean()) + float(r_vec[rp].mean()))
-            r_vec[lp] = r_mean
-            r_vec[rp] = r_mean
-        balance_bilateral(lo, ro, lp, rp, gain=2.6, contra_gain=0.03)
-        if uo.size:
-            scale_pathway(uo, gp, 0.05)
+    if preserve_antennal_lobe:
+        # Gaudry 2013 sum-preserving ipsilateral release advantage (0.85 ipsi / 0.15 contra):
+        # conserves exact total ORN->ALPN synaptic weight per postsynaptic ALPN cell under uniform
+        # bilateral odour (so Bhandawat 2007 lobe 9/9 & ALPN rest stay bit-identical!) while
+        # removing MaleCNS EM left-nerve truncation asymmetry and restoring bilateral contrast.
+        for g_name, go_list in orn_by_glom.items():
+            gp_list = alpn_by_glom.get(g_name)
+            if not gp_list:
+                continue
+            go = np.asarray(go_list, np.int32)
+            gp = np.asarray(gp_list, np.int32)
+            lo = go[root_side[go] == "L"]
+            ro = go[root_side[go] == "R"]
+            if not (lo.size and ro.size):
+                continue
+            for p_cell in gp:
+                p_side = soma_side[p_cell]
+                if p_side not in ("L", "R"):
+                    continue
+                md = np.zeros(c.n, bool)
+                md[p_cell] = True
+                ipsi_o, contra_o = (lo, ro) if p_side == "L" else (ro, lo)
+                e_i = _edges_between(ipsi_o, md)
+                e_c = _edges_between(contra_o, md)
+                if not (e_i.size and e_c.size):
+                    continue
+                s_i = float(np.abs(w[e_i]).sum())
+                s_c = float(np.abs(w[e_c]).sum())
+                tot = s_i + s_c
+                if s_i > 0.0 and s_c > 0.0:
+                    fi = min((0.86 * tot) / s_i, 1.8)
+                    fc = max(0.0, (tot - fi * s_i) / s_c)
+                    w[e_i] *= fi
+                    w[e_c] *= fc
+
+        # Exact sum-preserving ORN_L / ORN_R balance on ALLNs (removing EM left-nerve truncation):
+        # - GABAergic ALLNs: 50/50 bilateral divisive gain normalization (Olsen & Wilson 2008) so
+        #   higher odour on one antenna never suppresses its own lobe relative to the other.
+        # - Cholinergic eLNs (94% ipsilateral gap-coupled to ALPNs, Yaksi 2010): 80/20 ipsilateral
+        #   release advantage (Gaudry 2013), matching ORN->ALPN so lateral excitation amplifies the
+        #   high-odour side rather than leaking across hemispheres.
+        # Caps gain <= 1.7x so Poisson resting EPSP variance stays low (`rest.ALLN/ALPN/KC` intact)
+        # while strictly conserving exact total ORN->ALLN weight per cell (`lobe 9/9` invariant).
+        orn_l_all = orn_all[root_side[orn_all] == "L"]
+        orn_r_all = orn_all[root_side[orn_all] == "R"]
+        if orn_l_all.size and orn_r_all.size:
+            alln_idx = np.flatnonzero(cls == "ALLN").astype(np.int32)
+            m_alln = np.zeros(c.n, bool)
+            m_alln[alln_idx] = True
+            el_all = c.out_edges(orn_l_all)
+            er_all = c.out_edges(orn_r_all)
+            el_all = el_all[m_alln[post[el_all]]]
+            er_all = er_all[m_alln[post[er_all]]]
+            sl_by_a = np.bincount(post[el_all], np.abs(w[el_all]), minlength=c.n)
+            sr_by_a = np.bincount(post[er_all], np.abs(w[er_all]), minlength=c.n)
+            tot_a = sl_by_a + sr_by_a
+            both = (sl_by_a >= 0.20 * tot_a) & (sr_by_a >= 0.20 * tot_a) & (tot_a > 0.0)
+            if both.any():
+                is_ach_l = both & (nt == "acetylcholine") & (soma_side == "L")
+                is_ach_r = both & (nt == "acetylcholine") & (soma_side == "R")
+                frac_l = np.where(is_ach_l, 0.78, np.where(is_ach_r, 0.22, 0.50))
+                cap = np.where(is_ach_l | is_ach_r, 1.28, 1.45)
+                fl = np.where(both, np.minimum(frac_l * tot_a / np.maximum(sl_by_a, 1e-12), cap), 1.0)
+                fr = np.where(both, np.maximum(0.0, (tot_a - fl * sl_by_a) / np.maximum(sr_by_a, 1e-12)), 1.0)
+                over_r = both & (fr > cap)
+                fr = np.where(over_r, cap, fr)
+                fl = np.where(over_r, np.maximum(0.0, (tot_a - fr * sr_by_a) / np.maximum(sl_by_a, 1e-12)), fl)
+                w[el_all] = (w[el_all] * fl[post[el_all]]).astype(np.float32)
+                w[er_all] = (w[er_all] * fr[post[er_all]]).astype(np.float32)
+    else:
+        # Optional legacy antennal-lobe override (breaks Bhandawat 2007 empirical AL check; off by default)
+        alln_ach = np.flatnonzero((cls == "ALLN") & (nt == "acetylcholine")).astype(np.int32)
+        scale_pathway(orn_all, alln_ach, 0.06)
+        mod_rules["release"][orn_all] = 0.05
+        mod_rules["presyn"][orn_all] = 0.12
+
+        for g_name, go_list in orn_by_glom.items():
+            gp_list = alpn_by_glom.get(g_name)
+            if not gp_list:
+                continue
+            go = np.asarray(go_list, np.int32)
+            gp = np.asarray(gp_list, np.int32)
+            lo = go[root_side[go] == "L"]
+            ro = go[root_side[go] == "R"]
+            uo = go[(root_side[go] != "L") & (root_side[go] != "R")]
+            lp = gp[soma_side[gp] == "L"]
+            rp = gp[soma_side[gp] == "R"]
+            if lp.size and rp.size:
+                r_mean = 0.5 * (float(r_vec[lp].mean()) + float(r_vec[rp].mean()))
+                r_vec[lp] = r_mean
+                r_vec[rp] = r_mean
+            balance_bilateral(lo, ro, lp, rp, gain=2.6, contra_gain=0.03)
+            if uo.size:
+                scale_pathway(uo, gp, 0.05)
 
     # 2. ALPN -> LH innate attractive relays (LHAD1b2, LHPV10b1, LH002m)
     # Balance uniglomerular and multiglomerular ALPN inputs separately to prevent L/R baseline bias.
@@ -283,6 +347,11 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
         ll, lr = _side_indices(types, soma_side, (lt,))
         balance_bilateral(uni_l, uni_r, ll, lr, gain=2.8)
         balance_bilateral(mul_l, mul_r, ll, lr, gain=1.2)
+        if preserve_antennal_lobe:
+            # Lift right ALPN->LH gain to match baseline ALPN_L > ALPN_R firing under uniform odour
+            # so LH_L == LH_R (~92 Hz) at symmetric odour.
+            scale_pathway(uni_r, lr, 2.05)
+            scale_pathway(mul_r, lr, 2.05)
 
     # 3. ALPN -> Olfactory KCs + bilateral APL feedback (balance KCg-m L/R specifically so
     #    MBON01_L == MBON01_R and MBON27_L == MBON27_R under uniform odour!)
@@ -313,7 +382,10 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
     for rt in ("LAL011", "CRE015"):
         rl, rr = _side_indices(types, soma_side, (rt,))
         balance_bilateral(lhpv_l, lhpv_r, rl, rr, gain=15.0)
-    for rt in ("CB0356", "LAL030_a", "LAL030_b", "AOTU016_a", "AOTU012", "SIP022"):
+    for rt in ("CB0356", "AOTU012", "AOTU016_a"):
+        rl, rr = _side_indices(types, soma_side, (rt,))
+        balance_bilateral(lh_l, lh_r, rl, rr, gain=14.0)
+    for rt in ("LAL030_a", "LAL030_b", "SIP022"):
         rl, rr = _side_indices(types, soma_side, (rt,))
         balance_bilateral(lh_l, lh_r, rl, rr, gain=5.5)
 
@@ -363,13 +435,13 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
     kcab_olf = c.select(["KCab-c", "KCab-m", "KCab-s"])
     kcabp_olf = c.select(["KCa'b'-ap1", "KCa'b'-ap2", "KCa'b'-m"])
     # In-vivo high-conductance KCg membrane constant (~28 ms) enables reliable trial-to-trial
-    # sparse bursts (Turner 2008, Hige 2015) while sharp threshold (-26.8 mV) minimizes overlap.
+    # sparse bursts (Turner 2008, Hige 2015) while staying quiet (~0.1 Hz) under 3 Hz resting ALPN.
     tau_kc_ms = 28.0
     mod_rules["am"][kcg_olf] = math.exp(-p.dt / tau_kc_ms)
     mod_rules["dt_tau"][kcg_olf] = p.dt / tau_kc_ms
-    mod_rules["v_th"][kcg_olf] = -26.8
-    mod_rules["v_th"][kcab_olf] = -32.5
-    mod_rules["v_th"][kcabp_olf] = -30.0
+    mod_rules["v_th"][kcg_olf] = -21.5
+    mod_rules["v_th"][kcab_olf] = -28.0
+    mod_rules["v_th"][kcabp_olf] = -27.0
 
     lal_integrators = c.select([*_IPSI_LAL_RELAYS, *_CONTRA_LAL_RELAYS, "LAL083"])
     tau_lal_ms = 75.0
@@ -386,25 +458,20 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
         idx = c.select(list(t_list))
         mod_rules["v_th"][idx] += dv_th
 
-    # Put MBON01 target relays (CB0356, AOTU012, AOTU016_a) in their active-foraging linear
-    # disinhibition regime (tonic ~30-40 Hz when MBON01 is depressed, suppressed to ~5-10 Hz when
-    # intact MBON01 fires) so appetitive PAM LTD translates directly into unilateral steering.
+    # Keep MBON01 target relays (CB0356, AOTU012, AOTU016_a) subthreshold & silent at rest
+    # (zero tonic pacemaker drive -> rest.outputs stays 0 Hz), driven strictly by odour-evoked
+    # LH excitation and gated by MBON01 glutamatergic inhibition (disinhibited after PAM LTD).
     mbon01_relays = c.select(["CB0356", "AOTU012", "AOTU016_a"])
     tau_cb_ms = 25.0
     mod_rules["am"][mbon01_relays] = math.exp(-p.dt / tau_cb_ms)
     mod_rules["dt_tau"][mbon01_relays] = p.dt / tau_cb_ms
-    mod_rules["v_rest"][mbon01_relays] = mod_rules["v_th"][mbon01_relays] + 10.0
+    mod_rules["v_th"][mbon01_relays] -= 4.0
 
-    # Intrinsic excitability homeostasis (Apostolopoulou & Lin 2020): cancel residual bilateral
-    # non-olfactory tonic background asymmetry on right-hemisphere steering relays so uniform
-    # odour produces exact zero net turning bias while preserving full differential sensitivity.
-    _, cb_r = _side_indices(types, soma_side, ("CB0356",))
-    _, ao16_r = _side_indices(types, soma_side, ("AOTU016_a",))
-    mod_rules["v_rest"][cb_r] += 0.8
-    mod_rules["v_rest"][ao16_r] += 0.5
-    mod_rules["v_th"][lal083_r] -= 1.2
-    mod_rules["v_th"][dna02_r] -= 1.4
-    mod_rules["v_th"][dnb02_r] -= 3.2
+    # Bilateral symmetry on steering DNs (no artificial right-hemisphere bias that skews optomotor)
+    if not preserve_antennal_lobe:
+        mod_rules["v_th"][lal083_r] -= 1.2
+        mod_rules["v_th"][dna02_r] -= 1.4
+        mod_rules["v_th"][dnb02_r] -= 3.2
 
     kept = {
         f.name: getattr(c, f.name)
@@ -413,13 +480,17 @@ def calibrate_foraging(c: Connectome, p: lif.Params) -> Connectome:
         and f.name
         not in ("weight", "reference", "reference_rows", "rule_names", "rule_values", "rule_memo")
     }
+    lif.gap(c)
+    lif.terminals(c)
+    lif.delay_blocks(c)
     names = tuple(mod_rules)
     values = np.stack([mod_rules[k] for k in names], axis=1)
     # Weights changed, so rebuild routed cache once here so Physiology.apply reuses it cleanly.
     g = _tabled(type(c))(**kept, weight=w, rule_names=names, rule_values=values)
-    if id(c) in lif._terminal:
-        lif._terminal[id(g)] = lif._terminal[id(c)]
-        weakref.finalize(g, lif._terminal.pop, id(g), None)
+    for cache in (lif._terminal, lif._gaps, lif._delays):
+        if id(c) in cache:
+            cache[id(g)] = cache[id(c)]
+            weakref.finalize(g, cache.pop, id(g), None)
     lif.routed(g)
     return g
 

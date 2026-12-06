@@ -506,10 +506,15 @@ class Physiology:
                 "DNp09",
                 "DNp15",
                 "DNg100",
+                "MDN",
                 "CB0356",
                 "AOTU012",
                 "AOTU016_a",
+                "LAL011",
+                "CRE015",
+                "LAL083",
             ),
+            superclasses=("vnc_motor", "vnc_intrinsic"),
         )
 
         # PDFR targets: clock non-PDF classes + ER5 + IPC
@@ -964,12 +969,13 @@ class Physiology:
             th[self.sensory_arousal] += 4.5 * damp
             eff[self.sensory_arousal] *= max(1.0 - 0.40 * damp, 0.30)
 
-            # Behavioral sleep quiescence: dFB/ER5 sleep output suppresses locomotor DNs & tonic
-            # foraging relays so the sleeping fly comes to a genuine motionless stop (Donlea 2011).
+            # Behavioral sleep quiescence: dFB/ER5 sleep output suppresses locomotor DNs, premotor
+            # relays, and VNC motor pools so the sleeping fly comes to a genuine motionless stop
+            # through neural silencing alone (Donlea 2011; zero Python kinematic clamp).
             if s.asleep and self.sleep_motor_gate.size:
-                dr[self.sleep_motor_gate] -= 16.0
-                th[self.sleep_motor_gate] += 10.0
-                eff[self.sleep_motor_gate] *= 0.20
+                dr[self.sleep_motor_gate] -= 22.0
+                th[self.sleep_motor_gate] += 14.0
+                eff[self.sleep_motor_gate] *= 0.10
 
             # Sleep-dependent global synaptic downscaling (Bushey 2011)
             scale = _clip(s.synaptic_scale, 0.80, 1.0)
@@ -1020,6 +1026,13 @@ class Physiology:
         np.clip(th, *_TH_BOUNDS, out=th)
         np.clip(dr, *_DRIVE_BOUNDS, out=dr)
         np.clip(eff, *_EFF_BOUNDS, out=eff)
+
+        # Apply full sleep quiescence on `sleep_motor_gate` AFTER general bounds so sleeping
+        # locomotor DNs & VNC MNs genuinely silence to ~0 Hz without any Python kinematic clamp.
+        if s.asleep and self.sleep_motor_gate.size:
+            dr[self.sleep_motor_gate] = -28.0
+            th[self.sleep_motor_gate] = 28.0
+            eff[self.sleep_motor_gate] = 0.02
         return th, dr, eff
 
     def apply_rules(

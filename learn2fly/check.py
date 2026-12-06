@@ -230,19 +230,25 @@ def run(a: argparse.Namespace) -> int:
         b = joint.boundary({k: values.get(k, v) for k, v in model_file.boundary().items()})
         wiring = joint.Wiring.of(bench.g)
         bench.wire = lambda g: wiring.graphs([g], b)[0]
+        if a.unified:
+            from learn2fly.core.unified import unify_brain
+
+            orig_build = bench.build
+            bench.build = lambda mod: unify_brain(*orig_build(mod))[:2]
         configuration(bench, fed, problems)
         ready = time.perf_counter()
         reading, table = solver.read(bench, fed)
         rest(bench, reading, problems)
         empirical(table, reading, problems)
-        print(f"-- fast: {time.perf_counter() - t0:.1f} s ({ready - t0:.1f} to ready), {seeds} seed{'s' * (seeds > 1)}")
+        print(f"-- fast{' (unified)' if a.unified else ''}: {time.perf_counter() - t0:.1f} s ({ready - t0:.1f} to ready), {seeds} seed{'s' * (seeds > 1)}")
         if a.full:
             bench.wire = None
             joint_rows(joint.score(bench, m, m.x, b, list(bench.seed_list), wiring), problems)
+            bench.wire = lambda g: wiring.graphs([g], b)[0]
             g, p = bench.build(fed)
             loom(g, p, problems)
             propagation_rows(g, p, list(bench.seed_list), problems)
-            print(f"-- full: {time.perf_counter() - t0:.0f} s")
+            print(f"-- full{' (unified)' if a.unified else ''}: {time.perf_counter() - t0:.0f} s")
     print(f"{problems.n} problem{'s' * (problems.n != 1)}")
     return int(problems.n > 0)
 
@@ -393,6 +399,7 @@ def worker(a: argparse.Namespace) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--full", action="store_true", help="every empirical evaluation and impossible value")
+    ap.add_argument("--unified", action="store_true", help="check the single unified embodiment brain")
     ap.add_argument("--watch", action="store_true", help="the fast check on every save")
     ap.add_argument("--kernel", action="store_true", help="the GPU kernel against the CPU one")
     ap.add_argument("--adopt", metavar="STUDY:TRIAL", help="write a fit's values into model.py")

@@ -397,6 +397,12 @@ class EMOpticLobe:
         ) = _build_tubu_projection(c, ol, eye, self._uv_bounds, n_sectors=self.n_sectors)
         self._tubu_l_mask = self.tubu_sides == "L"
         self._tubu_r_mask = self.tubu_sides == "R"
+        self._tubu_types = (
+            c.neurons["type"].fillna("").astype(str).to_numpy()[self.tubu_c_idx]
+            if self.tubu_c_idx.size
+            else np.empty(0, dtype=object)
+        )
+        self._tubu_unique_types = tuple(dict.fromkeys(self._tubu_types.tolist()))
 
         # 4. Exact analytic homeostatic leak at uniform grey (`lum = 0.5`) so `v = 0 mV` at rest
         with torch.no_grad():
@@ -717,21 +723,31 @@ class EMOpticLobe:
 
         if include_tubu and self.tubu_c_idx.size:
             vt = self.v_tubu.cpu().numpy()
-            # Spatial contrast above TuBu population median drives landmark-selective TuBu spikes
-            dv = np.maximum(vt - float(np.median(vt)), 0.0)
-            rates = np.clip(dv * prm.tubu_gain_hz_per_mv, 0.0, prm.tubu_max_hz).astype(np.float32)
-            keep = rates > 1.0
-            if keep.any():
-                stims.append(
-                    lif.Stimulus(
-                        self.tubu_c_idx[keep],
-                        1.0,
-                        0.0,
-                        dt_ms,
-                        scale=rates[keep],
-                        driven=True,
-                    )
+            # Per-TuBu-type spatial contrast relative to each type's own median removes sky/ground
+            # DC offsets so only landmark-aligned TuBu columns drive ER_vis without quenching EPG.
+            dv = np.zeros_like(vt)
+            for tname in self._tubu_unique_types:
+                m = self._tubu_types == tname
+                dv[m] = vt[m] - float(np.median(vt[m]))
+            pos = np.maximum(dv, 0.0)
+            mx = float(pos.max()) if pos.size else 0.0
+            if mx > 0.5:
+                peak = np.where(pos >= 0.45 * mx, pos, 0.0)
+                rates = np.clip(peak * prm.tubu_gain_hz_per_mv, 0.0, prm.tubu_max_hz).astype(
+                    np.float32
                 )
+                keep = rates > 1.0
+                if keep.any():
+                    stims.append(
+                        lif.Stimulus(
+                            self.tubu_c_idx[keep],
+                            1.0,
+                            0.0,
+                            dt_ms,
+                            scale=rates[keep],
+                            driven=True,
+                        )
+                    )
         return stims
 
 

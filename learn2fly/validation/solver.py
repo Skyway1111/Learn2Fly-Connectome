@@ -168,11 +168,12 @@ def _tabled(base: type) -> type:
 
 
 def _share(base: connectome.Connectome, g: connectome.Connectome) -> None:
-    """`g` reads `base`'s routing and terminal mask. The GPU keys its edge partitions and uploads
-    on the routed arrays and reads the rule table from each graph, so only the table differs.
-    Sound while knobs move per-cell fields alone: never routing, grading, signs or terminals.
-    A graph with its own slow route (`matched.Adapted`) has no routing entry and needs none."""
-    for cache in (lif._routed, lif._terminal):  # noqa: SLF001 - identity-keyed, finalized as lif does
+    """`g` reads `base`'s routing, terminal mask, gap junctions, and delays. The GPU keys its edge
+    partitions and uploads on the routed arrays and reads the rule table from each graph, so only
+    the table differs. Sound while knobs move per-cell fields alone: never routing, grading, signs
+    or terminals. A graph with its own slow route (`matched.Adapted`) has no routing entry and needs
+    none."""
+    for cache in (lif._routed, lif._terminal, lif._gaps, lif._delays):  # noqa: SLF001 - identity-keyed, finalized as lif does
         if id(base) in cache:
             cache[id(g)] = cache[id(base)]
             weakref.finalize(g, cache.pop, id(g), None)

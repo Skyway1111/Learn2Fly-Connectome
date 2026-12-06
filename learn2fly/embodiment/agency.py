@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import torch
 
-from learn2fly.core import lif
+from learn2fly.core import lif, unified
 from learn2fly.core.physiology import PhysiologyState
 from learn2fly.embodiment.arena import (
     ArenaFlyState,
@@ -35,9 +35,7 @@ from learn2fly.embodiment.arena import (
     FoodPatch,
     OdourPlume,
 )
-from learn2fly.embodiment.compass import calibrate_compass
-from learn2fly.embodiment.experiments import load_brain
-from learn2fly.embodiment.foraging import appetitive_plasticity_config, calibrate_foraging
+from learn2fly.embodiment.foraging import appetitive_plasticity_config
 from learn2fly.vision.retina import CompoundEye, VisualBar
 
 if TYPE_CHECKING:
@@ -52,40 +50,14 @@ LANDMARK_XY = (24.0, 0.0)
 
 
 def load_agency_brain() -> tuple[Connectome, lif.Params]:
-    """Load the unified calibrated MaleCNS brain (compass + foraging/memory + feeding + physiology).
-
-    Reconciles the two shared convergence points (`DNa02` threshold and shared `LAL018`/`LAL083 ->
-    DNa02` edges) so `calibrate_compass` and `calibrate_foraging` compose without double-boosting
-    `DNa02` excitability or overflowing the GPU conductance inbox under `Physiology.apply`.
-    """
-    c0, p0 = load_brain()
-    c1, p1 = calibrate_compass(c0, p0)
-    c2 = calibrate_foraging(c1, p1)
-
-    # Reconcile double-applied DNa02 threshold shift (-10 mV in compass + -8 mV in foraging)
-    # and 4x shared LAL -> DNa02 scaling (compass scaled LAL018/LAL083->DNa02 4x before foraging).
-    dna02 = c2.select(["DNa02"])
-    shared_lal = c2.select(["LAL018", "LAL083"])
-    w = c2.weight.copy()
-    if shared_lal.size and dna02.size:
-        m_d2 = np.zeros(c2.n, bool)
-        m_d2[dna02] = True
-        e_lal = c2.out_edges(shared_lal)
-        e_shared = e_lal[m_d2[c2.post[e_lal]]]
-        if e_shared.size:
-            w[e_shared] = (w[e_shared] * np.float32(0.25)).astype(np.float32)
-
-    repl: dict[str, object] = {"weight": w}
-    if hasattr(c2, "rule_values") and c2.rule_values is not None:
-        rv = c2.rule_values.copy()
-        rn = list(c2.rule_names)
-        if "v_th" in rn:
-            ti = rn.index("v_th")
-            rv[dna02, ti] += 10.0  # keep foraging's calibrated -8 mV, undo compass's stacked -10 mV
-        repl["rule_values"] = rv
-    if hasattr(c2, "rule_memo"):
-        repl["rule_memo"] = {}
-    return dataclasses.replace(c2, **repl), p1
+    """Load the single verified unified MaleCNS brain (shared across check --unified & embodiments)."""
+    c, p, _ = unified.load_unified_brain(
+        with_vnc=True,
+        with_transcriptomics=True,
+        with_compartments=True,
+        spontaneous_walking=True,
+    )
+    return c, p
 
 
 def rewire_connectome(
@@ -317,17 +289,11 @@ def run_unprompted_life(
             fly._applied_phys = ps
             last_applied_zt = zt_now
 
-        # Uniform, strictly non-directional wakefulness tone (identical for intact & rewired brains;
-        # zero spatial, directional, or task information; modulated solely by sleep homeostasis)
+        # Uniform, strictly non-directional EPG awake ring tone (identical for intact & rewired;
+        # ZERO external DNp09 wake forcing — walking emerges from the unified connectome).
         extra: list[lif.Stimulus] = []
-        if not ps.asleep:
-            wake_factor = max(0.35, 1.0 - 0.55 * ps.sleep_pressure)
-            if epg.size:
-                extra.append(lif.Stimulus(epg, 0.0, 0.0, dt_ms, conductance_ns=0.52))
-            if dnp09.size:
-                extra.append(lif.Stimulus(dnp09, 14.0 * wake_factor, 0.0, dt_ms, driven=True))
-        elif epg.size:
-            extra.append(lif.Stimulus(epg, 0.0, 0.0, dt_ms, conductance_ns=0.08))
+        if not ps.asleep and epg.size:
+            extra.append(lif.Stimulus(epg, 0.0, 0.0, dt_ms, conductance_ns=1.25))
 
         t0_ms = fly.session.t_ms
         stims = fly._encode_sensory(

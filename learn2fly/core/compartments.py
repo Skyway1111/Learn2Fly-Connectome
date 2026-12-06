@@ -52,12 +52,15 @@ def _merge_and_register_gaps(
     axial_u: np.ndarray,
     axial_v: np.ndarray,
     axial_g: np.ndarray,
+    *,
+    source: Connectome | None = None,
 ) -> None:
     """Merge bidirectional axial conductances into `lif._gaps[id(c)]`, preserving biological gaps."""
-    base_ptr, base_partner, base_g, base_sp = lif.gap(c)
+    base_ptr, base_partner, base_g, base_sp = lif.gap(c if source is None else source)
+    n_src = c.n if source is None else source.n
     directed: dict[tuple[int, int], list[float]] = {}
     if base_partner.size:
-        base_i = np.repeat(np.arange(c.n, dtype=np.int32), np.diff(base_ptr))
+        base_i = np.repeat(np.arange(n_src, dtype=np.int32), np.diff(base_ptr))
         for i, j, g, sp in zip(
             base_i.tolist(), base_partner.tolist(), base_g.tolist(), base_sp.tolist(), strict=True
         ):
@@ -471,7 +474,7 @@ def expand_compartments(
     r_loc_all = lif.resistance(c_mc)
     nodes_df["r_local_gohm"] = r_loc_all[nodes_df["node_idx"].to_numpy(np.int32)].astype(np.float32)
 
-    _merge_and_register_gaps(c_mc, axial_u, axial_v, axial_g)
+    _merge_and_register_gaps(c_mc, axial_u, axial_v, axial_g, source=c)
 
     return MultiCompartmentModel(
         connectome=c_mc,

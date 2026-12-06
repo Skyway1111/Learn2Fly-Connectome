@@ -539,12 +539,16 @@ def apply_transcriptomics(
     include_nt_fallback: bool = False,
     include_slow_routes: bool = True,
     max_added_families: int = 64,
+    preserve_recorded: bool = False,
 ) -> Connectome:
     """Derive per-neuron biophysical parameters from real scRNA-seq expression and return a
     Connectome carrying the quantized GPU-compatible rule table (and optional slow routes).
 
     Quantizes matched atlas profiles into `<= n_archetypes` expression archetypes so added GPU
     families stay `<= max_added_families` (and total families stay well below kernel's 255 cap).
+    When `preserve_recorded=True`, direct electrophysiological recordings in `model.py` (`ALPN`,
+    `ALLN`, `FAMILIES`, `V_CHANNELS`, `CA_CHANNELS`, `RECEPTOR_KINETICS`, `GPCR`) take precedence
+    over the 12-constant scRNA-seq mapping, while scRNA-seq fills all unrecorded cell types.
     """
     consts = BiophysicalConstants() if constants is None else constants
     atl = TranscriptomicAtlas.of(c) if atlas is None else atlas
@@ -553,7 +557,20 @@ def apply_transcriptomics(
 
     # Select neurons to parameterize from transcriptomics (never modify sensory terminals' forced rules
     # or overwrite graded cells' core kinetics recklessly; apply cleanly to matched unforced cells).
-    mask = (atl.neuron_profile >= 0) if include_nt_fallback else atl.is_specific
+    mask = ((atl.neuron_profile >= 0) if include_nt_fallback else atl.is_specific).copy()
+    if preserve_recorded:
+        from learn2fly import model as model_file
+
+        rec_keys = (
+            ("class", "ALPN"),
+            ("class", "ALLN"),
+            *model_file.V_CHANNELS,
+            *model_file.CA_CHANNELS,
+            *model_file.RECEPTOR_KINETICS,
+            *model_file.GPCR,
+        )
+        for key in rec_keys:
+            mask &= ~lif.family(c, key)
     if not mask.any():
         return c
 
@@ -622,6 +639,11 @@ def apply_transcriptomics(
     names = tuple(mod_rules)
     values = np.stack([mod_rules[k] for k in names], axis=1)
 
+    # Populate caches on `c` before dropping `reference` so shakB gaps/terminals/delays survive.
+    lif.gap(c)
+    lif.terminals(c)
+    lif.delay_blocks(c)
+
     if include_slow_routes:
         fast, slow = lif.routed(c)
         new_slow = slow.astype(np.float32, copy=True)
@@ -643,13 +665,18 @@ def apply_transcriptomics(
                 net_m = (bio["machr_a_share"][ep] - bio["machr_b_share"][ep]).astype(np.float32)
                 new_slow[ach_edges] = np.abs(fast[ach_edges]) * net_m
         kept["weight"] = fast.astype(np.float32, copy=False)
-        return _tabled(type(c), with_slow=True)(
+        g = _tabled(type(c), with_slow=True)(
             **kept, rule_names=names, rule_values=values, w_slow=new_slow
         )
+        for cache in (lif._terminal, lif._gaps, lif._delays):  # noqa: SLF001
+            if id(c) in cache:
+                cache[id(g)] = cache[id(c)]
+                weakref.finalize(g, cache.pop, id(g), None)
+        return g
 
     g = _tabled(type(c), with_slow=False)(**kept, rule_names=names, rule_values=values)
     lif.routed(c)
-    for cache in (lif._routed, lif._terminal):
+    for cache in (lif._routed, lif._terminal, lif._gaps, lif._delays):  # noqa: SLF001
         if id(c) in cache:
             cache[id(g)] = cache[id(c)]
             weakref.finalize(g, cache.pop, id(g), None)
@@ -794,13 +821,21 @@ def apply_neuropeptide_routes(
         names = tuple(r)
         kept["rule_names"] = names
         kept["rule_values"] = np.stack([r[k] for k in names], axis=1)
-    return cls(
+    lif.gap(c)
+    lif.terminals(c)
+    lif.delay_blocks(c)
+    g = cls(
         ptr=ptr,
         post=post_all[order].astype(np.int32),
         weight=fast_all[order].astype(np.float32),
         w_slow=slow_all[order].astype(np.float32),
         **kept,
     )
+    for cache in (lif._terminal, lif._gaps, lif._delays):  # noqa: SLF001
+        if id(c) in cache:
+            cache[id(g)] = cache[id(c)]
+            weakref.finalize(g, cache.pop, id(g), None)
+    return g
 
 
 def _print_verification() -> None:

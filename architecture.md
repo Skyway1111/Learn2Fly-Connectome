@@ -5,6 +5,7 @@ data/ (connectome, digitized recordings)
   -> core/connectome.py        the traced graph as a signed CSR (cached csr-1.npz) + uncalled-NT inference
   -> core/compartments.py      real 3D EM multi-compartment cable expansion (+4,407 neuropil arbors via GAP)
   -> core/transcriptomics.py   Davie 2018 + Ozel 2021 scRNA-seq receptor/channel/neuropeptide biophysics
+  -> core/unified.py           single unified MaleCNS brain shared by check --unified and all embodiments
   -> model.py                  every model number and choice: 76/76 mechanisms, tables, graph edits, knobs
   -> core/lif.py               per-cell tables, stimuli, calcium/LFP/homeostasis helpers, CPU reference kernel
   -> core/plasticity_engine.py whole-brain vectorized plasticity & memory engine (14 mechanisms, 356k edges)
@@ -40,7 +41,8 @@ data/ (connectome, digitized recordings)
 | Real 3D EM multi-compartment cable expansion (`DNa02`, `EPG`, `PEN1`, `ALPN`, `KCg-m`, `MN9`) | `build/build_compartments.py`, `core/compartments.py` (`expand_compartments`) |
 | Davie 2018 + Ozel 2021 scRNA-seq receptor/channel biophysics & wireless neuropeptides | `build/build_transcriptomics.py`, `core/transcriptomics.py` (`TranscriptomicAtlas`) |
 | Developmental self-organization (homeostasis, unsupervised `ER -> EPG`, MuJoCo motor babbling) | `embodiment/development.py` (`grow_homeostasis`, `grow_visual_compass`, `grow_vnc_reflexes`) |
-| Unified living petri-dish fly (169.5k 3D cables + 103k EM OL + bouts + interactive HTML5 & 3D MP4) | `embodiment/living_fly.py` (`build_living_brain`, `run_petri_dish`, `render_3d_mujoco_video`) |
+| Unified living petri-dish fly (168.6k unified brain + 103k EM OL, zero Python cheats, HTML5 & 3D MP4) | `core/unified.py` (`unify_brain`, `load_unified_brain`), `embodiment/living_fly.py` (`run_petri_dish`, `render_3d_mujoco_video`) |
+| Quantitative empirical *Drosophila* behavioral validation (27 metrics across 6 domains) | `embodiment/behavior_check.py` (`eval_roaming`, `eval_optomotor_em`, `eval_compass_em`, `eval_foraging_unified`, `eval_circadian_null`, `eval_mujoco_unified`) |
 | Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
 | Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
 | Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |

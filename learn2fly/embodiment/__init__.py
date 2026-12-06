@@ -24,6 +24,7 @@ _EXPORTS: dict[str, str] = {
     "grow_visual_compass": "learn2fly.embodiment.development",
     "grow_vnc_reflexes": "learn2fly.embodiment.development",
     "LivingFlyTrace": "learn2fly.embodiment.living_fly",
+    "BehaviorRow": "learn2fly.embodiment.behavior_check",
     "build_living_brain": "learn2fly.embodiment.living_fly",
     "render_3d_mujoco_video": "learn2fly.embodiment.living_fly",
     "render_petri_dish_html": "learn2fly.embodiment.living_fly",

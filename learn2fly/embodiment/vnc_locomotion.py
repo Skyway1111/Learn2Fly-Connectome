@@ -826,9 +826,17 @@ def calibrate_vnc(c: Connectome, p: lif.Params | None = None) -> Connectome:
         for f in dataclasses.fields(c)
         if f.init and f.name not in skip
     }
+    import weakref
+
+    # Populate gap/terminal/delay caches on `c` before replacing `weight` with `base_fast` (where
+    # chemical ELN->ALPN is zeroed) so electrical shakB junctions survive intact.
+    lif.gap(c)
+    lif.terminals(c)
+    lif.delay_blocks(c)
+
     names = tuple(mod)
     values = np.stack([mod[k] for k in names], axis=1)
-    return _vnc_tabled(type(c))(
+    g = _vnc_tabled(type(c))(
         **kept,
         weight=w.astype(np.float32),
         w_slow=w_slow.astype(np.float32),
@@ -836,6 +844,11 @@ def calibrate_vnc(c: Connectome, p: lif.Params | None = None) -> Connectome:
         rule_values=values,
         vnc_calibrated=True,
     )
+    for cache in (lif._terminal, lif._gaps, lif._delays):
+        if id(c) in cache:
+            cache[id(g)] = cache[id(c)]
+            weakref.finalize(g, cache.pop, id(g), None)
+    return g
 
 
 def _rate_of(spikes: lif.Spikes, idx: np.ndarray, t0: float, t1: float) -> float:

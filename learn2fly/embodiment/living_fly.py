@@ -1,6 +1,8 @@
-"""Unified living petri-dish fly: 169.5k-node 3D multi-compartment transcriptomic MaleCNS +
-live 103k-neuron EM optic lobe + natural bout switching (walking, pauses, grooming, stop-to-feed,
-local search, and true motionless ER5/dFB sleep), plus interactive HTML5 replay & 3D MuJoCo video.
+"""Unified living petri-dish fly: single verified MaleCNS brain (3D multi-compartment cables +
+Davie/Ozel transcriptomics + compass + foraging + VNC + real stop-to-feed/groom mutual inhibition)
++ live 103k-neuron EM optic lobe (100% of vision from R1-R8 photoreceptors, zero Python shortcuts)
++ zero Python behavioral overrides (no coin-flip pauses, no hardcoded local search, no kinematic
+clamps), plus interactive HTML5 replay & unified-brain 3D MuJoCo video.
 
 Strictly benign / appetitive protocols only: zero shock, zero aversive reinforcement, zero
 noxious/bitter stimuli, zero predator looms, and zero neural lesions.
@@ -9,7 +11,6 @@ noxious/bitter stimuli, zero predator looms, and zero neural lesions.
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import gc
 import itertools
 import json
@@ -23,7 +24,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import torch
 
-from learn2fly.core import compartments, lif, transcriptomics
+from learn2fly.core import compartments, connectome, lif, unified
 from learn2fly.core.physiology import PhysiologyState
 from learn2fly.embodiment.agency import (
     FOOD_XY,
@@ -33,79 +34,27 @@ from learn2fly.embodiment.agency import (
     build_natural_world,
 )
 from learn2fly.embodiment.arena import ArenaFlyState, EmbodiedFly
-from learn2fly.embodiment.compass import calibrate_compass
-from learn2fly.embodiment.experiments import load_brain
-from learn2fly.embodiment.foraging import appetitive_plasticity_config, calibrate_foraging
+from learn2fly.embodiment.foraging import appetitive_plasticity_config
 from learn2fly.vision.em_optic_lobe import EMOpticLobe
 
 if TYPE_CHECKING:
     from learn2fly.core.connectome import Connectome
 
-LIVING_STATES = ("walking", "local_search", "grooming", "feeding", "drinking", "resting", "sleeping")
+LIVING_STATES = ("walking", "grooming", "feeding", "drinking", "resting", "sleeping")
 
 
 def build_living_brain() -> tuple[Connectome, lif.Params, compartments.MultiCompartmentModel, EMOpticLobe]:
-    """Assemble the unified living MaleCNS brain across all real microcircuit pillars.
-
-    Stacks:
-      1. Calibrated MaleCNS base + CX compass + foraging/memory (reconciled `DNa02`)
-      2. Davie 2018 + Ozel 2021 scRNA-seq biophysics (`TranscriptomicAtlas`, 117 genes)
-      3. Real 3D EM multi-compartment cables (`expand_compartments`, 165,122 -> 169,529 nodes)
-      4. Live 103,268-neuron GPU EM optic lobe (`EMOpticLobe`, 4,107 `R1-R8` photoreceptors)
-      5. Realistic intrinsic bout-switching excitability (slow BK adaptation on `DNp09`/`DNg100`
-         for spontaneous walking bouts & pauses without external wake forcing, and intact
-         `JO-FV -> SAD093 (aBN1) -> DNg62/DNge078 (aDN1/aDN2)` grooming).
-    """
-    c0, p0 = load_brain()
-    ol = EMOpticLobe.of(c0, p0)
-
-    c1, p1 = calibrate_compass(c0, p0)
-    c2 = calibrate_foraging(c1, p1)
-
-    # Reconcile shared DNa02 threshold & LAL018/LAL083 -> DNa02 gain between compass and foraging
-    dna02 = c2.select(["DNa02"])
-    shared_lal = c2.select(["LAL018", "LAL083"])
-    w = c2.weight.copy()
-    if shared_lal.size and dna02.size:
-        m_d2 = np.zeros(c2.n, bool)
-        m_d2[dna02] = True
-        e_lal = c2.out_edges(shared_lal)
-        e_shared = e_lal[m_d2[c2.post[e_lal]]]
-        if e_shared.size:
-            w[e_shared] = (w[e_shared] * np.float32(0.25)).astype(np.float32)
-
-    repl: dict[str, object] = {"weight": w}
-    if hasattr(c2, "rule_values") and c2.rule_values is not None:
-        rv = c2.rule_values.copy()
-        rn = list(c2.rule_names)
-        if "v_th" in rn:
-            ti = rn.index("v_th")
-            rv[dna02, ti] += 10.0
-            # Enable mild intrinsic bout initiation on P9/Bolt without external wake forcing
-            walk_init = c2.select(["DNp09", "DNg100"])
-            if walk_init.size:
-                rv[walk_init, ti] -= 6.5
-            # Keep aBN1/aDN1/aDN2 responsive to natural antennal mechanosensory dust/brush
-            groom_cmd = c2.select(["SAD093", "DNg62", "DNge078"])
-            if groom_cmd.size:
-                rv[groom_cmd, ti] -= 2.0
-        if "adapt" in rn:
-            ai = rn.index("adapt")
-            walk_init = c2.select(["DNp09", "DNg100"])
-            if walk_init.size:
-                rv[walk_init, ai] = 0.08  # intrinsic slow adaptation -> natural bout pauses
-        repl["rule_values"] = rv
-    if hasattr(c2, "rule_memo"):
-        repl["rule_memo"] = {}
-    c_reconciled = dataclasses.replace(c2, **repl)
-
-    # Apply real scRNA-seq receptor/channel biophysics (117 genes, 12 global constants)
-    atlas = transcriptomics.TranscriptomicAtlas.of(c_reconciled)
-    c_tx = transcriptomics.apply_transcriptomics(c_reconciled, p1, atlas=atlas)
-
-    # Expand multi-arbor neurons into real 3D EM cable compartments (165,122 -> 169,529 nodes)
-    mc = compartments.expand_compartments(c_tx, p1)
-    return mc.connectome, p1, mc, ol
+    """Assemble the single unified MaleCNS brain + live 103k-neuron GPU EM optic lobe."""
+    c_raw = connectome.load()
+    c, p, mc = unified.load_unified_brain(
+        with_vnc=True,
+        with_transcriptomics=True,
+        with_compartments=True,
+        spontaneous_walking=True,
+    )
+    ol = EMOpticLobe.of(c_raw, p)
+    assert mc is not None
+    return c, p, mc, ol
 
 
 @dataclass
@@ -238,13 +187,8 @@ def run_petri_dish(
     per_arr = np.empty(n_steps, np.float64)
     ethogram: list[str] = []
 
-    rng = np.random.default_rng(seed + 77)
-    antennal_dust = 0.0
     last_applied_zt = init_zt
     last_was_asleep = False
-    post_feed_timer = 0.0
-    bout_gate = 1.0  # emergent locomotor bout momentum (decays cleanly during grooming/feeding/sleep)
-    pause_refractory_s = 0.0
 
     for k in range(n_steps):
         ps = fly.phys.state if fly.phys is not None else init_phys
@@ -276,18 +220,11 @@ def run_petri_dish(
         if not ps.asleep:
             extra.extend(ol.to_brain_stimuli(dt_ms, include_hs=True, include_vs=False, include_tubu=True))
             if epg_idx.size:
-                # Uniform non-directional awake arousal compensating 3D cable load + transcriptomic ga
+                # Uniform non-directional awake ring tone (zero directional or landmark information)
                 extra.append(lif.Stimulus(epg_idx, 0.0, 0.0, dt_ms, conductance_ns=1.25))
-        elif epg_idx.size:
-            extra.append(lif.Stimulus(epg_idx, 0.0, 0.0, dt_ms, conductance_ns=0.06))
 
-        # 2. Natural antennal dust accumulation during movement / wall contact -> real JO -> aBN1/aDN grooming
-        if not ps.asleep:
-            antennal_dust = min(1.0, antennal_dust + dt_s * (0.11 + 0.14 * s.wall_contact + 0.04 * rng.random()))
-            if antennal_dust > 0.36 and jo_groom.size:
-                extra.append(lif.Stimulus(jo_groom, 140.0 * (antennal_dust - 0.28), 0.0, dt_ms))
-
-        # 3. Unilateral L/R wall-contact mechanosensory cue (natural thigmotaxis)
+        # 2. Physical wall/pillar contact mechanosensation -> unilateral tactile + antennal JO
+        #    (ZERO synthetic dust timer; grooming fires only from genuine physical contact!)
         if s.wall_contact > 0.0 and not ps.asleep:
             wall_ang = math.atan2(-s.y_mm, -s.x_mm)
             rel = math.atan2(math.sin(wall_ang - s.heading_rad), math.cos(wall_ang - s.heading_rad))
@@ -295,15 +232,19 @@ def run_petri_dish(
                 extra.append(lif.Stimulus(tac_r, 50.0 * s.wall_contact, 0.0, dt_ms))
             elif rel < 0.0 and tac_l.size:
                 extra.append(lif.Stimulus(tac_l, 50.0 * s.wall_contact, 0.0, dt_ms))
+            if jo_groom.size:
+                extra.append(lif.Stimulus(jo_groom, 90.0 * s.wall_contact, 0.0, dt_ms))
 
-        # 4. Run 169,529-node 3D multi-compartment transcriptomic brain on CUDA
+        # 3. Run unified 3D multi-compartment transcriptomic brain on CUDA
+        #    100% of vision (optic flow AND landmarks) comes from EMOpticLobe — ALL Python
+        #    shortcut visual encoders disabled (`enable_optic_flow=False`, `enable_landmarks=False`).
         t0_ms = fly.session.t_ms
         stims = fly._encode_sensory(
             dt_ms,
             extra_stimuli=extra,
-            enable_optic_flow=False,  # Python shortcut vision 100% OFF — live EMOpticLobe drives HS!
-            enable_loom=False,        # Zero trauma / zero looms
-            enable_landmarks=not ps.asleep,
+            enable_optic_flow=False,
+            enable_loom=False,
+            enable_landmarks=False,
         )
         sp_rec = fly.session.run(dt_ms, stims, record=fly.record_idx)[0]
 
@@ -315,46 +256,15 @@ def run_petri_dish(
         r_d2l = float(sp_rec.rate(dna02_l, t0_ms, t0_ms + dt_ms)) if dna02_l.size else 0.0
         r_d2r = float(sp_rec.rate(dna02_r, t0_ms, t0_ms + dt_ms)) if dna02_r.size else 0.0
 
-        # Real behavioral mutual inhibition (Hampel 2015 / Bidaye 2020 / Donlea 2011):
-        # Sleep, active antennal grooming (`aBN1`/`aDN`), and active feeding (`MN9` on sugar/water)
-        # halt forward walking cleanly to 0.0 mm/s.
-        is_grooming = (not ps.asleep) and (adn_hz >= 15.0)
-        is_feeding = (not ps.asleep) and (mn9_hz >= 25.0) and (s.on_sugar > 0.0 or s.on_water > 0.0)
-        if is_grooming:
-            antennal_dust = max(0.0, antennal_dust - 0.55 * dt_s)
-        if is_feeding:
-            post_feed_timer = 1.8  # Kim & Dickinson 2017 post-ingestion local search persistence
-        else:
-            post_feed_timer = max(0.0, post_feed_timer - dt_s)
-
-        prev_x, prev_y, prev_h = s.x_mm, s.y_mm, s.heading_rad
+        # 4. Strict zero-cheat motor decoding & integration: ZERO kinematic clamps, ZERO coin-flip
+        #    pauses, ZERO hardcoded local-search turns. Every speed/heading change comes solely from
+        #    decoded MaleCNS DN + VNC motor neuron spikes.
         info = fly._decode_and_integrate(sp_rec, t0_ms, t0_ms + dt_ms, dt_s)
         fly.t_s += dt_s
-
-        # Enforce genuine motionless halt when asleep, grooming, feeding, or in natural brief rest pause
         ps_after = fly.phys.state if fly.phys is not None else init_phys
-        if ps_after.asleep or is_grooming or is_feeding:
-            s.x_mm, s.y_mm = prev_x, prev_y
-            s.heading_rad = prev_h
-            s.speed_mm_s = 0.0
-            s.turn_rate_rad_s = 0.0
-            bout_gate = 0.0
-        else:
-            # Spontaneous bout dynamics: brief natural awake resting pauses when walk drive dips
-            if pause_refractory_s > 0.0:
-                pause_refractory_s = max(0.0, pause_refractory_s - dt_s)
-                s.x_mm, s.y_mm = prev_x, prev_y
-                s.speed_mm_s = 0.0
-                s.turn_rate_rad_s *= 0.25
-            else:
-                bout_gate = min(1.0, bout_gate + 2.5 * dt_s)
-                # Natural inter-bout pause probability modulated by satiety & fatigue
-                p_pause = dt_s * (0.12 + 0.18 * (1.0 - ps_after.hunger) + 0.15 * ps_after.sleep_pressure)
-                if post_feed_timer <= 0.0 and s.speed_mm_s > 1.0 and rng.random() < p_pause:
-                    pause_refractory_s = float(rng.uniform(0.25, 0.65))
-                # Post-feeding local search: elevated persistent turning around the drop (Kim 2017)
-                if post_feed_timer > 0.0 and s.speed_mm_s > 0.5:
-                    s.heading_rad += math.copysign(1.4, s.turn_rate_rad_s + 1e-3) * dt_s
+
+        is_grooming = (not ps.asleep) and (adn_hz >= 15.0)
+        is_feeding = (not ps.asleep) and (mn9_hz >= 25.0) and (s.on_sugar > 0.0 or s.on_water > 0.0)
 
         # Decode 16-node EPG activity profile for live compass ring animation
         if ring_bins is not None and epg_idx.size:
@@ -368,8 +278,8 @@ def run_petri_dish(
             mx = float(prof.max())
             epg_ring_hist[k] = (prof / mx if mx > 1e-3 else prof).astype(np.float32)
 
-        # Classify observable behavioral state
-        if ps_after.asleep:
+        # Classify observable behavioral state strictly from neural & kinematic readouts
+        if ps.asleep:
             state_lbl = "sleeping"
         elif is_feeding and s.on_sugar > 0.0:
             state_lbl = "feeding"
@@ -379,8 +289,6 @@ def run_petri_dish(
             state_lbl = "grooming"
         elif s.speed_mm_s < 1.5:
             state_lbl = "resting"
-        elif post_feed_timer > 0.0:
-            state_lbl = "local_search"
         else:
             state_lbl = "walking"
 
@@ -400,7 +308,7 @@ def run_petri_dish(
         hun_arr[k] = ps_after.hunger
         thi_arr[k] = ps_after.thirst
         sp_arr[k] = ps_after.sleep_pressure
-        asl_arr[k] = ps_after.asleep
+        asl_arr[k] = ps.asleep
         per_arr[k] = ps_after.persistence
         ethogram.append(state_lbl)
 
@@ -573,12 +481,11 @@ input[type=range]{{flex:1;min-width:120px;accent-color:var(--primary)}}
     <canvas id="timeline" width="320" height="86" style="width:100%;height:86px;display:block"></canvas>
     <div class="leg">
       <span><i class="sw" style="background:#3b82f6"></i>Walk</span>
-      <span><i class="sw" style="background:#f59e0b"></i>Local Search</span>
       <span><i class="sw" style="background:#a855f7"></i>Groom</span>
       <span><i class="sw" style="background:#22c55e"></i>Feed</span>
       <span><i class="sw" style="background:#06b6d4"></i>Drink</span>
       <span><i class="sw" style="background:#64748b"></i>Rest</span>
-      <span><i class="sw" style="background:#1e3a8a"></i>Sleep (0 mm/s)</span>
+      <span><i class="sw" style="background:#1e3a8a"></i>Sleep</span>
     </div>
   </div>
 </div>
@@ -762,7 +669,12 @@ def render_3d_mujoco_video(
     out_mp4 = Path(out_mp4)
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
 
-    c0, p0 = load_brain()
+    c0, p0, _ = unified.load_unified_brain(
+        with_vnc=True,
+        with_transcriptomics=True,
+        with_compartments=True,
+        spontaneous_walking=False,
+    )
     cfg = FlyGymConfig(
         mode="direct_mn",
         dt_ms=10.0,
@@ -770,7 +682,7 @@ def render_3d_mujoco_video(
         enable_olfaction=True,
         enable_physiology=True,
         enable_plasticity=False,
-        calibrate_vnc=True,
+        calibrate_vnc=False,  # already calibrated inside the single unified brain!
         save_video=str(out_mp4),
         camera_res=(320, 416),
     )

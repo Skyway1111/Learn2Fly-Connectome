@@ -28,30 +28,40 @@ the wiring and biophysics.
      intrinsic firing-rate homeostasis, unsupervised Fisher/Kim `ER → EPG` visual map growth from
      uniform weights (`mean R = 0.937`, `MAE = 12.5°`), and spontaneous MuJoCo motor-babbling VNC
      reflex refinement (`41.1×` ipsilateral selectivity).
-2. **Accurate to the papers.** `check` (fast): **`0 problems`** (`104/104` activation, silencing,
-   grooming and Ir94e calls, `9/9` antennal lobe, `16/16` gate, `3/3` rest). `check --full`: **15
-   problems** on default seeds `87–88` (**0 non-PER failures**: `203/218` PER `loglik -4884.4`,
-   `10/10` calcium, `2/2` loom, `6/6` Franconville propagation, `plausible ok`; `19` on unseen seeds
-   `100–101`). [findings.md](findings.md) has every row; [architecture.md](architecture.md) maps the
-   codebase.
-3. **Digital bodies.** Two strict zero-cheating embodiments (sensors → spikes, motor spikes →
-   actuation only):
+2. **Accurate to the papers — base & single unified brain.**
+   - Base `model.py`: `check` (fast) **`0 problems`** (`104/104` calls, `9/9` antennal lobe,
+     `16/16` gate, `3/3` rest); `check --full`: **15 problems** on seeds `87–88` (**0 non-PER
+     failures**: `203/218` PER `loglik -4884.4`, `10/10` calcium, `2/2` loom, `6/6` Franconville
+     propagation, `plausible ok`).
+   - Single unified brain ([unified.py](learn2fly/core/unified.py) — composing CX compass,
+     foraging, VNC locomotion, real MaleCNS stop-to-feed/groom brakes, Davie/Özel scRNA-seq
+     transcriptomics preserving recorded families, and `14` 3D EM multi-compartment cable families;
+     `168,610` compartments): `check --unified` **`0 problems`** (`rest 0.06 Hz`, `104/104` calls,
+     `9/9` antennal lobe, `16/16` gate, `3/3` rest).
+   [findings.md](findings.md) has every row; [architecture.md](architecture.md) maps the codebase.
+3. **Digital bodies (strict zero-cheating).** Sensors → spikes, motor spikes → actuation only
+   (no Python landmark shortcuts, resting coin flips, local-search timers, synthetic dust timers,
+   hard kinematic sleep/grooming freezes, or external `DNp09` wake forcing):
    - **3D articulated FlyGym 2.1 / NeuroMechFly v2**
      ([flygym_bridge.py](learn2fly/embodiment/flygym_bridge.py),
      [vnc_locomotion.py](learn2fly/embodiment/vnc_locomotion.py)): `381` leg MNs across all `42`
-     MuJoCo leg DOFs and `650` FeCO proprioceptors; pure-connectome `direct_mn` (zero Python CPG)
-     walks forward at `6.19 mm/s` with `12–15 Hz` tripod leg lifts, steers L/R (`52.7°` separation),
-     and walks backward on `MDN` (`-2.22 mm`).
+     MuJoCo leg DOFs and `650` FeCO proprioceptors; running directly on the unified brain
+     (`calibrate_vnc=False`, zero Python CPG) walks forward at `4.66 mm/s` (`3.21/6` tripod stance,
+     `15.8 Hz` stepping, `LF-RF -0.453`, `LF-RM +0.714`).
    - **Fast compound-eye petri-dish arena** ([arena.py](learn2fly/embodiment/arena.py),
-     [living_fly.py](learn2fly/embodiment/living_fly.py)): couples the `169.5k`-node 3D
-     multi-compartment transcriptomic brain + live `103k` EM optic lobe with interactive HTML5
-     replay and 3D MuJoCo video export.
-4. **Emergent behaviour.** All 4 closed-loop behavioural milestones running under strictly
-   benign/appetitive protocols: VNC stepping & steering, 360° persistent `EPG` compass (`0.5°` dark
-   drift) + `PFL3 → DNa02` menotaxis (`5.2°` guided vs `73°` unguided), cross-arena spatial
-   chemotaxis + satiety + appetitive `PAM` associative odour learning (`Reciprocal LI +0.247`), and
-   unprompted 24-hour circadian lives (walking, grooming, feeding, local search, `0.00 mm/s` sleep)
-   validated against a `99.95%`-rewired exact-degree-matched connectome null.
+     [living_fly.py](learn2fly/embodiment/living_fly.py)): couples the unified `168.6k`-compartment
+     brain + live `103k` EM optic lobe (`enable_optic_flow=False`, `enable_landmarks=False`) with
+     interactive HTML5 replay and 3D MuJoCo video export.
+4. **Empirical *Drosophila* behavioral validation** ([behavior_check.py](learn2fly/embodiment/behavior_check.py)).
+   On the exact `0 problems` unified brain under strictly benign/appetitive protocols, **26/27**
+   published *Drosophila* behavioral metrics pass: 100% EM-OL optomotor (`-30.4°` CW / `+20.1°` CCW),
+   100% EM-OL `EPG` landmark tracking (`R = 0.827`, `circ_corr = 0.885`), 3D MuJoCo tripod gait
+   (`6/6`), zero-cheat roaming (`17.6 mm/s`, `0.41` walk fraction, `1.16` bout CV, `5.32` saccade
+   kurtosis, `0.895` thigmotaxis, `30 Hz` wall-contact grooming), unclamped 24h circadian sleep
+   (`0.305 mm/s` sleep speed, `+0.263 dR` intact vs `99.95%`-rewired null), unclamped stop-to-feed
+   (`0.242` speed ratio via `Fdg/Rattle -> GNG458/DNg38/DNge101`), satiety (`MN9 80 -> 0 Hz`), and
+   `DNa02` chemotaxis alignment (`+3.50 Hz` vs `-0.6 Hz` uniform; spatial `min` approach remains
+   open at `-0.79 mm` while `end` beats uniform by `+1.69 mm`).
 
 ## Run & verify
 
@@ -60,9 +70,11 @@ Everything defining the core whole-brain model lives in **[learn2fly/model.py](l
 
 ```bash
 python -m learn2fly.check --watch      # fast check on every save
-python -m learn2fly.check              # fast check once (~16 s, 1 seed)
+python -m learn2fly.check              # fast check once (~17 s, 1 seed)
+python -m learn2fly.check --unified    # fast check on the unified brain (~46 s, 1 seed)
 python -m learn2fly.check --full       # full empirical suite (~270 s, 2 seeds)
 python -m learn2fly.check --kernel     # bit-exact f64 CPU/GPU kernel parity (~10 s)
+MUJOCO_GL=egl python -m learn2fly.embodiment.behavior_check --exp all  # 27 empirical fly behaviors
 ```
 
 Fit knobs to PER data with
