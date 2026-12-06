@@ -371,6 +371,7 @@ class Physiology:
     dfb: np.ndarray
     wake_arousal: np.ndarray
     sensory_arousal: np.ndarray
+    sleep_motor_gate: np.ndarray
     # 6. Persistent internal states
     pcd: np.ndarray
     pc1: np.ndarray
@@ -495,6 +496,21 @@ class Physiology:
             n,
             classes=("olfactory", "visual", "ALPN", "mechanosensory_tactile", "gustatory"),
         )
+        sleep_motor_gate = _select_cells(
+            n,
+            types=(
+                "DNa01",
+                "DNa02",
+                "DNb01",
+                "DNb02",
+                "DNp09",
+                "DNp15",
+                "DNg100",
+                "CB0356",
+                "AOTU012",
+                "AOTU016_a",
+            ),
+        )
 
         # PDFR targets: clock non-PDF classes + ER5 + IPC
         pdfr_targets = _union(lnd, dn1, dn2, lpn, er5, ipc)
@@ -558,6 +574,7 @@ class Physiology:
             dfb=dfb,
             wake_arousal=wake_arousal,
             sensory_arousal=sensory_arousal,
+            sleep_motor_gate=sleep_motor_gate,
             pcd=pcd,
             pc1=pc1,
             sag=sag,
@@ -946,6 +963,13 @@ class Physiology:
 
             th[self.sensory_arousal] += 4.5 * damp
             eff[self.sensory_arousal] *= max(1.0 - 0.40 * damp, 0.30)
+
+            # Behavioral sleep quiescence: dFB/ER5 sleep output suppresses locomotor DNs & tonic
+            # foraging relays so the sleeping fly comes to a genuine motionless stop (Donlea 2011).
+            if s.asleep and self.sleep_motor_gate.size:
+                dr[self.sleep_motor_gate] -= 16.0
+                th[self.sleep_motor_gate] += 10.0
+                eff[self.sleep_motor_gate] *= 0.20
 
             # Sleep-dependent global synaptic downscaling (Bushey 2011)
             scale = _clip(s.synaptic_scale, 0.80, 1.0)

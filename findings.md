@@ -432,3 +432,12 @@ gene expression, and developmental self-organization:
     in 3D MuJoCo refines `266,674` real `FeCO -> IN -> MN` synapses, lifting ipsilateral `FeCO_T1L ->
     LF MN` from `2.06 -> 32.75 Hz` (`41.1×` selectivity), `P9/Bolt -> leg MN` `0.14 -> 2.66 Hz`, and
     closed-loop MuJoCo `FeCO -> leg MN` gain `0.014 -> 0.567` (`4.90/6` upright contacts).
+- **Unified Living Petri-Dish Fly (`embodiment/living_fly.py`):** combines `169,529`-node 3D EM
+  multi-compartment cables + Davie/Özel `117`-gene transcriptomics + live `103,268`-neuron EM optic
+  lobe (`R1–R8` photoreceptors, Python shortcut vision off) + `Physiology` (`sleep_motor_gate`) +
+  `WholeBrainPlasticity` with zero external `DNp09` wake forcing. Over an unbroken 24-hour simulated
+  day (`12 s` GPU time), the fly transitions across `31` natural bouts (`ethogram entropy 1.93 bits`:
+  `45%` walking, `20%` post-feeding local search, `2%` real `JO -> aBN1/aDN` grooming at `20 Hz`, `3%`
+  stop-to-feed sucrose ingestion at `MN9 290 Hz` satiating `hunger 0.58 -> 0.00`, `3%` resting pauses,
+  and `26%` motionless `0.00 mm/s` sleep for `6.2 h`) with live `EPG R = 0.794`, alongside a headless
+  3D MuJoCo `direct_mn` video (`7.25 mm`, `4.87 mm/s`, `3.29/6` contacts, zero CPG).

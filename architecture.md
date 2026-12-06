@@ -40,6 +40,7 @@ data/ (connectome, digitized recordings)
 | Real 3D EM multi-compartment cable expansion (`DNa02`, `EPG`, `PEN1`, `ALPN`, `KCg-m`, `MN9`) | `build/build_compartments.py`, `core/compartments.py` (`expand_compartments`) |
 | Davie 2018 + Ozel 2021 scRNA-seq receptor/channel biophysics & wireless neuropeptides | `build/build_transcriptomics.py`, `core/transcriptomics.py` (`TranscriptomicAtlas`) |
 | Developmental self-organization (homeostasis, unsupervised `ER -> EPG`, MuJoCo motor babbling) | `embodiment/development.py` (`grow_homeostasis`, `grow_visual_compass`, `grow_vnc_reflexes`) |
+| Unified living petri-dish fly (169.5k 3D cables + 103k EM OL + bouts + interactive HTML5 & 3D MP4) | `embodiment/living_fly.py` (`build_living_brain`, `run_petri_dish`, `render_3d_mujoco_video`) |
 | Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
 | Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
 | Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |
