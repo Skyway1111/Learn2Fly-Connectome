@@ -591,13 +591,21 @@ def targets(c: connectome.Connectome) -> np.ndarray:
 
 
 def odour(c: connectome.Connectome) -> Stimulus:
-    """Ethyl butyrate: each mapped ORN type at its Hallem and Carlson 2006 response for ODOUR_MS."""
+    """Ethyl butyrate: each mapped ORN type at its Hallem and Carlson 2006 response for ODOUR_MS,
+    with non-synaptic sensillar ephaptic coupling (Su 2012) when enabled in model.MECHANISMS."""
+    from learn2fly import model as _model  # noqa: PLC0415
+
     table = pd.read_parquet(ODOUR_TARGETS).groupby("type").response_hz.max().clip(lower=0)
+    rates = {name.removeprefix("ORN_"): float(hz) for name, hz in table.items()}
+    if _model.MECHANISMS["ephaptic coupling"].on and getattr(_model, "EPHAPTIC_STRENGTH", 0.0) > 0:
+        from learn2fly.core import physiology  # noqa: PLC0415
+
+        rates = physiology.ephaptic_rates(rates, strength=float(_model.EPHAPTIC_STRENGTH))
     idx, scale = [], []
     for name, hz in table.items():
         cells = c.select([name])
         idx.append(cells)
-        scale.append(np.full(cells.size, hz))
+        scale.append(np.full(cells.size, rates.get(name.removeprefix("ORN_"), float(hz))))
     return Stimulus(np.concatenate(idx), 1.0, ODOUR_MS[0], ODOUR_MS[1], np.concatenate(scale))
 
 

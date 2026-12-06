@@ -336,12 +336,18 @@ ANCHOR_N = lif.R_X_N * lif.G_SYN * G_REF * REF_DRIVE / W_SYN  # 4,588 synapses
 DELTA = 1e5  # mV from the rest to both reversals: his current synapse as the conductance limit
 REF_FEATURES = ("signs", "terminals", "spontaneous", "conductance", "threshold", "size", "families",
                 "routes", "graded", "depression", "gap", "dendritic", "facilitation", "gpcr",
-                "rebound", "noise", "delay", "gabab", "muscarinic", "exc_glu")  # fmt: skip
+                "rebound", "noise", "delay", "gabab", "muscarinic", "exc_glu",
+                "cotx", "calcium", "vchannels", "receptors", "desens", "stochastic",
+                "glial_uptake", "glial_mod", "ions", "temp", "energy", "homeostasis",
+                "attention")  # fmt: skip
 EXTRA_FEATURES = ("uncalled", "sex")
 FEATURES = (*REF_FEATURES, *EXTRA_FEATURES)
 TABLES = ("FAMILIES", "IN_VIVO", "SPONTANEOUS", "DEPRESSION", "GS", "TAU_S", "TAU_I", "GRADED",
           "GRADED_V0", "R_IN", "ROUTES", "E_I_FAMILY", "PRESYNAPTIC", "GAP", "R_AX", "GPCR",
-          "FACILITATION", "IH", "NOISE", "CONDUCTION_DELAY")  # fmt: skip
+          "GPCR_HALF", "FACILITATION", "IH", "NOISE", "CONDUCTION_DELAY",
+          "CO_TRANSMISSION", "INTRACELLULAR_CA", "CA_CHANNELS", "V_CHANNELS", "RECEPTOR_KINETICS",
+          "DESENSITIZATION", "STOCHASTIC_RELEASE", "GLIAL_UPTAKE", "GLIAL_MODULATION",
+          "GLIAL_ROUTES", "ION_HOMEOSTASIS", "ENERGY_BUDGET", "HOMEOSTASIS", "ATTENTION")  # fmt: skip
 GROUPS = {  # the lif tables each feature restores
     "spontaneous": ("SPONTANEOUS",),
     "families": ("FAMILIES", "IN_VIVO", "R_IN", "E_I_FAMILY", "TAU_S", "GS"),
@@ -351,10 +357,22 @@ GROUPS = {  # the lif tables each feature restores
     "gap": ("GAP",),
     "dendritic": ("R_AX",),
     "facilitation": ("FACILITATION",),
-    "gpcr": ("GPCR",),
+    "gpcr": ("GPCR", "GPCR_HALF"),
     "rebound": ("IH",),
     "noise": ("NOISE",),
     "delay": ("CONDUCTION_DELAY",),
+    "cotx": ("CO_TRANSMISSION",),
+    "calcium": ("INTRACELLULAR_CA", "CA_CHANNELS"),
+    "vchannels": ("V_CHANNELS",),
+    "receptors": ("RECEPTOR_KINETICS",),
+    "desens": ("DESENSITIZATION",),
+    "stochastic": ("STOCHASTIC_RELEASE",),
+    "glial_uptake": ("GLIAL_UPTAKE",),
+    "glial_mod": ("GLIAL_MODULATION", "GLIAL_ROUTES"),
+    "ions": ("ION_HOMEOSTASIS",),
+    "energy": ("ENERGY_BUDGET",),
+    "homeostasis": ("HOMEOSTASIS",),
+    "attention": ("ATTENTION",),
 }
 
 
@@ -363,12 +381,14 @@ def arm(c: connectome.Connectome, features: frozenset[str]) -> Iterator[tuple[co
     """His recipe in `lif`'s kernel with `features` of the reference's restored: the graph, Params."""
     from learn2fly import model as model_file  # noqa: PLC0415 - read optional route tables
 
-    kept = {k: getattr(lif, k) for k in (*TABLES, "E_I", "THRESHOLD_ABOVE_REST")}
+    kept = {k: getattr(lif, k) for k in (*TABLES, "E_I", "THRESHOLD_ABOVE_REST", "TEMPERATURE_C")}
     rows = lif._spontaneous_rows  # noqa: SLF001 - the per-type table SPONTANEOUS reads beside it
     restore = {t for f in features & set(GROUPS) for t in GROUPS[f]}
     for k in TABLES:
         if k not in restore:
             setattr(lif, k, set() if isinstance(kept[k], set) else {})
+    if "temp" not in features:
+        lif.TEMPERATURE_C = lif.T_REF_C
     if "routes" in features:
         merged = {}
         if "gabab" in features:

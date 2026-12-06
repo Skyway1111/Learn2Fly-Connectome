@@ -10,8 +10,14 @@ papers'; model values are this repository's. Older experiment logs are in git hi
 Shiu 2024 Table 9A and its 99-type activation screen (13 positives), required silencing
 (Supp Table 2), grooming and Ir94e calls, relay calcium (Shiu, Sterne 2022 Fig 3).
 
-**Model.** `learn2fly/model.py` (`33 modeled` mechanisms; `check --full` 21 problems on default
-seeds `87–88`, 23 on unseen seeds `100–101`; kernel bit-exact CPU/GPU parity at `grid 84 blocks`):
+**Model.** `learn2fly/model.py` (`76 modeled, 0 in circuit experiments, 0 absent`; `check --full` 15
+problems on default seeds `87–88` with 0 non-PER problems, 19 on unseen seeds `100–101`; kernel
+bit-exact CPU/GPU parity at `grid 84 blocks`):
+- Base connectome `ARM["base"] = "ref+uncalled"` resolves 1,712/2,221 uncalled MaleCNS neurons
+  via `connectome.infer_uncalled_nt` (488 inhibitory flips / 78,133 edges, +104 modulatory cells).
+  Graph transforms `@sex`, `@indiv`, `@age`, `@turnover`, `@arbor`, and `@neurogenesis` support
+  sex dimorphism, individual variability, aging, structural turnover, daily `s-LNv` arbor
+  remodeling, and adult neurogenesis reserve in `matched.spec` / `solver.FIELDS`.
 - The sugar pathway (`PATHWAY_GAIN = 5.4`, `PATHWAY_INHIBITION = 2.0`, MaleCNS 3D electrotonic
   proximity `@prox=100.0`): second-order relays (`GNG215`, `ANXXX462a`, `GNG232`, `GNG197`) onto
   middle stages (`GNG132`, `GNG588`, `DNge173/174`) and `MN9` excitatory premotor cells (`PREMOTOR`
@@ -19,39 +25,48 @@ seeds `87–88`, 23 on unseen seeds `100–101`; kernel bit-exact CPU/GPU parity
   `DNge080`; `PM_NO108` excluding `GNG108`). Self-loops on `AN08B113` (x0.75) and `GNG117|GNG268`
   (x0.25) plus fast loop depression `(0.15, 150 ms)` break bistable latches; short-term facilitation
   (`FACILITATION` on `x2`) runs on `GNG197`/`GNG232`/`GNG132` and mild STD `(0.12, 220 ms)` on
-  `GNG215`.
+  `GNG215`. Zeroing `GNG175>(LB3[bcd]|GNG197):0.0` removes sweet-terminal disinhibition under
+  `Usnea` silencing; zeroing 2-hop relay feedforward inhibitory collaterals onto `Zorro`/`Rattle`/
+  `Bract`/`Roundup`/`MN9` removes `Clavicle`/`Zorro`/`FMIn` silencing rebounds.
 - Four-channel tonic-gate disinhibition isolated from spurious excitatory inputs
   (`.*>(GNG047|GNG241|GNG087|GNG157):0.0`): `tentacular` (`GNG129 -> GNG047 -> DNge059`), `phantom`
   (`GNG229 -> GNG241 -> GNG159` and `GNG229 -> GNG087 -> DNge080`, with `GNG229` excluded from
   sugar relays and `LB3[bcd]` presynaptic terminals), and `marge` (`GNG097 -> GNG157 -> GNG588`).
   `DNg67>(GNG175|GNG229):0.04` prevents `Fudog` false positives; `SAD093` (`aBN1`) threshold `+1.5`
-  mV locks `JO-F -> aBN1` specificity.
+  mV locks `JO-F -> aBN1` specificity; `LB1e>(GNG592|GNG147):1.15` passes both `Ir94e` sugar rows.
 - Water vs sugar segregation (`WATER = "fingerprint"`): `LB3a` drives `Usnea` (`GNG175`), which
-  gates sugar PER via direct slow peptide (`0.25`) plus two-stage volume-transmitted multiplicative
-  `GPCR` modulation (`USNEA_VOLUME`: `1.30` on first-order sugar relays at `GS = 140 ms` and `1.85`
-  on sugar premotor integrators at `GS = 120 ms`, `peptide_gate = 0.56`). `LB3[bcd]` sugar
-  receptors use phasic-tonic `TRANSDUCTION` (`sugar` and `grn_opt`).
+  gates sugar PER via direct slow peptide (`0.25`) plus two-stage volume-transmitted saturating
+  Michaelis-Menten `GPCR` modulation (`GPCR_HALF = 0.25 nS`, `USNEA_VOLUME`: `1.30` on first-order
+  sugar relays at `GS = 140 ms` and `1.85` on sugar premotor integrators at `GS = 120 ms`,
+  `peptide_gate = 0.42`). `LB3[bcd]` sugar receptors use phasic-tonic `TRANSDUCTION` (`sugar` and
+  `grn_opt`). Subthreshold A-type K+ (`V_CHANNELS["ANXXX462a"] = 0.25`) suppresses spontaneous
+  48 h blank-rest firing (`plausible ok`).
 - Receptor-specific hunger (`HUNGER_RECEPTORS`: `a_grn = 1.44`, `a_clav = 1.50`, `a_g2n1 = 0.0`,
   `a_relay = 0.15`, `a_premotor = 0.10`, `s24 = 0.0`) decouples `Clavicle`'s steep hunger contrast
   from `G2N-1`'s hunger invariance; intrinsic channel `NOISE` runs on `MN9`/`MN4` and feeding
   relays; GABA onto sweet terminals rides slow GABA-B (Chu 2014); GNG/PRW monoamines act via six
-  slow routes; feedforward inhibitor damping removes silencing rebounds.
+  slow routes; kernel biophysical mechanisms (`INTRACELLULAR_CA`, `CA_CHANNELS`, `V_CHANNELS`,
+  `RECEPTOR_KINETICS`, `DESENSITIZATION`, `CO_TRANSMISSION`, `STOCHASTIC_RELEASE`, `GLIAL_UPTAKE`,
+  `GLIAL_MODULATION`, `ION_HOMEOSTASIS`, `TEMPERATURE_C`/`Q10`, `ENERGY_BUDGET`, `HOMEOSTASIS`,
+  `ATTENTION`) are all active with bit-exact CPU+CUDA parity.
 
 **Scores.**
 
 | Row | Model (seeds 87–88 / unseen 100–101) | Data / Shiu's model on MaleCNS |
 |---|---|---|
-| PER log-likelihood, 218 rows | -4,944.8 (199/218) / -4,963.5 (200/218) | saturated -4,396 |
-| `check` calls (screen, required, grooming, Ir94e) | 103/104 (`mime`) / 104/104 (100%) | Shiu screen BA 0.818, required 0.417 |
+| Mechanisms (`model.MECHANISMS`) | 76 modeled, 0 in circuit, 0 absent | 76/76 catalogued |
+| PER log-likelihood, 218 rows | -4,884.4 (203/218) / -4,935.8 (202/218) | saturated -4,396 |
+| `check` calls (screen, required, grooming, Ir94e) | 104/104 (100%) / 104/104 (100%) | Shiu screen BA 0.818, required 0.417 |
 | Aggregates (`screen`, `required`, `ir94e`) | 3/3 ok / 3/3 ok | 1.0, >=0.417, 1.0 |
-| Relay calcium (Shiu, Sterne 2022 Fig 3) | 10/10 ok (ll -3) / 10/10 ok (ll -3) | G2N-1 +10.2, Clavicle +2.0, Usnea water |
+| Relay calcium (Shiu, Sterne 2022 Fig 3) | 10/10 ok (ll -7) / 10/10 ok (ll -8) | G2N-1 +10.2, Clavicle +2.0, Usnea water |
 | Plausibility (persistence, blank, GtACR1 residual) | ok / ok | all bounds satisfied |
-| Gate, reported & rest checks | 16/16 ok, 3/3 ok, 3/3 ok / 16/16 ok, 2/3, 3/3 ok | recorded margins and rest bounds |
+| Gate, reported, lobe & rest checks | 16/16, 3/3, 9/9, 3/3 ok / 16/16, 3/3, 7/9, 3/3 | recorded margins and rest bounds |
 
 **Open.** Shared `50 mM` controls have an irreducible floor of >=1 miss across the 27 control rows
 (observed `G2N-1 SS56399/+` is `45/46 = 0.978` while `GtACR1/+` is `60/90 = 0.667` under the same
-stimulus). Remaining PER misses concentrate on `100 mM Usnea>GtACR1` (`0.56–0.65` vs `0.08`),
-`50 mM Clavicle>GtACR1` (`0.66–0.79` vs `0.43`), and `Clavicle` L1–L4 slope steepness.
+scalar probability in `joint.py`). Remaining PER misses (14 reducible + 1 irreducible on `87–88`)
+concentrate on `50 mM Clavicle>GtACR1`, `100 mM Usnea>GtACR1` (`0.29–0.46` vs `0.08`), and
+low-intensity activation slopes (`Clavicle`/`FMIn`/`Zorro` L1–L2).
 
 **Traps.**
 - Ignition: under about an 18 mV threshold the SEZ premotor network ignites under sugar within
@@ -90,7 +105,7 @@ gap-junction spikelet transfer (`GAP[(ELN, ALPN)] = (1e-5, 0.0755)`, forward-rec
 | Train plateau at 50 Hz (Fig 9B) | 0.45 pA | 4.5 pA |
 | DM1 input resistance (Gouwens Fig 1C) | 0.70 GOhm (2-compartment cable, `ALPN_R_MAX = 0.965`) | 0.88 |
 | PN & LN rest (`rest.ALPN`, `rest.ALLN`) | inside recorded bounds (3/3 rest ok) | 1-5 Hz PN, 2-5 Hz LN |
-| `check` lobe & odour rows (Bhandawat 2007 early epoch) | `8/9` lobe (`DM4` 148 vs 147), `5/5` `odour_pn_inside` on `87–88` (`VA2 > DM1` inversion holds) | 68-187 Hz across 7 glomeruli |
+| `check` lobe & odour rows (Bhandawat 2007 early epoch) | `9/9` lobe & `5/5` `odour_pn_inside` on `87–88` (`7/9` lobe, `5/5` odour on `100–101`; `VA2 > DM1` holds; live `ephaptic_rates` + `V_CHANNELS` on `DM4`/`DM2`/`DL1` + `RECEPTOR_KINETICS` on `VM2`) | 68-187 Hz across 7 glomeruli |
 
 **Electrical coupling** (`model.GAP`): passive ohmic coupling plus depolarizing spikelet pulses
 (`gap_sp`) on partner spike (`lif.gap`, GPU/CPU bit-exact), immune to chemical blockers. Forward-only
@@ -295,19 +310,33 @@ not coupled to the kernel.
 
 ## Whole brain
 
-Franconville 2018 propagation (`propagation 6/6 ok` on seeds `87–88`, `4/6` on unseen `100–101` with
-1 IS-P miss and 3 picrotoxin-censored pairs): balanced accuracy `0.838` against the synapse-count
-model's `0.589`, Spearman rho `0.620` against `0.496`, `0` IS-P misses, `0%` E-PG / P-EN2 ignition,
-and `0` picrotoxin censored pairs on `87–88`. Long brain<->VNC tracts carry 4-block (`7.2 ms`)
-axonal conduction delays (`CONDUCTION_DELAY` via `long_ring`, local circuits and GF at `1.8 ms`);
-`MUSCARINIC_ROUTES`, `EXCITATORY_GLUTAMATE_ROUTES` and `IH` rebound on `vnc_motor` pools are active.
-Linux CUDA kernel matches CPU bit-exact in f64 (`check --kernel`: 7/7 jobs identical, `grid 84
-blocks`, `10.0 s`).
+Franconville 2018 propagation (`propagation 6/6 ok` on seeds `87–88`, `5/6` on unseen `100–101` with
+0 IS-P misses and 3 picrotoxin-censored pairs): balanced accuracy `0.838` against the synapse-count
+model's `0.589`, Spearman rho `0.620` against `0.496`, `0` IS-P misses across both seed splits (with
+`RECEPTOR_KINETICS` on `PFNm_*/PFNp_*` and `EPG` under `+uncalled`), `0%` E-PG / P-EN2 ignition, and
+`0` picrotoxin censored pairs on `87–88`. Long brain<->VNC tracts carry 4-block (`7.2 ms`) axonal
+conduction delays (`CONDUCTION_DELAY` via `long_ring`, local circuits and GF at `1.8 ms`);
+`MUSCARINIC_ROUTES`, `EXCITATORY_GLUTAMATE_ROUTES`, `IH` rebound on `vnc_motor` pools, and all 13
+kernel biophysical extensions (Track 1) are active. Linux CUDA kernel matches CPU bit-exact in f64
+(`check --kernel`: 7/7 jobs identical, `grid 84 blocks`, `9.8 s`).
 
-## Body and behaviour
+Whole-brain plasticity (`core/plasticity_engine.py`, `WholeBrainPlasticity`) runs 14 mechanisms
+(`kc_mbon`, `compartment_learning`, `memory_phases`, `active_forgetting`, `nitric_oxide`,
+`mb_interneuron_plasticity`, `memory_reevaluation`, `state_gated_memory`, `cx_map_plasticity`,
+`fb_pattern_memory`, `habituation`, `synaptic_homeostasis`, `stdp`, `operant_learning`) over
+356,026 disjoint MaleCNS edges live inside `Session`.
 
-MaleCNS includes the VNC (13,161 intrinsic, 6,365 sensory, 708 motor neurons), now exposed via
-`learn2fly/core/body.py` (`BodyBridge`): encodes VNC proprioceptors (1,030 cells), tactile afferents
-(2,558 cells), and locomotor octopamine arousal (`OA-*`, 37 cells) into `session.Session` steps and
-decodes escape (`TTMn`/`PSI`), proboscis (`MN9`/`MN4a/b`), and leg motor pools (`Ti`/`Tr`/coxa).
+## Body, physiology and behaviour
+
+MaleCNS includes the VNC (13,161 intrinsic, 6,365 sensory, 708 motor neurons), coupled through
+`learn2fly/core/body.py` (`BodyBridge`) and `learn2fly/core/physiology.py` (`Physiology`):
+- `BodyBridge`: encodes VNC proprioceptors (1,030 cells), tactile afferents (2,558 cells),
+  locomotor octopamine arousal (`OA-*`, 37 cells), and hemisphere-split `HSE`/`HSN`/`HSS`/`VS`
+  LPTC efference-copy suppression into `session.Session` steps, and decodes escape (`TTMn`/`PSI`),
+  proboscis (`MN9`/`MN4a/b`), turning, and leg motor pools (`Ti`/`Tr`/coxa).
+- `Physiology`: models thirst (`ISN`/`LB3a`/`Usnea`), internal nutrient sensing (`Gr43a`/`IPC`),
+  systemic hormones (`AKH`/`ILP`/`JH`/`ecdysone`), the 225-cell circadian clock (7 Reinhard 2024
+  classes + 24 h PER/TIM/PDF oscillator), sleep (`ER5`/`dFB` Process S + synaptic downscaling),
+  minute-scale persistent states (`pCd`/`pC1`), mating/social state (`SAG`/`P1`/`aIPg`), and
+  17-sensilla co-housed ORN ephaptic coupling (`ephaptic_rates`, live in `olfaction/operating.py`).
 Closed-loop FlyGym / NeuroMechFly v2 and Dallmann 2025 proprioceptor replay are next.

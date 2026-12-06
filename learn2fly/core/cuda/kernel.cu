@@ -40,7 +40,6 @@ constexpr int GRAB = 8, WCAND = GRAB * 64, WOUT = 128, UNROLL = 4;
 constexpr int FLAGGED = 1 << 30;
 constexpr int HUB = 64;  // a spike's fan-out from which its edges go to the grid-wide queue
 constexpr unsigned long long PAIRS = (1ull << 40) - 1ull;  // a hub word's pair count  // a candidate's bit: the dynamic bitmap (not only sbits) named it
-constexpr int FMAX = 255;          // family rows a batch may hold (uint8 fam_id)
 constexpr size_t DRIVE_SMEM_MAX = 8192;  // cache gdrive in shared memory when it fits
 constexpr size_t FAM_SMEM_MAX = 24576;   // cache fam in shared memory when it fits
 
@@ -455,7 +454,13 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     T v = hot.v, ge = hot.ge, gi = hot.gi;
     const Slow<T> slow = FULL ? p.slow[idx] : Slow<T>{(T)0, (T)0, (T)1, (T)1};
     T gs = slow.gs, gb = slow.gb, x = slow.x, x2 = slow.x2;
-    const Aux<T> aux = FULL ? p.aux[idx] : Aux<T>{(T)0, (T)1};
+    const bool has_aux = FULL && (f[F_CA_INC] != (T)0 || f[F_BK] != (T)0
+                                  || f[F_E_COST] != (T)0 || f[F_G_KATP] != (T)0);
+    const bool has_ext = FULL && (has_aux || f[F_DESENS] != (T)0 || f[F_GPCR] != (T)0
+                                  || f[F_R_AX] != (T)0 || f[F_G_ADO] != (T)0
+                                  || f[F_GA] != (T)0 || f[F_NOISE] != (T)0);
+    const bool has_ih = FULL && f[F_IH] != (T)0;
+    const Aux<T> aux = has_aux ? p.aux[idx] : Aux<T>{(T)0, (T)1};
     T ca = aux.ca, atp = aux.atp;
     short rf = hot.ref;
     // The lane's words of the parity: its mask, its pending sums and its dense spill entries,
@@ -570,13 +575,13 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         if (FULL) {  // the release resources and metabolic energy recover every step, frozen or not
             x = (T)1 - ((T)1 - x) * ad;
             x2 = (T)1 - ((T)1 - x2) * ad2;
-            atp = (T)1 - ((T)1 - atp) * f[F_A_ATP];
+            if (has_aux) atp = (T)1 - ((T)1 - atp) * f[F_A_ATP];
         }
         const T gb_now = gb, gs_now = gs, ca_now = ca;  // slow routes & [Ca2+] enter at step start, decay after
         if (FULL) {
             gb *= agb;
             gs *= ags;
-            ca *= f[F_ACA];
+            if (has_aux) ca *= f[F_ACA];
         }
         rf = rf > 0 ? rf - 1 : rf;
         const bool held = rf > 0;  // refractory: v held, the conductances decay
@@ -588,52 +593,57 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         }
         T total, v_inf;
         if (FULL) {
-            const T desens = f[F_DESENS];
-            const T ge_d = desens > (T)0 ? ge_now / ((T)1 + desens * ge_now) : ge_now;
-            const T gpcr = f[F_GPCR];
-            T ge_eff;
-            if (gpcr > (T)0) {
-                const T gpcr_k = f[F_GPCR_K];
-                ge_eff = ge_d * ((T)1 + (gpcr_k > (T)0 ? gpcr * gs_now / (gpcr_k + gs_now) : gpcr * gs_now));
+            if (!has_ext) {
+                const T ge_eff = ge_now + gs_now;
+                const T e_k = f[F_E_K];
+                total = rin * (ge_eff + gi_now + gb_now + gc);
+                v_inf = (v_rest + rin * (ge_eff * e_e + gi_now * e_i + gb_now * e_k + gcv))
+                        / ((T)1 + total);
             } else {
-                ge_eff = ge_d + gs_now;
+                const T desens = f[F_DESENS];
+                const T ge_d = desens > (T)0 ? ge_now / ((T)1 + desens * ge_now) : ge_now;
+                const T gpcr = f[F_GPCR];
+                T ge_eff;
+                if (gpcr > (T)0) {
+                    const T gpcr_k = f[F_GPCR_K];
+                    ge_eff = ge_d * ((T)1 + (gpcr_k > (T)0 ? gpcr * gs_now / (gpcr_k + gs_now) : gpcr * gs_now));
+                } else {
+                    ge_eff = ge_d + gs_now;
+                }
+                T gi_eff = gi_now, gb_eff = gb_now;
+                const T r_ax = f[F_R_AX];
+                if (r_ax > (T)0) {
+                    const T inv_d = (T)1 / ((T)1 + r_ax * (ge_eff + gi_eff + gb_eff));
+                    ge_eff *= inv_d;
+                    gi_eff *= inv_d;
+                    gb_eff *= inv_d;
+                }
+                T g_k_int = f[F_G_ADO];
+                const T bk = f[F_BK];
+                if (bk > (T)0 && ca_now > (T)0) g_k_int += bk * ca_now / (f[F_CA_HALF] + ca_now);
+                const T ga = f[F_GA];
+                if (ga > (T)0 && v > v_rest && v_th > v_rest) {
+                    T u = (v - v_rest) / (v_th - v_rest);
+                    if (u > (T)1) u = (T)1;
+                    g_k_int += ga * u * u;
+                }
+                const T g_katp = f[F_G_KATP];
+                if (g_katp > (T)0 && atp < (T)1) g_k_int += g_katp * ((T)1 - atp);
+                const T gb_tot = gb_eff + g_k_int;
+                const T e_k = f[F_E_K];
+                const T noise = f[F_NOISE];
+                const T v_noise = noise > (T)0 ? noise * (T)noise_u(r.seed, j, p.step0 + t) : (T)0;
+                total = rin * (ge_eff + gi_eff + gb_tot + gc);
+                v_inf = (v_rest + v_noise + rin * (ge_eff * e_e + gi_eff * e_i + gb_tot * e_k + gcv))
+                        / ((T)1 + total);
             }
-            T gi_eff = gi_now, gb_eff = gb_now;
-            const T r_ax = f[F_R_AX];
-            if (r_ax > (T)0) {
-                const T inv_d = (T)1 / ((T)1 + r_ax * (ge_eff + gi_eff + gb_eff));
-                ge_eff *= inv_d;
-                gi_eff *= inv_d;
-                gb_eff *= inv_d;
-            }
-            T g_k_int = f[F_G_ADO];
-            const T bk = f[F_BK];
-            if (bk > (T)0 && ca_now > (T)0) g_k_int += bk * ca_now / (f[F_CA_HALF] + ca_now);
-            const T ga = f[F_GA];
-            if (ga > (T)0 && v > v_rest && v_th > v_rest) {
-                T u = (v - v_rest) / (v_th - v_rest);
-                if (u > (T)1) u = (T)1;
-                g_k_int += ga * u * u;
-            }
-            const T g_katp = f[F_G_KATP];
-            if (g_katp > (T)0 && atp < (T)1) g_k_int += g_katp * ((T)1 - atp);
-            const T gb_tot = gb_eff + g_k_int;
-            const T e_k = f[F_E_K];
-            const T noise = f[F_NOISE];
-            const T v_noise = noise > (T)0 ? noise * (T)noise_u(r.seed, j, p.step0 + t) : (T)0;
-            total = rin * (ge_eff + gi_eff + gb_tot + gc);
-            v_inf = (v_rest + v_noise + rin * (ge_eff * e_e + gi_eff * e_i + gb_tot * e_k + gcv))
-                    / ((T)1 + total);
         } else {
             total = rin * (ge_now + gi);
             v_inf = (v_rest + rin * (gi * e_i)) / ((T)1 + total);
         }
         const T v_new = v_inf + (v - v_inf) * am * exp(-dt_tau * total);
         v = held ? v : v_new;
-        if (FULL && !held) {
-            const T ih = f[F_IH];
-            if (ih > (T)0 && v < v_rest) gs += ih * (v_rest - v);
-        }
+        if (has_ih && !held && v < v_rest) gs += f[F_IH] * (v_rest - v);
         ge *= ag;
         gi *= agi;
         const bool crossed = !held && v_new > v_th && !graded && frozen != 0;  // a forced cell never
@@ -727,7 +737,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         p.pending_b[at()] = acc_b;
         p.pending_s[at()] = acc_s;
         p.slow[idx] = Slow<T>{gs, gb, x, x2};
-        p.aux[idx] = Aux<T>{ca, atp};
+        if (has_aux) p.aux[idx] = Aux<T>{ca, atp};
     }
     p.hot[idx] = Hot<T>{v, ge, gi, rf, frozen};
     if (keys1 != 0ull) {  // the line read, cleared in one store; then the dense spill
@@ -833,7 +843,7 @@ __device__ __noinline__ void scan(Smem<T>& s, int live, int t0, int par, int lis
                                   int flo, int fhi) {
     constexpr int THREADS = Cta<T>::THREADS;
     const Batch<T>& p = s.p;
-    const int tid = threadIdx.x, warp = tid >> 5, lane_id = tid & 31, nwarps = THREADS >> 5;
+    const int tid = threadIdx.x, warp = tid >> 5, lane_id = tid & 31;
     const int64_t nB = (int64_t)p.n * p.B;
     const bool gathering = (p.step0 + t0) % p.delay == 0;
     for (int q = flo + blockIdx.x * THREADS + tid; q < fhi; q += gridDim.x * THREADS) {
