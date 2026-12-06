@@ -130,9 +130,11 @@ def unify_brain(
     p: lif.Params,
     *,
     with_vnc: bool = True,
+    with_flight: bool = True,
     with_transcriptomics: bool = True,
     with_compartments: bool = True,
     spontaneous_walking: bool = False,
+    flight_mode: bool = False,
 ) -> tuple[Connectome, lif.Params, compartments.MultiCompartmentModel | None]:
     """Transform a base `model.py` brain into the single verified unified MaleCNS brain.
 
@@ -152,6 +154,7 @@ def unify_brain(
         Kept False during quiescent empirical rest checks (`check --unified`).
     """
     from learn2fly.embodiment.compass import calibrate_compass
+    from learn2fly.embodiment.flight import calibrate_flight
     from learn2fly.embodiment.foraging import calibrate_foraging
     from learn2fly.embodiment.vnc_locomotion import calibrate_vnc
 
@@ -270,6 +273,9 @@ def unify_brain(
     if with_transcriptomics:
         g4 = transcriptomics.apply_transcriptomics(g4, p1, preserve_recorded=True)
 
+    if with_flight:
+        g4 = calibrate_flight(g4, p1, flight_saccades=flight_mode)
+
     # Keep feeding/grooming brake DNs tonically sustained while taste/groom sensory drive persists
     # (zero effect at rest because brake DNs are silent without sugar/groom input).
     if spontaneous_walking and g4.rule_values is not None:
@@ -302,9 +308,11 @@ def unify_brain(
 def load_unified_brain(
     *,
     with_vnc: bool = True,
+    with_flight: bool = True,
     with_transcriptomics: bool = True,
     with_compartments: bool = True,
     spontaneous_walking: bool = False,
+    flight_mode: bool = False,
 ) -> tuple[Connectome, lif.Params, compartments.MultiCompartmentModel | None]:
     """Load the base `model.py` brain (with `joint.Wiring` slow modulation/peptides) and unify it."""
     from learn2fly.validation import joint, solver
@@ -321,7 +329,9 @@ def load_unified_brain(
         g0,
         p0,
         with_vnc=with_vnc,
+        with_flight=with_flight,
         with_transcriptomics=with_transcriptomics,
         with_compartments=with_compartments,
         spontaneous_walking=spontaneous_walking,
+        flight_mode=flight_mode,
     )

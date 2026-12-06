@@ -433,6 +433,7 @@ gene expression, and developmental self-organization:
     LF MN` from `2.06 -> 32.75 Hz` (`41.1×` selectivity), `P9/Bolt -> leg MN` `0.14 -> 2.66 Hz`, and
     closed-loop MuJoCo `FeCO -> leg MN` gain `0.014 -> 0.567` (`4.90/6` upright contacts).
 - **Single Unified Brain & Zero-Cheat Empirical *Drosophila* Behavioral Validation (`core/unified.py`,
+  `embodiment/flight.py`, `embodiment/flight_arena.py`, `embodiment/mujoco_fly3d.py`,
   `embodiment/living_fly.py`, `embodiment/agency.py`, `embodiment/behavior_check.py`):**
   `unify_brain` composes `calibrate_compass` (real MaleCNS `MeTu -> TuBu -> ER_vis` retinotopy
   across `78/78` `ER_vis` cells), `calibrate_foraging(preserve_antennal_lobe=True)` (sum-preserving
@@ -440,27 +441,36 @@ gene expression, and developmental self-organization:
   `calibrate_vnc`, real MaleCNS GABAergic stop-to-feed (`Fdg/Rattle/LB3 -> GNG458` + VNC descending
   brakes `DNg38/DNge101/DNge067/DNge098/DNge146/DNg60/DNg103/DNge051`, `-15.5k` real synapses into
   VNC) and stop-to-groom (`aDN1/aDN2 -> DNge129`, `-9.6k` real synapses into VNC), Davie/Özel
-  transcriptomics (`preserve_recorded=True`), and `14` 3D EM cable families (`168,610` compartments).
-  `living_fly.py` and `agency.py` run strictly zero-cheat (`enable_optic_flow=False`,
-  `enable_landmarks=False`, zero resting coin flips, zero local-search timers, zero synthetic dust
-  timers, zero hard kinematic sleep/grooming freezes, zero external `DNp09` wake forcing).
-  - **`check --unified` (fast):** **`0 problems`** (`46.1 s`; `rest state 0.06 Hz`, `config 55/55`,
-    `gate 16/16`, `reported 3/3`, `lobe 9/9`, `rest 3/3`, `calls 104/104`, `aggregate 3/3`).
-  - **`behavior_check --exp all --seed 1` (26/27 pass on the `0 problems` unified brain):**
+  transcriptomics (`preserve_recorded=True`), `calibrate_flight` (`24` `DLMn/DVMn` wing power MNs,
+  `b1/b2` + `13/13` steering MNs, `35` flight power DNs `DNg02*`/`DNp31`/`DNa08`/`DNp03`, `4`
+  landing DNs `DNp07`/`DNp10`, `3/3` saccade DNs `DNbe001`/`DNa04`/`DNa15`, `203/132` `JO-C/E`
+  wind mechanosensors gated by `CB0356/LAL011 -> PS230`, `752/743` `LC10/11/12` VPNs → `DNa10` +
+  `AOTU` push-pull, zero synthetic edges), and `14` 3D EM cable families (`168,610` compartments).
+  All embodiments run strictly zero-cheat (no Python landmark shortcuts, resting/saccade coin
+  flips, local-search timers, synthetic dust timers, hard kinematic sleep/grooming freezes, or
+  external `DNp09` wake forcing).
+  - **`check --unified` (fast):** **`0 problems`** (`45.4 s`; `rest state 0.06 Hz`, `1,368` cells,
+    `config 55/55`, `gate 16/16`, `reported 3/3`, `lobe 9/9`, `rest 3/3`, `calls 104/104`,
+    `aggregate 3/3`).
+  - **`behavior_check --exp all --seed 1` (38/41 pass across 7 domains on the `0 problems` unified brain):**
 
     | Benchmark | Model | Real Fly Range | Source |
     |---|---|---|---|
-    | `opto` CW / CCW / sep (100% EM OL) | `-30.4°` / `+20.1°` / `50.5°` | `[-180,-3]` / `[3,180]` / `[10,360]` | Götz 1968 |
-    | `cx_em` `mean_R` / `circ_corr` (100% EM OL, 4 az in `±165°`) | `0.827` / `0.885` | `[0.4,1]` / `[0.5,1]` | Seelig & Jayaraman 2015 |
-    | `mj` speed / contacts / step Hz / duty / `lfrf` / `lfrm` (`calibrate_vnc=False`) | `4.66 mm/s` / `3.21` / `15.8 Hz` / `0.535` / `-0.453` / `+0.714` | `[3.5,25]` / `[2.2,4.2]` / `[6,20]` / `[0.35,0.7]` / `[-1,-0.2]` / `[0.2,1]` | Mendes 2013; DeAngelis 2019 |
-    | `roam` active spd / walk frac / bout CV / turn kurt / peak turn / thigmotaxis / wall `aDN` | `17.6 mm/s` / `0.41` / `1.16` / `5.32` / `3.57 rad/s` / `0.895` / `30 Hz` | `[5,25]` / `[0.15,0.92]` / `[0.5,5]` / `[1,100]` / `[1.5,10]` / `[0.45,0.98]` / `[15,400]` | Martin 2004; Geurten 2014; Besson 2005; Hampel 2015 |
-    | `circ` sleep h / unclamped sleep spd / awake-sleep / intact-rewired `EPG R` | `3.24 h` / `0.305 mm/s` / `6.88 mm/s` / `+0.263 dR` | `[3,14]` / `[0,1]` / `[3,30]` / `[0.05,1]` | Shaw 2000; Geissmann 2019 |
-    | `forage` `DNa02 align` / unclamped `stop_to_feed` / satiety `MN9` early→late / `chem_dDist` | `+3.50 Hz` / `0.242` / `80→0 Hz` / `-0.79 mm` (MISS; `end` beats uniform `+1.69 mm`) | `[1,200]` / `[0,0.7]` / `[20,400]→[0,10]` / `[1.5,20]` | Rayshubskiy 2020; Bidaye 2020; Shiu 2022; Gaudry 2013 |
+    | `opto` CW / CCW / sep (100% EM OL) | `-38.3°` / `+19.9°` / `58.2°` | `[-180,-3]` / `[3,180]` / `[10,360]` | Götz 1968 |
+    | `cx_em` `mean_R` / `circ_corr` (100% EM OL, 4 az in `±165°`) | `0.826` / `0.894` | `[0.4,1]` / `[0.5,1]` | Seelig & Jayaraman 2015 |
+    | `mj` speed / contacts / step Hz / duty / `lfrf` / `lfrm` (`calibrate_vnc=False`) | `4.87 mm/s` / `3.41` / `15.2 Hz` / `0.568` / `-0.387` / `+0.475` | `[3.5,25]` / `[2.2,4.2]` / `[6,20]` / `[0.35,0.7]` / `[-1,-0.2]` / `[0.2,1]` | Mendes 2013; DeAngelis 2019 |
+    | `roam` active spd / walk frac / bout CV / turn kurt / peak turn / thigmotaxis / wall `aDN` | `19.8 mm/s` / `0.855` / `2.19` / `-0.387` (MISS) / `4.26 rad/s` / `0.79` / `20 Hz` | `[5,25]` / `[0.15,0.92]` / `[0.5,5]` / `[1,100]` / `[1.5,10]` / `[0.45,0.98]` / `[15,400]` | Martin 2004; Geurten 2014; Besson 2005; Hampel 2015 |
+    | `circ` sleep h / unclamped sleep spd / awake-sleep / intact-rewired `EPG R` | `6.48 h` / `0.68 mm/s` / `18.3 mm/s` / `+0.326 dR` | `[3,14]` / `[0,1]` / `[3,30]` / `[0.05,1]` | Shaw 2000; Geissmann 2019 |
+    | `forage` `DNa02 align` / unclamped `stop_to_feed` / satiety `MN9` early→late / `chem_dDist` | `+2.12 Hz` / `0.432` / `73.8→5 Hz` / `+0.778 mm` (MISS; `end` beats ctrl `+2.77 mm`) | `[1,200]` / `[0,0.7]` / `[20,400]→[0,10]` / `[1.5,20]` | Rayshubskiy 2020; Bidaye 2020; Shiu 2022; Gaudry 2013 |
+    | `flight` (3D dome) airborne / cruise / sacc rate / sacc peak / Lévy $\mu$ | `1.00` / `163 mm/s` / `2.88 Hz` / `1,324°/s` / `1.54` (`1.64`, `w_Levy 0.77` standalone) | `[0.8,1]` / `[100,450]` / `[0.5,4]` / `[400,3500]` / `[1.1,3]` | Reynolds & Frye 2007; Tammero 2002; Muijres 2014 |
+    | `flight` (odour, object, PAM) upwindV / `dMinDist` / `obj dErr` / `DNa10 align` / `PAM dw` / `Recip LI` | `+87.8 mm/s` / `+2.29 mm` (MISS; `+22.1 mm` standalone) / `+55.3°` / `+64.8 Hz` / `0.950` / `+0.042` | `[15,350]` / `[5,400]` / `[15,180]` / `[10,300]` / `[0.05,7]` / `[0.01,1]` | van Breugel 2014; Land & Collett 1974; Hige 2015; Tempel 1983 |
+    | `flight` (50-DOF MuJoCo 3D) `max_z` / wingbeat / flight speed (`final_z 1.19 mm`) | `66.9 mm` / `203 Hz` / `237 mm/s` | `[15,250]` / `[140,240]` / `[80,450]` | Dickinson 1999; Frye & Dickinson 2007 |
 
-  - **Open / calibrated vs emergent.** `forage.chem_dDist` misses on `min` distance (`-0.79 mm`,
-    though `DNa02` aligns `+3.50 Hz` vs `-0.6 Hz` uniform and `end` beats uniform by `+1.69 mm`)
-    because conserving exact `lobe 9/9` + `gate.odour_pn_inside 5/5` physiology (Kazama vesicle
-    depletion + `eLN` gap junctions + capped `1.28×` `ORN -> ALLN` rebalance) leaves modest
-    bilateral antennal contrast at `14 mm` without wind/anemotaxis. VNC tripod stepping still
-    relies on `calibrate_vnc`'s calibrated quadrature ring weights, and circadian/sleep/hunger
-    variables still evolve via host-side ODEs in `Physiology` driving neural rule tables.
+  - **Open / calibrated vs emergent.** Three single-seed misses remain: `forage.chem_dDist`
+    (`+0.778 mm`, though `DNa02` aligns `+2.12 Hz` vs `-0.9 Hz` uniform and `end` beats uniform by
+    `+2.77 mm`), `roam.turn_kurtosis` (seed-sensitive `-0.387` vs `+5.32` prior run), and
+    `flight.odour_dMinDist` (seed-sensitive `+2.29 mm` vs `+22.1 mm` standalone while upwind surge
+    stays `+87.8 mm/s` at `73.3 mm` min dist). VNC tripod stepping and flight/anemotaxis/object
+    gains rely on rescaling existing signed MaleCNS synapses (`calibrate_vnc`, `calibrate_flight`),
+    wing aerodynamics use a quasi-steady blade-element force/torque model rather than CFD, and
+    circadian/sleep/hunger variables evolve via host-side ODEs in `Physiology`.

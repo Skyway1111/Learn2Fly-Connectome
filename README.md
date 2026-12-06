@@ -34,34 +34,43 @@ the wiring and biophysics.
      failures**: `203/218` PER `loglik -4884.4`, `10/10` calcium, `2/2` loom, `6/6` Franconville
      propagation, `plausible ok`).
    - Single unified brain ([unified.py](learn2fly/core/unified.py) — composing CX compass,
-     foraging, VNC locomotion, real MaleCNS stop-to-feed/groom brakes, Davie/Özel scRNA-seq
-     transcriptomics preserving recorded families, and `14` 3D EM multi-compartment cable families;
-     `168,610` compartments): `check --unified` **`0 problems`** (`rest 0.06 Hz`, `104/104` calls,
-     `9/9` antennal lobe, `16/16` gate, `3/3` rest).
+     foraging, VNC locomotion, flight/wing-steering/wind-anemotaxis/visual-object tracking
+     ([flight.py](learn2fly/embodiment/flight.py)), real MaleCNS stop-to-feed/groom brakes,
+     Davie/Özel scRNA-seq transcriptomics preserving recorded families, and `14` 3D EM
+     multi-compartment cable families; `168,610` compartments): `check --unified` **`0 problems`**
+     (`rest 0.06 Hz`, `104/104` calls, `9/9` antennal lobe, `16/16` gate, `3/3` rest).
    [findings.md](findings.md) has every row; [architecture.md](architecture.md) maps the codebase.
 3. **Digital bodies (strict zero-cheating).** Sensors → spikes, motor spikes → actuation only
-   (no Python landmark shortcuts, resting coin flips, local-search timers, synthetic dust timers,
-   hard kinematic sleep/grooming freezes, or external `DNp09` wake forcing):
-   - **3D articulated FlyGym 2.1 / NeuroMechFly v2**
-     ([flygym_bridge.py](learn2fly/embodiment/flygym_bridge.py),
-     [vnc_locomotion.py](learn2fly/embodiment/vnc_locomotion.py)): `381` leg MNs across all `42`
-     MuJoCo leg DOFs and `650` FeCO proprioceptors; running directly on the unified brain
-     (`calibrate_vnc=False`, zero Python CPG) walks forward at `4.66 mm/s` (`3.21/6` tripod stance,
-     `15.8 Hz` stepping, `LF-RF -0.453`, `LF-RM +0.714`).
+   (no Python landmark shortcuts, resting/saccade coin flips, local-search timers, synthetic dust
+   timers, hard kinematic sleep/grooming freezes, or external `DNp09` wake forcing):
+   - **50-DOF articulated 3D FlyGym 2.1 / NeuroMechFly v2**
+     ([mujoco_fly3d.py](learn2fly/embodiment/mujoco_fly3d.py),
+     [flygym_bridge.py](learn2fly/embodiment/flygym_bridge.py),
+     [vnc_locomotion.py](learn2fly/embodiment/vnc_locomotion.py)): `42` leg DOFs (`381` leg MNs,
+     `650` FeCO proprioceptors) + `6` flapping wing DOFs (`DLMn`/`DVMn`/`b1`/`b2`/`i1`/`hg` →
+     quasi-steady SI aerodynamic wrench on `c_thorax`) + `2` proboscis DOFs (`MN9`/`MN4`). On the
+     unified brain (`calibrate_vnc=False`, `calibrate_flight=False`), walks in tripod gait at
+     `4.87 mm/s` (`3.41/6` stance, `15.2 Hz` stepping, `LF-RF -0.387`, `LF-RM +0.475`) and takes
+     off into 3D flight (`max_z 66.8 mm`, `240.9 mm/s`, `204.1 Hz` wingbeat, `+530.6°` yaw, clean
+     landing at `1.19 mm`, `MN9` proboscis extension).
+   - **3D enclosed-dome free-flight arena** ([flight_arena.py](learn2fly/embodiment/flight_arena.py)):
+     replicates Reynolds & Frye (2007) — straight flights punctuated by emergent `b2`-driven banked
+     saccades (`100%` airborne, `163–185 mm/s`, `1,324–1,354°/s` peak yaw, Lévy $\mu = 1.54–1.64$),
+     hidden bottom odour-source upwind surge (`+87.8 mm/s`, `73.3 mm` min dist), closed-loop 3D
+     appetitive `PAM` `KC → MBON` flight learning (`max|dw| = 0.950`, reciprocal `LI = +0.042`,
+     zero shock), `LC10/11/12 → DNa10 → b2` 3D moving-object following (`dErr = +55.3°`,
+     `DNa10 align = +64.8 Hz`), and zero-dependency interactive 3D HTML5 dome replay.
    - **Fast compound-eye petri-dish arena** ([arena.py](learn2fly/embodiment/arena.py),
      [living_fly.py](learn2fly/embodiment/living_fly.py)): couples the unified `168.6k`-compartment
      brain + live `103k` EM optic lobe (`enable_optic_flow=False`, `enable_landmarks=False`) with
      interactive HTML5 replay and 3D MuJoCo video export.
 4. **Empirical *Drosophila* behavioral validation** ([behavior_check.py](learn2fly/embodiment/behavior_check.py)).
-   On the exact `0 problems` unified brain under strictly benign/appetitive protocols, **26/27**
-   published *Drosophila* behavioral metrics pass: 100% EM-OL optomotor (`-30.4°` CW / `+20.1°` CCW),
-   100% EM-OL `EPG` landmark tracking (`R = 0.827`, `circ_corr = 0.885`), 3D MuJoCo tripod gait
-   (`6/6`), zero-cheat roaming (`17.6 mm/s`, `0.41` walk fraction, `1.16` bout CV, `5.32` saccade
-   kurtosis, `0.895` thigmotaxis, `30 Hz` wall-contact grooming), unclamped 24h circadian sleep
-   (`0.305 mm/s` sleep speed, `+0.263 dR` intact vs `99.95%`-rewired null), unclamped stop-to-feed
-   (`0.242` speed ratio via `Fdg/Rattle -> GNG458/DNg38/DNge101`), satiety (`MN9 80 -> 0 Hz`), and
-   `DNa02` chemotaxis alignment (`+3.50 Hz` vs `-0.6 Hz` uniform; spatial `min` approach remains
-   open at `-0.79 mm` while `end` beats uniform by `+1.69 mm`).
+   On the exact `0 problems` unified brain under strictly benign/appetitive protocols, **38/41**
+   published *Drosophila* behavioral metrics pass across 7 domains: 100% EM-OL optomotor (`3/3`),
+   100% EM-OL `EPG` landmark tracking (`2/2`), 3D MuJoCo walking tripod gait (`6/6`), zero-cheat
+   roaming (`6/7`), unclamped 24h circadian sleep vs `99.95%`-rewired null (`4/4`), foraging &
+   satiety (`4/5`), and 3D enclosed-dome flight, learning, object following & 50-DOF MuJoCo 3D
+   flight (`13/14`).
 
 ## Run & verify
 
@@ -74,7 +83,7 @@ python -m learn2fly.check              # fast check once (~17 s, 1 seed)
 python -m learn2fly.check --unified    # fast check on the unified brain (~46 s, 1 seed)
 python -m learn2fly.check --full       # full empirical suite (~270 s, 2 seeds)
 python -m learn2fly.check --kernel     # bit-exact f64 CPU/GPU kernel parity (~10 s)
-MUJOCO_GL=egl python -m learn2fly.embodiment.behavior_check --exp all  # 27 empirical fly behaviors
+MUJOCO_GL=egl python -m learn2fly.embodiment.behavior_check --exp all  # 41 empirical fly behaviors
 ```
 
 Fit knobs to PER data with
@@ -84,6 +93,12 @@ Fit knobs to PER data with
 Run the closed-loop embodiments and biological microcircuit suites:
 
 ```bash
+# 3D flight dome (Reynolds & Frye 2007 Levy search, odour plume, PAM learning, object tracking + 3D HTML5)
+python -m learn2fly.embodiment.flight_arena --exp all --out-html /tmp/fly_dome.html
+
+# 50-DOF articulated 3D MuJoCo walking + wing-flapping flight + proboscis video
+MUJOCO_GL=egl python -m learn2fly.embodiment.mujoco_fly3d --duration 1.5 --moving-target --out-mp4 /tmp/fly3d.mp4
+
 # Unified living petri-dish fly (interactive HTML5 replay + 3D MuJoCo video)
 MUJOCO_GL=egl python -m learn2fly.embodiment.living_fly --mode both --out-mp4 /tmp/fly.mp4 --out-html /tmp/fly.html
 

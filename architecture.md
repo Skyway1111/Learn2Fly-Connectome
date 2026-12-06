@@ -14,7 +14,7 @@ data/ (connectome, digitized recordings)
   -> core/body.py              closed-loop VNC proprioception, efference copy & motor bridge
   -> vision/em_optic_lobe.py   live 103k-neuron GPU MaleCNS EM optic lobe (R1-R8 -> L/Mi/Tm/T4/T5 -> HS/VS/TuBu)
   -> vision/retina.py          hemispherical compound-eye renderer + MaleCNS visual transducer
-  -> embodiment/               arena, CX compass, appetitive foraging, 24h agency, development, 42-DOF FlyGym
+  -> embodiment/               arena, 3D flight dome, CX compass, foraging, 24h agency, development, 50-DOF MuJoCo
   -> core/gpu.py + cuda/       the batched kernel; core/inputs.py draws its input on the device
   -> validation/               the model (solver, joint, matched) and its reads against the papers
   -> check.py                  fast (under 10 s), kernel parity, and full checks against data and physiology
@@ -42,7 +42,10 @@ data/ (connectome, digitized recordings)
 | Davie 2018 + Ozel 2021 scRNA-seq receptor/channel biophysics & wireless neuropeptides | `build/build_transcriptomics.py`, `core/transcriptomics.py` (`TranscriptomicAtlas`) |
 | Developmental self-organization (homeostasis, unsupervised `ER -> EPG`, MuJoCo motor babbling) | `embodiment/development.py` (`grow_homeostasis`, `grow_visual_compass`, `grow_vnc_reflexes`) |
 | Unified living petri-dish fly (168.6k unified brain + 103k EM OL, zero Python cheats, HTML5 & 3D MP4) | `core/unified.py` (`unify_brain`, `load_unified_brain`), `embodiment/living_fly.py` (`run_petri_dish`, `render_3d_mujoco_video`) |
-| Quantitative empirical *Drosophila* behavioral validation (27 metrics across 6 domains) | `embodiment/behavior_check.py` (`eval_roaming`, `eval_optomotor_em`, `eval_compass_em`, `eval_foraging_unified`, `eval_circadian_null`, `eval_mujoco_unified`) |
+| Quantitative empirical *Drosophila* behavioral validation (41 metrics across 7 domains) | `embodiment/behavior_check.py` (`eval_roaming`, `eval_optomotor_em`, `eval_compass_em`, `eval_foraging_unified`, `eval_circadian_null`, `eval_mujoco_unified`, `eval_flight_3d`) |
+| MaleCNS flight circuits (`DLMn/DVMn/b1/b2`, wind `JO-C/E -> PS230`, visual `LC10 -> DNa10`) & 6-DOF aerodynamics | `embodiment/flight.py` (`FlightAtlas`, `FlightAerodynamics`, `calibrate_flight`) |
+| 3D enclosed-dome free-flight arena (Reynolds & Frye 2007 Lévy search, odour surge, PAM learning, object tracking, 3D HTML5) | `embodiment/flight_arena.py` (`DomeWorld`, `FlyingFly`, `fit_levy_exponent`, `export_dome_html`) |
+| 50-DOF articulated 3D MuJoCo NeuroMechFly v2 (42 legs + 6 flapping wings + 2 proboscis, 3D MP4) | `embodiment/mujoco_fly3d.py` (`MuJoCoFly3D`, `MuJoCoFly3DBody`) |
 | Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
 | Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
 | Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |

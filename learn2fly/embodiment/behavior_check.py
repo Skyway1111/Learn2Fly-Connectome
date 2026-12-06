@@ -19,6 +19,9 @@ Python landmark shortcuts disabled) against published freely-behaving Drosophila
                    degree-matched rewired-connectome null (Shaw 2000; Geissmann 2019).
   6. `mujoco`    - Headless 3D NeuroMechFly v2 tripod gait on the unified brain (`direct_mn`,
                    `calibrate_vnc=False`; Strauss & Heisenberg 1990; Mendes 2013; DeAngelis 2019).
+  7. `flight`    - 3D enclosed-dome free flight (Reynolds & Frye 2007 Lévy search, hidden bottom
+                   odour-source upwind surge, 3D appetitive PAM learning, LC10->DNa10 moving-object
+                   following) and 50-DOF articulated 3D MuJoCo takeoff/flapping/flight/landing.
 
 CLI:
     MUJOCO_GL=egl python -m learn2fly.embodiment.behavior_check [--exp all|...] [--seed 1]
@@ -47,7 +50,7 @@ from learn2fly.vision.retina import VisualBar
 if TYPE_CHECKING:
     from learn2fly.core.connectome import Connectome
 
-EXPERIMENTS = ("roaming", "optomotor", "compass", "foraging", "circadian", "mujoco")
+EXPERIMENTS = ("roaming", "optomotor", "compass", "foraging", "circadian", "mujoco", "flight")
 
 
 @dataclass(frozen=True)
@@ -406,6 +409,68 @@ def eval_mujoco_unified(
     return rows, s
 
 
+def eval_flight_3d(
+    c_flight: Connectome,
+    p_flight: lif.Params,
+    ol: EMOpticLobe,
+    *,
+    duration_s: float = 8.0,
+    seed: int = 1,
+) -> tuple[list[BehaviorRow], dict[str, object]]:
+    """7. 3D enclosed-dome Lévy flight, odour localization, object following, PAM learning & 50-DOF MuJoCo."""
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    from learn2fly.embodiment import flight_arena, mujoco_fly3d
+
+    levy = flight_arena.run_levy_search(c_flight, p_flight, ol, duration_s=duration_s, seed=seed)
+    odour = flight_arena.run_dome_odour_search(
+        c_flight, p_flight, ol, duration_s=duration_s, seed=seed
+    )
+    follow = flight_arena.run_object_following(
+        c_flight, p_flight, ol, duration_s=duration_s, seed=seed
+    )
+    learn = flight_arena.run_flight_learning(
+        c_flight, p_flight, ol, test_duration_s=5.0, seed=seed
+    )
+
+    cfg = mujoco_fly3d.MuJoCoFly3DConfig(
+        dt_ms=10.0,
+        enable_vision=True,
+        enable_olfaction=True,
+        enable_wind=True,
+        enable_physiology=True,
+        enable_plasticity=False,
+        moving_target=True,
+        calibrate_vnc=False,
+        calibrate_flight=False,
+    )
+    env = mujoco_fly3d.MuJoCoFly3D(c_flight, p_flight, cfg=cfg, seed=seed)
+    try:
+        hist = env.rollout(1.5, stimulus_fn=mujoco_fly3d._takeoff_flight_landing_stimulus(1.5))
+        mj3d = mujoco_fly3d.summarize_3d_rollout(hist)
+    finally:
+        env.close()
+        _free_gpu()
+
+    max_pam_dw = max(float(learn["oct_plus_max_dw"]), float(learn["mch_plus_max_dw"]))
+    rows = [
+        BehaviorRow("flight.airborne_frac", float(levy["airborne_frac"]), "frac", 0.80, 1.0, "Reynolds & Frye 2007 (sustained free dome flight)"),
+        BehaviorRow("flight.cruise_speed", float(levy["mean_speed_mm_s"]), "mm/s", 100.0, 450.0, "Frye & Dickinson 2007 (free-flight cruise 150-350 mm/s)"),
+        BehaviorRow("flight.saccade_rate", float(levy["saccade_rate_hz"]), "Hz", 0.5, 4.0, "Tammero & Dickinson 2002 (1-3 Hz body saccades)"),
+        BehaviorRow("flight.saccade_peak", float(levy["peak_yaw_deg_s"]), "deg/s", 400.0, 3500.0, "Muijres 2014 Science (rapid banked saccades)"),
+        BehaviorRow("flight.levy_mu", float(levy["levy_mu"]), "mu", 1.1, 3.0, "Reynolds & Frye 2007 (Levy flight 1 < mu <= 3)"),
+        BehaviorRow("flight.odour_upwind_v", float(odour["odour_upwind_vel_mm_s"]), "mm/s", 15.0, 350.0, "van Breugel & Dickinson 2014 (odour-gated upwind surge)"),
+        BehaviorRow("flight.odour_dMinDist", float(odour["min_dist_improvement_mm"]), "mm", 5.0, 400.0, "Reynolds & Frye 2007 (hidden bottom odour approach > ctrl)"),
+        BehaviorRow("flight.obj_follow_dErr", float(follow["err_reduction_deg"]), "deg", 15.0, 180.0, "Land & Collett 1974; Maimon 2008 (3D object tracking > ctrl)"),
+        BehaviorRow("flight.dna10_align", float(follow["obj_dna10_align_hz"]), "Hz", 10.0, 300.0, "Ribeiro 2018; Hindmarsh Sten 2021 (LC10 -> DNa10 steering)"),
+        BehaviorRow("flight.pam_max_dw", max_pam_dw, "dw", 0.05, 7.0, "Hige 2015; Aso 2016 (closed-loop appetitive PAM KC->MBON LTD)"),
+        BehaviorRow("flight.reciprocal_li", float(learn["learning_index"]), "LI", 0.01, 1.0, "Tempel 1983 (appetitive CS+ flight choice > CS-)"),
+        BehaviorRow("flight.mj3d_max_z", float(mj3d["max_z_mm"]), "mm", 15.0, 250.0, "50-DOF MuJoCo NeuroMechFly v2 3D physical takeoff & flight"),
+        BehaviorRow("flight.mj3d_wingbeat", float(mj3d["mean_wingbeat_hz"]), "Hz", 140.0, 240.0, "Dickinson 1999; Lindsay 2017 (180-230 Hz wingbeat)"),
+        BehaviorRow("flight.mj3d_speed", float(mj3d["mean_flight_speed_mm_s"]), "mm/s", 80.0, 450.0, "Frye & Dickinson 2007 (50-DOF MuJoCo aerodynamic cruise)"),
+    ]
+    return rows, {"levy": levy, "odour": odour, "follow": follow, "learn": learn, "mj3d": mj3d}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exp", choices=("all", *EXPERIMENTS), default="all")
@@ -443,6 +508,20 @@ def main() -> int:
         if a.exp in ("all", "circadian"):
             r, _ = eval_circadian_null(c_walk, p_walk, ol, seed=a.seed)
             all_rows.extend(r)
+        del c_walk
+        _free_gpu()
+
+    if a.exp in ("all", "flight"):
+        if a.exp == "flight":
+            del c_quiesc
+            _free_gpu()
+        c_flight, p_flight, _ = unified.load_unified_brain(
+            spontaneous_walking=True, flight_mode=True
+        )
+        r, _ = eval_flight_3d(c_flight, p_flight, ol, seed=a.seed)
+        all_rows.extend(r)
+        del c_flight
+        _free_gpu()
 
     n_ok = sum(r.ok for r in all_rows)
     print(f"\n=== Empirical Drosophila Behavioral Validation ({n_ok}/{len(all_rows)} passed, {time.perf_counter() - t0:.1f}s) ===")

@@ -38,6 +38,21 @@ _EXPORTS: dict[str, str] = {
     "MuscleActuator": "learn2fly.embodiment.vnc_locomotion",
     "VNCAtlas": "learn2fly.embodiment.vnc_locomotion",
     "calibrate_vnc": "learn2fly.embodiment.vnc_locomotion",
+    "FlightAerodynamics": "learn2fly.embodiment.flight",
+    "FlightAtlas": "learn2fly.embodiment.flight",
+    "FlightCommand": "learn2fly.embodiment.flight",
+    "FlightState": "learn2fly.embodiment.flight",
+    "calibrate_flight": "learn2fly.embodiment.flight",
+    "DomeOdourSource": "learn2fly.embodiment.flight_arena",
+    "DomeWorld": "learn2fly.embodiment.flight_arena",
+    "FlightTrace": "learn2fly.embodiment.flight_arena",
+    "FlyingFly": "learn2fly.embodiment.flight_arena",
+    "MovingObject3D": "learn2fly.embodiment.flight_arena",
+    "export_dome_html": "learn2fly.embodiment.flight_arena",
+    "fit_levy_exponent": "learn2fly.embodiment.flight_arena",
+    "MuJoCoFly3D": "learn2fly.embodiment.mujoco_fly3d",
+    "MuJoCoFly3DConfig": "learn2fly.embodiment.mujoco_fly3d",
+    "Fly3DStepMetrics": "learn2fly.embodiment.mujoco_fly3d",
 }
 
 __all__ = list(_EXPORTS)
