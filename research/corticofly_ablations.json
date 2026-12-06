@@ -1,0 +1,178 @@
+{
+  "ref_nanogpt_10m": {
+    "tokens": 10002432,
+    "time_s": 35.870876625034725,
+    "flops_g": 1683896.143970304,
+    "val_bpc": 1.5472332156722364
+  },
+  "arms": [
+    {
+      "name": "A1_decoupled_v1_rope",
+      "cortex_params": 10721280,
+      "mb_synapses": 1012924416,
+      "vram_gb": 2.103455232,
+      "time_s": 47.09108543099137,
+      "flops_g": 957044.364525568,
+      "bpc_5m_live": NaN,
+      "bpc_10m_cortex_only": 1.4506445485069022,
+      "bpc_10m_frozen": 1.1526735105696209,
+      "bpc_10m_live": 1.0875865356852348
+    },
+    {
+      "name": "A2_joint_residual",
+      "cortex_params": 10721280,
+      "mb_synapses": 1012924416,
+      "vram_gb": 2.103455232,
+      "time_s": 36.84298462496372,
+      "flops_g": 717809.273274368,
+      "bpc_5m_live": 1.2629986571566518,
+      "bpc_10m_cortex_only": 7.622141684392172,
+      "bpc_10m_frozen": 1.254571955402936,
+      "bpc_10m_live": 1.1509337092462715
+    },
+    {
+      "name": "A3_joint_topdown",
+      "cortex_params": 10820736,
+      "mb_synapses": 1012924416,
+      "vram_gb": 2.103853056,
+      "time_s": 37.30859511299059,
+      "flops_g": 723768.307613696,
+      "bpc_5m_live": 1.2179808085430244,
+      "bpc_10m_cortex_only": 5.641673293413791,
+      "bpc_10m_frozen": 1.1544156997064876,
+      "bpc_10m_live": 1.087686943474655
+    },
+    {
+      "name": "A4_joint_topdown_gate",
+      "cortex_params": 10833186,
+      "mb_synapses": 1012924416,
+      "vram_gb": 2.103904256,
+      "time_s": 37.242480948974844,
+      "flops_g": 724514.265399296,
+      "bpc_5m_live": 1.7085027898912835,
+      "bpc_10m_cortex_only": 20.75130026508975,
+      "bpc_10m_frozen": 2.0715906257953374,
+      "bpc_10m_live": 1.7319555746222948
+    },
+    {
+      "name": "A5_joint_25x_2.5B_mb",
+      "cortex_params": 10833186,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.387178496,
+      "time_s": 37.232111435965635,
+      "flops_g": 724514.265399296,
+      "bpc_5m_live": 1.9119439502153543,
+      "bpc_10m_cortex_only": 17.826972012313977,
+      "bpc_10m_frozen": 1.9300420103082776,
+      "bpc_10m_live": 1.6559097118118171
+    },
+    {
+      "name": "A6_dual025_topdown_10x",
+      "cortex_params": 10820736,
+      "mb_synapses": 1012924416,
+      "vram_gb": 2.09,
+      "time_s": 39.8,
+      "flops_g": 723768.3,
+      "bpc_5m_live": 1.1109,
+      "bpc_10m_cortex_only": 1.6495,
+      "bpc_10m_frozen": 1.0811,
+      "bpc_10m_live": 1.0061
+    },
+    {
+      "name": "A7_dual025_topdown_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.39,
+      "time_s": 38.4,
+      "flops_g": 723768.3,
+      "bpc_5m_live": 1.109,
+      "bpc_10m_cortex_only": 1.7515,
+      "bpc_10m_frozen": 1.0739,
+      "bpc_10m_live": 1.0004
+    },
+    {
+      "name": "A8_dual015_topdown_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.39,
+      "time_s": 38.2,
+      "flops_g": 723768.3,
+      "bpc_5m_live": 1.1176,
+      "bpc_10m_cortex_only": 1.9181,
+      "bpc_10m_frozen": 1.0806,
+      "bpc_10m_live": 1.0089
+    },
+    {
+      "name": "A9_dual035_topdown_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.38607872,
+      "time_s": 38.17724309800542,
+      "flops_g": 723768.307613696,
+      "bpc_5m_live": 1.0892746603611878,
+      "bpc_10m_cortex_only": 1.6327796315081269,
+      "bpc_10m_frozen": 1.0698450568406417,
+      "bpc_10m_live": 0.9787702997148722
+    },
+    {
+      "name": "A10_dual025_lr18_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.38607872,
+      "time_s": 37.79108342601103,
+      "flops_g": 723768.307613696,
+      "bpc_5m_live": 1.0948187627000014,
+      "bpc_10m_cortex_only": 1.752901208095476,
+      "bpc_10m_frozen": 1.0773857489590044,
+      "bpc_10m_live": 0.9859129745591484
+    },
+    {
+      "name": "A11_dual025_lr18_40x",
+      "cortex_params": 10820736,
+      "mb_synapses": 3344957440,
+      "vram_gb": 6.804023296,
+      "time_s": 39.40403115897789,
+      "flops_g": 724330.721837056,
+      "bpc_5m_live": 1.1033538556901594,
+      "bpc_10m_cortex_only": 1.7527860512838114,
+      "bpc_10m_frozen": 1.0806822488816583,
+      "bpc_10m_live": 0.9896341934343436
+    },
+    {
+      "name": "A12_dual060_topdown_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.38607872,
+      "time_s": 38.39475740000489,
+      "flops_g": 723768.307613696,
+      "bpc_5m_live": 1.0981890987152272,
+      "bpc_10m_cortex_only": 1.5556010034738799,
+      "bpc_10m_frozen": 1.0772151851931144,
+      "bpc_10m_live": 0.9840094679351038
+    },
+    {
+      "name": "A13_dual080_topdown_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.38607872,
+      "time_s": 38.70079707202967,
+      "flops_g": 723768.307613696,
+      "bpc_5m_live": 1.1115124764701567,
+      "bpc_10m_cortex_only": 1.5365011918283211,
+      "bpc_10m_frozen": 1.0880166483450484,
+      "bpc_10m_live": 0.9934524116178208
+    },
+    {
+      "name": "A14_unshielded100_td_25x",
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.38607872,
+      "time_s": 39.11344140095753,
+      "flops_g": 723768.307613696,
+      "bpc_5m_live": 1.1254687776702659,
+      "bpc_10m_cortex_only": 1.5631864932883772,
+      "bpc_10m_frozen": 1.1044969867153673,
+      "bpc_10m_live": 1.0118722493422296
+    }
+  ]
+}

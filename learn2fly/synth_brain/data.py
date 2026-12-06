@@ -39,6 +39,24 @@ def load_tinystories(max_chars: int = 12_000_000) -> str:
     return txt[:max_chars]
 
 
+def load_tinystories_fresh(
+    train_chars: int = 42_000_000, val_chars: int = 500_000
+) -> tuple[str, str]:
+    """Load strictly disjoint fresh-token `(train_text, val_text)` from TinyStories-train/valid."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    tr_path = DATA_DIR / "tinystories_train_64mb.txt"
+    if not tr_path.exists():
+        req = urllib.request.Request(
+            "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStories-train.txt",
+            headers={"Range": "bytes=0-67108864"},
+        )
+        with urllib.request.urlopen(req) as resp:
+            tr_path.write_bytes(resp.read())
+    tr_txt = tr_path.read_text(encoding="utf-8", errors="ignore").replace("<|endoftext|>", "\n\n")
+    va_txt = load_tinystories(max_chars=val_chars)
+    return tr_txt[:train_chars], va_txt[:val_chars]
+
+
 def load_python_corpus(max_chars: int = 1_100_000) -> str:
     """Assemble a real Python codebase corpus from `learn2fly/` for continual-learning domain shift."""
     root = Path(__file__).resolve().parents[1]

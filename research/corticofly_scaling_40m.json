@@ -1,0 +1,144 @@
+{
+  "ref_nanogpt_26m": {
+    "model": "NanoGPT_26.0M_cosine_fresh",
+    "params": 25960960,
+    "rows": [
+      {
+        "tokens": 2007040,
+        "time_s": 7.571134902013,
+        "flops_g": 337882.51865088,
+        "val_bpc": 2.5998732085782468
+      },
+      {
+        "tokens": 5005312,
+        "time_s": 18.182292763027363,
+        "flops_g": 842637.628145664,
+        "val_bpc": 1.7266898486171194
+      },
+      {
+        "tokens": 10002432,
+        "time_s": 35.870876625034725,
+        "flops_g": 1683896.143970304,
+        "val_bpc": 1.5472332156722364
+      },
+      {
+        "tokens": 20004864,
+        "time_s": 71.27389191801194,
+        "flops_g": 3367792.287940608,
+        "val_bpc": 1.2084050184768167
+      },
+      {
+        "tokens": 40001536,
+        "time_s": 142.13941638701363,
+        "flops_g": 6734205.463560192,
+        "val_bpc": 1.0073133088501294
+      }
+    ],
+    "slope_flops": 0.2690356951777939,
+    "slope_time": 0.2719747571309074
+  },
+  "models": {
+    "CorticoFly_v2_10.8M": {
+      "cortex_params": 10820736,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.368318464,
+      "rows": [
+        {
+          "tokens": 2007040.0,
+          "time_s": 7.521016352984589,
+          "flops_g": 145466.14878208,
+          "val_bpc_cortex_only": 2.3456387960750242,
+          "val_bpc_frozen": 1.395377375604466,
+          "val_bpc_live": 1.27127530145287
+        },
+        {
+          "tokens": 5005312.0,
+          "time_s": 19.017819714004872,
+          "flops_g": 362774.762881024,
+          "val_bpc_cortex_only": 2.069403463242229,
+          "val_bpc_frozen": 1.2385657021045062,
+          "val_bpc_live": 1.1207185722964454
+        },
+        {
+          "tokens": 10002432.0,
+          "time_s": 38.27203674198245,
+          "flops_g": 724955.786379264,
+          "val_bpc_cortex_only": 1.7987207942494332,
+          "val_bpc_frozen": 1.1152276220336363,
+          "val_bpc_live": 1.0135326541967693
+        },
+        {
+          "tokens": 20004864.0,
+          "time_s": 76.94296474399744,
+          "flops_g": 1449911.572758528,
+          "val_bpc_cortex_only": 1.5657355472522172,
+          "val_bpc_frozen": 1.0110044094402955,
+          "val_bpc_live": 0.9184205943928869
+        },
+        {
+          "tokens": 40001536.0,
+          "time_s": 154.46916139801033,
+          "flops_g": 2899229.406134272,
+          "val_bpc_cortex_only": 1.3845395497467001,
+          "val_bpc_frozen": 0.9229481325479811,
+          "val_bpc_live": 0.8324548490710797
+        }
+      ],
+      "slope_flops_live": 0.1429737423961583,
+      "slope_flops_frozen": 0.14152137047098487,
+      "slope_time_live": 0.1418727803928878,
+      "sample": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she found a strong tree in the grass. She wanted to try it out.\nLily picked up the street and swung it at the tree. She put it on the tree and said, \"I want to go home, swing.\" But when she got home, she saw a big tree with lots of flowers. "
+    },
+    "CorticoFly_v2_26.0M_iso": {
+      "cortex_params": 25964032,
+      "mb_synapses": 2145386496,
+      "vram_gb": 4.448787456,
+      "rows": [
+        {
+          "tokens": 2007040.0,
+          "time_s": 12.778933863010025,
+          "flops_g": 339108.45079552,
+          "val_bpc_cortex_only": 2.1035582898131766,
+          "val_bpc_frozen": 1.387401155277113,
+          "val_bpc_live": 1.2688421232189153
+        },
+        {
+          "tokens": 5005312.0,
+          "time_s": 32.13776785202208,
+          "flops_g": 845694.952800256,
+          "val_bpc_cortex_only": 1.8940557203408404,
+          "val_bpc_frozen": 1.2207854691213311,
+          "val_bpc_live": 1.1097247637527368
+        },
+        {
+          "tokens": 10002432.0,
+          "time_s": 64.59019779603113,
+          "flops_g": 1690005.789474816,
+          "val_bpc_cortex_only": 1.6779853141289833,
+          "val_bpc_frozen": 1.1040323978060058,
+          "val_bpc_live": 1.0069400944045035
+        },
+        {
+          "tokens": 20004864.0,
+          "time_s": 129.9322071870265,
+          "flops_g": 3380011.578949632,
+          "val_bpc_cortex_only": 1.3954760350514817,
+          "val_bpc_frozen": 0.9832312334305819,
+          "val_bpc_live": 0.893810937730237
+        },
+        {
+          "tokens": 40001536.0,
+          "time_s": 260.71823906502686,
+          "flops_g": 6758639.041773568,
+          "val_bpc_cortex_only": 1.2097527811354845,
+          "val_bpc_frozen": 0.8940312400224173,
+          "val_bpc_live": 0.804529947349363
+        }
+      ],
+      "slope_flops_live": 0.15645936053172618,
+      "slope_flops_frozen": 0.15160931946891337,
+      "slope_time_live": 0.1553209874259606,
+      "sample": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she found a shiny box of blocks and ran to the lake. \nLily was very happy and said, \"Mmm, this box is so pretty!\" \nHer mom smiled and said, \"That sounds like a growl, Lily. That's a good box. Are you ready to stay with me and you can rest to"
+    }
+  }
+}

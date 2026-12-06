@@ -1,0 +1,37 @@
+{
+  "speed_10m_fused_s": 38.12876805398264,
+  "continual_v2": {
+    "ts_before_frozen": 1.0363987974546474,
+    "ts_after_frozen": 1.393610396867124,
+    "ts_forgetting_frozen": 0.3572115994124767,
+    "ts_before_live": 0.9414852383357472,
+    "ts_after_live": 1.2052442225035096,
+    "ts_forgetting_live": 0.26375898416776244,
+    "sh_before": 4.182569845861714,
+    "sh_after_frozen": 3.0810399266943795,
+    "sh_after_live": 2.7471070517560205,
+    "py_before": 9.014527180481172,
+    "py_after_frozen": 3.9417756215070328,
+    "py_after_live": 3.014160263931338
+  },
+  "reason_v2": {
+    "multientity_verbatim_acc": 0.3,
+    "multientity_paraphrased_acc": 0.0,
+    "cf_retrieve_acc": 0.8333333333333334,
+    "cf_end_to_end_sum_acc": 0.8333333333333334,
+    "gpt_retrieve_acc": 0.0,
+    "gpt_end_to_end_sum_acc": 0.0
+  },
+  "transplant_v2": {
+    "cos_before": -0.007185929920524359,
+    "cos_after": 0.6747992038726807,
+    "a_alone_bpc": 4.260163255087048,
+    "a_with_mb_bpc": 2.612830684301963,
+    "b_alone_bpc": 4.268003060192941,
+    "b_unrotated_mb_bpc": 4.247017179254575,
+    "b_procrustes_mb_bpc": 3.863964881114949,
+    "donor_gain_bpc": 1.647332570785085,
+    "transfer_gain_bpc": 0.40403817907799144,
+    "retention_pct": 24.526812997173675
+  }
+}

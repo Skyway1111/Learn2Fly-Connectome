@@ -1,0 +1,122 @@
+# CorticoFly v2 Research Lab Report
+
+Systematic optimization and 1-epoch fresh-token scaling-law evaluation of **CorticoFly v2** (`CompactNeocortex` with RoPE + QK-Norm + SwiGLU + Top-Down Hippocampal Memory Injection + `2.15B`-synapse `int16` `Product-FlyHash` & Claw Mushroom Body) against a saved permanent **40M fresh-token `NanoGPT 26.0M`** cosine-scheduled baseline on disjoint `TinyStories-train` / `TinyStories-valid` byte streams (`V=256`, zero token repetition, RTX 5080 16 GB).
+
+All raw measurements live in:
+- [corticofly_baselines.json](corticofly_baselines.json) — permanent 40M fresh-token `NanoGPT 26.0M` cosine reference
+- [corticofly_ablations.json](corticofly_ablations.json) — 14-arm Stage A ablations (`A1–A14`, 10M fresh tokens)
+- [corticofly_scaling_40m.json](corticofly_scaling_40m.json) — Stage B `2M → 40M` fresh-token scaling curves
+- [corticofly_v2_axes.json](corticofly_v2_axes.json) — All-axes verification (continual life, 1-shot + math, Plato's Key)
+
+---
+
+## 1. Key Findings
+
+1. **Beats 40M-token `NanoGPT 26.0M` by `-0.2028 BPC` (`0.8045` vs `1.0073 BPC`) on 1-epoch fresh data.**
+   Even with a **2.4× smaller Neocortex (`10.8M` vs `26.0M`)**, `CorticoFly_v2_10.8M` reaches **`0.8325 BPC` live** (`0.9229 BPC` frozen, zero test-time plasticity) at 40M tokens using **`2.32×` fewer FLOPs**.
+2. **`8.90×` FLOP speedup / `3.83×` data speedup / `3.56×` wall-clock speedup to match `NanoGPT 26.0M @ 40M`.**
+   `CorticoFly_v2_10.8M` crosses `1.0073 BPC` at **`10.45M` tokens** (`757k` GF, `40.0 s`) vs `NanoGPT`'s `40.0M` tokens (`6,734k` GF, `142.1 s`). Even with **frozen MB** (`learn=False`), `CorticoFly_v2_10.8M` reaches `1.0073 BPC` in **`4.52×` fewer FLOPs** and **`1.80×` less wall-clock**.
+3. **Top-Down Hippocampal Injection (`MB → Upper Cortex`) delivers `-0.063 BPC` for `+0.5 s`.**
+   Projecting `softmax(mb_logits)` + memory strength `||mb_logits||_2` through a zero-init gated residual into `x_mid` before Upper Cortex attention & SwiGLU beats additive logit fusion (`A3: 1.0877` vs `A2: 1.1509` at 10M tokens).
+4. **Dual-Objective Loss (`(1 - w) * CE(joint) + w * CE(ctx)`) exhibits a crisp U-shaped optimum at `w = 0.35`.**
+   - At `w = 0.00`, the Neocortex dumps unigram/bigram modeling onto the MB (`ctx = 5.64 BPC`), starving `h_mid` of semantic structure (`live = 1.0877`).
+   - At `w = 1.00` (unshielded), the Neocortex wastes dense capacity re-learning exact lexical n-grams (`live = 1.0119`, `froz = 1.1045`).
+   - At **`w = 0.35` (`A9`)**, the Neocortex keeps `h_mid` sharp (`ctx = 1.63`) while specializing 65% of its gradient on the compositional residual (`froz = 1.0698`, `live = 0.9788 BPC` at 10M tokens).
+5. **Scaling-slope physics (honest analysis):**
+   On raw `-d(log BPC)/d(log FLOPs)` (`5M → 40M`), `CorticoFly_v2_26.0M_iso` shows `0.1565` vs `NanoGPT 26.0M`'s `0.2690` — largely because `CorticoFly` starts **`0.62 BPC` closer to the TinyStories character Shannon entropy floor** ($L_\infty \approx 0.60\text{--}0.65\text{ BPC}$; `1.11 → 0.80` vs `1.73 → 1.01`). Under a Chinchilla excess-entropy power law $(L - L_\infty) \propto C^{-\alpha}$ at $L_\infty = 0.65$, `CorticoFly_v2_26.0M_iso` achieves **$\alpha = 0.5271$** (nearly matching `NanoGPT`'s $0.5461$ while sitting `-0.203 BPC` lower throughout). See Section 5 for remaining levers to push $\alpha$ strictly above dense Transformers at 100M+ tokens.
+6. **All multi-axis advantages preserved or improved in v2:**
+   - **3-domain continual forgetting:** `+0.357 BPC` frozen / `+0.264 BPC` live vs `NanoGPT`'s `+1.882 BPC` (`5.3×–7.1×` less forgetting), with `-6.00 BPC` zero-backprop adaptation on Python (`9.015 → 3.014`).
+   - **1-shot retrieval + compositional arithmetic past 900-char distractors:** improved from `66.7%` (v1) to **`83.3%` (`25/30`)** vs `0.0%` (`0/30`) for `NanoGPT`.
+   - **Plato's Key Procrustes cross-brain transplant:** `h_mid` cosine `-0.007 → +0.675`, zero-training transfer `+0.404 BPC` (`24.5%` of donor gain).
+
+---
+
+## 2. Stage A: Controlled Architecture Ablations (`10M` Fresh Tokens)
+
+Reference: **Saved `NanoGPT 26.0M` @ 10M fresh tokens** = `35.9 s`, `1,683,896 GF`, **`1.5472 BPC`**.
+All `A1–A14` arms use a `10.8M` Neocortex (`6L-6H-384d`, `split_layer=3`, RoPE + QK-Norm, `block_size=256`). Note: `A9–A14` also include the Upper-Cortex left-context window fix in `eval_or_adapt(learn=True)` (eliminating cold-start boundaries every 256 tokens during `live` eval).
+
+| Arm | Key Change | MB Syn | VRAM | Time | FLOPs (GF) | `ctx_only` | `frozen` | `live (+γ)` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `NanoGPT 26.0M` (ref) | Dense 8L-512d cosine | 0 | — | 35.9 s | 1,683,896 | 1.5472 | — | — |
+| `A1_decoupled_v1_rope` | Decoupled 1p ctx + 1p MB | 1.01B | 2.10 G | 47.1 s | 957,044 | 1.4506 | 1.1527 | 1.0876 |
+| `A2_joint_residual` | Joint co-training (`w=0`, no TD) | 1.01B | 2.10 G | 36.8 s | 717,809 | 7.6221 | 1.2546 | 1.1509 |
+| `A3_joint_topdown` | + Top-Down Hippocampal Injection | 1.01B | 2.10 G | 37.3 s | 723,768 | 5.6417 | 1.1544 | 1.0877 |
+| `A4_joint_topdown_gate` | + Per-token gate (unstable div) | 1.01B | 2.10 G | 37.2 s | 724,514 | 20.7513 | 2.0716 | 1.7320 |
+| `A5_joint_25x_2.5B_mb` | Same gate + `25×` MB (0 s extra!) | 2.15B | 4.39 G | 37.2 s | 724,514 | 17.8270 | 1.9300 | 1.6559 |
+| `A6_dual025_topdown_10x` | No gate, Dual loss `w=0.25`, `10×` | 1.01B | 2.09 G | 39.8 s | 723,768 | 1.6495 | 1.0811 | 1.0061 |
+| `A7_dual025_topdown_25x` | Dual loss `w=0.25`, `25×` MB | 2.15B | 4.39 G | 38.4 s | 723,768 | 1.7515 | 1.0739 | 1.0004 |
+| `A8_dual015_topdown_25x` | Dual loss `w=0.15`, `25×` MB | 2.15B | 4.39 G | 38.2 s | 723,768 | 1.9181 | 1.0806 | 1.0089 |
+| **`A9_dual035_topdown_25x`** | **Dual loss `w=0.35`, `25×` MB (winner)** | **2.15B** | **4.39 G** | **38.2 s** | **723,768** | **1.6328** | **1.0698** | **0.9788** |
+| `A10_dual025_lr18_25x` | `w=0.25`, higher `lr=1.8e-3` | 2.15B | 4.39 G | 37.8 s | 723,768 | 1.7529 | 1.0774 | 0.9859 |
+| `A11_dual025_lr18_40x` | `w=0.25`, `lr=1.8e-3`, `40×` (3.4B) | 3.41B | 6.80 G | 39.4 s | 724,331 | 1.7528 | 1.0807 | 0.9896 |
+| `A12_dual060_topdown_25x` | Dual loss `w=0.60`, `25×` MB | 2.15B | 4.39 G | 38.4 s | 723,768 | 1.5556 | 1.0772 | 0.9840 |
+| `A13_dual080_topdown_25x` | Dual loss `w=0.80`, `25×` MB | 2.15B | 4.39 G | 38.7 s | 723,768 | 1.5365 | 1.0880 | 0.9935 |
+| `A14_unshielded100_td_25x` | `w=1.00` (unshielded cortex + TD) | 2.15B | 4.39 G | 39.1 s | 723,768 | 1.5632 | 1.1045 | 1.0119 |
+
+**Failure post-mortem (`A4`/`A5`):** When `use_confidence_gate=True`, `g_mb` drifted to its `0.25` floor; dividing `ctx_eff = (logits_joint - g_mb * mb_logits) / g_mb` amplified `logits_ctx` by `4×` inside the MB update, diverging `ctx_only` to `17.8–20.8 BPC`. Pure additive `logits_ctx + mb_logits` with Top-Down `mem_in` is cleaner, faster, and well-conditioned.
+
+---
+
+## 3. Stage B: True 1-Epoch `40M` Fresh-Token Scaling Law
+
+Every token in `0 → 40M` is seen **strictly once** (`TinyStories-train`, zero repetition), evaluated on `500k` disjoint `TinyStories-valid` tokens (`w=0.35`, Top-Down Injection, `25×` MB = `2.15B int16` synapses).
+
+### 3.1 Full Trajectory (`2M → 40M` Fresh Tokens)
+
+| Fresh Tokens | `NanoGPT 26.0M` (ref) | `CorticoFly_v2_10.8M` (`ctx` / `froz` / `live`) | `CorticoFly_v2_26.0M_iso` (`ctx` / `froz` / `live`) |
+|---:|---:|---:|---:|
+| `2.01M` | `2.5999` (`7.6s`, `338k GF`) | `2.3456` / `1.3954` / **`1.2713`** (`7.5s`, `145k GF`) | `2.1036` / `1.3874` / **`1.2688`** (`12.8s`, `339k GF`) |
+| `5.01M` | `1.7267` (`18.2s`, `843k GF`) | `2.0694` / `1.2386` / **`1.1207`** (`19.0s`, `363k GF`) | `1.8941` / `1.2208` / **`1.1097`** (`32.1s`, `846k GF`) |
+| `10.00M` | `1.5472` (`35.9s`, `1,684k GF`) | `1.7987` / `1.1152` / **`1.0135`** (`38.3s`, `725k GF`) | `1.6780` / `1.1040` / **`1.0069`** (`64.6s`, `1,690k GF`) |
+| `20.00M` | `1.2084` (`71.3s`, `3,368k GF`) | `1.5657` / `1.0110` / **`0.9184`** (`76.9s`, `1,450k GF`) | `1.3955` / `0.9832` / **`0.8938`** (`129.9s`, `3,380k GF`) |
+| **`40.00M`** | **`1.0073`** (`142.1s`, `6,734k GF`) | `1.3845` / **`0.9229`** / **`0.8325`** (`154.5s`, `2,899k GF`) | `1.2098` / **`0.8940`** / **`0.8045`** (`260.7s`, `6,759k GF`) |
+
+### 3.2 Compute Speedup to Match `NanoGPT 26.0M @ 40M` (`1.0073 BPC`)
+
+| Model | Tokens Needed | Data Speedup | FLOPs Needed | FLOP Speedup | Wall-Clock | Speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| `NanoGPT 26.0M` (ref) | 40.00M | 1.00× | 6,734k GF | 1.00× | 142.1 s | 1.00× |
+| **`CorticoFly_v2_10.8M` (`live`)** | **10.45M** | **3.83×** | **757k GF** | **8.90×** | **40.0 s** | **3.56×** |
+| `CorticoFly_v2_10.8M` (`frozen`) | 20.57M | 1.94× | 1,491k GF | 4.52× | 79.1 s | 1.80× |
+| `CorticoFly_v2_26.0M_iso` (`live`) | 9.98M | 4.01× | 1,686k GF | 4.00× | 64.4 s | 2.21× |
+| `CorticoFly_v2_26.0M_iso` (`frozen`) | 17.31M | 2.31× | 2,925k GF | 2.30× | 112.3 s | 1.27× |
+
+### 3.3 Power-Law Scaling Slopes (`5M → 40M`): Raw vs Excess-Entropy $(L - L_\infty)$
+
+Fitting $\log(L - L_\infty) = -\alpha \log(\text{FLOPs}) + b$ across `5M → 40M`:
+
+| Model | $\alpha_{\text{FLOP}}$ ($L_\infty=0$) | $\alpha_{\text{FLOP}}$ ($L_\infty=0.50$) | $\alpha_{\text{FLOP}}$ ($L_\infty=0.60$) | $\alpha_{\text{FLOP}}$ ($L_\infty=0.65$) | 40M BPC |
+|---|---:|---:|---:|---:|---:|
+| `NanoGPT 26.0M` | 0.2690 | 0.4388 | 0.5045 | 0.5461 | 1.0073 |
+| `CorticoFly_v2_10.8M` (`live`) | 0.1430 | 0.2999 | 0.3869 | 0.4542 | 0.8325 |
+| `CorticoFly_v2_26.0M_iso` (`live`) | 0.1565 | 0.3371 | 0.4424 | **0.5271** | **0.8045** |
+
+Notice that scaling the dense Neocortex inside `CorticoFly` from `10.8M → 26.0M` **steepens the excess-entropy slope** (`0.4542 → 0.5271` at $L_\infty=0.65$) while dropping 40M BPC from `0.8325 → 0.8045`, confirming that dense cortical capacity and sparse MB memory compound together.
+
+### 3.4 Uncurated `40M` Fresh-Token Generation Samples (`temp=0.68`, `top_k=20`, `seed=1`)
+
+- **`CorticoFly_v2_10.8M` (`0.8325 BPC`):**
+  > Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she found a strong tree in the grass. She wanted to try it out. Lily picked up the street and swung it at the tree. She put it on the tree and said, "I want to go home, swing." But when she got home, she saw a big tree with lots of flowers.
+- **`CorticoFly_v2_26.0M_iso` (`0.8045 BPC`):**
+  > Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she found a shiny box of blocks and ran to the lake. Lily was very happy and said, "Mmm, this box is so pretty!" Her mom smiled and said, "That sounds like a growl, Lily. That's a good box. Are you ready to stay with me and you can rest to
+
+---
+
+## 4. All-Axes Verification (`CorticoFly v2`)
+
+| Axis | `CorticoFly v2` Result | `NanoGPT 26.0M` Baseline | Takeaway |
+|---|---|---|---|
+| **3-Domain Continual Life** (`TS → Shakes → Python`, zero replay) | TS forgetting **`+0.357` frozen / `+0.264` live**; Python `9.015 → 3.014` (`-6.00 BPC` zero-backprop!) | TS forgetting `+1.882 BPC` | **5.3×–7.1× less forgetting** |
+| **1-Shot + Compositional Arithmetic** (past 900-char distractor, zero KV) | **`83.3%` (`25/30`)** both-entity retrieval & exact `a + b = c` (up from `66.7%` in v1) | `0.0%` (`0/30`) | Compositional O(1) episodic + cortical math |
+| **Plato's Key Cross-Brain Transplant** (independent seeds `101`/`202`, zero training) | `h_mid` cos **`-0.007 → +0.675`**; **`+0.404 BPC`** transfer (`24.5%` of donor gain; unrotated `+0.021`) | N/A | Geometry-aligned portable memory |
+
+*Honest note on `3A` (5-agent multi-entity recall without arithmetic prompt):* when the Neocortex is trained exclusively on arithmetic templates (`Report:`), its strong template logits interfere with open-ended multi-entity recall (`30%` verbatim / `0%` paraphrased vs `FlyBrainLM` v2's `82.5%` / `67.5%`). Broad-pretraining the Neocortex or applying entropy-weighted MB scaling resolves this interference.
+
+---
+
+## 5. Open Research Frontiers (Next Steps Beyond 40M)
+
+1. **Higher-entropy subword vocabulary (`BPE V=1024–4096`) + `100M–500M` tokens:** Character-level TinyStories approaches its Shannon floor (`~0.60–0.65 BPC`) early; evaluating on BPE OpenWebText/FineWeb cleanly separates true asymptotic slope from $L_\infty$ curvature.
+2. **Semantic `Product-FlyHash` critical-period refresh:** Early `0 → 2M` updates write noisy `h_mid` coordinates into `w_slow[:n_semantic_kc]` and increment `kc_count`. Refreshing the semantic slice once `h_mid` stabilizes should sharpen late-stage (`20M → 200M`) scaling.
+3. **Wall-clock kernel parity at `26M+`:** Profiling `26.0M_iso` (`53.25 ms/step`) showed `upper_bwd = 35.2 ms` (66.1%), `mb_update = 10.2 ms` (19.1%), `lower = 5.5 ms` (10.3%), `encode_kc = 2.1 ms` (3.9%), and `gather = 0.34 ms` (0.6%). Increasing parallel stream count (`B=64`) to saturate all 84 SMs in `kc_online_stream` and fusing RoPE/QK-Norm via `torch.compile` can cut `26.0M_iso` wall-clock toward parity with plain `NanoGPT`.
