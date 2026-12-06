@@ -120,3 +120,26 @@ Notice that scaling the dense Neocortex inside `CorticoFly` from `10.8M → 26.0
 1. **Higher-entropy subword vocabulary (`BPE V=1024–4096`) + `100M–500M` tokens:** Character-level TinyStories approaches its Shannon floor (`~0.60–0.65 BPC`) early; evaluating on BPE OpenWebText/FineWeb cleanly separates true asymptotic slope from $L_\infty$ curvature.
 2. **Semantic `Product-FlyHash` critical-period refresh:** Early `0 → 2M` updates write noisy `h_mid` coordinates into `w_slow[:n_semantic_kc]` and increment `kc_count`. Refreshing the semantic slice once `h_mid` stabilizes should sharpen late-stage (`20M → 200M`) scaling.
 3. **Wall-clock kernel parity at `26M+`:** Profiling `26.0M_iso` (`53.25 ms/step`) showed `upper_bwd = 35.2 ms` (66.1%), `mb_update = 10.2 ms` (19.1%), `lower = 5.5 ms` (10.3%), `encode_kc = 2.1 ms` (3.9%), and `gather = 0.34 ms` (0.6%). Increasing parallel stream count (`B=64`) to saturate all 84 SMs in `kc_online_stream` and fusing RoPE/QK-Norm via `torch.compile` can cut `26.0M_iso` wall-clock toward parity with plain `NanoGPT`.
+
+---
+
+## 6. Verified External Benchmark: `karpathy/autoresearch` (Real Web BPE `V=8192`, 5-Min Single-GPU)
+
+To test `CorticoFly` outside TinyStories and against a **frontier-optimized Muon + RoPE + QK-Norm + ReLU² + ResFormer Value-Embedding Transformer** on real web text, we cloned [`karpathy/autoresearch`](https://github.com/karpathy/autoresearch) and ran strict **5-minute (300 s) wall-clock** races on RTX 5080 (Blackwell `sm_120`, CuDNN Flash SDPA) using the **100% frozen `prepare.py`**, `ClimbMix-400B` shards, `V=8192` `rustbpe` tokenizer, `T=2048` context, and frozen `evaluate_bpb` over `20,971,520` pinned validation tokens (strictly causal, zero test-time learning).
+
+- **BPE-Scale Architecture ([autoresearch_corticofly_train.py](autoresearch_corticofly_train.py)):** Factorized MBON readout (`MB_DIM=64`, `278.9M` full-FP32 sparse synapses = `2× 2^20` Bigram + `2^21` Trigram claws via fused `uint32` Murmur3 Triton kernel + `2× 2^14 + 2× 2^16` mid-depth `Product-FlyHash` semantic KCs at `split_layer=4`), zero-allocation Triton MBON gather registered as a zero-graph-break `torch.library.custom_op`, and Empirical-Bayes visit-shrunk sparse-row Adagrad (`trust = c/(c+2)`, `eps=1e-14`) updating online every microbatch (`~1.11 GB` extra VRAM, `~9%` step overhead).
+- **Raw logs & curves:** [autoresearch_corticofly.json](autoresearch_corticofly.json).
+
+| Run | Model | Batch | Steps | Fresh Tokens | Peak VRAM | Final Train | **`val_bpb`** | vs Matched GPT |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `R0` | Karpathy `Muon-GPT 50.3M` (default) | `2^19` | 192 | 100.7M | 6.15 GB | `3.272` | `1.165373` | — |
+| `R1` | `CorticoFly-BPE v1` (eager `int64` bug) | `2^19` | 137 | 71.8M | 12.22 GB | `3.422` | `1.218759` | `+0.05339` (`67 ms` bug) |
+| `R2` | `CorticoFly-BPE v2` (Triton, `eps=1e-8`) | `2^19` | 174 | 91.2M | 8.61 GB | `3.262` | `1.167496` | `+0.00212` (MB muted) |
+| `R3` | `CorticoFly-BPE v3` (EB-Adagrad, `eps=1e-8`) | `2^19` | 174 | 91.2M | 8.85 GB | `3.262` | `1.167097` | `+0.00172` (MB muted) |
+| **`R4`** | **`CorticoFly-BPE v4`** (`279M` FP32 MB) | `2^19` | 176 | 92.3M | **7.26 GB** | `3.235` | **`1.155937`** | **`-0.00944 BPB`** |
+| `R5` | `CorticoFly-BPE v5` (`1.12B` FP32, `D=128`) | `2^19` | 174 | 91.2M | 10.50 GB | `3.235` | `1.157562` | `-0.00781 BPB` |
+| `R6` | Karpathy `Muon-GPT 50.3M` (`2^17` control) | `2^17` | 723 | 94.8M | 6.15 GB | `3.148` | `1.125963` | — |
+| **`R7`** | **`CorticoFly-BPE v4`** (`279M` FP32 MB) | **`2^17`** | **660** | **86.5M** | **7.26 GB** | **`3.043`** | **`1.085656`** | **`-0.04031 BPB`** |
+
+**Critical scaling takeaway:** Moving from `176` Muon steps (`2^19`) to `660` Muon steps (`2^17`, `3.75×` deeper optimization on real web BPE text) caused `CorticoFly-BPE`'s advantage over matched `Muon-GPT` to **widen `4.3×`** (from **`-0.00944`** to **`-0.04031 val_bpb`**, and **`-0.07972 val_bpb`** below Karpathy's default baseline) despite seeing `8.8%` fewer tokens (`86.5M` vs `94.8M`) and using zero test-time learning. Bidirectional co-adaptation between the dense Neocortex and the sparse Mushroom Body compounds with step depth on high-entropy web text rather than being caught up to by dense Transformers.
+

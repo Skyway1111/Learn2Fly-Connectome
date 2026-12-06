@@ -1,0 +1,665 @@
+{
+  "benchmark": "karpathy/autoresearch (ClimbMix-400B, V=8192 rustbpe, T=2048, TIME_BUDGET=300s, EVAL_TOKENS=20,971,520, frozen prepare.py)",
+  "hardware": "NVIDIA GeForce RTX 5080 (16 GB VRAM, Blackwell sm_120, PyTorch 2.9.1+cu128 CuDNN SDPA)",
+  "runs": [
+    {
+      "id": "R0_gpt_default_2e19",
+      "label": "Karpathy Muon-GPT (default 2^19)",
+      "arch": "Muon-GPT",
+      "batch_tokens": 524288,
+      "steps": 192,
+      "tokens_m": 100.7,
+      "mb_syn_m": 0.0,
+      "vram_gb": 6.15,
+      "final_loss": 3.2722,
+      "val_bpb": 1.165373,
+      "status": "baseline"
+    },
+    {
+      "id": "R1_cf_v1_eager",
+      "label": "CorticoFly-BPE v1 (eager int64 bug)",
+      "arch": "CorticoFly",
+      "batch_tokens": 524288,
+      "steps": 137,
+      "tokens_m": 71.8,
+      "mb_syn_m": 620.8,
+      "vram_gb": 12.22,
+      "final_loss": 3.4221,
+      "val_bpb": 1.218759,
+      "status": "discard"
+    },
+    {
+      "id": "R2_cf_v2_triton",
+      "label": "CorticoFly-BPE v2 (Triton, eps=1e-8 muted)",
+      "arch": "CorticoFly",
+      "batch_tokens": 524288,
+      "steps": 174,
+      "tokens_m": 91.2,
+      "mb_syn_m": 620.8,
+      "vram_gb": 8.61,
+      "final_loss": 3.2618,
+      "val_bpb": 1.167496,
+      "status": "discard"
+    },
+    {
+      "id": "R3_cf_v3_adagrad",
+      "label": "CorticoFly-BPE v3 (EB-Adagrad, eps=1e-8 muted)",
+      "arch": "CorticoFly",
+      "batch_tokens": 524288,
+      "steps": 174,
+      "tokens_m": 91.2,
+      "mb_syn_m": 692.1,
+      "vram_gb": 8.85,
+      "final_loss": 3.2617,
+      "val_bpb": 1.167097,
+      "status": "discard"
+    },
+    {
+      "id": "R4_cf_v4_2e19",
+      "label": "CorticoFly-BPE v4 (279M FP32 MB, 2^19)",
+      "arch": "CorticoFly",
+      "batch_tokens": 524288,
+      "steps": 176,
+      "tokens_m": 92.3,
+      "mb_syn_m": 278.9,
+      "vram_gb": 7.26,
+      "final_loss": 3.2348,
+      "val_bpb": 1.155937,
+      "status": "keep"
+    },
+    {
+      "id": "R5_cf_v5_1.1B",
+      "label": "CorticoFly-BPE v5 (1.12B FP32 MB, 2^19)",
+      "arch": "CorticoFly",
+      "batch_tokens": 524288,
+      "steps": 174,
+      "tokens_m": 91.2,
+      "mb_syn_m": 1115.7,
+      "vram_gb": 10.5,
+      "final_loss": 3.235,
+      "val_bpb": 1.157562,
+      "status": "discard"
+    },
+    {
+      "id": "R6_gpt_ctrl_2e17",
+      "label": "Karpathy Muon-GPT (RTX 5080 2^17 control)",
+      "arch": "Muon-GPT",
+      "batch_tokens": 131072,
+      "steps": 723,
+      "tokens_m": 94.8,
+      "mb_syn_m": 0.0,
+      "vram_gb": 6.15,
+      "final_loss": 3.1484,
+      "val_bpb": 1.125963,
+      "status": "baseline_tuned"
+    },
+    {
+      "id": "R7_cf_v4_2e17",
+      "label": "CorticoFly-BPE v4 (279M FP32 MB, 2^17)",
+      "arch": "CorticoFly",
+      "batch_tokens": 131072,
+      "steps": 660,
+      "tokens_m": 86.5,
+      "mb_syn_m": 278.9,
+      "vram_gb": 7.26,
+      "final_loss": 3.0431,
+      "val_bpb": 1.085656,
+      "status": "keep_best"
+    }
+  ],
+  "curves": {
+    "gpt_2e19": [
+      {
+        "step": 0,
+        "pct": 0.0,
+        "loss": 9.011626
+      },
+      {
+        "step": 7,
+        "pct": 0.0,
+        "loss": 6.811339
+      },
+      {
+        "step": 14,
+        "pct": 1.7,
+        "loss": 5.968684
+      },
+      {
+        "step": 21,
+        "pct": 5.5,
+        "loss": 5.621185
+      },
+      {
+        "step": 28,
+        "pct": 9.4,
+        "loss": 5.399683
+      },
+      {
+        "step": 35,
+        "pct": 13.2,
+        "loss": 5.198962
+      },
+      {
+        "step": 42,
+        "pct": 17.1,
+        "loss": 5.012388
+      },
+      {
+        "step": 49,
+        "pct": 21.0,
+        "loss": 4.829851
+      },
+      {
+        "step": 56,
+        "pct": 24.8,
+        "loss": 4.670549
+      },
+      {
+        "step": 63,
+        "pct": 28.7,
+        "loss": 4.501205
+      },
+      {
+        "step": 70,
+        "pct": 32.6,
+        "loss": 4.346272
+      },
+      {
+        "step": 77,
+        "pct": 36.5,
+        "loss": 4.194362
+      },
+      {
+        "step": 84,
+        "pct": 40.3,
+        "loss": 4.036733
+      },
+      {
+        "step": 91,
+        "pct": 44.2,
+        "loss": 3.93854
+      },
+      {
+        "step": 98,
+        "pct": 48.1,
+        "loss": 3.81446
+      },
+      {
+        "step": 105,
+        "pct": 51.9,
+        "loss": 3.730091
+      },
+      {
+        "step": 112,
+        "pct": 55.8,
+        "loss": 3.664828
+      },
+      {
+        "step": 119,
+        "pct": 59.7,
+        "loss": 3.608397
+      },
+      {
+        "step": 126,
+        "pct": 63.6,
+        "loss": 3.537656
+      },
+      {
+        "step": 133,
+        "pct": 67.4,
+        "loss": 3.494534
+      },
+      {
+        "step": 140,
+        "pct": 71.3,
+        "loss": 3.446125
+      },
+      {
+        "step": 147,
+        "pct": 75.2,
+        "loss": 3.436017
+      },
+      {
+        "step": 154,
+        "pct": 79.1,
+        "loss": 3.403013
+      },
+      {
+        "step": 161,
+        "pct": 82.9,
+        "loss": 3.358928
+      },
+      {
+        "step": 168,
+        "pct": 86.8,
+        "loss": 3.33634
+      },
+      {
+        "step": 175,
+        "pct": 90.7,
+        "loss": 3.335892
+      },
+      {
+        "step": 182,
+        "pct": 94.6,
+        "loss": 3.322478
+      },
+      {
+        "step": 189,
+        "pct": 98.4,
+        "loss": 3.27573
+      },
+      {
+        "step": 191,
+        "pct": 99.5,
+        "loss": 3.27218
+      }
+    ],
+    "cf_v4_2e19": [
+      {
+        "step": 0,
+        "pct": 0.0,
+        "loss": 8.988916
+      },
+      {
+        "step": 7,
+        "pct": 0.0,
+        "loss": 6.592137
+      },
+      {
+        "step": 14,
+        "pct": 1.8,
+        "loss": 5.726801
+      },
+      {
+        "step": 21,
+        "pct": 6.1,
+        "loss": 5.242901
+      },
+      {
+        "step": 28,
+        "pct": 10.4,
+        "loss": 4.972114
+      },
+      {
+        "step": 35,
+        "pct": 14.6,
+        "loss": 4.787334
+      },
+      {
+        "step": 42,
+        "pct": 18.9,
+        "loss": 4.642663
+      },
+      {
+        "step": 49,
+        "pct": 23.2,
+        "loss": 4.50042
+      },
+      {
+        "step": 56,
+        "pct": 27.4,
+        "loss": 4.371671
+      },
+      {
+        "step": 63,
+        "pct": 31.7,
+        "loss": 4.256509
+      },
+      {
+        "step": 70,
+        "pct": 35.9,
+        "loss": 4.146552
+      },
+      {
+        "step": 77,
+        "pct": 40.2,
+        "loss": 4.04088
+      },
+      {
+        "step": 84,
+        "pct": 44.4,
+        "loss": 3.929055
+      },
+      {
+        "step": 91,
+        "pct": 48.7,
+        "loss": 3.841063
+      },
+      {
+        "step": 98,
+        "pct": 52.9,
+        "loss": 3.756066
+      },
+      {
+        "step": 105,
+        "pct": 57.2,
+        "loss": 3.668276
+      },
+      {
+        "step": 112,
+        "pct": 61.4,
+        "loss": 3.610138
+      },
+      {
+        "step": 119,
+        "pct": 65.7,
+        "loss": 3.529247
+      },
+      {
+        "step": 126,
+        "pct": 69.9,
+        "loss": 3.491615
+      },
+      {
+        "step": 133,
+        "pct": 74.2,
+        "loss": 3.42942
+      },
+      {
+        "step": 140,
+        "pct": 78.4,
+        "loss": 3.368496
+      },
+      {
+        "step": 147,
+        "pct": 82.7,
+        "loss": 3.35009
+      },
+      {
+        "step": 154,
+        "pct": 86.9,
+        "loss": 3.313284
+      },
+      {
+        "step": 161,
+        "pct": 91.2,
+        "loss": 3.30249
+      },
+      {
+        "step": 168,
+        "pct": 95.4,
+        "loss": 3.278663
+      },
+      {
+        "step": 175,
+        "pct": 99.6,
+        "loss": 3.234793
+      }
+    ],
+    "gpt_2e17": [
+      {
+        "step": 0,
+        "pct": 0.0,
+        "loss": 9.011154
+      },
+      {
+        "step": 28,
+        "pct": 2.4,
+        "loss": 5.666105
+      },
+      {
+        "step": 56,
+        "pct": 6.3,
+        "loss": 5.06513
+      },
+      {
+        "step": 84,
+        "pct": 10.3,
+        "loss": 4.593123
+      },
+      {
+        "step": 112,
+        "pct": 14.2,
+        "loss": 4.197966
+      },
+      {
+        "step": 140,
+        "pct": 18.1,
+        "loss": 3.930862
+      },
+      {
+        "step": 168,
+        "pct": 22.1,
+        "loss": 3.846417
+      },
+      {
+        "step": 196,
+        "pct": 26.0,
+        "loss": 3.722405
+      },
+      {
+        "step": 224,
+        "pct": 29.9,
+        "loss": 3.680601
+      },
+      {
+        "step": 252,
+        "pct": 33.9,
+        "loss": 3.654835
+      },
+      {
+        "step": 280,
+        "pct": 37.8,
+        "loss": 3.62546
+      },
+      {
+        "step": 308,
+        "pct": 41.7,
+        "loss": 3.587217
+      },
+      {
+        "step": 336,
+        "pct": 45.7,
+        "loss": 3.559663
+      },
+      {
+        "step": 364,
+        "pct": 49.6,
+        "loss": 3.519079
+      },
+      {
+        "step": 392,
+        "pct": 53.5,
+        "loss": 3.486082
+      },
+      {
+        "step": 420,
+        "pct": 57.4,
+        "loss": 3.451097
+      },
+      {
+        "step": 448,
+        "pct": 61.4,
+        "loss": 3.453803
+      },
+      {
+        "step": 476,
+        "pct": 65.3,
+        "loss": 3.387063
+      },
+      {
+        "step": 504,
+        "pct": 69.2,
+        "loss": 3.363328
+      },
+      {
+        "step": 532,
+        "pct": 73.2,
+        "loss": 3.332015
+      },
+      {
+        "step": 560,
+        "pct": 77.1,
+        "loss": 3.283787
+      },
+      {
+        "step": 588,
+        "pct": 81.0,
+        "loss": 3.250885
+      },
+      {
+        "step": 616,
+        "pct": 85.0,
+        "loss": 3.246131
+      },
+      {
+        "step": 644,
+        "pct": 88.9,
+        "loss": 3.19891
+      },
+      {
+        "step": 672,
+        "pct": 92.8,
+        "loss": 3.182687
+      },
+      {
+        "step": 700,
+        "pct": 96.8,
+        "loss": 3.23572
+      },
+      {
+        "step": 722,
+        "pct": 99.9,
+        "loss": 3.148407
+      }
+    ],
+    "cf_v4_2e17": [
+      {
+        "step": 0,
+        "pct": 0.0,
+        "loss": 9.004761
+      },
+      {
+        "step": 26,
+        "pct": 2.3,
+        "loss": 5.496906
+      },
+      {
+        "step": 52,
+        "pct": 6.4,
+        "loss": 4.82464
+      },
+      {
+        "step": 78,
+        "pct": 10.4,
+        "loss": 4.480086
+      },
+      {
+        "step": 104,
+        "pct": 14.4,
+        "loss": 4.231402
+      },
+      {
+        "step": 130,
+        "pct": 18.5,
+        "loss": 3.965828
+      },
+      {
+        "step": 156,
+        "pct": 22.5,
+        "loss": 3.771188
+      },
+      {
+        "step": 182,
+        "pct": 26.5,
+        "loss": 3.651213
+      },
+      {
+        "step": 208,
+        "pct": 30.5,
+        "loss": 3.579804
+      },
+      {
+        "step": 234,
+        "pct": 34.5,
+        "loss": 3.522623
+      },
+      {
+        "step": 260,
+        "pct": 38.5,
+        "loss": 3.50076
+      },
+      {
+        "step": 286,
+        "pct": 42.5,
+        "loss": 3.440284
+      },
+      {
+        "step": 312,
+        "pct": 46.5,
+        "loss": 3.426372
+      },
+      {
+        "step": 338,
+        "pct": 50.5,
+        "loss": 3.380088
+      },
+      {
+        "step": 364,
+        "pct": 54.5,
+        "loss": 3.367263
+      },
+      {
+        "step": 390,
+        "pct": 58.5,
+        "loss": 3.321402
+      },
+      {
+        "step": 416,
+        "pct": 62.5,
+        "loss": 3.270909
+      },
+      {
+        "step": 442,
+        "pct": 66.5,
+        "loss": 3.227491
+      },
+      {
+        "step": 468,
+        "pct": 70.5,
+        "loss": 3.251674
+      },
+      {
+        "step": 494,
+        "pct": 74.5,
+        "loss": 3.138479
+      },
+      {
+        "step": 520,
+        "pct": 78.5,
+        "loss": 3.157712
+      },
+      {
+        "step": 546,
+        "pct": 82.5,
+        "loss": 3.082619
+      },
+      {
+        "step": 572,
+        "pct": 86.5,
+        "loss": 3.07204
+      },
+      {
+        "step": 598,
+        "pct": 90.6,
+        "loss": 3.102615
+      },
+      {
+        "step": 624,
+        "pct": 94.6,
+        "loss": 3.046255
+      },
+      {
+        "step": 650,
+        "pct": 98.5,
+        "loss": 3.031409
+      },
+      {
+        "step": 659,
+        "pct": 99.9,
+        "loss": 3.043095
+      }
+    ]
+  }
+}
