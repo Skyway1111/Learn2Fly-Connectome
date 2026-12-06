@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import weakref
 from dataclasses import dataclass, field, replace
@@ -21,6 +22,7 @@ _by_type: dict[int, dict] = {}  # neurons identity -> type -> its sorted rows
 SIGN = {"acetylcholine": 1, "gaba": -1, "glutamate": -1, "histamine": -1}
 # Spikes from these neurons are scaled by `lif.Params.modulatory`; the rest are synapses.
 MODULATORY = {"dopamine", "octopamine", "serotonin"}
+VALID_NT = frozenset(SIGN) | MODULATORY
 # rewired() rank-block size: largest power of ten whose weighted p99 in-strength change per sign
 # (`null_report`) is under 5% on the full graph: 100 gives 0.6% and 1.6%, 1,000 gives 3% and 10%.
 BLOCK = 100
@@ -250,3 +252,147 @@ def _build(neurons: pd.DataFrame, min_weight: int) -> Connectome:
     weight = g.weight.to_numpy(np.float32)[order] * sign[pre]
     ptr = np.concatenate(([0], np.cumsum(np.bincount(pre, minlength=len(neurons)))))
     return Connectome(ptr, post, weight, neurons)
+
+
+@functools.cache
+def _malecns_annotations(data_dir: str) -> pd.DataFrame | None:
+    """Cached hemilineage and sexual-dimorphism columns from MaleCNS body annotations."""
+    path = Path(data_dir) / "body-annotations-male-cns-v1.0-minconf-0.5.feather"
+    if not path.exists():
+        return None
+    cols = ["bodyId", "itoleeHl", "trumanHl", "dimorphism", "fruDsx"]
+    return pd.read_feather(path, columns=cols).drop_duplicates("bodyId").set_index("bodyId")
+
+
+@functools.cache
+def _malecns_nt_predictions(data_dir: str) -> pd.DataFrame | None:
+    """Cached synapse-level transmitter predictions from MaleCNS neurotransmitter table."""
+    path = Path(data_dir) / "body-neurotransmitters-male-cns-v1.0.feather"
+    if not path.exists():
+        return None
+    cols = ["body", "predicted_nt", "celltype_predicted_nt"]
+    df = pd.read_feather(path, columns=cols)
+    keep = df.predicted_nt.isin(VALID_NT) | df.celltype_predicted_nt.isin(VALID_NT)
+    return df.loc[keep].drop_duplicates("body").set_index("body")
+
+
+def malecns_metadata(neurons: pd.DataFrame, cols: tuple[str, ...]) -> pd.DataFrame:
+    """Return `cols` aligned to `neurons`, reading existing columns first then MaleCNS feathers."""
+    out = pd.DataFrame(index=neurons.index)
+    need_ann, need_nt = [], []
+    for col in cols:
+        if col in neurons.columns:
+            out[col] = neurons[col]
+        elif col in ("itoleeHl", "trumanHl", "dimorphism", "fruDsx"):
+            need_ann.append(col)
+        elif col in ("predicted_nt", "celltype_predicted_nt"):
+            need_nt.append(col)
+        else:
+            out[col] = pd.NA
+    if need_ann and "bodyId" in neurons.columns:
+        ann = _malecns_annotations(D)
+        if ann is not None:
+            aligned = ann[need_ann].reindex(neurons.bodyId.to_numpy()).set_axis(neurons.index)
+            for col in need_ann:
+                out[col] = aligned[col]
+        else:
+            for col in need_ann:
+                out[col] = pd.NA
+    if need_nt and "bodyId" in neurons.columns:
+        ntf = _malecns_nt_predictions(D)
+        if ntf is not None:
+            aligned = ntf[need_nt].reindex(neurons.bodyId.to_numpy()).set_axis(neurons.index)
+            for col in need_nt:
+                out[col] = aligned[col]
+        else:
+            for col in need_nt:
+                out[col] = pd.NA
+    return out
+
+
+def _majority(frame: pd.DataFrame, cols: str | list[str]) -> pd.Series:
+    """Most frequent `nt` per non-null key in `cols`, deterministic tie-break by sorted name."""
+    key_cols = [cols] if isinstance(cols, str) else list(cols)
+    sub = frame.dropna(subset=key_cols)
+    if sub.empty:
+        return pd.Series(dtype="object")
+    counts = sub.groupby([*key_cols, "nt"], sort=True).size().reset_index(name="n")
+    counts = counts.sort_values([*key_cols, "n", "nt"], ascending=[*([True] * len(key_cols)), False, True])
+    top = counts.drop_duplicates(subset=key_cols, keep="first")
+    if len(key_cols) == 1:
+        return top.set_index(key_cols[0])["nt"]
+    return top.set_index(key_cols)["nt"]
+
+
+def infer_nt(neurons: pd.DataFrame) -> tuple[pd.Series, dict[str, int]]:
+    """Infer missing neurotransmitter calls on `neurons` by biological hierarchy:
+    (0) valid `consensus_nt` if `nt` missing, (a) exact `type` / `flywireType` sibling majority,
+    (b) hemilineage (`hemilineage`, `itoleeHl`, `trumanHl`) + `class` majority (Lacin 2019),
+    (c) MaleCNS synapse-classifier `predicted_nt` / `celltype_predicted_nt`, and
+    (d) `(class, superclass)` / `class` / `superclass` majority fallback.
+    Returns `(new_nt_series, inferred_counts_by_nt)`."""
+    nt = neurons["nt"].copy()
+    called = nt.isin(VALID_NT)
+    if called.all():
+        return nt, {}
+    extra = malecns_metadata(
+        neurons, ("itoleeHl", "trumanHl", "predicted_nt", "celltype_predicted_nt"),
+    )
+    work = pd.concat([neurons, extra.drop(columns=[c for c in extra if c in neurons])], axis=1)
+    known = work.loc[called]
+    unc = work.loc[~called]
+    inferred = pd.Series(pd.NA, index=unc.index, dtype="object")
+
+    def apply(cand: pd.Series) -> None:
+        nonlocal inferred
+        s = pd.Series(cand, index=unc.index)
+        s = s.where(s.isin(VALID_NT))
+        hit = inferred.isna() & s.notna()
+        if hit.any():
+            inferred = inferred.where(~hit, s)
+
+    if "consensus_nt" in unc.columns:
+        apply(unc["consensus_nt"])
+    for col in ("type", "flywireType"):
+        if col in unc.columns:
+            apply(unc[col].map(_majority(known, col)))
+    for hl in ("hemilineage", "itoleeHl", "trumanHl"):
+        if hl not in unc.columns:
+            continue
+        if "class" in unc.columns:
+            maj_hl_cls = _majority(known, [hl, "class"])
+            if len(maj_hl_cls):
+                apply(pd.MultiIndex.from_frame(unc[[hl, "class"]]).map(maj_hl_cls))
+        apply(unc[hl].map(_majority(known, hl)))
+    for col in ("predicted_nt", "celltype_predicted_nt"):
+        if col in unc.columns:
+            apply(unc[col])
+    if "class" in unc.columns and "superclass" in unc.columns:
+        maj_cs = _majority(known, ["class", "superclass"])
+        if len(maj_cs):
+            apply(pd.MultiIndex.from_frame(unc[["class", "superclass"]]).map(maj_cs))
+    for col in ("class", "superclass"):
+        if col in unc.columns:
+            apply(unc[col].map(_majority(known, col)))
+
+    resolved = inferred.notna()
+    new_nt = nt.copy()
+    new_nt.loc[unc.index[resolved]] = inferred.loc[resolved]
+    counts = {k: int((inferred == k).sum()) for k in sorted(VALID_NT) if (inferred == k).any()}
+    counts["unresolved"] = int((~resolved).sum())
+    return new_nt, counts
+
+
+def infer_uncalled_nt(c: Connectome, *, update_modulatory: bool = True) -> Connectome:
+    """`c` with uncalled neurons' neurotransmitters inferred (`infer_nt`) and signed via `SIGN`.
+    Preserves `reference`, `reference_rows`, `in_synapses` and `edge_x`."""
+    new_nt, counts = infer_nt(c.neurons)
+    if not counts or sum(v for k, v in counts.items() if k != "unresolved") == 0:
+        return c
+    old_sign = c.neurons.nt.map(SIGN).fillna(1.0).to_numpy(np.float32)
+    new_sign = new_nt.map(SIGN).fillna(1.0).to_numpy(np.float32)
+    flip = new_sign / old_sign
+    weight = (c.weight * flip[c.pre]).astype(np.float32)
+    neurons = c.neurons.assign(nt=new_nt)
+    modulatory = new_nt.isin(MODULATORY).to_numpy(copy=True) if update_modulatory else c.modulatory
+    return replace(c, weight=weight, neurons=neurons, modulatory=modulatory)

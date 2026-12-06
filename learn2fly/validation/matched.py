@@ -334,9 +334,11 @@ G_REF = lif.NETWORK_GAIN  # the reference's gain, reflexes.PARAMS
 REF_DRIVE = lif.E_E - lif.Params.v_rest  # 52 mV, the reference's excitatory driving force at rest
 ANCHOR_N = lif.R_X_N * lif.G_SYN * G_REF * REF_DRIVE / W_SYN  # 4,588 synapses
 DELTA = 1e5  # mV from the rest to both reversals: his current synapse as the conductance limit
-FEATURES = ("signs", "terminals", "spontaneous", "conductance", "threshold", "size", "families",
-            "routes", "graded", "depression", "gap", "dendritic", "facilitation", "gpcr",
-            "rebound", "noise", "delay", "gabab", "muscarinic", "exc_glu")  # fmt: skip
+REF_FEATURES = ("signs", "terminals", "spontaneous", "conductance", "threshold", "size", "families",
+                "routes", "graded", "depression", "gap", "dendritic", "facilitation", "gpcr",
+                "rebound", "noise", "delay", "gabab", "muscarinic", "exc_glu")  # fmt: skip
+EXTRA_FEATURES = ("uncalled", "sex")
+FEATURES = (*REF_FEATURES, *EXTRA_FEATURES)
 TABLES = ("FAMILIES", "IN_VIVO", "SPONTANEOUS", "DEPRESSION", "GS", "TAU_S", "TAU_I", "GRADED",
           "GRADED_V0", "R_IN", "ROUTES", "E_I_FAMILY", "PRESYNAPTIC", "GAP", "R_AX", "GPCR",
           "FACILITATION", "IH", "NOISE", "CONDUCTION_DELAY")  # fmt: skip
@@ -392,7 +394,10 @@ def arm(c: connectome.Connectome, features: frozenset[str]) -> Iterator[tuple[co
         lif.THRESHOLD_ABOVE_REST = V_TH - V0
     p = lif.Params(gain=gain, v_rest=rest, v_th=rest + lif.THRESHOLD_ABOVE_REST, v_reset=rest)
     try:
-        yield _arm_graph(c, size, signs="signs" in features, terminals="terminals" in features), p
+        g = _arm_graph(c, size, signs="signs" in features, terminals="terminals" in features)
+        if "uncalled" in features:
+            g = connectome.infer_uncalled_nt(g, update_modulatory="signs" in features)
+        yield g, p
     finally:
         for k, v in kept.items():
             setattr(lif, k, v)
@@ -403,6 +408,8 @@ def _arm_graph(c: connectome.Connectome, size: np.ndarray, *, signs: bool,
                terminals: bool) -> connectome.Connectome:  # fmt: skip
     """`c` with his signs (GABA and glutamate inhibit, every other cell excites, none modulates)
     unless `signs`, sensory cells ordinary unless `terminals`, and `size` as the resistance's N."""
+    if signs and terminals and size is c.in_synapses:
+        return c
     neurons = c.neurons
     if not terminals:
         neurons = neurons.assign(superclass=neurons.superclass.str.replace("sensory", "afferent"))
@@ -551,6 +558,167 @@ def relayed(g: connectome.Connectome, p: lif.Params, tau: float) -> connectome.C
                                  g.modulatory)  # fmt: skip
 
 
+AGE_REF_DAYS = 5.0  # young-adult reference age (days post-eclosion); neutral identity
+ARBOR_AMP = 0.35  # s-LNv circadian terminal remodeling amplitude (ZT2 peak 1.35x, ZT14 trough 0.65x; Fernandez 2008)
+_MEDULLA_RE = r"^(?:Dm|Mi|Tm|TmY|Pm|Mt|C[23]|Lawf)"
+_FRU_TYPE_RE = r"^(?:mAL|pC1|pC2|P1|aIPg|vPR|aSP)"
+
+
+def _lognormal_scale(rng: np.random.Generator, size: int, cv: float,
+                     dtype: type = np.float32) -> np.ndarray:  # fmt: skip
+    """Strictly positive log-normal multiplier with exact mean 1 and coefficient of variation `cv`."""
+    sigma = float(np.sqrt(np.log1p(cv * cv)))
+    mu = -0.5 * sigma * sigma
+    z = rng.standard_normal(size, dtype=dtype)
+    return np.exp(dtype(mu) + dtype(sigma) * z)
+
+
+def sex_dimorphism(g: connectome.Connectome, sex: str = "female") -> connectome.Connectome:
+    """Principled `fruitless`/`dsx` sexually dimorphic transform of the MaleCNS connectome
+    (Cachero 2010, Kimura 2008): `"male"` is the native MaleCNS identity; `"female"` silences
+    male-specific (`dimorphism == "male-specific"` and central `.*\\d+m`) outputs and scales
+    dimorphic `fru`/`dsx` courtship (0.5x) and SEZ/gustatory (0.75x) projections."""
+    mode = sex.strip().lower()
+    if mode == "male":
+        return g
+    if mode != "female":
+        msg = f"sex must be 'male' or 'female', got {sex!r}"
+        raise ValueError(msg)
+    n = g.neurons
+    meta = connectome.malecns_metadata(n, ("dimorphism", "fruDsx"))
+    types = n.type.fillna("").astype(str)
+    dim = meta["dimorphism"].fillna("").astype(str)
+    fru = meta["fruDsx"].notna().to_numpy()
+    central_m = types.str.fullmatch(r".*\d+m").to_numpy() & ~types.str.match(r"^(?:ORN_|ER\d)").to_numpy()
+    male_spec = dim.isin(["male-specific", "potentially male-specific"]).to_numpy() | central_m
+    fru_dim = (~male_spec) & (
+        fru | dim.isin(["sexually dimorphic", "potentially sexually dimorphic"]).to_numpy()
+        | types.str.match(_FRU_TYPE_RE).to_numpy()
+    )
+    cls = n["class"].fillna("").astype(str) if "class" in n else pd.Series("", index=n.index)
+    sez = (types.str.startswith(("GNG", "SEZ")) | cls.isin(["gustatory", "SEZPN"])).to_numpy()
+
+    pre, post = g.pre, g.post
+    scale = np.ones(g.weight.size, np.float32)
+    scale[male_spec[pre]] = np.float32(0.0)
+    scale[fru_dim[pre] & fru_dim[post]] = np.float32(0.5)
+    scale[fru_dim[pre] & sez[post] & ~fru_dim[post]] = np.float32(0.75)
+    weight = (g.weight * scale).astype(np.float32)
+    return dataclasses.replace(g, weight=weight)
+
+
+def individual_variability(g: connectome.Connectome, cv: float, seed: int = 0) -> connectome.Connectome:
+    """Deterministic biological connectome variability (Linneweber 2020): log-normal scaling of
+    edge weights and cellular input resistance (`in_synapses`) with declared `cv` and `seed`.
+    Exact identity at `cv == 0`."""
+    if cv < 0:
+        msg = f"individual variability cv must be nonnegative, got {cv}"
+        raise ValueError(msg)
+    if cv == 0.0:
+        return g
+    rng = np.random.default_rng(int(seed))
+    w_scale = _lognormal_scale(rng, g.weight.size, float(cv), np.float32)
+    r_scale = _lognormal_scale(rng, g.n, float(cv), np.float64)
+    weight = (g.weight * w_scale).astype(np.float32)
+    in_syn = np.maximum(g.in_synapses / r_scale, 1.0).astype(g.in_synapses.dtype)
+    return dataclasses.replace(g, weight=weight, in_synapses=in_syn)
+
+
+def aging(g: connectome.Connectome, days: float) -> connectome.Connectome:
+    """Age-dependent synaptic efficacy, input-resistance leak, and long-tract conduction slowing
+    (Tamura 2003, Iliadi 2012, Gupta 2013): neutral identity at young-adult reference `days <= 5.0`,
+    gradual physiological decline across 30-60 days."""
+    if days < 0:
+        msg = f"age in days must be nonnegative, got {days}"
+        raise ValueError(msg)
+    if days <= AGE_REF_DAYS:
+        return g
+    delta = float(days) - AGE_REF_DAYS
+    w_base = float(1.0 - 0.25 * (1.0 - np.exp(-delta / 45.0)))
+    w_mb = float(1.0 - 0.20 * (1.0 - np.exp(-delta / 35.0)))
+    r_loss = float(1.0 + 0.20 * (1.0 - np.exp(-delta / 50.0)))
+    n = g.neurons
+    cls = n["class"].fillna("").astype(str) if "class" in n else pd.Series("", index=n.index)
+    is_mb = cls.isin(["Kenyon_Cell", "MBON", "DAN"]).to_numpy()
+    sender_scale = np.where(is_mb, w_base * w_mb, w_base).astype(np.float32)
+    weight = (g.weight * sender_scale[g.pre]).astype(np.float32)
+    in_syn = (g.in_synapses * r_loss).astype(g.in_synapses.dtype)
+    neurons = n
+    if delta >= 25.0 and "superclass" in n:  # long brain<->VNC tract conduction slows at >=30 days
+        extra_blk = 2 if delta >= 45.0 else 1
+        long_tract = n.superclass.isin(["descending_neuron", "ascending_neuron"]).to_numpy()
+        base_blk = lif.delay_blocks(g).astype(np.float64)
+        slowed = np.minimum(base_blk + extra_blk, lif.LONG_SLOTS - 1)
+        neurons = n.assign(delay_blk=np.where(long_tract & (base_blk > 1), slowed, base_blk))
+    return dataclasses.replace(g, weight=weight, in_synapses=in_syn, neurons=neurons)
+
+
+def structural_turnover(g: connectome.Connectome, state: float, seed: int = 0) -> connectome.Connectome:
+    """Wake/sleep synaptic homeostatic scaling (Bushey 2011: `state > 0` wake upscaling, `state < 0`
+    sleep downscaling) plus slow structural synapse formation/retraction turnover (Baltruschat 2021
+    MB calyx, Devaud 2001 AL glomeruli). Exact identity at `state == 0.0`."""
+    if state == 0.0:
+        return g
+    s = float(np.clip(state, -1.5, 1.5))
+    mag = abs(s)
+    global_scale = np.float32(1.0 + 0.20 * s)
+    rng = np.random.default_rng(int(seed))
+    n = g.neurons
+    cls = n["class"].fillna("").astype(str) if "class" in n else pd.Series("", index=n.index)
+    plastic = cls.isin(["Kenyon_Cell", "MBON", "ALPN", "ALLN"]).to_numpy()
+    is_plastic = plastic[g.pre] | plastic[g.post]
+    sigma = np.where(is_plastic, 0.12 * mag, 0.03 * mag).astype(np.float32)
+    z = rng.standard_normal(g.weight.size, dtype=np.float32)
+    remodel = np.exp(-0.5 * sigma * sigma + sigma * z) * global_scale
+    p_retract = np.float32((0.05 if s < 0 else 0.02) * min(mag, 1.0))
+    weak = np.abs(g.weight) <= 2.0
+    retracted = weak & (rng.random(g.weight.size, dtype=np.float32) < p_retract)
+    weight = np.where(retracted, np.float32(0.0), g.weight * remodel).astype(np.float32)
+    return dataclasses.replace(g, weight=weight)
+
+
+def daily_arbor(g: connectome.Connectome, zt_hours: float | None) -> connectome.Connectome:
+    """Circadian `s-LNv` dorsal terminal expansion/retraction (Fernandez 2008): sinusoidal scaling
+    of `s-LNv` outgoing weights with peak at ZT2 (1 + ARBOR_AMP), trough at ZT14 (1 - ARBOR_AMP),
+    and exact neutral identity at ZT8, ZT20, or None."""
+    if zt_hours is None:
+        return g
+    phase = float(np.cos(2.0 * np.pi * (float(zt_hours) - 2.0) / 24.0))
+    if abs(phase) < 1e-12:
+        return g
+    slnv = g.select(["s-LNv"])
+    if not slnv.size:
+        return g
+    edges = g.out_edges(slnv)
+    if not edges.size:
+        return g
+    weight = g.weight.copy()
+    weight[edges] = (weight[edges] * np.float32(1.0 + ARBOR_AMP * phase)).astype(np.float32)
+    return dataclasses.replace(g, weight=weight)
+
+
+def neurogenesis(g: connectome.Connectome, injury_rate: float) -> connectome.Connectome:
+    """Low-rate adult medulla (Fernandez-Hernandez 2013) and injury-induced central brain
+    (Crocker 2021) neurogenesis reserve: recruits outgoing reserve plasticity scaling in medulla
+    and central-brain intrinsic territories proportional to `injury_rate`. Exact identity at 0."""
+    if injury_rate < 0:
+        msg = f"neurogenesis injury_rate must be nonnegative, got {injury_rate}"
+        raise ValueError(msg)
+    if injury_rate == 0.0:
+        return g
+    rate = float(np.clip(injury_rate, 0.0, 2.0))
+    n = g.neurons
+    sc = n.superclass.fillna("").astype(str) if "superclass" in n else pd.Series("", index=n.index)
+    types = n.type.fillna("").astype(str)
+    medulla = ((sc == "ol_intrinsic") & types.str.match(_MEDULLA_RE)).to_numpy()
+    central = (sc == "cb_intrinsic").to_numpy()
+    sender_scale = np.ones(g.n, np.float32)
+    sender_scale[medulla] = np.float32(1.0 + 0.15 * rate)
+    sender_scale[central] = np.float32(1.0 + 0.08 * rate)
+    weight = (g.weight * sender_scale[g.pre]).astype(np.float32)
+    return dataclasses.replace(g, weight=weight)
+
+
 @contextlib.contextmanager
 def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Connectome, lif.Params]]:
     """An arm by name: "ref-size@th=13" is the reference without its size rule at 13 mV above
@@ -562,14 +730,20 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
     @relay=TAU slows the first gustatory relays' excitation at equal area, @presyn=K:TAU adds GABA-B
     presynaptic inhibition to the sweet terminals, @axon=inh (or both) scales each such
     contact onto a PN by its antennal-lobe share (`build_pn_roi`), the point neuron's stand-in for
-    axonal inputs that do not reach the spike initiation zone. Records cap at ARM_CAP."""
+    axonal inputs that do not reach the spike initiation zone. Graph/population mechanisms:
+    +uncalled infers missing transmitters (`connectome.infer_uncalled_nt`), +sex / @sex=female|male
+    applies `sex_dimorphism`, @indiv=CV[:SEED] `individual_variability`, @age=DAYS `aging`,
+    @turnover=STATE[:SEED] `structural_turnover`, @arbor=ZT|off `daily_arbor`, and
+    @neurogenesis=RATE `neurogenesis`. Records cap at ARM_CAP."""
     base, *opts = text.split("@")
-    feats = set(FEATURES) if base.startswith("ref") else set()
+    feats = set(REF_FEATURES) if base.startswith("ref") else set()
     for sign, f in re.findall(r"([+-])(\w+)", base):
         (feats.add if sign == "+" else feats.discard)(f)
     if not feats <= set(FEATURES):
         raise ValueError(sorted(feats - set(FEATURES)))
-    opt = {k: (v if k in ("excite", "axon", "damp", "loop", "scale", "scalei", "spont", "presyn") else float(v))
+    str_opts = ("excite", "axon", "damp", "loop", "scale", "scalei", "spont", "presyn",
+                "sex", "indiv", "turnover", "arbor")
+    opt = {k: (v if k in str_opts else float(v))
            for k, v in (o.split("=") for o in opts)}  # fmt: skip
     kept = parallel.PRECISION, gpu.CAP_OUT, heldout.BATCH
     # The current limit reads DELTA-sized voltages: f32 rounds its 7 mV threshold away.
@@ -624,6 +798,24 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 g = relayed(g, p, opt["relay"])
             if "presyn" in opt:  # K:TAU, GABA-B presynaptic inhibition of the sweet terminals
                 presynaptic_sweet(*(float(v) for v in opt["presyn"].split(":")))
+            if "sex" in opt:
+                g = sex_dimorphism(g, opt["sex"])
+            elif "sex" in feats:
+                g = sex_dimorphism(g, "female")
+            if "indiv" in opt:  # CV[:SEED], log-normal edge weight and resistance variability
+                parts = opt["indiv"].split(":")
+                g = individual_variability(g, float(parts[0]), int(parts[1]) if len(parts) > 1 else 0)
+            if "age" in opt:  # DAYS, young-adult reference 5.0
+                g = aging(g, opt["age"])
+            if "turnover" in opt:  # STATE[:SEED], wake (>0) / sleep (<0) scaling + structural turnover
+                parts = opt["turnover"].split(":")
+                g = structural_turnover(g, float(parts[0]), int(parts[1]) if len(parts) > 1 else 0)
+            if "arbor" in opt:  # ZT_HOURS or off, circadian s-LNv terminal remodeling
+                raw = opt["arbor"].strip().lower()
+                if raw not in ("off", "none", ""):
+                    g = daily_arbor(g, float(raw))
+            if "neurogenesis" in opt:  # INJURY_RATE, adult medulla/central reserve plasticity
+                g = neurogenesis(g, opt["neurogenesis"])
             if "adapt" in opt:
                 g = adapted(g, p, opt["adapt"])
             if "adaptscope" in opt:  # A: the autapse on the feeding stabilizer's cells alone (SCOPE)

@@ -22,6 +22,7 @@ import argparse
 import dataclasses
 import functools
 import gc
+import hashlib
 import json
 import re
 import time
@@ -41,7 +42,7 @@ from learn2fly.vision import encoders
 
 # ---- the model ----
 SET = ("depression", "recovery", "static", "recovery2", "adaptation", "efficacy", "presynaptic",
-       "r_ax", "gpcr", "facilitation", "ih", "noise")  # fields a knob sets, so even zero applies
+       "r_ax", "gpcr", "facilitation", "ih", "noise", "age", "arbor")  # fields a knob sets, so even zero applies
 FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "threshold": ("v_th", "mV added"),
     "drive": ("v_rest", "mV added: a tonic depolarisation the leak relaxes to"),
@@ -65,6 +66,12 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "facilitation": ("fac", "set: short-term facilitation increment per spike (carried on x2)"),
     "ih": ("ih", "set, nS/(mV*ms): hyperpolarization-activated rebound current feeding gs"),
     "noise": ("noise", "set, mV: stationary resting membrane noise SD"),
+    "resistance_cv": ("r", "deterministic log-normal CV on input resistance (Linneweber 2020); 0 neutral"),
+    "efficacy_cv": ("gain", "deterministic log-normal CV on synaptic efficacy (Linneweber 2020); 0 neutral"),
+    "age": ("gain", "age in days (5.0 neutral): scales synaptic efficacy and input resistance"),
+    "turnover": ("gain", "wake (>0) / sleep (<0) homeostatic synaptic efficacy scaling (Bushey 2011); 0 neutral"),
+    "arbor": ("gain", "circadian s-LNv arbor phase (ZT hours, peak ZT2, trough ZT14; ZT8/ZT20 neutral)"),
+    "neurogenesis": ("gain", "adult neurogenesis reserve plasticity rate (Fernandez-Hernandez 2013); 0 neutral"),
 }
 
 
@@ -266,6 +273,30 @@ class Bench:
             column = FIELDS[k.field][0]
             if column is None or (not k.value and k.field not in SET):
                 continue
+            if k.field == "age" and k.value <= matched.AGE_REF_DAYS:
+                continue
+            if k.field in ("resistance_cv", "efficacy_cv"):
+                if k.value < 0:
+                    msg = f"{k.field} must be nonnegative, got {k.value}"
+                    raise ValueError(msg)
+                seed = int.from_bytes(hashlib.blake2b(k.name.encode(), digest_size=8).digest(), "little")
+                scale = matched._lognormal_scale(np.random.default_rng(seed), self.g.n, float(k.value), np.float64)  # noqa: SLF001
+                rules[column] = np.where(self.select(k.select), rules[column] * scale, rules[column])
+                continue
+            if k.field == "age":
+                delta = float(k.value) - matched.AGE_REF_DAYS
+                sel = self.select(k.select)
+                w_scale = 1.0 - 0.25 * (1.0 - np.exp(-delta / 45.0))
+                r_scale = 1.0 / (1.0 + 0.20 * (1.0 - np.exp(-delta / 50.0)))
+                rules["gain"] = np.where(sel, rules["gain"] * w_scale, rules["gain"])
+                rules["r"] = np.where(sel, rules["r"] * r_scale, rules["r"])
+                continue
+            if k.field == "arbor":
+                phase = float(np.cos(2.0 * np.pi * (float(k.value) - 2.0) / 24.0))
+                if abs(phase) >= 1e-12:
+                    sel = self.select(k.select)
+                    rules["gain"] = np.where(sel, rules["gain"] * (1.0 + matched.ARBOR_AMP * phase), rules["gain"])
+                continue
             moved = {"resistance": lambda v: v * 10**k.value, "depression": lambda v: np.full_like(v, k.value),
                      "static": lambda v: np.full_like(v, k.value),
                      "size": lambda v: np.where(self.recorded, v, v * (self.g.in_synapses / matched.ANCHOR_N) ** k.value),
@@ -278,7 +309,9 @@ class Bench:
                      "gpcr": lambda v: np.full_like(v, k.value),
                      "facilitation": lambda v: np.full_like(v, k.value),
                      "ih": lambda v: np.full_like(v, k.value * p.dt),
-                     "noise": lambda v: k.value * np.sqrt(3.0 * (1.0 + rules["am"]) / np.maximum(1.0 - rules["am"], 1e-12)) if k.value > 0 else np.zeros_like(v)}.get(
+                     "noise": lambda v: k.value * np.sqrt(3.0 * (1.0 + rules["am"]) / np.maximum(1.0 - rules["am"], 1e-12)) if k.value > 0 else np.zeros_like(v),
+                     "turnover": lambda v: v * (1.0 + 0.20 * np.clip(k.value, -1.5, 1.5)),
+                     "neurogenesis": lambda v: v * (1.0 + 0.15 * np.clip(k.value, 0.0, 2.0))}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
             if k.field in ("depression", "recovery"):  # the resource starts at its new equilibrium
@@ -299,8 +332,7 @@ class Bench:
             if k.field == "static":  # no depletion, no recovery: the factor holds for the run
                 sel = self.select(k.select)
                 rules["release"], rules["ad"] = np.where(sel, 0.0, rules["release"]), np.where(sel, 1.0, rules["ad"])
-        kept = {f.name: getattr(self.g, f.name) for f in dataclasses.fields(self.g)
-                if f.init and f.name not in ("reference", "reference_rows")}  # fmt: skip
+        kept = {f.name: getattr(self.g, f.name) for f in dataclasses.fields(self.g) if f.init}
         names = tuple(rules)
         g = _tabled(type(self.g))(**kept, rule_names=names, rule_values=np.stack([rules[k] for k in names], 1))
         _share(self.g, g)
