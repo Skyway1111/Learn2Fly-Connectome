@@ -40,7 +40,8 @@ constexpr int GRAB = 8, WCAND = GRAB * 64, WOUT = 128, UNROLL = 4;
 constexpr int FLAGGED = 1 << 30;
 constexpr int HUB = 64;  // a spike's fan-out from which its edges go to the grid-wide queue
 constexpr unsigned long long PAIRS = (1ull << 40) - 1ull;  // a hub word's pair count  // a candidate's bit: the dynamic bitmap (not only sbits) named it
-constexpr int FMAX = 64;           // family rows a batch may hold; a graph has 8 to 11
+constexpr int FMAX = 255;          // family rows a batch may hold (uint8 fam_id)
+constexpr size_t DRIVE_SMEM_MAX = 8192;  // cache gdrive in shared memory when it fits
 
 // The per-run constants every step reads, in shared memory: lanes of a warp read different
 // runs, and a shared gather over consecutive words is conflict-free where a global one is 32
@@ -49,7 +50,7 @@ template <typename T>
 struct Run {
     T e_e, e_k, inh;
     float exc;
-    int accumulate, steps, trial0, col;
+    int accumulate, steps, trial0, col, seed;
     int dead;  // read once per block by one thread (the ballot rule in TRAPS.md)
 };
 
@@ -111,7 +112,8 @@ __host__ __device__ inline size_t smem_layout(int B, int F, int G, size_t* off) 
     size_t at = aligned(sizeof(Smem<T>));
     off[0] = at, at = aligned(at + (size_t)B * sizeof(Run<T>));
     off[1] = at, at = aligned(at + (size_t)F * NFAM * sizeof(T));
-    off[7] = at, at = aligned(at + (size_t)G * B * sizeof(T));
+    const size_t drive_bytes = (size_t)G * B * sizeof(T);
+    off[7] = at, at = aligned(at + (drive_bytes <= DRIVE_SMEM_MAX ? drive_bytes : 0));
     off[2] = at, at = aligned(at + (THREADS / 32) * WCAND * sizeof(int));
     off[3] = at, at = aligned(at + (THREADS / 32) * 2 * WOUT * sizeof(int));
     off[4] = at, at = aligned(at + THREADS * sizeof(PlainSpike));
@@ -119,6 +121,17 @@ __host__ __device__ inline size_t smem_layout(int B, int F, int G, size_t* off) 
     off[6] = at, at = aligned(at + 2 * THREADS * sizeof(int));
     off[8] = at, at = aligned(at + THREADS * sizeof(Rec));
     return at;
+}
+
+// Deterministic per-(seed, neuron, absolute step) uniform sample in [-1, 1): bit-identical to lif.py.
+__device__ inline double noise_u(int seed, int j, int abs_step) {
+    unsigned long long z = ((unsigned long long)(unsigned int)seed * 0x9E3779B97F4A7C15ull)
+                         ^ ((unsigned long long)(unsigned int)j * 0xBF58476D1CE4E5B9ull)
+                         ^ ((unsigned long long)(unsigned int)abs_step * 0x94D049BB133111EBull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    z = z ^ (z >> 31);
+    return (double)(z >> 11) * (2.0 / 9007199254740992.0) - 1.0;
 }
 
 __device__ inline int64_t fixed(float w) { return __float2ll_rn(w * FIX); }
@@ -302,8 +315,32 @@ __device__ __noinline__ void probe_write(const Batch<T>& p, int probe, int at, i
 }
 
 template <typename T>
-__device__ __noinline__ void graded_push(const Batch<T>& p, int j, int b, int par, T v, T v_rest) {
-    p.gdrive[(par * p.G + p.grad_col[j]) * p.B + b] = max(v - v_rest, (T)0) / p.v_graded;
+__device__ __noinline__ void deliver_gap(const Batch<T>& p, int j, int b, int ka, int par) {
+    for (int q = p.gap_ptr[j]; q < p.gap_ptr[j + 1]; q++) {
+        const float sp = p.gap_sp[q];
+        if (sp > 0.f)
+            land(p, par, p.gap_nrn[p.gap_row[q]] * p.B + b, 2 * ka + 1, inbox((T)sp));
+    }
+}
+
+template <typename T>
+__device__ inline void push_long(const Batch<T>& p, int b, int abs_due, int j, T factor, T factor2) {
+    const int slot = (abs_due / p.delay) % p.long_slots;
+    const int q = atomicAdd(&p.long_n[b * p.long_slots + slot], 1);
+    if (q < p.cap_long) {
+        const int64_t at = ((int64_t)b * p.long_slots + slot) * p.cap_long + q;
+        p.long_nrn[at] = j;
+        p.long_step[at] = abs_due;
+        p.long_x[at] = factor;
+        p.long_x2[at] = factor2;
+    } else {
+        atomicOr(&p.overflow[b], 2);
+    }
+}
+
+template <typename T>
+__device__ __noinline__ void graded_push(const Batch<T>& p, int j, int b, int par, T v, T v_rest, T v0) {
+    p.gdrive[(par * p.G + p.grad_col[j]) * p.B + b] = max(v - (v_rest + v0), (T)0) / p.v_graded;
 }
 
 // A hub spike onto the grid-wide queue; false when the queue is full and the caller keeps it.
@@ -324,6 +361,10 @@ template <typename T>
 __device__ __noinline__ void enqueue(Smem<T>& s, int idx, int j, int b, int e0, int e1, int t0,
                                      int k, int phi0, int par, T xf, T x2f, bool defer) {
     const Batch<T>& p = s.p;
+    if (p.has_long && p.delay_blk[j] > 1) {
+        if (e1 > e0) push_long(p, b, p.step0 + t0 + k + p.delay_blk[j] * p.delay, j, xf, x2f);
+        return;
+    }
     const unsigned bits = (1u << k) | (defer ? DEFER : 0u);
     if (e1 - e0 >= HUB && hub_push(p, par, idx, bits, e0, e1, xf, x2f)) return;
     const int q = atomicAdd(&s.nq_full, 1);
@@ -338,6 +379,14 @@ template <typename T>
 __device__ __noinline__ void enqueue_plain(Smem<T>& s, int idx, int j, int b, int e0, int e1,
                                            unsigned bits, int t0, int phi0, int par, bool defer) {
     const Batch<T>& p = s.p;
+    if (p.has_long && p.delay_blk[j] > 1) {
+        if (e1 > e0) {
+            const int d_steps = p.delay_blk[j] * p.delay;
+            for (unsigned m = bits; m; m &= m - 1)
+                push_long(p, b, p.step0 + t0 + (__ffs((int)m) - 1) + d_steps, j, (T)1, (T)1);
+        }
+        return;
+    }
     if (e1 - e0 >= HUB && hub_push(p, par, idx, bits | (defer ? DEFER : 0u), e0, e1, (T)1, (T)1)) return;
     const int q = atomicAdd(&s.nq_plain, 1);
     if (q < Cta<T>::THREADS) {
@@ -411,8 +460,10 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     const int g0 = gathering ? p.grad_ptr[j] : 0, g1 = gathering ? p.grad_ptr[j + 1] : 0;
     T gath_e = 0, gath_i = 0;
     S acc_b = FULL ? p.pending_b[at()] : (S)0, acc_s = FULL ? p.pending_s[at()] : (S)0;
+    const bool drive_in_smem = (size_t)p.G * B * sizeof(T) <= DRIVE_SMEM_MAX;
+    const T* gdrive_prev = drive_in_smem ? s.drive : p.gdrive + (int64_t)(par ^ 1) * p.G * B;
     for (int q = g0; q < g1; q++) {
-        const T held = s.drive[p.grad_row[q] * B + b];
+        const T held = gdrive_prev[p.grad_row[q] * B + b];
         float w32 = p.grad_w[q];
         if (p.grad_pc != nullptr) {
             const int col = p.grad_pc[q];
@@ -515,8 +566,20 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         }
         T total, v_inf;
         if (FULL) {
-            total = rin * (ge_now + gi_now + gb_now + gs_now + gc);
-            v_inf = (v_rest + rin * ((ge_now + gs_now) * e_e + gi_now * e_i + gb_now * e_k + gcv))
+            const T gpcr = f[F_GPCR];
+            T ge_eff = gpcr > (T)0 ? ge_now * ((T)1 + gpcr * gs_now) : ge_now + gs_now;
+            T gi_eff = gi_now, gb_eff = gb_now;
+            const T r_ax = f[F_R_AX];
+            if (r_ax > (T)0) {
+                const T inv_d = (T)1 / ((T)1 + r_ax * (ge_eff + gi_eff + gb_eff));
+                ge_eff *= inv_d;
+                gi_eff *= inv_d;
+                gb_eff *= inv_d;
+            }
+            const T noise = f[F_NOISE];
+            const T v_noise = noise > (T)0 ? noise * (T)noise_u(r.seed, j, p.step0 + t) : (T)0;
+            total = rin * (ge_eff + gi_eff + gb_eff + gc);
+            v_inf = (v_rest + v_noise + rin * (ge_eff * e_e + gi_eff * e_i + gb_eff * e_k + gcv))
                     / ((T)1 + total);
         } else {
             total = rin * (ge_now + gi);
@@ -524,13 +587,17 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         }
         const T v_new = v_inf + (v - v_inf) * am * exp(-dt_tau * total);
         v = held ? v : v_new;
+        if (FULL && !held) {
+            const T ih = f[F_IH];
+            if (ih > (T)0 && v < v_rest) gs += ih * (v_rest - v);
+        }
         ge *= ag;
         gi *= agi;
         const bool crossed = !held && v_new > v_th && !graded && frozen != 0;  // a forced cell never
         if (FULL && probe >= 0 && t >= r.trial0)  // after the decay, before the deliveries
             probe_write(p, probe, t - r.trial0, b, v, ge, gi, gs, gb);
         if (FULL && graded && ka == 0)  // what this cell's targets gather one block on
-            graded_push(p, j, b, par, v, v_rest);
+            graded_push(p, j, b, par, v, v_rest, f[F_GRADED_V0]);
         if (gap_row >= 0 && ka == 0)  // what its partners hold through the next block
             p.vgap[((int64_t)par * p.Gc + gap_row) * B + b] = v;
         // the reset precedes the step's inputs: a spiking cell is refractory to the
@@ -546,9 +613,17 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
                 const T ph = p.consts[b].pre_half;
                 const T fp = presyn ? (T)1 / ((T)1 + f[F_PRESYN] * gb / ph) : (T)1;
                 const T eff = f[F_GAIN] * (presyn ? (T)1 + gs / ph : (T)1);  // the event, not the depletion
-                enqueue(s, idx, j, b, e0, e1, t0, k, phi0, par, x * fp * eff, x2 * fp * eff, defer);
+                const T fac = f[F_FAC];
+                const T fx = fac > (T)0 ? x * x2 * fp * eff : x * fp * eff;
+                const T fx2 = fac > (T)0 ? fx : x2 * fp * eff;
+                enqueue(s, idx, j, b, e0, e1, t0, k, phi0, par, fx, fx2, defer);
+                if (gap_row >= 0) {
+                    if (t + p.delay < p.T_max) deliver_gap(p, j, b, ka, par ^ 1);
+                    else if (e0 == e1) push(p, b, t, j, fx, fx2);
+                }
                 x *= (T)1 - f[F_RELEASE] * fp;
-                x2 *= (T)1 - f[F_RELEASE2] * fp;
+                if (fac > (T)0) x2 += fac * (f[F_FAC_MAX] - x2);
+                else x2 *= (T)1 - f[F_RELEASE2] * fp;
                 gb += f[F_ADAPT] / rin;  // spike-frequency adaptation onto the cell's own slow K+
             }
         }
@@ -703,9 +778,13 @@ __device__ __noinline__ void scan(Smem<T>& s, int live, int t0, int par, int lis
         atomicOr(p.bitmap + (int64_t)(par ^ 1) * p.bwords + (lane >> 6), 1ull << (lane & 63));
     }
     if (tid < p.B) s.run[tid].dead = dead;
-    if (tid < p.G * p.B) s.drive[tid] = held;
-    for (int q = tid + THREADS; q < p.G * p.B; q += THREADS)  // past one per thread
-        s.drive[q] = p.gdrive[(par ^ 1) * p.G * p.B + q];
+    const bool drive_in_smem = (size_t)p.G * p.B * sizeof(T) <= DRIVE_SMEM_MAX;
+    const T* gdrive_prev = drive_in_smem ? s.drive : p.gdrive + (int64_t)(par ^ 1) * p.G * p.B;
+    if (drive_in_smem) {
+        if (tid < p.G * p.B) s.drive[tid] = held;
+        for (int q = tid + THREADS; q < p.G * p.B; q += THREADS)  // past one per thread
+            s.drive[q] = p.gdrive[(par ^ 1) * p.G * p.B + q];
+    }
     __syncthreads();
     int* cand = s.cand + warp * WCAND;
     int* out = s.out + warp * 2 * WOUT;
@@ -758,7 +837,7 @@ __device__ __noinline__ void scan(Smem<T>& s, int live, int t0, int par, int lis
                     if (b < live && t0 < r.steps && !r.dead) {
                         bool drive = false;
                         if ((m[u] & M_GTARGET) && gathering)
-                            for (int g = 0; g < p.G; g++) drive |= s.drive[g * p.B + b] != (T)0;
+                            for (int g = 0; g < p.G; g++) drive |= gdrive_prev[g * p.B + b] != (T)0;
                         active = p.force_awake || (m[u] & (M_AWAKE | M_ALWAYS | M_INPUT | M_BOXED)) || drive;
                         full = active && (m[u] & M_FULL);
                     }
@@ -888,6 +967,33 @@ __device__ void expand_ring(Smem<T>& s) {
                 const int j = ring[q];
                 for (int64_t e = p.ptr[j] + lane_id; e < p.ptr[j + 1]; e += 32)
                     deliver(p, s.run[b], e, b, ka, par, ring_x[q], ring_x2[q], false);
+                if (lane_id == 0 && p.Gc > 0 && p.gap_col[j] >= 0)
+                    deliver_gap(p, j, b, ka, par);
+            }
+        }
+        __syncthreads();
+        if (threadIdx.x == 0) *n_at = 0;
+    }
+}
+
+// Multi-block axonal conduction delays: expand every long-axon spike due in `target_blk` into
+// inbox parity `par_target`, then clear the slot.
+template <typename T>
+__device__ void expand_long(Smem<T>& s, int target_blk, int par_target) {
+    const Batch<T>& p = s.p;
+    const int slot = target_blk % p.long_slots;
+    const int warp = threadIdx.x >> 5, lane_id = threadIdx.x & 31, nwarps = blockDim.x >> 5;
+    for (int b = blockIdx.x; b < p.B; b += gridDim.x) {
+        int* n_at = p.long_n + b * p.long_slots + slot;
+        const int count = min(*n_at, p.cap_long);
+        if (count > 0) {
+            const int64_t base = ((int64_t)b * p.long_slots + slot) * p.cap_long;
+            for (int q = warp; q < count; q += nwarps) {
+                const int j = p.long_nrn[base + q];
+                const int ka = p.long_step[base + q] % p.delay;
+                const T lx = p.long_x[base + q], lx2 = p.long_x2[base + q];
+                for (int64_t e = p.ptr[j] + lane_id; e < p.ptr[j + 1]; e += 32)
+                    deliver(p, s.run[b], e, b, ka, par_target, lx, lx2, false);
             }
         }
         __syncthreads();
@@ -1148,7 +1254,7 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         Run<T>& r = s.run[b];
         r.e_e = c.e_e, r.e_k = c.e_k, r.inh = c.inh, r.exc = c.exc;
         r.accumulate = c.accumulate, r.steps = c.steps, r.trial0 = c.trial0, r.col = c.table_col;
-        r.dead = 0;
+        r.seed = c.seed, r.dead = 0;
     }
     for (int q = tid; q < p.F * NFAM; q += THREADS) s.fam[q] = p.fam[q];
     __syncthreads();
@@ -1169,6 +1275,7 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         for (int64_t q = gtid; q < (int64_t)p.rule.R * p.B; q += gstride) p.rule.fired[q] = 0;
     if (gtid < 6) p.acount[gtid] = 0, p.hub[gtid] = 0;
     expand_ring(s);
+    if (p.has_long) expand_long(s, p.step0 / p.delay, (p.step0 / p.delay) & 1);
     for (int q = p.force_ptr[0] + gtid; q < p.force_ptr[1]; q += gstride) {
         const int par0 = (p.step0 / p.delay) & 1, lane = p.force_lane[q];
         atomicOr(p.mask + (int64_t)par0 * nB + lane, (unsigned long long)p.force_bit[q]);
@@ -1187,7 +1294,8 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         // W: the per-run flags and the graded drives, one thread each, for the first scan;
         // MAX_B is THREADS, and a second graded sender's tail loads in the scan
         const int dead = tid < p.B ? p.overflow[tid] : 0;
-        const T held = tid < p.G * p.B ? p.gdrive[(par ^ 1) * p.G * p.B + tid] : (T)0;
+        const bool drive_in_smem = (size_t)p.G * p.B * sizeof(T) <= DRIVE_SMEM_MAX;
+        const T held = drive_in_smem && tid < p.G * p.B ? p.gdrive[(par ^ 1) * p.G * p.B + tid] : (T)0;
         if (gtid < 2) p.acount[((blk + 1) & 1) * 2 + gtid] = 0;  // idle now: block blk - 1 read it
         if (gtid == 2) p.acount[4 + ((blk + 1) & 1)] = 0;  // the scan's counter, likewise
         if (gtid >= 3 && gtid < 6) p.hub[2 * (gtid - 3) + (par ^ 1)] = 0;  // the hub queue's, by parity
@@ -1227,6 +1335,7 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
             __syncthreads();
         }
         drain(s, t0, phi0, par);
+        if (p.has_long && another) expand_long(s, (p.step0 + t0 + K) / p.delay, par ^ 1);
         if (timing) c1 = now_ns(), s.clk[CL_SCATTER] += c1 - c0, c0 = c1;
         if (timing) c1 = now_ns(), s.clk[CL_LANES] += c1 - c0, c0 = c1;
         grid.sync();

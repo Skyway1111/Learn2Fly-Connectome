@@ -10,7 +10,8 @@ struct Tensors {  // every device tensor the kernel reads or writes, in Batch or
         ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
         grad_ws, grad_pc, gdrive, plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount,
-        count, sbits, hub, hubq, hubp, gap_col, gap_ptr, gap_row, gap_g, vgap;
+        count, sbits, hub, hubq, hubp, gap_col, gap_ptr, gap_row, gap_g, gap_sp, gap_nrn, vgap,
+        delay_blk, long_nrn, long_step, long_x, long_x2, long_n;
 };
 
 // plasticity.DEVICE_STATE then the maps, in the order gpu.prepare_rule packs them: nine pair
@@ -235,8 +236,19 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.gap_ptr = x.gap_ptr.data_ptr<int>();
     p.gap_row = x.gap_row.numel() ? x.gap_row.data_ptr<int>() : nullptr;
     p.gap_g = x.gap_g.numel() ? x.gap_g.data_ptr<float>() : nullptr;
+    p.gap_sp = x.gap_sp.numel() ? x.gap_sp.data_ptr<float>() : nullptr;
+    p.gap_nrn = x.gap_nrn.numel() ? x.gap_nrn.data_ptr<int>() : nullptr;
     p.Gc = (int)x.vgap.size(1);
     p.vgap = x.vgap.numel() ? x.vgap.data_ptr<T>() : nullptr;
+    p.delay_blk = x.delay_blk.numel() ? x.delay_blk.data_ptr<int>() : nullptr;
+    p.has_long = x.delay_blk.numel() > 0 && x.long_nrn.numel() > 0 ? 1 : 0;
+    p.long_slots = p.has_long ? (int)x.long_nrn.size(1) : 0;
+    p.cap_long = p.has_long ? (int)x.long_nrn.size(2) : 0;
+    p.long_nrn = p.has_long ? x.long_nrn.data_ptr<int>() : nullptr;
+    p.long_step = p.has_long ? x.long_step.data_ptr<int>() : nullptr;
+    p.long_x = p.has_long ? x.long_x.data_ptr<T>() : nullptr;
+    p.long_x2 = p.has_long ? x.long_x2.data_ptr<T>() : nullptr;
+    p.long_n = p.has_long ? x.long_n.data_ptr<int>() : nullptr;
     p.plastic_col = x.plastic_col.numel() ? x.plastic_col.data_ptr<int>() : nullptr;
     p.eff = x.eff.numel() ? x.eff.data_ptr<float>() : nullptr;
     p.pushed_of_eff = x.pushed_of_eff.numel() ? x.pushed_of_eff.data_ptr<int>() : nullptr;
@@ -267,7 +279,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     TORCH_CHECK(x.force_ptr.numel() == nblocks + 1 && x.force_lane.numel() == x.force_bit.numel(),
                 "forced raster layout");
     TORCH_CHECK(x.cell.size(0) == p.n && x.cell.size(2) == CELL_FIELDS && x.fam_id.size(0) == p.n
-                    && x.fam_id.size(1) == p.C && x.fam.size(1) == NFAM && p.F >= 1 && p.F <= 64,
+                    && x.fam_id.size(1) == p.C && x.fam.size(1) == NFAM && p.F >= 1 && p.F <= 255,
                 "per-neuron rule layout");
     TORCH_CHECK(x.hot.is_contiguous() && x.hot.numel() == nB * 4 && x.hot.size(2) == 4
                     && sizeof(Hot<T>) == 4 * sizeof(T) && sizeof(Slow<T>) == 4 * sizeof(T)
@@ -291,8 +303,15 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
                     && x.gdrive.size(0) == 2
                     && x.gdrive.size(2) == p.B, "graded gather layout");
     TORCH_CHECK(x.gap_col.numel() == p.n && x.gap_ptr.numel() == p.n + 1
-                    && x.gap_row.numel() == x.gap_g.numel() && x.vgap.size(0) == 2
+                    && x.gap_row.numel() == x.gap_g.numel() && x.gap_sp.numel() == x.gap_g.numel()
+                    && x.gap_nrn.numel() == p.Gc && x.vgap.size(0) == 2
                     && x.vgap.size(2) == p.B, "electrical coupling layout");
+    TORCH_CHECK(!p.has_long || (x.delay_blk.numel() == p.n && x.long_nrn.size(0) == p.B
+                    && x.long_step.sizes() == x.long_nrn.sizes()
+                    && x.long_x.sizes() == x.long_nrn.sizes()
+                    && x.long_x2.sizes() == x.long_nrn.sizes()
+                    && x.long_n.size(0) == p.B && x.long_n.size(1) == p.long_slots),
+                "long delay ring layout");
     const char* what = "";
     const int err = std::is_same<T, double>::value
         ? launch_f64(*reinterpret_cast<const Batch<double>*>(&p), c10::cuda::getCurrentCUDAStream().stream(), &what)
@@ -316,7 +335,9 @@ void run(
     torch::Tensor pushed_of_eff, torch::Tensor edge_x, torch::Tensor clocks, torch::Tensor alist,
     torch::Tensor acount, torch::Tensor count, torch::Tensor sbits, torch::Tensor hub,
     torch::Tensor hubq, torch::Tensor hubp, torch::Tensor gap_col, torch::Tensor gap_ptr,
-    torch::Tensor gap_row, torch::Tensor gap_g, torch::Tensor vgap,
+    torch::Tensor gap_row, torch::Tensor gap_g, torch::Tensor gap_sp, torch::Tensor gap_nrn,
+    torch::Tensor vgap, torch::Tensor delay_blk, torch::Tensor long_nrn, torch::Tensor long_step,
+    torch::Tensor long_x, torch::Tensor long_x2, torch::Tensor long_n,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
     const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow,
@@ -325,7 +346,8 @@ void run(
                     probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
                     drive_g, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, grad_pc, gdrive,
                     plastic_col, eff, pushed_of_eff, edge_x, clocks, alist, acount, count, sbits,
-                    hub, hubq, hubp, gap_col, gap_ptr, gap_row, gap_g, vgap};
+                    hub, hubq, hubp, gap_col, gap_ptr, gap_row, gap_g, gap_sp, gap_nrn, vgap,
+                    delay_blk, long_nrn, long_step, long_x, long_x2, long_n};
     const RuleIn in =
         rule_in(rule, (int)hot.size(1), rule_t_ms, rule_trial_step, rule_dt_ms, sweep_ms, camp_on,
                 ip3_on);

@@ -28,7 +28,8 @@ constexpr int SLOTS = 6;  // keys a lane's inbox line holds; a seventh spills to
 enum CellField { C_R, C_V_TH, C_V_REST, C_V_RESET, CELL_FIELDS };
 enum FamField {
     F_AM, F_DT_TAU, F_AG, F_AGI, F_AGB, F_AGS, F_AD, F_AD2, F_E_I, F_RELEASE, F_RELEASE2,
-    F_GRADED, F_PRESYN, F_ADAPT, F_GAIN, NFAM
+    F_GRADED, F_PRESYN, F_ADAPT, F_GAIN, F_R_AX, F_GPCR, F_FAC, F_FAC_MAX, F_IH, F_NOISE,
+    F_GRADED_V0, NFAM
 };
 // A lane's kind (M_FULL): PLAIN holds v, ge, gi and ref; FULL adds gs, gb, x, x2, the drive,
 // the probe and the graded push.
@@ -68,6 +69,7 @@ struct Consts {
     int ref_steps, accumulate, steps;
     int trial0;     // the run's trial start in steps: its own baseline (lif.baseline_ms)
     int table_col;  // this run's column of Batch::cell, fam_id and kind
+    int seed;       // the run's seed, for deterministic intrinsic channel noise (F_NOISE)
 };
 
 // The rule's state over every replicate, [replicate][KC row][compartment] as plasticity.Rule
@@ -270,15 +272,27 @@ struct Batch {
     int G;
     T* gdrive;
     // electrical coupling (lif.gap): gap_col[neuron] is its row in vgap or -1, gap_ptr/gap_row/gap_g
-    // each coupled cell's partners by their row with the pair's nS, and vgap [2][Gc][B] each coupled
-    // cell's voltage at its delay block's first step, by the block's parity; its partners hold
-    // sum g and sum g V of the block before through their own block
+    // each coupled cell's partners by their row with the pair's nS, gap_sp the depolarizing spikelet
+    // conductance pulse (nS, picrotoxin/mecamylamine-insensitive) delivered on partner spike,
+    // gap_nrn[Gc] each coupled row's neuron index, and vgap [2][Gc][B] each coupled cell's voltage
+    // at its delay block's first step, by the block's parity.
     const int* gap_col;
     const int* gap_ptr;
     const int* gap_row;
     const float* gap_g;
+    const float* gap_sp;
+    const int* gap_nrn;
     int Gc;
     T* vgap;
+    // multi-block axonal conduction delays (1 = local/default, 2..LONG_SLOTS = long-axon pathways):
+    // delay_blk[n] per sender, and long_ring [B][LONG_SLOTS][cap_long] carrying delayed spikes
+    const int* delay_blk;
+    int* long_nrn;
+    int* long_step;
+    T* long_x;
+    T* long_x2;
+    int* long_n;
+    int long_slots, cap_long, has_long;
     // plastic edges: plastic_col[pushed edge] is its row in eff or -1, eff [P][B] the run's float32
     // efficacy on the edge's fast weight (lif.conductances); both null when no run is plastic.
     // pushed_of_eff [P] is the pushed edge of each row, or -1: the rule phase scatters a KC

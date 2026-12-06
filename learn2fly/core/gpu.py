@@ -65,9 +65,18 @@ FIELDS = (
     "agi",
     "adapt",
     "gain",
+    "r_ax",
+    "gpcr",
+    "fac",
+    "fac_max",
+    "ih",
+    "noise",
+    "graded_v0",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
+CAP_LONG = 1024  # long-axon delayed spikes per (run, delay-block slot)
+LONG_SLOTS = lif.LONG_SLOTS
 # batch.h: a block's steps, a group's state, a record, a pair's cache and a closed epoch
 KMAX, GS_FIELDS, EV_FIELDS, PC_FIELDS, EP_FIELDS = 32, 9, 10, 4, 4
 KBITS = 18  # batch.h: delay steps a block holds at most; the mask has 3 K + 6 bits
@@ -86,7 +95,8 @@ INBOX_BUDGET = 2 << 30  # leave room for graph, state and outputs under the 8 Gi
 # batch.h's Clock: what a launch's CTA 0 times, in nanoseconds summed per block
 CLOCKS = ("scan", "gather", "lanes", "scatter", "barrier", "rule", "blocks", "prologue", "active")
 FAMILY = ("am", "dt_tau", "ag", "agi", "agb", "ags", "ad", "ad2", "e_i", "release", "release2",
-          "graded", "presyn", "adapt", "gain")  # fmt: skip
+          "graded", "presyn", "adapt", "gain", "r_ax", "gpcr", "fac", "fac_max", "ih", "noise",
+          "graded_v0")  # fmt: skip
 CELL = ("r", "v_th", "v_rest", "v_reset")
 # (step, neuron) records per batch, split evenly over its runs
 RECORD_BUDGET = 128_000_000
@@ -186,6 +196,11 @@ class State:
     ring_n: torch.Tensor  # (B, delay) int32
     gdrive: torch.Tensor  # (2, G, B) T, each graded sender's drive by delay-block parity
     vgap: torch.Tensor  # (2, Gc, B) T, each coupled cell's voltage at its block's first step (lif.gap)
+    long_nrn: torch.Tensor  # (B, LONG_SLOTS, CAP_LONG) int32, or empty when all delay_blk == 1
+    long_step: torch.Tensor
+    long_x: torch.Tensor
+    long_x2: torch.Tensor
+    long_n: torch.Tensor  # (B, LONG_SLOTS) int32
     order: np.ndarray  # (B,) caller's run index per state row; rows are sorted by length
     # kernel steps run so far by every row, the ring's phase and the delay blocks' (`step0`);
     # -1 after a launch a row censored or whose runs differed in length: no launch continues it
@@ -213,7 +228,10 @@ _device: dict[int, torch.Tensor] = {}  # array identity -> its device copy, drop
 
 def _upload(a: np.ndarray) -> torch.Tensor:
     if id(a) not in _device:
-        _device[id(a)] = torch.from_numpy(np.ascontiguousarray(a)).cuda()
+        arr = np.ascontiguousarray(a)
+        if not arr.flags.writeable:
+            arr = arr.copy()
+        _device[id(a)] = torch.from_numpy(arr).cuda()
         weakref.finalize(a, _device.pop, id(a), None)
     return _device[id(a)]
 
@@ -305,7 +323,9 @@ def families(table: torch.Tensor) -> tuple[torch.Tensor, ...]:
     if fam.shape[0] > 255:  # noqa: PLR2004 - a u8 family id
         msg = f"{fam.shape[0]} rule families; the kernel's family id is a byte"
         raise ValueError(msg)
-    full = (fam[:, [FAMILY.index(f) for f in ("release", "release2", "graded", "presyn", "adapt")]] != 0).any(1)
+    full = (fam[:, [FAMILY.index(f) for f in (
+        "release", "release2", "graded", "presyn", "adapt", "r_ax", "gpcr", "fac", "ih", "noise"
+    )]] != 0).any(1)
     full |= fam[:, FAMILY.index("gain")] != 1  # a PLAIN lane's events carry x = 1, no efficacy
     return cell, inv.to(torch.uint8).reshape(n, c_), fam.contiguous(), full
 
@@ -347,19 +367,19 @@ def _plastic(
 
 
 def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the window's steps
-    params: Sequence[lif.Params], table_col: Sequence[int], *, f64: bool, steps: np.ndarray,
-    trial0: np.ndarray,
+    params: Sequence[lif.Params], table_col: Sequence[int], seeds: Sequence[int], *, f64: bool,
+    steps: np.ndarray, trial0: np.ndarray,
 ) -> torch.Tensor:  # fmt: skip
     """The per-run Consts struct, packed exactly as the kernel lays it out, for one launch."""
     size = ext().consts_bytes(f64)
-    fmt = "<4dfiiiii" if f64 else "<4ffiiiii"
+    fmt = "<4dfiiiiii" if f64 else "<4ffiiiiii"
     rows = []
     for k, p in enumerate(params):
         exc = float(np.float32(p.gain * lif.G_SYN))  # lif.launch's float32 weight factor
         row = struct.pack(
             fmt, lif.E_E, p.inh_ratio, lif.E_K, lif.PRE_HALF * p.gain, exc,
             p.steps(p.refractory), p.refractory_input == "accumulate", int(steps[k]),
-            int(trial0[k]), int(table_col[k]),
+            int(trial0[k]), int(table_col[k]), int(seeds[k]) & 0x7FFFFFFF,
         )  # fmt: skip
         rows.append(row.ljust(size, b"\0"))
     return torch.frombuffer(bytearray(b"".join(rows)), dtype=torch.uint8).cuda()
@@ -415,7 +435,7 @@ def _rasters(
 
 def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and row order
     n: int, runs: Sequence[Run], precision: str, table: torch.Tensor, table_col: Sequence[int],
-    order: np.ndarray, graded: int = 0, coupled: np.ndarray | None = None,
+    order: np.ndarray, graded: int = 0, coupled: np.ndarray | None = None, *, has_long: bool = False,
 ) -> State:  # fmt: skip
     """Every cell at its rest with its resources at their steady state, over `runs` (sorted)."""
     b = len(runs)
@@ -427,6 +447,7 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     hot, slow = zeros(n, b, 4, dt=dtype), zeros(n, b, 4, dt=dtype)
     hot[..., 0] = column("v_rest")
     slow[..., 2], slow[..., 3] = column("x0"), column("x20")
+    lshape = (b, LONG_SLOTS, CAP_LONG) if has_long else (0,)
     # every lane starts awake: a resource below its steady level moves, and the first block
     # sorts the rest to sleep
     return State(
@@ -436,6 +457,9 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
         ring_n=zeros(b, ring), gdrive=zeros(2, graded, b, dt=dtype),
         vgap=hot[np.zeros(0, np.int64) if coupled is None else coupled, :, 0][None].repeat(2, 1, 1).contiguous(),
+        long_nrn=zeros(*lshape), long_step=zeros(*lshape),
+        long_x=zeros(*lshape, dt=dtype), long_x2=zeros(*lshape, dt=dtype),
+        long_n=zeros(b, LONG_SLOTS) if has_long else zeros(0),
         order=order,
     )  # fmt: skip
 
@@ -446,10 +470,12 @@ def tile(state: State, branches: int) -> State:
     # and diverge only under their own stimuli.
     wide = ("hot", "slow")
     rep = lambda name, axis: torch.cat([getattr(state, name)] * branches, dim=axis)  # noqa: E731 - a local alias
+    long_rep = lambda name: rep(name, 0) if getattr(state, name).numel() else getattr(state, name)  # noqa: E731
     return replace(
         state, **{k: rep(k, 1) for k in wide},
         **{k: rep(k, 2) for k in ("pending_b", "pending_s", "gdrive", "vgap", "mask")},
         **{k: rep(k, 0) for k in ("ring", "ring_x", "ring_x2", "ring_n")},
+        **{k: long_rep(k) for k in ("long_nrn", "long_step", "long_x", "long_x2", "long_n")},
         order=np.arange(branches * state.hot.shape[1]),
     )  # fmt: skip
 
@@ -711,7 +737,9 @@ class Context:
     hubq: torch.Tensor | None = None
     hubp: torch.Tensor | None = None
     launches: int = 0
-    gap: tuple = ()  # lif.gap per cell: its row in vgap or -1, ptr, the partners' rows, nS
+    gap: tuple = ()  # lif.gap per cell: its row in vgap or -1, ptr, partner rows, passive nS, spikelet nS, coupled nrn
+    delay_blk: torch.Tensor | None = None
+    seeds: list[int] = None  # type: ignore[assignment]
 
 
 def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
@@ -744,12 +772,14 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     dtype = torch.float64 if precision == "f64" else torch.float32
     table, table_col = rule_tables(c, runs, precision) if prepared_rules is None else prepared_rules
     senders, grad_col, grad_ptr, grad_pre, grad_w, grad_ws, _ = graded_gather(c)
-    gap_ptr, gap_partner, gap_g = lif.gap(c)
+    gap_ptr, gap_partner, gap_g, gap_sp = lif.gap(c)
     coupled = np.flatnonzero(np.diff(gap_ptr))
     gap_col = np.full(n, -1, np.int32)
     gap_col[coupled] = np.arange(coupled.size, dtype=np.int32)
+    dblk = lif.delay_blocks(c)
+    has_long = bool((dblk > 1).any())
     if state is None:
-        state = new_state(n, runs, precision, table, table_col, order, senders.size, coupled)
+        state = new_state(n, runs, precision, table, table_col, order, senders.size, coupled, has_long=has_long)
     if state.vgap.shape[1] != coupled.size:
         msg = f"a state with {state.vgap.shape[1]} coupled cells on a graph with {coupled.size}"
         raise ValueError(msg)
@@ -810,8 +840,10 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         if id(table) not in memo:
             memo[id(table)] = families(table)
         cell, fam_id, fam, full = memo[id(table)]
-    always = np.zeros(n, bool)  # a probe, a driven cell or a graded sender is active always
+    always = np.zeros(n, bool)  # a probe, a driven cell, graded sender, coupled or noisy cell is active always
     always[probes] = always[driven] = always[senders] = always[coupled] = True
+    noisy = (table[:, :, FIELDS.index("noise")] != 0).any(1).cpu().numpy()
+    always[noisy] = True
     kind = full[fam_id.long()] | torch.from_numpy(slow_targets(c) | always).cuda()[:, None]
     # A carried state off a PLAIN lane's fixed values (a slow conductance without a route, a
     # resource below one) keeps its cell FULL, whatever the table says.
@@ -852,7 +884,10 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
         torch.empty(HUB_CAP, dtype=torch.int64, device="cuda"),
     )  # fmt: skip
     ctx.gap = (torch.from_numpy(gap_col).cuda(), torch.from_numpy(gap_ptr).cuda(),
-               torch.from_numpy(gap_col[gap_partner]).cuda(), torch.from_numpy(gap_g).cuda())  # fmt: skip
+               torch.from_numpy(gap_col[gap_partner]).cuda(), torch.from_numpy(gap_g).cuda(),
+               torch.from_numpy(gap_sp).cuda(), torch.from_numpy(coupled.astype(np.int32)).cuda())  # fmt: skip
+    ctx.delay_blk = _upload(dblk) if has_long else torch.empty(0, dtype=torch.int32, device="cuda")
+    ctx.seeds = [int(r.seed) for r in runs]
     return ctx
 
 
@@ -956,7 +991,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
     shape = (steps.tobytes(), trial0.tobytes())
     if shape not in ctx.packed:
         ctx.packed[shape] = _consts(
-            ctx.params, ctx.table_col, f64=precision == "f64", steps=steps, trial0=trial0
+            ctx.params, ctx.table_col, ctx.seeds, f64=precision == "f64", steps=steps, trial0=trial0
         )
     consts = ctx.packed[shape]
     force_ptr, force_lane, force_bit = bucketed(ctx, window, state.step)
@@ -986,6 +1021,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         ctx.grad_ws, ctx.grad_pc,
         state.gdrive, ctx.plastic_col, ctx.eff, ctx.pushed_of_eff, ctx.edge_x, ctx.clocks, ctx.alist,
         ctx.acount, ctx.count, ctx.sbits, ctx.hub, ctx.hubq, ctx.hubp, *ctx.gap, state.vgap,
+        ctx.delay_blk, state.long_nrn, state.long_step, state.long_x, state.long_x2, state.long_n,
         ctx.rule.tensors if inside else [],
         0.0 if ctx.rule is None else ctx.rule.t_ms,
         0 if ctx.rule is None else ctx.rule.trial0 - a, p0.dt,

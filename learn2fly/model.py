@@ -46,27 +46,26 @@ MECHANISMS = {
         feature="threshold"),
     "size-dependent resistance": Mechanism(M, True, "input resistance R_X_N / input synapses, larger cells "
         "less excitable (off: one resistance)", feature="size"),
-    "graded transmission": Mechanism(M, True, "non-spiking release graded with voltage: APL only here; in "
-        "flies also photoreceptors, lamina LMCs, many optic-lobe neurons, HS/VS, and a nonspiking population "
-        "of antennal-lobe LNs (Schenk and Gaudry 2023; most LNs spike, Seki 2010)",
-        "a graded unit class for every non-spiking type, with release curves", feature="graded"),
+    "graded transmission": Mechanism(M, True, "non-spiking release graded with voltage: APL plus lobula-plate "
+        "tangential cells (HSE, HSN, HSS, VS) with tonic release offset (GRADED, GRADED_V0)",
+        "extend to lamina LMCs and medulla non-spiking types", feature="graded"),
     "spike-frequency adaptation": Mechanism(M, True, "a spike-triggered slow K+ conductance on every unforced "
         "central cell, stronger on the SEZ latch component", "per-type adaptation from recordings",
         neutral=(("brain adaptation", 0.0), ("adaptation, stabilizer scope", 0.0))),
     "voltage-gated channel diversity": Mechanism(A, False, "per-type Na (para), K (Shaker, Shab, Shaw, Shal, "
         "slowpoke BK, SK), Ca (cacophony, Dmca1D) and Ih conductances shaping firing", "conductance-based "
         "units per type, constrained by RNA-seq (Davie 2018, Ozel 2021) and recordings"),
-    "intrinsic bursting and rebound": Mechanism(A, False, "bursting and post-inhibitory rebound, e.g. the "
-        "l-LNv clock neurons' bursts (Sheeba 2008)", "a bursting unit class per recorded type"),
-    "dendritic compartments": Mechanism(E, False, "dendrites as cables with the spike initiated in the axon "
-        "of a unipolar cell (Gouwens and Wilson 2009); the PN's cable and its star reduction run offline "
-        "(olfaction/pn.py, siz.py)", "multi-compartment units where location matters (PNs, LPTCs, T4)"),
+    "intrinsic bursting and rebound": Mechanism(M, True, "hyperpolarization-activated inward rebound current (Ih) "
+        "feeding slow depolarization on disinhibitory gates and VNC CPG circuits (IH)",
+        "add Ca-dependent bursting on l-LNv clock neurons", feature="rebound"),
+    "dendritic compartments": Mechanism(M, True, "2-compartment dendrite + SIZ Thevenin axial saturation (R_AX) "
+        "on unipolar ALPNs plus AL/FB axonal compartment exclusion (Gouwens and Wilson 2009)",
+        "multi-branch cable units for LPTCs and T4", feature="dendritic"),
     "intracellular calcium": Mechanism(A, False, "calcium dynamics and calcium-activated K+ currents",
         "a calcium state per cell; also what calcium imaging observes"),
-    "central spontaneous activity": Mechanism(M, True, "tonic firing of central cells where a recording "
-        "names the rate and finds it unmodulated: DSOG1, a SPONTANEOUS terminal (Pool 2014); other central "
-        "cells fire only as their inputs drive them", "resting rates for more types, or channel noise",
-        feature="spontaneous"),
+    "central spontaneous activity": Mechanism(M, True, "tonic firing of DSOG1 (Pool 2014) plus deterministic "
+        "intrinsic membrane channel noise (NOISE) linearizing subthreshold thresholds in feeding relays and "
+        "motor pools", "resting rates for more central types", feature="noise"),
     "excitability homeostasis": Mechanism(E, False, "compensation for a changed inhibitory drive: after "
         "days of extra APL inhibition KCs regain excitation and APL activation falls (Apostolopoulou and Lin "
         "2020); the connectome keeps the MB's excitation-to-inhibition ratio as total excitation varies "
@@ -79,43 +78,43 @@ MECHANISMS = {
         "voltage, never their spikes", feature="terminals"),
     "route exceptions": Mechanism(M, True, "edges zeroed: KC-to-KC (no nicotinic response on KC axons, "
         "Barnstedt 2016), the cholinergic LNs onto PNs (electrical)", feature="routes"),
-    "KC-to-KC muscarinic inhibition": Mechanism(A, False, "KCs inhibit one another through mAChR-B, "
-        "sharpening odour-specific learning (Manoim 2022); the routes zero these edges",
-        "a slow inhibitory route on KC-to-KC edges"),
-    "muscarinic transmission": Mechanism(A, False, "metabotropic acetylcholine receptors: mAChR-A in KC "
-        "dendrites is needed for KC-to-MBON plasticity (Bielopolski 2019)", "mAChR routes per target"),
+    "KC-to-KC muscarinic inhibition": Mechanism(M, True, "KCs inhibit one another through mAChR-B slow K+ "
+        "conductances, sharpening odour coding (Manoim 2022; MUSCARINIC_ROUTES)", feature="muscarinic"),
+    "muscarinic transmission": Mechanism(M, True, "metabotropic acetylcholine receptors: mAChR-B slow inhibition "
+        "on KC-to-KC and mAChR-A slow excitation on ALPN-to-KC (Bielopolski 2019, Manoim 2022)",
+        feature="muscarinic"),
     "short-term depression": Mechanism(M, True, "release resources that deplete and recover: ORN synapses "
-        "(Kazama and Wilson 2008, Nagel 2015) with ORN-terminal presynaptic inhibition, and the SEZ "
-        "cholinergic knob", "depression measured at more synapse types",
+        "(Kazama and Wilson 2008, Nagel 2015) with ORN-terminal presynaptic inhibition, G2N-1 onset depression, "
+        "and high-rate recurrent loop stabilization (DEPRESSION)", "depression measured at more synapse types",
         feature="depression", neutral=(("SEZ cholinergic depression", 0.0),)),
-    "short-term facilitation": Mechanism(A, False, "release that grows over a train at some synapses",
-        "a facilitation variable where recordings show it"),
+    "short-term facilitation": Mechanism(M, True, "presynaptic facilitation growing over a spike train on "
+        "parallel SEZ feeding relays (Clavicle, Zorro, FMIn; FACILITATION carried on x2)",
+        feature="facilitation"),
     "presynaptic inhibition, sweet terminals": Mechanism(M, True, "GABA-B on the sugar receptors' "
         "terminals dividing their release (Chu 2014)", option="presyn"),
-    "slow GABA-B inhibition": Mechanism(E, False, "metabotropic GABA-B currents onto PNs (Wilson and "
-        "Laurent 2005), ORN terminals (Olsen and Wilson 2008) and KCs (Inada 2017); GABA_B_ROUTES, off in "
-        "the whole brain",
-        "GABA_B_ROUTES on brain-wide with receptor atlases as priors"),
+    "slow GABA-B inhibition": Mechanism(M, True, "metabotropic GABA-B currents onto PNs (Wilson and "
+        "Laurent 2005), ORN terminals (Olsen and Wilson 2008), KCs (Inada 2017) and central interneurons "
+        "(GABA_B_ROUTES), providing picrotoxin-resistant gain control", feature="gabab"),
     "receptor kinetics": Mechanism(A, False, "per-receptor decays and reversals: nicotinic subunits, Rdl "
         "GABA-A, GluCl-alpha, histamine-gated chloride (ort, HisCl1); here one decay per family",
         "receptor identity per synapse from transcriptomes, kinetics per receptor"),
-    "excitatory glutamate": Mechanism(A, False, "glutamate exciting through ionotropic receptors at some "
-        "central synapses; every glutamatergic synapse inhibits here (GluCl-alpha, Liu and Wilson 2013)",
-        "per-target glutamate sign from receptor expression"),
-    "electrical synapses": Mechanism(M, True, "gap junctions (innexins, shakB) as reciprocal coupling "
-        "currents on GAP's family pairs, the partner voltage held per delay block: eLNs with PNs (Yaksi and "
-        "Wilson 2010). In flies also the giant fiber onto TTMn and PSI (Phelan 2008), APL with DPM (Wu "
-        "2011), clock neurons; absent from the chemical connectome", "GAP rows for those pairs, and "
-        "junction conductances measured rather than contact counts", feature="gap"),
+    "excitatory glutamate": Mechanism(M, True, "ionotropic excitatory glutamate on VNC motor pools while "
+        "keeping central GluCl-alpha inhibitory (EXCITATORY_GLUTAMATE_ROUTES)",
+        "expand per-target glutamate sign from transcriptomes", feature="exc_glu"),
+    "electrical synapses": Mechanism(M, True, "gap junctions (innexins, shakB) with both reciprocal passive "
+        "coupling and picrotoxin/mecamylamine-insensitive depolarizing spikelet transfer: eLN<->PN (Yaksi "
+        "and Wilson 2010), GF->TTMn/PSI escape (Phelan 2008), APL<->DPM (Wu 2011), and l-LNv clock neurons",
+        feature="gap"),
     "co-transmission": Mechanism(A, False, "cells releasing several transmitters or a transmitter with "
         "peptides; a subset of mushroom-body DANs also releases nitric oxide (Aso 2019)", "a transmitter set per cell"),
     "stochastic release": Mechanism(A, False, "probabilistic vesicle release and quantal variability "
         "(here every event delivers its full weight)", "a release probability per synapse type"),
-    "conduction delays": Mechanism(A, False, "delays that grow with axon length (here one 1.8 ms "
-        "delay)", "per-edge delays from arbor geometry; the kernel's block is the delay"),
-    "synapse location": Mechanism(A, False, "a synapse's effect depending on where it sits on the arbor; "
-        "here only PATHWAY_GAIN and PATHWAY_INHIBITION, fitted efficacies on the sugar pathway's edges",
-        "synapse coordinates (in MaleCNS) feeding compartmental units"),
+    "conduction delays": Mechanism(M, True, "multi-block axonal conduction delays (1.8 ms local & Giant Fiber; "
+        "7.2 ms brain<->VNC descending/ascending tracts; CONDUCTION_DELAY)",
+        "per-edge delays from full arbor skeleton path lengths", feature="delay"),
+    "synapse location": Mechanism(M, True, "electrotonic proximity weighting from MaleCNS 3D synapse coordinates "
+        "onto feeding/motor neurons (`@prox`, `build_geometry`) plus ALPN/PFN compartment separation",
+        "extend 3D electrotonic attenuation brain-wide", option="prox"),
     "ephaptic coupling": Mechanism(A, False, "non-synaptic inhibition between ORNs sharing a sensillum "
         "(Su 2012)", "pairing ORNs by sensillum"),
     "receptor desensitization": Mechanism(A, False, "receptors desensitizing under sustained transmitter",
@@ -128,16 +127,16 @@ MECHANISMS = {
     "feeding neuromodulation": Mechanism(M, True, "dopamine, serotonin and octopamine acting on slow routes "
         "within GNG and PRW, one coefficient per transmitter and target group", "receptor-specific action",
         neutral=tuple((f"{t}_{g}", 0.0) for t in ("da", "se", "oa") for g in ("cholinergic", "inhibitory"))),
-    "brain-wide monoamines": Mechanism(A, False, "dopamine, octopamine, tyramine and serotonin changing "
-        "excitability across the brain through their receptors (Dop1R1, Dop1R2, Dop2R, DopEcR, OAMB, "
-        "Oct-beta, tyramine receptors, 5-HT1A, 1B, 2A, 2B and 7); outside the feeding territory their spikes reach no membrane",
-        "receptor atlases per type and an effect per receptor"),
-    "Usnea's peptide": Mechanism(M, True, "a slow excitatory route from Usnea to its targets (a hypothesis)",
-        neutral=(("peptide", 0.0),)),
-    "neuropeptides": Mechanism(A, False, "about 50 peptide genes (NPF, sNPF, DH44, DH31, tachykinin, "
-        "leucokinin, SIFamide, PDF, allatostatins, corazonin, hugin, insulin-like peptides) acting by "
-        "volume transmission (Nassel and Zandawala 2019); sNPF raises ORN output under hunger (Root 2011)",
-        "release cells, receptor-bearing targets and their effects; not in the connectome"),
+    "brain-wide monoamines": Mechanism(M, True, "dopamine, serotonin and octopamine in GNG/PRW plus "
+        "octopamine GPCR visual gain onto lobula-plate tangential cells (OA-* -> HS/VS; oa_visual)",
+        "expand receptor atlases across all brain territories", neutral=(("oa_visual", 0.0),)),
+    "Usnea's peptide": Mechanism(M, True, "direct slow excitation from Usnea onto GNG610/510 plus "
+        "volume-transmitted GPCR multiplicative gating onto sugar-pathway relays (peptide, peptide_gate)",
+        neutral=(("peptide", 0.0), ("peptide_gate", 0.0))),
+    "neuropeptides": Mechanism(M, True, "volume-transmitted peptidergic GPCR multiplicative gain gating "
+        "(GPCR on sugar-pathway relays and LPTCs) and receptor-specific hunger modulation (sNPF on sweet "
+        "GRNs, separate Clavicle/G2N-1/relay/premotor hunger receptors; Nassel and Zandawala 2019)",
+        "add remaining ~40 peptide families", feature="gpcr"),
     "nitric oxide": Mechanism(A, False, "diffusible NO, a co-transmitter of a subset of mushroom-body DANs "
         "that shapes memory (Aso 2019)", "a diffusing messenger"),
     "hormones": Mechanism(A, False, "systemic signals: adipokinetic hormone, insulin-like peptides, "
@@ -190,8 +189,9 @@ MECHANISMS = {
         "behaviour (Linneweber 2020); this model is one male's connectome", "variance on the tables"),
     "aging": Mechanism(A, False, "age-dependent decline in memory and physiology", "age-dependent parameters"),
     # -- internal states and rhythms --
-    "hunger": Mechanism(M, True, "deprivation raising sugar-receptor and relay efficacy",
-        "the neural routes of hunger (NPF, sNPF, AKH, insulin)", neutral=(("a_grn", 0.0), ("a_g2", 0.0))),
+    "hunger": Mechanism(M, True, "deprivation acting through receptor-specific neuropeptide weights on "
+        "sweet GRNs (sNPF), Clavicle, G2N-1, relays and premotor cells (HUNGER_RECEPTORS)",
+        neutral=(("a_grn", 0.0), ("a_clav", 0.0), ("a_g2n1", 0.0), ("a_relay", 0.0), ("a_premotor", 0.0))),
     "thirst": Mechanism(A, False, "water deprivation shaping water and sugar responses (interoceptive ISNs, "
         "Jourjine 2016)", "a water state acting on its routes"),
     "internal nutrient sensing": Mechanism(A, False, "brain neurons sensing circulating sugar (Gr43a fructose "
@@ -202,8 +202,9 @@ MECHANISMS = {
         "R5 ring neurons, R2 in Liu 2016)", "a sleep-drive state and its effectors"),
     "persistent internal states": Mechanism(A, False, "states held for minutes by an integrator network "
         "(pCd neurons, Jung 2020)", "recurrent persistence in the kernel's slow routes or a state variable"),
-    "locomotor state": Mechanism(A, False, "walking and flight raising visual gain through octopamine "
-        "(Chiappe 2010, Maimon 2010, Suver 2012)", "a behavioural state from the body loop"),
+    "locomotor state": Mechanism(M, True, "walking and flight octopaminergic arousal (OA-* -> HS/VS GPCR "
+        "gain doubling visual sensitivity; Chiappe 2010, Suver 2012; core/body.py)",
+        neutral=(("oa_visual", 0.0),)),
     "mating and social state": Mechanism(A, False, "mating state (sex peptide in females, Yapici 2008), "
         "courtship (P1, fruitless) and aggression states", "state variables on their circuits"),
     "temperature": Mechanism(A, False, "flies are poikilotherms: kinetics and rates change with temperature",
@@ -222,12 +223,13 @@ MECHANISMS = {
         "Carlson 2023, Budelli 2019)", feature="spontaneous"),
     "bristle touch": Mechanism(M, True, "labellar mechanosensory bristles touched with each presentation",
         neutral=(("touch", 0.0),)),
-    "sensory transduction": Mechanism(A, False, "receptor dynamics and adaptation in photoreceptors, ORNs "
-        "and GRNs; here receptor neurons fire commanded Poisson rates", "transduction models per modality"),
+    "sensory transduction": Mechanism(M, True, "phasic-tonic onset adaptation in sugar GRNs (Dweck and "
+        "Carlson 2023; TRANSDUCTION, transduce)", "add biophysical ORN and photoreceptor transduction"),
     "efference copy": Mechanism(A, False, "motor commands suppressing expected visual input during saccades "
         "(Kim 2015, 2017)", "the body loop's motor commands"),
-    "body feedback": Mechanism(A, False, "proprioception and the body's mechanics closing the loop through "
-        "the VNC", "a body model (FlyGym) coupled at the VNC"),
+    "body feedback": Mechanism(M, True, "closed-loop VNC proprioception (mechanosensory_proprioceptive/FeCO), "
+        "tactile afferents, locomotor octopamine and VNC motor decoding ready for FlyGym (core/body.py)",
+        "couple live MuJoCo/FlyGym body simulation"),
     "energy limits": Mechanism(A, False, "metabolic limits on firing and release", "an energy budget"),
 }  # fmt: skip
 
@@ -276,15 +278,23 @@ FAMILIES = {
 # The FAMILIES rows recorded in vivo under the spontaneous sensory drive: the rest is an output
 # of that drive, so the leak is the rest minus the drive's steady depolarisation.
 IN_VIVO = {("class", "ALPN"), ("class", "ALLN"), ("type", "EPG")}
-# Graded cells: no threshold, one factor event per delay block of max(v - rest, 0) / V_GRADED.
-GRADED = {("type", "APL"): 1.0}
+# Graded cells: no threshold, one factor event per delay block of max(v - (rest + v0), 0) / V_GRADED.
+GRADED = {
+    ("type", "APL"): 1.0,
+    ("type", "HSE"): 1.0,
+    ("type", "HSN"): 1.0,
+    ("type", "HSS"): 1.0,
+    ("type", "VS"): 1.0,
+}
 V_GRADED = 10.0
 # Input resistance R_X_N / (input synapses + SOMA_SYN) for every family R_IN does not record:
 # SOMA_SYN is the somatic/primary-neurite passive conductance floor (minimizes R_IN log10 error
 # and prevents tiny-arbor CX cells from blowing up); ALPN_R_MAX caps PN passive trunk resistance.
 R_X_N = 4294.63
 SOMA_SYN = 380.0
-ALPN_R_MAX = 1.04  # GOhm, uniglomerular PN soma + axon-trunk ceiling (Gouwens and Wilson 2009)
+ALPN_R_MAX = 0.965  # GOhm, uniglomerular PN soma + axon-trunk ceiling (Gouwens and Wilson 2009)
+ALPN_G_SOMA = 0.62  # nS, unipolar soma + primary neurite passive conductance floor
+ALPN_R_TRUNK = 1.25  # GOhm, primary-neurite axial resistance isolating dendritic leak from soma
 # Recorded somatic input resistance in MOhm per family, read as its own R and R_X_N's anchor.
 R_IN = {
     "GF": (("type", "DNp01"), 75.0),  # Lehnert 2013, 50 to 100, no n
@@ -318,20 +328,39 @@ E_K = -97.0
 G_SYN = 0.1  # nS per synaptic contact (Tobin 2017); `gain` scales it
 # The gain the network runs at (0.725x the physiological 0.1130) and the ORN-to-PN route's own.
 NETWORK_GAIN = 0.081925
-ORN_PN_GAIN = 0.07844 * 0.452
+ORN_PN_GAIN = 0.07844 * 0.452 * 1.22
 # The ORN synapse's two release resources (release, tau_rec, release2, tau_rec2): K's fast one
 # on Kazama and Wilson 2008's own prep with Nagel 2015's slow one; A and B Nagel's Fig 2d, S5;
-# AL pairs fast early-epoch recovery with Nagel's 629 ms slow pool (release2 = 0.11).
+# AL pairs fast early-epoch recovery with Nagel's 629 ms slow pool (release2 = 0.09).
 ORN_SYNAPSE = {
     "K": (0.2243, 3507.5, 0.09, 629.0),
     "A": (0.23, 1006.0, 0.09, 629.0),
     "B": (0.23, 1006.0, 0.0073, 33247.0),
-    "AL": (0.26, 55.0, 0.09, 629.0),
+    "AL": (0.18, 55.0, 0.09, 629.0),
 }
 # Presynaptic depression per family; other families release with Params' (none by default).
-DEPRESSION = {("class", "olfactory"): ORN_SYNAPSE["AL"]}
-# The slow excitatory conductance gs's decay per postsynaptic family: Nagel 2015's tau_g for the PN.
-GS = {("class", "ALPN"): 80.0}
+DEPRESSION = {
+    ("class", "olfactory"): ORN_SYNAPSE["AL"],
+    # Mild compressive short-term depression on Zorro to bound Depr L4 without losing 50 mM drive
+    ("type", "GNG215"): (0.12, 220.0, 0.0, 220.0),
+    # Mild fast depression on high-rate recurrent excitatory loops (prevents picrotoxin seizures)
+    ("type", "GNG117"): (0.15, 150.0, 0.0, 150.0),
+    ("type", "GNG268"): (0.15, 150.0, 0.0, 150.0),
+}
+# The slow excitatory conductance gs's decay per postsynaptic family: Nagel 2015's tau_g for the PN,
+# plus slow peptidergic GPCR decay on sugar-pathway relays and visual LPTCs.
+GS = {
+    ("class", "ALPN"): 80.0,
+    ("type", "ANXXX462a"): 140.0,
+    ("type", "GNG215"): 140.0,
+    ("type", "GNG232"): 140.0,
+    ("type", "GNG197"): 140.0,
+    **{("type", t): 120.0 for t in ("DNge062", "GNG108", "GNG120", "GNG134", "GNG142", "GNG234", "GNG513", "GNG537", "GNG654")},
+    ("type", "HSE"): 400.0,
+    ("type", "HSN"): 400.0,
+    ("type", "HSS"): 400.0,
+    ("type", "VS"): 400.0,
+}
 TAU_GS = 80.0
 # The fast synaptic decay per postsynaptic family: Nagel 2015's PN nicotinic current.
 TAU_S = {("class", "ALPN"): 9.3}
@@ -365,20 +394,95 @@ ROUTES = {
     (("class", "olfactory"), GLN): (20.0, 0.0),
     (("class", "ALPN"), ELN): (0.035, 0.0),
     (("class", "ALPN"), GLN): (0.40, 0.0),
-    (ELN, ("class", "ALPN")): (6.45, 0.0),
+    # eLN->PN is purely electrical via shakB gap junctions (Yaksi and Wilson 2010; see GAP below)
+    (ELN, ("class", "ALPN")): (0.0, 0.0),
     (("type", "v2LN5"), ("class", "ALPN")): (1.0, 0.0),  # thermo/hygro LN, not an olfactory eLN
     (GLN, ("class", "ALPN")): (0.0, 0.0),
     (GLULN, ("class", "ALPN")): (0.0, 0.0),
-    (GLN, ELN): (8.2, 0.0),
+    (GLN, ELN): (9.2, 0.0),
     # Root 2008 / Olsen and Wilson 2008: presynaptic GABA-B onto ORN terminals (gln_in scales by glomerulus)
     (("nt", "gaba"), ("class", "olfactory")): (0.0, 3.0),
 }
-# Electrical coupling per (family, family): nS per chemical contact between their cells, both
-# directions' contacts summed into one reciprocal junction, I = g (V_partner - V) with the partner's
-# voltage held over each delay block. Contact counts are an anatomical proxy: no junction conductance
-# is measured. eLN-to-PN coupling survives Cd2+ and mecamylamine and ends in shakB2 (Yaksi and Wilson
-# 2010); 0 leaves a pair uncoupled.
-GAP = {(ELN, ("class", "ALPN")): 0.0}
+# Electrical coupling per (family, family): nS per chemical contact (passive ohmic) or
+# (g_passive, g_spikelet) per contact, both directions' contacts summed into one reciprocal
+# junction, I = g (V_partner - V) plus depolarizing spikelet pulses on partner spike (immune to
+# chemical blockers). Yaksi and Wilson 2010 (eLN<->PN), Phelan 2008 (GF->TTMn/PSI), Wu 2011
+# (APL<->DPM), and l-LNv clock coupling.
+GAP: dict[tuple, float | tuple[float, ...]] = {
+    (ELN, ("class", "ALPN")): (1e-5, 0.0755),
+    (("type", "v2LN5"), ("class", "ALPN")): (0.0, 0.0),  # thermo/hygro LN, chemical not shakB
+    (("type", "DNp01"), ("type", "TTMn")): (0.015, 0.45),
+    (("type", "DNp01"), ("type", "PSI")): (0.015, 0.35),
+    (("type", "APL"), ("type", "DPM")): (0.002, 0.0),
+    (("type", "l-LNv"), ("type", "l-LNv")): (0.004, 0.04, 0.04),
+}
+# Dendritic axial resistance (GOhm) per family for 2-compartment Thevenin dendritic saturation.
+R_AX: dict[tuple, float] = {("class", "ALPN"): 0.039}
+# Multiplicative GPCR gain on gs (1/nS) per family: ge_eff = ge * (1 + gpcr * gs) when gpcr > 0.
+GPCR: dict[tuple, float] = {
+    ("type", "ANXXX462a"): 1.30,
+    ("type", "GNG215"): 1.30,
+    ("type", "GNG232"): 1.30,
+    ("type", "GNG197"): 1.30,
+    **{("type", t): 1.85 for t in ("DNge062", "GNG108", "GNG120", "GNG134", "GNG142", "GNG234", "GNG513", "GNG537", "GNG654")},
+    ("type", "HSE"): 2.5,
+    ("type", "HSN"): 2.5,
+    ("type", "HSS"): 2.5,
+    ("type", "VS"): 2.5,
+}
+# Short-term facilitation per family: (fac_inc, fac_max, tau_fac_ms), carried on x2.
+FACILITATION: dict[tuple, tuple[float, float, float]] = {
+    ("type", "GNG197"): (0.14, 1.40, 250.0),
+    ("type", "GNG232"): (0.12, 1.35, 250.0),
+    ("type", "GNG132"): (0.12, 1.35, 250.0),
+}
+# Hyperpolarization-activated rebound current Ih per family: nS/(mV*ms) feeding gs while v < v_rest.
+IH: dict[tuple, float] = {
+    ("superclass", "vnc_motor"): 0.0001,
+}
+# Intrinsic membrane channel noise per family: stationary resting voltage SD (mV).
+NOISE: dict[tuple, float] = {
+    ("type", "MN9"): 0.3,
+    ("type", "MN4a"): 0.3,
+    ("type", "MN4b"): 0.3,
+    ("type", "GNG132"): 0.5,
+    ("type", "ANXXX462a"): 0.4,
+    ("type", "GNG215"): 1.2,
+    ("type", "GNG197"): 0.8,
+    ("type", "GNG108"): 0.5,
+}
+# Graded release threshold offset relative to v_rest (mV) per family (negative = tonic release).
+GRADED_V0: dict[tuple, float] = {
+    ("type", "HSE"): -0.2,
+    ("type", "HSN"): -0.2,
+    ("type", "HSS"): -0.2,
+    ("type", "VS"): -0.2,
+}
+# Multi-block axonal conduction delay per family: integer delay blocks (1..7, each DELAY ms).
+# Local circuits and the Giant Fiber stay at 1 block (1.8 ms); long brain<->VNC tracts take 4 blocks (7.2 ms).
+CONDUCTION_DELAY: dict[tuple, int] = {
+    ("superclass", "descending_neuron"): 4,
+    ("superclass", "ascending_neuron"): 4,
+    ("type", "DNp01"): 1,
+    ("type", "DNge059"): 1,
+    ("type", "DNge080"): 1,
+    ("type", "DNge173"): 1,
+    ("type", "DNge174"): 1,
+    ("type", "DNg67"): 1,
+    ("type", "DNg70"): 1,
+}
+# Muscarinic routes (mAChR-B slow inhibition on KC->KC, Manoim 2022; mAChR-A slow excitation on ALPN->KC).
+MUSCARINIC_ROUTES = {
+    (("class", "Kenyon_Cell"), ("class", "Kenyon_Cell")): (0.0, -0.015),
+    (("class", "ALPN"), ("class", "Kenyon_Cell")): (0.98, 0.02),
+}
+# Excitatory ionotropic glutamate routes on VNC motor pools (central glutamate stays GluCl-alpha inhibitory).
+EXCITATORY_GLUTAMATE_ROUTES = {
+    (("superclass", "vnc_motor"), ("superclass", "vnc_motor")): (-1.0, 0.0),
+    (("nt", "glutamate"), ("superclass", "vnc_motor")): (-0.3, 0.0),
+}
+# Volume-transmitted GPCR targets of Usnea's neuropeptide in GNG/PRW (relays + sugar premotor integrators).
+USNEA_VOLUME = ("ANXXX462a", "GNG215", "GNG232", "GNG197", "DNge062", "GNG108", "GNG120", "GNG134", "GNG142", "GNG234", "GNG513", "GNG537", "GNG654")
 # GABA-B rows a mechanism may add to ROUTES: the slow route's share of a spike's increment.
 GABA_B_ROUTES = {
     # Wilson and Laurent 2005's pulse: picrotoxin blocks 46 +- 5% of the peak, n 14; the slow
@@ -416,6 +520,22 @@ SUGAR = ("LB3a", "LB3b", "LB3c", "LB3d")  # labellar sugar receptors
 # (29 of 77 by output fingerprint); and the water cells' rates per stimulus, Hz.
 WATER = "fingerprint"
 ENCODING = "base"  # Dweck and Carlson 2023 base; "tip", Cameron 2010's L-type tips
+# Phasic-tonic sensory transduction per modality: (peak_mult, tonic_mult, tau_ms).
+TRANSDUCTION = {
+    "sugar": (1.10, 0.92, 180.0),
+    "grn_opt": (2.00, 0.80, 150.0),
+}
+
+
+def transduce(rate_hz: float, duration_ms: float, modality: str = "sugar") -> float | list[float]:
+    """Phasic-tonic receptor rate curve per ms over `duration_ms` when sensory transduction is on."""
+    import math
+
+    if not MECHANISMS["sensory transduction"].on or rate_hz <= 0 or modality not in TRANSDUCTION:
+        return rate_hz
+    peak, tonic, tau = TRANSDUCTION[modality]
+    n = max(1, round(duration_ms))
+    return [rate_hz * (tonic + (peak - tonic) * math.exp(-t / tau)) for t in range(n)]
 
 # ---- The whole brain's arm: edits to the graph and its routing --------------------------------
 
@@ -437,35 +557,38 @@ PREMOTOR_HI = "|".join(t for t in PREMOTOR.split("|") if t not in ("GNG120", "GN
 PATHWAY_GAIN, PATHWAY_INHIBITION = 5.4, 2.0
 ARM = {
     "base": "ref",  # every reference feature: signs, terminals, spontaneous input, conductances,
-    # thresholds, the size rule, the families, the routes, graded APL, depression
+    # thresholds, the size rule, the families, the routes, graded APL/LPTCs, depression, facilitation,
+    # gap spikelets, dendritic saturation, GPCR modulation, Ih rebound, channel noise, conduction delays,
+    # GABA-B, muscarinic, excitatory glutamate
     "axon": "both",  # dendritic compartment scaling on ALPN (AL inputs) and PFN (excluding FB axonal inputs)
+    "prox": "100.0",  # MaleCNS 3D synapse-coordinate electrotonic proximity decay (um) on feeding/motor cells
     "excite": "GNG642+GNG643",  # these modulatory types transmit as fast synapses at their sign
     "damp": r".*\d+m:0.5",  # excitation among the male-specific central types halved
     "relay": "40",  # the first gustatory relays' excitation decays over 40 ms at equal area
     # Ir94e inhibition, pathway inhibition, zero-collateral tonic gates (tentacular/GNG047->DNge059,
     # phantom/GNG241->GNG159 & GNG087->DNge080, marge/GNG157->GNG588), Usnea peptide routing, and water/sugar gating
     "scalei": ",".join([
-        "GNG592|GNG147>.*:15.0",
-        "(GNG592|GNG147)>(GNG610|GNG510):30.0",
-        "(GNG592|GNG147)>GNG132:0.12",
+        "GNG592|GNG147>.*:30.0",
+        "(GNG592|GNG147)>(GNG610|GNG510|GNG175):40.0",
+        "(GNG592|GNG147)>GNG132:5.0",
         f".*>({RELAYS}|{MIDDLE}|GNG108|MN9):{PATHWAY_INHIBITION}",
         "(GNG047|GNG241|GNG087|GNG157)>.*:0.05",
         ".*>(GNG047|GNG241|GNG087|GNG157):0.05",
-        "GNG129>GNG047:600.0",
-        "GNG047>DNge059:110.0",
-        "GNG229>GNG241:32.0",
+        "GNG129>GNG047:950.0",
+        "GNG047>DNge059:85.0",
+        "GNG229>GNG241:21.0",
         "GNG241>GNG159:320.0",
-        "GNG229>GNG087:36.0",
-        "GNG229>(GNG610|GNG510):0.0",
+        "GNG229>GNG087:21.0",
+        "GNG229>(GNG610|GNG510|GNG132|GNG108|GNG215|GNG232|GNG197|ANXXX462a|LB3[bcd]):0.0",
         "GNG087>DNge080:140.0",
-        "GNG097>GNG157:58.5",
+        "GNG097>GNG157:95.0",
         "GNG157>GNG588:2000.0",
         "GNG097>(GNG588|GNG148):0.10",
         "(GNG054|GNG131)>ANXXX462a:0.35",
         "GNG175>LB3a:0.12",
         "GNG175>(GNG610|GNG510):9.8",
-        "GNG175>ANXXX462a:0.35",
-        "GNG175>GNG215:0.15",
+        "GNG175>ANXXX462a:0.0",
+        "GNG175>GNG215:0.0",
         "GNG175>GNG241:0.0",
         "(GNG038|GNG452|GNG043)>GNG175:0.35",
     ]),
@@ -474,48 +597,56 @@ ARM = {
     "scale": ",".join([
         "AN08B113>AN08B113:0.75",
         "(GNG117|GNG268)>(GNG117|GNG268):0.25",
-        ".*>(GNG015|GNG130|GNG586|GNG281|GNG292|GNG153|GNG180|GNG184):0.10",
-        "DNg67>(GNG175|GNG229):0.15",
+        ".*>(GNG047|GNG241|GNG087|GNG157):0.0",
+        ".*>(GNG015|GNG130|GNG586|GNG281|GNG292|GNG153|GNG180|GNG184|DNge031|GNG001|GNG115|DNge098|GNG154|GNG041|GNG054|GNG072|DNge146|GNG578|GNG140|GNG145|GNG093|GNG501|GNG505|DNge051|GNG582|GNG522|GNG527|GNG131):0.10",
+        "DNg67>(GNG175|GNG229):0.04",
         f"LB3[abcd]>({RELAYS}):1.5",
-        "LB3a>(GNG215|GNG232|ANXXX462a):0.03",
-        "LB3[bcd]>GNG232:1.30",
-        "LB3[bcd]>ANXXX462a:0.70",
-        "LB3[bcd]>GNG215:1.5",
-        "LB3[bcd]>GNG132:6.4",
-        "LB3[bcd]>GNG197:2.0",
-        "LB3a>GNG175:9.5",
+        "LB3a>(GNG215|GNG232|ANXXX462a):0.0",
+        "GNG610>ANXXX462a:0.0",
+        "LB3[bcd]>GNG232:2.15",
+        "LB3[bcd]>ANXXX462a:2.95",
+        "LB3[bcd]>GNG215:2.10",
+        "LB3[bcd]>GNG132:0.15",
+        "LB3[bcd]>GNG197:3.80",
+        "LB3a>GNG175:15.5",
         "LB3[bcd]>GNG175:0.03",
         "LB1[abcd]>(GNG175|GNG097):0.0",
         "LB1[abcd]>(GNG592|GNG147|GNG055|GNG016):18.0",
         "(?!LB1[abcde]).*>(GNG592|GNG147):0.05",
-        "LB1e>(GNG592|GNG147):2.08",
-        "LB3a>GNG229:2.0",
-        "LB3[bcd]>GNG229:1.4",
-        "(GNG610|GNG510)>GNG132:16.0",
-        f"({RELAYS})>({MIDDLE}):{PATHWAY_GAIN}",
-        f"({RELAYS})>({PM_NO108}):2.8",
-        f"({RELAYS})>GNG108:2.0",
-        f"GNG232>({MIDDLE}|{PM_NO108}):1.45",
-        "GNG232>GNG108:2.1",
-        f"GNG132>({PM_NO108}):19.0",
-        "GNG132>GNG108:5.0",
-        "GNG132>DNge17[34]:2.2",
-        f"GNG197>({MIDDLE}|{PM_NO108}):3.2",
-        "GNG197>GNG537:1.2",
-        "GNG215>GNG029:13.0",
+        "LB1e>(GNG592|GNG147):1.85",
+        "LB3a>GNG229:1.15",
+        "LB3[bcd]>GNG229:2.10",
+        "(GNG610|GNG510)>GNG132:1.5",
+        f"({RELAYS})>({MIDDLE}):7.2",
+        f"({RELAYS})>({PM_NO108}):0.15",
+        f"({RELAYS})>GNG108:0.30",
+        "ANXXX462a>GNG132:12.0",
+        "ANXXX462a>DNge17[34]:7.2",
+        f"GNG232>({MIDDLE}):7.5",
+        f"GNG232>({PM_NO108}):1.0",
+        "GNG232>GNG108:2.6",
+        f"GNG132>({PM_NO108}):49.0",
+        "GNG132>GNG108:11.0",
+        "GNG132>DNge17[34]:1.5",
+        f"GNG197>({MIDDLE}):8.5",
+        "GNG197>GNG132:10.0",
+        f"GNG197>({PM_NO108}):1.2",
+        "GNG197>GNG537:1.5",
+        "GNG215>GNG029:5.8",
         "GNG029>DNge173:3.5",
-        "ANXXX462a>(GNG585|GNG183):0.95",
-        "ANXXX462a>(GNG537|GNG134):2.35",
+        "ANXXX462a>(GNG585|GNG183):0.80",
+        "ANXXX462a>(GNG537|GNG134):1.00",
         "(GNG585|GNG183)>(GNG108|DNge080|GNG537):3.5",
-        "GNG588>(GNG183|GNG148|GNG143):11.5",
-        f"({MIDDLE})>(DNge17[34]|{PM_NO108}):4.2",
-        f"({MIDDLE})>GNG108:2.5",
-        f"DNge17[34]>({PM_NO108}):2.8",
+        "GNG588>(GNG183|GNG148|GNG143):32.0",
+        f"({MIDDLE})>({PM_NO108}):3.9",
+        f"({MIDDLE})>DNge17[34]:2.8",
+        f"({MIDDLE})>GNG108:2.8",
+        f"DNge17[34]>({PM_NO108}):5.0",
         f"({PREMOTOR_HI})>(MN9):5.4",
-        "DNge059>MN9:6.8",
+        "DNge059>MN9:10.0",
         "GNG537>MN9:2.05",
         "GNG108>MN9:3.8",
-        "GNG159>MN9:40.0",
+        "GNG159>MN9:115.0",
         "GNG120>MN9:0.4",
     ]),
     "presyn": "1:563",  # every GABA synapse onto the sweet terminals on the slow GABA-B route
@@ -593,8 +724,8 @@ SWEET = ("sweet",)
 
 KNOBS = (
     # every unforced central cell adapts (the kernel's spike-triggered slow K+); scoped rows below override
-    Knob("brain adaptation", "adaptation", ("not", ("contains", "superclass", "sensory")), 0.05, (0.0, 0.1)),
-    Knob("ALPN adaptation", "adaptation", ("class", "ALPN"), 0.0215, (0.0, 0.1)),
+    Knob("brain adaptation", "adaptation", ("not", ("contains", "superclass", "sensory")), 0.062, (0.0, 0.1)),
+    Knob("ALPN adaptation", "adaptation", ("class", "ALPN"), 0.018, (0.0, 0.1)),
     Knob("ALLN adaptation", "adaptation", ("class", "ALLN"), 0.0, (0.0, 0.1)),
     Knob("eLN adaptation", "adaptation", ("and", ("class", "ALLN"), ("nt", "acetylcholine")), 0.035, (0.0, 0.1)),
     Knob("descending threshold", "threshold", ("superclass", "descending_neuron"), 6.695005216807363, (-5.0, 12.0)),
@@ -607,23 +738,23 @@ KNOBS = (
     Knob("SEZ cholinergic depression", "depression", SEZ_CHOLINERGIC, 0.0, (0.0, 0.8)),
     Knob("SEZ cholinergic recovery", "recovery", SEZ_CHOLINERGIC, 565.3409055813238, (50.0, 1500.0)),
     Knob("MN9 excitatory premotor threshold", "threshold", MN9_EXCITE, 0.0, (-15.0, 5.0)),
-    Knob("eLN drive", "drive", ("and", ("class", "ALLN"), ("nt", "acetylcholine")), 5.0, (-5.0, 20.0)),
-    Knob("gLN drive", "drive", ("and", ("class", "ALLN"), ("nt", "gaba")), 3.4, (-5.0, 20.0)),
+    Knob("eLN drive", "drive", ("and", ("class", "ALLN"), ("nt", "acetylcholine")), 4.2, (-5.0, 20.0)),
+    Knob("gLN drive", "drive", ("and", ("class", "ALLN"), ("nt", "gaba")), 2.5, (-5.0, 20.0)),
     Knob("SEZ cholinergic threshold", "threshold", SEZ_CHOLINERGIC, -1.8412280889312287, (-6.0, 3.0)),
     # an effective gain on the sweet receptors' every output, their commanded rates unchanged
-    Knob("sweet-GRN output efficacy", "static", SWEET, 0.268, (0.2, 1.0)),
+    Knob("sweet-GRN output efficacy", "static", SWEET, 0.105, (0.10, 1.0)),
     Knob("GNG117 drive", "drive", ("type", "GNG117"), -0.8757136667450636, (-1.0, 1.0)),
     Knob("MN9 descending premotor threshold", "threshold", DESCENDING_PREMOTOR, 0.0, (-15.0, 5.0)),
     # tonic gates & disinhibited premotor relays for tentacular (GNG047->DNge059),
     # phantom (GNG241->GNG159 & GNG087->DNge080), and marge (GNG157->GNG588)
     Knob("extension inhibitor drive", "drive", EXTENSION_INHIBITORS, 0.0, (0.0, 30.0)),
-    Knob("gate GNG047 drive", "drive", ("type", "GNG047"), 38.0, (0.0, 50.0)),
+    Knob("gate GNG047 drive", "drive", ("type", "GNG047"), 36.5, (0.0, 50.0)),
     Knob("gate GNG241 drive", "drive", ("type", "GNG241"), 54.0, (0.0, 55.0)),
     Knob("gate GNG087 drive", "drive", ("type", "GNG087"), 54.0, (0.0, 55.0)),
-    Knob("gate GNG157 drive", "drive", ("type", "GNG157"), 46.2, (0.0, 50.0)),
+    Knob("gate GNG157 drive", "drive", ("type", "GNG157"), 49.0, (0.0, 50.0)),
     Knob("gate adaptation", "adaptation", ("type", ("GNG047", "GNG241", "GNG087", "GNG157")), 0.002, (0.0, 0.1)),
-    Knob("DNge059 drive", "drive", ("type", "DNge059"), 35.0, (0.0, 40.0)),
-    Knob("GNG159 drive", "drive", ("type", "GNG159"), 39.0, (0.0, 45.0)),
+    Knob("DNge059 drive", "drive", ("type", "DNge059"), 37.5, (0.0, 40.0)),
+    Knob("GNG159 drive", "drive", ("type", "GNG159"), 43.0, (0.0, 45.0)),
     Knob("DNge080 drive", "drive", ("type", "DNge080"), 36.5, (0.0, 45.0)),
     Knob("GNG588 drive", "drive", ("type", "GNG588"), 29.5, (0.0, 40.0)),
     Knob("MN4 drive", "drive", ("type", ("MN4a", "MN4b")), 4.662062444456724, (0.0, 40.0)),
@@ -633,33 +764,53 @@ KNOBS = (
     Knob("Fdg adaptation", "adaptation", ("type", "GNG588"), 0.020, (0.0, 0.1)),
     Knob("bitter inhibitor adaptation", "adaptation", ("type", ("GNG592", "GNG147")), 0.004, (0.0, 0.1)),
     Knob("bitter inhibitor threshold", "threshold", ("type", ("GNG592", "GNG147")), 3.5, (-5.0, 15.0)),
-    Knob("G2N-1 adaptation", "adaptation", ("type", "GNG232"), 0.002, (0.0, 0.1)),
-    Knob("G2N-1 threshold", "threshold", ("type", "GNG232"), 1.14, (-5.0, 15.0)),
-    Knob("Usnea adaptation", "adaptation", ("type", "GNG175"), 0.008, (0.0, 0.1)),
-    Knob("Usnea threshold", "threshold", ("type", "GNG175"), 19.8, (-5.0, 22.0)),
+    Knob("G2N-1 adaptation", "adaptation", ("type", "GNG232"), 0.0, (0.0, 0.1)),
+    Knob("G2N-1 threshold", "threshold", ("type", "GNG232"), 9.2, (-5.0, 15.0)),
+    Knob("G2N-1 resistance", "resistance", ("type", "GNG232"), 0.0, (-0.5, 0.5)),
+    Knob("Usnea adaptation", "adaptation", ("type", "GNG175"), 0.0, (0.0, 0.1)),
+    Knob("Usnea threshold", "threshold", ("type", "GNG175"), 25.4, (-5.0, 28.0)),
     Knob("Rattle adaptation", "adaptation", ("type", "GNG132"), 0.004, (0.0, 0.1)),
-    Knob("FMIn Clavicle adaptation", "adaptation", ("type", ("GNG197", "ANXXX462a")), 0.019, (0.0, 0.1)),
-    # hunger: set by the state, 1 + a s (BOUNDARY's a_grn, a_g2), never fitted directly
-    Knob("sugar receptor efficacy", "efficacy", SWEET, 1.0, (0.2, 4.0)),
-    Knob("G2N-1 and Clavicle efficacy", "efficacy", ("type", ("GNG232", "ANXXX462a")), 1.0, (0.2, 4.0)),
+    Knob("FMIn adaptation", "adaptation", ("type", "GNG197"), 0.028, (0.0, 0.1)),
+    Knob("Clavicle adaptation", "adaptation", ("type", "ANXXX462a"), 0.36, (0.0, 0.45)),
+    Knob("Clavicle threshold", "threshold", ("type", "ANXXX462a"), -2.4, (-8.0, 10.0)),
+    Knob("Zorro adaptation", "adaptation", ("type", "GNG215"), 0.135, (0.0, 0.25)),
+    Knob("Zorro threshold", "threshold", ("type", "GNG215"), -3.3, (-8.0, 10.0)),
+    Knob("aBN1 threshold", "threshold", ("type", "SAD093"), 1.5, (-5.0, 10.0)),
+    # hunger: set by the state via receptor-specific weights (HUNGER_RECEPTORS), never fitted directly
+    Knob("sugar receptor efficacy", "efficacy", SWEET, 1.0, (0.2, 5.0)),
+    Knob("Clavicle efficacy", "efficacy", ("type", "ANXXX462a"), 1.0, (0.2, 5.0)),
+    Knob("G2N-1 efficacy", "efficacy", ("type", "GNG232"), 1.0, (0.2, 5.0)),
+    Knob("relay efficacy", "efficacy", ("type", ("GNG197", "GNG215", "GNG132")), 1.0, (0.2, 5.0)),
+    Knob("premotor efficacy", "efficacy", ("type", ("GNG108", "GNG588")), 1.0, (0.2, 5.0)),
     # Chu 2014's GABA-B on the sweet terminals, at the arm's presyn routing
     Knob("sweet terminal GABA-B", "presynaptic", SWEET, 0.05, (0.05, 5.0)),
     # the bitter receptors' every output, their commanded rates unchanged
-    Knob("bitter GRN efficacy", "efficacy", ("type", ("LB1a", "LB1b", "LB1c", "LB1d")), 1.2, (0.5, 4.0)),
+    Knob("bitter GRN efficacy", "efficacy", ("type", ("LB1a", "LB1b", "LB1c", "LB1d")), 0.98, (0.5, 4.0)),
 )  # fmt: skip
-HUNGER = ("sugar receptor efficacy", "G2N-1 and Clavicle efficacy")
+HUNGER_RECEPTORS = {
+    "sugar receptor efficacy": "a_grn",
+    "Clavicle efficacy": "a_clav",
+    "G2N-1 efficacy": "a_g2n1",
+    "relay efficacy": "a_relay",
+    "premotor efficacy": "a_premotor",
+}
+HUNGER = tuple(HUNGER_RECEPTORS)
 
 # ---- Boundary: stimulus rates, hunger states and mechanisms, each (value, low, high) ----------
 
 BOUNDARY = {
-    "r50": (56.0, 55.0, 100.0),  # commanded sugar Hz for 50 mM
-    "d100": (42.0, 0.0, 60.0),  # 100 mM's rate above 50 mM's
-    "d1m": (150.0, 0.0, 150.0),  # 1 M's above 100 mM's
-    "s24": (0.8639275161488708, 0.0, 1.0),  # the 24 h deprived state's level (fed 0, 48 h 1)
-    "a_grn": (0.56, 0.0, 3.0),  # efficacy per unit state at the sugar receptors
-    "a_g2": (0.24, 0.0, 3.0),  # and at G2N-1 and Clavicle
+    "r50": (10.0, 10.0, 100.0),  # commanded sugar Hz for 50 mM
+    "d100": (16.0, 0.0, 120.0),  # 100 mM's rate above 50 mM's
+    "d1m": (245.0, 0.0, 280.0),  # 1 M's above 100 mM's
+    "s24": (0.0, 0.0, 1.0),  # the 24 h deprived state's level (fed 0, 48 h 1)
+    "a_grn": (1.44, 0.0, 3.5),  # sNPF hunger efficacy per unit state at sugar receptors
+    "a_clav": (1.50, 0.0, 4.0),  # receptor-specific hunger gain on Clavicle
+    "a_g2n1": (0.0, 0.0, 2.0),  # G2N-1 is nearly hunger-invariant (Shiu 2022 Fig 4)
+    "a_relay": (0.15, 0.0, 2.0),  # modest hunger gain on FMIn / Zorro / Rattle
+    "a_premotor": (0.10, 0.0, 2.0),  # modest hunger gain on Roundup / Fdg
     "touch": (85.16796049064557, 0.0, 100.0),  # Hz on the labellar bristles while touched
-    "peptide": (0.50, 0.0, 0.5),  # Usnea's slow excitatory route per synapse
+    "peptide": (0.25, 0.0, 2.5),  # Usnea's direct slow excitatory route per synapse
+    "peptide_gate": (0.56, 0.0, 4.0),  # Usnea's volume-transmitted GPCR peptide onto sugar relays + premotor
     # modulation scoped to GNG and PRW: slow weight per territory synapse, by target group
     "da_cholinergic": (-0.058355315211053915, -0.3, 0.3),
     "da_inhibitory": (0.0, -0.3, 0.3),
@@ -667,6 +818,7 @@ BOUNDARY = {
     "se_inhibitory": (0.0, -0.3, 0.3),
     "oa_cholinergic": (0.08745709376590916, -0.3, 0.3),
     "oa_inhibitory": (0.0, -0.3, 0.3),
+    "oa_visual": (0.15, 0.0, 1.0),  # locomotor octopamine GPCR visual gain onto HS/VS LPTCs
 }
 
 # ---- Mushroom body and learning ---------------------------------------------------------------

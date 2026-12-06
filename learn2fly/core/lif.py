@@ -30,9 +30,10 @@ set_num_threads(max(1, config.NUMBA_NUM_THREADS - 2))
 # The model's tables live in learn2fly/model.py; lif reads them under the same names.
 from learn2fly import model as _model  # noqa: E402
 from learn2fly.model import (  # noqa: E402, F401 - re-exported: the kernels and experiments read lif.X
-    _KC, ALPN_R_MAX, BASELINE_MS, DEPRESSION, E_E, E_I, E_I_FAMILY, E_K, ELN, FAMILIES, G_SYN,
-    GABA_B, GABA_B_ROUTES, GAP, GRADED, GS, IN_VIVO, JUNCTION_MV, NETWORK_GAIN, ORN_PN_GAIN,
-    ORN_SLOW_CHARGE, ORN_SYNAPSE, PRE_HALF, PRESYNAPTIC, R_IN, R_X_N, ROUTES, SOMA_SYN,
+    _KC, ALPN_G_SOMA, ALPN_R_MAX, ALPN_R_TRUNK, BASELINE_MS, CONDUCTION_DELAY, DEPRESSION, E_E,
+    E_I, E_I_FAMILY, E_K, ELN, FACILITATION, FAMILIES, G_SYN, GABA_B, GABA_B_ROUTES, GAP, GPCR,
+    GRADED, GRADED_V0, GS, IH, IN_VIVO, JUNCTION_MV, NETWORK_GAIN, NOISE, ORN_PN_GAIN,
+    ORN_SLOW_CHARGE, ORN_SYNAPSE, PRE_HALF, PRESYNAPTIC, R_AX, R_IN, R_X_N, ROUTES, SOMA_SYN,
     SPONTANEOUS, TAU_GB, TAU_GS, TAU_I, TAU_S, THRESHOLD_ABOVE_REST, V_GRADED,
 )
 
@@ -312,7 +313,11 @@ def resistance(c: Connectome) -> np.ndarray:
     rule = np.isnan(out)
     out[rule] = R_X_N / (np.maximum(c.in_synapses[rule], 1.0) + SOMA_SYN)
     alpn = family(c, ("class", "ALPN")) & rule
-    out[alpn] = np.minimum(out[alpn], ALPN_R_MAX)
+    if ("class", "ALPN") in R_AX and R_AX[("class", "ALPN")] > 0:
+        gd = np.maximum(c.in_synapses[alpn], 1.0) / R_X_N
+        out[alpn] = np.minimum(1.0 / (ALPN_G_SOMA + gd / (1.0 + ALPN_R_TRUNK * gd)), ALPN_R_MAX)
+    else:
+        out[alpn] = np.minimum(out[alpn], ALPN_R_MAX)
     return out
 
 
@@ -356,7 +361,11 @@ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
     gb = np.bincount(post, np.maximum(-slow, 0) * per_ms2, c.n) * by_family(c, GABA_B, TAU_GB)
     rest = by_family(c, {k: row[0] for k, row in FAMILIES.items() if row[0] is not None}, np.nan)
     e_i = by_family(c, E_I_FAMILY, E_I)
-    dv = resistance(c) * ((ge + gs) * (E_E - rest) + gi * (e_i - rest) + gb * (E_K - rest))
+    gpcr = by_family(c, GPCR, 0.0)
+    ge_eff = np.where(gpcr > 0.0, ge * (1.0 + gpcr * gs), ge + gs)
+    r_ax = by_family(c, R_AX, 0.0)
+    inv_d = np.where(r_ax > 0.0, 1.0 / (1.0 + r_ax * (ge_eff + gi + gb)), 1.0)
+    dv = resistance(c) * inv_d * (ge_eff * (E_E - rest) + gi * (e_i - rest) + gb * (E_K - rest))
     return np.where(family_mask(c, IN_VIVO), dv, 0.0)
 
 
@@ -379,7 +388,7 @@ def reference_leak(c: Connectome, p: Params) -> np.ndarray:
     ref = c.reference
     tables = (FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN, ROUTES, GS,
               GABA_B, TAU_S, TAU_I, E_E, E_I, E_I_FAMILY, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB,
-              SPECIFICITY)  # fmt: skip
+              SPECIFICITY, R_AX, GPCR)  # fmt: skip
     key = repr(tables)
     if id(ref) not in _leaks:
         weakref.finalize(ref, _leaks.pop, id(ref), None)
@@ -438,10 +447,22 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         rest = np.where(np.isfinite(held), held, rest)
     x0, x20 = steady_release(c, p)
     tau_s, tau_i = fast_decays(c, p)
+    am = np.exp(-p.dt / tau_m)
+    ad2 = np.exp(-p.dt / tau_rec2)
+    fac = by_family(c, {k: v[0] for k, v in FACILITATION.items()}, 0.0)
+    fac_max = by_family(c, {k: v[1] for k, v in FACILITATION.items()}, 1.0)
+    tau_fac = by_family(c, {k: v[2] for k, v in FACILITATION.items()}, p.tau_rec)
+    has_fac = fac > 0
+    if has_fac.any():
+        hz = spontaneous(c) / 1000
+        ad2 = np.where(has_fac, np.exp(-p.dt / tau_fac), ad2)
+        x20 = np.where(has_fac, (1.0 + fac * hz * tau_fac * fac_max) / (1.0 + fac * hz * tau_fac), x20)
+    sigma_v = by_family(c, NOISE, 0.0)
+    noise_amp = np.where(sigma_v > 0, sigma_v * np.sqrt(3.0 * (1.0 + am) / np.maximum(1.0 - am, 1e-12)), 0.0)
     return {
         "r": resistance(c),
         "v_th": v_th,
-        "am": np.exp(-p.dt / tau_m),
+        "am": am,
         "dt_tau": p.dt / tau_m,
         "release": release,
         "ad": np.exp(-p.dt / tau_rec),
@@ -451,7 +472,7 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         "v_rest": rest,
         "v_reset": reset,
         "release2": release2,
-        "ad2": np.exp(-p.dt / tau_rec2),
+        "ad2": ad2,
         "ags": np.exp(-p.dt / by_family(c, GS, TAU_GS)),
         "x0": x0,
         "x20": x20,
@@ -463,6 +484,15 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         "adapt": np.zeros(c.n),
         # synaptic efficacy: a factor on every event the cell transmits, its depletion unchanged
         "gain": np.ones(c.n),
+        # dendritic axial resistance (GOhm), GPCR multiplicative gain (1/nS), short-term facilitation
+        # (fac, fac_max on x2), Ih rebound (nS/mV per step), channel noise half-width (mV), graded v0
+        "r_ax": by_family(c, R_AX, 0.0),
+        "gpcr": by_family(c, GPCR, 0.0),
+        "fac": fac,
+        "fac_max": fac_max,
+        "ih": by_family(c, IH, 0.0) * p.dt,
+        "noise": noise_amp,
+        "graded_v0": by_family(c, GRADED_V0, 0.0),
     }
 
 
@@ -582,35 +612,76 @@ def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
 
 
 _gaps: dict[int, tuple] = {}
+_delays: dict[int, tuple] = {}
+LONG_SLOTS = 8  # max multi-block conduction delay is LONG_SLOTS - 1 = 7 blocks (12.6 ms)
 
 
-def gap(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """GAP's coupling as a CSR over the cells: ptr, partner, nS (float32), reciprocal: a pair's
-    conductance is its two directions' contacts times the row's nS per contact."""
+def gap(c: Connectome) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """GAP's coupling as a CSR over the cells: ptr, partner, passive nS, spikelet nS (float32).
+    Passive coupling is reciprocal (summed contacts x g_passive); spikelets may be rectifying
+    `(g_passive, g_sp_fwd)` or bidirectional `(g_passive, g_sp_fwd, g_sp_rev)` (Yaksi 2010, Phelan
+    2008). Reads anatomical contact counts from `c.reference` so chemical blockers (`c.blocked`)
+    leave electrical synapses intact."""
     key = tuple(sorted(GAP.items(), key=repr))
     if id(c) not in _gaps or _gaps[id(c)][0] != key:
-        pairs: dict[tuple[int, int], float] = {}
-        for (a, b), per in GAP.items():
-            if not per:
-                continue
+        ref = c.reference if (getattr(c, "reference", None) is not None and c.reference.n == c.n) else c
+        # directed edge (src, dst) -> [g_passive, g_spikelet]
+        directed: dict[tuple[int, int], list[float]] = {}
+        for (a, b), spec in sorted(GAP.items(), key=lambda kv: (_rank(kv[0][0]) + _rank(kv[0][1]), repr(kv[0]))):
+            if isinstance(spec, tuple):
+                g_pas = float(spec[0])
+                g_fwd = float(spec[1])
+                g_rev = float(spec[2]) if len(spec) > 2 else 0.0
+            else:
+                g_pas, g_fwd, g_rev = float(spec), 0.0, 0.0
             fa, fb = family(c, a), family(c, b)
-            for src, dst in ((fa, fb), (fb, fa)):
-                edges = c.out_edges(np.flatnonzero(src))
-                hit = edges[dst[c.post[edges]]]
-                pre = np.repeat(np.arange(c.n), np.diff(c.ptr))[hit]
-                for i, j, w in zip(pre.tolist(), c.post[hit].tolist(), np.abs(c.weight[hit]).tolist(), strict=True):
-                    if i != j:
-                        k = (min(i, j), max(i, j))
-                        pairs[k] = pairs.get(k, 0.0) + per * w
-        i = np.array([k[0] for k in pairs] + [k[1] for k in pairs], np.int64)
-        j = np.array([k[1] for k in pairs] + [k[0] for k in pairs], np.int64)
-        g = np.array(list(pairs.values()) * 2, np.float32)
+            zero = not g_pas and not g_fwd and not g_rev
+            pairs_dir = ((fa, fb, g_fwd),) if a == b else ((fa, fb, g_fwd), (fb, fa, g_rev))
+            for src, dst, sp_w in pairs_dir:
+                edges = ref.out_edges(np.flatnonzero(src))
+                hit = edges[dst[ref.post[edges]]]
+                pre = np.repeat(np.arange(ref.n), np.diff(ref.ptr))[hit]
+                for i, j, w in zip(pre.tolist(), ref.post[hit].tolist(), np.abs(ref.weight[hit]).tolist(), strict=True):
+                    if i == j:
+                        continue
+                    if zero:
+                        directed.pop((i, j), None)
+                        directed.pop((j, i), None)
+                        continue
+                    e1 = directed.setdefault((i, j), [0.0, 0.0])
+                    e2 = directed.setdefault((j, i), [0.0, 0.0])
+                    e1[0] += g_pas * w
+                    e2[0] += g_pas * w
+                    if sp_w:
+                        e1[1] += sp_w * w
+        i = np.array([k[0] for k in directed], np.int64)
+        j = np.array([k[1] for k in directed], np.int64)
+        g = np.array([v[0] for v in directed.values()], np.float32)
+        sp = np.array([v[1] for v in directed.values()], np.float32)
         order = np.lexsort((j, i))
         ptr = np.searchsorted(i[order], np.arange(c.n + 1)).astype(np.int32)
         if id(c) not in _gaps:
             weakref.finalize(c, _gaps.pop, id(c), None)
-        _gaps[id(c)] = key, (ptr, j[order].astype(np.int32), g[order])
+        _gaps[id(c)] = key, (ptr, j[order].astype(np.int32), g[order], sp[order])
     return _gaps[id(c)][1]
+
+
+def delay_blocks(c: Connectome) -> np.ndarray:
+    """Per-sender axonal conduction delay in delay blocks (1..LONG_SLOTS-1); gap-coupled cells
+    stay at 1 (fast electrotonic/giant-axon transmission)."""
+    key = (tuple(sorted(CONDUCTION_DELAY.items(), key=repr)), tuple(sorted(GAP.items(), key=repr)))
+    if id(c) not in _delays or _delays[id(c)][0] != key:
+        d = np.clip(np.rint(by_family(c, CONDUCTION_DELAY, 1.0)), 1, LONG_SLOTS - 1).astype(np.int32)
+        if hasattr(c, "neurons") and "delay_blk" in c.neurons:
+            own = c.neurons.delay_blk.to_numpy(float)
+            d = np.where(np.isnan(own), d, np.clip(np.rint(own), 1, LONG_SLOTS - 1).astype(np.int32))
+        gap_ptr = gap(c)[0]
+        d[np.diff(gap_ptr) > 0] = 1
+        d.setflags(write=False)
+        if id(c) not in _delays:
+            weakref.finalize(c, _delays.pop, id(c), None)
+        _delays[id(c)] = key, d
+    return _delays[id(c)][1]
 
 
 def slow_routes(c: Connectome) -> tuple[bool, bool]:
@@ -703,7 +774,7 @@ def prepare(  # noqa: PLR0913 - a Job's fields
     steps = p.steps(total)
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     return Run(p, steps, p.steps(baseline), force_ptr, force_nrn, stimulated,
-               np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
+               np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt), seed=seed)  # fmt: skip
 
 
 def spec(  # noqa: PLR0913 - a Job's fields
@@ -734,14 +805,15 @@ def simulate(  # noqa: PLR0913 - the graph, its params, the forced list and what
     steps = p.steps(total_ms)
     force_ptr, force_nrn, stimulated = _raster(c.n, stimuli, steps, p.dt, seed)
     run_ = Run(p, steps, p.steps(baseline), force_ptr, force_nrn, stimulated,
-               np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt))  # fmt: skip
+               np.asarray(probe, np.int32), *drive(stimuli, steps, p.dt), seed=seed)  # fmt: skip
     return launch(c, run_, v_graded=v_graded)[0]
 
 
 def new_state(c: Connectome, p: Params) -> State:
     """Every cell at its rest with its resources at their steady state, the ring empty."""
     table = rules(c, p)
-    n, ring = c.n, p.steps(p.delay) + 1
+    max_blk = int(delay_blocks(c).max()) if c.n else 1
+    n, ring = c.n, max_blk * p.steps(p.delay) + 1
     zeros = lambda: np.zeros(n)  # noqa: E731 - a local alias
     return State(
         table["v_rest"].copy(), zeros(), zeros(), zeros(), zeros(), zeros(),
@@ -790,7 +862,7 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
         out_nrn, run.probe, run.trial0, v_out, g_out, s.v, s.ge, s.gi, s.gs, s.gb, s.m,
         s.pending, s.pending_b, s.pending_s, s.x, s.x2,
         s.ref, s.queue, s.queue_x, s.queue_x2, s.qn, s.step, drive_col, drive_g,
-        *gap(c), s.vsnap, s.gc, s.gcv,
+        *gap(c), s.vsnap, s.gc, s.gcv, delay_blocks(c), int(run.seed),
     )  # fmt: skip
     censored = nsp > SPIKE_CAP
     s.step = -1 if censored else s.step + run.steps  # a censored state stopped early: dead
@@ -809,10 +881,22 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
 # columns are `rules`' keys in order, agi last, and cuda/batch.h's `Field` enum names the same.
 
 
+@njit(cache=True)
+def _noise_u(seed: int, j: int, abs_step: int) -> float:
+    """Deterministic uniform sample in [-1, 1): bit-identical to kernel.cu::noise_u."""
+    z = (np.uint64(np.uint32(seed)) * np.uint64(0x9E3779B97F4A7C15)
+         ^ np.uint64(np.uint32(j)) * np.uint64(0xBF58476D1CE4E5B9)
+         ^ np.uint64(np.uint32(abs_step)) * np.uint64(0x94D049BB133111EB))
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    z = z ^ (z >> np.uint64(31))
+    return np.float64(z >> np.uint64(11)) * (2.0 / 9007199254740992.0) - 1.0
+
+
 @njit(parallel=True, cache=True)
 def _integrate(  # noqa: PLR0913 - numba takes flat arrays
     v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
-    drive_col, drive_g, t, gc, gcv,
+    drive_col, drive_g, t, abs_step, seed, gc, gcv,
 ):  # fmt: skip
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
@@ -842,11 +926,25 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             r = table[i, 0]
             light = drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0
             ge_now, gi_now = ge[i] + max(light, 0.0), gi[i] + max(-light, 0.0)
-            total = r * (ge_now + gi_now + gb_now + gs_now + gc[i])
+            gpcr = table[i, 22]
+            ge_eff = ge_now * (1.0 + gpcr * gs_now) if gpcr > 0.0 else ge_now + gs_now
+            gi_eff, gb_eff = gi_now, gb_now
+            r_ax = table[i, 21]
+            if r_ax > 0.0:
+                inv_d = 1.0 / (1.0 + r_ax * (ge_eff + gi_eff + gb_eff))
+                ge_eff *= inv_d
+                gi_eff *= inv_d
+                gb_eff *= inv_d
+            noise = table[i, 26]
+            v_noise = noise * _noise_u(seed, i, abs_step) if noise > 0.0 else 0.0
+            total = r * (ge_eff + gi_eff + gb_eff + gc[i])
             v_inf = (
-                table[i, 9] + r * ((ge_now + gs_now) * e_e + gi_now * table[i, 17] + gb_now * e_k + gcv[i])
+                table[i, 9] + v_noise + r * (ge_eff * e_e + gi_eff * table[i, 17] + gb_eff * e_k + gcv[i])
             ) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
+            ih = table[i, 25]
+            if ih > 0.0 and vi < table[i, 9]:
+                gs[i] += ih * (table[i, 9] - vi)
             ge[i] *= ag
             gi[i] *= agi
             v[i] = vi
@@ -864,10 +962,11 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
 
 @njit(cache=True)
 def _deliver(  # noqa: PLR0913 - numba takes flat arrays
-    ptr, post, w, w_slow, modulatory, ge, gi, pending, pending_b, pending_s, ref, accumulate,
-    senders, factors, factors2,
+    ptr, post, w, w_slow, modulatory, graded_flag, ge, gi, pending, pending_b, pending_s, ref,
+    accumulate, senders, factors, factors2, gap_ptr, gap_idx, gap_sp,
 ):  # fmt: skip
-    """Add each event's conductances to ge, gi, the pending modulatory or slow-route inputs."""
+    """Add each event's conductances to ge, gi, the pending modulatory or slow-route inputs, plus
+    any electrical gap-junction spikelets from spiking senders."""
     # The slow routes are metabotropic: they land whatever the target's refractory state, at the
     # block's end, as the modulatory input does; a negative slow weight feeds gb, a positive gs.
     for q in range(senders.size):
@@ -885,6 +984,13 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
                     gi[j] -= w[e] * f
                 else:
                     ge[j] += w[e] * f
+        if graded_flag[i] == 0.0:
+            for e in range(gap_ptr[i], gap_ptr[i + 1]):
+                sp = gap_sp[e]
+                if sp > 0.0:
+                    j = gap_idx[e]
+                    if accumulate or ref[j] == 0:
+                        ge[j] += sp
 
 
 @njit(cache=True)
@@ -893,7 +999,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
     force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, g_out, v, ge, gi, gs, gb, m,
     pending, pending_b, pending_s, x, x2, ref,
     queue, queue_x, queue_x2, qn, step0, drive_col, drive_g,
-    gap_ptr, gap_idx, gap_g, vsnap, gc, gcv,
+    gap_ptr, gap_idx, gap_g, gap_sp, vsnap, gc, gcv, delay_blk, seed,
 ):  # fmt: skip
     """Brian2's step order on kernel time step0 + t: integrate, threshold, deliver, reset."""
     # A spike at step k holds v for steps k+1 .. k+R-1 (R = refractory/dt) with g decaying; without
@@ -905,7 +1011,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
     cnt = np.zeros(CHUNKS, np.int32)
     graded = np.flatnonzero(table[:, 6])
     coupled = np.flatnonzero(np.diff(gap_ptr))
-    ring = delay + 1
+    ring = queue.shape[0]
     nsp = 0
     for t in range(steps):
         if nsp > out_step.size:  # over SPIKE_CAP: the run is censored here, so stop paying
@@ -920,7 +1026,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
                     b += gq * vsnap[gap_idx[q]]
                 gc[i], gcv[i] = a, b
         ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
-                        drive_col, drive_g, t, gc, gcv)  # fmt: skip
+                        drive_col, drive_g, t, now, seed, gc, gcv)  # fmt: skip
         if now % delay == 0:  # read before the reset, as the graded push reads
             for i in coupled:
                 vsnap[i] = v[i]
@@ -941,20 +1047,21 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
                 g_out[q, 1, t - trial0] = gi[i]
                 g_out[q, 2, t - trial0] = gs[i]
                 g_out[q, 3, t - trial0] = gb[i]
-        fut = (now + delay) % ring
+        fut1 = (now + delay) % ring
         if now % delay == 0:
             for q in range(graded.size):
                 i = graded[q]
-                queue[fut, qn[fut]] = i
-                queue_x[fut, qn[fut]] = max(v[i] - table[i, 9], 0.0) / v_graded
-                queue_x2[fut, qn[fut]] = queue_x[fut, qn[fut]]
-                qn[fut] += 1
+                queue[fut1, qn[fut1]] = i
+                queue_x[fut1, qn[fut1]] = max(v[i] - (table[i, 9] + table[i, 27]), 0.0) / v_graded
+                queue_x2[fut1, qn[fut1]] = queue_x[fut1, qn[fut1]]
+                qn[fut1] += 1
         # The reset precedes this step's delivery: a spiking cell is refractory to the input
         # landing on its spike step, as Brian2's thresholder marks it before the synapses run.
         for q in range(ns):
             i = spk[q]
             v[i] = table[i, 10]  # the reset leaves ge and gi: a spike closes no receptor
             ref[i] = frozen[i]
+            fut = (now + delay_blk[i] * delay) % ring
             queue[fut, qn[fut]] = i
             # A terminal's gb, at the field's strength, divides its release probability (PRESYNAPTIC):
             # each component carries less and depletes less, Nagel 2015's division of the rate. Its
@@ -962,10 +1069,18 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             f, up = 1.0, 1.0
             if table[i, 8] > 0.0:
                 f, up = 1.0 / (1.0 + table[i, 8] * gb[i] / pre_half), 1.0 + gs[i] / pre_half
-            queue_x[fut, qn[fut]] = x[i] * f * up * table[i, 20]  # efficacy scales the event, not the depletion
-            queue_x2[fut, qn[fut]] = x2[i] * f * up * table[i, 20]
-            x[i] *= 1.0 - table[i, 4] * f
-            x2[i] *= 1.0 - table[i, 11] * f
+            fac = table[i, 23]
+            if fac > 0.0:
+                fx = x[i] * x2[i] * f * up * table[i, 20]
+                queue_x[fut, qn[fut]] = fx
+                queue_x2[fut, qn[fut]] = fx
+                x[i] *= 1.0 - table[i, 4] * f
+                x2[i] += fac * (table[i, 24] - x2[i])
+            else:
+                queue_x[fut, qn[fut]] = x[i] * f * up * table[i, 20]  # efficacy scales the event, not the depletion
+                queue_x2[fut, qn[fut]] = x2[i] * f * up * table[i, 20]
+                x[i] *= 1.0 - table[i, 4] * f
+                x2[i] *= 1.0 - table[i, 11] * f
             gb[i] += table[i, 19] / table[i, 0]  # adapt over r: the spike's own slow K+ conductance
             qn[fut] += 1
             if nsp < out_step.size:
@@ -974,9 +1089,9 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             nsp += 1
         slot = now % ring
         _deliver(
-            ptr, post, w, w_slow, modulatory, ge, gi, pending, pending_b, pending_s, ref,
-            accumulate, queue[slot, : qn[slot]], queue_x[slot, : qn[slot]],
-            queue_x2[slot, : qn[slot]],
+            ptr, post, w, w_slow, modulatory, table[:, 6], ge, gi, pending, pending_b, pending_s,
+            ref, accumulate, queue[slot, : qn[slot]], queue_x[slot, : qn[slot]],
+            queue_x2[slot, : qn[slot]], gap_ptr, gap_idx, gap_sp,
         )  # fmt: skip
         qn[slot] = 0
         if (now + 1) % delay == 0:

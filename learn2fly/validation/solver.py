@@ -40,7 +40,8 @@ from learn2fly.validation import heldout, matched, reflexes
 from learn2fly.vision import encoders
 
 # ---- the model ----
-SET = ("depression", "recovery", "static", "recovery2", "adaptation", "efficacy", "presynaptic")  # fields a knob sets, so even zero applies
+SET = ("depression", "recovery", "static", "recovery2", "adaptation", "efficacy", "presynaptic",
+       "r_ax", "gpcr", "facilitation", "ih", "noise")  # fields a knob sets, so even zero applies
 FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "threshold": ("v_th", "mV added"),
     "drive": ("v_rest", "mV added: a tonic depolarisation the leak relaxes to"),
@@ -59,6 +60,11 @@ FIELDS = {  # knob field -> (lif.rules column, how the value moves it)
     "size": ("r", "1 - alpha: R = R_X_N / (N^alpha ANCHOR_N^(1-alpha)) where R_IN records none"),
     "static": ("x0", "set: a sender's release resource fixed at this factor, never spent nor recovered,"
                      " depression's static-weakening control"),
+    "r_ax": ("r_ax", "set, GOhm: dendritic axial resistance for 2-compartment saturation"),
+    "gpcr": ("gpcr", "set, 1/nS: multiplicative GPCR gain modulation on gs"),
+    "facilitation": ("fac", "set: short-term facilitation increment per spike (carried on x2)"),
+    "ih": ("ih", "set, nS/(mV*ms): hyperpolarization-activated rebound current feeding gs"),
+    "noise": ("noise", "set, mV: stationary resting membrane noise SD"),
 }
 
 
@@ -267,7 +273,12 @@ class Bench:
                      "recovery2": lambda v: np.full_like(v, np.exp(-p.dt / k.value)),
                      "adaptation": lambda v: np.full_like(v, k.value),
                      "efficacy": lambda v: np.full_like(v, k.value),
-                     "presynaptic": lambda v: np.where(v > 0, k.value, v)}.get(
+                     "presynaptic": lambda v: np.where(v > 0, k.value, v),
+                     "r_ax": lambda v: np.full_like(v, k.value),
+                     "gpcr": lambda v: np.full_like(v, k.value),
+                     "facilitation": lambda v: np.full_like(v, k.value),
+                     "ih": lambda v: np.full_like(v, k.value * p.dt),
+                     "noise": lambda v: k.value * np.sqrt(3.0 * (1.0 + rules["am"]) / np.maximum(1.0 - rules["am"], 1e-12)) if k.value > 0 else np.zeros_like(v)}.get(
                          k.field, lambda v: v + k.value)(rules[column])  # fmt: skip
             rules[column] = np.where(self.select(k.select), moved, rules[column])
             if k.field in ("depression", "recovery"):  # the resource starts at its new equilibrium

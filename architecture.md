@@ -6,6 +6,7 @@ data/ (connectome, digitized recordings)
   -> model.py             every model number and choice: tables, graph edits, knobs, boundary
   -> core/lif.py          the tables applied per cell, stimuli, the CPU reference kernel
   -> core/session.py      replicate brains that carry state across experiences; forks
+  -> core/body.py         closed-loop FlyGym / VNC proprioception & motor bridge
   -> core/gpu.py + cuda/  the batched kernel; core/inputs.py draws its input on the device
   -> validation/          the model (solver, joint) and its reads against the papers
   -> check.py             fast (under 10 s) and full checks against data and physiology
@@ -24,6 +25,8 @@ data/ (connectome, digitized recordings)
 | The reflex trials and their bounds | `validation/reflexes.py` (`trials`, `CHECKS`) |
 | The PER readout and its likelihood | `joint.Population`, `joint.evaluate` |
 | The neuron update or spike delivery | `core/cuda/kernel.cu` (`lane`), and `lif._kernel` for the CPU |
+| Closed-loop proprioception / motor readout | `core/body.py` (`BodyBridge`) |
+| 3D MaleCNS synapse electrotonic proximity | `build/build_geometry.py`, `matched.proximity` (`@prox`) |
 | The plasticity rule | `learning/plasticity.py`, `core/cuda/rule.cuh` |
 | The learning battery's rows and criteria | `learning/battery.py` (`ROWS`) |
 | The whole-MB rate model: a mechanism, its numbers, its readout | `learning/mbrate.py` (`Params`, `Net.step`, `_plastic`, `readout_fit`) |
@@ -35,25 +38,33 @@ from the repository root as `python -m learn2fly.<package>.<module>`.
 
 ## The model
 
-- **Units:** mV, ms, nS, GOhm. dt 0.1 ms; synaptic delay 1.8 ms (18 steps, one kernel block).
-- **State per cell:** v; fast conductances ge, gi; slow gs (excitatory, 80 ms) and gb (GABA-B,
-  563 ms); two release resources x, x2; a refractory counter.
-- **Update** (exponential Euler, conductances frozen over the step): T = R (ge + gi + gb + gs),
-  v_inf = (v_leak + R ((ge + gs) E_E + gi E_I + gb E_K)) / (1 + T),
-  v <- v_inf + (v - v_inf) exp(-dt / tau_m) exp(-dt T / tau_m); then the conductances decay.
-  E_E 0, E_I -60 (Kenyon cells -78.4), E_K -97 mV.
-- **Synapse:** contact count x 0.1 nS x gain (`NETWORK_GAIN` 0.0565), x `inh_ratio` if
-  inhibitory, signed by the sender's transmitter (acetylcholine +; GABA, glutamate, histamine -;
-  dopamine, octopamine, serotonin modulatory, no membrane effect). An instantaneous jump.
-- **Resistance:** R = 4294.63 / input synapses, except the recorded families in `lif.R_IN`.
+- **Units:** mV, ms, nS, GOhm. dt 0.1 ms; synaptic delay 1.8 ms (18 steps, one kernel block);
+  long brain<->VNC tracts (`CONDUCTION_DELAY`) use 1-7 delay blocks via `long_ring`.
+- **State per cell:** v; fast conductances ge, gi; slow gs (excitatory/GPCR) and gb (GABA-B /
+  mAChR-B); two release resources x (depression) and x2 (slow ORN pool or `FACILITATION`);
+  a refractory counter.
+- **Update** (exponential Euler, conductances frozen over the step): multiplicative `GPCR` gain
+  (`ge_eff = ge * (1 + gpcr * gs)` where `gpcr > 0`), Thevenin dendritic saturation (`R_AX`),
+  `IH` hyperpolarization-activated rebound feeding `gs`, and deterministic intrinsic channel
+  `NOISE`. E_E 0, E_I -60 (Kenyon cells -78.4), E_K -97 mV.
+- **Synapse:** contact count x 0.1 nS x gain (`NETWORK_GAIN`), x `inh_ratio` if inhibitory,
+  signed by transmitter (acetylcholine +; GABA, glutamate, histamine -; VNC motor pools carry
+  `EXCITATORY_GLUTAMATE_ROUTES`; dopamine, octopamine, serotonin modulatory, routed via slow
+  `w_slow` where scoped). `MUSCARINIC_ROUTES` and `GABA_B_ROUTES` split fast/slow shares;
+  `@prox` weights feeding/motor contacts by MaleCNS 3D synapse-to-primary-neurite distance.
+- **Resistance:** R = `R_X_N` / (input synapses + `SOMA_SYN`), with 2-compartment passive cable
+  somatic resistance (`ALPN_G_SOMA`, `ALPN_R_TRUNK`, `ALPN_R_MAX`) on `ALPN` and recorded values
+  in `lif.R_IN`.
 - **Threshold:** rest + 20 mV where no recording names one; reset to rest; 2.2 ms refractory
   holding v, input landing then dropped.
 - **Terminals:** sensory cells and any forced cell spike only when forced (Poisson, drawn on
-  the device); `driven` cells keep their threshold. Light is a conductance at E_E or E_I.
-- **Graded:** APL only, pushing max(v - v_rest, 0) / 10 mV once per block.
-- **Electrical:** `model.GAP`'s family pairs couple reciprocally, I = sum g (V_j - V): each coupled
-  cell's voltage at its block's first step is what its partners hold, as a conductance at that
-  mean voltage, through the next block (`lif.gap`; `vgap` in the GPU state).
+  the device, with phasic-tonic `TRANSDUCTION` where configured); `driven` cells keep their
+  threshold. Light is a conductance at E_E or E_I.
+- **Graded:** `APL` and LPTCs (`HSE`, `HSN`, `HSS`, `VS`), pushing
+  max(v - (v_rest + `GRADED_V0`), 0) / 10 mV once per block.
+- **Electrical:** `model.GAP`'s family pairs couple via passive ohmic conductance
+  `I = sum g (V_j - V)` plus chemical-blocker-immune depolarizing spikelets (`gap_sp`, forward
+  rectifying on `eLN -> ALPN` and `DNp01 -> TTMn/PSI`, bidirectional on `l-LNv <-> l-LNv`).
 - **Baseline:** at least 1 s of spontaneous input before a trial; trial time starts at 0.
 - **GPU precision:** f32 state, events summed as int64 fixed point, so a run is bit-identical
   whatever the batch; f64 is the parity mode against `lif`'s numba kernel.

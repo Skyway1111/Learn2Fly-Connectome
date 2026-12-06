@@ -335,28 +335,48 @@ REF_DRIVE = lif.E_E - lif.Params.v_rest  # 52 mV, the reference's excitatory dri
 ANCHOR_N = lif.R_X_N * lif.G_SYN * G_REF * REF_DRIVE / W_SYN  # 4,588 synapses
 DELTA = 1e5  # mV from the rest to both reversals: his current synapse as the conductance limit
 FEATURES = ("signs", "terminals", "spontaneous", "conductance", "threshold", "size", "families",
-            "routes", "graded", "depression", "gap")  # fmt: skip
+            "routes", "graded", "depression", "gap", "dendritic", "facilitation", "gpcr",
+            "rebound", "noise", "delay", "gabab", "muscarinic", "exc_glu")  # fmt: skip
 TABLES = ("FAMILIES", "IN_VIVO", "SPONTANEOUS", "DEPRESSION", "GS", "TAU_S", "TAU_I", "GRADED",
-          "R_IN", "ROUTES", "E_I_FAMILY", "PRESYNAPTIC", "GAP")  # fmt: skip
+          "GRADED_V0", "R_IN", "ROUTES", "E_I_FAMILY", "PRESYNAPTIC", "GAP", "R_AX", "GPCR",
+          "FACILITATION", "IH", "NOISE", "CONDUCTION_DELAY")  # fmt: skip
 GROUPS = {  # the lif tables each feature restores
     "spontaneous": ("SPONTANEOUS",),
     "families": ("FAMILIES", "IN_VIVO", "R_IN", "E_I_FAMILY", "TAU_S", "GS"),
     "routes": ("ROUTES",),
-    "graded": ("GRADED",),
+    "graded": ("GRADED", "GRADED_V0"),
     "depression": ("DEPRESSION", "PRESYNAPTIC"),
     "gap": ("GAP",),
+    "dendritic": ("R_AX",),
+    "facilitation": ("FACILITATION",),
+    "gpcr": ("GPCR",),
+    "rebound": ("IH",),
+    "noise": ("NOISE",),
+    "delay": ("CONDUCTION_DELAY",),
 }
 
 
 @contextlib.contextmanager
 def arm(c: connectome.Connectome, features: frozenset[str]) -> Iterator[tuple[connectome.Connectome, lif.Params]]:
     """His recipe in `lif`'s kernel with `features` of the reference's restored: the graph, Params."""
+    from learn2fly import model as model_file  # noqa: PLC0415 - read optional route tables
+
     kept = {k: getattr(lif, k) for k in (*TABLES, "E_I", "THRESHOLD_ABOVE_REST")}
     rows = lif._spontaneous_rows  # noqa: SLF001 - the per-type table SPONTANEOUS reads beside it
     restore = {t for f in features & set(GROUPS) for t in GROUPS[f]}
     for k in TABLES:
         if k not in restore:
             setattr(lif, k, set() if isinstance(kept[k], set) else {})
+    if "routes" in features:
+        merged = {}
+        if "gabab" in features:
+            merged |= getattr(model_file, "GABA_B_ROUTES", {})
+        merged |= lif.ROUTES
+        if "muscarinic" in features:
+            merged |= getattr(model_file, "MUSCARINIC_ROUTES", {})
+        if "exc_glu" in features:
+            merged |= getattr(model_file, "EXCITATORY_GLUTAMATE_ROUTES", {})
+        lif.ROUTES = merged
     if "spontaneous" not in features:
         lif._spontaneous_rows = {}  # noqa: SLF001
     rest = lif.Params.v_rest
@@ -451,6 +471,23 @@ def axonal(c: connectome.Connectome, signs: str) -> connectome.Connectome:
         in_syn[is_pfn] = np.maximum(in_syn[is_pfn] - fb_in[is_pfn], 1.0)
         weight = np.where(fb_to_pfn, np.float32(0.0), weight)
     return connectome.Connectome(c.ptr, c.post, weight, c.neurons, in_syn.astype(c.in_synapses.dtype), c.modulatory)
+
+
+def proximity(c: connectome.Connectome, lambda_um: float) -> connectome.Connectome:
+    """Scale synapses onto key feeding/motor neurons by MaleCNS 3D electrotonic proximity
+    `clip(exp(-d_rel_um / lambda_um), 0.5, 2.0)` (`build_geometry`)."""
+    from learn2fly.build import build_geometry  # noqa: PLC0415 - read only by this option
+
+    geo = pd.read_parquet(build_geometry.OUT)
+    row = pd.Series(np.arange(c.n), index=c.neurons.bodyId.to_numpy())
+    pre = row.reindex(geo.body_pre).to_numpy()
+    post = row.reindex(geo.body_post).to_numpy()
+    ok = ~np.isnan(pre) & ~np.isnan(post)
+    pre, post, drel = pre[ok].astype(np.int64), post[ok].astype(np.int64), geo.d_rel_um.to_numpy()[ok]
+    att = pd.Series(np.clip(np.exp(-drel / lambda_um), 0.5, 2.0), index=pd.MultiIndex.from_arrays([pre, post]))
+    fac = att.reindex(pd.MultiIndex.from_arrays([c.pre.astype(np.int64), c.post.astype(np.int64)])).to_numpy()
+    weight = np.where(~np.isnan(fac), c.weight * np.nan_to_num(fac, nan=1.0), c.weight).astype(np.float32)
+    return connectome.Connectome(c.ptr, c.post, weight, c.neurons, c.in_synapses, c.modulatory)
 
 
 def premotor_core(g: connectome.Connectome) -> np.ndarray:
@@ -553,6 +590,8 @@ def spec(c: connectome.Connectome, text: str) -> Iterator[tuple[connectome.Conne
                 g = connectome.Connectome(g.ptr, g.post, g.weight, g.neurons, g.in_synapses, fast)
             if "axon" in opt:
                 g = axonal(g, opt["axon"])
+            if "prox" in opt:
+                g = proximity(g, opt["prox"])
             for key in ("damp", "loop"):  # REGEX:FACTOR, the excitatory edges among the matching types scaled
                 if key in opt:
                     pattern, factor = opt[key].rsplit(":", 1)

@@ -125,22 +125,27 @@ class Boundary:
     r1m: float
     s24: float  # hunger state levels, fed 0
     s48: float
-    a_grn: float  # efficacy per unit state at the sugar receptors and at G2N-1 and Clavicle
-    a_g2: float
+    a_grn: float  # sNPF receptor hunger gain at sugar receptors
+    a_clav: float  # receptor-specific hunger gain at Clavicle
+    a_g2n1: float  # receptor-specific hunger gain at G2N-1
+    a_relay: float  # receptor-specific hunger gain at FMIn / Zorro / Rattle
+    a_premotor: float  # receptor-specific hunger gain at Roundup / Fdg
     touch: float  # Hz: the bristles' rate while a presentation touches the labellum
-    peptide: float  # Usnea's slow excitatory route, per synapse of its fast weight
+    peptide: float  # Usnea's direct slow excitatory route, per synapse of its fast weight
+    peptide_gate: float  # Usnea's volume-transmitted GPCR peptide onto sugar-pathway relays
     da_cholinergic: float  # modulation: slow weight per territory synapse, by group
     da_inhibitory: float
     se_cholinergic: float
     se_inhibitory: float
     oa_cholinergic: float
     oa_inhibitory: float
+    oa_visual: float  # locomotor octopamine GPCR visual gain onto HS/VS LPTCs
 
 
 @dataclasses.dataclass
 class Wiring:
-    """A bench graph's CSR with Usnea's targets appended once more (its peptide route, apart from
-    its GABA), and where each mechanism writes on the slow route."""
+    """A bench graph's CSR with Usnea's targets and volume-transmitted neuropeptide targets
+    appended once more (apart from its GABA), and where each mechanism writes on the slow route."""
 
     ptr: np.ndarray
     post: np.ndarray
@@ -148,6 +153,8 @@ class Wiring:
     slow: np.ndarray
     modulated: dict  # (transmitter, group) -> (edge positions, territory synapses)
     peptide: tuple  # (edge positions, synapses)
+    peptide_vol: tuple  # (edge positions, weights) for volume-transmitted GPCR gating
+    oa_visual: tuple  # (edge positions, synapses) for OA-* -> HS/VS visual gain
     memo: tuple = ()  # the last mechanisms' key and arrays, shared by every graph wired at them
 
     @classmethod
@@ -157,8 +164,13 @@ class Wiring:
             raise ValueError(msg)
         fast, slow = lif.routed(g)
         nt = g.neurons.nt.to_numpy()
-        pep = np.concatenate([np.arange(g.ptr[i], g.ptr[i + 1]) for i in g.select([USNEA])])
-        pre = np.r_[g.pre, g.pre[pep]]
+        usnea_ids = g.select([USNEA])
+        pep = np.concatenate([np.arange(g.ptr[i], g.ptr[i + 1]) for i in usnea_ids])
+        vol_types = list(getattr(model_file, "USNEA_VOLUME", ()))
+        vol_dst = g.select(vol_types) if vol_types else np.empty(0, np.int32)
+        vol_pre = np.repeat(usnea_ids, vol_dst.size).astype(np.int32)
+        vol_post = np.tile(vol_dst, usnea_ids.size).astype(np.int32)
+        pre = np.r_[g.pre, g.pre[pep], vol_pre]
         order = np.argsort(pre, kind="stable")
         at = np.empty(order.size, np.int64)
         at[order] = np.arange(order.size)
@@ -179,25 +191,43 @@ class Wiring:
             for grp, nts in GROUPS.items():
                 hit = (nt[a] == t) & np.isin(nt[b], nts)
                 modulated[(t, grp)] = (at[e[hit]], n[hit].astype(np.float32))
-        return cls(ptr, np.r_[g.post, g.post[pep]][order].astype(np.int32), np.r_[fast, np.zeros(pep.size, np.float32)][order],
-                   np.r_[slow, np.zeros(pep.size, np.float32)][order], modulated,
-                   (at[g.post.size + np.arange(pep.size)], np.abs(g.weight[pep]).astype(np.float32)))  # fmt: skip
+        oa_cells = np.flatnonzero(g.neurons.type.fillna("").astype(str).str.startswith("OA-").to_numpy())
+        lptc = g.select(["HSE", "HSN", "HSS", "VS"])
+        oa_e = g.out_edges(oa_cells) if oa_cells.size else np.empty(0, np.int64)
+        oa_hit = oa_e[np.isin(g.post[oa_e], lptc)] if oa_e.size else np.empty(0, np.int64)
+        oa_vis = (at[oa_hit], np.abs(g.weight[oa_hit]).astype(np.float32))
+        n_orig = g.post.size
+        n_pep = pep.size
+        return cls(
+            ptr,
+            np.r_[g.post, g.post[pep], vol_post][order].astype(np.int32),
+            np.r_[fast, np.zeros(n_pep + vol_post.size, np.float32)][order],
+            np.r_[slow, np.zeros(n_pep + vol_post.size, np.float32)][order],
+            modulated,
+            (at[n_orig + np.arange(n_pep)], np.abs(g.weight[pep]).astype(np.float32)),
+            (at[n_orig + n_pep + np.arange(vol_post.size)], np.full(vol_post.size, 10.0, np.float32)),
+            oa_vis,
+        )
 
     def graphs(self, gs: list, b: Boundary) -> list:
         """`gs`' rule tables on this wiring at `b`'s mechanisms; one fresh weight array, so the GPU
         partitions once for all of them."""
-        key = (b.peptide, *(getattr(b, f"{SHORT[t]}_{grp}") for t, grp in self.modulated))
+        key = (b.peptide, b.peptide_gate, b.oa_visual, *(getattr(b, f"{SHORT[t]}_{grp}") for t, grp in self.modulated))
         if not self.memo or self.memo[0] != key:
             slow = self.slow.copy()
             for (t, grp), (pos, n) in self.modulated.items():
                 slow[pos] += getattr(b, f"{SHORT[t]}_{grp}") * n
             slow[self.peptide[0]] = b.peptide * self.peptide[1]
+            if self.peptide_vol[0].size:
+                slow[self.peptide_vol[0]] = b.peptide_gate * self.peptide_vol[1]
+            if self.oa_visual[0].size:
+                slow[self.oa_visual[0]] += b.oa_visual * self.oa_visual[1]
             self.memo = (key, self.fast.copy(), slow)
         _, weight, slow = self.memo
         out = []
         for g in gs:
             kept = {f.name: getattr(g, f.name) for f in dataclasses.fields(g)
-                    if f.init and f.name not in ("reference", "reference_rows", "rule_memo", "ptr", "post", "weight", "w_slow")}  # fmt: skip
+                    if f.init and f.name not in ("rule_memo", "ptr", "post", "weight", "w_slow")}  # fmt: skip
             out.append(solver._tabled(matched.Adapted)(**kept, ptr=self.ptr, post=self.post, weight=weight, w_slow=slow))
         return out
 
@@ -214,9 +244,10 @@ def presentations(sugar: np.ndarray, hz: float, extra: tuple = (), touch: tuple 
     """Three sugar presentations, each touching the bristles at `touch` and wetting the water cells
     at `water` (cells, Hz), the extra stimuli on throughout, and the read windows."""
     stim, wins = [], []
+    rate = model_file.transduce(hz, PRESENT_MS, "sugar")
     for k in range(3):
         a = 200.0 + k * (PRESENT_MS + GAP_MS)
-        stim.append(lif.Stimulus(sugar, hz, a, a + PRESENT_MS))
+        stim.append(lif.Stimulus(sugar, rate, a, a + PRESENT_MS))
         for cells_hz in (touch, water):
             if cells_hz and cells_hz[1] > 0 and cells_hz[0].size:
                 stim.append(lif.Stimulus(cells_hz[0], cells_hz[1], a, a + PRESENT_MS))
@@ -479,7 +510,7 @@ class Population:
             total, nodes, post = self._marginal(z)
             loss = -total + self._penalty(z, nodes, post)
             loss.backward()
-            return float(loss), y.grad.numpy()
+            return float(loss.detach()), y.grad.numpy()
 
         tops = self.r.max(axis=(1, 2, 3, 4))
         q = float(np.clip(np.median(tops[tops > 0]) if (tops > 0).any() else 60.0, 2.0, 390.0))
@@ -514,12 +545,13 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
     counts = pd.read_parquet(COUNTS)
     counts = counts[~pd.MultiIndex.from_arrays([counts.panel, counts.label]).isin(EXCLUDED)]
     names = [k.name for k in model.knobs]
-    i_grn, i_g2 = names.index("sugar receptor efficacy"), names.index("G2N-1 and Clavicle efficacy")
+    hunger_map = [(names.index(kname), bkey) for kname, bkey in model_file.HUNGER_RECEPTORS.items() if kname in names]
     states = (("fed", 0.0), ("deprived 24 h", b.s24), ("deprived 48 h", b.s48))
     built = []
     for _, s in states:
         xs = np.array(x, float)
-        xs[i_grn], xs[i_g2] = 1 + b.a_grn * s, 1 + b.a_g2 * s
+        for idx_k, bkey in hunger_map:
+            xs[idx_k] = 1.0 + getattr(b, bkey) * s
         built.append(bench.build(model.at(xs)))
     obs = calcium_obs()
     sim, fams, reads = {}, {}, []  # (state, kind, label) -> pool peaks, a ladder's as {dose: peaks}; its family; plausibility reads
@@ -539,7 +571,7 @@ def evaluate(bench: solver.Bench, model: solver.Model, x: np.ndarray, b: Boundar
             if kind == "blank":
                 return (), on
             if kind == "activation":
-                return ((lif.Stimulus(sugar, d, 200.0, 5200.0),) if fam == "grn" else
+                return ((lif.Stimulus(sugar, model_file.transduce(d, 5000.0, "grn_opt"), 200.0, 5200.0),) if fam == "grn" else
                         (lif.Stimulus(cells(g, label), 0.0, 200.0, 5200.0, conductance_ns=d),)), on  # fmt: skip
             if kind.startswith("silencing"):
                 extra = () if label is None else (lif.Stimulus(cells(g, label), 0.0, 0.0, 6000.0, conductance_ns=d, inhibitory=True),)
