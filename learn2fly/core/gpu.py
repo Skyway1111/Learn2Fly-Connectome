@@ -72,6 +72,20 @@ FIELDS = (
     "ih",
     "noise",
     "graded_v0",
+    "gpcr_k",
+    "desens",
+    "e_k",
+    "ca_inc",
+    "aca",
+    "bk",
+    "ca_half",
+    "ga",
+    "p_rel",
+    "q_sigma",
+    "e_cost",
+    "a_atp",
+    "g_katp",
+    "g_ado",
 )  # lif.rules order, batch.h Field
 # senders per step per run; more is a saturated brain, flagged as overflow
 CAP_RING = 4096
@@ -96,7 +110,8 @@ INBOX_BUDGET = 2 << 30  # leave room for graph, state and outputs under the 8 Gi
 CLOCKS = ("scan", "gather", "lanes", "scatter", "barrier", "rule", "blocks", "prologue", "active")
 FAMILY = ("am", "dt_tau", "ag", "agi", "agb", "ags", "ad", "ad2", "e_i", "release", "release2",
           "graded", "presyn", "adapt", "gain", "r_ax", "gpcr", "fac", "fac_max", "ih", "noise",
-          "graded_v0")  # fmt: skip
+          "graded_v0", "gpcr_k", "desens", "e_k", "ca_inc", "aca", "bk", "ca_half", "ga",
+          "p_rel", "q_sigma", "e_cost", "a_atp", "g_katp", "g_ado")  # fmt: skip
 CELL = ("r", "v_th", "v_rest", "v_reset")
 # (step, neuron) records per batch, split evenly over its runs
 RECORD_BUDGET = 128_000_000
@@ -181,6 +196,7 @@ class State:
     # and the context's refractory length as two int16 in the last element's bytes
     hot: torch.Tensor
     slow: torch.Tensor  # (n, B, 4) T, batch.h's Slow: gs, gb (the slow routes), x, x2 (resources)
+    aux: torch.Tensor  # (n, B, 2) T, batch.h's Aux: intracellular [Ca2+], metabolic energy atp [0, 1]
     # (2, n, B) slow inputs waiting for their delay block's end, by that block's parity; int64
     # in f32
     pending_b: torch.Tensor
@@ -221,6 +237,8 @@ class State:
     gb = property(lambda self: self.slow[..., 1])
     x = property(lambda self: self.slow[..., 2])
     x2 = property(lambda self: self.slow[..., 3])
+    ca = property(lambda self: self.aux[..., 0])
+    atp = property(lambda self: self.aux[..., 1])
 
 
 _device: dict[int, torch.Tensor] = {}  # array identity -> its device copy, dropped when it dies
@@ -324,9 +342,11 @@ def families(table: torch.Tensor) -> tuple[torch.Tensor, ...]:
         msg = f"{fam.shape[0]} rule families; the kernel's family id is a byte"
         raise ValueError(msg)
     full = (fam[:, [FAMILY.index(f) for f in (
-        "release", "release2", "graded", "presyn", "adapt", "r_ax", "gpcr", "fac", "ih", "noise"
+        "release", "release2", "graded", "presyn", "adapt", "r_ax", "gpcr", "fac", "ih", "noise",
+        "desens", "ca_inc", "bk", "ga", "q_sigma", "e_cost", "g_katp", "g_ado",
     )]] != 0).any(1)
     full |= fam[:, FAMILY.index("gain")] != 1  # a PLAIN lane's events carry x = 1, no efficacy
+    full |= fam[:, FAMILY.index("p_rel")] != 1  # stochastic release failures need FULL lanes
     return cell, inv.to(torch.uint8).reshape(n, c_), fam.contiguous(), full
 
 
@@ -388,7 +408,9 @@ def _consts(  # noqa: PLR0913 - the runs, their columns, the precision and the w
 def _rule_key(p: lif.Params) -> tuple[float, ...]:
     """The Params fields `lif.rules` reads, the leak's gain, inh_ratio and tau_s among them."""
     return (p.v_rest, p.v_th, p.v_reset, p.tau_m, p.release, p.tau_rec, p.dt, p.operating or "",
-            p.gain, p.inh_ratio, p.tau_s)  # fmt: skip
+            p.gain, p.inh_ratio, p.tau_s,
+            lif.TEMPERATURE_C if p.temperature_c is None else float(p.temperature_c),
+            p.dk_mv, p.dcl_mv, p.attention)  # fmt: skip
 
 
 def rule_tables(
@@ -444,14 +466,15 @@ def new_state(  # noqa: PLR0913 - the batch's shape, precision, rule columns and
     ring = runs[0].p.steps(runs[0].p.delay)  # the spikes delivered past a launch's end
     zeros = lambda *shape, dt=torch.int32: torch.zeros(shape, dtype=dt, device="cuda")  # noqa: E731 - a local alias
     column = lambda name: table[:, table_col, FIELDS.index(name)].to(dtype).contiguous()  # noqa: E731 - a local alias
-    hot, slow = zeros(n, b, 4, dt=dtype), zeros(n, b, 4, dt=dtype)
+    hot, slow, aux = zeros(n, b, 4, dt=dtype), zeros(n, b, 4, dt=dtype), zeros(n, b, 2, dt=dtype)
     hot[..., 0] = column("v_rest")
     slow[..., 2], slow[..., 3] = column("x0"), column("x20")
+    aux[..., 1] = 1.0
     lshape = (b, LONG_SLOTS, CAP_LONG) if has_long else (0,)
     # every lane starts awake: a resource below its steady level moves, and the first block
     # sorts the rest to sleep
     return State(
-        hot=hot, slow=slow, pending_b=zeros(2, n, b, dt=summed), pending_s=zeros(2, n, b, dt=summed),
+        hot=hot, slow=slow, aux=aux, pending_b=zeros(2, n, b, dt=summed), pending_s=zeros(2, n, b, dt=summed),
         mask=torch.full((2, n, b), M_AWAKE, dtype=torch.int64, device="cuda"),
         ring=zeros(b, ring, CAP_RING),
         ring_x=zeros(b, ring, CAP_RING, dt=dtype), ring_x2=zeros(b, ring, CAP_RING, dt=dtype),
@@ -468,7 +491,7 @@ def tile(state: State, branches: int) -> State:
     """`branches` copies of a batch's state side by side, branch-major, for `Session.fork`."""
     # Every copy starts where this one stands, so a forked session's branches share a history
     # and diverge only under their own stimuli.
-    wide = ("hot", "slow")
+    wide = ("hot", "slow", "aux")
     rep = lambda name, axis: torch.cat([getattr(state, name)] * branches, dim=axis)  # noqa: E731 - a local alias
     long_rep = lambda name: rep(name, 0) if getattr(state, name).numel() else getattr(state, name)  # noqa: E731
     return replace(
@@ -849,6 +872,7 @@ def prepare(  # noqa: PLR0913, PLR0915 - one context, one function
     # resource below one) keeps its cell FULL, whatever the table says.
     cols = torch.tensor(table_col, device="cuda")
     off = (state.gs != 0) | (state.gb != 0) | (state.x != 1) | (state.x2 != 1)
+    off |= (state.ca != 0) | (state.atp != 1)
     off |= (state.pending_b != 0).any(0) | (state.pending_s != 0).any(0)
     kind[(~kind[:, cols] & off).any(1)] = True
     # the mask's static bits, per lane, for this context; the rest of the word is the state's
@@ -1013,7 +1037,7 @@ def launch(  # noqa: PLR0913, PLR0915 - one launch, one function
         *(_upload(a) for a in pushed(c)[:4]),
         consts, live, p0.steps(p0.delay), t_max, t_out, lif.V_GRADED, state.step,
         int(os.environ.get("L2F_AWAKE", "0")), ctx.cell, ctx.fam_id, ctx.fam,
-        state.hot, state.slow, state.pending_b, state.pending_s, state.mask,
+        state.hot, state.slow, state.aux, state.pending_b, state.pending_s, state.mask,
         force_ptr, force_lane, force_bit, state.ring, state.ring_x, state.ring_x2,
         state.ring_n, ctx.acc, ctx.front, ctx.bitmap,
         ctx.probe_col_dev, v_out, g_out, ctx.out_rec[0], ctx.out_rec[1], out_n, overflow,

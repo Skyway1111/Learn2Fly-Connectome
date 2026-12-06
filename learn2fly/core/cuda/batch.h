@@ -29,7 +29,8 @@ enum CellField { C_R, C_V_TH, C_V_REST, C_V_RESET, CELL_FIELDS };
 enum FamField {
     F_AM, F_DT_TAU, F_AG, F_AGI, F_AGB, F_AGS, F_AD, F_AD2, F_E_I, F_RELEASE, F_RELEASE2,
     F_GRADED, F_PRESYN, F_ADAPT, F_GAIN, F_R_AX, F_GPCR, F_FAC, F_FAC_MAX, F_IH, F_NOISE,
-    F_GRADED_V0, NFAM
+    F_GRADED_V0, F_GPCR_K, F_DESENS, F_E_K, F_CA_INC, F_ACA, F_BK, F_CA_HALF, F_GA,
+    F_P_REL, F_Q_SIGMA, F_E_COST, F_A_ATP, F_G_KATP, F_G_ADO, NFAM
 };
 // A lane's kind (M_FULL): PLAIN holds v, ge, gi and ref; FULL adds gs, gb, x, x2, the drive,
 // the probe and the graded push.
@@ -59,6 +60,10 @@ struct alignas(4 * sizeof(T)) Hot {
 template <typename T>
 struct alignas(4 * sizeof(T)) Slow {
     T gs, gb, x, x2;
+};
+template <typename T>
+struct alignas(2 * sizeof(T)) Aux {
+    T ca, atp;  // intracellular [Ca2+] and metabolic energy pool [0, 1]
 };
 
 template <typename T>
@@ -197,6 +202,7 @@ struct Batch {
     int force_awake;  // L2F_AWAKE: every lane integrates every block, the sleep's check
     Hot<T>* hot;
     Slow<T>* slow;  // gs the slow excitatory route's, gb the GABA-B route's; x, x2 in 0-1
+    Aux<T>* aux;    // intracellular [Ca2+] and metabolic energy pool [0, 1] on FULL lanes
     // slow inputs waiting for their delay block's end, [2][n * B] by that block's parity
     typename Sum<T>::type* pending_b;
     typename Sum<T>::type* pending_s;

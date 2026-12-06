@@ -42,6 +42,7 @@ constexpr int HUB = 64;  // a spike's fan-out from which its edges go to the gri
 constexpr unsigned long long PAIRS = (1ull << 40) - 1ull;  // a hub word's pair count  // a candidate's bit: the dynamic bitmap (not only sbits) named it
 constexpr int FMAX = 255;          // family rows a batch may hold (uint8 fam_id)
 constexpr size_t DRIVE_SMEM_MAX = 8192;  // cache gdrive in shared memory when it fits
+constexpr size_t FAM_SMEM_MAX = 24576;   // cache fam in shared memory when it fits
 
 // The per-run constants every step reads, in shared memory: lanes of a warp read different
 // runs, and a shared gather over consecutive words is conflict-free where a global one is 32
@@ -106,21 +107,26 @@ __device__ inline unsigned long long now_ns() {
 }
 
 // The layout, on both sides: `off` takes the nine arrays' offsets, the return is the total.
+// `cand`/`out` (scan phase) and `qplain`/`qfull`/`qoff`/`rec` (lane+scatter phase) are separated
+// by grid barriers and share the same scratch region, saving ~34 KB of shared memory.
 template <typename T>
 __host__ __device__ inline size_t smem_layout(int B, int F, int G, size_t* off) {
     constexpr int THREADS = Cta<T>::THREADS;
     size_t at = aligned(sizeof(Smem<T>));
     off[0] = at, at = aligned(at + (size_t)B * sizeof(Run<T>));
-    off[1] = at, at = aligned(at + (size_t)F * NFAM * sizeof(T));
+    const size_t fam_bytes = (size_t)F * NFAM * sizeof(T);
+    off[1] = at, at = aligned(at + (fam_bytes <= FAM_SMEM_MAX ? fam_bytes : 0));
     const size_t drive_bytes = (size_t)G * B * sizeof(T);
     off[7] = at, at = aligned(at + (drive_bytes <= DRIVE_SMEM_MAX ? drive_bytes : 0));
-    off[2] = at, at = aligned(at + (THREADS / 32) * WCAND * sizeof(int));
-    off[3] = at, at = aligned(at + (THREADS / 32) * 2 * WOUT * sizeof(int));
-    off[4] = at, at = aligned(at + THREADS * sizeof(PlainSpike));
-    off[5] = at, at = aligned(at + THREADS * sizeof(Spike<T>));
-    off[6] = at, at = aligned(at + 2 * THREADS * sizeof(int));
-    off[8] = at, at = aligned(at + THREADS * sizeof(Rec));
-    return at;
+    size_t scan_end = at;
+    off[2] = scan_end, scan_end = aligned(scan_end + (THREADS / 32) * WCAND * sizeof(int));
+    off[3] = scan_end, scan_end = aligned(scan_end + (THREADS / 32) * 2 * WOUT * sizeof(int));
+    size_t lane_end = at;
+    off[4] = lane_end, lane_end = aligned(lane_end + THREADS * sizeof(PlainSpike));
+    off[5] = lane_end, lane_end = aligned(lane_end + THREADS * sizeof(Spike<T>));
+    off[6] = lane_end, lane_end = aligned(lane_end + 2 * THREADS * sizeof(int));
+    off[8] = lane_end, lane_end = aligned(lane_end + THREADS * sizeof(Rec));
+    return scan_end > lane_end ? scan_end : lane_end;
 }
 
 // Deterministic per-(seed, neuron, absolute step) uniform sample in [-1, 1): bit-identical to lif.py.
@@ -132,6 +138,18 @@ __device__ inline double noise_u(int seed, int j, int abs_step) {
     z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
     z = z ^ (z >> 31);
     return (double)(z >> 11) * (2.0 / 9007199254740992.0) - 1.0;
+}
+
+// Deterministic per-(seed, neuron, absolute step) uniform sample in [0, 1) for quantal release.
+__device__ inline double quantal_u(int seed, int j, int abs_step) {
+    unsigned long long z = ((unsigned long long)(unsigned int)seed * 0x9E3779B97F4A7C15ull)
+                         ^ ((unsigned long long)(unsigned int)j * 0xBF58476D1CE4E5B9ull)
+                         ^ ((unsigned long long)(unsigned int)abs_step * 0x94D049BB133111EBull)
+                         ^ 0xD1B54A32D192ED03ull;
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    z = z ^ (z >> 31);
+    return (double)(z >> 11) * (1.0 / 9007199254740992.0);
 }
 
 __device__ inline int64_t fixed(float w) { return __float2ll_rn(w * FIX); }
@@ -427,7 +445,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     const T ad = FULL ? f[F_AD] : (T)0, ad2 = FULL ? f[F_AD2] : (T)0;
     // the release factors are read from the family row at a spike, so they hold no register
     const bool graded = FULL && f[F_GRADED] != (T)0, presyn = FULL && f[F_PRESYN] != (T)0;
-    const T e_e = r.e_e, e_k = r.e_k, inh = r.inh;
+    const T e_e = r.e_e, inh = r.inh;
     const float exc = r.exc;
     const bool accumulate = r.accumulate;
     const Hot<T> hot = p.hot[idx];
@@ -437,6 +455,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     T v = hot.v, ge = hot.ge, gi = hot.gi;
     const Slow<T> slow = FULL ? p.slow[idx] : Slow<T>{(T)0, (T)0, (T)1, (T)1};
     T gs = slow.gs, gb = slow.gb, x = slow.x, x2 = slow.x2;
+    const Aux<T> aux = FULL ? p.aux[idx] : Aux<T>{(T)0, (T)1};
+    T ca = aux.ca, atp = aux.atp;
     short rf = hot.ref;
     // The lane's words of the parity: its mask, its pending sums and its dense spill entries,
     // each addressed where it is used, so no pointer to them holds registers through the steps.
@@ -547,14 +567,16 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     // the step's inputs land under predicates. A lone lane's block is this chain 18 times.
     auto step = [&](int k) {
         const int t = t0 + k, ka = phi0 + k;
-        if (FULL) {  // the release resources recover every step, frozen or not
+        if (FULL) {  // the release resources and metabolic energy recover every step, frozen or not
             x = (T)1 - ((T)1 - x) * ad;
             x2 = (T)1 - ((T)1 - x2) * ad2;
+            atp = (T)1 - ((T)1 - atp) * f[F_A_ATP];
         }
-        const T gb_now = gb, gs_now = gs;  // the slow routes enter at the step's start, decay after
+        const T gb_now = gb, gs_now = gs, ca_now = ca;  // slow routes & [Ca2+] enter at step start, decay after
         if (FULL) {
             gb *= agb;
             gs *= ags;
+            ca *= f[F_ACA];
         }
         rf = rf > 0 ? rf - 1 : rf;
         const bool held = rf > 0;  // refractory: v held, the conductances decay
@@ -566,8 +588,16 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         }
         T total, v_inf;
         if (FULL) {
+            const T desens = f[F_DESENS];
+            const T ge_d = desens > (T)0 ? ge_now / ((T)1 + desens * ge_now) : ge_now;
             const T gpcr = f[F_GPCR];
-            T ge_eff = gpcr > (T)0 ? ge_now * ((T)1 + gpcr * gs_now) : ge_now + gs_now;
+            T ge_eff;
+            if (gpcr > (T)0) {
+                const T gpcr_k = f[F_GPCR_K];
+                ge_eff = ge_d * ((T)1 + (gpcr_k > (T)0 ? gpcr * gs_now / (gpcr_k + gs_now) : gpcr * gs_now));
+            } else {
+                ge_eff = ge_d + gs_now;
+            }
             T gi_eff = gi_now, gb_eff = gb_now;
             const T r_ax = f[F_R_AX];
             if (r_ax > (T)0) {
@@ -576,10 +606,23 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
                 gi_eff *= inv_d;
                 gb_eff *= inv_d;
             }
+            T g_k_int = f[F_G_ADO];
+            const T bk = f[F_BK];
+            if (bk > (T)0 && ca_now > (T)0) g_k_int += bk * ca_now / (f[F_CA_HALF] + ca_now);
+            const T ga = f[F_GA];
+            if (ga > (T)0 && v > v_rest && v_th > v_rest) {
+                T u = (v - v_rest) / (v_th - v_rest);
+                if (u > (T)1) u = (T)1;
+                g_k_int += ga * u * u;
+            }
+            const T g_katp = f[F_G_KATP];
+            if (g_katp > (T)0 && atp < (T)1) g_k_int += g_katp * ((T)1 - atp);
+            const T gb_tot = gb_eff + g_k_int;
+            const T e_k = f[F_E_K];
             const T noise = f[F_NOISE];
             const T v_noise = noise > (T)0 ? noise * (T)noise_u(r.seed, j, p.step0 + t) : (T)0;
-            total = rin * (ge_eff + gi_eff + gb_eff + gc);
-            v_inf = (v_rest + v_noise + rin * (ge_eff * e_e + gi_eff * e_i + gb_eff * e_k + gcv))
+            total = rin * (ge_eff + gi_eff + gb_tot + gc);
+            v_inf = (v_rest + v_noise + rin * (ge_eff * e_e + gi_eff * e_i + gb_tot * e_k + gcv))
                     / ((T)1 + total);
         } else {
             total = rin * (ge_now + gi);
@@ -612,7 +655,24 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
                 // its gs multiplies the event alone, as efficacy does (lif._kernel)
                 const T ph = p.consts[b].pre_half;
                 const T fp = presyn ? (T)1 / ((T)1 + f[F_PRESYN] * gb / ph) : (T)1;
-                const T eff = f[F_GAIN] * (presyn ? (T)1 + gs / ph : (T)1);  // the event, not the depletion
+                T eff = f[F_GAIN] * (presyn ? (T)1 + gs / ph : (T)1);  // the event, not the depletion
+                const T p_rel = f[F_P_REL], q_sigma = f[F_Q_SIGMA];
+                if (p_rel < (T)1 || q_sigma > (T)0) {
+                    const T u = (T)quantal_u(r.seed, j, p.step0 + t);
+                    if (p_rel < (T)1) {
+                        if (u >= p_rel) {
+                            eff = (T)0;
+                        } else if (q_sigma > (T)0) {
+                            const T q = (T)1 + q_sigma * (u / p_rel - (T)0.5);
+                            eff *= q > (T)0 ? q : (T)0;
+                        }
+                    } else {
+                        const T q = (T)1 + q_sigma * (u - (T)0.5);
+                        eff *= q > (T)0 ? q : (T)0;
+                    }
+                }
+                const T e_cost = f[F_E_COST];
+                if (e_cost > (T)0) eff *= atp;
                 const T fac = f[F_FAC];
                 const T fx = fac > (T)0 ? x * x2 * fp * eff : x * fp * eff;
                 const T fx2 = fac > (T)0 ? fx : x2 * fp * eff;
@@ -625,6 +685,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
                 if (fac > (T)0) x2 += fac * (f[F_FAC_MAX] - x2);
                 else x2 *= (T)1 - f[F_RELEASE2] * fp;
                 gb += f[F_ADAPT] / rin;  // spike-frequency adaptation onto the cell's own slow K+
+                ca += f[F_CA_INC];
+                if (e_cost > (T)0) atp *= (T)1 - e_cost;
             }
         }
         const T in_e = ev_e, in_i = ev_i;
@@ -640,7 +702,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
     };
     for (int k = 0; k < end - 1; k++) step(k);
     // the state the last step starts from, for the fixed-point test
-    const T pv = v, pge = ge, pgi = gi, pgs = gs, pgb = gb, px = x, px2 = x2;
+    const T pv = v, pge = ge, pgi = gi, pgs = gs, pgb = gb, px = x, px2 = x2, pca = ca, patp = atp;
     const short pr = rf;
     step(end - 1);
     const int ka_last = phi0 + end - 1;
@@ -665,6 +727,7 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         p.pending_b[at()] = acc_b;
         p.pending_s[at()] = acc_s;
         p.slow[idx] = Slow<T>{gs, gb, x, x2};
+        p.aux[idx] = Aux<T>{ca, atp};
     }
     p.hot[idx] = Hot<T>{v, ge, gi, rf, frozen};
     if (keys1 != 0ull) {  // the line read, cleared in one store; then the dense spill
@@ -678,7 +741,8 @@ __device__ __noinline__ void lane(Smem<T>& s, int idx) {
         *dense(bit < KBITS ? 2 * bit : 2 * (bit - KBITS) + 1) = 0;
     }
     const bool same = v == pv && ge == pge && gi == pgi && rf == pr
-                      && (!FULL || (gs == pgs && gb == pgb && x == px && x2 == px2));
+                      && (!FULL || (gs == pgs && gb == pgb && x == px && x2 == px2
+                                    && ca == pca && atp == patp));
     const bool awake = !same || rf > 0 || fired_at != 0 || input_last || landed
                        || (FULL && (acc_b != 0 || acc_s != 0));
     // The verdict goes to the block that integrates next: the next parity after a boundary,
@@ -1238,7 +1302,8 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         smem_layout<T>(arg.B, arg.F, arg.G, off);
         s.p = arg;
         s.run = reinterpret_cast<Run<T>*>(dyn + off[0]);
-        s.fam = reinterpret_cast<T*>(dyn + off[1]);
+        const bool fam_in_smem = (size_t)arg.F * NFAM * sizeof(T) <= FAM_SMEM_MAX;
+        s.fam = fam_in_smem ? reinterpret_cast<T*>(dyn + off[1]) : const_cast<T*>(arg.fam);
         s.drive = reinterpret_cast<T*>(dyn + off[7]);
         s.cand = reinterpret_cast<int*>(dyn + off[2]);
         s.out = reinterpret_cast<int*>(dyn + off[3]);
@@ -1256,7 +1321,8 @@ __global__ void __launch_bounds__(Cta<T>::THREADS, 1) step_loop(Batch<T> arg) {
         r.accumulate = c.accumulate, r.steps = c.steps, r.trial0 = c.trial0, r.col = c.table_col;
         r.seed = c.seed, r.dead = 0;
     }
-    for (int q = tid; q < p.F * NFAM; q += THREADS) s.fam[q] = p.fam[q];
+    if ((size_t)p.F * NFAM * sizeof(T) <= FAM_SMEM_MAX)
+        for (int q = tid; q < p.F * NFAM; q += THREADS) s.fam[q] = p.fam[q];
     __syncthreads();
     cg::grid_group grid = cg::this_grid();
     const int gtid = blockIdx.x * THREADS + tid, gstride = gridDim.x * THREADS;

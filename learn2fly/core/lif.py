@@ -39,6 +39,41 @@ from learn2fly.model import (  # noqa: E402, F401 - re-exported: the kernels and
 
 TAU_MOD = 1000.0  # ms, the modulatory state m's decay; nothing reads m
 SPONTANEOUS_TABLE = f"{DATA}/{_model.SPONTANEOUS_TABLE}"
+T_REF_C = 25.0  # reference temperature (C) for poikilothermic Q10 scaling
+TAU_CA = 200.0  # default intracellular [Ca2+] decay constant (ms)
+TAU_ATP = 500.0  # default metabolic energy recovery constant (ms)
+
+# Optional biophysical tables read safely from learn2fly/model.py with neutral defaults so
+# existing model.py keeps working unchanged until wired in.
+GPCR_HALF: dict[tuple, float] = getattr(_model, "GPCR_HALF", {})
+CO_TRANSMISSION: dict[tuple, float | tuple[float, ...]] = getattr(_model, "CO_TRANSMISSION", {})
+INTRACELLULAR_CA: dict[tuple, tuple[float, ...] | dict[str, float]] = getattr(_model, "INTRACELLULAR_CA", {})
+CA_CHANNELS: dict[tuple, tuple[float, ...] | dict[str, float]] = getattr(_model, "CA_CHANNELS", {})
+V_CHANNELS: dict[tuple, float | tuple[float, ...] | dict[str, float]] = getattr(_model, "V_CHANNELS", {})
+RECEPTOR_KINETICS: dict[tuple, str | dict[str, float] | tuple] = getattr(_model, "RECEPTOR_KINETICS", {})
+DESENSITIZATION: dict[tuple, float] = getattr(_model, "DESENSITIZATION", {})
+STOCHASTIC_RELEASE: dict[tuple, float | tuple[float, float] | dict[str, float]] = getattr(_model, "STOCHASTIC_RELEASE", {})
+GLIAL_UPTAKE: dict[tuple, float | tuple[float, ...] | dict[str, float]] = getattr(_model, "GLIAL_UPTAKE", {})
+GLIAL_MODULATION: dict[tuple, float | tuple[float, ...]] = getattr(_model, "GLIAL_MODULATION", {})
+GLIAL_ROUTES: dict[tuple, float] = getattr(_model, "GLIAL_ROUTES", {})
+ION_HOMEOSTASIS: dict[tuple, tuple[float, float] | dict[str, float]] = getattr(_model, "ION_HOMEOSTASIS", {})
+TEMPERATURE_C: float = float(getattr(_model, "TEMPERATURE_C", T_REF_C))
+Q10: float | dict[str, float] = getattr(_model, "Q10", 2.0)
+ENERGY_BUDGET: dict[tuple, float | tuple[float, ...] | dict[str, float]] = getattr(_model, "ENERGY_BUDGET", {})
+HOMEOSTASIS: dict[tuple, float | tuple[float, ...]] = getattr(_model, "HOMEOSTASIS", {})
+ATTENTION: dict[tuple, float] = getattr(_model, "ATTENTION", {})
+
+RECEPTOR_PRESETS: dict[str, dict[str, float]] = {
+    "nAChR_fast": {"tau_e": 4.0},
+    "nAChR_slow": {"tau_e": 9.3},
+    "Rdl": {"tau_i": 10.0, "e_i": -65.0},
+    "GluCl": {"tau_i": 15.0, "e_i": -70.0},
+    "HisCl1": {"tau_i": 6.0, "e_i": -75.0},
+    "ort": {"tau_i": 3.5, "e_i": -75.0},
+    "mAChR_A": {"tau_gs": 120.0},
+    "mAChR_B": {"tau_gb": 400.0},
+    "GABA_B": {"tau_gb": 563.0},
+}
 
 
 def orn_shares(tau_s: float | None = None) -> tuple[float, float]:
@@ -70,6 +105,12 @@ class Params:
     # The controller's fixed point the thresholds come from, a tag `operating.fixed_point`
     # registers per wiring in OPERATING (9c); None reads FAMILIES and the defaults.
     operating: str | None = None
+    # Poikilothermic temperature (C, None reads TEMPERATURE_C), BBB Nernst ion shifts (mV),
+    # and salience-gated attentional gain multiplier (0 = unattended, 1 = full ATTENTION).
+    temperature_c: float | None = None
+    dk_mv: float = 0.0
+    dcl_mv: float = 0.0
+    attention: float = 1.0
 
     def steps(self, ms: float) -> int:
         return round(ms / self.dt)
@@ -285,13 +326,237 @@ def terminals(c: Connectome) -> np.ndarray:
     return _terminal[id(c)]
 
 
+def _temp_c(p: Params) -> float:
+    return TEMPERATURE_C if p.temperature_c is None else float(p.temperature_c)
+
+
+def _tau_scale(p: Params, kind: str) -> float:
+    """Poikilothermic Q10 time-constant multiplier relative to 25.0 C (exact 1.0 at 25.0 C)."""
+    t_c = _temp_c(p)
+    if t_c == T_REF_C:
+        return 1.0
+    q10 = float(Q10.get(kind, Q10.get("default", 2.0))) if isinstance(Q10, dict) else float(Q10)
+    return q10 ** (-(t_c - T_REF_C) / 10.0)
+
+
+def _receptor_table(field: str) -> dict[tuple, float]:
+    """Extract per-family overrides for `field` (tau_e, tau_i, tau_gs, tau_gb, e_i) from RECEPTOR_KINETICS."""
+    if not RECEPTOR_KINETICS:
+        return {}
+    cols = ("tau_e", "tau_i", "tau_gs", "tau_gb", "e_i")
+    idx = cols.index(field)
+    out: dict[tuple, float] = {}
+    for key, spec in RECEPTOR_KINETICS.items():
+        d = RECEPTOR_PRESETS[spec] if isinstance(spec, str) else spec
+        if isinstance(d, dict):
+            val = d.get(field, d.get("tau_s") if field == "tau_e" else None)
+            if val is not None:
+                out[key] = float(val)
+        elif isinstance(d, (tuple, list)) and idx < len(d) and d[idx] is not None:
+            out[key] = float(d[idx])
+    return out
+
+
+def _glial_uptake(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
+    """Per-neuron astrocytic clearance multipliers (k_i, k_gb) scaling effective tau_i / tau_gb."""
+    k_i, k_gb = np.ones(c.n), np.ones(c.n)
+    if not GLIAL_UPTAKE:
+        return k_i, k_gb
+    for key, spec in sorted(GLIAL_UPTAKE.items(), key=lambda kv: _rank(kv[0])):
+        m = family(c, key)
+        if isinstance(spec, dict):
+            gat = float(spec.get("gat", 1.0))
+            eaat1 = float(spec.get("eaat1", 1.0))
+            k_i[m] = float(spec.get("tau_i", 1.0)) * gat * eaat1
+            k_gb[m] = float(spec.get("tau_gb", 1.0)) * gat
+        elif isinstance(spec, (tuple, list)):
+            k_i[m] = float(spec[0])
+            k_gb[m] = float(spec[1]) if len(spec) > 1 else float(spec[0])
+        else:
+            k_i[m] = k_gb[m] = float(spec)
+    return k_i, k_gb
+
+
+def _slow_decays(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
+    """Per neuron, the decay in ms of `gs` and of `gb`, with receptor, glial and Q10 scaling."""
+    tau_gs = by_family(c, GS | _receptor_table("tau_gs"), TAU_GS)
+    tau_gb = by_family(c, GABA_B | _receptor_table("tau_gb"), TAU_GB)
+    if GLIAL_UPTAKE:
+        _, k_gb = _glial_uptake(c)
+        tau_gb = tau_gb / k_gb
+    s_gs, s_gb = _tau_scale(p, "tau_gs"), _tau_scale(p, "tau_gb")
+    if s_gs != 1.0:
+        tau_gs = tau_gs * s_gs
+    if s_gb != 1.0:
+        tau_gb = tau_gb * s_gb
+    return tau_gs, tau_gb
+
+
+def _reversals(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
+    """Per neuron, inhibitory reversal `e_i` and potassium reversal `e_k` with BBB ion shifts."""
+    e_i = by_family(c, E_I_FAMILY | _receptor_table("e_i"), E_I)
+    e_k = np.full(c.n, float(E_K))
+    if ION_HOMEOSTASIS:
+        for key, spec in sorted(ION_HOMEOSTASIS.items(), key=lambda kv: _rank(kv[0])):
+            m = family(c, key)
+            if isinstance(spec, dict):
+                e_k[m] += float(spec.get("d_ek", spec.get("e_k", 0.0)))
+                e_i[m] += float(spec.get("d_ei", spec.get("e_i", 0.0)))
+            else:
+                e_k[m] += float(spec[0])
+                if len(spec) > 1:
+                    e_i[m] += float(spec[1])
+    if p.dk_mv != 0.0:
+        e_k = e_k + p.dk_mv
+    if p.dcl_mv != 0.0:
+        e_i = e_i + p.dcl_mv
+    return e_i, e_k
+
+
+def _attention_gain(c: Connectome, p: Params) -> np.ndarray:
+    """Per neuron, salience-gated attentional gain multiplier (1.0 when ATTENTION is empty)."""
+    if not ATTENTION or p.attention == 0.0:
+        return np.ones(c.n)
+    att = by_family(c, ATTENTION, 1.0)
+    return att if p.attention == 1.0 else 1.0 + p.attention * (att - 1.0)
+
+
+def _ca_and_v_channels(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
+    """Per neuron, intracellular [Ca2+] increment/decay, BK/SK conductance/half-max, and A-type K+."""
+    ca_inc = np.zeros(c.n)
+    tau_ca = np.full(c.n, TAU_CA)
+    bk = np.zeros(c.n)
+    ca_half = np.ones(c.n)
+    ga = np.zeros(c.n)
+    for key, spec in sorted(INTRACELLULAR_CA.items(), key=lambda kv: _rank(kv[0])):
+        m = family(c, key)
+        if isinstance(spec, dict):
+            if "ca_inc" in spec:
+                ca_inc[m] = float(spec["ca_inc"])
+            if "tau_ca" in spec:
+                tau_ca[m] = float(spec["tau_ca"])
+            if "bk" in spec:
+                bk[m] = float(spec["bk"])
+            if "ca_half" in spec:
+                ca_half[m] = float(spec["ca_half"])
+        else:
+            ca_inc[m] = float(spec[0])
+            if len(spec) > 1:
+                tau_ca[m] = float(spec[1])
+            if len(spec) > 2:
+                bk[m] = float(spec[2])
+            if len(spec) > 3:
+                ca_half[m] = float(spec[3])
+    for key, spec in sorted(CA_CHANNELS.items(), key=lambda kv: _rank(kv[0])):
+        m = family(c, key)
+        if isinstance(spec, dict):
+            if "bk" in spec:
+                bk[m] = float(spec["bk"])
+            if "ca_half" in spec:
+                ca_half[m] = float(spec["ca_half"])
+            if "ca_inc" in spec:
+                ca_inc[m] = float(spec["ca_inc"])
+            if "tau_ca" in spec:
+                tau_ca[m] = float(spec["tau_ca"])
+        elif len(spec) == 2:
+            bk[m], ca_half[m] = float(spec[0]), float(spec[1])
+        else:
+            ca_inc[m], tau_ca[m], bk[m] = float(spec[0]), float(spec[1]), float(spec[2])
+            if len(spec) > 3:
+                ca_half[m] = float(spec[3])
+        if (bk[m] > 0.0).any() and (ca_inc[m] == 0.0).any():
+            ca_inc[m & (bk > 0.0) & (ca_inc == 0.0)] = 1.0
+    for key, spec in sorted(V_CHANNELS.items(), key=lambda kv: _rank(kv[0])):
+        m = family(c, key)
+        if isinstance(spec, dict):
+            if "g_a" in spec or "ga" in spec:
+                ga[m] = float(spec.get("g_a", spec.get("ga", 0.0)))
+            if "bk" in spec:
+                bk[m] = float(spec["bk"])
+            if "ca_half" in spec:
+                ca_half[m] = float(spec["ca_half"])
+            if "ca_inc" in spec:
+                ca_inc[m] = float(spec["ca_inc"])
+            if "tau_ca" in spec:
+                tau_ca[m] = float(spec["tau_ca"])
+        elif isinstance(spec, (tuple, list)):
+            ga[m] = float(spec[0])
+            if len(spec) > 1 and spec[1] is not None:
+                bk[m] = float(spec[1])
+            if len(spec) > 2 and spec[2] is not None:
+                ca_half[m] = float(spec[2])
+        else:
+            ga[m] = float(spec)
+    s_ca = _tau_scale(p, "tau_ca")
+    if s_ca != 1.0:
+        tau_ca = tau_ca * s_ca
+    return ca_inc, np.exp(-p.dt / tau_ca), bk, ca_half, ga
+
+
+def _stochastic_release(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
+    """Per neuron, vesicular release probability `p_rel` (0..1) and quantal jitter `q_sigma`."""
+    p_rel, q_sigma = np.ones(c.n), np.zeros(c.n)
+    if not STOCHASTIC_RELEASE:
+        return p_rel, q_sigma
+    for key, spec in sorted(STOCHASTIC_RELEASE.items(), key=lambda kv: _rank(kv[0])):
+        m = family(c, key)
+        if isinstance(spec, dict):
+            p_rel[m] = float(spec.get("p_rel", 1.0))
+            q_sigma[m] = float(spec.get("sigma", spec.get("q_sigma", 0.0)))
+        elif isinstance(spec, (tuple, list)):
+            p_rel[m] = float(spec[0])
+            q_sigma[m] = float(spec[1]) if len(spec) > 1 else 0.0
+        else:
+            q_sigma[m] = float(spec)
+    return p_rel, q_sigma
+
+
+def _energy_budget(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per neuron, metabolic spike cost `e_cost`, recovery `a_atp`, and K_ATP conductance `g_katp`."""
+    e_cost = np.zeros(c.n)
+    tau_atp = np.full(c.n, TAU_ATP)
+    g_katp = np.zeros(c.n)
+    if ENERGY_BUDGET:
+        for key, spec in sorted(ENERGY_BUDGET.items(), key=lambda kv: _rank(kv[0])):
+            m = family(c, key)
+            if isinstance(spec, dict):
+                e_cost[m] = float(spec.get("e_cost", 0.0))
+                tau_atp[m] = float(spec.get("tau_atp", TAU_ATP))
+                g_katp[m] = float(spec.get("g_katp", 0.0))
+            elif isinstance(spec, (tuple, list)):
+                e_cost[m] = float(spec[0])
+                if len(spec) > 1:
+                    tau_atp[m] = float(spec[1])
+                if len(spec) > 2:
+                    g_katp[m] = float(spec[2])
+            else:
+                e_cost[m] = float(spec)
+    s_rec = _tau_scale(p, "tau_rec")
+    if s_rec != 1.0:
+        tau_atp = tau_atp * s_rec
+    return e_cost, np.exp(-p.dt / tau_atp), g_katp
+
+
 def depression(c: Connectome, p: Params) -> tuple[np.ndarray, ...]:
-    """Per neuron, release, tau_rec, release2 and tau_rec2: DEPRESSION's family or `p`'s."""
+    """Per neuron, release, tau_rec, release2 and tau_rec2: DEPRESSION, CO_TRANSMISSION, and Q10."""
     defaults = (p.release, p.tau_rec, 0.0, p.tau_rec)
-    return tuple(
+    release, tau_rec, release2, tau_rec2 = (
         by_family(c, {k: v[j] for k, v in DEPRESSION.items()}, default)
         for j, default in enumerate(defaults)
     )
+    if CO_TRANSMISSION:
+        for key, spec in sorted(CO_TRANSMISSION.items(), key=lambda kv: _rank(kv[0])):
+            m = family(c, key)
+            if isinstance(spec, (tuple, list)):
+                release2[m] = float(spec[0])
+                tau_rec2[m] = float(spec[1]) if len(spec) > 1 else 2000.0
+            else:
+                release2[m], tau_rec2[m] = float(spec), 2000.0
+    s_rec = _tau_scale(p, "tau_rec")
+    if s_rec != 1.0:
+        tau_rec = tau_rec * s_rec
+        tau_rec2 = tau_rec2 * s_rec
+    return release, tau_rec, release2, tau_rec2
 
 
 def steady_release(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
@@ -349,31 +614,55 @@ def depolarisation(c: Connectome, p: Params) -> np.ndarray:
     # route, and the kernel's update settles at the leak plus R sum g (E - v); solved at v = rest.
     hz = spontaneous(c) / 1000
     x0, x20 = steady_release(c, p)
+    att = _attention_gain(c, p)
     senders = np.flatnonzero((hz > 0) & ~c.modulatory)
     sel, pre = c.out_edges(senders), np.repeat(senders, np.diff(c.ptr)[senders])
     fast, slow = (_scaled(w[sel], p) for w in routed(c))
-    per_ms, per_ms2 = (hz * x0)[pre], (hz * x20)[pre]  # spikes per ms times x
+    per_ms, per_ms2 = (hz * x0 * att)[pre], (hz * x20 * att)[pre]  # spikes per ms times x
     post = c.post[sel]
     tau_s, tau_i = fast_decays(c, p)
+    tau_gs, tau_gb = _slow_decays(c, p)
     ge = np.bincount(post, np.maximum(fast, 0) * per_ms, c.n) * tau_s
     gi = np.bincount(post, np.maximum(-fast, 0) * per_ms, c.n) * tau_i
-    gs = np.bincount(post, np.maximum(slow, 0) * per_ms2, c.n) * by_family(c, GS, TAU_GS)
-    gb = np.bincount(post, np.maximum(-slow, 0) * per_ms2, c.n) * by_family(c, GABA_B, TAU_GB)
+    gs = np.bincount(post, np.maximum(slow, 0) * per_ms2, c.n) * tau_gs
+    gb = np.bincount(post, np.maximum(-slow, 0) * per_ms2, c.n) * tau_gb
     rest = by_family(c, {k: row[0] for k, row in FAMILIES.items() if row[0] is not None}, np.nan)
-    e_i = by_family(c, E_I_FAMILY, E_I)
+    e_i, e_k = _reversals(c, p)
+    desens = by_family(c, DESENSITIZATION, 0.0)
+    ge_d = np.where(desens > 0.0, ge / (1.0 + desens * ge), ge)
     gpcr = by_family(c, GPCR, 0.0)
-    ge_eff = np.where(gpcr > 0.0, ge * (1.0 + gpcr * gs), ge + gs)
+    gpcr_k = by_family(c, GPCR_HALF, 0.0)
+    gpcr_gain = np.where(
+        gpcr_k > 0.0,
+        1.0 + gpcr * gs / np.where(gpcr_k > 0.0, gpcr_k + gs, 1.0),
+        1.0 + gpcr * gs,
+    )
+    ge_eff = np.where(gpcr > 0.0, ge_d * gpcr_gain, ge_d + gs)
     r_ax = by_family(c, R_AX, 0.0)
     inv_d = np.where(r_ax > 0.0, 1.0 / (1.0 + r_ax * (ge_eff + gi + gb)), 1.0)
-    dv = resistance(c) * inv_d * (ge_eff * (E_E - rest) + gi * (e_i - rest) + gb * (E_K - rest))
+    dv = resistance(c) * inv_d * (ge_eff * (E_E - rest) + gi * (e_i - rest) + gb * (e_k - rest))
+    if GLIAL_MODULATION:
+        g_ado = np.zeros(c.n)
+        for key, spec in sorted(GLIAL_MODULATION.items(), key=lambda kv: _rank(kv[0])):
+            g_ado[family(c, key)] = float(spec[0]) if isinstance(spec, (tuple, list)) else float(spec)
+        dv = dv + resistance(c) * g_ado * (e_k - rest)
     return np.where(family_mask(c, IN_VIVO), dv, 0.0)
 
 
 def fast_decays(c: Connectome, p: Params) -> tuple[np.ndarray, np.ndarray]:
-    """Per neuron, the decay in ms of `ge` and of `gi`: TAU_S, and TAU_I where it names one."""
-    tau_s = by_family(c, TAU_S, p.tau_s)
-    tau_i = by_family(c, TAU_I, np.nan)
-    return tau_s, np.where(np.isnan(tau_i), tau_s, tau_i)
+    """Per neuron, the decay in ms of `ge` and of `gi`: TAU_S/TAU_I, RECEPTOR_KINETICS, GLIAL_UPTAKE, Q10."""
+    tau_s = by_family(c, TAU_S | _receptor_table("tau_e"), p.tau_s)
+    tau_i = by_family(c, TAU_I | _receptor_table("tau_i"), np.nan)
+    tau_i = np.where(np.isnan(tau_i), tau_s, tau_i)
+    if GLIAL_UPTAKE:
+        k_i, _ = _glial_uptake(c)
+        tau_i = tau_i / k_i
+    s_e, s_i = _tau_scale(p, "tau_e"), _tau_scale(p, "tau_i")
+    if s_e != 1.0:
+        tau_s = tau_s * s_e
+    if s_i != 1.0:
+        tau_i = tau_i * s_i
+    return tau_s, tau_i
 
 
 def family_mask(c: Connectome, keys: set[tuple]) -> np.ndarray:
@@ -386,9 +675,11 @@ _leaks: dict[int, tuple[str, dict[Params, np.ndarray]]] = {}
 def reference_leak(c: Connectome, p: Params) -> np.ndarray:
     """The cell's leak solved on its reference wiring, retained through acute interventions."""
     ref = c.reference
-    tables = (FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, R_IN, ROUTES, GS,
-              GABA_B, TAU_S, TAU_I, E_E, E_I, E_I_FAMILY, E_K, G_SYN, R_X_N, TAU_GS, TAU_GB,
-              SPECIFICITY, R_AX, GPCR)  # fmt: skip
+    tables = (FAMILIES, IN_VIVO, SPONTANEOUS, spontaneous_rows(), DEPRESSION, CO_TRANSMISSION, R_IN,
+              ROUTES, GLIAL_ROUTES, GLIAL_MODULATION, GS, GABA_B, TAU_S, TAU_I, RECEPTOR_KINETICS,
+              GLIAL_UPTAKE, ION_HOMEOSTASIS, E_E, E_I, E_I_FAMILY, E_K, G_SYN, R_X_N, TAU_GS,
+              TAU_GB, SPECIFICITY, R_AX, GPCR, GPCR_HALF, DESENSITIZATION, ATTENTION, TEMPERATURE_C,
+              Q10)  # fmt: skip
     key = repr(tables)
     if id(ref) not in _leaks:
         weakref.finalize(ref, _leaks.pop, id(ref), None)
@@ -445,13 +736,36 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
     if "held_mv" in c.neurons:
         held = c.neurons.held_mv.to_numpy(float)
         rest = np.where(np.isfinite(held), held, rest)
+    if "v_th_offset" in c.neurons:
+        v_off = c.neurons.v_th_offset.to_numpy(float)
+        v_th = np.where(np.isfinite(v_off), v_th + v_off, v_th)
+    r = resistance(c)
+    e_i, e_k = _reversals(c, p)
+    adapt = np.zeros(c.n)
+    g_ado = np.zeros(c.n)
+    if GLIAL_MODULATION:
+        for key, spec in sorted(GLIAL_MODULATION.items(), key=lambda kv: _rank(kv[0])):
+            m = family(c, key)
+            if isinstance(spec, (tuple, list)):
+                g_ado[m] = float(spec[0])
+                if len(spec) > 1:
+                    adapt[m] += float(spec[1])
+            else:
+                g_ado[m] = float(spec)
+    s_m = _tau_scale(p, "tau_m")
+    if s_m != 1.0:
+        tau_m = tau_m * s_m
     x0, x20 = steady_release(c, p)
     tau_s, tau_i = fast_decays(c, p)
+    tau_gs, tau_gb = _slow_decays(c, p)
     am = np.exp(-p.dt / tau_m)
     ad2 = np.exp(-p.dt / tau_rec2)
     fac = by_family(c, {k: v[0] for k, v in FACILITATION.items()}, 0.0)
     fac_max = by_family(c, {k: v[1] for k, v in FACILITATION.items()}, 1.0)
     tau_fac = by_family(c, {k: v[2] for k, v in FACILITATION.items()}, p.tau_rec)
+    s_rec = _tau_scale(p, "tau_rec")
+    if s_rec != 1.0:
+        tau_fac = tau_fac * s_rec
     has_fac = fac > 0
     if has_fac.any():
         hz = spontaneous(c) / 1000
@@ -459,40 +773,62 @@ def rules(c: Connectome, p: Params) -> dict[str, np.ndarray]:
         x20 = np.where(has_fac, (1.0 + fac * hz * tau_fac * fac_max) / (1.0 + fac * hz * tau_fac), x20)
     sigma_v = by_family(c, NOISE, 0.0)
     noise_amp = np.where(sigma_v > 0, sigma_v * np.sqrt(3.0 * (1.0 + am) / np.maximum(1.0 - am, 1e-12)), 0.0)
+    ih = by_family(c, IH, 0.0) * p.dt
+    if s_m != 1.0:
+        ih = ih / s_m
+    ca_inc, aca, bk, ca_half, ga = _ca_and_v_channels(c, p)
+    p_rel, q_sigma = _stochastic_release(c)
+    e_cost, a_atp, g_katp = _energy_budget(c, p)
     return {
-        "r": resistance(c),
+        "r": r,
         "v_th": v_th,
         "am": am,
         "dt_tau": p.dt / tau_m,
         "release": release,
         "ad": np.exp(-p.dt / tau_rec),
         "graded": by_family(c, GRADED, 0.0),
-        "agb": np.exp(-p.dt / by_family(c, GABA_B, TAU_GB)),
+        "agb": np.exp(-p.dt / tau_gb),
         "presyn": by_family(c, PRESYNAPTIC, 0.0),
         "v_rest": rest,
         "v_reset": reset,
         "release2": release2,
         "ad2": ad2,
-        "ags": np.exp(-p.dt / by_family(c, GS, TAU_GS)),
+        "ags": np.exp(-p.dt / tau_gs),
         "x0": x0,
         "x20": x20,
         "ag": np.exp(-p.dt / tau_s),
-        "e_i": by_family(c, E_I_FAMILY, E_I),
+        "e_i": e_i,
         "agi": np.exp(-p.dt / tau_i),
         # spike-frequency adaptation: R x dg each spike adds to the cell's own gb (slow K+ at E_K,
-        # decaying with agb); 0 everywhere unless a model sets it
-        "adapt": np.zeros(c.n),
+        # decaying with agb); 0 everywhere unless a model or GLIAL_MODULATION sets it
+        "adapt": adapt,
         # synaptic efficacy: a factor on every event the cell transmits, its depletion unchanged
-        "gain": np.ones(c.n),
+        "gain": _attention_gain(c, p),
         # dendritic axial resistance (GOhm), GPCR multiplicative gain (1/nS), short-term facilitation
         # (fac, fac_max on x2), Ih rebound (nS/mV per step), channel noise half-width (mV), graded v0
         "r_ax": by_family(c, R_AX, 0.0),
         "gpcr": by_family(c, GPCR, 0.0),
         "fac": fac,
         "fac_max": fac_max,
-        "ih": by_family(c, IH, 0.0) * p.dt,
+        "ih": ih,
         "noise": noise_amp,
         "graded_v0": by_family(c, GRADED_V0, 0.0),
+        # saturating GPCR half-max (nS), receptor desensitization (1/nS), per-family E_K (mV),
+        # intracellular [Ca2+] + BK/SK, A-type K+ (Shal/Shaker), stochastic release, metabolic energy
+        "gpcr_k": by_family(c, GPCR_HALF, 0.0),
+        "desens": by_family(c, DESENSITIZATION, 0.0),
+        "e_k": e_k,
+        "ca_inc": ca_inc,
+        "aca": aca,
+        "bk": bk,
+        "ca_half": ca_half,
+        "ga": ga,
+        "p_rel": p_rel,
+        "q_sigma": q_sigma,
+        "e_cost": e_cost,
+        "a_atp": a_atp,
+        "g_katp": g_katp,
+        "g_ado": g_ado,
     }
 
 
@@ -500,14 +836,21 @@ def baseline_ms(c: Connectome, p: Params) -> float:
     """Five times the slowest postsynaptic time constant a run reads, at least BASELINE_MS."""
     # The resources start at their steady state (`steady_release`), so their recovery constants
     # cost nothing; m is step 10's. The slow decays count only where a route feeds them.
-    slow = [p.tau_m, p.tau_s, *TAU_S.values(), *TAU_I.values()]
+    s_max = max(_tau_scale(p, k) for k in ("tau_m", "tau_e", "tau_i", "tau_gs", "tau_gb", "tau_ca"))
+    slow = [p.tau_m, p.tau_s, *TAU_S.values(), *TAU_I.values(),
+            *_receptor_table("tau_e").values(), *_receptor_table("tau_i").values()]
     slow += [f[3] for f in FAMILIES.values() if f[3]]
     inhibitory, excitatory = slow_routes(c)
     if inhibitory:
-        slow += [TAU_GB, *GABA_B.values()]
+        slow += [TAU_GB, *GABA_B.values(), *_receptor_table("tau_gb").values()]
     if excitatory:
-        slow += [TAU_GS, *GS.values()]
-    return max(BASELINE_MS, 5 * max(slow))
+        slow += [TAU_GS, *GS.values(), *_receptor_table("tau_gs").values()]
+    if GLIAL_UPTAKE:
+        k_i, k_gb = _glial_uptake(c)
+        min_k = float(min(k_i.min(initial=1.0), k_gb.min(initial=1.0)))
+        if min_k > 0.0:
+            s_max = max(s_max, s_max / min_k)
+    return max(BASELINE_MS, 5 * max(slow) * s_max)
 
 
 def forced(
@@ -596,16 +939,30 @@ def routed(c: Connectome) -> tuple[np.ndarray, np.ndarray]:
     # its own, and a pool worker's Graph carries its parent's.
     if hasattr(c, "w_slow"):
         return c.weight, c.w_slow
-    key = tuple(sorted(ROUTES.items(), key=repr))
+    key = (
+        tuple(sorted(ROUTES.items(), key=repr)),
+        tuple(sorted(CO_TRANSMISSION.items(), key=repr)),
+        tuple(sorted(GLIAL_ROUTES.items(), key=repr)),
+    )
     if id(c) not in _routed or _routed[id(c)][0] != key:
         fast, slow = np.ones(c.post.size, np.float32), np.zeros(c.post.size, np.float32)
         for (src, dst), (on_fast, on_slow) in ROUTES.items():
             edges = c.out_edges(np.flatnonzero(family(c, src)))
             hit = edges[family(c, dst)[c.post[edges]]]
             fast[hit], slow[hit] = on_fast, on_slow
+        slow = c.weight * slow
+        if CO_TRANSMISSION:
+            for src, spec in sorted(CO_TRANSMISSION.items(), key=lambda kv: _rank(kv[0])):
+                if isinstance(spec, (tuple, list)) and len(spec) > 2 and spec[2] != 1.0:
+                    edges = c.out_edges(np.flatnonzero(family(c, src)))
+                    slow[edges] *= np.float32(spec[2])
+        if GLIAL_ROUTES:
+            for (src, dst), w_gl in sorted(GLIAL_ROUTES.items(), key=lambda kv: repr(kv[0])):
+                edges = c.out_edges(np.flatnonzero(family(c, src)))
+                hit = edges[family(c, dst)[c.post[edges]]]
+                slow[hit] -= np.float32(abs(w_gl)) * np.abs(c.weight[hit])
         if id(c) not in _routed:
             weakref.finalize(c, _routed.pop, id(c), None)
-        slow = c.weight * slow
         signs = bool(slow.size) and bool(slow.min() < 0), bool(slow.size) and bool(slow.max() > 0)
         _routed[id(c)] = key, (c.weight * fast, slow), signs
     return _routed[id(c)][1]
@@ -755,6 +1112,8 @@ class State:
     vsnap: np.ndarray
     gc: np.ndarray
     gcv: np.ndarray
+    ca: np.ndarray   # intracellular [Ca2+] per cell
+    atp: np.ndarray  # metabolic energy pool [0, 1] per cell
     # kernel steps run so far: the ring's phase and the delay blocks' (`step0`); -1 after a
     # censored launch, which stopped early, so no launch continues it
     step: int
@@ -820,7 +1179,8 @@ def new_state(c: Connectome, p: Params) -> State:
         zeros(), zeros(), zeros(),
         table["x0"].copy(), table["x20"].copy(), np.zeros(n, np.int32),
         np.empty((ring, n), np.int32), np.empty((ring, n)), np.empty((ring, n)),
-        np.zeros(ring, np.int32), table["v_rest"].copy(), zeros(), zeros(), 0,
+        np.zeros(ring, np.int32), table["v_rest"].copy(), zeros(), zeros(),
+        zeros(), np.ones(n), 0,
     )  # fmt: skip
 
 
@@ -860,9 +1220,9 @@ def launch(c: Connectome, run: Run, state: State | None = None, *,
         c.ptr, c.post, fast, slow, c.modulatory, consts, table, frozen, p.steps(p.delay),
         p.refractory_input == "accumulate", run.force_ptr, run.force_nrn, run.steps, out_step,
         out_nrn, run.probe, run.trial0, v_out, g_out, s.v, s.ge, s.gi, s.gs, s.gb, s.m,
-        s.pending, s.pending_b, s.pending_s, s.x, s.x2,
+        s.pending, s.pending_b, s.pending_s, s.x, s.x2, s.ca, s.atp,
         s.ref, s.queue, s.queue_x, s.queue_x2, s.qn, s.step, drive_col, drive_g,
-        *gap(c), s.vsnap, s.gc, s.gcv, delay_blocks(c), int(run.seed),
+        *gap(c), s.vsnap, s.gc, s.gcv, delay_blocks(c), int(run.seed) & 0x7FFFFFFF,
     )  # fmt: skip
     censored = nsp > SPIKE_CAP
     s.step = -1 if censored else s.step + run.steps  # a censored state stopped early: dead
@@ -893,15 +1253,28 @@ def _noise_u(seed: int, j: int, abs_step: int) -> float:
     return np.float64(z >> np.uint64(11)) * (2.0 / 9007199254740992.0) - 1.0
 
 
+@njit(cache=True)
+def _quantal_u(seed: int, j: int, abs_step: int) -> float:
+    """Deterministic uniform sample in [0, 1): bit-identical to kernel.cu::quantal_u."""
+    z = (np.uint64(np.uint32(seed)) * np.uint64(0x9E3779B97F4A7C15)
+         ^ np.uint64(np.uint32(j)) * np.uint64(0xBF58476D1CE4E5B9)
+         ^ np.uint64(np.uint32(abs_step)) * np.uint64(0x94D049BB133111EB)
+         ^ np.uint64(0xD1B54A32D192ED03))
+    z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+    z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    z = z ^ (z >> np.uint64(31))
+    return np.float64(z >> np.uint64(11)) * (1.0 / 9007199254740992.0)
+
+
 @njit(parallel=True, cache=True)
 def _integrate(  # noqa: PLR0913 - numba takes flat arrays
-    v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
+    v, ge, gi, gs, gb, m, x, x2, ca, atp, ref, frozen, consts, table, scratch, cnt, spk,
     drive_col, drive_g, t, abs_step, seed, gc, gcv,
 ):  # fmt: skip
     """One exponential-Euler step, conductances frozen; returns the threshold crossings."""
     # A forced cell (frozen 0) is a terminal whose spikes are the raster's: its inputs move its
     # voltage, and nothing else, so a 49 GOhm ORN terminal cannot fire on a cholinergic LN.
-    e_e, amod, e_k = consts[0], consts[1], consts[2]
+    e_e, amod = consts[0], consts[1]
     n = v.size
     chunk = (n + CHUNKS - 1) // CHUNKS
     for ci in prange(CHUNKS):
@@ -910,12 +1283,14 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
         for i in range(lo, min(lo + chunk, n)):
             x[i] = 1.0 - (1.0 - x[i]) * table[i, 5]  # the release resources recover every step
             x2[i] = 1.0 - (1.0 - x2[i]) * table[i, 12]
+            atp[i] = 1.0 - (1.0 - atp[i]) * table[i, 39]
             m[i] *= amod
-            # The slow routes enter the step at its start and decay after it, as ge and gi do
-            # (Brian2's exponential Euler), but frozen or not.
-            gb_now, gs_now = gb[i], gs[i]
+            # The slow routes and [Ca2+] enter the step at its start and decay after it, as ge and gi do
+            # (Brian2's exponential Euler), frozen or not.
+            gb_now, gs_now, ca_now = gb[i], gs[i], ca[i]
             gb[i] *= table[i, 7]
             gs[i] *= table[i, 13]
+            ca[i] *= table[i, 32]
             ag, agi = table[i, 16], table[i, 18]  # the cell's family's (TAU_S, TAU_I)
             if ref[i] > 0:  # ref counts steps until integration resumes; v held while > 0 after
                 ref[i] -= 1
@@ -926,8 +1301,14 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
             r = table[i, 0]
             light = drive_g[drive_col[i], t] if drive_col[i] >= 0 else 0.0
             ge_now, gi_now = ge[i] + max(light, 0.0), gi[i] + max(-light, 0.0)
+            desens = table[i, 29]
+            ge_d = ge_now / (1.0 + desens * ge_now) if desens > 0.0 else ge_now
             gpcr = table[i, 22]
-            ge_eff = ge_now * (1.0 + gpcr * gs_now) if gpcr > 0.0 else ge_now + gs_now
+            if gpcr > 0.0:
+                gpcr_k = table[i, 28]
+                ge_eff = ge_d * (1.0 + (gpcr * gs_now / (gpcr_k + gs_now) if gpcr_k > 0.0 else gpcr * gs_now))
+            else:
+                ge_eff = ge_d + gs_now
             gi_eff, gb_eff = gi_now, gb_now
             r_ax = table[i, 21]
             if r_ax > 0.0:
@@ -935,20 +1316,37 @@ def _integrate(  # noqa: PLR0913 - numba takes flat arrays
                 ge_eff *= inv_d
                 gi_eff *= inv_d
                 gb_eff *= inv_d
+            g_k_int = table[i, 41]
+            bk = table[i, 33]
+            if bk > 0.0 and ca_now > 0.0:
+                g_k_int += bk * ca_now / (table[i, 34] + ca_now)
+            ga = table[i, 35]
+            v_rest_i = table[i, 9]
+            v_th_i = table[i, 1]
+            if ga > 0.0 and v[i] > v_rest_i and v_th_i > v_rest_i:
+                u = (v[i] - v_rest_i) / (v_th_i - v_rest_i)
+                if u > 1.0:
+                    u = 1.0
+                g_k_int += ga * u * u
+            g_katp = table[i, 40]
+            if g_katp > 0.0 and atp[i] < 1.0:
+                g_k_int += g_katp * (1.0 - atp[i])
+            gb_tot = gb_eff + g_k_int
+            e_k = table[i, 30]
             noise = table[i, 26]
             v_noise = noise * _noise_u(seed, i, abs_step) if noise > 0.0 else 0.0
-            total = r * (ge_eff + gi_eff + gb_eff + gc[i])
+            total = r * (ge_eff + gi_eff + gb_tot + gc[i])
             v_inf = (
-                table[i, 9] + v_noise + r * (ge_eff * e_e + gi_eff * table[i, 17] + gb_eff * e_k + gcv[i])
+                v_rest_i + v_noise + r * (ge_eff * e_e + gi_eff * table[i, 17] + gb_tot * e_k + gcv[i])
             ) / (1.0 + total)
             vi = v_inf + (v[i] - v_inf) * table[i, 2] * np.exp(-table[i, 3] * total)
             ih = table[i, 25]
-            if ih > 0.0 and vi < table[i, 9]:
-                gs[i] += ih * (table[i, 9] - vi)
+            if ih > 0.0 and vi < v_rest_i:
+                gs[i] += ih * (v_rest_i - vi)
             ge[i] *= ag
             gi[i] *= agi
             v[i] = vi
-            if vi > table[i, 1] and table[i, 6] == 0.0 and frozen[i] > 0:
+            if vi > v_th_i and table[i, 6] == 0.0 and frozen[i] > 0:
                 scratch[lo + k] = i
                 k += 1
         cnt[ci] = k
@@ -997,7 +1395,7 @@ def _deliver(  # noqa: PLR0913 - numba takes flat arrays
 def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays; one kernel, one loop
     ptr, post, w, w_slow, modulatory, consts, table, frozen, delay, accumulate, force_ptr,
     force_nrn, steps, out_step, out_nrn, probe, trial0, v_out, g_out, v, ge, gi, gs, gb, m,
-    pending, pending_b, pending_s, x, x2, ref,
+    pending, pending_b, pending_s, x, x2, ca, atp, ref,
     queue, queue_x, queue_x2, qn, step0, drive_col, drive_g,
     gap_ptr, gap_idx, gap_g, gap_sp, vsnap, gc, gcv, delay_blk, seed,
 ):  # fmt: skip
@@ -1025,7 +1423,7 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
                     a += gq
                     b += gq * vsnap[gap_idx[q]]
                 gc[i], gcv[i] = a, b
-        ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ref, frozen, consts, table, scratch, cnt, spk,
+        ns = _integrate(v, ge, gi, gs, gb, m, x, x2, ca, atp, ref, frozen, consts, table, scratch, cnt, spk,
                         drive_col, drive_g, t, now, seed, gc, gcv)  # fmt: skip
         if now % delay == 0:  # read before the reset, as the graded push reads
             for i in coupled:
@@ -1069,19 +1467,38 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
             f, up = 1.0, 1.0
             if table[i, 8] > 0.0:
                 f, up = 1.0 / (1.0 + table[i, 8] * gb[i] / pre_half), 1.0 + gs[i] / pre_half
+            eff = table[i, 20] * up  # efficacy scales the event, not the depletion
+            p_rel, q_sigma = table[i, 36], table[i, 37]
+            if p_rel < 1.0 or q_sigma > 0.0:
+                u = _quantal_u(seed, i, now)
+                if p_rel < 1.0:
+                    if u >= p_rel:
+                        eff = 0.0
+                    elif q_sigma > 0.0:
+                        qf = 1.0 + q_sigma * (u / p_rel - 0.5)
+                        eff *= qf if qf > 0.0 else 0.0
+                else:
+                    qf = 1.0 + q_sigma * (u - 0.5)
+                    eff *= qf if qf > 0.0 else 0.0
+            e_cost = table[i, 38]
+            if e_cost > 0.0:
+                eff *= atp[i]
             fac = table[i, 23]
             if fac > 0.0:
-                fx = x[i] * x2[i] * f * up * table[i, 20]
+                fx = x[i] * x2[i] * f * eff
                 queue_x[fut, qn[fut]] = fx
                 queue_x2[fut, qn[fut]] = fx
                 x[i] *= 1.0 - table[i, 4] * f
                 x2[i] += fac * (table[i, 24] - x2[i])
             else:
-                queue_x[fut, qn[fut]] = x[i] * f * up * table[i, 20]  # efficacy scales the event, not the depletion
-                queue_x2[fut, qn[fut]] = x2[i] * f * up * table[i, 20]
+                queue_x[fut, qn[fut]] = x[i] * f * eff
+                queue_x2[fut, qn[fut]] = x2[i] * f * eff
                 x[i] *= 1.0 - table[i, 4] * f
                 x2[i] *= 1.0 - table[i, 11] * f
             gb[i] += table[i, 19] / table[i, 0]  # adapt over r: the spike's own slow K+ conductance
+            ca[i] += table[i, 31]
+            if e_cost > 0.0:
+                atp[i] *= 1.0 - e_cost
             qn[fut] += 1
             if nsp < out_step.size:
                 out_step[nsp] = t
@@ -1103,3 +1520,242 @@ def _kernel(  # noqa: PLR0912, PLR0913, PLR0915, C901 - numba takes flat arrays;
                 gs[i] += pending_s[i]
                 pending_s[i] = 0.0
     return nsp
+
+
+# ---- Biophysical readouts & homeostatic control -----------------------------------------------
+
+
+def calcium_trace(
+    spikes: Spikes,
+    neurons: int | Sequence[int] | np.ndarray | None = None,
+    *,
+    tau_ca: float = TAU_CA,
+    ca_inc: float = 1.0,
+    dt_ms: float = 1.0,
+    t_ms: tuple[float, float] | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Exponential intracellular [Ca2+] readout from `spikes` over `t_ms` at resolution `dt_ms`.
+
+    Returns `(times_ms, ca)`: 1D `(T,)` for a single neuron or population mean (`neurons=None`),
+    or 2D `(len(neurons), T)` for an explicit index sequence or boolean mask.
+    """
+    if t_ms is None:
+        t0 = 0.0
+        t1 = float(spikes.span[1]) if spikes.span[1] > spikes.span[0] else (
+            float(spikes.t_ms.max()) + dt_ms if spikes.t_ms.size else dt_ms
+        )
+    else:
+        t0, t1 = float(t_ms[0]), float(t_ms[1])
+    n_bins = max(1, int(np.ceil((t1 - t0) / dt_ms)))
+    times = t0 + np.arange(n_bins, dtype=np.float64) * dt_ms
+    alpha = float(np.exp(-dt_ms / tau_ca))
+    keep = (spikes.t_ms >= t0) & (spikes.t_ms < t1)
+    st = spikes.t_ms[keep]
+    sn = spikes.neuron[keep]
+    bins = np.clip(np.floor((st - t0) / dt_ms).astype(np.int64), 0, n_bins - 1)
+    if neurons is None:
+        counts = np.bincount(bins, minlength=n_bins).astype(np.float64) / max(spikes.n, 1)
+        out = np.empty(n_bins, np.float64)
+        cur = 0.0
+        for k in range(n_bins):
+            cur = cur * alpha + ca_inc * counts[k]
+            out[k] = cur
+        return times, out
+    if isinstance(neurons, (int, np.integer)):
+        sel = sn == int(neurons)
+        counts = np.bincount(bins[sel], minlength=n_bins).astype(np.float64)
+        out = np.empty(n_bins, np.float64)
+        cur = 0.0
+        for k in range(n_bins):
+            cur = cur * alpha + ca_inc * counts[k]
+            out[k] = cur
+        return times, out
+    idx = np.asarray(neurons)
+    if idx.dtype == bool:
+        idx = np.flatnonzero(idx)
+    idx = idx.astype(np.int64)
+    out = np.zeros((idx.size, n_bins), np.float64)
+    if idx.size == 0:
+        return times, out
+    pos = np.full(spikes.n, -1, np.int64)
+    pos[idx] = np.arange(idx.size, dtype=np.int64)
+    rows = pos[sn]
+    hit = rows >= 0
+    if hit.any():
+        np.add.at(out, (rows[hit], bins[hit]), ca_inc)
+    for k in range(1, n_bins):
+        out[:, k] += out[:, k - 1] * alpha
+    return times, out
+
+
+def _resolve_target_hz(
+    c: Connectome, target_hz: float | dict[tuple, float] | np.ndarray | None
+) -> np.ndarray:
+    if target_hz is None:
+        tbl = {k: (float(v[0]) if isinstance(v, (tuple, list)) else float(v)) for k, v in HOMEOSTASIS.items()}
+        return by_family(c, tbl, np.nan)
+    if isinstance(target_hz, dict):
+        tbl = {k: (float(v[0]) if isinstance(v, (tuple, list)) else float(v)) for k, v in target_hz.items()}
+        return by_family(c, tbl, np.nan)
+    if np.ndim(target_hz) == 0:
+        return np.full(c.n, float(target_hz))
+    arr = np.asarray(target_hz, np.float64)
+    if arr.shape != (c.n,):
+        raise ValueError(f"target_hz length {arr.shape} != connectome size {c.n}")
+    return arr.copy()
+
+
+class HomeostaticController:
+    """Slow block-level threshold setpoint drift controller (Apostolopoulou & Lin 2020; Schlegel 2024)."""
+
+    def __init__(
+        self,
+        c: Connectome,
+        target_hz: float | dict[tuple, float] | np.ndarray | None = None,
+        *,
+        tau_ms: float = 1000.0,
+        gain_mv: float = 2.0,
+        bounds: tuple[float, float] = (-15.0, 20.0),
+    ) -> None:
+        self.target_hz = _resolve_target_hz(c, target_hz)
+        self.active = np.isfinite(self.target_hz) & ~terminals(c)
+        self.tau_ms = float(tau_ms)
+        self.gain_mv = float(gain_mv)
+        self.bounds = (float(bounds[0]), float(bounds[1]))
+        self.offsets = np.zeros(c.n, np.float64)
+        self.rate_ema = np.where(self.active, self.target_hz, 0.0)
+
+    def update_from_rates(self, observed_hz: np.ndarray, block_ms: float) -> np.ndarray:
+        """Advance the slow firing-rate EMA and threshold offsets from one block's per-cell Hz."""
+        alpha = 1.0 - float(np.exp(-block_ms / max(self.tau_ms, 1e-6)))
+        self.rate_ema = np.where(self.active, self.rate_ema + alpha * (observed_hz - self.rate_ema), 0.0)
+        step = self.gain_mv * np.log((np.maximum(self.rate_ema, 0.0) + 0.5) / (np.maximum(self.target_hz, 0.0) + 0.5))
+        self.offsets = np.where(
+            self.active,
+            np.clip(self.offsets + alpha * step, self.bounds[0], self.bounds[1]),
+            0.0,
+        )
+        return self.offsets
+
+    def step(self, spikes: Spikes, block_ms: float, t0_ms: float = 0.0) -> np.ndarray:
+        """Count spikes in `[t0_ms, t0_ms + block_ms)` and drift threshold offsets one block."""
+        if spikes.recorded is None:
+            win = (spikes.t_ms >= t0_ms) & (spikes.t_ms < t0_ms + block_ms)
+            counts = np.bincount(spikes.neuron[win], minlength=spikes.n).astype(np.float64)
+        else:
+            counts = spikes.counts.astype(np.float64)
+        return self.update_from_rates(counts / max(block_ms / 1000.0, 1e-9), block_ms)
+
+    def apply(self, c: Connectome) -> Connectome:
+        """Return a connectome view carrying the controller's current `v_th_offset` column."""
+        return replace(c, neurons=c.neurons.assign(v_th_offset=self.offsets))
+
+
+def homeostatic_offsets(
+    c: Connectome,
+    p: Params,
+    target_hz: float | dict[tuple, float] | np.ndarray | None = None,
+    *,
+    observed_hz: np.ndarray | None = None,
+    blocks: int = 3,
+    block_ms: float = 200.0,
+    gain_mv: float = 2.0,
+    tau_ms: float = 1000.0,
+    bounds: tuple[float, float] = (-15.0, 20.0),
+    stimuli: Sequence[Stimulus] = (),
+    seed: int = 0,
+) -> np.ndarray:
+    """Per-neuron threshold offsets (mV) steering unforced cells toward `target_hz`.
+
+    When `observed_hz` is given, computes the setpoint shift directly in O(n). Otherwise runs a
+    slow block-level drift controller (`HomeostaticController`) over `blocks` consecutive blocks
+    continuing one kernel state.
+    """
+    ctrl = HomeostaticController(c, target_hz, tau_ms=tau_ms, gain_mv=gain_mv, bounds=bounds)
+    if not ctrl.active.any():
+        return ctrl.offsets
+    if observed_hz is not None:
+        obs = np.asarray(observed_hz, np.float64)
+        step = gain_mv * np.log((np.maximum(obs, 0.0) + 0.5) / (np.maximum(ctrl.target_hz, 0.0) + 0.5))
+        return np.where(ctrl.active, np.clip(step, bounds[0], bounds[1]), 0.0)
+    state: State | None = None
+    cur_c = c
+    for blk in range(max(int(blocks), 1)):
+        if blk == 0:
+            run_ = prepare(cur_c, p, stimuli, block_ms, seed + blk)
+            spikes, state = launch(cur_c, run_)
+            ctrl.step(spikes, block_ms, t0_ms=0.0)
+        else:
+            stims_blk, total = forced(cur_c, stimuli, block_ms, 0.0)
+            steps = p.steps(total)
+            fptr, fnrn, stim_mask = _raster(cur_c.n, stims_blk, steps, p.dt, seed + blk)
+            run_ = Run(p, steps, 0, fptr, fnrn, stim_mask, np.empty(0, np.int32),
+                       *drive(stims_blk, steps, p.dt), seed=seed + blk)  # fmt: skip
+            spikes, state = launch(cur_c, run_, state=state)
+            ctrl.step(spikes, block_ms, t0_ms=0.0)
+        cur_c = ctrl.apply(c)
+        if state is not None and state.step < 0:
+            break
+    return ctrl.offsets
+
+
+def lfp(
+    spikes: Spikes | np.ndarray,
+    t_ms: tuple[float, float] | float | np.ndarray | None = None,
+    bin_ms: float = 2.0,
+    band: tuple[float, float] = (20.0, 30.0),
+    *,
+    sel: np.ndarray | None = None,
+) -> dict[str, object]:
+    """Population LFP readout and 20-30 Hz oscillatory band power (van Swinderen & Greenspan 2003)."""
+    if isinstance(spikes, Spikes):
+        st = spikes.t_ms
+        n_cells = spikes.n
+        if sel is not None:
+            sel_arr = np.asarray(sel)
+            if sel_arr.dtype == bool:
+                keep_n = sel_arr[spikes.neuron]
+                n_cells = int(sel_arr.sum())
+            else:
+                member = np.zeros(spikes.n, bool)
+                member[sel_arr] = True
+                keep_n = member[spikes.neuron]
+                n_cells = int(sel_arr.size)
+            st = st[keep_n]
+    else:
+        st = np.asarray(spikes, np.float64)
+        n_cells = 1
+    if t_ms is None:
+        t0 = 0.0
+        t1 = float(st.max()) + bin_ms if st.size else bin_ms
+    elif isinstance(t_ms, (int, float, np.number)):
+        t0, t1 = 0.0, float(t_ms)
+    else:
+        arr = np.asarray(t_ms, np.float64)
+        t0, t1 = float(arr[0]), float(arr[-1])
+    n_bins = max(2, int(np.ceil((t1 - t0) / bin_ms)))
+    edges = t0 + np.arange(n_bins + 1, dtype=np.float64) * bin_ms
+    counts, _ = np.histogram(st[(st >= t0) & (st < t1)], bins=edges)
+    raw = counts.astype(np.float64) / (max(n_cells, 1) * (bin_ms / 1000.0))
+    centered = raw - raw.mean()
+    freqs = np.fft.rfftfreq(n_bins, d=bin_ms / 1000.0)
+    spec = np.fft.rfft(centered)
+    psd = (np.abs(spec) ** 2) / n_bins
+    f_lo, f_hi = float(band[0]), float(band[1])
+    in_band = (freqs >= f_lo) & (freqs <= f_hi)
+    band_lfp = np.fft.irfft(spec * in_band, n=n_bins)
+    band_power = float(psd[in_band].sum())
+    total_power = float(psd[freqs > 0].sum())
+    band_fraction = float(band_power / total_power) if total_power > 0.0 else 0.0
+    peak_hz = float(freqs[in_band][int(np.argmax(psd[in_band]))]) if in_band.any() and psd[in_band].any() else 0.0
+    return {
+        "t_ms": edges[:-1],
+        "raw": raw,
+        "band_lfp": band_lfp,
+        "freqs_hz": freqs,
+        "psd": psd,
+        "band_power": band_power,
+        "total_power": total_power,
+        "band_fraction": band_fraction,
+        "peak_hz": peak_hz,
+    }

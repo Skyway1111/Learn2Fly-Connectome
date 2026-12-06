@@ -5,7 +5,7 @@
 #include "batch.h"
 
 struct Tensors {  // every device tensor the kernel reads or writes, in Batch order
-    torch::Tensor ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow,
+    torch::Tensor ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow, aux,
         pending_b, pending_s, mask, force_ptr, force_lane, force_bit,
         ring, ring_x, ring_x2, ring_n, acc, front, bitmap, probe_col, v_out, g_out, out_step,
         out_nrn, out_n, overflow, drive_col, drive_g, grad_col, grad_ptr, grad_pre, grad_w,
@@ -190,6 +190,7 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     p.force_awake = force_awake;
     p.hot = reinterpret_cast<Hot<T>*>(x.hot.data_ptr<T>());
     p.slow = reinterpret_cast<Slow<T>*>(x.slow.data_ptr<T>());
+    p.aux = reinterpret_cast<Aux<T>*>(x.aux.data_ptr<T>());
     using S = typename Sum<T>::type;  // int64 under f32 (batch.h)
     p.pending_b = x.pending_b.data_ptr<S>();
     p.pending_s = x.pending_s.data_ptr<S>();
@@ -284,6 +285,8 @@ static void run_typed(const Tensors& x, int delay, int T_max, int t_out, double 
     TORCH_CHECK(x.hot.is_contiguous() && x.hot.numel() == nB * 4 && x.hot.size(2) == 4
                     && sizeof(Hot<T>) == 4 * sizeof(T) && sizeof(Slow<T>) == 4 * sizeof(T)
                     && x.slow.is_contiguous() && x.slow.sizes() == x.hot.sizes()
+                    && x.aux.is_contiguous() && x.aux.numel() == nB * 2 && x.aux.size(2) == 2
+                    && sizeof(Aux<T>) == 2 * sizeof(T)
                     && x.pending_b.numel() == 2 * nB && x.pending_s.numel() == 2 * nB
                     && x.ring_x.sizes() == x.ring.sizes() && x.ring_x2.sizes() == x.ring.sizes(), "state layout");
     TORCH_CHECK(x.weight_slow.numel() == x.weight.numel(), "the two route weights differ in length");
@@ -323,8 +326,8 @@ void run(
     torch::Tensor ptr, torch::Tensor post, torch::Tensor weight, torch::Tensor weight_slow,
     torch::Tensor consts, torch::Tensor live, int delay, int T_max, int t_out, double v_graded,
     int step0, int force_awake, torch::Tensor cell, torch::Tensor fam_id, torch::Tensor fam,
-    torch::Tensor hot, torch::Tensor slow, torch::Tensor pending_b, torch::Tensor pending_s,
-    torch::Tensor mask, torch::Tensor force_ptr,
+    torch::Tensor hot, torch::Tensor slow, torch::Tensor aux, torch::Tensor pending_b,
+    torch::Tensor pending_s, torch::Tensor mask, torch::Tensor force_ptr,
     torch::Tensor force_lane, torch::Tensor force_bit, torch::Tensor ring, torch::Tensor ring_x,
     torch::Tensor ring_x2, torch::Tensor ring_n, torch::Tensor acc, torch::Tensor front,
     torch::Tensor bitmap, torch::Tensor probe_col, torch::Tensor v_out,
@@ -340,7 +343,7 @@ void run(
     torch::Tensor long_x, torch::Tensor long_x2, torch::Tensor long_n,
     std::vector<torch::Tensor> rule, double rule_t_ms, int rule_trial_step, double rule_dt_ms,
     double sweep_ms, int camp_on, int ip3_on) {
-    const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow,
+    const Tensors x{ptr, post, weight, weight_slow, consts, live, cell, fam_id, fam, hot, slow, aux,
                     pending_b, pending_s, mask, force_ptr,
                     force_lane, force_bit, ring, ring_x, ring_x2, ring_n, acc, front, bitmap,
                     probe_col, v_out, g_out, out_step, out_nrn, out_n, overflow, drive_col,
