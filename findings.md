@@ -378,3 +378,17 @@ closed-loop embodiments through `core/body.py`, `core/physiology.py`, `vision/re
       separation).
     - Backward (`0.8 s`, `MDN`): **`dx = -2.22 mm` (`2.82 mm/s`)**, `contacts = 3.04/6`.
     - `dn_hybrid` comparison (`0.6 s`): `+3.21 mm` (`5.71 mm/s`), `+48.26°` yaw, `3.03/6` contacts.
+- **Long-Horizon 24h Unprompted Agency & Rewired-Connectome Materialism Test (`embodiment/agency.py`):**
+  Unprompted 24-hour simulated circadian lives (`10 s` continuous GPU spiking time, `phys_time_scale =
+  8640`, live `Physiology` + `WholeBrainPlasticity`, strictly benign/appetitive world) comparing the
+  unified MaleCNS connectome against a 99.95%-rewired, 528-stratum superclass-block, exact-in-degree
+  and exact-out-degree matched null (`in_deg_err = 0`, identical E/I weight multisets & biophysics):
+  - **Raw undirected wandering survives rewiring:** `path 153.7 mm` (`69` tiles) intact vs `155.6 mm`
+    (`71` tiles) rewired.
+  - **Connectome-specific emergent agency:** intact MaleCNS exhibits richer sensory-guided turning
+    (`3.31` vs `2.06 bits`), smoother `EPG` heading tracking (`R 0.890 / cont 0.958` vs `0.827 / 0.839`),
+    sleep-induced slowing (`awake -> sleep: 20.2 -> 12.4 mm/s, -38.6%` vs `16.3 -> 16.5 mm/s, +0.9%`
+    rewired), active foraging & satiation (`intact_s1`: `minFood 1.6 mm`, `MN9 310 Hz`, `eaten 0.56`,
+    `hunger 0.55 -> 0.00` vs `rewired_s1`: crossed onto patch at `5.0 mm` yet `MN9 20 Hz`, `eaten 0.00`,
+    `hunger 0.55 -> 0.92`), and selective sparse MB plasticity (`plast_kc_mbon 0.00032` unfed /
+    `0.00837` fed vs catastrophic `0.9075` synaptic runaway across `32,553` edges in the rewired null).

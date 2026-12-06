@@ -36,6 +36,7 @@ data/ (connectome, digitized recordings)
 | Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
 | Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
 | Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |
+| Long-horizon 24h unprompted agency & degree-matched rewired-connectome null | `embodiment/agency.py` (`load_agency_brain`, `rewire_connectome`, `run_unprompted_life`) |
 | MaleCNS VNC locomotion calibration & 42-DOF FlyGym 2.1 / MuJoCo 3D bridge | `embodiment/vnc_locomotion.py` (`VNCAtlas`, `MuscleActuator`, `calibrate_vnc`), `embodiment/flygym_bridge.py` (`FlyGymBridge`) |
 | 3D MaleCNS synapse electrotonic proximity | `build/build_geometry.py`, `matched.proximity` (`@prox`) |
 | The MB-only on-device plasticity rule | `learning/plasticity.py`, `core/cuda/rule.cuh` |
