@@ -46,6 +46,7 @@ data/ (connectome, digitized recordings)
 | MaleCNS flight circuits (`DLMn/DVMn/b1/b2`, wind `JO-C/E -> PS230`, visual `LC10 -> DNa10`) & 6-DOF aerodynamics | `embodiment/flight.py` (`FlightAtlas`, `FlightAerodynamics`, `calibrate_flight`) |
 | 3D enclosed-dome free-flight arena (Reynolds & Frye 2007 Lévy search, odour surge, PAM learning, object tracking, 3D HTML5) | `embodiment/flight_arena.py` (`DomeWorld`, `FlyingFly`, `fit_levy_exponent`, `export_dome_html`) |
 | 50-DOF articulated 3D MuJoCo NeuroMechFly v2 (42 legs + 6 flapping wings + 2 proboscis, 3D MP4) | `embodiment/mujoco_fly3d.py` (`MuJoCoFly3D`, `MuJoCoFly3DBody`) |
+| 10x fly-blueprint synthetic text brain (zero backprop, Triton sparse `alpha/beta` + `gamma` plasticity, vs `NanoGPT`) | `synth_brain/` (`FlyBrainLM`, `triton_kernels.py`, `NanoGPT`, `benchmark.py`) |
 | Fast rigid-body arena & behavioral/agency experiments | `embodiment/arena.py` (`EmbodiedFly`), `embodiment/experiments.py` |
 | Closed-loop CX compass (`EPG`/`Delta7`/`PEN1`/`FC2 -> PFL3 -> DNa02`) menotaxis | `embodiment/compass.py` (`calibrate_compass`) |
 | Closed-loop spatial chemotaxis, satiety & appetitive `PAM`/`KC -> MBON` memory | `embodiment/foraging.py` (`calibrate_foraging`, `appetitive_plasticity_config`) |
