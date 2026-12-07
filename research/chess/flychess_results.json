@@ -1,0 +1,76 @@
+{
+  "ckpt": "data/chess/checkpoints/flychess_11m_sota_s2_best.pt",
+  "cortical_params_m": 11.2,
+  "mb_synapses_m": 209.7,
+  "deepmind_10k_puzzles_acc": 0.7998,
+  "puzzle_bands": {
+    "0-399": [
+      1.0,
+      1
+    ],
+    "400-799": [
+      0.9906,
+      850
+    ],
+    "800-1199": [
+      0.9591,
+      2886
+    ],
+    "1200-1599": [
+      0.8962,
+      2485
+    ],
+    "1600-1999": [
+      0.7395,
+      1923
+    ],
+    "2000-2399": [
+      0.4701,
+      1372
+    ],
+    "2400-2799": [
+      0.1942,
+      479
+    ],
+    "2800-3199": [
+      0.0,
+      4
+    ]
+  },
+  "online_mb_adaptation": {
+    "n_missed_hard_2000plus": 200,
+    "before_acc": 0.0,
+    "after_online_mb_acc": 0.955,
+    "control_500_before": 0.928,
+    "control_500_after": 0.928,
+    "control_forgetting": 0.0,
+    "adapt_ms_total": 1279.71,
+    "adapt_ms_per_pos": 6.399
+  },
+  "stockfish_gauntlet": [
+    {
+      "elo": 2200,
+      "W": 18,
+      "D": 10,
+      "L": 12,
+      "score": 0.575,
+      "est_elo": 2252.5115658557274
+    },
+    {
+      "elo": 2400,
+      "W": 13,
+      "D": 19,
+      "L": 8,
+      "score": 0.5625,
+      "est_elo": 2443.6577877700274
+    },
+    {
+      "elo": 2550,
+      "W": 5,
+      "D": 18,
+      "L": 17,
+      "score": 0.35,
+      "est_elo": 2442.461875082968
+    }
+  ]
+}
