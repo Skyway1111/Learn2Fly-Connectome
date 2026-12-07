@@ -190,6 +190,59 @@
           }
         ],
         "sample": "Once upon a time, there was a little girl named Lily. She loved to play with her dolls. One day, Lily's friend Timmy crying. She was very sad and didn't know what to do.\nLily's toys were not her friend. She wished she had helped people who loved to swim in the water. They spent the whole day playing with the dangerous grew da"
+      },
+      "FlyBrainLM_v35_Full_25x": {
+        "neurons": 4551168,
+        "synapses": 2352545792,
+        "vram_gb": 5.0,
+        "kp_cos": {
+          "Bout": 1.0,
+          "Bg_top": 0.9973,
+          "Bg0": 0.9965
+        },
+        "rows": [
+          {
+            "tokens": 2007040.0,
+            "time_s": 9.035159808991011,
+            "tok_per_s": 222136.63537005367,
+            "flops_g": 150216.938225664,
+            "val_bpc_frozen": 1.2616595672500384,
+            "val_bpc_live": 1.2177195477984484
+          },
+          {
+            "tokens": 5005312.0,
+            "time_s": 23.00879932398675,
+            "tok_per_s": 217539.03493703582,
+            "flops_g": 374623.832899584,
+            "val_bpc_frozen": 1.1522356916299017,
+            "val_bpc_live": 1.1002585789381911
+          },
+          {
+            "tokens": 10002432.0,
+            "time_s": 45.52153332196758,
+            "tok_per_s": 219729.68109958348,
+            "flops_g": 748636.920741888,
+            "val_bpc_frozen": 1.0610516940209966,
+            "val_bpc_live": 1.0233426060101662
+          },
+          {
+            "tokens": 20004864.0,
+            "time_s": 90.60301929997513,
+            "tok_per_s": 220796.88022058544,
+            "flops_g": 1497278.631641088,
+            "val_bpc_frozen": 1.0033872870479037,
+            "val_bpc_live": 0.9672234631550758
+          },
+          {
+            "tokens": 40001536.0,
+            "time_s": 180.7970004849485,
+            "tok_per_s": 221251.10423682144,
+            "flops_g": 2993951.308382208,
+            "val_bpc_frozen": 0.9593574066612381,
+            "val_bpc_live": 0.9243630647942773
+          }
+        ],
+        "sample": "Once upon a time, there was a little girl named Lily. She loved to help her mom in the kitchen. She saw the cow and waved at them. \"It was friendly and sharp. I will listen to me,\" his mom said.\nLily nodded. \"I love you, too, Lily. You're such a good idea to design a fly out of the window and with your doll in the box.\"\nLily was scared and start"
       }
     }
   },
@@ -198,28 +251,36 @@
       "verbatim_acc": 0.925,
       "paraphrased_acc": 0.8
     },
-    "v3_Full_CA3": {
-      "verbatim_acc": 0.85,
+    "v35_Full_CA3": {
+      "verbatim_acc": 0.825,
       "paraphrased_acc": 0.825
     },
-    "v3_Full_noCA3": {
+    "v35_Full_noCA3": {
       "verbatim_acc": 0.2,
       "paraphrased_acc": 0.0
     }
   },
-  "continual": {
-    "ts_before_frozen": 1.0270947515040403,
-    "ts_before_live": 0.976700567130871,
-    "ts_after_frozen": 1.2812214758984521,
-    "ts_after_live": 1.0849389663386102,
-    "ts_forgetting_frozen": 0.25412672439441186,
-    "ts_forgetting_live": 0.10823839920773926,
-    "sh_before": 4.420046997805648,
-    "sh_after_frozen": 3.0315447220994605,
-    "sh_after_live": 2.624739539488336,
-    "py_before": 7.507688676998238,
-    "py_after_frozen": 3.051240863206873,
-    "py_after_live": 2.3979479096047096
+  "arithmetic_oneshot": {
+    "train_s": 11.3,
+    "retrieval_acc": 1.0,
+    "compositional_sum_acc": 1.0,
+    "ret_ok": 30,
+    "sum_ok": 30,
+    "total": 30
   },
-  "elapsed_s": 650.0
+  "continual": {
+    "ts_before_frozen": 1.0229344051883436,
+    "ts_before_live": 0.9731868755824183,
+    "ts_after_frozen": 1.3484711639347329,
+    "ts_after_live": 1.118628905790102,
+    "ts_forgetting_frozen": 0.3255367587463893,
+    "ts_forgetting_live": 0.14544203020768365,
+    "sh_before": 4.706600707054941,
+    "sh_after_frozen": 3.0016266201553665,
+    "sh_after_live": 2.613608650341844,
+    "py_before": 8.622372214786221,
+    "py_after_frozen": 3.270455109476135,
+    "py_after_live": 2.4755530170147417
+  },
+  "elapsed_s": 487.0
 }

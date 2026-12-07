@@ -1,20 +1,23 @@
-"""FlyBrainLM v3: Zero-Backprop, Zero-KV-Cache, O(1) Continual Synthetic Brain.
+"""FlyBrainLM v3.5: Zero-Backprop, Zero-KV-Cache, O(1) Continual Synthetic Brain.
 
 Strictly ZERO backpropagation (`torch.no_grad()` everywhere), ZERO BPTT, ZERO weight transport,
 ZERO quadratic attention, ZERO KV cache (`O(1)` streaming state per stream):
   1. Fused GPU sensory + 4-word syntax + 4-slot multi-entity CA3 Triton scanner.
   2. Stochastic Quantal `int16` Mushroom Body synapses (up to 5B+ synapses in 10 GB VRAM,
      zero fixed-point underflow) + Empirical-Bayes visit trust + Leaky-Floor consolidation.
-  3. Apical Dendritic Precision Mixer (exact local 3-factor `<delta, l_m>` gating across
-     8 compartments with cross-stream protection for live fast-gamma & CA3 1-shot recall).
-  4. 4-Layer Multi-Tau Membrane `e-prop` + Kolen-Pollack Reciprocal Pyramidal Cortex:
-     - Per-group biological membrane time constants (`tau = 1..220` tokens, `O(1)` state)
-       deliver exact forward-only `e-prop` eligibility traces across 4 stacked SwiGLU layers.
+  3. Apical Dendritic Precision Mixer + Benna-Fusi LC-NE Novelty Gating on CA3 fast-gamma.
+  4. Pre-LN 6-Layer Selective-Write Multi-Tau `e-prop` + Depthwise Causal Conv4 + Dual
+     Word-Boundary Hebbian DeltaNet `CA3` + Kolen-Pollack Reciprocal Pyramidal Cortex:
+     - 8 byte delay taps + 6 multi-tau input traces (`tau = 1..100`).
+     - Every layer combines learned selective write-gating, per-neuron multi-tau biological
+       membrane leaky integration (`tau = 1..220`, fused Triton scan), 4-tap depthwise causal
+       dendritic delay lines (`lags 0,1,2,4`), and Pre-LN `1/sqrt(L)` SwiGLU.
+     - Dual 8-head Word-Boundary Hebbian DeltaNet `CA3` associative matrices (`L2` & `L4`,
+       `O(1)` SRAM state, zero KV cache) bind word/phrase states across hundreds of bytes.
      - Developmental spontaneous-activity wave alignment + Kolen-Pollack reciprocal plasticity
-       keeps independent physical feedback synapses `B_l` aligned to `W_l^T` (`cos ~ 0.985-1.00`)
+       keeps independent physical feedback synapses `B_l` aligned to `W_l^T` (`cos ~ 0.97-1.00`)
        with ZERO weight transport and ZERO autograd.
-     - Optional split-cortex Top-Down Hippocampal Belief Injection (`p_mb -> Upper Cortex L2-L3`)
-       via a 0.15ms parallel Triton gather + Cortical-Fed Competitive Oja Product-Key Semantic MB.
+  5. Cortical-Fed Online Competitive Oja Product-Key Semantic MB (`256x256 = 65,536` KCs).
 """
 
 from __future__ import annotations
@@ -43,12 +46,10 @@ def _mix32(x):
 
 @triton.jit
 def _sensory_word_ca3_kernel(
-    toks_ptr,        # [B, T] int32
-    ws_ptr,          # [B, 11] int32: [cw, pw1, pw2, pw3, ent0, ent1, ent2, ent3, cw_len, cw_cap, after_sent]
+    toks_ptr, ws_ptr,
     w1g_ptr, w2g_ptr, w3g_ptr, wsk1_ptr, wsk2_ptr,
     ec0_ptr, ec1_ptr, ec2_ptr, ec3_ptr,
-    cflag_ptr,       # [B, T] int32: 8-bit context flags
-    T,
+    cflag_ptr, T,
     IS_BYTE: tl.constexpr,
 ):
     """Single-pass O(1)-state GPU word-boundary + 4-slot multi-entity CA3 scanner: grid=(B,)."""
@@ -178,15 +179,11 @@ def _sensory_word_ca3_kernel(
 
 @triton.jit
 def _byte_claws_v3_kernel(
-    full_ptr,        # [B, T + 20] int32
-    w1g_ptr, w2g_ptr, w3g_ptr, wsk1_ptr, wsk2_ptr,
+    full_ptr, w1g_ptr, w2g_ptr, w3g_ptr, wsk1_ptr, wsk2_ptr,
     ec0_ptr, ec1_ptr, ec2_ptr, ec3_ptr,
     offs_ptr, sizes_ptr, amps_ptr,
     kc_idx_ptr, kc_val_ptr,
-    B, T,
-    K_TOT: tl.constexpr,
-    USE_CA3: tl.constexpr,
-    BLOCK: tl.constexpr,
+    B, T, K_TOT: tl.constexpr, USE_CA3: tl.constexpr, BLOCK: tl.constexpr,
 ):
     """Massively parallel fused 28-claw hash + slot assignment across all B*T tokens."""
     pid = tl.program_id(0)
@@ -228,24 +225,12 @@ def _byte_claws_v3_kernel(
     l19 = tl.load(full_ptr + fb - 19, mask=m, other=0).to(tl.uint32)
 
     h1 = l0
-    h2 = _mix32(h1 ^ (l1 * s1))
-    h3 = _mix32(h2 ^ (l2 * s2))
-    h4 = _mix32(h3 ^ (l3 * s3))
-    h5 = _mix32(h4 ^ (l4 * s4))
-    h6 = _mix32(h5 ^ (l5 * s5))
-    h7 = _mix32(h6 ^ (l6 * s1))
-    h8 = _mix32(h7 ^ (l7 * s2))
-    h9 = _mix32(h8 ^ (l8 * s3))
-    h10 = _mix32(h9 ^ (l9 * s4))
-    h11 = _mix32(h10 ^ (l10 * s5))
-    h12 = _mix32(h11 ^ (l11 * s1))
-    h13 = _mix32(h12 ^ (l12 * s2))
-    h14 = _mix32(h13 ^ (l13 * s3))
-    h15 = _mix32(h14 ^ (l14 * s4))
-    h16 = _mix32(h15 ^ (l15 * s5))
-    h17 = _mix32(h16 ^ (l16 * s1))
-    h18 = _mix32(h17 ^ (l17 * s2))
-    h19 = _mix32(h18 ^ (l18 * s3))
+    h2 = _mix32(h1 ^ (l1 * s1)); h3 = _mix32(h2 ^ (l2 * s2)); h4 = _mix32(h3 ^ (l3 * s3))
+    h5 = _mix32(h4 ^ (l4 * s4)); h6 = _mix32(h5 ^ (l5 * s5)); h7 = _mix32(h6 ^ (l6 * s1))
+    h8 = _mix32(h7 ^ (l7 * s2)); h9 = _mix32(h8 ^ (l8 * s3)); h10 = _mix32(h9 ^ (l9 * s4))
+    h11 = _mix32(h10 ^ (l10 * s5)); h12 = _mix32(h11 ^ (l11 * s1)); h13 = _mix32(h12 ^ (l12 * s2))
+    h14 = _mix32(h13 ^ (l13 * s3)); h15 = _mix32(h14 ^ (l14 * s4)); h16 = _mix32(h15 ^ (l15 * s5))
+    h17 = _mix32(h16 ^ (l16 * s1)); h18 = _mix32(h17 ^ (l17 * s2)); h19 = _mix32(h18 ^ (l18 * s3))
     h20 = _mix32(h19 ^ (l19 * s4))
 
     sk02 = _mix32(h1 ^ (l2 * s4))
@@ -263,8 +248,6 @@ def _byte_claws_v3_kernel(
     ec3 = tl.load(ec3_ptr + offs, mask=m, other=0).to(tl.uint32)
 
     out_b = offs.to(tl.int64) * K_TOT
-
-    # Comp 0 (Short: 0..7)
     tl.store(kc_idx_ptr + out_b + 0, h1.to(tl.int32) + tl.load(offs_ptr + 0), mask=m)
     tl.store(kc_idx_ptr + out_b + 1, ((h2 & cmask) % tl.load(sizes_ptr + 1).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 1), mask=m)
     tl.store(kc_idx_ptr + out_b + 2, ((_mix32(h2 ^ s_alt) & cmask) % tl.load(sizes_ptr + 2).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 2), mask=m)
@@ -273,26 +256,26 @@ def _byte_claws_v3_kernel(
     tl.store(kc_idx_ptr + out_b + 5, ((sk02 & cmask) % tl.load(sizes_ptr + 5).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 5), mask=m)
     tl.store(kc_idx_ptr + out_b + 6, ((sk013 & cmask) % tl.load(sizes_ptr + 6).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 6), mask=m)
     tl.store(kc_idx_ptr + out_b + 7, ((sk024 & cmask) % tl.load(sizes_ptr + 7).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 7), mask=m)
-    # Comp 1 (Mid: 8..13)
+
     tl.store(kc_idx_ptr + out_b + 8, ((h4 & cmask) % tl.load(sizes_ptr + 8).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 8), mask=m)
     tl.store(kc_idx_ptr + out_b + 9, ((_mix32(h4 ^ s_alt) & cmask) % tl.load(sizes_ptr + 9).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 9), mask=m)
     tl.store(kc_idx_ptr + out_b + 10, ((h5 & cmask) % tl.load(sizes_ptr + 10).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 10), mask=m)
     tl.store(kc_idx_ptr + out_b + 11, ((_mix32(h5 ^ s_alt) & cmask) % tl.load(sizes_ptr + 11).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 11), mask=m)
     tl.store(kc_idx_ptr + out_b + 12, ((h6 & cmask) % tl.load(sizes_ptr + 12).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 12), mask=m)
     tl.store(kc_idx_ptr + out_b + 13, ((_mix32(h6 ^ s_alt) & cmask) % tl.load(sizes_ptr + 13).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 13), mask=m)
-    # Comp 2 (Long: 14..18)
+
     tl.store(kc_idx_ptr + out_b + 14, ((h8 & cmask) % tl.load(sizes_ptr + 14).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 14), mask=m)
     tl.store(kc_idx_ptr + out_b + 15, ((h10 & cmask) % tl.load(sizes_ptr + 15).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 15), mask=m)
     tl.store(kc_idx_ptr + out_b + 16, ((h12 & cmask) % tl.load(sizes_ptr + 16).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 16), mask=m)
     tl.store(kc_idx_ptr + out_b + 17, ((h16 & cmask) % tl.load(sizes_ptr + 17).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 17), mask=m)
     tl.store(kc_idx_ptr + out_b + 18, ((h20 & cmask) % tl.load(sizes_ptr + 18).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 18), mask=m)
-    # Comp 3 (Word & Multi-Word Syntax: 19..23)
+
     tl.store(kc_idx_ptr + out_b + 19, ((w1g & cmask) % tl.load(sizes_ptr + 19).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 19), mask=m)
     tl.store(kc_idx_ptr + out_b + 20, ((w2g & cmask) % tl.load(sizes_ptr + 20).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 20), mask=m)
     tl.store(kc_idx_ptr + out_b + 21, ((w3g & cmask) % tl.load(sizes_ptr + 21).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 21), mask=m)
     tl.store(kc_idx_ptr + out_b + 22, ((wsk1 & cmask) % tl.load(sizes_ptr + 22).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 22), mask=m)
     tl.store(kc_idx_ptr + out_b + 23, ((wsk2 & cmask) % tl.load(sizes_ptr + 23).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 23), mask=m)
-    # Comp 4 (4-Slot Multi-Entity CA3: 24..27)
+
     if USE_CA3:
         tl.store(kc_idx_ptr + out_b + 24, ((ec0 & cmask) % tl.load(sizes_ptr + 24).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 24), mask=m)
         tl.store(kc_idx_ptr + out_b + 25, ((ec1 & cmask) % tl.load(sizes_ptr + 25).to(tl.uint32)).to(tl.int32) + tl.load(offs_ptr + 25), mask=m)
@@ -310,69 +293,8 @@ def _byte_claws_v3_kernel(
 
 
 # ---------------------------------------------------------------------------
-# 2. Fast Parallel Read-Only MB Belief Gather (0.15ms) + Quantal Online Kernel
+# 2. Quantal int16 Online MB + Multi-Tau Membrane + Word-Boundary DeltaNet CA3
 # ---------------------------------------------------------------------------
-
-@triton.jit
-def _kc_gather_probs_v3_kernel(
-    kc_idx_ptr, kc_val_ptr, comp_id_ptr, c_trust_ptr, comp_gains_ptr,
-    w_slow_ptr, w_fast_ptr, kc_count_ptr, kc_last_ptr, bias_ptr,
-    probs_out_ptr,     # [N_TOK, V] fp32
-    cur_step,
-    V: tl.constexpr, K: tl.constexpr, BLOCK_V: tl.constexpr,
-    LOG_GAMMA: tl.constexpr, INV_Q: tl.constexpr,
-    USE_INT16: tl.constexpr, USE_TRUST: tl.constexpr, USE_FAST: tl.constexpr,
-):
-    """Massively parallel read-only MB probability gather: grid=(B*T,) (~0.15ms!)."""
-    row = tl.program_id(0)
-    offs_v = tl.arange(0, BLOCK_V)
-    mask_v = offs_v < V
-    gbase = row.to(tl.int64) * 8
-    g0 = tl.load(comp_gains_ptr + gbase + 0)
-    g1 = tl.load(comp_gains_ptr + gbase + 1)
-    g2 = tl.load(comp_gains_ptr + gbase + 2)
-    g3 = tl.load(comp_gains_ptr + gbase + 3)
-    g4 = tl.load(comp_gains_ptr + gbase + 4)
-    g5 = tl.load(comp_gains_ptr + gbase + 5)
-    gg = tl.load(comp_gains_ptr + gbase + 6)
-
-    logits = tl.load(bias_ptr + offs_v, mask=mask_v, other=0.0).to(tl.float32)
-    base_k = row.to(tl.int64) * K
-    for k in range(K):
-        cid = tl.load(kc_idx_ptr + base_k + k)
-        aval = tl.load(kc_val_ptr + base_k + k)
-        if (cid >= 0) & (aval != 0.0):
-            row_off = cid.to(tl.int64) * V + offs_v
-            ws_raw = tl.load(w_slow_ptr + row_off, mask=mask_v, other=0)
-            ws = ws_raw.to(tl.float32) * INV_Q if USE_INT16 else ws_raw.to(tl.float32)
-            comp = tl.load(comp_id_ptr + k)
-            gc = (
-                g0 if comp == 0 else (
-                g1 if comp == 1 else (
-                g2 if comp == 2 else (
-                g3 if comp == 3 else (
-                g4 if comp == 4 else g5))))
-            )
-            if USE_TRUST:
-                cnt_r = tl.load(kc_count_ptr + cid)
-                c0 = tl.load(c_trust_ptr + k)
-                trust = cnt_r / (cnt_r + c0)
-                logits += (gc * aval * trust) * ws
-            else:
-                logits += (gc * aval) * ws
-            if USE_FAST:
-                wf_raw = tl.load(w_fast_ptr + row_off, mask=mask_v, other=0)
-                wf = wf_raw.to(tl.float32) * INV_Q if USE_INT16 else wf_raw.to(tl.float32)
-                last_t = tl.load(kc_last_ptr + cid)
-                dt = tl.maximum(cur_step - last_t, 0).to(tl.float32)
-                logits += (gg * aval * tl.exp(LOG_GAMMA * dt)) * wf
-
-    lm = tl.where(mask_v, logits, -1e9)
-    mv = tl.max(lm, axis=0)
-    ex = tl.where(mask_v, tl.exp(lm - mv), 0.0)
-    probs = ex / tl.sum(ex, axis=0)
-    tl.store(probs_out_ptr + row.to(tl.int64) * V + offs_v, probs, mask=mask_v)
-
 
 @triton.jit
 def _kc_online_v3_kernel(
@@ -463,7 +385,6 @@ def _kc_online_v3_kernel(
                     wf = wf_raw.to(tl.float32) * INV_Q if USE_INT16 else wf_raw.to(tl.float32)
                     last_t = tl.load(kc_last_ptr + cid)
                     dt = tl.maximum(cur_step - last_t, 0).to(tl.float32)
-                    # LC-NE novelty burst on Benna-Fusi timescale (alpha=0.02): novel/rare CA3 -> 1.85x, consolidated -> 1.0x!
                     if comp == 4:
                         cnt_f = tl.load(kc_count_ptr + cid)
                         ca3_g = 1.0 + 0.85 / (1.0 + 0.02 * cnt_f)
@@ -583,23 +504,11 @@ def _kc_online_v3_kernel(
         tl.store(bias_ptr + offs_v, bias, mask=mask_v)
 
 
-def _next_pow2(n: int) -> int:
-    p = 1
-    while p < n:
-        p <<= 1
-    return max(p, 16)
-
-
 @triton.jit
 def _multi_tau_membrane_kernel(
-    x_ptr,         # [B, T, H] fp32
-    decays_ptr,    # [H] fp32: per-neuron biological membrane retention d_i in [0, 1)
-    state_ptr,     # [B, H] fp32 (updated in-place, O(H) streaming state!)
-    out_ptr,       # [B, T, H] fp32
-    T, H,
-    BLOCK_H: tl.constexpr,
+    x_ptr, decays_ptr, state_ptr, out_ptr, T, H, BLOCK_H: tl.constexpr,
 ):
-    """Single-launch fused O(1)-state multi-tau biological membrane leaky scan: grid=(B, cdiv(H, BLOCK_H))."""
+    """Single-launch fused O(1)-state multi-tau biological membrane scan: grid=(B, cdiv(H, BLOCK_H))."""
     b = tl.program_id(0)
     hb = tl.program_id(1)
     offs_h = hb * BLOCK_H + tl.arange(0, BLOCK_H)
@@ -617,25 +526,88 @@ def _multi_tau_membrane_kernel(
     tl.store(state_ptr + s_off, s, mask=m)
 
 
+@triton.jit
+def _word_deltanet_fwd_kernel(
+    q_ptr, k_ptr, v_ptr, wmask_ptr, beta_ptr, gam_ptr, S_ptr, r_out_ptr,
+    T, NH, DH: tl.constexpr,
+):
+    """8-Head Word-Boundary Hebbian DeltaNet CA3: queries every byte, writes on word boundaries!"""
+    b = tl.program_id(0)
+    nh = tl.program_id(1)
+    offs = tl.arange(0, DH)
+    S_base = (b.to(tl.int64) * NH + nh) * DH * DH
+    S = tl.load(S_ptr + S_base + offs[:, None] * DH + offs[None, :])
+    st = NH * DH
+    bq = b.to(tl.int64) * T * st + nh * DH
+    bbg = b.to(tl.int64) * T * NH + nh
+    bw = b.to(tl.int64) * T
+    for t in range(T):
+        off = bq + t.to(tl.int64) * st
+        q = tl.load(q_ptr + off + offs)
+        tl.store(r_out_ptr + off + offs, tl.sum(S * q[:, None], axis=0))
+        wm = tl.load(wmask_ptr + bw + t)
+        if wm > 0.0:
+            k = tl.load(k_ptr + off + offs)
+            v = tl.load(v_ptr + off + offs)
+            beta = tl.load(beta_ptr + bbg + t.to(tl.int64) * NH) * wm
+            gam = tl.load(gam_ptr + bbg + t.to(tl.int64) * NH)
+            S = gam * S + beta * (k[:, None] * (v - tl.sum(S * k[:, None], axis=0))[None, :])
+    tl.store(S_ptr + S_base + offs[:, None] * DH + offs[None, :], S)
+
+
+@triton.jit
+def _word_deltanet_eq_kernel(
+    k_ptr, v_ptr, er_ptr, wmask_ptr, beta_ptr, gam_ptr, S_start_ptr, eq_out_ptr,
+    T, NH, DH: tl.constexpr,
+):
+    """Exact local spatial query-error e_q[t] = S_{t-1} @ e_r[t] (0.04ms, zero BPTT!)."""
+    b = tl.program_id(0)
+    nh = tl.program_id(1)
+    offs = tl.arange(0, DH)
+    S_base = (b.to(tl.int64) * NH + nh) * DH * DH
+    S = tl.load(S_start_ptr + S_base + offs[:, None] * DH + offs[None, :])
+    st = NH * DH
+    bq = b.to(tl.int64) * T * st + nh * DH
+    bbg = b.to(tl.int64) * T * NH + nh
+    bw = b.to(tl.int64) * T
+    for t in range(T):
+        off = bq + t.to(tl.int64) * st
+        er = tl.load(er_ptr + off + offs)
+        tl.store(eq_out_ptr + off + offs, tl.sum(S * er[None, :], axis=1))
+        wm = tl.load(wmask_ptr + bw + t)
+        if wm > 0.0:
+            k = tl.load(k_ptr + off + offs)
+            v = tl.load(v_ptr + off + offs)
+            beta = tl.load(beta_ptr + bbg + t.to(tl.int64) * NH) * wm
+            gam = tl.load(gam_ptr + bbg + t.to(tl.int64) * NH)
+            S = gam * S + beta * (k[:, None] * (v - tl.sum(S * k[:, None], axis=0))[None, :])
+
+
+def _next_pow2(n: int) -> int:
+    p = 1
+    while p < n:
+        p <<= 1
+    return max(p, 16)
+
+
 def _multi_tau_membrane_fused(x: torch.Tensor, decays_h: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
     B, T, H = x.shape
     out = torch.empty_like(x)
-    grid = (B, triton.cdiv(H, 128))
-    _multi_tau_membrane_kernel[grid](x.contiguous(), decays_h, state, out, T, H, BLOCK_H=128, num_warps=4)
+    _multi_tau_membrane_kernel[(B, triton.cdiv(H, 128))](
+        x.contiguous(), decays_h, state, out, T, H, BLOCK_H=128, num_warps=4
+    )
     return out
 
 
 def _ema_bank_fused(x: torch.Tensor, decays_m: torch.Tensor, states: torch.Tensor) -> torch.Tensor:
-    """Fused M-timescale causal EMA bank over [B, T, D] -> [B, T, M*D] in ONE Triton launch!
-    states has native shape [B, M * D] (zero transpose, zero copy!).
-    """
     B, T, D = x.shape
     M = decays_m.numel()
     x_rep = x.unsqueeze(2).expand(B, T, M, D).reshape(B, T, M * D).contiguous()
     d_rep = decays_m.unsqueeze(1).expand(M, D).reshape(M * D).contiguous()
     out = torch.empty_like(x_rep)
-    grid = (B, triton.cdiv(M * D, 128))
-    _multi_tau_membrane_kernel[grid](x_rep, d_rep, states, out, T, M * D, BLOCK_H=128, num_warps=4)
+    _multi_tau_membrane_kernel[(B, triton.cdiv(M * D, 128))](
+        x_rep, d_rep, states, out, T, M * D, BLOCK_H=128, num_warps=4
+    )
     return out
 
 
@@ -646,12 +618,22 @@ def _ln_fwd(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def _ln_local_err(e: torch.Tensor, y: torch.Tensor, inv_s: torch.Tensor) -> torch.Tensor:
-    """Strictly local divisive normalization Jacobian at each layer's soma."""
     return (e - e.mean(dim=-1, keepdim=True) - y * (e * y).mean(dim=-1, keepdim=True)) * inv_s
 
 
+def _conv4_fwd(
+    h3: torch.Tensor, cw: torch.Tensor, hist4: torch.Tensor
+) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]:
+    """4-tap causal dendritic delay line (lags 0, 1, 2, 4), O(H) shift register."""
+    fh = torch.cat([hist4, h3], dim=1)
+    hist4.copy_(fh[:, -4:, :])
+    T = h3.shape[1]
+    t0, t1, t2, t4 = fh[:, 4 : 4 + T], fh[:, 3 : 3 + T], fh[:, 2 : 2 + T], fh[:, 0:T]
+    return cw[0] * t0 + cw[1] * t1 + cw[2] * t2 + cw[3] * t4, (t0, t1, t2, t4)
+
+
 # ---------------------------------------------------------------------------
-# 3. FlyBrainLM v3 Configuration & Full Zero-Backprop Architecture
+# 3. FlyBrainLM v3.5 Configuration & Full Zero-Backprop Architecture
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -664,7 +646,7 @@ class BrainV3Config:
     use_apical_gate: bool = True
     use_pk_semantic: bool = True
     use_eprop_cortex: bool = True
-    use_mb_to_cortex: bool = False     # Parallel e-prop + MB is cleaner, faster, and lower BPC!
+    use_deltanet_ca3: bool = True      # Dual 8-head Word-Boundary Hebbian DeltaNet CA3 (L2 & L4)
     use_fast_gamma: bool = True
     use_ca3_entity: bool = True
     # Mushroom Body plasticity
@@ -687,26 +669,28 @@ class BrainV3Config:
     pk_k: int = 6
     pk_oja_lr: float = 0.015
     pk_homeo_lr: float = 0.01
-    # 4-Layer Multi-Tau Membrane e-prop + Kolen-Pollack Pyramidal Cortex (ZERO backprop!)
+    # Pre-LN 6-Layer Selective-Write Multi-Tau e-prop + Conv4 + DeltaNet + KP Cortex (ZERO backprop!)
     emb_dim: int = 64
+    n_lags: int = 8
     kp_hidden: int = 768
-    kp_layers: int = 4
-    kp_split_layer: int = 2            # Top-down MB belief p_mb injected between Lower (0..1) and Upper (2..3)
-    kp_lr: float = 2.2e-3
+    kp_layers: int = 6
+    kp_pk_layer: int = 2               # Mid-depth layer feeding Competitive Product-Key Semantic MB
+    dn_heads: int = 8
+    dn_dim: int = 32
+    kp_lr: float = 2.0e-3
     kp_emb_lr: float = 8.0e-3
     kp_wd: float = 0.01
-    kp_dual_w: float = 0.35            # Cortico-hippocampal residual division (35% local cortical, 65% joint!)
+    kp_dual_w: float = 0.35
     chunk_size: int = 1024
     seed: int = 42
 
 
 class FlyBrainLMv3:
-    """Pure Zero-Backprop, Zero-KV-Cache, O(1) Streaming Brain v3."""
+    """Pure Zero-Backprop, Zero-KV-Cache, O(1) Streaming Brain v3.5."""
 
     _DECAYS_IN: tuple[float, ...] = (0.0, 0.5, 0.78, 0.91, 0.965, 0.99)
     _DECAYS_H: tuple[float, ...] = (0.0, 0.5, 0.84, 0.945, 0.984, 0.9955)
 
-    # 28 claw banks organized into 5 compartments (Comp 5 = Product-Key Semantic MB)
     _CLAW_SPECS: tuple[tuple[str, int, float, int, float], ...] = (
         ("ord1", 256, 0.28, 0, 0.5),
         ("ord2_a", 6_144, 0.42, 0, 0.5),
@@ -784,79 +768,98 @@ class FlyBrainLMv3:
         # 3. Apical Dendritic Precision Mixer (9 context features -> 8 compartment gains)
         self.gate_dim = 9
         self.gate_w = torch.zeros(self.gate_dim, 8, dtype=torch.float32, device=self.device)
-        self.gate_w[0, :] = 0.461  # softplus(0.461) + 0.05 = 1.0
+        self.gate_w[0, :] = 0.461
         self.gate_rms = torch.ones_like(self.gate_w) * 1e-3
 
-        # 4. 4-Layer Multi-Tau Membrane e-prop + Kolen-Pollack Pyramidal Cortex (ZERO backprop!)
+        # 4. Pre-LN 6-Layer Selective-Write Multi-Tau e-prop + Conv4 + Dual DeltaNet CA3 + KP Cortex
         D = cfg.emb_dim
         H = cfg.kp_hidden
-        self.kp_in_dim = (4 + len(self._DECAYS_IN)) * D  # 4 byte delay taps + 6 multi-tau traces = 640
+        L = cfg.kp_layers
+        self.kp_L = L
+        self.kp_rscale = 1.0 / math.sqrt(float(L))
+        self.kp_in_dim = (cfg.n_lags + len(self._DECAYS_IN)) * D
         self.kp_step_i = 0
         self.emb = F.normalize(torch.randn(V, D, generator=g, device=self.device), dim=-1)
         self._decays_in_t = torch.tensor(self._DECAYS_IN, dtype=torch.float32, device=self.device)
-        dg = H // len(self._DECAYS_H)
+        dg = H // len(self._DECAYS_H); rem = H - dg * len(self._DECAYS_H)
         self._decays_h_t = torch.cat(
-            [torch.full((dg,), d, dtype=torch.float32, device=self.device) for d in self._DECAYS_H]
+            [torch.full((dg + (rem if i == 0 else 0),), d, dtype=torch.float32, device=self.device)
+             for i, d in enumerate(self._DECAYS_H)]
         )
+        self.dn_layers = (2, 4) if (cfg.use_deltanet_ca3 and L >= 6) else ((2,) if cfg.use_deltanet_ca3 else ())
+        self.dn_p: dict[int, dict[str, torch.Tensor]] = {}
 
         if cfg.use_eprop_cortex:
-            self.kp_L = cfg.kp_layers
-            self.kp_split = cfg.kp_split_layer
+            def init_pair(din: int, dout: int, sm: float = 1.0):
+                return (
+                    torch.randn(din, dout, generator=g, device=self.device) * (sm / math.sqrt(din)),
+                    torch.randn(dout, din, generator=g, device=self.device) * (sm / math.sqrt(dout)),
+                )
+
+            self.kp_win, self.kp_Bin = init_pair(self.kp_in_dim, H)
+            self.kp_bin = torch.zeros(H, device=self.device)
             self.kp_wg, self.kp_wv, self.kp_bg, self.kp_bv = [], [], [], []
             self.kp_Bg, self.kp_Bv = [], []
-            cur_d = self.kp_in_dim
-            for li in range(self.kp_L):
-                sc = 1.0 / math.sqrt(cur_d)
-                sc_b = 1.0 / math.sqrt(H)
-                self.kp_wg.append(torch.randn(cur_d, H, generator=g, device=self.device) * sc)
-                self.kp_wv.append(torch.randn(cur_d, H, generator=g, device=self.device) * sc)
+            self.kp_wwg, self.kp_Bwg, self.kp_bwg, self.kp_cdw = [], [], [], []
+            for _ in range(L):
+                wg, b_g = init_pair(H, H); wv, b_v = init_pair(H, H)
+                self.kp_wg.append(wg); self.kp_Bg.append(b_g)
+                self.kp_wv.append(wv); self.kp_Bv.append(b_v)
                 self.kp_bg.append(torch.zeros(H, device=self.device))
                 self.kp_bv.append(torch.zeros(H, device=self.device))
-                # Independent physical reciprocal feedback synapses (NO weight transport!)
-                self.kp_Bg.append(torch.randn(H, cur_d, generator=g, device=self.device) * sc_b)
-                self.kp_Bv.append(torch.randn(H, cur_d, generator=g, device=self.device) * sc_b)
-                cur_d = H
-            # Weak initial synaptogenesis for output readout & reciprocal feedback
-            self.kp_wout = torch.randn(H, V, generator=g, device=self.device) * (0.05 / math.sqrt(H))
-            self.kp_Bout = torch.randn(V, H, generator=g, device=self.device) * (0.05 / math.sqrt(V))
+                ww, bw = init_pair(H, H, sm=0.1)
+                self.kp_wwg.append(ww); self.kp_Bwg.append(bw)
+                self.kp_bwg.append(torch.full((H,), 1.5, device=self.device))
+                cw = torch.zeros(4, H, device=self.device); cw[0] = 1.0
+                self.kp_cdw.append(cw)
+
+            self.kp_wout, self.kp_Bout = init_pair(H, V, sm=0.05)
             self.kp_bout = torch.zeros(V, device=self.device)
 
-            # Top-Down Hippocampal Belief Injection (p_mb + entropy -> Upper Cortex residual)
-            if cfg.use_mb_to_cortex:
-                self.mb_inj_w = torch.randn(V + 1, H, generator=g, device=self.device) * (0.04 / math.sqrt(V + 1))
+            nh_d = cfg.dn_heads * cfg.dn_dim
+            for dl in self.dn_layers:
+                Wq, Bq = init_pair(H, nh_d, sm=0.5)
+                Wval = torch.randn(H, nh_d, generator=g, device=self.device) * (0.5 / math.sqrt(H))
+                Wr, Br = init_pair(nh_d, H, sm=0.1)
+                self.dn_p[dl] = dict(Wq=Wq, Bq=Bq, Wval=Wval, Wr=Wr, Br=Br)
 
-            # Developmental spontaneous-activity wave alignment (Akrout et al. 2019 — ZERO weight transport!)
+            # Developmental spontaneous-activity wave alignment (ZERO weight transport!)
             with torch.no_grad():
                 pairs = (
-                    [(self.kp_wg[i], self.kp_Bg[i]) for i in range(self.kp_L)]
-                    + [(self.kp_wv[i], self.kp_Bv[i]) for i in range(self.kp_L)]
-                    + [(self.kp_wout, self.kp_Bout)]
+                    [(self.kp_win, self.kp_Bin), (self.kp_wout, self.kp_Bout)]
+                    + [(self.kp_wg[i], self.kp_Bg[i]) for i in range(L)]
+                    + [(self.kp_wv[i], self.kp_Bv[i]) for i in range(L)]
+                    + [(self.kp_wwg[i], self.kp_Bwg[i]) for i in range(L)]
                 )
+                for dl in self.dn_layers:
+                    pairs += [(self.dn_p[dl]["Wq"], self.dn_p[dl]["Bq"]), (self.dn_p[dl]["Wr"], self.dn_p[dl]["Br"])]
                 for _ in range(150):
-                    for W, B_mat in pairs:
+                    for W, Bm in pairs:
                         z = torch.randn(256, W.shape[0], generator=g, device=self.device)
                         y = (z.bfloat16() @ W.bfloat16()).float()
-                        B_mat.mul_(0.90).add_((y.T @ z) / 256.0, alpha=0.10)
+                        Bm.mul_(0.90).add_((y.T @ z) / 256.0, alpha=0.10)
 
-            # Local per-synapse Adam eligibility traces
-            self._m: dict[str, torch.Tensor] = {}
-            self._v: dict[str, torch.Tensor] = {}
             self._kp_params: dict[str, torch.Tensor] = {
-                "wout": self.kp_wout, "Bout": self.kp_Bout, "bout": self.kp_bout, "emb": self.emb
+                "win": self.kp_win, "Bin": self.kp_Bin, "bin": self.kp_bin,
+                "wout": self.kp_wout, "Bout": self.kp_Bout, "bout": self.kp_bout, "emb": self.emb,
             }
-            if cfg.use_mb_to_cortex:
-                self._kp_params["mb_inj_w"] = self.mb_inj_w
-            for li in range(self.kp_L):
+            for li in range(L):
                 self._kp_params.update({
                     f"wg{li}": self.kp_wg[li], f"Bg{li}": self.kp_Bg[li],
                     f"wv{li}": self.kp_wv[li], f"Bv{li}": self.kp_Bv[li],
                     f"bg{li}": self.kp_bg[li], f"bv{li}": self.kp_bv[li],
+                    f"wwg{li}": self.kp_wwg[li], f"Bwg{li}": self.kp_Bwg[li], f"bwg{li}": self.kp_bwg[li],
+                    f"cdw{li}": self.kp_cdw[li],
                 })
-            for k_n, arr in self._kp_params.items():
-                self._m[k_n] = torch.zeros_like(arr)
-                self._v[k_n] = torch.zeros_like(arr)
+            for dl in self.dn_layers:
+                self._kp_params.update({
+                    f"Wq{dl}": self.dn_p[dl]["Wq"], f"Bq{dl}": self.dn_p[dl]["Bq"],
+                    f"Wr{dl}": self.dn_p[dl]["Wr"], f"Br{dl}": self.dn_p[dl]["Br"],
+                })
+            self._m = {k_n: torch.zeros_like(arr) for k_n, arr in self._kp_params.items()}
+            self._v = {k_n: torch.zeros_like(arr) for k_n, arr in self._kp_params.items()}
 
-        # 5. Cortical-Fed Online Competitive Oja Product-Key Semantic MB (256x256 = 65,536 KCs)
+        # 5. Cortical-Fed Online Competitive Oja Product-Key Semantic MB
         self.pk_in_dim = H if cfg.use_eprop_cortex else (len(self._DECAYS_IN) * D)
         if cfg.use_pk_semantic:
             self.pk_proj1 = F.normalize(torch.randn(self.pk_in_dim, D, generator=g, device=self.device), dim=0)
@@ -877,14 +880,20 @@ class FlyBrainLMv3:
         self._ws_gpu = torch.zeros((n_streams, 11), dtype=torch.int32, device=self.device)
         self._ws_gpu[:, 10] = 1
         self._st_in = torch.zeros((n_streams, len(self._DECAYS_IN) * self.cfg.emb_dim), dtype=torch.float32, device=self.device)
-        self._st_h = [
-            torch.zeros((n_streams, self.cfg.kp_hidden), dtype=torch.float32, device=self.device)
-            for _ in range(self.cfg.kp_layers)
-        ]
+        self._st_h = [torch.zeros((n_streams, self.cfg.kp_hidden), dtype=torch.float32, device=self.device) for _ in range(self.kp_L)]
+        self._hist_c = [torch.zeros((n_streams, 4, self.cfg.kp_hidden), dtype=torch.float32, device=self.device) for _ in range(self.kp_L)]
+        self._ca3_S = {
+            dl: torch.zeros((n_streams, self.cfg.dn_heads, self.cfg.dn_dim, self.cfg.dn_dim), dtype=torch.float32, device=self.device)
+            for dl in self.dn_layers
+        }
+        self._prev_h_w = {
+            dl: torch.zeros((n_streams, 4, self.cfg.kp_hidden), dtype=torch.float32, device=self.device)
+            for dl in self.dn_layers
+        }
 
     @property
     def total_neurons(self) -> int:
-        kp_n = self.cfg.kp_hidden * self.cfg.kp_layers if self.cfg.use_eprop_cortex else 0
+        kp_n = self.cfg.kp_hidden * self.kp_L if self.cfg.use_eprop_cortex else 0
         return self.cfg.vocab_size * 2 + self.cfg.emb_dim * 4 + kp_n + self.n_kc
 
     @property
@@ -893,13 +902,8 @@ class FlyBrainLMv3:
         kp_syn = 0
         if self.cfg.use_eprop_cortex:
             H = self.cfg.kp_hidden
-            cur_d = self.kp_in_dim
-            for _ in range(self.cfg.kp_layers):
-                kp_syn += 4 * cur_d * H
-                cur_d = H
-            kp_syn += 2 * H * self.cfg.vocab_size
-            if self.cfg.use_mb_to_cortex:
-                kp_syn += (self.cfg.vocab_size + 1) * H
+            kp_syn += 2 * self.kp_in_dim * H + self.kp_L * (6 * H * H) + 2 * H * self.cfg.vocab_size
+            kp_syn += len(self.dn_layers) * 5 * H * (self.cfg.dn_heads * self.cfg.dn_dim)
         pk_syn = (
             2 * self.pk_in_dim * self.cfg.emb_dim + 2 * self.cfg.pk_sub * self.cfg.emb_dim
             if self.cfg.use_pk_semantic
@@ -918,13 +922,8 @@ class FlyBrainLMv3:
         kp_ops = 0
         if self.cfg.use_eprop_cortex:
             H = self.cfg.kp_hidden
-            cur_d = self.kp_in_dim
-            for _ in range(self.cfg.kp_layers):
-                kp_ops += 12 * cur_d * H
-                cur_d = H
-            kp_ops += 6 * H * self.cfg.vocab_size
-            if self.cfg.use_mb_to_cortex:
-                kp_ops += 4 * (self.cfg.vocab_size + 1) * H
+            kp_ops += 6 * self.kp_in_dim * H + self.kp_L * (18 * H * H) + 6 * H * self.cfg.vocab_size
+            kp_ops += len(self.dn_layers) * (14 * H * self.cfg.dn_heads * self.cfg.dn_dim)
         return float(kc_ops + pk_ops + kp_ops)
 
     def reset_stream_state(self, *, clear_fast_gamma: bool = False, n_streams: int = 1) -> None:
@@ -935,6 +934,8 @@ class FlyBrainLMv3:
 
     @torch.no_grad()
     def _kp_step(self, name: str, grad: torch.Tensor, lr: float, wd: float) -> None:
+        if lr <= 0.0:
+            return
         p = self._kp_params[name]
         m = self._m[name]; v = self._v[name]
         m.mul_(0.9).add_(grad, alpha=0.1)
@@ -961,6 +962,7 @@ class FlyBrainLMv3:
         V = self.cfg.vocab_size
         D = self.cfg.emb_dim
         H = self.cfg.kp_hidden
+        NH, DH = self.cfg.dn_heads, self.cfg.dn_dim
         dev = self.device
         cfg = self.cfg
         learn_slow = do_learn and (not fast_only)
@@ -996,7 +998,7 @@ class FlyBrainLMv3:
             kc_idx, kc_val, B, T, K_TOT=self.k_active, USE_CA3=cfg.use_ca3_entity, BLOCK=256,
         )
 
-        # 3. Apical Dendritic Context Gains (clean 9-dim char/word flags, protected gamma & CA3!)
+        # 3. Apical Dendritic Context Gains
         bit_shifts = torch.arange(8, dtype=torch.int32, device=dev)
         flag_bits = ((cflag.unsqueeze(-1) >> bit_shifts) & 1).to(torch.float32)
         gate_phi = torch.cat([torch.ones((B, T, 1), dtype=torch.float32, device=dev), flag_bits], dim=-1)
@@ -1011,41 +1013,76 @@ class FlyBrainLMv3:
             if not cfg.use_eprop_cortex:
                 comp_gains[..., 7] = 0.0
 
-        block_v = _next_pow2(V)
-        use_int16 = self.w_slow.dtype == torch.int16
-        q_scale = 32767.0 / float(cfg.w_clip)
-        inv_q = float(cfg.w_clip) / 32767.0
-        log_gamma = math.log(max(min(cfg.gamma_fast, 1.0), 1e-6))
-
-        # 4. Lower e-prop + KP Cortex (L0..split-1) -> Cortical-Fed Product-Key Semantic MB
-        #    -> Parallel 0.15ms MB Belief Gather -> Upper e-prop + KP Cortex (split..L-1)!
+        # 4. Pre-LN 6-Layer Selective-Write Multi-Tau e-prop + Conv4 + Dual DeltaNet CA3 + KP Cortex
         extra_logits: torch.Tensor | None = None
         kp_caches: list[tuple[torch.Tensor, ...]] = []
-        mb_inj_in: torch.Tensor | None = None
+        dn_caches: dict[int, tuple[torch.Tensor, ...]] = {}
+        x_in_flat: torch.Tensor | None = None
         h_top: torch.Tensor | None = None
+        inv_top: torch.Tensor | None = None
+        h_pk_src: torch.Tensor | None = None
         N = B * T
+        wmask = ((cflag & 1) != 0).float().contiguous() if self.dn_layers else None
 
         if cfg.use_eprop_cortex or cfg.use_pk_semantic:
-            lags = [self.emb[full_t[:, 20 - d : 20 - d + T].long()] for d in range(4)]
+            lags = [self.emb[full_t[:, 20 - d : 20 - d + T].long()] for d in range(cfg.n_lags)]
             tr_in = _ema_bank_fused(lags[0], self._decays_in_t, self._st_in)
 
-        h = None
         if cfg.use_eprop_cortex:
-            h = torch.cat(lags + [tr_in], dim=-1).reshape(N, self.kp_in_dim)
-            for li in range(self.kp_split):
-                h_mem = _multi_tau_membrane_fused(h.view(B, T, H), self._decays_h_t, self._st_h[li - 1]).reshape(N, H) if li > 0 else h
-                hb = h_mem.bfloat16()
+            x_in_flat = torch.cat(lags + [tr_in], dim=-1).reshape(N, self.kp_in_dim)
+            h = (x_in_flat.bfloat16() @ self.kp_win.bfloat16()).float() + self.kp_bin
+            rscale = self.kp_rscale
+            for li in range(self.kp_L):
+                h_n, inv_s = _ln_fwd(h)
+                if li == cfg.kp_pk_layer:
+                    h_pk_src = h_n
+                if li in self.dn_p:
+                    assert wmask is not None
+                    dp = self.dn_p[li]
+                    hm3 = h_n.view(B, T, H)
+                    fh_w = torch.cat([self._prev_h_w[li], hm3], dim=1)
+                    self._prev_h_w[li].copy_(fh_w[:, -4:, :])
+                    hm_key = fh_w[:, 0:T]
+                    S_snap = self._ca3_S[li].clone() if learn_slow else None
+                    q_raw = (hm3.bfloat16() @ dp["Wq"].bfloat16()).float().view(B, T, NH, DH)
+                    q_n = F.normalize(q_raw, dim=-1)
+                    k_n = F.normalize((hm_key.bfloat16() @ dp["Wq"].bfloat16()).float().view(B, T, NH, DH), dim=-1)
+                    v_t = (hm3.bfloat16() @ dp["Wval"].bfloat16()).float().view(B, T, NH, DH)
+                    bt = torch.full((B, T, NH), 0.55, device=dev)
+                    gt = torch.full((B, T, NH), 0.97, device=dev)
+                    r_out = torch.empty_like(q_n)
+                    _word_deltanet_fwd_kernel[(B, NH)](
+                        q_n.contiguous(), k_n.contiguous(), v_t.contiguous(),
+                        wmask, bt, gt, self._ca3_S[li], r_out, T, NH, DH=DH, num_warps=4,
+                    )
+                    rf = r_out.reshape(N, NH * DH)
+                    if learn_slow and S_snap is not None:
+                        dn_caches[li] = (h_n, q_raw.reshape(N, NH, DH), q_n, k_n.contiguous(), v_t.contiguous(), wmask, bt, gt, S_snap, rf)
+                    h = h + rscale * (rf.bfloat16() @ dp["Wr"].bfloat16()).float()
+                    h_n, inv_s = _ln_fwd(h)
+
+                z_w = (h_n.bfloat16() @ self.kp_wwg[li].bfloat16()).float() + self.kp_bwg[li]
+                s_w = torch.sigmoid(z_w)
+                h_mem3 = _multi_tau_membrane_fused((h_n * s_w).view(B, T, H), self._decays_h_t, self._st_h[li])
+                h_mem3, c_cache = _conv4_fwd(h_mem3, self.kp_cdw[li], self._hist_c[li])
+                h_in_l = h_mem3.reshape(N, H)
+
+                hb = h_in_l.bfloat16()
                 zg = (hb @ self.kp_wg[li].bfloat16()).float() + self.kp_bg[li]
                 zv = (hb @ self.kp_wv[li].bfloat16()).float() + self.kp_bv[li]
                 sg = torch.sigmoid(zg); ag = zg * sg
-                h_next, inv_s = _ln_fwd((ag * zv) if li == 0 else (h + ag * zv))
-                kp_caches.append((h_mem, zg, sg, ag, zv, h_next, inv_s))
-                h = h_next
+                h = h + rscale * (ag * zv)
+                if learn_slow:
+                    kp_caches.append((h_n, inv_s, s_w, c_cache, h_in_l, zg, sg, ag, zv))
 
-        # Cortical-Fed Competitive Oja Product-Key Semantic MB (256x256 = 65,536 KCs!)
+            h_top, inv_top = _ln_fwd(h)
+            logits_raw = (h_top.bfloat16() @ self.kp_wout.bfloat16()).float() + self.kp_bout
+            extra_logits = (12.0 * torch.tanh(logits_raw / 12.0)).view(B, T, V)
+
+        # 5. Cortical-Fed Competitive Oja Product-Key Semantic MB (256x256 = 65,536 KCs)
         if cfg.use_pk_semantic and self.k_pk > 0:
             S, m, k_pk = cfg.pk_sub, cfg.pk_m, self.k_pk
-            x_pk = h if (cfg.use_eprop_cortex and h is not None) else tr_in.reshape(N, self.pk_in_dim)
+            x_pk = h_pk_src if (h_pk_src is not None) else tr_in.reshape(N, self.pk_in_dim)
             q1 = F.normalize(x_pk @ self.pk_proj1, dim=-1)
             q2 = F.normalize(x_pk @ self.pk_proj2, dim=-1)
             s1 = q1 @ self.pk_c1.T
@@ -1075,45 +1112,16 @@ class FlyBrainLMv3:
                 self.pk_homeo1.add_(torch.sign(t_rate - h1_u), alpha=cfg.pk_homeo_lr).clamp_(-1.5, 1.5)
                 self.pk_homeo2.add_(torch.sign(t_rate - h2_u), alpha=cfg.pk_homeo_lr).clamp_(-1.5, 1.5)
 
-        if cfg.use_eprop_cortex:
-            assert h is not None
-            # Optional Top-Down Hippocampal Belief Injection (0.15ms parallel Triton gather -> Upper Cortex!)
-            if cfg.use_mb_to_cortex:
-                mb_probs = torch.empty((N, V), dtype=torch.float32, device=dev)
-                _kc_gather_probs_v3_kernel[(N,)](
-                    kc_idx.reshape(N, self.k_active).contiguous(),
-                    kc_val.reshape(N, self.k_active).contiguous(),
-                    self._comp_ids, self._c_trusts,
-                    comp_gains.reshape(N, 8).contiguous(),
-                    self.w_slow, self.w_fast, self.kc_count, self.kc_last, self.bias,
-                    mb_probs, int(self.step_count),
-                    V=V, K=self.k_active, BLOCK_V=block_v,
-                    LOG_GAMMA=log_gamma, INV_Q=inv_q,
-                    USE_INT16=use_int16, USE_TRUST=cfg.use_trust, USE_FAST=cfg.use_fast_gamma,
-                    num_warps=4 if block_v <= 512 else 8,
-                )
-                ent = -(mb_probs * torch.log(mb_probs.clamp_min(1e-7))).sum(dim=-1, keepdim=True) / math.log(V)
-                mb_inj_in = torch.cat([mb_probs, ent], dim=-1)  # [N, V+1]
-                h = h + (mb_inj_in.bfloat16() @ self.mb_inj_w.bfloat16()).float()
+        # 6. Quantal int16 + Apical-Gated Online MB Stream Kernel
+        block_v = _next_pow2(V)
+        use_int16 = self.w_slow.dtype == torch.int16
+        q_scale = 32767.0 / float(cfg.w_clip)
+        inv_q = float(cfg.w_clip) / 32767.0
+        log_gamma = math.log(max(min(cfg.gamma_fast, 1.0), 1e-6))
 
-            for li in range(self.kp_split, self.kp_L):
-                h_mem = _multi_tau_membrane_fused(h.view(B, T, H), self._decays_h_t, self._st_h[li - 1]).reshape(N, H)
-                hb = h_mem.bfloat16()
-                zg = (hb @ self.kp_wg[li].bfloat16()).float() + self.kp_bg[li]
-                zv = (hb @ self.kp_wv[li].bfloat16()).float() + self.kp_bv[li]
-                sg = torch.sigmoid(zg); ag = zg * sg
-                h_next, inv_s = _ln_fwd(h + ag * zv)
-                kp_caches.append((h_mem, zg, sg, ag, zv, h_next, inv_s))
-                h = h_next
-
-            h_top = h
-            logits_raw = (h_top.bfloat16() @ self.kp_wout.bfloat16()).float() + self.kp_bout
-            extra_logits = (12.0 * torch.tanh(logits_raw / 12.0)).view(B, T, V)
-
-        # 5. Quantal int16 + Apical-Gated Online MB Stream Kernel
         losses = torch.zeros((B, T), dtype=torch.float32, device=dev)
-        write_dot = cfg.use_apical_gate and learn_slow
-        write_delta = cfg.use_eprop_cortex and learn_slow
+        write_dot = cfg.use_apical_gate and learn_slow and (cfg.gate_lr > 0.0)
+        write_delta = cfg.use_eprop_cortex and learn_slow and (cfg.kp_lr > 0.0)
         comp_dot = torch.zeros((B, T, 8), dtype=torch.float32, device=dev) if write_dot else torch.empty(1, dtype=torch.float32, device=dev)
         delta_buf = torch.zeros((B, T, V), dtype=torch.float32, device=dev) if write_delta else torch.empty(1, dtype=torch.float32, device=dev)
         last_logits = torch.empty((B, V), dtype=torch.float32, device=dev) if return_last_logits else torch.empty(1, dtype=torch.float32, device=dev)
@@ -1138,24 +1146,25 @@ class FlyBrainLMv3:
             num_warps=4 if block_v <= 512 else 8,
         )
 
-        # 6. Local 3-Factor Apical Dendritic Gate Update
+        # 7. Local 3-Factor Apical Dendritic Gate Update
         if write_dot:
             dg_dz = torch.sigmoid(gate_z)
             err = (comp_dot * dg_dz).reshape(N, 8)
-            err[:, 6] = 0.0  # Protect fast-gamma from cross-stream interference!
+            err[:, 6] = 0.0
             phi = gate_phi.reshape(N, self.gate_dim)
             g_w = (phi.T @ err) / float(N)
             self.gate_rms.mul_(0.95).addcmul_(g_w, g_w, value=0.05)
             self.gate_w.mul_(0.9995).add_(g_w / (torch.sqrt(self.gate_rms) + 1e-3), alpha=cfg.gate_lr).clamp_(-2.8, 2.8)
 
-        # 7. Strictly Local e-prop + Kolen-Pollack Reciprocal Cortex Update (ZERO backprop!)
-        if write_delta and h_top is not None and extra_logits is not None:
+        # 8. Strictly Local Pre-LN e-prop + Conv4 + DeltaNet + Kolen-Pollack Cortex Update (ZERO backprop!)
+        if write_delta and h_top is not None and inv_top is not None and extra_logits is not None and x_in_flat is not None:
             self.kp_step_i += 1
-            # Horizon-free online biological consolidation schedule (works on infinite streams!)
             lr_scale = (1.0 + self.kp_step_i / 4000.0) ** (-0.35)
             kp_lr_cur = cfg.kp_lr * lr_scale
             kp_emb_lr_cur = cfg.kp_emb_lr * lr_scale
             N_f = float(N)
+            rscale = self.kp_rscale
+
             w_dual = cfg.kp_dual_w
             if w_dual > 0.0:
                 p_ctx = F.softmax(extra_logits, dim=-1)
@@ -1170,21 +1179,20 @@ class FlyBrainLMv3:
             df = d_eff.reshape(N, V)
 
             g_wo = (h_top.bfloat16().T @ df.bfloat16()).float() / N_f
-            e_h = (df.bfloat16() @ self.kp_Bout.bfloat16()).float()
+            e_h = _ln_local_err((df.bfloat16() @ self.kp_Bout.bfloat16()).float(), h_top, inv_top)
             self._kp_step("wout", g_wo, kp_lr_cur, cfg.kp_wd)
             self._kp_step("Bout", g_wo.T, kp_lr_cur, cfg.kp_wd)
             self._kp_step("bout", df.mean(0), kp_lr_cur, 0.0)
 
             for li in range(self.kp_L - 1, -1, -1):
-                h_mem, zg, sg, ag, zv, h_out, inv_s = kp_caches[li]
-                e_pre = _ln_local_err(e_h, h_out, inv_s)
+                h_n, inv_s, s_w, c_cache, h_in_l, zg, sg, ag, zv = kp_caches[li]
+                e_br = e_h * rscale
                 ds = sg * (1.0 + zg * (1.0 - sg))
-                eg = e_pre * zv * ds
-                ev = e_pre * ag
-                hb = h_mem.bfloat16(); egb = eg.bfloat16(); evb = ev.bfloat16()
+                eg = e_br * zv * ds; ev = e_br * ag
+                hb = h_in_l.bfloat16(); egb = eg.bfloat16(); evb = ev.bfloat16()
                 g_wg = (hb.T @ egb).float() / N_f
                 g_wv = (hb.T @ evb).float() / N_f
-                e_prev = (egb @ self.kp_Bg[li].bfloat16()).float() + (evb @ self.kp_Bv[li].bfloat16()).float()
+                e_mem = (egb @ self.kp_Bg[li].bfloat16()).float() + (evb @ self.kp_Bv[li].bfloat16()).float()
 
                 self._kp_step(f"wg{li}", g_wg, kp_lr_cur, cfg.kp_wd)
                 self._kp_step(f"Bg{li}", g_wg.T, kp_lr_cur, cfg.kp_wd)
@@ -1193,16 +1201,48 @@ class FlyBrainLMv3:
                 self._kp_step(f"Bv{li}", g_wv.T, kp_lr_cur, cfg.kp_wd)
                 self._kp_step(f"bv{li}", ev.mean(0), kp_lr_cur, 0.0)
 
-                if li > 0:
-                    e_h = e_pre + e_prev
-                    if cfg.use_mb_to_cortex and li == self.kp_split and mb_inj_in is not None:
-                        g_inj = (mb_inj_in.bfloat16().T @ e_h.bfloat16()).float() / N_f
-                        self._kp_step("mb_inj_w", g_inj, kp_lr_cur, cfg.kp_wd)
-                else:
-                    g_emb = torch.zeros_like(self.emb)
-                    for d_i in range(4):
-                        g_emb.index_add_(0, full_t[:, 20 - d_i : 20 - d_i + T].reshape(-1).long(), e_prev[:, d_i * D : (d_i + 1) * D])
-                    self._kp_step("emb", g_emb / N_f, kp_emb_lr_cur, 0.0)
+                em3 = e_mem.view(B, T, H)
+                c0, c1, c2, c4 = c_cache
+                g_cdw = torch.stack([(em3 * c0).mean((0, 1)), (em3 * c1).mean((0, 1)), (em3 * c2).mean((0, 1)), (em3 * c4).mean((0, 1))])
+                self._kp_step(f"cdw{li}", g_cdw, kp_lr_cur * 2.5, 0.0)
+                e_mem = (em3 * self.kp_cdw[li][0]).reshape(N, H)
+
+                e_zw = e_mem * h_n * s_w * (1.0 - s_w)
+                g_wwg = (h_n.bfloat16().T @ e_zw.bfloat16()).float() / N_f
+                self._kp_step(f"wwg{li}", g_wwg, kp_lr_cur, cfg.kp_wd)
+                self._kp_step(f"Bwg{li}", g_wwg.T, kp_lr_cur, cfg.kp_wd)
+                self._kp_step(f"bwg{li}", e_zw.mean(0), kp_lr_cur, 0.0)
+                e_hn = e_mem * s_w + (e_zw.bfloat16() @ self.kp_Bwg[li].bfloat16()).float()
+                e_h = e_h + _ln_local_err(e_hn, h_n, inv_s)
+
+                if li in dn_caches:
+                    dp = self.dn_p[li]
+                    hm_f, q_raw, q_n, k_n, v_t, wm, bt, gt, S_snap, rf = dn_caches[li]
+                    e_dn = e_h * rscale
+                    g_wr = (rf.bfloat16().T @ e_dn.bfloat16()).float() / N_f
+                    e_r = (e_dn.bfloat16() @ dp["Br"].bfloat16()).float().view(B, T, NH, DH).contiguous()
+                    eq_out = torch.empty_like(e_r)
+                    _word_deltanet_eq_kernel[(B, NH)](k_n, v_t, e_r, wm, bt, gt, S_snap, eq_out, T, NH, DH=DH, num_warps=4)
+                    eq_f = eq_out.view(N, NH, DH); qn_f = q_n.view(N, NH, DH)
+                    q_inv = torch.rsqrt(q_raw.square().sum(-1, keepdim=True) + 1e-6)
+                    e_q = ((eq_f - qn_f * (eq_f * qn_f).sum(-1, keepdim=True)) * q_inv).view(N, NH * DH)
+                    g_wq = (hm_f.bfloat16().T @ e_q.bfloat16()).float() / N_f
+                    self._kp_step(f"Wr{li}", g_wr, kp_lr_cur, cfg.kp_wd)
+                    self._kp_step(f"Br{li}", g_wr.T, kp_lr_cur, cfg.kp_wd)
+                    self._kp_step(f"Wq{li}", g_wq, kp_lr_cur, cfg.kp_wd)
+                    self._kp_step(f"Bq{li}", g_wq.T, kp_lr_cur, cfg.kp_wd)
+                    e_h = e_h + (e_q.bfloat16() @ dp["Bq"].bfloat16()).float()
+
+            g_win = (x_in_flat.bfloat16().T @ e_h.bfloat16()).float() / N_f
+            e_xin = (e_h.bfloat16() @ self.kp_Bin.bfloat16()).float()
+            self._kp_step("win", g_win, kp_lr_cur, cfg.kp_wd)
+            self._kp_step("Bin", g_win.T, kp_lr_cur, cfg.kp_wd)
+            self._kp_step("bin", e_h.mean(0), kp_lr_cur, 0.0)
+
+            g_emb = torch.zeros_like(self.emb)
+            for d_i in range(cfg.n_lags):
+                g_emb.index_add_(0, full_t[:, 20 - d_i : 20 - d_i + T].reshape(-1).long(), e_xin[:, d_i * D : (d_i + 1) * D])
+            self._kp_step("emb", g_emb / N_f, kp_emb_lr_cur, 0.0)
 
         return losses, (last_logits if return_last_logits else None)
 
@@ -1269,8 +1309,7 @@ class FlyBrainLMv3:
         else:
             y_all[:] = arr[1:]
 
-        # During live fast_only with MB->Cortex, use 256-token chunks so p_mb reflects fresh fast_gamma!
-        chunk = 256 if (fast_only and self.cfg.use_mb_to_cortex) else self.cfg.chunk_size
+        chunk = self.cfg.chunk_size
         all_losses: list[np.ndarray] = []
         last_logits: torch.Tensor | None = None
         for start in range(0, x_all.size, chunk):
