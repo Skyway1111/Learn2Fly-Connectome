@@ -339,3 +339,16 @@ index 1cfc1b6..8a48739 100644
                  hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
                  hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
                  if present_kv is None:
+diff --git a/src/train.py b/src/train.py
+index b22269d..73ec1d9 100644
+--- a/src/train.py
++++ b/src/train.py
+@@ -62,6 +62,8 @@ def _enable_compile_scalar_capture() -> None:
+         dynamo_config, "capture_dynamic_output_shape_ops"
+     ):
+         dynamo_config.capture_dynamic_output_shape_ops = True
++    if dynamo_config is not None and hasattr(dynamo_config, "recompile_limit"):
++        dynamo_config.recompile_limit = max(int(getattr(dynamo_config, "recompile_limit", 8)), 64)
+ 
+ 
+ COMPILE_MODES = ("default", "max-autotune-no-cudagraphs", "max-autotune", "reduce-overhead")
