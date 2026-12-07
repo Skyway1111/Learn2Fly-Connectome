@@ -156,24 +156,39 @@ To test `CorticoFly` outside TinyStories and against a **frontier-optimized Muon
 | `R22` | `FlyBrainLM v5.1` (`+1536` top-2 MLPs + `MBGate` + `MuonLR=0.06` — gate collapse) | `2^15` | `32.7M` | 3,740 | 122.6M | 6.21 GB | `3.160` | `1.131825` | `+0.00586` (discarded) |
 | **`R23`** | **`FlyBrainLM v5.0-BPE` (`R21` + `warmdown=0.52`, `crit=60%/82%`, 0-BP, 0-WT)** | **`2^15`** | **`31.6M`** | **3,947** | **129.3M** | **5.93 GB** | **`3.126`** | **`1.125416`** | **`-0.00055` vs `R6` GPT!** |
 | `R24` | Steelman `GPT AdamW 50.3M` (`lr=3e-3`, Karpathy emb/scalar LRs, BP) | `2^17` | `50.3M` | 752 | 98.6M | 6.10 GB | — | `1.171188` | `+0.04523` (AdamW BP) |
-| **`R26`** | **`FlyBrainLM v6.1-BPE` (RoPE `DH=64` + `KP-NorMuon` + Cautious WD + fused skips, 0-BP)** | **`2^15`** | **`35.8M`** | **2,785** | **91.3M** | **7.07 GB** | — | **`1.092477`** | **`-0.03349` vs `R6` GPT!** |
-| `R28` | `FlyBrainLM v6.2-BPE` (0-BP Cortical MoE `E=8 K=2` + `956M` MB, `61.0M/35.8M` act) | `2^16` | `61.0M` (`35.8M`) | 1,224 | 80.2M | 10.72 GB | — | `1.104768` | **`-0.02120` vs `R6` GPT!** |
-| `R31` | `FlyBrainLM v6.3-BPE` (0-BP Cortical MoE `E=16 K=2` + `956M` MB, `94.5M/35.8M` act) | `2^17` | `94.5M` (`35.8M`) | 602 | 78.9M | 10.61 GB | — | `1.124771` | **`-0.00119` vs `R6` GPT!** |
+| **`R26`** | **`FlyBrainLM v6.1-BPE` (RoPE `DH=64` + `KP-NorMuon` + Cautious WD + fused skips, WTF-KP)** | **`2^15`** | **`35.8M`** | **2,785** | **91.3M** | **7.07 GB** | — | **`1.092477`** | **`-0.03349` vs `R6` GPT!** |
+| `R28` | `FlyBrainLM v6.2-BPE` (WTF-KP Cortical MoE `E=8 K=2` + `956M` MB, `61.0M/35.8M` act) | `2^16` | `61.0M` (`35.8M`) | 1,224 | 80.2M | 10.72 GB | — | `1.104768` | **`-0.02120` vs `R6` GPT!** |
+| `R31` | `FlyBrainLM v6.3-BPE` (WTF-KP Cortical MoE `E=16 K=2` + `956M` MB, `94.5M/35.8M` act) | `2^17` | `94.5M` (`35.8M`) | 602 | 78.9M | 10.61 GB | — | `1.124771` | **`-0.00119` vs `R6` GPT!** |
+| **`R33`** | **`FlyBrainLM-Local` (`O(1)` act mem, `stride=2`, random-init `B` `0.00→1.00`, `470M` MB)** | **`2^15`** | **`27.3M`** | **1,913** | **62.7M** | **4.69 GB** | — | **`1.161412`** | **`-0.00978` vs `R24` AdamW, `-0.00396` vs `R0`!** |
 
 ### 6.1 Multi-Horizon Scaling Slope Showdown (`60s → 300s → 900s`, Full `20.97M`-Token Val, RTX 5080)
 
-To directly test the objection *"if you let backprop keep running longer, it will overtake zero-backprop"*, we ran controlled multi-horizon scaling races (`60s → 300s → 900s`) against tuned `R6 Muon-GPT 50.3M` ([autoresearch_gpt_baseline.py](autoresearch_gpt_baseline.py)) and our zero-BP RoPE + `KP-NorMuon` + 0-BP Sparse Cortical MoE engines ([autoresearch_flybrain_v6_train.py](autoresearch_flybrain_v6_train.py), [autoresearch_flybrain_v62_train.py](autoresearch_flybrain_v62_train.py)):
+> **Honest methodology note:** `FlyBrainLM v5/v6.1–v6.3` use Weight Mirroring + Kolen-Pollack (`WTF-KP`) paired with a non-differentiable local Hebbian Mushroom Body; because they still perform a top-down sweep through `O(L)` cached cortical activations after pre-init mirroring, they are **weight-transport-free** rather than activation-memory-free. For true **`O(1)` activation memory + zero global backward locking + pure random-init `B` (`cos ≈ 0.00` at step 0, zero pre-mirroring)**, see **`FlyBrainLM-Local` (`R33`)** in Section 6.2 below.
+
+To directly test the objection *"if you let backprop keep running longer, it will overtake us"*, we ran controlled multi-horizon scaling races (`60s → 300s → 900s`) against tuned `R6 Muon-GPT 50.3M` ([autoresearch_gpt_baseline.py](autoresearch_gpt_baseline.py)) and our RoPE + `KP-NorMuon` + Sparse Cortical MoE + `1B` MB engines ([autoresearch_flybrain_v6_train.py](autoresearch_flybrain_v6_train.py), [autoresearch_flybrain_v62_train.py](autoresearch_flybrain_v62_train.py)):
 
 | Model | Cortical (+MB) | Batch | `60s` `val_bpb` | `300s` `val_bpb` | `900s` `val_bpb` | `300s → 900s` Drop | Per-Token Slope (`300→900s`) | `900s` vs `Muon-GPT` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | Steelman `GPT AdamW` (BP) | `50.3M` | `2^17` | `1.6452` (`21.0M`) | `1.1712` (`98.6M`) | — | — | — | — |
 | **Tuned `R6 Muon-GPT` (BP)** | `50.3M` | `2^17` | `1.3509` (`20.7M`) | `1.1260` (`94.8M`) | **`1.0398`** (`290.3M`) | `−0.08616` | `−0.0770 / e× tok` | baseline |
-| `FlyBrainLM v6.1` Dense (0-BP) | `35.8M` (`+479M`) | `2^15` | **`1.2656`** (`18.4M`) | **`1.0925`** (`91.3M`) | `1.0330` (`272.4M`) | `−0.05948` | `−0.0544 / e× tok` | `−0.00681` |
-| **`FlyBrainLM v6.2` MoE (0-BP)** | `61.0M` (`+956M`) | `2^16` | — | `1.1048` (`80.2M`) | **`1.0257`** (`239.5M`) | `−0.07909` | `−0.0722 / e× tok` | **`−0.01412` (0-BP record!)** |
-| **`FlyBrainLM v6.3` MoE (0-BP)** | **`94.5M`** (`+956M`) | **`2^17`** | `1.3519` (`16.4M`) | **`1.1248`** (`78.9M`) | **`1.0323`** (`236.8M`) | **`−0.09246` (+7.3% steeper!)** | **`−0.0841 / e× tok` (+9.3%!)** | **`−0.00749` (widening lead!)** |
+| `FlyBrainLM v6.1` Dense (WTF-KP) | `35.8M` (`+479M`) | `2^15` | **`1.2656`** (`18.4M`) | **`1.0925`** (`91.3M`) | `1.0330` (`272.4M`) | `−0.05948` | `−0.0544 / e× tok` | `−0.00681` |
+| **`FlyBrainLM v6.2` MoE (WTF-KP)** | `61.0M` (`+956M`) | `2^16` | — | `1.1048` (`80.2M`) | **`1.0257`** (`239.5M`) | `−0.07909` | `−0.0722 / e× tok` | **`−0.01412` (record!)** |
+| **`FlyBrainLM v6.3` MoE (WTF-KP)** | **`94.5M`** (`+956M`) | **`2^17`** | `1.3519` (`16.4M`) | **`1.1248`** (`78.9M`) | **`1.0323`** (`236.8M`) | **`−0.09246` (+7.3% steeper!)** | **`−0.0841 / e× tok` (+9.3%!)** | **`−0.00749` (widening lead!)** |
 
-- **Strictly steeper slope than optimized Muon-GPT:** Matched at exact `B=2^17`, `FlyBrainLM v6.3` (`1.059B` total params: `94.5M` cortical / `35.8M` active + `956M` MB, `100% torch.no_grad()`, `cos(B, W^T) = 1.0000` everywhere) drops **`−0.09246 BPB`** from `300s → 900s` vs `Muon-GPT`'s **`−0.08616 BPB`** (`+7.3%` steeper wall-clock slope, **`+9.3%` steeper per-token slope**). Its lead over tuned Muon-GPT strictly **widens** across every horizon: `+0.0010` (`60s`) → **`−0.0012`** (`300s`) → **`−0.0075`** (`900s`), using **`53.5M` fewer tokens**.
-- **All-time 0-BP absolute record (`v6.2`):** At `B=2^16`, `FlyBrainLM v6.2` reaches **`1.025683 val_bpb`** at `900s` (`−0.01412 BPB` ahead of `R6 Muon-GPT` in `50.8M` fewer tokens), while retaining `24.8×`/`36.2×` same-session and `21.2×`/`25.8×` cross-session 1-shot tutorial transfer (`0-BP`).
+- **Strictly steeper slope than optimized Muon-GPT:** Matched at exact `B=2^17`, `FlyBrainLM v6.3` (`1.059B` total params: `94.5M` cortical / `35.8M` active + `956M` MB) drops **`−0.09246 BPB`** from `300s → 900s` vs `Muon-GPT`'s **`−0.08616 BPB`** (`+7.3%` steeper wall-clock slope, **`+9.3%` steeper per-token slope**). Its lead over tuned Muon-GPT strictly **widens** across every horizon: `+0.0010` (`60s`) → **`−0.0012`** (`300s`) → **`−0.0075`** (`900s`), using **`53.5M` fewer tokens**.
+- **Absolute 900s record (`v6.2`):** At `B=2^16`, `FlyBrainLM v6.2` reaches **`1.025683 val_bpb`** at `900s` (`−0.01412 BPB` ahead of `R6 Muon-GPT` in `50.8M` fewer tokens), while retaining `24.8×`/`36.2×` same-session and `21.2×`/`25.8×` cross-session 1-shot tutorial transfer (`0-BP`).
+
+### 6.2 True `O(1)`-Activation-Memory, Zero-Backward-Locking, Pure Random-`B` (`FlyBrainLM-Local`, `R33`)
+
+In [autoresearch_flybrain_local_train.py](autoresearch_flybrain_local_train.py), we eliminate **all three** classical backprop bottlenecks simultaneously: (1) **zero pre-training weight mirroring** (`B` starts purely random at `cos ≈ 0.000` and aligns online via Kolen-Pollack decay + `KP-NorMuon`), (2) **zero cross-module backward locking** (`stride=2` decoupled local modules finish forward + weight update and discard activations before the next module runs), and (3) **strict `O(1)` depth activation memory**:
+
+- **VRAM Scaling Wall (`ClimbMix-400B`, `V=8192, T=2048, devB=8, H=512, MLP=2048`):**
+  - `L=6`: full `O(L)` `2,285 MB` act (`3,004 MB` peak) vs `stride=2` `1,329 MB` act (`2,336 MB` peak)
+  - `L=12`: full `O(L)` `3,923 MB` act (`5,152 MB` peak) vs `stride=2` `1,328 MB` act (`3,278 MB` peak — flat!)
+  - `L=24`: full `O(L)` `7,203 MB` act (`9,452 MB` peak) vs `stride=2` `1,649 MB` act (`5,484 MB` peak — `4.4×` less act!)
+  - **`L=36`: full `O(L)` crashes with CUDA OOM (`> 12.0 GB`) vs `stride=2` fits cleanly at `8,111 MB` peak!**
+- **Official `300s` `ClimbMix-400B` Result (`R33`, `L=6, stride=2`, `27.3M` cortical + `470M` MB, `4.69 GB` VRAM):**
+  - Reaches **`1.161412 val_bpb`** in `62.7M` tokens — **beating both Steelman `GPT AdamW 50.3M` (`1.171188`, `98.6M` tok) and default `R0 Muon-GPT 50.3M` (`1.165373`, `100.7M` tok)** while starting from pure random `B`: `Bu_top` aligns organically **`0.0002` (step 0) → `0.1621` (25) → `0.3670` (50) → `0.6708` (100) → `0.9834` (250) → `0.9993` (500) → `1.0000` (1000)**.
 
 **Key architectural findings:**
 1. **Asymmetric Cortex Law (`4L → 3L → 2L → 1L` lower cortex, fixed `4U 4×` upper cortex):** Because the Mushroom Body offloads static lexical and local-context memorization, stripping Lower Cortex down to a single `2×` sensory layer (`36.0M` dense params, `34%` fewer FLOPs/tok) monotonically improved `val_bpb` (`1.0888 → 1.0851 → 1.0694 → 1.0661`), beating tuned `Muon-GPT 50.3M` by **`-0.05983 val_bpb`** and default `Muon-GPT` by **`-0.09924 val_bpb`** while processing **`+30.7%` more tokens** in the same 300s budget.

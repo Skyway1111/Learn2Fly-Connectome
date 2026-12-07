@@ -72,5 +72,38 @@
       "score": 0.35,
       "est_elo": 2442.461875082968
     }
-  ]
+  ],
+  "flychess_local_20L_o1mem_randB": {
+    "mode": "local",
+    "local_stride": 4,
+    "no_mirror": true,
+    "cortical_params_m": 13.93,
+    "mb_synapses_m": 209.7,
+    "peak_vram_mb": 2787.9,
+    "total_positions_m": 45.5,
+    "val_pol": 1.51768,
+    "val_acc": 0.53573,
+    "deepmind_10k_puzzles_acc": 0.7336,
+    "puzzle_bands": {
+      "400-799": [0.9835, 850],
+      "800-1199": [0.9435, 2886],
+      "1200-1599": [0.8181, 2485],
+      "1600-1999": [0.637, 1923],
+      "2000-2399": [0.3389, 1372],
+      "2400-2799": [0.1106, 479]
+    },
+    "align_curve_stage1": {
+      "step_0": {"B_pq": -0.0065, "B_tmpl": -0.0001, "B_qkv0": 0.0004, "B_u_top": 0.0012},
+      "step_50": {"B_pq": 0.0532, "B_tmpl": 0.4689, "B_qkv0": 0.0005, "B_u_top": 0.0082},
+      "step_100": {"B_pq": 0.2356, "B_tmpl": 0.8864, "B_qkv0": 0.0143, "B_u_top": 0.0168},
+      "step_250": {"B_pq": 0.6389, "B_tmpl": 0.9969, "B_qkv0": 0.6653, "B_u_top": 0.5509},
+      "step_500": {"B_pq": 0.8759, "B_tmpl": 0.9997, "B_qkv0": 0.9772, "B_u_top": 0.9703},
+      "step_1000": {"B_pq": 0.966, "B_tmpl": 1.0, "B_qkv0": 0.996, "B_u_top": 0.9957},
+      "step_28000": {"B_pq": 0.9995, "B_tmpl": 1.0, "B_qkv0": 1.0, "B_u_top": 1.0}
+    },
+    "stockfish_matches": [
+      {"elo": 2250, "W": 10, "D": 19, "L": 11, "score": 0.4875, "est_elo": 2241.3},
+      {"elo": 2300, "W": 8, "D": 13, "L": 19, "score": 0.3625, "est_elo": 2201.9}
+    ]
+  }
 }

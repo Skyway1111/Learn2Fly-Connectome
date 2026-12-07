@@ -378,7 +378,12 @@ class FlyChessBrain(nn.Module):
         mb_scale: int = 2,
         use_mb: bool = True,
         learn_mode: str = "kp",
-        local_stride: int = 2,
+        local_stride: int = 1,
+        shared_head: bool = True,
+        aux_head_w: float = 0.0,
+        temp_start: float = 1.0,
+        no_mirror: bool = False,
+        nonlinear_local_head: bool = False,
         seed: int = 42,
     ):
         super().__init__()
@@ -400,6 +405,11 @@ class FlyChessBrain(nn.Module):
         self.use_mb = use_mb
         self.learn_mode = learn_mode
         self.local_stride = local_stride
+        self.shared_head = shared_head
+        self.aux_head_w = aux_head_w
+        self.temp_start = temp_start
+        self.no_mirror = no_mirror
+        self.nonlinear_local_head = nonlinear_local_head
 
         g = torch.Generator(device=device).manual_seed(seed)
         self.rel_buckets = build_chess_rel_buckets(device)
@@ -461,46 +471,52 @@ class FlyChessBrain(nn.Module):
         self.b_v3 = torch.zeros(1, device=device)
 
         self.local_heads = {}
-        if learn_mode == "local":
+        if learn_mode == "local" and not shared_head:
             for li in range(local_stride - 1, layers - 1, local_stride):
                 lpq, lBpq = init_pair(dim, policy_dim, sm=0.5)
                 lpk, lBpk = init_pair(dim, policy_dim, sm=0.5)
                 lv1, lBv1 = init_pair(dim, value_dim, sm=0.5)
                 lv2, lBv2 = init_pair(64 * value_dim, 64, sm=0.5)
                 lv3, lBv3 = init_pair(64, 1, sm=0.1)
-                self.local_heads[li] = dict(
+                lh_d = dict(
                     W_pq=lpq, B_pq=lBpq, b_pq=torch.zeros(policy_dim, device=device),
                     W_pk=lpk, B_pk=lBpk, b_pk=torch.zeros(policy_dim, device=device),
                     W_v1=lv1, B_v1=lBv1, b_v1=torch.zeros(value_dim, device=device),
                     W_v2=lv2, B_v2=lBv2, b_v2=torch.zeros(64, device=device),
                     W_v3=lv3, B_v3=lBv3, b_v3=torch.zeros(1, device=device),
                 )
+                if nonlinear_local_head:
+                    W_pr, B_pr = init_pair(dim, dim, sm=0.5)
+                    lh_d["W_pr"] = W_pr; lh_d["B_pr"] = B_pr
+                    lh_d["b_pr"] = torch.zeros(dim, device=device)
+                self.local_heads[li] = lh_d
 
-        # Developmental spontaneous-activity waves (ZERO weight transport!)
-        with torch.no_grad():
-            pairs = [
-                (self.W_tmpl, self.B_tmpl),
-                (self.W_pq, self.B_pq), (self.W_pk, self.B_pk),
-                (self.W_v1, self.B_v1), (self.W_v2, self.B_v2), (self.W_v3, self.B_v3),
-            ]
-            if use_mb:
-                pairs += [(self.w_mb_in, self.B_mb_in), (self.w_mb_v, self.B_mb_v)]
-            for blk in self.blocks:
-                pairs += [
-                    (blk["Wqkv"], blk["Bqkv"]), (blk["Wo"], blk["Bo"]),
-                    (blk["Wu"], blk["Bu"]), (blk["Wd"], blk["Bd"]),
-                    (blk["Wg1"], blk["Bg1"]), (blk["Wg2"], blk["Bg2"]),
+        # Optional developmental spontaneous-activity waves (skipped when no_mirror=True -> pure random B, cos~0.0!)
+        if not no_mirror:
+            with torch.no_grad():
+                pairs = [
+                    (self.W_tmpl, self.B_tmpl),
+                    (self.W_pq, self.B_pq), (self.W_pk, self.B_pk),
+                    (self.W_v1, self.B_v1), (self.W_v2, self.B_v2), (self.W_v3, self.B_v3),
                 ]
-            for lh in self.local_heads.values():
-                pairs += [
-                    (lh["W_pq"], lh["B_pq"]), (lh["W_pk"], lh["B_pk"]),
-                    (lh["W_v1"], lh["B_v1"]), (lh["W_v2"], lh["B_v2"]), (lh["W_v3"], lh["B_v3"]),
-                ]
-            for _ in range(350):
-                for W, Bm in pairs:
-                    z = torch.randn(256, W.shape[0], generator=g, device=device)
-                    y = (z.bfloat16() @ W.bfloat16()).float()
-                    Bm.mul_(0.95).add_((y.T @ z) / 256.0, alpha=0.05)
+                if use_mb:
+                    pairs += [(self.w_mb_in, self.B_mb_in), (self.w_mb_v, self.B_mb_v)]
+                for blk in self.blocks:
+                    pairs += [
+                        (blk["Wqkv"], blk["Bqkv"]), (blk["Wo"], blk["Bo"]),
+                        (blk["Wu"], blk["Bu"]), (blk["Wd"], blk["Bd"]),
+                        (blk["Wg1"], blk["Bg1"]), (blk["Wg2"], blk["Bg2"]),
+                    ]
+                for lh in self.local_heads.values():
+                    pairs += [
+                        (lh["W_pq"], lh["B_pq"]), (lh["W_pk"], lh["B_pk"]),
+                        (lh["W_v1"], lh["B_v1"]), (lh["W_v2"], lh["B_v2"]), (lh["W_v3"], lh["B_v3"]),
+                    ]
+                for _ in range(350):
+                    for W, Bm in pairs:
+                        z = torch.randn(256, W.shape[0], generator=g, device=device)
+                        y = (z.bfloat16() @ W.bfloat16()).float()
+                        Bm.mul_(0.95).add_((y.T @ z) / 256.0, alpha=0.05)
 
         self.kp_params = {}
         self.param_is_fb = {}
@@ -540,6 +556,10 @@ class FlyChessBrain(nn.Module):
                 reg(f"lh{li}_{nm}", lh[nm], False, False)
             for nm in ("B_pq", "B_pk", "B_v1", "B_v2", "B_v3"):
                 reg(f"lh{li}_{nm}", lh[nm], True, False)
+            if "W_pr" in lh:
+                reg(f"lh{li}_W_pr", lh["W_pr"], False, True)
+                reg(f"lh{li}_B_pr", lh["B_pr"], True, True)
+                reg(f"lh{li}_b_pr", lh["b_pr"], False, False)
 
         self.m_st = {k: torch.zeros_like(v) for k, v in self.kp_params.items()}
         self.g_acc = {k: torch.zeros_like(v) for k, v in self.kp_params.items()}
@@ -561,6 +581,18 @@ class FlyChessBrain(nn.Module):
         fwd = sum(p.numel() for k, p in self.kp_params.items() if not self.param_is_fb[k] and not k.startswith("lh"))
         mb_syn = self.mb.table.numel() if self.use_mb else 0
         return fwd, mb_syn
+
+    @torch.no_grad()
+    def alignment_metrics(self) -> dict:
+        def cos(a, b):
+            return round(float(F.cosine_similarity(a.flatten(), b.flatten(), dim=0)), 4)
+        return {
+            "B_pq": cos(self.B_pq, self.W_pq.T),
+            "B_tmpl": cos(self.B_tmpl, self.W_tmpl.T),
+            "B_qkv0": cos(self.blocks[0]["Bqkv"], self.blocks[0]["Wqkv"].T),
+            "B_u0": cos(self.blocks[0]["Bu"], self.blocks[0]["Wu"].T),
+            "B_u_top": cos(self.blocks[-1]["Bu"], self.blocks[-1]["Wu"].T),
+        }
 
     @torch.no_grad()
     def refresh_bf16_cache(self):
@@ -639,11 +671,14 @@ class FlyChessBrain(nn.Module):
         value_weight: float,
         sc: float,
         use_mb_v: bool,
+        head_sc: float | None = None,
+        temp: float = 1.0,
     ):
         B = h.shape[0]
         D = self.D
         PD = self.policy_dim
         VD = self.value_dim
+        hsc = sc if head_sc is None else head_sc
         x_n_bf, x_inv_bf = _rms_fwd(h)
         x_f = x_n_bf.float()
 
@@ -652,7 +687,10 @@ class FlyChessBrain(nn.Module):
         p_scale = PD ** -0.5
         pol_flat = torch.bmm(pq, pk.transpose(1, 2)).view(B, 4096) * p_scale
 
-        log_p = F.log_softmax(pol_flat, dim=-1)
+        if temp != 1.0:
+            log_p = F.log_softmax(pol_flat * (1.0 / temp), dim=-1)
+        else:
+            log_p = F.log_softmax(pol_flat, dim=-1)
         probs = log_p.exp()
         pl = -(log_p.gather(1, pol_idx) * pol_p).sum(dim=-1).mean()
         acc = (pol_flat.argmax(dim=-1) == pol_idx[:, 0]).float().mean()
@@ -676,24 +714,27 @@ class FlyChessBrain(nn.Module):
         x_2d = x_f.reshape(B * 64, D)
         epq_2d = e_pq.reshape(B * 64, PD)
         epk_2d = e_pk.reshape(B * 64, PD)
-        g_wpq = x_2d.T @ epq_2d
-        g_wpk = x_2d.T @ epk_2d
-        self.g_acc[f"{prefix}W_pq"].add_(g_wpq, alpha=sc); self.g_acc[f"{prefix}B_pq"].add_(g_wpq.T, alpha=sc)
-        self.g_acc[f"{prefix}b_pq"].add_(epq_2d.sum(dim=0), alpha=sc)
-        self.g_acc[f"{prefix}W_pk"].add_(g_wpk, alpha=sc); self.g_acc[f"{prefix}B_pk"].add_(g_wpk.T, alpha=sc)
-        self.g_acc[f"{prefix}b_pk"].add_(epk_2d.sum(dim=0), alpha=sc)
+        if hsc > 0.0:
+            g_wpq = x_2d.T @ epq_2d
+            g_wpk = x_2d.T @ epk_2d
+            self.g_acc[f"{prefix}W_pq"].add_(g_wpq, alpha=hsc); self.g_acc[f"{prefix}B_pq"].add_(g_wpq.T, alpha=hsc)
+            self.g_acc[f"{prefix}b_pq"].add_(epq_2d.sum(dim=0), alpha=hsc)
+            self.g_acc[f"{prefix}W_pk"].add_(g_wpk, alpha=hsc); self.g_acc[f"{prefix}B_pk"].add_(g_wpk.T, alpha=hsc)
+            self.g_acc[f"{prefix}b_pk"].add_(epk_2d.sum(dim=0), alpha=hsc)
         e_xf = (epq_2d @ B_pq + epk_2d @ B_pk).view(B, 64, D)
 
         e_vl = ((value - torch.sigmoid(v_logit)) * (value_weight / B)).unsqueeze(-1)
-        g_wv3 = v_a2.T @ e_vl
-        self.g_acc[f"{prefix}W_v3"].add_(g_wv3, alpha=sc); self.g_acc[f"{prefix}B_v3"].add_(g_wv3.T, alpha=sc)
-        self.g_acc[f"{prefix}b_v3"].add_(e_vl.sum(dim=0), alpha=sc)
+        if hsc > 0.0:
+            g_wv3 = v_a2.T @ e_vl
+            self.g_acc[f"{prefix}W_v3"].add_(g_wv3, alpha=hsc); self.g_acc[f"{prefix}B_v3"].add_(g_wv3.T, alpha=hsc)
+            self.g_acc[f"{prefix}b_v3"].add_(e_vl.sum(dim=0), alpha=hsc)
 
         e_va2 = e_vl @ B_v3
         e_vu2 = _gelu_bwd(e_va2, v_u2)
-        g_wv2 = v_a1.T @ e_vu2
-        self.g_acc[f"{prefix}W_v2"].add_(g_wv2, alpha=sc); self.g_acc[f"{prefix}B_v2"].add_(g_wv2.T, alpha=sc)
-        self.g_acc[f"{prefix}b_v2"].add_(e_vu2.sum(dim=0), alpha=sc)
+        if hsc > 0.0:
+            g_wv2 = v_a1.T @ e_vu2
+            self.g_acc[f"{prefix}W_v2"].add_(g_wv2, alpha=hsc); self.g_acc[f"{prefix}B_v2"].add_(g_wv2.T, alpha=hsc)
+            self.g_acc[f"{prefix}b_v2"].add_(e_vu2.sum(dim=0), alpha=hsc)
 
         e_mbon_v = None
         if use_mb_v and mbon is not None:
@@ -704,9 +745,10 @@ class FlyChessBrain(nn.Module):
 
         e_va1 = (e_vu2 @ B_v2).view(B, 64, VD)
         e_vu1 = _gelu_bwd(e_va1, v_u1).reshape(B * 64, VD)
-        g_wv1 = x_2d.T @ e_vu1
-        self.g_acc[f"{prefix}W_v1"].add_(g_wv1, alpha=sc); self.g_acc[f"{prefix}B_v1"].add_(g_wv1.T, alpha=sc)
-        self.g_acc[f"{prefix}b_v1"].add_(e_vu1.sum(dim=0), alpha=sc)
+        if hsc > 0.0:
+            g_wv1 = x_2d.T @ e_vu1
+            self.g_acc[f"{prefix}W_v1"].add_(g_wv1, alpha=hsc); self.g_acc[f"{prefix}B_v1"].add_(g_wv1.T, alpha=hsc)
+            self.g_acc[f"{prefix}b_v1"].add_(e_vu1.sum(dim=0), alpha=hsc)
         e_xf = e_xf + (e_vu1 @ B_v1).view(B, 64, D)
 
         e_h = _rms_err(e_xf, x_n_bf, x_inv_bf)
@@ -833,34 +875,56 @@ class FlyChessBrain(nn.Module):
             e_mbon_tot = torch.zeros((B, self.mb_dim), dtype=torch.float32, device=self.dev) if self.use_mb else None
             e_x0_tot = torch.zeros_like(x0)
             pl = vl = acc = None
+            n_segs = max(1, (self.L + self.local_stride - 1) // self.local_stride)
             for li in range(self.L):
                 h, c = self._block_fwd(li, h, x0, need_cache=True)
                 seg_caches.append((li, c))
                 is_last = (li == self.L - 1)
-                if li in self.local_heads or is_last:
-                    if is_last:
-                        pl, vl, acc, e_seg, e_mv = self._head_fwd_bwd(
-                            h, mbon, pol_idx, pol_p, value,
+                at_boundary = is_last or ((li + 1) % self.local_stride == 0)
+                if at_boundary:
+                    tau_l = 1.0 + (self.temp_start - 1.0) * (1.0 - li / float(max(self.L - 1, 1)))
+                    if is_last or self.shared_head:
+                        hsc = sc if is_last else (sc * self.aux_head_w / float(max(n_segs - 1, 1)))
+                        pl_i, vl_i, acc_i, e_seg, e_mv = self._head_fwd_bwd(
+                            h, mbon if is_last else None, pol_idx, pol_p, value,
                             W_pq=self.W_pq, B_pq=self.B_pq, b_pq=self.b_pq,
                             W_pk=self.W_pk, B_pk=self.B_pk, b_pk=self.b_pk,
                             W_v1=self.W_v1, B_v1=self.B_v1, b_v1=self.b_v1,
                             W_v2=self.W_v2, B_v2=self.B_v2, b_v2=self.b_v2,
                             W_v3=self.W_v3, B_v3=self.B_v3, b_v3=self.b_v3,
-                            prefix="", value_weight=value_weight, sc=sc, use_mb_v=self.use_mb,
+                            prefix="", value_weight=value_weight, sc=sc,
+                            use_mb_v=(self.use_mb and is_last), head_sc=hsc, temp=tau_l,
                         )
-                        if e_mv is not None:
-                            e_mbon_tot = e_mbon_tot + e_mv
+                        if is_last:
+                            pl, vl, acc = pl_i, vl_i, acc_i
+                            if e_mv is not None:
+                                e_mbon_tot = e_mbon_tot + e_mv
                     else:
                         lh = self.local_heads[li]
+                        if "W_pr" in lh:
+                            # Non-linear InfoPro-style local critic projector (prevents greedy early-layer collapse!)
+                            hn_pr, inv_pr = _rms_fwd(h)
+                            u_pr = (hn_pr.float() @ lh["W_pr"]) + lh["b_pr"]
+                            h_head = h + _gelu_fwd(u_pr)
+                        else:
+                            h_head = h
                         _, _, _, e_seg, _ = self._head_fwd_bwd(
-                            h, None, pol_idx, pol_p, value,
+                            h_head, None, pol_idx, pol_p, value,
                             W_pq=lh["W_pq"], B_pq=lh["B_pq"], b_pq=lh["b_pq"],
                             W_pk=lh["W_pk"], B_pk=lh["B_pk"], b_pk=lh["b_pk"],
                             W_v1=lh["W_v1"], B_v1=lh["B_v1"], b_v1=lh["b_v1"],
                             W_v2=lh["W_v2"], B_v2=lh["B_v2"], b_v2=lh["b_v2"],
                             W_v3=lh["W_v3"], B_v3=lh["B_v3"], b_v3=lh["b_v3"],
-                            prefix=f"lh{li}_", value_weight=value_weight, sc=sc, use_mb_v=False,
+                            prefix=f"lh{li}_", value_weight=value_weight, sc=sc, use_mb_v=False, temp=tau_l,
                         )
+                        if "W_pr" in lh:
+                            e_upr = _gelu_bwd(e_seg, u_pr).reshape(B * 64, self.D)
+                            g_wpr = hn_pr.float().reshape(B * 64, self.D).T @ e_upr
+                            self.g_acc[f"lh{li}_W_pr"].add_(g_wpr, alpha=sc)
+                            self.g_acc[f"lh{li}_B_pr"].add_(g_wpr.T, alpha=sc)
+                            self.g_acc[f"lh{li}_b_pr"].add_(e_upr.sum(dim=0), alpha=sc)
+                            e_hn_pr = (e_upr @ lh["B_pr"]).view(B, 64, self.D)
+                            e_seg = e_seg + _rms_err(e_hn_pr, hn_pr, inv_pr)
                     e_x0_seg = torch.zeros_like(x0)
                     for sli, scache in reversed(seg_caches):
                         e_seg, e_x0_seg = self._block_bwd(sli, e_seg, x0, e_x0_seg, scache, sc)
@@ -936,12 +1000,17 @@ class FlyChessBrain(nn.Module):
             denom = torch._foreach_sqrt(torch._foreach_div(adam_v, bc2))
             torch._foreach_add_(denom, 1e-8)
             step_dirs = torch._foreach_div(torch._foreach_div(adam_m, bc1), denom)
+            if self.no_mirror:
+                # True Kolen-Pollack symmetric decay on random-init Adam (W, B) pairs -> aligns cos(B, W^T) from 0.0 -> 0.99+ online!
+                kp_dec = 0.008 * math.exp(-self.step_i / 400.0) + lr * wd
+                torch._foreach_mul_(adam_p, 1.0 - kp_dec)
             torch._foreach_add_(adam_p, step_dirs, alpha=lr)
             torch._foreach_zero_(adam_g)
 
         if muon_m_all:
             torch._foreach_mul_(muon_m_all, muon_beta)
             torch._foreach_add_(muon_m_all, muon_g_all, alpha=1.0 - muon_beta)
+            kp_m_dec = (0.006 * math.exp(-self.step_i / 400.0)) if self.no_mirror else 0.0
             for (shape, red_dim), items in muon_groups.items():
                 ps = [it[0] for it in items]; ms = [it[1] for it in items]
                 gs = [it[2] for it in items]; vs = [it[3] for it in items]
@@ -953,6 +1022,8 @@ class FlyChessBrain(nn.Module):
                 scale = math.sqrt(max(1.0, (shape[1] / float(shape[0])) if red_dim == -2 else (shape[0] / float(shape[1]))))
                 alpha = muon_lr * scale
                 p_stack = torch.stack(ps, dim=0)
+                if kp_m_dec > 0.0:
+                    p_stack = p_stack * (1.0 - kp_m_dec)
                 if wd > 0.0:
                     mask = (u_batch * p_stack) <= 0.0
                     p_new = p_stack - (muon_lr * wd) * p_stack * mask + alpha * u_batch

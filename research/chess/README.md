@@ -1,59 +1,61 @@
-# FlyChess: 100% Zero-Backprop Searchless Chess Engine
+# FlyChess: Searchless Chess with Local O(1)-Memory Plasticity & Non-Differentiable ChessMB
 
-`FlyChess` is a **100% Zero-Backprop** (`torch.no_grad()`, zero `loss.backward()`, zero PyTorch autograd, zero weight transport) searchless chess engine trained on a single RTX 5080 (`4.67 GB` VRAM) on Lichess Stockfish multi-PV evaluations (strictly excluding all `56,488` DeepMind puzzle FENs).
+`FlyChess` is a searchless chess engine trained on a single RTX 5080 on Lichess Stockfish multi-PV evaluations (strictly excluding all `56,488` DeepMind puzzle FENs).
 
-## Architecture
+> **Honest taxonomy:** We report **both** regimes explicitly:
+> 1. **`FlyChess-Local-20L` (`mode="local"`, `no_mirror=True`) — True `O(1)`-Activation-Memory, Zero-Global-Backward-Locking, Pure Random-Init `B`:** Eliminates all three backprop bottlenecks across stages: `5` completely decoupled 4-layer local stages (zero cross-stage backward pass, activations freed immediately → `2.72 GB` peak VRAM for 20 layers), **zero pre-training weight mirroring** (`B` starts purely random at `cos ≈ 0.000` and aligns organically online via Kolen-Pollack to `0.9995–1.0000`), plus the non-differentiable `209.7M`-synapse `ChessMB`.
+> 2. **`FlyChess-11M-SOTA` (`mode="kp"`) — Weight-Transport-Free KP (`WTF-KP`) + `ChessMB`:** Uses pre-init Weight Mirroring + full-depth reverse Kolen-Pollack through `O(L)` cached activations (`4.67 GB` VRAM). Mathematically tracks backprop gradients without weight sharing; paired with the non-differentiable `ChessMB` for peak Elo (`~2445`).
 
-- **Cortical Encoder ([flychess_model.py](flychess_model.py)):** 16-layer `D=256, H=8 (DH=32), MLP=768` ReLU² encoder (`11.20M` cortical params) with single-tile **SRAM-fused Triton `64×64` attention kernels** (`_flash_chess64_fwd/bwd_kernel`, verified `cos = 0.99996–0.999996` vs FP32 autograd) + **`ChessGAB+`** (225-bucket exact 2D chess relative offset bias + board-conditioned dynamic attention bias over 16 shared `64×64` templates) + FP32 bilinear `64×64` policy head (`policy_dim=64`) + win-probability value head.
-- **Zero-Backprop Plasticity:** Independent feedback matrices aligned via developmental spontaneous-activity waves and trained with transpose-symmetric **`KP-NorMuon` + Cautious WD** (`B_qkv0 = 1.0000`, `B_u_top = 1.0000`, `B_pq = 0.9950` — zero weight transport).
-- **Non-Differentiable Chess Mushroom Body (`ChessMB`):** `209.7M` FP32 sparse synapses across 4 discrete 64-bit Zobrist hash banks (exact board, pawn skeleton, 3×3 king-safety shields, material balance) updated via local 3-factor delta plasticity with Benna-Fusi leaky-floor visit scaling (`1/sqrt(1 + 0.02*cnt)`). Enables instant on-device online learning with zero autograd and zero forgetting.
-- **Two Zero-BP Modes:** `mode="kp"` (full-depth reverse Kolen-Pollack) and `mode="local"` (zero backward locking, `O(1)`-depth inference-level activation memory).
+## Architecture ([flychess_model.py](flychess_model.py))
 
-## Results (RTX 5080, Zero Tree Search, Zero Backprop)
+- **Cortical Encoder:** `D=256, H=8 (DH=32), MLP=768` ReLU² blocks with single-tile **SRAM-fused Triton `64×64` attention kernels** (verified `cos = 0.99996–0.999996` vs FP32 autograd) + **`ChessGAB+`** (225 exact 2D chess relative offset buckets + 16 board-conditioned dynamic `64×64` templates) + FP32 bilinear `64×64` policy head (`policy_dim=64`) + win-probability value head.
+- **Non-Differentiable Chess Mushroom Body (`ChessMB`):** `209.7M` FP32 sparse synapses across 4 discrete 64-bit Zobrist hash banks (exact board, pawn skeleton, 3×3 king shields, material balance) updated via local 3-factor delta plasticity with Benna-Fusi leaky-floor visit scaling (`1/sqrt(1 + 0.02*cnt)`). Enables zero-forgetting on-device online learning with a frozen cortex.
 
-### 1. SOTA Searchless Chess (`FlyChess-11M-SOTA`, `66M` Lichess Stockfish Positions, `2.5h`)
+## Results (RTX 5080, Zero Tree Search)
 
-| Engine | Paradigm | Params (+MB) | Train Positions | Stockfish Top-1 | DeepMind 10k Puzzles | Est. Elo vs Stockfish |
-|---|---|---|---:|---:|---:|---:|
-| [`d3xvn/pawn`](https://github.com/d3xvn/pawn) | Backprop (Muon+AdamW) | `0.94M` | `180M` (`4h`) | `53.9%` | `74.6%` | `~2109` |
-| `FlyChess-11M` Stage 1 (`1h`) | **100% Zero-BP** | `11.2M` (`+210M`) | `26.4M` (`1h`) | `55.40%` | `76.24%` | `~2147` (`2200` SF) |
-| **`FlyChess-11M-SOTA` (`2.5h`)** | **100% Zero-BP** | **`11.2M` (`+210M`)** | **`66.0M` (`2.5h`)** | **`57.88%`** | **`80.11%`** (`79.98%` fp16 MB) | **`~2445`** (`2350–2550` SF19) |
+### 1. Main Engine Comparison
 
-**DeepMind 10,000-Puzzle Breakdown (`80.11%` live / `79.98%` reloaded):**
-`400–799`: `99.1%` | `800–1199`: `96.2%` | `1200–1599`: `89.4%` | `1600–1999`: `74.6%` | `2000–2399`: `47.2%` | `2400–2799`: `18.6%` (`19.4%` reloaded).
+| Engine | Learning Rule | Cortical (+MB) | Peak VRAM | Positions | SF Top-1 | DeepMind 10k Puzzles | Est. Elo vs Stockfish |
+|---|---|---|---:|---:|---:|---:|---:|
+| [`d3xvn/pawn`](https://github.com/d3xvn/pawn) | Backprop (`O(L)` mem) | `0.94M` | — | `180M` (`4h`) | `53.9%` | `74.6%` | `~2109` |
+| **`FlyChess-Local-20L`** | **Decoupled Local (`stride=4`, `O(1)` mem, random `B` `0.00→1.00`)** | **`13.9M` (`+210M`)** | **`2.72 GB`** | **`45.5M` (`2.25h`)** | **`53.57%`** | **`73.36%`** | **`~2222`** (`2250–2300` SF19) |
+| **`FlyChess-11M-SOTA`** | **WTF-KP (`O(L)` mem) + `ChessMB`** | **`11.2M` (`+210M`)** | **`4.67 GB`** | **`66.0M` (`2.5h`)** | **`57.88%`** | **`80.11%`** (`79.98%` fp16 MB) | **`~2445`** (`2350–2550` SF19) |
 
-**Stockfish 19 `UCI_LimitStrength` Gauntlet (40 alternating-color games each, zero search):**
-- vs Stockfish `2200`: `18W – 10D – 12L` (`57.5%`, est. `2253`)
-- vs Stockfish `2350`: `19W – 15D – 6L` (`66.2%`, est. `2467`)
-- vs Stockfish `2400`: `13W – 19D – 8L` (`56.2%`, est. `2444`)
-- vs Stockfish `2550`: `5W – 18D – 17L` (`35.0%`, est. `2442`)
+### 2. Pure Random-Init Online Alignment Curve (`FlyChess-Local-20L`, Zero Pre-Mirroring)
 
-### 2. True Zero-Backprop Structural Advantages
+Starting with **zero** pre-training mirroring waves (`--no-mirror`), Kolen-Pollack symmetric decay + `KP-NorMuon` aligns random feedback matrices `B` to `Wᵀ` purely from live task updates:
 
-- **`O(1)` Inference-Level Activation Memory (`mode="local"`, zero backward locking, `B=512`):**
-  - `L=12` (`8.47M`): `train_act = 856 MB` vs `KP`'s `2,773 MB` (`3.2×` lower).
-  - `L=24` (`16.65M`): `train_act = 856 MB` (**`0.0 MB` increase for doubling depth!**) vs `KP`'s `5,110 MB` (`6.0×` lower).
-  - In a `300s` (`2.6M`-pos) run (`2.63 GB` peak VRAM), `mode="local"` (`stride=2`) reaches `44.50%` Stockfish top-1 and **`52.94%`** on all 10,000 DeepMind puzzles (`mode="kp"` reaches `60.63%` in `3.81 GB`).
-- **On-Device Online `ChessMB` Adaptation (100% Frozen Cortex, Zero Autograd):**
-  - `200` missed `2000+` Elo puzzles: **`0.0% → 95.5%`** (`191 / 200`, `6.4 ms/pos`).
-  - `500` untouched `1200–1599` control puzzles: **`92.8% → 92.8%`** (`0.00%` catastrophic forgetting).
+| Step | `cos(B_pq, W_pqᵀ)` | `cos(B_tmpl, W_tmplᵀ)` | `cos(B_qkv0, W_qkv0ᵀ)` | `cos(B_u0, W_u0ᵀ)` | `cos(B_u_top, W_u_topᵀ)` |
+|---:|---:|---:|---:|---:|---:|
+| `0` | `-0.0065` | `-0.0001` | `+0.0004` | `-0.0007` | `+0.0012` |
+| `50` | `0.0532` | `0.4689` | `0.0005` | `0.0055` | `0.0082` |
+| `100` | `0.2356` | `0.8864` | `0.0143` | `0.0245` | `0.0168` |
+| `250` | `0.6389` | `0.9969` | `0.6653` | `0.5847` | `0.5509` |
+| `500` | `0.8759` | `0.9997` | `0.9772` | `0.9655` | `0.9703` |
+| `1,000` | `0.9660` | `1.0000` | `0.9960` | `0.9946` | `0.9957` |
+| `28,000` | `0.9995` | `1.0000` | `1.0000` | `1.0000` | `1.0000` |
+
+### 3. Locality Ablation (`120s`, `L=12`, Pure Random-Init `B`) & `O(1)` Activation Memory
+
+- **120s random-`B` ablation (`~1.0M` pos, `~2.64 GB` peak VRAM):**
+  - `stride=1` (12 independent 1-layer modules): `33.3%` linear / `30.1%` nonlinear critic
+  - `stride=2` (6 decoupled 2-layer circuits): `38.71%` (`38.53%` SF top-1)
+  - `stride=4` (3 decoupled 4-layer circuits): `44.44%` (`40.77%` SF top-1)
+- **Strict `O(1)` activation VRAM (`D=256, B=512`):** `stride=1` stays flat at **`856 MB`** from `L=12` to `L=24` (`0.0 MB` growth vs `5,110 MB` for `O(L)` — `6.0×` lower).
+- **Stockfish 19 Gauntlet (`FlyChess-Local-20L`, zero search):** `10W–19D–11L` vs `2250` (`2241` est. Elo), `8W–13D–19L` vs `2300` (`2202` est. Elo).
+- **Stockfish 19 Gauntlet (`FlyChess-11M-SOTA`, zero search):** `18W–10D–12L` vs `2200` (`2253`), `19W–15D–6L` vs `2350` (`2467`), `13W–19D–8L` vs `2400` (`2444`), `5W–18D–17L` vs `2550` (`2442`).
+- **On-Device Online `ChessMB` Adaptation (100% Frozen Cortex, Zero Autograd):** `200` missed `2000+` Elo puzzles **`0.0% → 95.5%`** (`6.4 ms/pos`); `500` untouched `1200–1599` control puzzles **`92.8% → 92.8%`** (`0.00%` forgetting).
 
 ## Quickstart
 
 ```bash
-# 1. Stream Lichess Stockfish evals (strictly excluding DeepMind puzzles)
-curl -sSL https://database.lichess.org/lichess_db_eval.jsonl.zst \
-  | zstd -dc | python research/chess/prep.py --out data/chess/evals --max 60000000
+# Train FlyChess-Local-20L (O(1) activation memory, zero global backward locking, pure random B)
+python research/chess/train_flychess.py --name flychess_local_20L \
+  --mode local --local-stride 4 --separate-heads --no-mirror \
+  --dim 256 --layers 20 --heads 8 --mlp-mult 3 --batch 1024 --microbatch 512 --budget-sec 5400
 
-# 2. Train FlyChess (100% Zero-BP)
-python research/chess/train_flychess.py --name flychess_11m_sota \
-  --dim 256 --layers 16 --heads 8 --mlp-mult 3 --batch 1024 --microbatch 512 --budget-sec 3600
-
-# 3. Evaluate 10k DeepMind puzzles, Stockfish 19 gauntlet, and Online ChessMB adaptation
-python research/chess/bench_online_and_elo.py --ckpt data/chess/checkpoints/flychess_11m_sota_s2_best.pt
-
-# 4. Play via CLI or any UCI GUI (Arena, CuteChess)
+# Play via CLI or any UCI GUI (Arena, CuteChess)
 python research/chess/play_flychess.py --ckpt data/chess/checkpoints/flychess_11m_sota_s2_best.pt [--uci]
 ```
 
-Raw evaluation JSON: [flychess_results.json](flychess_results.json).
+Raw results: [flychess_results.json](flychess_results.json).

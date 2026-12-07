@@ -70,6 +70,8 @@ def save_checkpoint(model: FlyChessBrain, path: str, meta: dict):
             dim=model.D, layers=model.L, heads=model.H, mlp_mult=model.mlp_dim // model.D,
             policy_dim=model.policy_dim, value_dim=model.value_dim,
             use_mb=model.use_mb, learn_mode=model.learn_mode,
+            local_stride=model.local_stride, shared_head=model.shared_head,
+            aux_head_w=model.aux_head_w, temp_start=model.temp_start, no_mirror=model.no_mirror,
         ),
     }
     if model.use_mb:
@@ -96,7 +98,12 @@ def main():
     ap.add_argument("--mb-scale", type=int, default=2)
     ap.add_argument("--no-mb", action="store_true")
     ap.add_argument("--mode", choices=["kp", "local"], default="kp")
-    ap.add_argument("--local-stride", type=int, default=2)
+    ap.add_argument("--local-stride", type=int, default=1)
+    ap.add_argument("--separate-heads", action="store_true", help="Use separate per-layer local heads instead of Shared-Head Residual Boosting")
+    ap.add_argument("--aux-head-w", type=float, default=0.0, help="Shared-head gradient weight from intermediate layers")
+    ap.add_argument("--temp-start", type=float, default=1.0, help="Depth-scheduled softmax temperature at layer 0 (anneals to 1.0 at top)")
+    ap.add_argument("--no-mirror", action="store_true", help="Pure random B init (cos~0.0), zero pre-training weight mirroring")
+    ap.add_argument("--nonlinear-local-head", action="store_true", help="Add 1-layer residual MLP projector before each separate local head")
     ap.add_argument("--muon-lr", type=float, default=0.025)
     ap.add_argument("--adam-lr", type=float, default=3.5e-3)
     ap.add_argument("--mb-lr", type=float, default=0.15)
@@ -128,6 +135,11 @@ def main():
         use_mb=not args.no_mb,
         learn_mode=args.mode,
         local_stride=args.local_stride,
+        shared_head=not args.separate_heads,
+        aux_head_w=args.aux_head_w,
+        temp_start=args.temp_start,
+        no_mirror=args.no_mirror,
+        nonlinear_local_head=args.nonlinear_local_head,
         seed=args.seed,
     )
     fwd_p, mb_syn = model.param_summary()
@@ -144,11 +156,13 @@ def main():
             model.refresh_bf16_cache()
         print(f"Resumed weights + ChessMB from {args.resume} (prev meta: {ck.get('meta', {})})", flush=True)
     print(
-        f"FlyChess [{args.name}] | 100% ZERO-BP mode={args.mode} | "
+        f"FlyChess [{args.name}] | mode={args.mode} stride={args.local_stride} "
+        f"shared_head={not args.separate_heads} aux_hw={args.aux_head_w} temp0={args.temp_start} no_mirror={args.no_mirror} | "
         f"Cortical: {fwd_p/1e6:.2f}M | ChessMB: {mb_syn/1e6:.1f}M | "
         f"D={args.dim} L={args.layers} H={args.heads} MLP={args.dim*args.mlp_mult} B={args.batch}",
         flush=True,
     )
+    print(f"Step 0 init alignment: {json.dumps(model.alignment_metrics())}", flush=True)
 
     train_mm = open_memmap(os.path.join(args.data, "train.bin"))
     val_mm = open_memmap(os.path.join(args.data, "val.bin"))
@@ -257,6 +271,12 @@ def main():
             t_train += dt
 
         run_pl += step_pl; run_vl += step_vl; run_acc += step_acc; run_n += 1
+
+        if step in (10, 25, 50, 100, 250, 500, 1000, 2000) or step % 4000 == 0:
+            am = model.alignment_metrics()
+            print(f"ALIGN step={step} {json.dumps(am)}", flush=True)
+            log_f.write(json.dumps({"align_step": step, **am}) + "\n")
+            log_f.flush()
 
         if step % 200 == 0 or step == 5:
             pos_s = (step * args.batch) / max(time.time() - t_wall, 1e-6)

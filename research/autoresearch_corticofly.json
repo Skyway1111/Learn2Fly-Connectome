@@ -587,7 +587,32 @@
         "cross_session_mb_ppl": 9.8,
         "mb_adapt_ms": 30.26
       },
-      "status": "keep_zero_bp_steeper_slope_than_muon"
+      "status": "keep_wtf_kp_steeper_slope_than_muon"
+    },
+    {
+      "id": "R33_fb_local_s2_randB_300s",
+      "label": "FlyBrainLM-Local (O(1) activation memory, stride=2 decoupled modules, ZERO pre-mirroring random B cos=0.000->1.000 + 470M MB, 300s)",
+      "arch": "FlyBrainLM-Local-O1Mem-RandB",
+      "budget_sec": 300,
+      "batch_tokens": 32768,
+      "dense_params_m": 27.3,
+      "steps": 1913,
+      "tokens_m": 62.7,
+      "mb_syn_m": 469.8,
+      "vram_gb": 4.69,
+      "act_vram_gb": 1.56,
+      "val_bpb": 1.161412,
+      "align_curve_Bu_top": {
+        "step_0": 0.0002,
+        "step_10": 0.0423,
+        "step_25": 0.1621,
+        "step_50": 0.367,
+        "step_100": 0.6708,
+        "step_250": 0.9834,
+        "step_500": 0.9993,
+        "step_1000": 1.0
+      },
+      "status": "keep_true_local_o1mem_beats_adamw_and_r0_muon"
     }
   ],
   "curves": {
