@@ -1,0 +1,341 @@
+diff --git a/launch_run.py b/launch_run.py
+index 94ea279..c2dec74 100644
+--- a/launch_run.py
++++ b/launch_run.py
+@@ -7,7 +7,8 @@ import re
+ import shlex
+ import subprocess
+ import sys
+-from datetime import UTC, datetime
++from datetime import datetime, timezone
++UTC = timezone.utc
+ from pathlib import Path
+ from time import perf_counter
+ from typing import Any
+@@ -1108,7 +1109,8 @@ def build_plan(spec: dict[str, Any], spec_path: Path) -> dict[str, Any]:
+ 
+     task_data_mode = "pretrain_data" in dataset_cfg
+     variation_mode = task_data_mode and dataset_cfg["pretrain_data"]["kind"] in {"task_variations", "family_sampled"}
+-    assets_root = run_dir / "data" if task_data_mode else REPO_ROOT / "assets"
++    assets_override = os.environ.get("MDLARC_ASSETS_DIR")
++    assets_root = Path(assets_override) if assets_override else (run_dir / "data" if task_data_mode else REPO_ROOT / "assets")
+     assets = {
+         "train_data_path": assets_root / "challenges.json",
+         "rearc_data_path": (
+diff --git a/src/build.py b/src/build.py
+index 8731d75..1aec1c1 100644
+--- a/src/build.py
++++ b/src/build.py
+@@ -745,6 +745,8 @@ def build_model_and_data(
+                 f"checkpoint/model expects {config.num_examples} unique task embeddings but the provided dataset "
+                 f"currently exposes {dataset.num_examples}. Please ensure the dataset/task whitelist matches."
+             )
++    if checkpoint and any(k.startswith("prefix_grid_convs.") for k in checkpoint.get("model_state", {})):
++        os.environ["MDLARC_GRID_CONV"] = "1"
+     model = TinyTransformer(config).to(device)
+     model.stable_cross_entropy = bool(getattr(args, "stable_cross_entropy", False))
+     if config.loop_iterations > 1:
+diff --git a/src/target_demo_attention.py b/src/target_demo_attention.py
+index 76b0283..336f79c 100644
+--- a/src/target_demo_attention.py
++++ b/src/target_demo_attention.py
+@@ -18,9 +18,21 @@ def _cu(lengths):
+     return torch.cat((lengths.new_zeros(1), lengths.cumsum(0))).to(torch.int32)
+ 
+ 
++def _bucket_max_len(val: int) -> int:
++    # Bit-identical in FlashAttention-2 varlen; prevents torch.compile integer-guard recompiles.
++    if val <= 1024:
++        return 1024
++    if val <= 2048:
++        return 2048
++    if val <= 4096:
++        return 4096
++    return 1 << (val - 1).bit_length()
++
++
+ def _ragged(q, k, q_lengths, k_lengths, causal=False):
+     return dict(q=q, k=k, cq=_cu(q_lengths), ck=_cu(k_lengths),
+-                mq=int(q_lengths.max().item()), mk=int(k_lengths.max().item()), causal=causal)
++                mq=_bucket_max_len(int(q_lengths.max().item())),
++                mk=_bucket_max_len(int(k_lengths.max().item())), causal=causal)
+ 
+ 
+ def build_split_layout(input_ids, cu_seqlens, prefix_lengths):
+@@ -50,7 +62,8 @@ def build_split_layout(input_ids, cu_seqlens, prefix_lengths):
+         ck = original['prefix_kv_cu_seqlens'][:group_count + 1]
+         result['spokes'] = dict(q=original['prefix_token_indices'][:int(cq[-1].item())],
+             k=original['prefix_kv_indices'][:int(ck[-1].item())], cq=cq, ck=ck,
+-            mq=int((cq[1:]-cq[:-1]).max().item()), mk=int((ck[1:]-ck[:-1]).max().item()), causal=False)
++            mq=_bucket_max_len(int((cq[1:]-cq[:-1]).max().item())),
++            mk=_bucket_max_len(int((ck[1:]-ck[:-1]).max().item())), causal=False)
+     active_output = output_lengths > 0
+     if bool(active_output.any()):
+         result['output'] = _ragged(outputs.nonzero().flatten(),
+@@ -263,8 +276,9 @@ def packed_attention(attention, q, k, v, layout, gate_logits, dropout_p):
+             dropout_p=dropout_p, is_causal=part['causal'])
+     if merged is not None:
+         both = outputs['spokes_cross']
+-        rows = [both[:merged['first_rows']]]
+-        cross_out = both[merged['first_rows']:]
++        first_n = layout['spokes']['q'].shape[0]
++        rows = [both[:first_n]]
++        cross_out = both[first_n:]
+         rows.extend(outputs[name] for name in ('hub', 'output') if name in outputs)
+     else:
+         rows = [outputs[name] for name in ('spokes', 'hub', 'output') if name in outputs]
+diff --git a/src/tinytransformer.py b/src/tinytransformer.py
+index 1cfc1b6..8a48739 100644
+--- a/src/tinytransformer.py
++++ b/src/tinytransformer.py
+@@ -1,11 +1,13 @@
+ import dataclasses
+ from dataclasses import dataclass, field
+ import math
++import os
+ from typing import Any, Dict, List, Optional, Tuple
+ 
+ import torch
+ import torch.nn as nn
+ import torch.nn.functional as F
++import torch.utils.checkpoint
+ 
+ try:
+     from flash_attn import flash_attn_varlen_qkvpacked_func
+@@ -225,6 +227,59 @@ def _has_value_embedding(layer_idx: int, n_layers: int) -> bool:
+     return layer_idx % 2 == (n_layers - 1) % 2
+ 
+ 
++class PrefixGridConv2D(nn.Module):
++    """2D 3x3 depthwise-separable cellular automaton residual on prefix ARC grids.
++
++    Operates strictly on known prefix color pixels (demo inputs, demo outputs, test input),
++    so incremental KV-cache decoding of target output tokens is 100% unchanged and exact.
++    """
++
++    def __init__(self, d_model: int):
++        super().__init__()
++        self.norm = nn.RMSNorm(d_model)
++        self.dw_weight = nn.Parameter(torch.randn(d_model, 9) * (1.0 / 3.0))
++        self.pw = nn.Linear(d_model, d_model, bias=False)
++        nn.init.normal_(self.pw.weight, std=d_model ** -0.5)
++        self.gate = nn.Parameter(torch.zeros(d_model))
++
++    def forward(self, h_flat: torch.Tensor, plan) -> torch.Tensor:
++        if plan is None:
++            return h_flat
++        tok_idx, cell_idx, G, H, W = plan
++        D = h_flat.shape[-1]
++        x_in = self.norm(h_flat.index_select(0, tok_idx))
++        canvas = x_in.new_zeros((G * H * W, D)).index_add(0, cell_idx, x_in)
++        canvas = canvas.view(G, H, W, D).permute(0, 3, 1, 2).contiguous()
++        w = self.dw_weight.to(canvas.dtype).view(D, 1, 3, 3)
++        conv_out = F.conv2d(canvas, w, padding=1, groups=D)
++        gathered = conv_out.permute(0, 2, 3, 1).reshape(G * H * W, D).index_select(0, cell_idx)
++        delta = self.pw(F.silu(gathered)) * self.gate.to(h_flat.dtype)
++        return h_flat.index_add(0, tok_idx, delta)
++
++
++def _build_prefix_grid_conv_plan(
++    flat_input_ids: torch.Tensor,
++    flat_raw_pos: torch.Tensor,
++    flat_is_prefix: torch.Tensor,
++    flat_seq_id: torch.Tensor,
++):
++    valid = flat_is_prefix & (flat_input_ids >= 0) & (flat_input_ids < 10) & (flat_raw_pos[:, 2] >= 1)
++    tok_idx = valid.nonzero(as_tuple=False).flatten()
++    if tok_idx.numel() == 0:
++        return None
++    x = flat_raw_pos[tok_idx, 0].long()
++    y = flat_raw_pos[tok_idx, 1].long()
++    z = flat_raw_pos[tok_idx, 2].long()
++    b = flat_seq_id[tok_idx].long()
++    gkey = b * 128 + z
++    _, g_slot = torch.unique(gkey, return_inverse=True)
++    G = int(g_slot.max().item()) + 1
++    H = int(y.max().item()) + 1
++    W = int(x.max().item()) + 1
++    cell_idx = (g_slot * H + y) * W + x
++    return (tok_idx, cell_idx, G, H, W)
++
++
+ class TaskFactorizedEmbedding(nn.Module):
+     def __init__(self, num_latents: int, d_model: int) -> None:
+         super().__init__()
+@@ -1397,6 +1452,20 @@ class TinyTransformer(nn.Module):
+         self._decode_block_mask_cache: Dict[tuple, object] = {}
+         self._decode_block_size = 128
+ 
++        # Optional 2D 3x3 prefix cellular-automaton residual on looped blocks (or all blocks if unlooped).
++        self.use_prefix_grid_conv = os.environ.get("MDLARC_GRID_CONV", "0") == "1"
++        if self.use_prefix_grid_conv:
++            conv_layers = (
++                range(config.loop_start_layer, config.loop_end_layer)
++                if config.loop_iterations > 1
++                else range(config.n_layers)
++            )
++            self.prefix_grid_convs = nn.ModuleDict(
++                {str(i): PrefixGridConv2D(config.d_model) for i in conv_layers}
++            )
++        else:
++            self.prefix_grid_convs = None
++
+     @property
+     def cache_layer_count(self) -> int:
+         """One KV cache per logical invocation, even when weights are shared."""
+@@ -2570,7 +2639,8 @@ class TinyTransformer(nn.Module):
+                 pair_identity_ids=pair_identity_ids,
+             )
+ 
+-        pos_xyz = positions_3d.to(device=device, dtype=torch.int32)
++        raw_pos_xyz = positions_3d.to(device=device, dtype=torch.int32)
++        pos_xyz = raw_pos_xyz
+         if self.config.attention_pattern == "pair_group":
+             target_indices = cu_seqlens[:-1].long() + sep_indices.long()
+             target_z = torch.repeat_interleave(pos_xyz[target_indices, 2], seq_lengths, output_size=total_tokens)
+@@ -2605,6 +2675,16 @@ class TinyTransformer(nn.Module):
+         hidden_states = self.embedding_dropout(hidden_states)
+ 
+         prefix_lengths = sep_indices.clamp(min=0) + 1
++        grid_conv_plan = None
++        if self.prefix_grid_convs is not None:
++            seq_id_flat = torch.repeat_interleave(
++                torch.arange(batch_size, device=device, dtype=torch.long),
++                seq_lengths,
++                output_size=total_tokens,
++            )
++            tok_pos_in_seq = torch.arange(total_tokens, device=device) - cu_seqlens[:-1].long()[seq_id_flat]
++            is_prefix_flat = tok_pos_in_seq < prefix_lengths.long()[seq_id_flat]
++            grid_conv_plan = _build_prefix_grid_conv_plan(input_ids, raw_pos_xyz, is_prefix_flat, seq_id_flat)
+         prefix_lm_layout = self._build_packed_prefix_lm_layout(
+             cu_seqlens=cu_seqlens,
+             total_tokens=total_tokens,
+@@ -2615,12 +2695,42 @@ class TinyTransformer(nn.Module):
+ 
+         prelude_states = None
+         exit_states = []
+-        for logical_idx, layer_idx in enumerate(self.layer_schedule):
++        use_ckpt = self.training and os.environ.get("MDLARC_GRAD_CHECKPOINT", "0") == "1"
++        detach_every = int(os.environ.get("MDLARC_LOOP_DETACH_EVERY", "0") or 0)
++
++        def _run_varlen_block(layer_idx, states, loop_opts):
+             block = self.blocks[layer_idx]
+-            hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
+-            block_input = hidden_states
+-            hidden_states = block(
+-                hidden_states,
++            val_emb = self._lookup_value_embedding(
++                layer_idx,
++                example_ids,
++                seq_lengths=seq_lengths,
++                total_tokens=total_tokens,
++            )
++            if use_ckpt:
++                def _fn(h, tok_r, ex_r, dih_r, ve):
++                    return block(
++                        h,
++                        token_input_residual=tok_r,
++                        example_input_residual=ex_r,
++                        dihedral_input_residual=dih_r,
++                        attention_mask=None,
++                        causal_mask=None,
++                        pos_xyz=pos_xyz,
++                        sdpa_mask=None,
++                        is_causal=False,
++                        cu_seqlens=cu_seqlens,
++                        max_seqlen=max_seqlen_resolved,
++                        prefix_lm_layout=prefix_lm_layout,
++                        rope_tables=rope_tables,
++                        value_embed=ve,
++                        **loop_opts,
++                    )
++                return torch.utils.checkpoint.checkpoint(
++                    _fn, states, token_input_residual, example_input_residual,
++                    dihedral_input_residual, val_emb, use_reentrant=False,
++                )
++            return block(
++                states,
+                 token_input_residual=token_input_residual,
+                 example_input_residual=example_input_residual,
+                 dihedral_input_residual=dihedral_input_residual,
+@@ -2633,27 +2743,31 @@ class TinyTransformer(nn.Module):
+                 max_seqlen=max_seqlen_resolved,
+                 prefix_lm_layout=prefix_lm_layout,
+                 rope_tables=rope_tables,
+-                value_embed=self._lookup_value_embedding(
+-                    layer_idx,
+-                    example_ids,
+-                    seq_lengths=seq_lengths,
+-                    total_tokens=total_tokens,
+-                ),
+-                **self._loop_block_options(logical_idx),
++                value_embed=val_emb,
++                **loop_opts,
+             )
++
++        for logical_idx, layer_idx in enumerate(self.layer_schedule):
++            hidden_states, prelude_states = self._loop_input(hidden_states, prelude_states, logical_idx)
++            block_input = hidden_states
++            hidden_states = _run_varlen_block(layer_idx, hidden_states, self._loop_block_options(logical_idx))
++            if self.prefix_grid_convs is not None and str(layer_idx) in self.prefix_grid_convs:
++                hidden_states = self.prefix_grid_convs[str(layer_idx)](hidden_states, grid_conv_plan)
+             hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+             hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+             if self._loop_exit_due(logical_idx):
+                 exit_states.append(hidden_states)
++            if self.training and detach_every > 0:
++                done_iter = self._loop_iteration_end.get(logical_idx)
++                if done_iter is not None and done_iter < self.config.loop_iterations and (done_iter % detach_every == 0):
++                    hidden_states = hidden_states.detach()
++                    if prelude_states is not None:
++                        if "streams" in prelude_states:
++                            prelude_states["streams"] = prelude_states["streams"].detach()
++                        if "latents" in prelude_states:
++                            prelude_states["latents"] = [t.detach() for t in prelude_states["latents"]]
+ 
+-        exit_states = self._loop_exit_states(exit_states, lambda layer_idx, states: self.blocks[layer_idx](
+-            states, token_input_residual=token_input_residual, example_input_residual=example_input_residual,
+-            dihedral_input_residual=dihedral_input_residual, attention_mask=None, causal_mask=None,
+-            pos_xyz=pos_xyz, sdpa_mask=None, is_causal=False, cu_seqlens=cu_seqlens,
+-            max_seqlen=max_seqlen_resolved, prefix_lm_layout=prefix_lm_layout, rope_tables=rope_tables,
+-            value_embed=self._lookup_value_embedding(layer_idx, example_ids, seq_lengths=seq_lengths,
+-                                                     total_tokens=total_tokens),
+-        ))
++        exit_states = self._loop_exit_states(exit_states, lambda layer_idx, states: _run_varlen_block(layer_idx, states, {}))
+         hidden_states = self.norm(hidden_states)
+         logits = self.lm_head(hidden_states)
+ 
+@@ -2823,6 +2937,7 @@ class TinyTransformer(nn.Module):
+             pos_xyz = self._compute_positions_3d(input_ids, attention_mask)
+         else:
+             pos_xyz = positions_3d.to(device=device, dtype=torch.int32)
++        raw_pos_xyz = pos_xyz
+         if self.config.attention_pattern == "pair_group":
+             if not decoding:
+                 # Left-padded prompts end at the target input's separator.
+@@ -2905,6 +3020,15 @@ class TinyTransformer(nn.Module):
+                         attention_mask, torch.full((batch_size,), seq_len, device=device),
+                         hidden_states.dtype, input_ids=input_ids,
+                     )
++            grid_conv_plan = None
++            if self.prefix_grid_convs is not None:
++                seq_id_flat = torch.arange(batch_size, device=device, dtype=torch.long).unsqueeze(1).expand(batch_size, seq_len).reshape(-1)
++                grid_conv_plan = _build_prefix_grid_conv_plan(
++                    input_ids.reshape(-1),
++                    raw_pos_xyz.reshape(-1, 3),
++                    attention_mask.reshape(-1),
++                    seq_id_flat,
++                )
+             past_key_values_out: List[Tuple[torch.Tensor, torch.Tensor]] = []
+             prelude_states = None
+             for logical_idx, layer_idx in enumerate(self.layer_schedule):
+@@ -2931,6 +3055,9 @@ class TinyTransformer(nn.Module):
+                         **self._loop_block_options(logical_idx),
+                     )
+                 )
++                if self.prefix_grid_convs is not None and str(layer_idx) in self.prefix_grid_convs:
++                    h_flat = self.prefix_grid_convs[str(layer_idx)](hidden_states.reshape(batch_size * seq_len, -1), grid_conv_plan)
++                    hidden_states = h_flat.view(batch_size, seq_len, -1)
+                 hidden_states = self._loop_gate(block_input, hidden_states, logical_idx)
+                 hidden_states, prelude_states = self._loop_output(hidden_states, prelude_states, logical_idx)
+                 if present_kv is None:
