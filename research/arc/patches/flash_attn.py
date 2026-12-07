@@ -32,7 +32,8 @@ def _varlen_fwd_fake(q, k, v, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seql
     out = torch.empty_like(q)
     # lse shape for packed varlen is (n_heads, total_q)
     lse = torch.empty((q.shape[1], q.shape[0]), dtype=torch.float32, device=q.device)
-    rng_state = torch.empty((2,), dtype=torch.int64, device="cpu")
+    _rng_dtype = torch.uint64 if tuple(int(x) for x in torch.__version__.split(".")[:2]) >= (2, 10) else torch.int64
+    rng_state = torch.empty((2,), dtype=_rng_dtype, device="cpu")
     unused = torch.empty((), dtype=torch.float32, device=q.device)
     return out, lse, rng_state, unused
 
