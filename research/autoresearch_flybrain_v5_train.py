@@ -1837,8 +1837,8 @@ def main():
         _ring_slot = (_ring_slot + 1) % ring_sz
         # Wait only for the previous H2D copy of prepare.py's reused CPU buffer to finish!
         _copy_ev.synchronize()
-        bx, by, ep = next(train_loader)
         with torch.cuda.stream(copy_stream):
+            bx, by, ep = next(train_loader)
             _ring_x[slot].copy_(bx, non_blocking=True)
             _ring_y[slot].copy_(by, non_blocking=True)
             _copy_ev.record(copy_stream)
