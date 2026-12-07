@@ -127,19 +127,29 @@ Notice that scaling the dense Neocortex inside `CorticoFly` from `10.8M → 26.0
 
 To test `CorticoFly` outside TinyStories and against a **frontier-optimized Muon + RoPE + QK-Norm + ReLU² + ResFormer Value-Embedding Transformer** on real web text, we cloned [`karpathy/autoresearch`](https://github.com/karpathy/autoresearch) and ran strict **5-minute (300 s) wall-clock** races on RTX 5080 (Blackwell `sm_120`, CuDNN Flash SDPA) using the **100% frozen `prepare.py`**, `ClimbMix-400B` shards, `V=8192` `rustbpe` tokenizer, `T=2048` context, and frozen `evaluate_bpb` over `20,971,520` pinned validation tokens (strictly causal, zero test-time learning).
 
-- **BPE-Scale Architecture ([autoresearch_corticofly_train.py](autoresearch_corticofly_train.py)):** Factorized MBON readout (`MB_DIM=64`, `278.9M` full-FP32 sparse synapses = `2× 2^20` Bigram + `2^21` Trigram claws via fused `uint32` Murmur3 Triton kernel + `2× 2^14 + 2× 2^16` mid-depth `Product-FlyHash` semantic KCs at `split_layer=4`), zero-allocation Triton MBON gather registered as a zero-graph-break `torch.library.custom_op`, and Empirical-Bayes visit-shrunk sparse-row Adagrad (`trust = c/(c+2)`, `eps=1e-14`) updating online every microbatch (`~1.11 GB` extra VRAM, `~9%` step overhead).
+- **Current Best Architecture ([autoresearch_corticofly_train.py](autoresearch_corticofly_train.py), `CorticoFly-BPE v11`):**
+  1. **Asymmetric Cortical Compute Allocation (`1L 2× + 4U 4×`, `36.0M` dense params, `1.59e8` FLOPs/tok):** 1 lean sensory layer (`L0`, `2×` MLP + ResFormer VE) feeds mid-depth associative memory, followed by 4 rich `4×` MLP upper cortical layers (`L1–L4`, ResFormer VEs on `L2, L4`, full-context `L=2048` on `L3, L4`), running **31% faster** than `Muon-GPT 50.3M` (`315–330 ms/step` vs `415 ms/step`, `945` steps / `123.9M` fresh tokens in 300s).
+  2. **Lock-Free Compact-Slot Triton Mushroom Body (`479.2M` FP32 sparse synapses):** Zero-D2H-sync 3-pass compact-slot Triton **Leaky-Floor Adagrad** (`v_new = 0.995*v_old + g_sq`, `13.7×` faster than `torch.unique`, Benna-Fusi consolidation preventing frequent-KC freeze while keeping `1/sqrt(u)` rare-KC steps) across `K=4` BPE claws (`2× 2^20` Bigram + `2^22` Trigram + `2^20` Skip-Bigram) and a **Differentiable 2-Claw Product-Key Semantic MB** (`384×384 = 147,456` KCs, cuBLAS `F.linear`, APL divisive softmax, auxiliary-loss-free excitability homeostasis) with full-`64d` context-gated readout.
+  3. **Tag-Verified Full-Rank-8192 Sparse Bouton Head + Strictly Causal $\gamma$-Lobe:** `2^22` Trigram + `2^22` 4-gram (`8.39M`) 32-bit-tagged Space-Saving heavy hitters with bounded Empirical-Bayes probability (`cn/(tot+8)`) + `20%` train dropout, paired with a strictly causal within-sequence $\gamma$-lobe (O(1) `<|bos|>` document reset, `0.00e+00` future leak) fused via a single-pass Triton `bf16→fp32` softcap + sparse override kernel.
 - **Raw logs & curves:** [autoresearch_corticofly.json](autoresearch_corticofly.json).
 
-| Run | Model | Batch | Steps | Fresh Tokens | Peak VRAM | Final Train | **`val_bpb`** | vs Matched GPT |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| `R0` | Karpathy `Muon-GPT 50.3M` (default) | `2^19` | 192 | 100.7M | 6.15 GB | `3.272` | `1.165373` | — |
-| `R1` | `CorticoFly-BPE v1` (eager `int64` bug) | `2^19` | 137 | 71.8M | 12.22 GB | `3.422` | `1.218759` | `+0.05339` (`67 ms` bug) |
-| `R2` | `CorticoFly-BPE v2` (Triton, `eps=1e-8`) | `2^19` | 174 | 91.2M | 8.61 GB | `3.262` | `1.167496` | `+0.00212` (MB muted) |
-| `R3` | `CorticoFly-BPE v3` (EB-Adagrad, `eps=1e-8`) | `2^19` | 174 | 91.2M | 8.85 GB | `3.262` | `1.167097` | `+0.00172` (MB muted) |
-| **`R4`** | **`CorticoFly-BPE v4`** (`279M` FP32 MB) | `2^19` | 176 | 92.3M | **7.26 GB** | `3.235` | **`1.155937`** | **`-0.00944 BPB`** |
-| `R5` | `CorticoFly-BPE v5` (`1.12B` FP32, `D=128`) | `2^19` | 174 | 91.2M | 10.50 GB | `3.235` | `1.157562` | `-0.00781 BPB` |
-| `R6` | Karpathy `Muon-GPT 50.3M` (`2^17` control) | `2^17` | 723 | 94.8M | 6.15 GB | `3.148` | `1.125963` | — |
-| **`R7`** | **`CorticoFly-BPE v4`** (`279M` FP32 MB) | **`2^17`** | **660** | **86.5M** | **7.26 GB** | **`3.043`** | **`1.085656`** | **`-0.04031 BPB`** |
+| Run | Model | Batch | Dense | Steps | Fresh Tokens | Peak VRAM | Final Train | **`val_bpb`** | vs `R6` GPT |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `R0` | Karpathy `Muon-GPT 50.3M` (default) | `2^19` | `50.3M` | 192 | 100.7M | 6.15 GB | `3.272` | `1.165373` | `+0.03941` |
+| `R4` | `CorticoFly-BPE v4` (`279M` FP32 MB) | `2^19` | `50.4M` | 176 | 92.3M | 7.26 GB | `3.235` | `1.155937` | (`-0.00944` vs `R0`) |
+| `R6` | Karpathy `Muon-GPT 50.3M` (`2^17` control) | `2^17` | `50.3M` | 723 | 94.8M | 6.15 GB | `3.148` | `1.125963` | — |
+| `R7` | `CorticoFly-BPE v4` (`8L`, `279M` MB) | `2^17` | `50.4M` | 660 | 86.5M | 7.26 GB | `3.043` | `1.085656` | `-0.04031 BPB` |
+| `R8` | `v5` (P1: Lock-free Leaky-Adagrad + `K=6` claws) | `2^17` | `50.5M` | 639 | 83.8M | 8.57 GB | `3.050` | `1.088857` | `-0.03711 BPB` |
+| `R9` | `v6` (P2: `32+32` split MBON + L1/VE gates — discarded) | `2^17` | `50.5M` | 601 | 78.8M | 8.15 GB | `3.097` | `1.097442` | `-0.02852 BPB` |
+| `R10` | `v7` (P3: Diff. `65k` Product-Key MB + homeostasis) | `2^17` | `50.6M` | 631 | 82.7M | 7.55 GB | `3.057` | `1.091575` | `-0.03439 BPB` |
+| `R11` | `v8` (P4: + `4.2M` Bouton + Causal $\gamma$-Lobe) | `2^17` | `50.6M` | 588 | 77.1M | 9.73 GB | `3.095` | `1.095275` | `-0.03069 BPB` |
+| `R12` | `v9` (P5A: Fused Softcap + Asym `4L 2× + 4U 4×`) | `2^17` | `46.4M` | 646 | 84.7M | 9.18 GB | `3.035` | `1.088763` | `-0.03720 BPB` |
+| `R13` | `v9.2` (P5B: EB-Bouton + `20%` drop + `3L 2× + 4U 4×`) | `2^17` | `44.3M` | 711 | 93.2M | 8.68 GB | `3.046` | `1.085119` | `-0.04084 BPB` |
+| `R14` | `v10` (P5C: `2L 2× + 4U 4×` + `147k` PK + `8.4M` Bouton) | `2^17` | `38.1M` | 847 | 111.0M | 8.81 GB | `2.973` | `1.069442` | `-0.05652 BPB` |
+| **`R15`** | **`v11` (P5D: `1L 2× + 4U 4×` + `147k` PK + `8.4M` Bouton)** | **`2^17`** | **`36.0M`** | **945** | **123.9M** | **8.31 GB** | **`2.978`** | **`1.066138`** | **`-0.05983 BPB`** |
 
-**Critical scaling takeaway:** Moving from `176` Muon steps (`2^19`) to `660` Muon steps (`2^17`, `3.75×` deeper optimization on real web BPE text) caused `CorticoFly-BPE`'s advantage over matched `Muon-GPT` to **widen `4.3×`** (from **`-0.00944`** to **`-0.04031 val_bpb`**, and **`-0.07972 val_bpb`** below Karpathy's default baseline) despite seeing `8.8%` fewer tokens (`86.5M` vs `94.8M`) and using zero test-time learning. Bidirectional co-adaptation between the dense Neocortex and the sparse Mushroom Body compounds with step depth on high-entropy web text rather than being caught up to by dense Transformers.
+**Key architectural findings:**
+1. **Asymmetric Cortex Law (`4L → 3L → 2L → 1L` lower cortex, fixed `4U 4×` upper cortex):** Because the Mushroom Body offloads static lexical and local-context memorization, stripping Lower Cortex down to a single `2×` sensory layer (`36.0M` dense params, `34%` fewer FLOPs/tok) monotonically improved `val_bpb` (`1.0888 → 1.0851 → 1.0694 → 1.0661`), beating tuned `Muon-GPT 50.3M` by **`-0.05983 val_bpb`** and default `Muon-GPT` by **`-0.09924 val_bpb`** while processing **`+30.7%` more tokens** in the same 300s budget.
+2. **Sparse-system physics:** (a) Halving MBON readout rank (`64 → 32`, `R9`) hurt conditioning — full `64d` with a lightweight output gate is strictly superior; (b) unbounded `log(1+cnt)` Bouton scores overfit shard-local repeats (`train/val` ratio `2.787`), whereas bounded Empirical-Bayes `cn/(tot+8)` + `20%` train dropout restored clean `2.80` generalization; (c) fusing `bf16→fp32` softcap with sparse logit overrides reclaimed ~`2 GB` VRAM and ~`20 ms/step`.
+3. **Zero-race async prefetch:** Eliminating `torch.unique` D2H syncs exposed `prepare.py`'s reused pinned `cpu_buffer` DMA race; a 5-slot GPU ring buffer on a dedicated `copy_stream` restores bit-exact zero-stall prefetch without touching frozen `prepare.py`.
 
