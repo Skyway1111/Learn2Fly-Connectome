@@ -153,3 +153,35 @@ To test `CorticoFly` outside TinyStories and against a **frontier-optimized Muon
 2. **Sparse-system physics:** (a) Halving MBON readout rank (`64 → 32`, `R9`) hurt conditioning — full `64d` with a lightweight output gate is strictly superior; (b) unbounded `log(1+cnt)` Bouton scores overfit shard-local repeats (`train/val` ratio `2.787`), whereas bounded Empirical-Bayes `cn/(tot+8)` + `20%` train dropout restored clean `2.80` generalization; (c) fusing `bf16→fp32` softcap with sparse logit overrides reclaimed ~`2 GB` VRAM and ~`20 ms/step`.
 3. **Zero-race async prefetch:** Eliminating `torch.unique` D2H syncs exposed `prepare.py`'s reused pinned `cpu_buffer` DMA race; a 5-slot GPU ring buffer on a dedicated `copy_stream` restores bit-exact zero-stall prefetch without touching frozen `prepare.py`.
 
+---
+
+## 7. Pure-Brain Breakthrough: `FlyBrainLM v3` (Zero Backprop, Zero KV Cache, `O(1)` Memory)
+
+To reclaim everything traded away by hybrid Transformers (`1000×` FLOP savings, zero backprop, always-on single-pass plasticity, infinite-horizon `O(1)` episodic memory, and `>85%` multi-entity 1-shot recall) while closing the compositional gap against dense Transformers, [brain_v3.py](../learn2fly/synth_brain/brain_v3.py) introduces **five strictly local, `torch.no_grad()` biological circuits** (zero autograd, zero BPTT, zero weight transport, zero attention):
+
+1. **Fused GPU Sensory + 4-Word Syntax + 4-Slot `CA3` Scanner:** Single-pass `O(1)`-state Triton scanner replacing CPU/Numba word hashing (`ord1..20`, `word_1g..3g`, `word_sk1..2`, 4-slot salient-entity `CA3` ring).
+2. **Stochastic Quantal `int16` Synapses + EB-Trust + Leaky-Floor Consolidation:** 3-op register PRNG stochastic rounding eliminates `int16` fixed-point underflow dead-zones at `2 B/synapse` while Empirical-Bayes visit trust (`cnt/(cnt+c0)`) and leaky-floor stiffness (`≥ 0.08`) stabilize rare and frequent KCs.
+3. **Apical Dendritic Precision Mixer + LC-NE Novelty Gating:** Exact local 3-factor `<δ, l_m>` compartment gain modulation across 8 pathways, paired with Benna-Fusi-timescale LC-NE novelty gating (`1 + 0.85 / (1 + 0.02 * cnt)`) on `CA3` fast-`γ` synapses so novel entities fire at `1.85×` while consolidated prose entities stay at `1.0×`.
+4. **4-Layer Multi-Tau Membrane `e-prop` + Kolen-Pollack Pyramidal Cortex:** Per-neuron biological membrane time constants (`τ = 1..220` tokens, fused Triton scan, `O(1)` state) propagate exact forward-only `e-prop` eligibility traces across 4 `BF16` SwiGLU layers; independent physical reciprocal feedback synapses `B_l` self-align to `W_l^T` (`cos = 0.997–1.000`) via developmental spontaneous-activity waves + Kolen-Pollack local pre×post plasticity (**zero weight transport**).
+5. **Cortical-Fed Competitive Oja Product-Key Semantic MB:** `256 × 256 = 65,536` virtual semantic KCs addressed from mid-depth cortical state via local spherical Oja codebooks and excitability homeostasis.
+
+Raw measurements live in [flybrain_v3_results.json](flybrain_v3_results.json) (reproduced by [brain_v3_bench.py](../learn2fly/synth_brain/brain_v3_bench.py)).
+
+### 7.1 True 1-Epoch `40M` Fresh-Token Scaling (`TinyStories`, `val_chars = 500k`)
+
+| Model | Paradigm | `2M` BPC | `10M` BPC | `20M` BPC | **`40M` BPC** (`froz` / `live`) | Time (`40M`) | Active GFLOPs (`40M`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `NanoGPT 26.0M` (ref) | Backprop + Attention + KV | `2.600` | `1.547` | `1.208` | `1.0073` / — | `142.1 s` | `6,734,205` (`1.0×`) |
+| `FlyBrainLM v2 25×` | Zero-BP, Zero-KV (`2.55B` syn) | `1.395 / 1.312` | `1.219 / 1.150` | `1.154 / 1.098` | `1.1390` / `1.0669` | `52.5 s` | `33,077` (`204×` less) |
+| **`FlyBrainLM v3-Fast 25×`** | **Zero-BP, Zero-KV (`2.29B` syn, no cortex)** | `1.312 / 1.239` | `1.143 / 1.091` | `1.081 / 1.037` | **`1.0545` / `1.0087`** | **`39.1 s` (`1.02M tok/s`)** | **`2,294` (`2,936×` less!)** |
+| **`FlyBrainLM v3-Full 25×`** | **Zero-BP `e-prop+KP` + `2.34B` Quantal MB** | **`1.271 / 1.200`** | **`1.078 / 1.027`** | **`1.020 / 0.977`** | **`0.9720` / `0.9346`** | **`110.8 s` (`361k tok/s`)** | **`1,145,773` (`5.9×` less)** |
+| `CorticoFly v2 10.8M` (ref) | Backprop Transformer + `2.15B` MB | `1.395 / 1.271` | `1.115 / 1.014` | `1.011 / 0.918` | `0.9229` / `0.8325` | `154.5 s` | `2,899,000` (`2.3×` less) |
+
+### 7.2 All-Axes Verification (`FlyBrainLM v3`, Zero Backprop, Zero KV Cache)
+
+| Axis | `FlyBrainLM v3` Result | `FlyBrainLM v2` | `NanoGPT` |
+|---|---|---|---|
+| **5-Agent Multi-Entity 1-Shot** (`800`-char gap, zero KV) | **`92.5%` verb / `80.0%` para** (`v3-Fast`); **`85.0% / 82.5%`** (`v3-Full`, vs `20% / 0%` `-CA3`) | `82.5%` / `67.5%` | `0.0%` / `0.0%` |
+| **3-Domain Continual Life** (`TS → Shakes → Python`, zero replay) | TS forgetting **`+0.254` froz / `+0.108` live** (`17.4×` less than GPT!); Python `7.51 → 3.05` froz / **`2.40` live** | `+0.08` (no cortex) | `+1.882` BPC |
+| **Kolen-Pollack Feedback Alignment** (40M tokens, zero weight copy) | **`cos(Bout, Woutᵀ) = 1.0000`**, `Bg3 = 0.9971`, `Bg0 = 0.9976` | N/A | Weight transport (BP) |
+
