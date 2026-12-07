@@ -235,7 +235,7 @@
         "Bg_top": 1.0,
         "Bg0": 1.0
       },
-      "status": "keep_zero_bp_best"
+      "status": "keep_zero_bp_v35"
     },
     {
       "id": "R17_fb_v36_zero_bp",
@@ -326,6 +326,105 @@
         "episodic_ms": 3.89,
         "cross_session_mb_nll": 2.6277,
         "cross_session_mb_ppl": 13.8
+      },
+      "status": "keep_zero_bp_v45"
+    },
+    {
+      "id": "R21_fb_v5_zero_bp",
+      "label": "FlyBrainLM v5.0-BPE (H=512 1024x5 + Fused Vocab Head + Packed QKV + L0->L1 PK Inject + Async, 0-BP, 0-WT)",
+      "arch": "FlyBrainLM-v5-ZeroBP",
+      "batch_tokens": 32768,
+      "dense_params_m": 31.6,
+      "steps": 3962,
+      "tokens_m": 129.8,
+      "mb_syn_m": 479.2,
+      "vram_gb": 5.93,
+      "final_loss": 3.1583,
+      "val_bpb": 1.125703,
+      "kp_cos": {
+        "Bout": 1.0,
+        "B_top": 1.0,
+        "B_0": 1.0,
+        "B_pk_in": 1.0
+      },
+      "tok_s_stages": {
+        "childhood_L0_4": 405339,
+        "adulthood_L1_4": 458501,
+        "mastery_L2_4": 517818
+      },
+      "tutorial_1shot": {
+        "zero_shot_nll": 5.0697,
+        "zero_shot_ppl": 159.1,
+        "wm_only_nll": 5.0554,
+        "wm_only_ppl": 156.9,
+        "same_session_1shot_nll": 2.9829,
+        "same_session_1shot_ppl": 19.7,
+        "episodic_ms": 3.77,
+        "cross_session_mb_nll": 2.3195,
+        "cross_session_mb_ppl": 10.2,
+        "mb_adapt_ms": 44.29
+      },
+      "status": "keep_zero_bp_beats_tuned_muon"
+    },
+    {
+      "id": "R22_fb_v51_mbgate_ablation",
+      "label": "FlyBrainLM v5.1-ablation (H=512 1024x3+1536x2 + MBGate + MuonLR=0.06, 0-BP — gate collapse)",
+      "arch": "FlyBrainLM-v5-ZeroBP",
+      "batch_tokens": 32768,
+      "dense_params_m": 32.7,
+      "steps": 3740,
+      "tokens_m": 122.6,
+      "mb_syn_m": 479.2,
+      "vram_gb": 6.21,
+      "final_loss": 3.1601,
+      "val_bpb": 1.131825,
+      "kp_cos": {
+        "Bout": 1.0,
+        "B_top": 1.0,
+        "B_0": 1.0,
+        "B_pk_in": 1.0
+      },
+      "tok_s_stages": {
+        "childhood_L0_4": 383476,
+        "adulthood_L1_4": 431663,
+        "mastery_L2_4": 484270
+      },
+      "status": "discard_mbgate_collapse"
+    },
+    {
+      "id": "R23_fb_v5_zero_bp_wd52",
+      "label": "FlyBrainLM v5.0-BPE (R21 + warmdown=0.52, final_lr=0.005, crit=60%/82%, 0-BP, 0-WT)",
+      "arch": "FlyBrainLM-v5-ZeroBP",
+      "batch_tokens": 32768,
+      "dense_params_m": 31.6,
+      "steps": 3947,
+      "tokens_m": 129.3,
+      "mb_syn_m": 479.2,
+      "vram_gb": 5.93,
+      "final_loss": 3.126,
+      "val_bpb": 1.125416,
+      "kp_cos": {
+        "Bout": 1.0,
+        "B_top": 1.0,
+        "B_0": 1.0,
+        "B_pk_in": 1.0
+      },
+      "tok_s_stages": {
+        "childhood_L0_4": 399392,
+        "adulthood_L1_4": 451196,
+        "mastery_L2_4": 510420
+      },
+      "tutorial_1shot": {
+        "zero_shot_nll": 5.1737,
+        "zero_shot_ppl": 176.6,
+        "wm_only_nll": 5.1565,
+        "wm_only_ppl": 173.6,
+        "same_session_1shot_nll": 3.1429,
+        "same_session_1shot_ppl": 23.2,
+        "episodic_ms": 3.79,
+        "cross_session_mb_nll": 2.3587,
+        "cross_session_mb_ppl": 10.6,
+        "mb_adapt_ms": 16.05
       },
       "status": "keep_zero_bp_best"
     }
